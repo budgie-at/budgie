@@ -1,6 +1,10 @@
+import { inArray } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { InstrumentEntityTable } from '../table/instrument-entity.table';
@@ -15,6 +19,17 @@ export class InstrumentRepository extends Context.Service<InstrumentRepository>(
         create: (input: InstrumentCreateEntityInterface) =>
             Db.query(db => db.insert(InstrumentEntityTable).values([input]).returning()).pipe(Effect.map(([instrument]) => instrument)),
         findById: (id: number) => Db.query(db => db.query.InstrumentEntityTable.findFirst({ where: { id } })),
+        findByIds: Effect.fn('InstrumentRepository.findByIds')(function* (ids: readonly number[]) {
+            if (isEmptyArray(ids)) {
+                return [];
+            }
+
+            const chunks = yield* Effect.forEach(Arr.chunksOf(ids, 500), chunk =>
+                Db.query(db => db.select().from(InstrumentEntityTable).where(inArray(InstrumentEntityTable.id, chunk)))
+            );
+
+            return chunks.flat();
+        }),
         findByCode: (code: string) => Db.query(db => db.query.InstrumentEntityTable.findFirst({ where: { code } })),
         findByProvider: (priceProvider: InstrumentPriceProviderEnum, providerInstrumentId: string) =>
             Db.query(db =>

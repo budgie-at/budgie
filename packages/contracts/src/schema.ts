@@ -8,6 +8,7 @@ export { TagEntityTable } from './tag/table/tag-entity.table';
 export { InstrumentEntityTable } from './instrument/table/instrument-entity.table';
 export { InstrumentDailyMarketPriceEntityTable } from './instrument-daily-market-price/table/instrument-daily-market-price-entity.table';
 export { InstrumentMarketDataJobEntityTable } from './instrument-market-data-job/table/instrument-market-data-job-entity.table';
+export { InstrumentMarketEventEntityTable } from './instrument-market-event/table/instrument-market-event-entity.table';
 export { CategoryEntityTable } from './category/table/category-entity.table';
 export { DefaultCategoryTranslationEntityTable } from './category-translation/table/default-category-translation-entity.table';
 export { MccGroupEntityTable } from './mcc-group/table/mcc-group-entity.table';
@@ -15,6 +16,7 @@ export { MccCategoryEntityTable } from './mcc-category/table/mcc-category-entity
 export { TransactionEntityTable } from './transaction/table/transaction-entity.table';
 export { TransactionTagsEntityTable } from './transaction-tags/table/transaction-tags-entity.table';
 export { TransactionReceiptEntityTable } from './transaction-receipt/table/transaction-receipt-entity.table';
+export { TransactionRejectedGroupEntityTable } from './transaction-rejected-group/table/transaction-rejected-group-entity.table';
 export { TransactionEntryEntityTable } from './transaction-entry/table/transaction-entry-entity.table';
 export { ExchangeRateEntityTable } from './exchange-rate/table/exchange-rate-entity.table';
 export { HistoricalExchangeRateEntityTable } from './historical-exchange-rate/table/historical-exchange-rate-entity.table';

@@ -1,4 +1,4 @@
-import { AccountTypeEnum, InstrumentTypeEnum } from '@budgie/contracts';
+import { AccountTypeEnum, InstrumentTypeEnum, LiabilityAccountCreateInputInterface } from '@budgie/contracts';
 import { AccountService } from '@budgie/ledger';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { MessageDescriptor } from '@lingui/core';
@@ -46,6 +46,18 @@ const NAME_PLACEHOLDER: Record<Props['type'], MessageDescriptor> = {
     [AccountTypeEnum.STOCKS]: msg`e.g. My broker`
 };
 
+const createSimpleAccount = (type: Props['type'], values: LiabilityAccountCreateInputInterface) =>
+    Effect.gen(function* () {
+        const accountService = yield* AccountService;
+        const brokerageService = yield* BrokerageService;
+        const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
+        const account = type === AccountTypeEnum.STOCKS ? yield* brokerageService.create(values) : yield* accountService.create(values);
+
+        yield* Effect.forkDetach(historicalMarketDataDrainerService.enqueueAccounts([account]).pipe(Effect.tapCause(Effect.logError)));
+
+        return account;
+    });
+
 export const CreateSimpleAccount = ({ type }: Props) => {
     const { t } = useLingui();
     const isCrypto = type === AccountTypeEnum.CRYPTO;
@@ -65,16 +77,7 @@ export const CreateSimpleAccount = ({ type }: Props) => {
     };
 
     const { control, handleSubmit, instrument, isSubmitting } = useLiabilityAccountForm(formValues, values =>
-        Effect.gen(function* () {
-            const accountService = yield* AccountService;
-            const brokerageService = yield* BrokerageService;
-            const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
-            const account = type === AccountTypeEnum.STOCKS ? yield* brokerageService.create(values) : yield* accountService.create(values);
-
-            yield* Effect.forkDetach(historicalMarketDataDrainerService.enqueueAccounts([account]).pipe(Effect.tapCause(Effect.logError)));
-
-            return account;
-        })
+        createSimpleAccount(type, values)
     );
 
     const fields = {

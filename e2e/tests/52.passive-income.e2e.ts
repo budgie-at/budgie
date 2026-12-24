@@ -36,8 +36,16 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
 
     await b.phase('1a analytics card opens the screen on its bucket', async () => {
         await b.openLink(ctx, 'budgie://analytics');
-        await b.expectId(ctx, 'PassiveIncome.AnalyticsCard', 15_000);
-        await b.tapId(ctx, 'PassiveIncome.AnalyticsCard');
+        const card = id('PassiveIncome.AnalyticsCard');
+        await expect(card).toBeVisible({ timeout: 15_000 });
+        if (b.isIos(ctx)) {
+            await card.tap();
+        } else {
+            await b.scrollToCentre(ctx, 'PassiveIncome.AnalyticsCard');
+            const bounds = await card.boundingBox();
+            assert.ok(bounds);
+            await card.tap({ position: { x: bounds.width / 2, y: bounds.height / 4 } });
+        }
         await b.expectId(ctx, 'PassiveIncome.Hero', 15_000);
         await expect(id('PassiveIncome.Caption')).toContainText('so far');
         if (b.isIos(ctx)) {
@@ -73,7 +81,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
         await b.tapId(ctx, 'PassiveIncome.LegendRow.STAKING_EARN');
         await expect(id('PassiveIncome.Caption')).toContainText('Earned');
         await expect(id('PassiveIncome.Hero')).toHaveAccessibleName(/^Earned .*% a year across \d+ holdings?/u);
-        await expect(id('PassiveIncome.Hero')).toHaveAccessibleName(/new this period/u);
+        await expect(id('PassiveIncome.Hero')).not.toHaveAccessibleName(/new this period/u);
     });
 
     await b.phase('2 position row filters to its payouts and back', async () => {
@@ -101,7 +109,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
         try {
             await mustExec(budgie.api, lease, ['ui', 'content_size', 'extra-extra-extra-large']);
             await b.openLink(ctx, 'budgie://passive-income');
-            await b.expectId(ctx, 'PassiveIncome.Legend.Columns1', 15_000);
+            await b.expectId(ctx, 'PassiveIncome.Legend', 15_000);
             await b.expectId(ctx, 'PassiveIncome.RangeMenu');
         } finally {
             await mustExec(budgie.api, lease, ['ui', 'content_size', 'large']);

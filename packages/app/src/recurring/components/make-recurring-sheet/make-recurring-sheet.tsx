@@ -31,6 +31,15 @@ interface Props {
     readonly onCommit: (result: MakeRecurringResultType) => void;
 }
 
+const addTransactionToSeries = (seriesId: number, transactionId: number, onAdded: () => void) =>
+    Effect.gen(function* () {
+        const recurringService = yield* RecurringService;
+
+        yield* recurringService.addTransaction(seriesId, transactionId);
+        yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
+        yield* Effect.sync(onAdded);
+    });
+
 export const MakeRecurringSheet = ({ transactionId, onCommit }: Props) => {
     const { t } = useLingui();
     const { now, fittingSeries, isLoading } = useRecurringFittingSeries(transactionId);
@@ -41,13 +50,11 @@ export const MakeRecurringSheet = ({ transactionId, onCommit }: Props) => {
 
     const handleSelect = ({ id, title }: RecurringSeriesListItemInterface) =>
         void addFlight.run(
-            Effect.gen(function* () {
-                const recurringService = yield* RecurringService;
-
-                yield* recurringService.addTransaction(id, transactionId);
-                yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
-                yield* Effect.sync(() => void commit({ kind: MakeRecurringResultKindEnum.ADDED, seriesId: id, seriesTitle: title }));
-            }).pipe(toastOnFailure(t`Could not add to recurring payment.`))
+            addTransactionToSeries(
+                id,
+                transactionId,
+                () => void commit({ kind: MakeRecurringResultKindEnum.ADDED, seriesId: id, seriesTitle: title })
+            ).pipe(toastOnFailure(t`Could not add to recurring payment.`))
         );
 
     const isBusy = isLoading || addFlight.isLoading;

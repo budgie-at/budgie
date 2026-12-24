@@ -2,8 +2,10 @@ import {
     AccountBalanceRepository,
     AccountTypeEnum,
     BankIntegrationEntityTable,
+    CRYPTO_ACCOUNT_TYPES,
     DebtEventEntityTable,
     ExternalSourceEnum,
+    LIQUID_ACCOUNT_TYPES,
     convertFromMicroUnits
 } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
@@ -12,6 +14,7 @@ import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
+import { bootAtomRuntime } from '../../@generic/runtime/app.runtime';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { groupBy } from '../../@generic/utils/group-by.util';
 import { decimalPlacesAtom, defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
@@ -37,14 +40,17 @@ import type { AccountWithSyncEntityInterface } from '@budgie/contracts';
 export const homeAccountRowsAtom = databaseQueryFamily(
     [...ACCOUNT_CONVERTED_BALANCE_TABLES, DebtEventEntityTable, BankIntegrationEntityTable],
     AccountBalanceRepository,
-    (accountBalanceRepository, defaultInstrumentId: number) => accountBalanceRepository.getHomeAccountRows(defaultInstrumentId)
+    (accountBalanceRepository, defaultInstrumentId: number) => accountBalanceRepository.getHomeAccountRows(defaultInstrumentId),
+    bootAtomRuntime
 );
 
 const createHomeAccountBalanceSummary = () => ({
     balancesByAccountId: new Map<number, HomeAccountBalanceInterface>(),
     bankProviderTotals: new Map<number, number>(),
     debtSectionTotals: new Map<DebtSectionInterface['kind'], number>(),
-    netWorth: 0
+    netWorth: 0,
+    liquidBalanceMicroUnits: 0,
+    cryptoLiquidBalanceMicroUnits: 0
 });
 
 const isCryptoInstitution = (institution: InstitutionGroupInterface): boolean =>
@@ -174,6 +180,23 @@ const addNetWorth = (
     }
 };
 
+const addLiquidBalance = (
+    summary: ReturnType<typeof createHomeAccountBalanceSummary>,
+    accountType: AccountTypeEnum,
+    convertedBalanceMicroUnits: number,
+    isOwnedActive: boolean
+): void => {
+    if (!isOwnedActive) {
+        return;
+    }
+
+    if (LIQUID_ACCOUNT_TYPES.includes(accountType)) {
+        summary.liquidBalanceMicroUnits += convertedBalanceMicroUnits;
+    } else if (CRYPTO_ACCOUNT_TYPES.includes(accountType)) {
+        summary.cryptoLiquidBalanceMicroUnits += convertedBalanceMicroUnits;
+    }
+};
+
 const isSettledDebtAccount = (
     account: Pick<AccountWithSyncEntityInterface, 'id' | 'type'>,
     balanceSummary: Pick<HomeAccountBalanceSummaryInterface, 'balancesByAccountId'>,
@@ -243,16 +266,13 @@ export const useHomePageDataQuery = () => {
             hasLedgerHistory: row.hasLedgerHistory === 1
         };
         const { accountId, convertedBalance, isActive } = homeAccountBalance;
+        const isOwnedActive = isActive && !homeAccountBalance.isSharedByOther;
 
         summary.balancesByAccountId.set(accountId, homeAccountBalance);
-        addBankProviderTotal(
-            summary.bankProviderTotals,
-            bankProviderGroup?.integrationId ?? null,
-            convertedBalance,
-            isActive && !homeAccountBalance.isSharedByOther
-        );
+        addBankProviderTotal(summary.bankProviderTotals, bankProviderGroup?.integrationId ?? null, convertedBalance, isOwnedActive);
         addDebtSectionTotal(summary.debtSectionTotals, homeAccountBalance);
         addNetWorth(summary, homeAccountBalance);
+        addLiquidBalance(summary, row.account.type, row.convertedBalance, isOwnedActive);
 
         return summary;
     }, createHomeAccountBalanceSummary());

@@ -9,6 +9,7 @@ import { YieldScreenContext } from '../context/yield-screen.context';
 import { YieldListItemKindEnum } from '../enum/yield-list-item-kind.enum';
 import { YieldListSectionEnum } from '../enum/yield-list-section.enum';
 import { buildYieldListItems, buildYieldPayoutItems } from '../utils/build-yield-list-items.util';
+import { isYieldPayoutMode } from '../utils/is-yield-payout-mode.util';
 
 import { useYieldHasWithheldTax } from './use-yield-has-withheld-tax.hook';
 import { useYieldPayouts } from './use-yield-payouts.hook';
@@ -37,10 +38,7 @@ export const useYieldListItems = (): readonly YieldListItemType[] => {
         payouts: fetchedPayouts,
         unassigned,
         isLoading
-    } = useYieldPayouts(
-        isDefined(key.positionAccountId) || isDefined(key.instrumentId) || isDefined(key.group),
-        isAllTime ? ALL_TIME_PAYOUT_LIMIT + 1 : null
-    );
+    } = useYieldPayouts(isYieldPayoutMode(key), isAllTime ? ALL_TIME_PAYOUT_LIMIT + 1 : null);
 
     if (!isDefined(summary) || isLoading) {
         return SKELETON_ITEMS;
@@ -52,7 +50,7 @@ export const useYieldListItems = (): readonly YieldListItemType[] => {
     const visiblePayouts = isSinglePayoutInCard ? [] : payouts;
     const items = (
         isDefined(key.positionAccountId)
-            ? buildYieldPayoutItems(visiblePayouts, false)
+            ? buildYieldPayoutItems(visiblePayouts, false, isDefined(summary.displayInstrument))
             : buildYieldListItems(
                   summary.positions,
                   visiblePayouts,

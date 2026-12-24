@@ -27,6 +27,7 @@ import { EmbeddingService } from './embedding.service';
 import type { AutoCategoryCandidateInterface } from '../interface/auto-category-candidate.interface';
 import type { EmbeddingIndexSourceInterface } from '../interface/embedding-index-source.interface';
 import type { EmbeddingPendingContextBaseInterface } from '../interface/embedding-pending-context-base.interface';
+import type { DbError } from '@budgie/contracts';
 
 export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService>()('@budgie/categorization/EmbeddingIndexService', {
     make: Effect.gen(function* () {
@@ -66,7 +67,10 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
             yield* transactionEmbeddingRepository.clearNeedsEmbedding([transaction.transactionId]);
         });
 
-        const makeIndex = <TContext extends EmbeddingPendingContextBaseInterface>(source: EmbeddingIndexSourceInterface<TContext>) => {
+        const makeIndex = <TContext extends EmbeddingPendingContextBaseInterface>(
+            source: EmbeddingIndexSourceInterface<TContext>,
+            replaceTagsBatch: (entries: readonly (readonly [number, readonly number[]])[]) => Effect.Effect<void, DbError, Db>
+        ) => {
             const embeddedContexts: (readonly [number, TContext])[] = [];
 
             const indexContext = Effect.fnUntraced(function* (context: TContext) {
@@ -96,9 +100,7 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
                     return isEmptyArray(batch)
                         ? Effect.void
                         : Db.transaction(
-                              Effect.forEach(batch, ([embeddingId, context]) => source.replaceTags(embeddingId, context.tagIds), {
-                                  discard: true
-                              }).pipe(
+                              replaceTagsBatch(batch.map(([embeddingId, context]) => [embeddingId, context.tagIds] as const)).pipe(
                                   Effect.andThen(
                                       transactionEmbeddingRepository.clearNeedsEmbedding(
                                           batch.flatMap(([, context]) => context.transactionIds)
@@ -110,29 +112,53 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
             };
         };
 
-        const merchant = makeIndex({
-            fetchPending: limit => merchantEmbeddingRepository.findPendingMerchantContexts(limit),
-            countPending: merchantEmbeddingRepository.countPendingMerchantContexts,
-            buildPrompt: context => buildMerchantContext(context.title, context.mccDescription),
-            upsert: (context, embedding, dimensions) =>
-                merchantEmbeddingRepository.upsert({
-                    title: context.title,
-                    mccDescription: context.mccDescription,
-                    categoryId: context.categoryId,
-                    comment: context.comment,
-                    embedding,
-                    dimensions
-                }),
-            replaceTags: (embeddingId, tagIds) => merchantEmbeddingRepository.replaceTags(embeddingId, tagIds)
-        });
+        const merchant = makeIndex(
+            {
+                fetchPending: limit => merchantEmbeddingRepository.findPendingMerchantContexts(limit),
+                countPending: merchantEmbeddingRepository.countPendingMerchantContexts,
+                buildPrompt: context => buildMerchantContext(context.title, context.mccDescription),
+                upsert: (context, embedding, dimensions) =>
+                    merchantEmbeddingRepository.upsert({
+                        title: context.title,
+                        mccDescription: context.mccDescription,
+                        categoryId: context.categoryId,
+                        comment: context.comment,
+                        embedding,
+                        dimensions
+                    }),
+                replaceTags: (embeddingId, tagIds) => merchantEmbeddingRepository.replaceTags(embeddingId, tagIds)
+            },
+            entries => merchantEmbeddingRepository.replaceTagsBatch(entries)
+        );
+
+        const comment = makeIndex(
+            {
+                fetchPending: limit => commentEmbeddingRepository.findPendingCommentContexts(limit),
+                countPending: commentEmbeddingRepository.countPendingCommentContexts,
+                buildPrompt: context => buildCommentContext(context.comment),
+                upsert: (context, embedding, dimensions) =>
+                    commentEmbeddingRepository.upsert({
+                        comment: context.comment,
+                        categoryId: context.categoryId,
+                        embedding,
+                        dimensions
+                    }),
+                replaceTags: (embeddingId, tagIds) => commentEmbeddingRepository.replaceTags(embeddingId, tagIds)
+            },
+            entries => commentEmbeddingRepository.replaceTagsBatch(entries)
+        );
 
         return {
             merchant: {
                 ...merchant,
-                countPending: Effect.zipWith(
-                    merchant.countPending,
-                    transactionEmbeddingRepository.countAwaitingAutoCategory,
-                    (contexts, transactions) => contexts + transactions
+                countPending: Effect.flatMap(transactionEmbeddingRepository.hasAnyPendingEmbedding, hasAny =>
+                    hasAny
+                        ? Effect.zipWith(
+                              merchant.countPending,
+                              transactionEmbeddingRepository.countAwaitingAutoCategory,
+                              (contexts, transactions) => contexts + transactions
+                          )
+                        : Effect.succeed(0)
                 ),
                 next: (limit: number) =>
                     Effect.zipWith(
@@ -141,14 +167,12 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
                         (transactions, contexts) => [...transactions.map(autoCategorize), ...contexts]
                     )
             },
-            comment: makeIndex({
-                fetchPending: limit => commentEmbeddingRepository.findPendingCommentContexts(limit),
-                countPending: commentEmbeddingRepository.countPendingCommentContexts,
-                buildPrompt: context => buildCommentContext(context.comment),
-                upsert: (context, embedding, dimensions) =>
-                    commentEmbeddingRepository.upsert({ comment: context.comment, categoryId: context.categoryId, embedding, dimensions }),
-                replaceTags: (embeddingId, tagIds) => commentEmbeddingRepository.replaceTags(embeddingId, tagIds)
-            }),
+            comment: {
+                ...comment,
+                countPending: Effect.flatMap(transactionEmbeddingRepository.hasAnyPendingEmbedding, hasAny =>
+                    hasAny ? comment.countPending : Effect.succeed(0)
+                )
+            },
             clearStaleFlags: transactionEmbeddingRepository.clearStaleFlags,
             learnCorrection: Effect.fn('EmbeddingIndexService.learnCorrection')(
                 function* (transactionId: number, previousCategoryIds: number[]) {

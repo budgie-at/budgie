@@ -1,8 +1,7 @@
 import { SyncEntityInterface, SyncModeEnum, SyncStatusEnum, UserIconNameEnum, logAndContinue } from '@budgie/contracts';
-import { SyncProviderRegistryService, SYNC_PROVIDER_CAPABILITIES } from '@budgie/sync';
+import { SYNC_PROVIDER_CAPABILITIES } from '@budgie/sync';
 import { useLingui } from '@lingui/react/macro';
 import { cva } from 'class-variance-authority';
-import * as Effect from 'effect/Effect';
 import { Text } from 'react-native';
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
@@ -11,6 +10,7 @@ import { ThemedSwitch } from '../../../@generic/component/themed-switch/themed-s
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { hasSyncProblem } from '../../utils/has-sync-problem.util';
+import { withSyncProviderRegistryService } from '../../utils/with-sync-provider-registry-service.util';
 import { AccountSyncCardSelector } from '../account-sync-card/account-sync-card.selector';
 
 interface Props {
@@ -33,7 +33,7 @@ export const AccountSyncToggleRow = ({ sync }: Props) => {
     const handleToggle = (enabled: boolean) => {
         appRuntime.runFork(
             logAndContinue(
-                Effect.flatMap(SyncProviderRegistryService, registry => registry.setAccountSyncEnabled(sync.accountId, enabled)).pipe(
+                withSyncProviderRegistryService(registry => registry.setAccountSyncEnabled(sync.accountId, enabled)).pipe(
                     toastOnFailure(t`Could not update setting`)
                 )
             )

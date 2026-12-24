@@ -10,6 +10,7 @@ import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subDays } from 'date-fns/subDays';
 import { subMonths } from 'date-fns/subMonths';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
@@ -17,7 +18,7 @@ import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { RECURRING_ACTIVE_CONFIDENCE } from '../constant/recurring-active-confidence.constant';
 import { RECURRING_AMOUNT_RATIO } from '../constant/recurring-amount-ratio.constant';
@@ -49,6 +50,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
     make: Effect.gen(function* () {
         const MATCH_WINDOW_DAYS = 60;
         const FULL_DETECTION_INTERVAL_MS = 86_400_000;
+        const toUtcDayKey = (timestampMs: number): number => Math.floor(timestampMs / FULL_DETECTION_INTERVAL_MS);
         const valuesEqual = (first: unknown, second: unknown): boolean =>
             first instanceof Date && second instanceof Date ? first.getTime() === second.getTime() : first === second;
 
@@ -83,6 +85,17 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
 
         const pairKey = (seriesId: number, value: number): string => `${seriesId}:${value}`;
 
+        const groupBySeriesId = <T extends { readonly seriesId: number }>(items: readonly T[]): Map<number, T[]> => {
+            const grouped = new Map<number, T[]>();
+            for (const item of items) {
+                const group = grouped.get(item.seriesId) ?? [];
+                group.push(item);
+                grouped.set(item.seriesId, group);
+            }
+
+            return grouped;
+        };
+
         const occupiedCycles = (
             row: Pick<RecurringSeriesEntityInterface, 'id'> & RecurringScheduleInterface,
             links: readonly RecurringSeriesTransactionEntityInterface[]
@@ -97,6 +110,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
         const settingsRepository = yield* SettingsRepository;
         const permit = yield* Semaphore.make(1);
         const lastDetectionAt = yield* Ref.make<number | null>(null);
+        const lastMatchState = yield* Ref.make<{ readonly db: object; readonly revision: string; readonly matchedAt: number } | null>(null);
         const initialPermit = yield* Semaphore.make(1);
         const isInitialDone = yield* Ref.make(false);
 
@@ -157,6 +171,9 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                     )
                     .map(row => row.id)
             );
+            if (droppedIds.size === 0) {
+                return;
+            }
             const deletedAt = yield* DateTime.nowAsDate;
             yield* recurringRepository.setLinksDeletedAt(
                 links
@@ -164,7 +181,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                     .map(link => link.id),
                 deletedAt
             );
-            yield* Effect.forEach(droppedIds, seriesId => recurringRepository.setSeriesDeletedAt(seriesId, deletedAt), { discard: true });
+            yield* recurringRepository.setSeriesDeletedAtByIds([...droppedIds], deletedAt);
         });
 
         const observedFacts = (series: RecurringSeriesInterface, now: Date) => ({
@@ -236,8 +253,10 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 links.filter(link => link.isExcluded && !liveByTransaction.has(link.transactionId)).map(link => link.transactionId)
             );
             const since = subMonths(now, RECURRING_HISTORY_MONTHS);
-            const charges = (yield* Effect.forEach(RECURRING_TRACKED_KINDS, kind =>
-                recurringRepository.findCharges(defaultInstrumentId, since, kind)
+            const charges = (yield* Effect.forEach(
+                RECURRING_TRACKED_KINDS,
+                kind => recurringRepository.findCharges(defaultInstrumentId, since, kind),
+                { concurrency: 'unbounded' }
             ))
                 .flat()
                 .filter(charge => !excludedOnly.has(charge.transactionId));
@@ -280,8 +299,10 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             const zeroLinkRowIds = new Set(adoptableRows.filter(row => !linkedSeriesIds.has(row.id)).map(row => row.id));
             const historicalCharges =
                 zeroLinkRowIds.size > 0
-                    ? (yield* Effect.forEach(RECURRING_TRACKED_KINDS, kind =>
-                          recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind)
+                    ? (yield* Effect.forEach(
+                          RECURRING_TRACKED_KINDS,
+                          kind => recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind),
+                          { concurrency: 'unbounded' }
                       )).flat()
                     : [];
             const unresolvedIndexes = detected.map((_, index) => index).filter(index => !resolved.has(index));
@@ -301,14 +322,14 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             });
 
             const linkInputs: RecurringSeriesTransactionCreateEntityInterface[] = [];
+            const liveLinksBySeriesId = groupBySeriesId(liveLinks);
             const correctedScheduleIds = new Set(
                 rows
                     .filter(
                         row =>
                             isUserOwned(row) &&
-                            liveLinks.some(
-                                link =>
-                                    link.seriesId === row.id && nearestCycleDate(row, link.cycleDate).deviationDays > cadenceWindowDays(row)
+                            (liveLinksBySeriesId.get(row.id) ?? []).some(
+                                link => nearestCycleDate(row, link.cycleDate).deviationDays > cadenceWindowDays(row)
                             )
                     )
                     .map(row => row.id)
@@ -332,7 +353,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 const isAdopted = isDefined(matchedRow) && !overlapIndexes.has(index) && !everLinkedSeriesIds.has(matchedRow.id);
                 const stored = yield* store(series, matchedRow, resolveAdoption(isAdopted, keyedIndexes.has(index)), now);
                 storedIds.add(stored.id);
-                const occupied = occupiedCycles(stored, liveLinks);
+                const occupied = occupiedCycles(stored, liveLinksBySeriesId.get(stored.id) ?? []);
                 for (const event of series.events) {
                     const date = startOfDay(event.timestamp);
                     const cycle = nearestCycleDate(stored, date);
@@ -361,19 +382,22 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             rows: readonly RecurringSeriesRowInterface[],
             links: readonly RecurringSeriesTransactionEntityInterface[],
             linkedCharges: ReadonlyMap<string, RecurringChargeInterface>
-        ): RecurringMatchSeriesInterface[] =>
-            rows
+        ): RecurringMatchSeriesInterface[] => {
+            const linksBySeriesId = groupBySeriesId(links);
+
+            return rows
                 .filter(
                     row =>
-                        row.source === RecurringSeriesSourceEnum.MANUAL || links.some(link => link.seriesId === row.id && !link.isExcluded)
+                        row.source === RecurringSeriesSourceEnum.MANUAL ||
+                        (linksBySeriesId.get(row.id) ?? []).some(link => !link.isExcluded)
                 )
                 .map(row => {
-                    const rowLinks = links.filter(link => link.seriesId === row.id);
-
-                    const amounts = rowLinks
-                        .filter(link => !link.isExcluded)
+                    const rowLinks = linksBySeriesId.get(row.id) ?? [];
+                    const liveRowLinks = rowLinks.filter(link => !link.isExcluded);
+                    const liveCharges = liveRowLinks
                         .map(link => linkedCharges.get(chargeKey(row.kind, link.transactionId)))
-                        .filter(isDefined)
+                        .filter(isDefined);
+                    const amounts = [...liveCharges]
                         .sort((first, second) => second.operatedAt.getTime() - first.operatedAt.getTime())
                         .slice(0, VARIABLE_CHARGE_COUNT)
                         .map(charge => charge.nativeAmount);
@@ -381,30 +405,46 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                     return {
                         isVariable: amounts.length > 1 && Math.max(...amounts) > Math.min(...amounts) * RECURRING_AMOUNT_RATIO,
                         series: row,
-                        linkedIdentities: new Set(
-                            rowLinks
-                                .filter(link => !link.isExcluded)
-                                .map(link => linkedCharges.get(chargeKey(row.kind, link.transactionId)))
-                                .filter(isDefined)
-                                .map(charge => identity(charge))
-                        ),
+                        linkedIdentities: new Set(liveCharges.map(charge => identity(charge))),
                         occupiedCycles: occupiedCycles(row, rowLinks),
                         excludedTransactionIds: new Set(rowLinks.filter(link => link.isExcluded).map(link => link.transactionId))
                     };
                 });
+        };
 
         const matchInTransaction = Effect.fnUntraced(function* (now: Date, defaultInstrumentId: number | null, language: LanguageEnum) {
             const since = subDays(now, MATCH_WINDOW_DAYS);
-            const rows = yield* recurringRepository.findSeriesRows(defaultInstrumentId, language);
-            const links = yield* recurringRepository.findLinks;
-            const linkedCharges = yield* loadLinkedCharges(defaultInstrumentId);
+            const [rows, links, linkedCharges] = yield* Effect.all(
+                [
+                    recurringRepository.findSeriesRows(defaultInstrumentId, language),
+                    recurringRepository.findLinks,
+                    loadLinkedCharges(defaultInstrumentId)
+                ],
+                { concurrency: 'unbounded' }
+            );
+
+            if (isEmptyArray(rows)) {
+                const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+                return { result: { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language }, watermark };
+            }
+
             const linkedTransactions = new Set(links.filter(link => !link.isExcluded).map(link => link.transactionId));
-            const candidates = (yield* Effect.forEach(RECURRING_TRACKED_KINDS, kind =>
-                recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind)
+            const candidates = (yield* Effect.forEach(
+                RECURRING_TRACKED_KINDS,
+                kind => recurringRepository.findHistoricalCharges(defaultInstrumentId, since, kind),
+                { concurrency: 'unbounded' }
             ))
                 .flat()
                 .filter(charge => !linkedTransactions.has(charge.transactionId));
             const matches = matchRecurringTransactions(candidates, buildMatchSeries(rows, links, linkedCharges));
+
+            if (isEmptyArray(matches)) {
+                const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+                return { result: { rows, links, chargeByKey: linkedCharges, defaultInstrumentId, language }, watermark };
+            }
+
             yield* recurringRepository.upsertAutoLinks(
                 matches.map(match => ({
                     seriesId: match.seriesId,
@@ -414,27 +454,50 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 }))
             );
             const chargeById = new Map(candidates.map(charge => [charge.transactionId, charge]));
+            const matchesBySeriesId = groupBySeriesId(matches);
             for (const row of rows) {
-                const own = matches.filter(match => match.seriesId === row.id);
-                const lastSeen = Math.max(
-                    row.lastSeenAt.getTime(),
-                    ...own.map(match => chargeById.get(match.transactionId)?.operatedAt.getTime() ?? 0)
-                );
-                const merchantKey = own.find(match => isDefined(match.merchantKey))?.merchantKey;
-                const isSeenLater = row.source === RecurringSeriesSourceEnum.DETECTED && lastSeen > row.lastSeenAt.getTime();
-                if (isSeenLater || isDefined(merchantKey)) {
-                    yield* recurringRepository.updateSeries(row.id, {
-                        ...(isSeenLater && { lastSeenAt: DateTime.toDateUtc(DateTime.makeUnsafe(lastSeen)) }),
-                        ...(isDefined(merchantKey) && { merchantKey })
-                    });
+                const own = matchesBySeriesId.get(row.id) ?? [];
+                if (isNotEmptyArray(own)) {
+                    const lastSeen = Math.max(
+                        row.lastSeenAt.getTime(),
+                        ...own.map(match => chargeById.get(match.transactionId)?.operatedAt.getTime() ?? 0)
+                    );
+                    const merchantKey = own.find(match => isDefined(match.merchantKey))?.merchantKey;
+                    const isSeenLater = row.source === RecurringSeriesSourceEnum.DETECTED && lastSeen > row.lastSeenAt.getTime();
+                    if (isSeenLater || isDefined(merchantKey)) {
+                        yield* recurringRepository.updateSeries(row.id, {
+                            ...(isSeenLater && { lastSeenAt: DateTime.toDateUtc(DateTime.makeUnsafe(lastSeen)) }),
+                            ...(isDefined(merchantKey) && { merchantKey })
+                        });
+                    }
                 }
             }
+
+            const watermark = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+
+            return { result: null, watermark };
         });
 
         const matchRecentUnlocked = Effect.fnUntraced(function* (now: Date) {
             const { defaultInstrumentId, language } = yield* settingsRepository.getSettings();
+            const current = yield* recurringRepository.findMatchWatermark(defaultInstrumentId, language);
+            const previous = yield* Ref.get(lastMatchState);
 
-            return yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
+            if (
+                isDefined(previous) &&
+                previous.db === current.db &&
+                previous.revision === current.revision &&
+                now.getTime() >= previous.matchedAt &&
+                toUtcDayKey(now.getTime()) === toUtcDayKey(previous.matchedAt)
+            ) {
+                return null;
+            }
+
+            const { result, watermark } = yield* Db.transaction(matchInTransaction(now, defaultInstrumentId, language));
+
+            yield* Ref.set(lastMatchState, { ...watermark, matchedAt: now.getTime() });
+
+            return result;
         });
 
         const detectUnlocked = Effect.fnUntraced(function* (now: Date) {
@@ -445,8 +508,8 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
         });
 
         return {
-            detect: (now: Date) => permit.withPermits(1)(matchRecentUnlocked(now).pipe(Effect.andThen(detectUnlocked(now)))),
-            matchRecent: (now: Date) => permit.withPermits(1)(matchRecentUnlocked(now)),
+            detect: (now: Date) => matchRecentUnlocked(now).pipe(Effect.asVoid, Effect.andThen(detectUnlocked(now)), permit.withPermits(1)),
+            matchRecent: (now: Date) => matchRecentUnlocked(now).pipe(Effect.asVoid, permit.withPermits(1)),
             refresh: (now: Date) =>
                 permit.withPermits(1)(
                     Effect.gen(function* () {
@@ -464,11 +527,13 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                     Ref.get,
                     Effect.flatMap(isDone =>
                         isDone
-                            ? Effect.void
+                            ? Effect.succeed(null)
                             : matchRecentUnlocked(now).pipe(
                                   permit.withPermits(1),
-                                  Effect.andThen(Ref.set(isInitialDone, true)),
-                                  Effect.ignore({ log: true })
+                                  Effect.tap(() => Ref.set(isInitialDone, true)),
+                                  Effect.catchCause(cause =>
+                                      Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.as(Effect.logError(cause), null)
+                                  )
                               )
                     ),
                     initialPermit.withPermits(1)

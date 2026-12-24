@@ -3,6 +3,7 @@ import {
     Db,
     DebtEventRepository,
     ExternalSourceEnum,
+    TransactionConsolidationTypeEnum,
     type TransactionCreateEntityInterface,
     type TransactionCreateInputInterface,
     type TransactionEntryEntityInterface,
@@ -128,14 +129,35 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             effect => Db.transaction(effect)
         );
 
-        const deleteTransaction = Effect.fn('TransactionService.deleteTransaction')(function* (id: number, shouldKeepTombstone: boolean) {
+        const updateBalancesForUnconsolidation = Effect.fnUntraced(function* (accountIds: number[]) {
+            if (isNotEmptyArray(accountIds)) {
+                yield* accountBalanceIncrementalService.updateBalancesByAccountIds(accountIds);
+
+                return;
+            }
+
+            yield* accountBalanceIncrementalService.updateAllBalances(true);
+        });
+
+        const deleteTransaction = Effect.fn('TransactionService.deleteTransaction')(function* (
+            id: number,
+            shouldKeepTombstone: boolean,
+            isUserSeparation: boolean
+        ) {
             if (yield* transactionRepository.isForeignTransferLeg(id)) {
                 return;
             }
             const transaction = yield* transactionRepository.getByIdWithEntries(id);
             if (isDefined(transaction?.consolidationType)) {
-                yield* unconsolidationService.unconsolidateById(id);
-                yield* accountBalanceIncrementalService.updateAllBalances(true);
+                const affectedAccountIds = yield* unconsolidationService.collectAffectedAccountIds([id]);
+
+                if (isUserSeparation || transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND) {
+                    yield* unconsolidationService.revertByUser(id);
+                } else {
+                    yield* unconsolidationService.unconsolidateById(id);
+                }
+
+                yield* updateBalancesForUnconsolidation(affectedAccountIds);
 
                 return;
             }
@@ -190,19 +212,24 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 },
                 effect => Db.transaction(effect)
             ),
-            deleteById: (id: number) => Db.transaction(deleteTransaction(id, true)),
-            purgeById: (id: number) => Db.transaction(deleteTransaction(id, false)),
+            deleteById: (id: number) => Db.transaction(deleteTransaction(id, true, true)),
+            deleteImportedDuplicateById: (id: number) => Db.transaction(deleteTransaction(id, true, false)),
+            purgeById: (id: number) => Db.transaction(deleteTransaction(id, false, false)),
             unconsolidateById: Effect.fn('TransactionService.unconsolidateById')(
                 function* (id: number) {
+                    const affectedAccountIds = yield* unconsolidationService.collectAffectedAccountIds([id]);
+
                     yield* unconsolidationService.unconsolidateById(id);
-                    yield* accountBalanceIncrementalService.updateAllBalances(true);
+                    yield* updateBalancesForUnconsolidation(affectedAccountIds);
                 },
                 effect => Db.transaction(effect)
             ),
             revertConsolidationByUser: Effect.fn('TransactionService.revertConsolidationByUser')(
                 function* (id: number) {
+                    const affectedAccountIds = yield* unconsolidationService.collectAffectedAccountIds([id]);
+
                     yield* unconsolidationService.revertByUser(id);
-                    yield* accountBalanceIncrementalService.updateAllBalances(true);
+                    yield* updateBalancesForUnconsolidation(affectedAccountIds);
                 },
                 effect => Db.transaction(effect)
             ),
@@ -215,7 +242,10 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 ]),
             moveExternalEntryToAccount: Effect.fn('TransactionService.moveExternalEntryToAccount')(
                 function* (transactionId: number, externalId: string, accountId: number, isIncome: boolean) {
-                    const existingEntry = yield* transactionEntryRepository.findByTransactionIdAndExternalId(transactionId, externalId);
+                    const existingEntry = yield* transactionEntryRepository.findNonTransferByTransactionIdAndExternalId(
+                        transactionId,
+                        externalId
+                    );
                     if (!isDefined(existingEntry) || existingEntry.accountId === accountId) {
                         return false;
                     }

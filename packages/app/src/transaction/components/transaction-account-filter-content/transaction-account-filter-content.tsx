@@ -1,6 +1,7 @@
 import { AccountTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { useDeferredValue } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
@@ -9,9 +10,11 @@ import { FeatureIntro } from '../../../@generic/component/feature-intro/feature-
 import { FilterSheetApply } from '../../../@generic/component/filter-sheet/filter-sheet-apply/filter-sheet-apply';
 import { FilterSheetBulkToggle } from '../../../@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle';
 import { FilterSheetSkeleton } from '../../../@generic/component/filter-sheet/filter-sheet-skeleton/filter-sheet-skeleton';
+import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { AccountsGroup } from '../../../account/component/accounts-group/accounts-group';
 import { useSearchAccountsGroupedQuery } from '../../../account/query/use-search-accounts-grouped.query';
+import { useAnalyticsHistorySyncsQuery } from '../../../sync/query/use-analytics-history-syncs.query';
 import { TransactionAccountFilterCommitKindEnum } from '../../enum/transaction-account-filter-commit-kind.enum';
 import { useFilterSheetSelection } from '../../hook/use-filter-sheet-selection.hook';
 import { SearchableFilterEmptyResult } from '../searchable-filter-empty-result/searchable-filter-empty-result';
@@ -42,17 +45,18 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
             value,
             result => void onCommit({ kind: TransactionAccountFilterCommitKindEnum.APPLY, value: result.value })
         );
+    const deferredSearch = useDeferredValue(search);
     const commit = useMorphingSheetCommit(onCommit);
-    const { accountsGrouped, total, isLoading } = useSearchAccountsGroupedQuery(search);
+    const { accountsGrouped, total, isLoading } = useSearchAccountsGroupedQuery(deferredSearch);
+    const { syncs } = useAnalyticsHistorySyncsQuery();
+    const historySyncsByAccountId = new Map(syncs.map(row => [row.account.id, row.sync]));
 
-    const showEmptySearch = isNotEmptyString(search) && isPositiveNumber(total) && !isLoading;
-    const selectedIds = localValue ?? [];
+    const showEmptySearch = isNotEmptyString(deferredSearch) && isPositiveNumber(total) && !isLoading;
     const accountGroups = ANALYTICS_ACCOUNT_FILTER_TYPES.map(type => ({ type, accounts: accountsGrouped[type] ?? [] })).filter(group =>
         isNotEmptyArray(group.accounts)
     );
-    const accountIds = accountGroups.flatMap(group => group.accounts).map(account => account.id);
 
-    const handleSelectAllAccounts = () => void handleSelectAll(accountIds);
+    const handleSelectAllAccounts = () => void handleSelectAll(accountGroups.flatMap(group => group.accounts).map(account => account.id));
 
     const handleCreateAccount = () => void commit({ kind: TransactionAccountFilterCommitKindEnum.CREATE_ACCOUNT });
 
@@ -83,44 +87,47 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
                 />
             }
         >
-            <ScrollView
-                className="flex-1"
-                contentContainerClassName="grow justify-end gap-y-md px-3xl pt-lg pb-[16px]"
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-            >
-                {isLoading ? <FilterSheetSkeleton alignToBottom /> : null}
+            <SurfaceSettledSlot>
+                <ScrollView
+                    className="flex-1"
+                    contentContainerClassName="grow justify-end gap-y-md px-3xl pt-lg pb-[16px]"
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    {isLoading ? <FilterSheetSkeleton alignToBottom /> : null}
 
-                {isNotEmptyArray(accountGroups) && !isLoading ? (
-                    <View className="gap-y-lg">
-                        {accountGroups.map(group => (
-                            <AccountsGroup
-                                key={group.type}
-                                onSelect={handleSelect}
-                                type={group.type}
-                                accounts={group.accounts}
-                                selectedAccountIds={selectedIds}
-                            />
-                        ))}
-                    </View>
-                ) : null}
+                    {isNotEmptyArray(accountGroups) && !isLoading ? (
+                        <View className="gap-y-lg">
+                            {accountGroups.map(group => (
+                                <AccountsGroup
+                                    key={group.type}
+                                    onSelect={handleSelect}
+                                    type={group.type}
+                                    accounts={group.accounts}
+                                    selectedAccountIds={localValue ?? []}
+                                    historySyncsByAccountId={historySyncsByAccountId}
+                                />
+                            ))}
+                        </View>
+                    ) : null}
 
-                {isEmptyArray(accountGroups) && showEmptySearch ? (
-                    <SearchableFilterEmptyResult>
-                        <Trans>No accounts found</Trans>
-                    </SearchableFilterEmptyResult>
-                ) : null}
+                    {isEmptyArray(accountGroups) && showEmptySearch ? (
+                        <SearchableFilterEmptyResult>
+                            <Trans>No accounts found</Trans>
+                        </SearchableFilterEmptyResult>
+                    ) : null}
 
-                {isEmptyArray(accountGroups) && !showEmptySearch && !isLoading ? (
-                    <FeatureIntro
-                        icon={UserIconNameEnum.Wallet}
-                        title={t`No Accounts Yet`}
-                        buttonText={t`Create Accounts`}
-                        onCreate={handleCreateAccount}
-                        description={t`Create your first account to start tracking your finances`}
-                    />
-                ) : null}
-            </ScrollView>
+                    {isEmptyArray(accountGroups) && !showEmptySearch && !isLoading ? (
+                        <FeatureIntro
+                            icon={UserIconNameEnum.Wallet}
+                            title={t`No Accounts Yet`}
+                            buttonText={t`Create Accounts`}
+                            onCreate={handleCreateAccount}
+                            description={t`Create your first account to start tracking your finances`}
+                        />
+                    ) : null}
+                </ScrollView>
+            </SurfaceSettledSlot>
         </TransactionFilterSelectionSheet>
     );
 };

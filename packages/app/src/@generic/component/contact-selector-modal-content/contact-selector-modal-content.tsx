@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
@@ -30,13 +30,14 @@ interface Props {
 
 export const ContactSelectorModalContent = ({ selectedContactId, onCommit }: Props) => {
     const [search, setSearch] = useState('');
+    const deferredSearch = useDeferredValue(search);
     const listStyle = useMorphingSheetListHeight(MORPHING_SHEET_SELECTOR_HEIGHT_RATIO);
     const commit = useMorphingSheetCommit(onCommit);
     const { contacts, isLoading, isInitial, isFailure, isDenied, isLimited, retry } = useContacts();
 
-    const sections = [{ title: null, data: filterContacts(contacts, search) }];
+    const sections = [{ title: null, data: filterContacts(contacts, deferredSearch) }];
     const hasContacts = isNotEmptyArray(contacts);
-    const isSearching = hasContacts && isNotEmptyString(search);
+    const isSearching = hasContacts && isNotEmptyString(deferredSearch);
     const hasLimitedContacts = isLimited && hasContacts;
     const renderItem = (item: Contact) => {
         const handleSelect = () => void commit(item);
@@ -57,7 +58,8 @@ export const ContactSelectorModalContent = ({ selectedContactId, onCommit }: Pro
         <View style={listStyle}>
             <SearchableSelectorList
                 className="pt-lg"
-                query={search.trim()}
+                query={deferredSearch.trim()}
+                extraData={selectedContactId}
                 header={
                     <ContactSelectorHeader
                         search={search}

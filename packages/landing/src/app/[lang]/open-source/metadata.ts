@@ -9,15 +9,13 @@ export const OPEN_SOURCE_PILLAR_HUB_METADATA: PillarHubMetadataInterface = {
     pillar: PillarEnum.PRIVACY,
     title: msg`Source-Available Personal Finance — Transparent by Design`,
     metaTitle: msg`Source-Available Personal Finance App — Budgie`,
-    metaDescription: msg`Budgie is a source-available personal finance app. Read the source, audit privacy claims, contribute features, and trust your expense tracker because you can verify it.`,
-    seoKeywords: [
-        msg`source available personal finance`,
-        msg`public source budget app`,
-        msg`auditable expense tracker`,
-        msg`transparent finance app`,
-        msg`auditable budget app`,
-        msg`source available mobile budget app`
+    metaDescription: msg`Budgie is a source-available expense tracker on GitHub. Audit the code, verify privacy claims, build from source, and own your financial data with no lock-in.`,
+    relatedArticleSlugs: [
+        'open-source-budgeting-transparency',
+        'local-first-movement-developers',
+        'ynab-alternatives-privacy',
+        'cloud-budgeting-privacy-risks'
     ],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-09-26'
+    updatedAt: '2026-12-10'
 };

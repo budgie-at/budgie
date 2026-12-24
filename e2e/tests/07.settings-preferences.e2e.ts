@@ -2,10 +2,10 @@ import { expect } from 'e2e';
 
 import * as a from '../support/budgie/accounts.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
-test('07 settings preferences', { tags: ['settings'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('07 settings preferences', { tags: ['settings'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const pickLanguage = async (code: string) => {
@@ -23,7 +23,8 @@ test('07 settings preferences', { tags: ['settings'], platforms: PENDING_ANDROID
     const toggleCents = async (on: boolean) => {
         const card = b.byId(screen, 'SettingsPage.ShowCentsCard');
         const name = on ? /^Show cents, \D*1,234\.56 instead of/ : /^Show cents, \D*1,235 instead of/;
-        await b.tapUntil(ctx, 'SettingsPage.ShowCentsCard', () => expect(card).toHaveAccessibleName(name, { timeout: 3_000 }));
+        const toggle = b.isIos(ctx) ? 'SettingsPage.ShowCentsCard' : 'SettingsPage.ShowCentsSwitch';
+        await b.tapUntil(ctx, toggle, () => expect(card).toHaveAccessibleName(name, { timeout: 3_000 }));
     };
 
     await budgie.start({ fixture: '07.db' });
@@ -57,8 +58,33 @@ test('07 settings preferences', { tags: ['settings'], platforms: PENDING_ANDROID
     await b.phase('appearance and cents', async () => {
         await b.scrollToCentre(ctx, 'SettingsPage.DarkModeCard');
         await b.expectId(ctx, 'SettingsPage.DarkModeCard');
-        await b.tapText(ctx, 'Dark');
-        await b.tapText(ctx, 'Light');
+        if (b.isIos(ctx)) {
+            await b.tapText(ctx, 'Dark');
+            await b.tapText(ctx, 'Light');
+        } else {
+            await expect(screen.getByRole('radio', { visible: true })).toHaveCount(3);
+            const checked = screen.getByRole('radio', { visible: true, checked: true });
+            for (const theme of ['Dark', 'Light']) {
+                await b.expectSettledId(ctx, 'SettingsPage.DarkModeCard');
+                const label = b.byText(screen, theme);
+                const bounds = await label.boundingBox();
+                if (bounds === null) {
+                    throw new Error(`${theme} appearance has no visible bounds`);
+                }
+                await screen.tapAt({ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 });
+                await expect
+                    .poll(async () => {
+                        const selected = await checked.boundingBox();
+                        const current = await label.boundingBox();
+                        if (selected === null || current === null) {
+                            return false;
+                        }
+                        const center = current.x + current.width / 2;
+                        return center >= selected.x && center < selected.x + selected.width;
+                    })
+                    .toBe(true);
+            }
+        }
         await b.expectId(ctx, 'SettingsPage.ShowCentsCard');
         await b.scrollToCentre(ctx, 'SettingsPage.ShowCentsCard');
         await toggleCents(true);

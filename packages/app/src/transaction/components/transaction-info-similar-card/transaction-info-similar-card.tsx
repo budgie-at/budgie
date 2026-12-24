@@ -10,6 +10,7 @@ import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-am
 import { cn } from '../../../@generic/utils/cn.util';
 import { THOUSAND } from '../../../i18n/constant/compact-thresholds.constant';
 import { useFormatCompactDigits } from '../../../i18n/hook/use-format-compact-digits.hook';
+import { resolveSmallAmountDecimalPlaces } from '../../../i18n/utils/resolve-small-amount-decimal-places.util';
 import { TRANSACTION_INFO_MAX_FONT_SCALE } from '../../constant/transaction-info-max-font-scale.constant';
 import { TRANSACTION_INFO_STACKED_FONT_SCALE } from '../../constant/transaction-info-stacked-font-scale.constant';
 import { useTransactionInfoSimilarStatsQuery } from '../../query/use-transaction-info-similar-stats.query';
@@ -39,7 +40,7 @@ export const TransactionInfoSimilarCard = ({ transaction }: Props) => {
     const { t } = useLingui();
     const { stats, isLoading } = useTransactionInfoSimilarStatsQuery(transaction);
     const { fontScale } = useWindowDimensions();
-    const formatDigits = useProtectedAmountLabel();
+    const formatDigits = useProtectedAmountLabel(resolveSmallAmountDecimalPlaces(convertFromMicroUnits(stats?.totalAmount ?? 0)));
     const formatCompactDigits = useFormatCompactDigits(THOUSAND);
 
     const opacityClassName = isLoading ? 'opacity-60' : 'opacity-100';

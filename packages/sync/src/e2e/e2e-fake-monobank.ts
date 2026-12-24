@@ -1,5 +1,3 @@
-import type { ClientInfo, StatementItem } from '@liaugust/monobank-sdk';
-
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_HOUR = 3600;
 const UAH_NUMERIC_CODE = 980;
@@ -31,9 +29,9 @@ export const MONOBANK_CLIENT_INFO = {
             currencyCode: UAH_NUMERIC_CODE
         }
     ]
-} satisfies ClientInfo;
+};
 
-export const monobankStatement = (): StatementItem[] => {
+export const monobankStatement = () => {
     const nowSeconds = Math.floor(Date.now() / MILLISECONDS_PER_SECOND);
     const item = { currencyCode: UAH_NUMERIC_CODE, commissionRate: 0, cashbackAmount: 0, hold: false };
 

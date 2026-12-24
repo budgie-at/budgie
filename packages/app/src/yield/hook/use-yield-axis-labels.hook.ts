@@ -1,15 +1,15 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
+import { use } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../@generic/constant/protected-amount-placeholder.constant';
 import { useIsAmountProtected } from '../../@generic/hook/use-is-amount-protected.hook';
-import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
 import { YIELD_AXIS_GUTTER } from '../constant/yield-axis-gutter.constant';
 import { YIELD_PLOT_HEIGHT } from '../constant/yield-plot-height.constant';
 import { YIELD_STACK_GROUPS } from '../constant/yield-stack-groups.constant';
+import { YieldScreenContext } from '../context/yield-screen.context';
 import { YieldChartModeEnum } from '../enum/yield-chart-mode.enum';
 import { buildYieldAxisLabels } from '../utils/build-yield-axis-labels.util';
 import { buildYieldSummaryAxis } from '../utils/build-yield-summary-axis.util';
@@ -31,7 +31,7 @@ export const useYieldAxisLabels = (axis: YieldAxisInterface) => {
     const isAmountProtected = useIsAmountProtected();
     const formatNumber = useFormatYieldNumber();
     const suffixOf = useYieldCompactSuffix();
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
+    const { symbol } = use(YieldScreenContext);
     const { fontScale } = useWindowDimensions();
     const summary = useYieldSummary();
 

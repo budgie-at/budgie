@@ -9,7 +9,11 @@ import { OnboardingStepEnum } from '../enum/onboarding-step.enum';
 
 import { useIsOnboardingActive } from './use-is-onboarding-active.hook';
 
-const PIN_ENTRY_STEPS: ReadonlySet<OnboardingStepEnum> = new Set([OnboardingStepEnum.PIN, OnboardingStepEnum.SEAL]);
+const PIN_ENTRY_STEPS: ReadonlySet<OnboardingStepEnum> = new Set([
+    OnboardingStepEnum.PROTECTION,
+    OnboardingStepEnum.PIN,
+    OnboardingStepEnum.SEAL
+]);
 
 const resolveResumeStep = (persistedStep: OnboardingStepEnum | undefined, isPinEnabled: boolean): OnboardingStepEnum => {
     if (!isDefined(persistedStep)) {
@@ -43,5 +47,5 @@ export const useOnboardingRedirect = (): Href | null => {
 
     const resumeStep = resolveResumeStep(ONBOARDING_STEP_ORDER.at(onboardingStep), isPinEnabled);
 
-    return resumeStep === OnboardingStepEnum.KEY ? '/onboarding' : ONBOARDING_STEP_ROUTE[resumeStep];
+    return ONBOARDING_STEP_ROUTE[resumeStep];
 };

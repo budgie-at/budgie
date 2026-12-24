@@ -3,15 +3,17 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Menu, X } from 'reicon-react';
+import { Menu, X } from 'reicon-react';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { Button } from '../../../ui/button';
+import { StoreBadgeSizeEnum } from '../../enum/store-badge-size.enum';
 import { useSmoothScroll } from '../../hook/use-smooth-scroll.hook';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 import { Logo } from '../logo/logo';
 import { MobileMenu } from '../mobile-menu/mobile-menu';
+import { StoreButtons } from '../store-buttons/store-buttons';
 import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 
 interface Props {
@@ -19,6 +21,8 @@ interface Props {
 }
 
 const HEADER_SCROLL_THRESHOLD = 10;
+const navLinkClassName =
+    'rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring';
 
 export const Header = ({ lang }: Props) => {
     const { t } = useLingui();
@@ -47,12 +51,17 @@ export const Header = ({ lang }: Props) => {
     const handleMenuToggle = () => void setMobileMenuOpen(prev => !prev);
     const handleMobileMenuClose = () => void setMobileMenuOpen(false);
 
-    const { handleScrollToTestimonials, handleScrollToWaitlist, handleScrollToFaq } = useSmoothScroll();
+    const { handleScrollToTestimonials, handleScrollToFaq } = useSmoothScroll();
+    const headerClassName = mobileMenuOpen ? '@container site-header site-header-menu-open' : '@container site-header';
 
     return (
-        <header className="site-header" ref={headerRef}>
-            <div className="container flex h-16 items-center justify-between">
-                <Link prefetch={false} className="flex items-center gap-2 font-bold hover:opacity-80 transition-opacity" href={`/${lang}`}>
+        <header className={headerClassName} ref={headerRef}>
+            <div className="site-header-bar container flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                <Link
+                    prefetch={false}
+                    className="site-header-brand flex items-center gap-2 font-bold hover:opacity-80 transition-opacity"
+                    href={`/${lang}`}
+                >
                     <Logo />
 
                     <span>
@@ -60,54 +69,35 @@ export const Header = ({ lang }: Props) => {
                     </span>
                 </Link>
 
-                <nav aria-label={t`Main`} className="hidden lg:flex gap-8">
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}/features`}
-                    >
+                <nav aria-label={t`Main`} className="hidden @6xl:flex gap-6 @7xl:gap-8">
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}/features`}>
                         <Trans>Features</Trans>
                     </Link>
 
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}#testimonials`}
-                        onClick={handleScrollToTestimonials}
-                    >
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}/use-cases`}>
+                        <Trans>Use cases</Trans>
+                    </Link>
+
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}#testimonials`} onClick={handleScrollToTestimonials}>
                         <Trans>Testimonials</Trans>
                     </Link>
 
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}/blog`}
-                    >
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}/blog`}>
                         <Trans>Blog</Trans>
                     </Link>
 
-                    <Link
-                        prefetch={false}
-                        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                        href={`/${lang}#faq`}
-                        onClick={handleScrollToFaq}
-                    >
+                    <Link prefetch={false} className={navLinkClassName} href={`/${lang}#faq`} onClick={handleScrollToFaq}>
                         <Trans>FAQ</Trans>
                     </Link>
                 </nav>
 
-                <div className="flex gap-4 items-center">
-                    <LanguageSwitcher />
+                <div className="site-header-actions ml-auto @6xl:ml-0 flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                    <LanguageSwitcher onSelect={handleMobileMenuClose} />
                     <ThemeSwitcher />
 
-                    <Button asChild className="hidden rounded-full lg:flex">
-                        <Link prefetch={false} href={`/${lang}#waitlist`} onClick={handleScrollToWaitlist}>
-                            <Trans>Join Waitlist</Trans>
-                            <ChevronRight className="ml-1 size-4" />
-                        </Link>
-                    </Button>
+                    <StoreButtons className="hidden gap-2 @3xl:flex" size={StoreBadgeSizeEnum.COMPACT} />
 
-                    <Button className="lg:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
+                    <Button aria-expanded={mobileMenuOpen} className="@6xl:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
                         {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
 
                         <span className="sr-only">

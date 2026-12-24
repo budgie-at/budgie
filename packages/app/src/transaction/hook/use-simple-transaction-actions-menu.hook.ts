@@ -1,4 +1,10 @@
-import { AccountDebtTypeEnum, TransactionTypeEnum, UserIconNameEnum, convertFromMicroUnits } from '@budgie/contracts';
+import {
+    AccountDebtTypeEnum,
+    TransactionConsolidationTypeEnum,
+    TransactionTypeEnum,
+    UserIconNameEnum,
+    convertFromMicroUnits
+} from '@budgie/contracts';
 import { getTransactionCategoryEntries, getTransactionFeeEntries } from '@budgie/ledger';
 import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
@@ -34,7 +40,11 @@ export const useSimpleTransactionActionsMenu = ({
     const persistedCategoryEntries = getTransactionCategoryEntries(transaction.entries);
     const [sourceEntry] = persistedCategoryEntries;
     const isConsolidated = isDefined(transaction.consolidationType);
-    const handleRevert = useRevertConsolidation(transactionId, () => void dismissAllOrReplace('/'));
+    const handleRevert = useRevertConsolidation(
+        transactionId,
+        () => void dismissAllOrReplace('/'),
+        transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND
+    );
     const handleOpenConvertToInstallment = useOpenConvertToInstallment(transaction);
     const debtSettlementActions = useDebtSettlementTransactionActions({
         transaction,
@@ -44,13 +54,7 @@ export const useSimpleTransactionActionsMenu = ({
 
     const openKindPicker = useOpenYieldKindPicker(transaction);
 
-    const handleOpenRefundConvert = () => {
-        openConvertToRefund({ refundIncomeTransactionId: transactionId }, canonicalId => {
-            if (isDefined(canonicalId)) {
-                router.replace({ pathname: '/transactions/[id]/expense', params: { id: String(canonicalId) } });
-            }
-        });
-    };
+    const handleOpenRefundConvert = () => void openConvertToRefund({ refundIncomeTransactionId: transactionId });
 
     const handleOpenConvert = () => {
         if (!isDefined(sourceEntry)) {

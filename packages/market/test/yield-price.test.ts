@@ -3,42 +3,42 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { formatUtcDay } from '../src/@generic/utils/format-utc-day.util';
-import { YieldPriceService } from '../src/yield/service/yield-price.service';
+import { DailyValuationService } from '../src/valuation/service/daily-valuation.service';
 
 import { BASE_ID, ETH_ID, FUND_ID, UAH_ID, USDT_ID, USD_ID, dailyPrices, fiat, latestRate, makeYieldPriceLayer } from './yield-test-kit';
 
-import type { YieldPricedInstrumentType } from '../src/yield/interface/yield-priced-instrument.type';
+import type { PricedInstrumentType } from '../src/valuation/type/priced-instrument.type';
 import type { YieldWorldInterface } from './yield-test-kit';
 
-const ETH: YieldPricedInstrumentType = { id: ETH_ID, code: 'ETH', type: InstrumentTypeEnum.CRYPTO };
-const USDT: YieldPricedInstrumentType = { id: USDT_ID, code: 'USDT', type: InstrumentTypeEnum.CRYPTO };
-const FUND: YieldPricedInstrumentType = { id: FUND_ID, code: 'INZ', type: InstrumentTypeEnum.FUND };
-const HRYVNIA: YieldPricedInstrumentType = { id: UAH_ID, code: 'UAH', type: InstrumentTypeEnum.FIAT };
-const BASE: YieldPricedInstrumentType = { id: BASE_ID, code: 'EUR', type: InstrumentTypeEnum.FIAT };
+const ETH: PricedInstrumentType = { id: ETH_ID, code: 'ETH', type: InstrumentTypeEnum.CRYPTO };
+const USDT: PricedInstrumentType = { id: USDT_ID, code: 'USDT', type: InstrumentTypeEnum.CRYPTO };
+const FUND: PricedInstrumentType = { id: FUND_ID, code: 'INZ', type: InstrumentTypeEnum.FUND };
+const HRYVNIA: PricedInstrumentType = { id: UAH_ID, code: 'UAH', type: InstrumentTypeEnum.FIAT };
+const BASE: PricedInstrumentType = { id: BASE_ID, code: 'EUR', type: InstrumentTypeEnum.FIAT };
 
 const STOCK_ID = 950;
-const STOCK: YieldPricedInstrumentType = { id: STOCK_ID, code: 'AAPL', type: InstrumentTypeEnum.EQUITY };
+const STOCK: PricedInstrumentType = { id: STOCK_ID, code: 'AAPL', type: InstrumentTypeEnum.EQUITY };
 const dollarQuotedStock = { ...fiat(STOCK_ID, 'AAPL'), type: InstrumentTypeEnum.EQUITY, quoteInstrumentId: USD_ID };
 
 const hryvniaRate = (rateDate: string, rate: number) => ({ sourceInstrumentId: UAH_ID, targetInstrumentId: BASE_ID, rateDate, rate });
 
-const resolveDays = (world: YieldWorldInterface, instrument: YieldPricedInstrumentType, days: readonly string[]) =>
+const resolveDays = (world: YieldWorldInterface, instrument: PricedInstrumentType, days: readonly string[]) =>
     Effect.gen(function* () {
-        const service = yield* YieldPriceService;
+        const service = yield* DailyValuationService;
         const series = yield* service.loadSeries(instrument, BASE_ID, '2026-03-01', '2026-06-30');
 
         return yield* Effect.forEach(days, day => service.resolve(series, day));
     }).pipe(Effect.provide(makeYieldPriceLayer(world)));
 
-const findLatest = (world: YieldWorldInterface, instrument: YieldPricedInstrumentType) =>
-    Effect.flatMap(YieldPriceService, service => service.findLatestPrice(instrument, BASE_ID)).pipe(
+const findLatest = (world: YieldWorldInterface, instrument: PricedInstrumentType) =>
+    Effect.flatMap(DailyValuationService, service => service.findLatestPrice(instrument, BASE_ID)).pipe(
         Effect.provide(makeYieldPriceLayer(world))
     );
 
 const priced = (price: number, sourceDay: string | null) => ({ price, isEstimated: false, isFarEstimated: false, sourceDay });
 const estimated = (price: number | null, isFarEstimated: boolean) => ({ price, isEstimated: true, isFarEstimated, sourceDay: null });
 
-describe('YieldPriceService', () => {
+describe('DailyValuationService', () => {
     it.effect('carries a crypto price at most 3 days, and estimates at the valuation day rate beyond it', () =>
         Effect.gen(function* () {
             const world = {
@@ -58,6 +58,19 @@ describe('YieldPriceService', () => {
             expect(fourDays).toEqual(estimated(2100, false));
             expect(farAway).toEqual(estimated(2100, true));
             expect(onlyLater).toEqual(estimated(2100, false));
+        })
+    );
+
+    it.effect('never prices a yield day from the Binance klines bridge past the crypto carry', () =>
+        Effect.gen(function* () {
+            const world = {
+                prices: dailyPrices(ETH_ID, BASE_ID, ['2026-03-10'], 2000),
+                latestRates: [latestRate(ETH_ID, BASE_ID, 2100)],
+                usdtBridgedPrice: 1500
+            };
+            const [fourDays] = yield* resolveDays(world, ETH, ['2026-03-14']);
+
+            expect(fourDays).toEqual(estimated(2100, false));
         })
     );
 

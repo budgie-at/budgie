@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, eq, exists, gte, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -20,6 +20,25 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
     {
         make: Effect.sync(() => {
             const queryBuilder = new QueryBuilder();
+            const heldEntry = alias(TransactionEntryEntityTable, 'held_entry');
+            const buildAccountMatchCondition = (accountIds: number[]) => {
+                const movedSourceCanonicalIds = queryBuilder
+                    .select({ transactionId: TransactionEntryEntityTable.transactionId })
+                    .from(TransactionEntryEntityTable)
+                    .where(
+                        and(
+                            inArray(TransactionEntryEntityTable.accountId, accountIds),
+                            isNotNull(TransactionEntryEntityTable.originalTransactionId),
+                            isNull(TransactionEntryEntityTable.deletedAt)
+                        )
+                    );
+
+                return or(
+                    inArray(TransactionEntityTable.fromAccountId, accountIds),
+                    inArray(TransactionEntityTable.toAccountId, accountIds),
+                    inArray(TransactionEntityTable.id, movedSourceCanonicalIds)
+                );
+            };
 
             return {
                 findConsolidationParentsByIds: Effect.fn('TransactionConsolidationRepository.findConsolidationParentsByIds')(function* (
@@ -50,17 +69,6 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                         return [];
                     }
 
-                    const movedSourceCanonicalIds = queryBuilder
-                        .select({ transactionId: TransactionEntryEntityTable.transactionId })
-                        .from(TransactionEntryEntityTable)
-                        .where(
-                            and(
-                                inArray(TransactionEntryEntityTable.accountId, accountIds),
-                                isNotNull(TransactionEntryEntityTable.originalTransactionId),
-                                isNull(TransactionEntryEntityTable.deletedAt)
-                            )
-                        );
-
                     return yield* Db.query(db =>
                         db
                             .select({ id: TransactionEntityTable.id })
@@ -69,11 +77,7 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                                 and(
                                     isNotNull(TransactionEntityTable.consolidationType),
                                     transactionFilters.buildVisibleTransactionCondition(),
-                                    or(
-                                        inArray(TransactionEntityTable.fromAccountId, accountIds),
-                                        inArray(TransactionEntityTable.toAccountId, accountIds),
-                                        inArray(TransactionEntityTable.id, movedSourceCanonicalIds)
-                                    )
+                                    buildAccountMatchCondition(accountIds)
                                 )
                             )
                     );
@@ -85,25 +89,38 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                     if (isEmptyArray(accountIds)) {
                         return [];
                     }
+
                     const sourceTransaction = alias(TransactionEntityTable, 'source_tx');
 
                     return yield* Db.query(db =>
                         db
-                            .selectDistinct({ id: TransactionEntityTable.id })
+                            .select({ id: TransactionEntityTable.id })
                             .from(TransactionEntityTable)
-                            .innerJoin(
-                                TransactionEntryEntityTable,
-                                eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id)
-                            )
-                            .innerJoin(sourceTransaction, eq(sourceTransaction.id, TransactionEntryEntityTable.originalTransactionId))
                             .where(
                                 and(
                                     isNotNull(TransactionEntityTable.consolidationType),
                                     transactionFilters.buildVisibleTransactionCondition(),
-                                    inArray(TransactionEntryEntityTable.accountId, accountIds),
-                                    isNotNull(TransactionEntryEntityTable.originalTransactionId),
-                                    isNull(TransactionEntryEntityTable.deletedAt),
-                                    gte(sourceTransaction.operatedAt, since)
+                                    buildAccountMatchCondition(accountIds),
+                                    or(
+                                        gte(TransactionEntityTable.operatedAt, since),
+                                        exists(
+                                            db
+                                                .select({ id: TransactionEntryEntityTable.id })
+                                                .from(TransactionEntryEntityTable)
+                                                .innerJoin(
+                                                    sourceTransaction,
+                                                    eq(sourceTransaction.id, TransactionEntryEntityTable.originalTransactionId)
+                                                )
+                                                .where(
+                                                    and(
+                                                        eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id),
+                                                        isNotNull(TransactionEntryEntityTable.originalTransactionId),
+                                                        isNull(TransactionEntryEntityTable.deletedAt),
+                                                        gte(sourceTransaction.operatedAt, since)
+                                                    )
+                                                )
+                                        )
+                                    )
                                 )
                             )
                     );
@@ -131,9 +148,8 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                 }),
 
                 findConsolidationSources: (canonicalTransactionId: number, language: LanguageEnum) =>
-                    Db.query(db =>
-                        db.$client.unsafe<ConsolidationSourceRowInterface>(
-                            `SELECT
+                    Db.unsafeRead<ConsolidationSourceRowInterface>(
+                        `SELECT
                 moved.transaction_id AS canonicalTransactionId,
                 moved.original_transaction_id AS sourceTransactionId,
                 source.type AS sourceType,
@@ -186,8 +202,7 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
               AND moved.original_transaction_id IS NOT NULL
               AND moved.deleted_at IS NULL
             ORDER BY source.operated_at ASC, source.id ASC, moved.id ASC`,
-                            [language, canonicalTransactionId]
-                        )
+                        [language, canonicalTransactionId]
                     ),
 
                 setConsolidationType: (transactionId: number, type: TransactionConsolidationTypeEnum | null) =>
@@ -224,6 +239,37 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                             .update(TransactionEntityTable)
                             .set({ refundAutoPairDisabled: true })
                             .where(eq(TransactionEntityTable.consolidationParentTransactionId, canonicalTransactionId))
+                    ),
+
+                deleteMovedEntriesHeldByOriginalMerges: (canonicalTransactionId: number) =>
+                    Db.query(db =>
+                        db.delete(TransactionEntryEntityTable).where(
+                            and(
+                                eq(TransactionEntryEntityTable.transactionId, canonicalTransactionId),
+                                exists(
+                                    queryBuilder
+                                        .select({ id: heldEntry.id })
+                                        .from(heldEntry)
+                                        .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, heldEntry.transactionId))
+                                        .where(
+                                            and(
+                                                notInArray(TransactionEntityTable.consolidationType, [
+                                                    TransactionConsolidationTypeEnum.REFUND,
+                                                    TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
+                                                ]),
+                                                isNull(TransactionEntityTable.externalId),
+                                                isNull(TransactionEntityTable.externalSource),
+                                                eq(heldEntry.transactionId, TransactionEntryEntityTable.originalTransactionId),
+                                                isNull(heldEntry.originalTransactionId),
+                                                isNull(heldEntry.deletedAt),
+                                                eq(heldEntry.accountId, TransactionEntryEntityTable.accountId),
+                                                eq(heldEntry.type, TransactionEntryEntityTable.type),
+                                                eq(heldEntry.kind, TransactionEntryEntityTable.kind)
+                                            )
+                                        )
+                                )
+                            )
+                        )
                     ),
 
                 clearConsolidationParent: (canonicalTransactionId: number) =>

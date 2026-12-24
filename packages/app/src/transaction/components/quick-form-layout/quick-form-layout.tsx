@@ -9,6 +9,7 @@ import { emptyFn, isDefined } from '@rnw-community/shared';
 
 import { SheetBottomFade } from '../../../@generic/component/sheet-bottom-fade/sheet-bottom-fade';
 import { EASE_OUT, MOTION_FAST_DURATION } from '../../../@generic/constant/motion.constant';
+import { skipOnAndroid } from '../../../@generic/utils/skip-on-android.util';
 import { TransactionKeypadContext } from '../../context/transaction-keypad.context';
 import { isCompactTransactionForm } from '../../utils/is-compact-transaction-form.util';
 import { QuickFormScroll } from '../quick-form-scroll/quick-form-scroll';
@@ -25,7 +26,7 @@ interface Props {
 }
 
 const ENTERING_DURATION = 180;
-const ENTERING = FadeInDown.duration(ENTERING_DURATION).easing(EASE_OUT);
+const ENTERING = skipOnAndroid(FadeInDown.duration(ENTERING_DURATION).easing(EASE_OUT));
 const FOOTER_STYLE = { paddingHorizontal: 20 };
 const ACTION_PLATE_STYLE = { marginHorizontal: -20, paddingHorizontal: 20 };
 const EXITING = FadeOut.duration(MOTION_FAST_DURATION).easing(EASE_OUT);
@@ -58,7 +59,7 @@ export const QuickFormLayout = (props: Props) => {
                         </View>
                     </QuickFormScroll>
                     <KeyboardStickyView style={StyleSheet.absoluteFill} pointerEvents="box-none">
-                        <ScreenChromeFooter contentStyle={FOOTER_STYLE} includeBottomSafeArea={false}>
+                        <ScreenChromeFooter contentStyle={FOOTER_STYLE} includeBottomSafeArea={false} showEdgeFade={false}>
                             <View style={actionPlateStyle} className="bg-surface pt-[8px] pb-safe-or-[8px]">
                                 <SheetBottomFade className={fadeClassName} />
                                 {suggestions}

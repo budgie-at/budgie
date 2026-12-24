@@ -16,9 +16,10 @@ interface Props {
     readonly locale: string;
     readonly href: string;
     readonly isCurrent: boolean;
+    readonly onSelect: () => void;
 }
 
-export const LanguageSwitcherItem = ({ locale, href, isCurrent }: Props) => {
+export const LanguageSwitcherItem = ({ locale, href, isCurrent, onSelect }: Props) => {
     const name = LANGUAGE_NAMES[locale] ?? locale;
     const ariaCurrent = isCurrent ? 'page' : 'false';
 
@@ -30,6 +31,7 @@ export const LanguageSwitcherItem = ({ locale, href, isCurrent }: Props) => {
                 href={href}
                 hrefLang={locale}
                 lang={locale}
+                onClick={onSelect}
                 prefetch={false}
             >
                 {name}

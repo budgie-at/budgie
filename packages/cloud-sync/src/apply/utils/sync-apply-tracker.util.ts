@@ -13,12 +13,17 @@ export class SyncApplyTracker {
     private readonly touchedByTable = new Map<string, Set<string>>();
     private readonly deletedByType = new Map<string, Set<string>>();
     private readonly accountIdSet = new Set<number>();
+    private readonly leftMergeIdSet = new Set<number>();
     private readonly outboxDecisions = new Map<string, SyncReenqueuedRecordInterface>();
     private readonly rejectedRecords: SyncRejectedRecordInterface[] = [];
     private skippedCount = 0;
 
     get accountIds(): readonly number[] {
         return [...this.accountIdSet];
+    }
+
+    get leftMergeIds(): readonly number[] {
+        return [...this.leftMergeIdSet];
     }
 
     get pendingOutboxDecisions(): readonly SyncReenqueuedRecordInterface[] {
@@ -38,6 +43,10 @@ export class SyncApplyTracker {
 
     addAccountIds(accountIds: readonly number[]): void {
         accountIds.forEach(accountId => this.accountIdSet.add(accountId));
+    }
+
+    addLeftMergeIds(mergeIds: readonly number[]): void {
+        mergeIds.forEach(mergeId => this.leftMergeIdSet.add(mergeId));
     }
 
     decideOutbox(decision: SyncReenqueuedRecordInterface): void {
@@ -66,6 +75,7 @@ export class SyncApplyTracker {
             touched: SyncApplyTracker.toRecord(this.touchedByType),
             touchedRows: SyncApplyTracker.toRecord(this.touchedByTable),
             deleted: SyncApplyTracker.toRecord(this.deletedByType),
+            accountIds: this.accountIds,
             heldBack,
             skipped: this.skippedCount,
             rejected: this.rejectedRecords,

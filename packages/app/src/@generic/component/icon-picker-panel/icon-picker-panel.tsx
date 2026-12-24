@@ -1,11 +1,12 @@
 import { UserIconNameEnum, UserIconType, isEmojiIcon } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
-import { useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { IconSelectorModalSelector } from '../../../app/icon-selector-modal.selector';
 import { ICON_SELECTOR_COLUMNS } from '../../constant/icon-selector-columns.constant';
+import { useSurfaceSettled } from '../../context/surface-settled.context';
 import { IconSelectorSectionEnum } from '../../enum/icon-selector-section.enum';
 import { useIconSearchCatalog } from '../../hook/use-icon-search-catalog.hook';
 import { iconSearchService } from '../../service/icon-search.service';
@@ -15,6 +16,7 @@ import { IconSelectorEmptyState } from '../icon-selector-empty-state/icon-select
 import { IconSelectorList } from '../icon-selector-list/icon-selector-list';
 import { SelectorModalSearchHeader } from '../selector-modal-search-header/selector-modal-search-header';
 import { SheetSurface } from '../sheet-surface/sheet-surface';
+import { SurfaceSettledSlot } from '../surface-settled-slot/surface-settled-slot';
 
 import type { LegendListRef } from '@legendapp/list/react-native';
 
@@ -28,7 +30,9 @@ interface Props {
 export const IconPickerPanel = ({ selectedIcon, keywords = [], excludedIcons, onSelect }: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
+    const deferredSearch = useDeferredValue(search);
     const listRef = useRef<LegendListRef>(null);
+    const isSettled = useSurfaceSettled();
     const { entries, isLoading, isFailure, retry } = useIconSearchCatalog();
 
     const handleSearchChange = (value: string) => {
@@ -36,20 +40,26 @@ export const IconPickerPanel = ({ selectedIcon, keywords = [], excludedIcons, on
         void listRef.current?.scrollToOffset({ offset: 0, animated: false });
     };
 
-    const isSearching = isNotEmptyString(search.trim());
+    const deferredQuery = deferredSearch.trim();
+    const isSearching = isNotEmptyString(deferredQuery);
     const selectedCatalogIcon = isDefined(selectedIcon) && !isEmojiIcon(selectedIcon) ? resolveReiconIcon(selectedIcon) : selectedIcon;
+    const activeEntries = isSettled ? entries : [];
     const popularEntries = [
-        entries.find(entry => entry.icon === selectedCatalogIcon),
-        ...iconSearchService.suggest(entries, keywords, excludedIcons).filter(entry => entry.icon !== selectedCatalogIcon)
+        activeEntries.find(entry => entry.icon === selectedCatalogIcon),
+        ...iconSearchService.suggest(activeEntries, keywords, excludedIcons).filter(entry => entry.icon !== selectedCatalogIcon)
     ]
         .filter(isDefined)
         .slice(0, ICON_SELECTOR_COLUMNS);
-    const matches = isSearching ? iconSearchService.rank(entries, [search]) : entries.filter(entry => !popularEntries.includes(entry));
-    const rows = buildIconSelectorRows([
-        { id: IconSelectorSectionEnum.POPULAR, title: t`Popular`, entries: isSearching ? [] : popularEntries },
-        { id: IconSelectorSectionEnum.ICONS, title: t`Icons`, entries: matches.filter(({ icon }) => !isEmojiIcon(icon)) },
-        { id: IconSelectorSectionEnum.EMOJI, title: t`Emoji`, entries: matches.filter(({ icon }) => isEmojiIcon(icon)) }
-    ]);
+    const matches = isSearching
+        ? iconSearchService.rank(activeEntries, [deferredQuery])
+        : activeEntries.filter(entry => !popularEntries.includes(entry));
+    const rows = isSettled
+        ? buildIconSelectorRows([
+              { id: IconSelectorSectionEnum.POPULAR, title: t`Popular`, entries: isSearching ? [] : popularEntries },
+              { id: IconSelectorSectionEnum.ICONS, title: t`Icons`, entries: matches.filter(({ icon }) => !isEmojiIcon(icon)) },
+              { id: IconSelectorSectionEnum.EMOJI, title: t`Emoji`, entries: matches.filter(({ icon }) => isEmojiIcon(icon)) }
+          ])
+        : [];
 
     return (
         <SheetSurface className="pt-lg">
@@ -61,13 +71,17 @@ export const IconPickerPanel = ({ selectedIcon, keywords = [], excludedIcons, on
                 testID={IconSelectorModalSelector.SearchInput}
             />
 
-            <IconSelectorList
-                listRef={listRef}
-                rows={rows}
-                selectedIcon={selectedCatalogIcon}
-                onSelect={onSelect}
-                emptyState={<IconSelectorEmptyState query={search.trim()} isFailure={isFailure} isLoading={isLoading} onRetry={retry} />}
-            />
+            <SurfaceSettledSlot>
+                <IconSelectorList
+                    listRef={listRef}
+                    rows={rows}
+                    selectedIcon={selectedCatalogIcon}
+                    onSelect={onSelect}
+                    emptyState={
+                        <IconSelectorEmptyState query={deferredQuery} isFailure={isFailure} isLoading={isLoading} onRetry={retry} />
+                    }
+                />
+            </SurfaceSettledSlot>
         </SheetSurface>
     );
 };

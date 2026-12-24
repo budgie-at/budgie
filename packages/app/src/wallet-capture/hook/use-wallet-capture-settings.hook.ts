@@ -7,7 +7,8 @@ import {
     TransactionEntryEntityTable
 } from '@budgie/contracts';
 import { useAtomRefresh } from '@effect/atom-react/Hooks';
-import { useLingui } from '@lingui/react/macro';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
@@ -47,8 +48,22 @@ const walletCaptureSettingsAtom = appAtomRuntime.factory.withReactivity([WalletC
     )
 );
 
+const confirmDismissWalletCapture = (captureId: string, onConfirmed: (captureId: string) => void) =>
+    Effect.gen(function* () {
+        const confirmed = yield* confirmAlert({
+            title: i18n._(msg`Dismiss Wallet capture?`),
+            message: i18n._(msg`This removes the pending capture without creating a transaction.`),
+            confirmText: i18n._(msg`Dismiss`),
+            cancelText: i18n._(msg`Cancel`),
+            isDestructive: true
+        });
+
+        if (confirmed) {
+            onConfirmed(captureId);
+        }
+    });
+
 export const useWalletCaptureSettings = () => {
-    const { t } = useLingui();
     const result = useLiveAtomValue(walletCaptureSettingsAtom);
     const refreshAtom = useAtomRefresh(walletCaptureSettingsAtom);
     const [hapticNotification] = useVibration();
@@ -95,21 +110,14 @@ export const useWalletCaptureSettings = () => {
 
     const dismissCapture = (captureId: string) => {
         appRuntime.runFork(
-            Effect.gen(function* () {
-                const confirmed = yield* confirmAlert({
-                    title: t`Dismiss Wallet capture?`,
-                    message: t`This removes the pending capture without creating a transaction.`,
-                    confirmText: t`Dismiss`,
-                    cancelText: t`Cancel`,
-                    isDestructive: true
-                });
-                if (confirmed) {
-                    runCaptureMutation(
-                        captureId,
-                        Effect.flatMap(WalletCaptureImportService, service => service.dismiss(captureId))
-                    );
-                }
-            })
+            confirmDismissWalletCapture(
+                captureId,
+                confirmedCaptureId =>
+                    void runCaptureMutation(
+                        confirmedCaptureId,
+                        Effect.flatMap(WalletCaptureImportService, service => service.dismiss(confirmedCaptureId))
+                    )
+            )
         );
     };
 

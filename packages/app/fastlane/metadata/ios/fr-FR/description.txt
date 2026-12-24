@@ -1,23 +1,23 @@
 Votre argent est personnel. Désormais, vous choisissez avec qui le partager.
 
-Budgie est un suivi de dépenses et un planificateur de budget pensé pour le hors ligne. Aucun compte Budgie, aucun abonnement, aucun serveur Budgie qui conserve vos opérations. Votre registre vit sur votre iPhone et, via votre propre iCloud, vous suit sur vos autres appareils et chez ceux avec qui vous le partagez.
+Budgie est un suivi de dépenses et un planificateur de budget pensé pour le hors ligne. Aucun compte Budgie, aucun abonnement, aucun serveur Budgie qui conserve vos opérations. Votre registre vit sur votre iPhone et, via votre propre iCloud, vous suit sur vos autres appareils et vos proches.
 
 NOUVEAU : BUDGET À PLUSIEURS, EN FAMILLE
-• Choisissez les comptes et budgets à partager avec votre conjoint ou votre famille via iCloud. Ils peuvent consulter et modifier ce que vous partagez.
+• Choisissez les comptes et budgets à partager avec votre conjoint ou votre famille via iCloud : ils consultent et modifient ce que vous partagez.
 • Votre iPhone et votre iPad restent synchronisés, même après des jours hors ligne.
 • Sauvegardes iCloud automatiques, vos données financières chiffrées sur votre appareil avant de le quitter.
 
 NOUVEAU : SCANNEZ UN REÇU, C’EST FAIT
-• Pointez la caméra sur un reçu ou choisissez-le dans Photos ou Fichiers. La reconnaissance de texte s’exécute sur votre iPhone, prépare une dépense prête à enregistrer et applique vos règles.
+• Pointez la caméra sur un reçu ou importez-le depuis Photos ou Fichiers. La lecture du texte sur iPhone prépare la dépense et applique vos règles.
 • Enregistrez automatiquement vos paiements Apple Pay grâce à une automatisation Raccourcis.
 
 NOUVEAU : SYNCHRONISATION DES BANQUES DE L’UE, DIRECTEMENT SUR VOTRE TÉLÉPHONE
-• Connectez des banques de l’UE comme N26 et Trade Republic via votre app Enable Banking. Les opérations arrivent sur votre téléphone via Enable Banking et ne transitent jamais par un serveur Budgie.
+• Connectez des banques de l’UE comme N26 et Trade Republic via votre app Enable Banking : vos opérations arrivent directement sans passer par un serveur Budgie.
 • Monobank et Binance aussi, y compris achats par carte Binance, récompenses Earn et staking.
 • Importez des CSV aux colonnes associées automatiquement, des relevés PDF Erste, des exports PrivatBank et des relevés de fonds Inzhur.
 
 NOUVEAU : DEMANDEZ À SIRI
-Demandez par exemple à Siri combien vous avez dépensé en courses. Siri répond avec vos dépenses, le reste de votre budget, vos soldes, votre patrimoine net et les prélèvements des 7 prochains jours, sans ouvrir l’app. Les montants restent masqués tant que le code PIN est activé.
+Demandez à Siri combien vous avez dépensé en courses : il indique vos dépenses, le reste du budget, vos soldes, votre patrimoine net et les prélèvements sous 7 jours sans ouvrir l’app. Montants masqués si le PIN est actif.
 
 DES BUDGETS QUI ANTICIPENT
 • Budgets hebdomadaires, bimensuels, mensuels ou annuels avec plafonds par catégorie et report du non-dépensé.
@@ -33,7 +33,7 @@ AUCUN PRÉLÈVEMENT RÉCURRENT OUBLIÉ
 MOINS DE SAISIE, PLUS DE CONTRÔLE
 • Classez les dépenses sans catégorie par groupes, en quelques appuis.
 • Suggestions de votre historique, règles, répartitions, remboursements et achats en plusieurs fois.
-• IA facultative sur l’appareil pour suggérer catégories et étiquettes et saisir à la voix. Reconnaissance vocale et IA fonctionnent localement après le téléchargement des modèles.
+• IA facultative sur l’appareil pour suggérer catégories, étiquettes et saisie vocale : tout fonctionne en local après téléchargement des modèles.
 
 UNE VUE, TOUTES LES DEVISES
 • Espèces, cartes, comptes, cryptomonnaies, dépôts, fonds de placement et dettes dans un seul patrimoine net, dans votre devise de référence.
@@ -41,7 +41,7 @@ UNE VUE, TOUTES LES DEVISES
 • Widgets de l’écran d’accueil pour votre budget et votre patrimoine net.
 
 CONFIDENTIEL PAR CONCEPTION
-Définissez un code PIN et votre base est chiffrée avec SQLCipher. Ajoutez Face ID, la protection des captures d’écran et un mode confidentialité qui masque les montants. Exportez en CSV ou gardez une sauvegarde complète que vous contrôlez.
+Définissez un code PIN et votre base de données est chiffrée sur votre appareil : ce code PIN est la clé de chiffrement. Ajoutez Face ID, la protection des captures d’écran et un mode confidentialité qui masque les montants. Exportez en CSV ou gardez une sauvegarde complète que vous contrôlez.
 
 Suivi, budgets et statistiques fonctionnent hors ligne. iCloud, la synchronisation bancaire, les taux de change et le téléchargement des modèles d’IA nécessitent internet. L’IA est facultative et demande de l’espace pour ses modèles.
 

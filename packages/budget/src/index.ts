@@ -35,6 +35,7 @@ export type { BudgetProjectionDayInterface } from './projection/interface/budget
 export type { BudgetProjectionEntryInterface } from './projection/interface/budget-projection-entry.interface';
 export type { BudgetProjectionScopeInterface } from './projection/interface/budget-projection-scope.interface';
 export type { BudgetProjectionInterface } from './projection/interface/budget-projection.interface';
+export type { BudgetStatusInterface } from './projection/interface/budget-status.interface';
 export type { BudgetUpcomingChargeInterface } from './projection/interface/budget-upcoming-charge.interface';
 export type { BudgetCommittedSourceInterface } from './projection/interface/budget-committed-source.interface';
 export { BudgetPeriodSnapshotRepository } from './history/repository/budget-period-snapshot.repository';

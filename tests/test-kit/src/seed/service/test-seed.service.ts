@@ -16,18 +16,23 @@ import {
     InstrumentEntityTable,
     InstrumentTypeEnum,
     MccCategoryEntityTable,
+    RejectedGroupMemberSyncIdsSchema,
     TagEntityTable,
     TagSourceEnum,
     TransactionConsolidationTypeEnum,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionEntryTypeEnum,
+    TransactionRejectedGroupEntityTable,
     TransactionTagsEntityTable,
     TransactionTypeEnum,
     UserIconNameEnum
 } from '@budgie/contracts';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
+import * as Order from 'effect/Order';
+import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
@@ -100,6 +105,35 @@ export class TestSeedService {
                 .returning();
 
             return TestSeedService.requireInserted(rows, 'accounts');
+        });
+    }
+
+    rejectedGroup(transactionIds: readonly number[]) {
+        return Effect.gen({ self: this }, function* () {
+            const members = yield* this.database
+                .select({
+                    id: TransactionEntityTable.id,
+                    syncId: TransactionEntityTable.syncId,
+                    syncZone: TransactionEntityTable.syncZone,
+                    type: TransactionEntityTable.type
+                })
+                .from(TransactionEntityTable)
+                .where(inArray(TransactionEntityTable.id, [...transactionIds]));
+            const encodeSyncIds = (groupMembers: typeof members) =>
+                Schema.encodeEffect(RejectedGroupMemberSyncIdsSchema)(
+                    Arr.sort(
+                        groupMembers.map(member => member.syncId ?? ''),
+                        Order.String
+                    )
+                );
+            const memberSyncIds = yield* encodeSyncIds(members);
+            const transferMemberSyncIds = yield* encodeSyncIds(members.filter(member => member.type === TransactionTypeEnum.TRANSFER));
+
+            yield* this.database
+                .insert(TransactionRejectedGroupEntityTable)
+                .values(
+                    members.map(member => ({ transactionId: member.id, syncZone: member.syncZone, memberSyncIds, transferMemberSyncIds }))
+                );
         });
     }
 

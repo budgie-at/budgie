@@ -5,7 +5,9 @@ import { BlogBrowser } from '../../../blog/component/blog-browser/blog-browser';
 import { ARTICLE_REGISTRY } from '../../../blog/constant/article-registry.constant';
 import { resolveArticleShot } from '../../../blog/utils/resolve-article-shot.util';
 import { BreadcrumbsJsonLd } from '../../../generic/component/breadcrumbs-json-ld/breadcrumbs-json-ld';
+import { JsonLd } from '../../../generic/component/json-ld/json-ld';
 import { Motion } from '../../../generic/component/motion/motion';
+import { BASE_URL, ORGANIZATION_ID, WEBSITE_ID } from '../../../generic/constant/seo.constant';
 import { buildPageMetadata } from '../../../generic/utils/build-page-metadata.util';
 import { getI18nInstance } from '../../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../../i18n/init-lingui';
@@ -44,8 +46,25 @@ export default async function BlogPage(props: PageLangParam) {
         shot: resolveArticleShot(entry.slug, entry.relatedFeatureSlugs, lang)
     })).sort((article1, article2) => new Date(article2.date).getTime() - new Date(article1.date).getTime());
 
+    const blogUrl = `${BASE_URL}/${lang}/blog`;
+    /* oxlint-disable lingui/no-unlocalized-strings -- schema.org keys, not user-facing copy */
+    const collectionJsonLd = {
+        '@context': 'https://schema.org',
+        '@id': `${blogUrl}#webpage`,
+        '@type': 'CollectionPage',
+        name: i18n._(BLOG_INDEX_METADATA.title),
+        description: i18n._(BLOG_INDEX_METADATA.description),
+        url: blogUrl,
+        inLanguage: lang,
+        isPartOf: { '@id': WEBSITE_ID },
+        publisher: { '@id': ORGANIZATION_ID },
+        breadcrumb: { '@id': `${blogUrl}#breadcrumb` }
+    };
+    /* oxlint-enable lingui/no-unlocalized-strings */
+
     return (
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <JsonLd data={collectionJsonLd} />
             <BreadcrumbsJsonLd locale={lang} path="/blog">
                 <BreadcrumbsJsonLd.Item name={i18n._(msg`Home`)} path={`/${lang}`} />
                 <BreadcrumbsJsonLd.Item name={i18n._(msg`Blog`)} path={`/${lang}/blog`} />

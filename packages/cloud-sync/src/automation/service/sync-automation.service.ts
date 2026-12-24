@@ -1,7 +1,7 @@
 import { TransactionEmbeddingRepository } from '@budgie/categorization';
 import { buildConsolidationScopeFromTransactions } from '@budgie/consolidation';
 import { Db, SettingsRepository, SyncRecordTypeEnum, TransactionRepository } from '@budgie/contracts';
-import { TransferConsolidationService } from '@budgie/ledger';
+import { AccountArchiveService, SplitAdjustmentService, TransferConsolidationService } from '@budgie/ledger';
 import { MarketPricedRevaluationService } from '@budgie/market';
 import { RecurringService } from '@budgie/recurring';
 import { RuleEngineService } from '@budgie/rules';
@@ -33,6 +33,8 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
         const transactionRepository = yield* TransactionRepository;
         const marketPricedRevaluationService = yield* MarketPricedRevaluationService;
         const yieldTagRepair = yield* SyncAutomationYieldTagRepair;
+        const splitAdjustmentService = yield* SplitAdjustmentService;
+        const accountArchiveService = yield* AccountArchiveService;
 
         const settle = <A, E>(effect: Effect.Effect<A, E, Db>, fallback: A) =>
             Effect.catchCause(effect, cause =>
@@ -52,9 +54,17 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
             afterApply: Effect.fn('SyncAutomationService.afterApply')(function* (result: SyncApplyResultInterface) {
                 const touchedSyncIds = result.touchedRows[TRANSACTIONS_TABLE] ?? [];
 
+                yield* settleVoid(transferConsolidationService.separateRejectedGroups());
+
                 yield* settleVoid(marketPricedRevaluationService.revalueTransactions(touchedSyncIds));
 
+                if (isNotEmptyArray(result.accountIds)) {
+                    yield* settleVoid(accountArchiveService.reconcileTrades(result.accountIds));
+                    yield* settleVoid(splitAdjustmentService.reconcile(result.accountIds));
+                }
+
                 const hasDeletedTransactions = isNotEmptyArray(result.deleted[SyncRecordTypeEnum.TRANSACTION] ?? []);
+
                 const hasSeriesChange = isNotEmptyArray(result.touchedRows[RECURRING_SERIES_TABLE] ?? []) || isNotEmptyArray(result.merged);
                 const consolidated = yield* settle(consolidate(touchedSyncIds), 0);
                 const survivorIds = (yield* transactionRepository.findLiveIdsBySyncIds(touchedSyncIds)).map(({ id }) => id);
@@ -90,6 +100,8 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
     static readonly layer = Layer.effect(SyncAutomationService, SyncAutomationService.make).pipe(
         Layer.provide([
             TransferConsolidationService.layer,
+            SplitAdjustmentService.layer,
+            AccountArchiveService.layer,
             RuleEngineService.layer,
             RecurringService.layer,
             MarketPricedRevaluationService.layer,

@@ -1,9 +1,12 @@
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { useState } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
+import { resolveSmallAmountDecimalPlaces } from '../../i18n/utils/resolve-small-amount-decimal-places.util';
+import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
 import { yieldSummaryFamily } from '../constant/yield-summary-family-atom.constant';
 import { YieldChartModeEnum } from '../enum/yield-chart-mode.enum';
 import { isYieldQueryKeyEqual } from '../utils/is-yield-query-key-equal.util';
@@ -21,6 +24,7 @@ export const useYieldScreenState = (screenKey: YieldScreenKeyInterface): YieldSc
     const rawSummary = AsyncResult.getOrElse(useLiveAtomValue(yieldSummaryFamily(screenKey.key)), () => null);
     const summary = isDefined(rawSummary) && isYieldQueryKeyEqual(rawSummary.key, screenKey.key) ? rawSummary : null;
     const { formatRangeCaption } = useYieldDateLabels();
+    const { symbol: baseSymbol } = useAtomValue(defaultInstrumentAtom);
 
     const { focusDay, period } = screenKey;
     const linkTarget = [focusDay, period?.fromDay, period?.toDay, screenKey.scopeId].join('|');
@@ -38,19 +42,20 @@ export const useYieldScreenState = (screenKey: YieldScreenKeyInterface): YieldSc
     const focusIndex = isDefined(focusDay)
         ? (summary?.buckets.findIndex(bucket => bucket.start <= focusDay && focusDay <= bucket.end) ?? -1)
         : -1;
-    const untouchedIndex = focusIndex >= 0 ? focusIndex : null;
-    const interactiveIndex = isTouched ? selection : untouchedIndex;
+    const interactiveIndex = isTouched ? selection : focusIndex;
 
     return {
         screen: {
             screenKey,
             mode,
             rangeCaption: isDefined(summary) ? formatRangeCaption(screenKey.key.range, summary.windowStart) : '',
-            isPeriodCaption: !isTouched && isDefined(period),
+            decimalPlaces: resolveSmallAmountDecimalPlaces(summary?.earned.value),
+            symbol: summary?.displayInstrument?.symbol ?? baseSymbol,
             setMode
         },
         selection: {
-            selectedIndex: isYieldSummaryCompact(summary) ? null : interactiveIndex,
+            selectedIndex: isYieldSummaryCompact(summary) || interactiveIndex === -1 ? null : interactiveIndex,
+            isPeriodCaption: !isTouched && isDefined(period),
             selectIndex,
             cancelScrub: () => void selectIndex(null)
         }

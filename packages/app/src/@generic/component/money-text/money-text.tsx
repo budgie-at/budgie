@@ -4,16 +4,18 @@ import { Text } from 'react-native';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
+import { useI18nContext } from '../../../i18n/context/i18n.context';
+import { resolveDisplayDecimalPlaces } from '../../../i18n/utils/resolve-display-decimal-places.util';
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { FOREGROUND_COLOR_PALETTE } from '../../constant/foreground-color-palette.constant';
+import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../constant/protected-amount-placeholder.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/row-max-font-size-multiplier.constant';
 import { MoneyTextVariantEnum } from '../../enum/money-text-variant.enum';
-import { useProtectedAmountLabel } from '../../hook/use-protected-amount-label.hook';
+import { useIsAmountProtected } from '../../hook/use-is-amount-protected.hook';
 import { ColorPaletteVariant } from '../../type/color-palette-variant.type';
 import { cn } from '../../utils/cn.util';
+import { formatDigits } from '../../utils/format-digits.util';
 import { toTrueMinus } from '../../utils/to-true-minus.util';
-import { ProtectedText } from '../protected-text/protected-text';
 
 interface Props {
     readonly amount: number;
@@ -58,15 +60,12 @@ export const MoneyText = ({
     maxFontSizeMultiplier = ROW_MAX_FONT_SIZE_MULTIPLIER,
     decimalPlaces: decimalPlacesOverride
 }: Props) => {
-    const settingsDecimalPlaces = useAtomValue(decimalPlacesAtom);
-    const decimalPlaces = decimalPlacesOverride ?? settingsDecimalPlaces;
-    const formatDigits = useFormatDigits(decimalPlaces);
-    const protectAmount = useProtectedAmountLabel();
+    const { intl } = useI18nContext();
+    const displayDecimalPlaces = resolveDisplayDecimalPlaces(amount, useAtomValue(decimalPlacesAtom));
+    const decimalPlaces = decimalPlacesOverride ?? displayDecimalPlaces;
+    const isAmountProtected = useIsAmountProtected();
 
-    const isZero = formatDigits(Math.abs(amount)) === formatDigits(0);
-    const formatted = isZero ? formatDigits(0, instrumentSymbol) : toTrueMinus(formatDigits(amount, instrumentSymbol));
-    const fractionStart = isPositiveNumber(decimalPlaces) ? formatted.length - decimalPlaces - 1 : formatted.length;
-    const accessibilityLabel = `${prefix}${protectAmount(amount, instrumentSymbol)}`;
+    const isZero = Math.abs(amount) < 0.5 / 10 ** decimalPlaces;
     const isSignTone = variant !== MoneyTextVariantEnum.CAPTION && !isDefined(tone);
     const toneClassName = cn(
         isDefined(tone) && FOREGROUND_COLOR_PALETTE[tone],
@@ -75,8 +74,36 @@ export const MoneyText = ({
         isSignTone && !isZero && amount > 0 && 'text-primary'
     );
 
+    const resolveDisplayParts = () => {
+        if (isAmountProtected) {
+            return {
+                accessibilityLabel: `${prefix}${PROTECTED_AMOUNT_PLACEHOLDER}`,
+                wholeText: PROTECTED_AMOUNT_PLACEHOLDER,
+                fractionText: ''
+            };
+        }
+
+        const rawFormatted = formatDigits(intl, isZero ? 0 : amount, instrumentSymbol, decimalPlaces);
+        const formatted = isZero ? rawFormatted : toTrueMinus(rawFormatted);
+        const fractionStart =
+            isPositiveNumber(decimalPlaces) && Math.abs(amount) >= 1 ? formatted.length - decimalPlaces - 1 : formatted.length;
+        const isDisplayZero = Math.abs(amount) < 0.5 / 10 ** displayDecimalPlaces;
+        const accessibilityAmount =
+            decimalPlaces === displayDecimalPlaces
+                ? rawFormatted
+                : formatDigits(intl, isDisplayZero ? 0 : amount, instrumentSymbol, displayDecimalPlaces);
+
+        return {
+            accessibilityLabel: `${prefix}${accessibilityAmount}`,
+            wholeText: `${prefix}${formatted.slice(0, fractionStart)}`,
+            fractionText: formatted.slice(fractionStart)
+        };
+    };
+
+    const { accessibilityLabel, wholeText, fractionText } = resolveDisplayParts();
+
     return (
-        <ProtectedText
+        <Text
             testID={testID}
             accessibilityLabel={accessibilityLabel}
             numberOfLines={1}
@@ -85,8 +112,8 @@ export const MoneyText = ({
             minimumFontScale={0.6}
             className={cn(wholeVariants({ variant }), toneClassName)}
         >
-            {`${prefix}${formatted.slice(0, fractionStart)}`}
-            <Text className={fractionVariants({ variant })}>{formatted.slice(fractionStart)}</Text>
-        </ProtectedText>
+            {wholeText}
+            {isAmountProtected ? null : <Text className={fractionVariants({ variant })}>{fractionText}</Text>}
+        </Text>
     );
 };

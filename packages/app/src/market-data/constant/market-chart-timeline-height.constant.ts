@@ -1,0 +1,1 @@
+export const MARKET_CHART_TIMELINE_HEIGHT = 20;

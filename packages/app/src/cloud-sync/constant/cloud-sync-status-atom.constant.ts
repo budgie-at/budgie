@@ -9,6 +9,7 @@ const INITIAL_CLOUD_SYNC_STATUS: CloudSyncStatusInterface = {
     fetchedRecordCount: 0,
     isInitialFetchComplete: false,
     isQuotaExceeded: false,
+    diagnostic: null,
     errorReason: null
 };
 

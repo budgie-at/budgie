@@ -13,9 +13,11 @@ import { ProofBand } from '../../generic/component/proof-band/proof-band';
 import { TestimonialsSection } from '../../generic/component/testimonials-section/testimonials-section';
 import { TrustBanner } from '../../generic/component/trust-banner/trust-banner';
 import { BASE_URL, OG_LOCALE_MAP } from '../../generic/constant/seo.constant';
+import { buildAlternates } from '../../generic/utils/build-alternates.util';
 import { buildLandingJsonLd } from '../../generic/utils/build-landing-json-ld.util';
 import { getI18nInstance } from '../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../i18n/init-lingui';
+import { UseCaseHomeSection } from '../../use-case/component/use-case-home-section/use-case-home-section';
 
 import { HOME_PAGE_METADATA } from './metadata';
 
@@ -29,7 +31,7 @@ export async function generateMetadata(props: PageLangParam): Promise<Metadata> 
     return {
         title: { absolute: i18n._(HOME_PAGE_METADATA.metaTitle) },
         description: i18n._(HOME_PAGE_METADATA.metaDescription),
-        keywords: null,
+        alternates: buildAlternates(lang, ''),
         openGraph: {
             title: i18n._(HOME_PAGE_METADATA.openGraphTitle),
             description: i18n._(HOME_PAGE_METADATA.metaDescription),
@@ -63,7 +65,7 @@ export default async function LandingPage(props: PageLangParam) {
             <CapabilityBento
                 heading={<Trans>What an offline expense tracker can do</Trans>}
                 locale={lang}
-                lede={<Trans>Accounts, budgets, analytics and bank imports, all running from the same local database.</Trans>}
+                lede={<Trans>Accounts, budgets, analytics, and bank imports — all stored privately on your phone.</Trans>}
             >
                 <CapabilityBento.Anchor
                     alt={t(i18n)`Budgie settings screen showing the 100% offline and private card above app lock and screenshot protection`}
@@ -74,8 +76,8 @@ export default async function LandingPage(props: PageLangParam) {
                     title={<Trans>Offline-first expense tracker</Trans>}
                 >
                     <Trans>
-                        No account, no vendor cloud, no tracking. The database lives on your phone, syncs between your own devices through
-                        your iCloud on iOS, and the app never needs a connection to open, search or calculate anything.
+                        No account, no tracking, nothing uploaded to us. Your finances live on your phone, sync between your own Apple
+                        devices through iCloud on iOS, and never need an internet connection to open, search, or calculate anything.
                     </Trans>
                 </CapabilityBento.Anchor>
 
@@ -87,7 +89,7 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="net-worth-tracker"
                     title={<Trans>Net worth tracker for mobile</Trans>}
                 >
-                    <Trans>Cash, bank, savings, crypto and debt in one number, converted daily.</Trans>
+                    <Trans>Cash, bank, savings, stocks, crypto and debt in one number, converted daily.</Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell
@@ -96,9 +98,9 @@ export default async function LandingPage(props: PageLangParam) {
                     locale={lang}
                     scene="monobank-sync-1"
                     slug="monobank-sync"
-                    title={<Trans>Monobank sync with no aggregator</Trans>}
+                    title={<Trans>Direct Monobank sync</Trans>}
                 >
-                    <Trans>Your own token calls the bank API directly. No Plaid, no data broker.</Trans>
+                    <Trans>Connect directly with your own read-only key. No middleman, no data broker.</Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell
@@ -109,7 +111,10 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="budget-planning"
                     title={<Trans>Budget limits that match your payday</Trans>}
                 >
-                    <Trans>Set a monthly ceiling and per-category limits that reset when you get paid.</Trans>
+                    <Trans>
+                        Weekly, biweekly, monthly, or yearly budgets with per-category limits, with a fixed total or one set from your
+                        income.
+                    </Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell
@@ -131,7 +136,7 @@ export default async function LandingPage(props: PageLangParam) {
                     slug="recurring-payments-calendar"
                     title={<Trans>Recurring payments calendar</Trans>}
                 >
-                    <Trans>Detected subscriptions laid out by date, so renewals stop surprising you.</Trans>
+                    <Trans>Detected subscriptions and fixed costs laid out by date, so renewals stop surprising you.</Trans>
                 </CapabilityBento.Cell>
 
                 <CapabilityBento.Cell
@@ -167,6 +172,8 @@ export default async function LandingPage(props: PageLangParam) {
                     <Trans>Category suggestions are computed on-device, so no transaction is sent to an AI service.</Trans>
                 </CapabilityBento.Cell>
             </CapabilityBento>
+
+            <UseCaseHomeSection locale={lang} />
 
             <ComparisonSection />
 

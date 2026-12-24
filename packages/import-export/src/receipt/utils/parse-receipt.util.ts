@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- approved by Vitalii Yehorov: receipt parsing is one cohesive pipeline */
 import { convertToMicroUnits, CurrencyEnum, LanguageEnum } from '@budgie/contracts';
-import { format } from 'date-fns';
+import { format } from 'date-fns/format';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
@@ -249,7 +249,7 @@ const resolveTotal = (
 const extractReceiptTotal = (rows: readonly string[], receiptCurrency: CurrencyEnum) => {
     const candidates = rows.map(findTotalCandidate).filter(isDefined);
     const paymentStart = rows.findIndex((row, index) => index >= (candidates.at(0)?.rowIndex ?? 0) && PAYMENT_PATTERN.test(row));
-    const paymentRows = paymentStart < 0 ? [] : rows.slice(paymentStart);
+    const paymentRows = paymentStart === -1 ? [] : rows.slice(paymentStart);
     const tendered = findTenderedTotal(rows);
     const total = resolveTotal(
         rows,

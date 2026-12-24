@@ -12,6 +12,15 @@ import { scheduleRecurringRefresh } from '../utils/schedule-recurring-refresh.ut
 import type { RecurringRemovalInterface, RecurringSeriesListItemInterface } from '@budgie/recurring';
 import type { EmptyFn } from '@rnw-community/shared';
 
+const removeRecurringSeriesEffect = (seriesId: number, onRemovedWithToast: (removal: RecurringRemovalInterface) => void) =>
+    Effect.gen(function* () {
+        const recurringService = yield* RecurringService;
+        const removal = yield* recurringService.remove(seriesId);
+
+        yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
+        onRemovedWithToast(removal);
+    });
+
 export const useRemoveRecurringSeries = () => {
     const { t } = useLingui();
 
@@ -33,10 +42,7 @@ export const useRemoveRecurringSeries = () => {
 
         appRuntime.runFork(
             logAndContinue(
-                Effect.gen(function* () {
-                    const recurringService = yield* RecurringService;
-                    const removal = yield* recurringService.remove(seriesId);
-                    yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
+                removeRecurringSeriesEffect(seriesId, removal => {
                     const message =
                         removal.source === RecurringSeriesSourceEnum.DETECTED ? t`${title} is no longer tracked` : t`${title} deleted`;
 

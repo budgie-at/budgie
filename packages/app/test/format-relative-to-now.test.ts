@@ -1,4 +1,3 @@
-import '../src/@generic/utils/intl-polyfill';
 import { describe, expect, it } from '@effect/vitest';
 import { createIntl } from '@formatjs/intl';
 

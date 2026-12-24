@@ -4,6 +4,7 @@ import { BudgetPeriodCloseService } from '@budgie/budget';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import { Stack, type NativeStackNavigationOptions } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -17,12 +18,13 @@ import { isDefined } from '@rnw-community/shared';
 import '../global.css';
 import { AppToastHost } from '../@generic/component/app-toast-host/app-toast-host';
 import { DatabaseRestoreScreen } from '../@generic/component/database-restore-screen/database-restore-screen';
+import { DeferredRootHandlers } from '../@generic/component/deferred-root-handlers/deferred-root-handlers';
 import { DevMenuController } from '../@generic/component/dev-menu-controller/dev-menu-controller';
 import { ErrorBoundary } from '../@generic/component/error-boundary/error-boundary';
-import { NotificationLaunchHandler } from '../@generic/component/notification-launch-handler/notification-launch-handler';
 import { ScreenLayout } from '../@generic/component/screen-layout/screen-layout';
 import { ScreenshotProtectionController } from '../@generic/component/screenshot-protection-controller/screenshot-protection-controller';
-import { DATABASE_RESTORE_I18N } from '../@generic/constant/database-restore-i18n.constant';
+import { appAtomRegistry } from '../@generic/constant/app-atom-registry.constant';
+import { databaseRestoreI18nAtom } from '../@generic/constant/database-restore-i18n.constant';
 import { DEFAULT_STACK_OPTIONS } from '../@generic/constant/default-stack-options.constant';
 import { DatabaseMigrationStatusEnum } from '../@generic/drizzle/enum/database-migration-status.enum';
 import { useDatabaseMigration } from '../@generic/drizzle/hook/use-database-migration.hook';
@@ -38,13 +40,10 @@ import { AiProvider } from '../ai/provider/ai.provider';
 import { VoiceInputProvider } from '../ai/provider/voice-input.provider';
 import { AuthGuard } from '../auth/provider/auth.guard';
 import { AuthProvider } from '../auth/provider/auth.provider';
-import { IS_CLOUD_BACKUP_SUPPORTED } from '../cloud-backup/constant/is-cloud-backup-supported.constant';
-import { CloudSyncLineagePrompt } from '../cloud-sync/component/cloud-sync-lineage-prompt/cloud-sync-lineage-prompt';
-import { HouseholdJoinNavigator } from '../household/component/household-join-navigator/household-join-navigator';
 import { I18nProvider } from '../i18n/provider/i18n.provider';
 import { HistoricalMarketDataDrainerService } from '../market-data/service/historical-market-data-drainer.service';
-import { ReceiptLaunchHandler } from '../receipt/components/receipt-launch-handler/receipt-launch-handler';
 import { AppDataSyncService } from '../sync/service/app-data-sync.service';
+import { BackgroundSyncSessionService } from '../sync/service/background-sync-session.service';
 import { ThemeProvider } from '../theme/provider/theme.provider';
 
 const MODAL_OPTIONS: NativeStackNavigationOptions = { presentation: 'modal', headerShown: false };
@@ -89,6 +88,7 @@ const MORPHING_SHEET_ROUTES = [
     'voice-review',
     'budget-safe-to-spend',
     'passive-income-info',
+    'finance-chat-model',
     'budget-limit-changes',
     'date-picker',
     'bank-integration-key',
@@ -116,30 +116,45 @@ const handleSafeAreaChange: SafeAreaListenerProps['onChange'] = ({ insets }) => 
     Uniwind.updateInsets(insets);
 };
 
+let activeAppStateFiber: Fiber.Fiber<void> | null = null;
+
 const handleAppStateChange = (isActive: boolean): void => {
-    appRuntime.runFork(
+    if (isDefined(activeAppStateFiber)) {
+        activeAppStateFiber.interruptUnsafe();
+        activeAppStateFiber = null;
+    }
+
+    activeAppStateFiber = appRuntime.runFork(
         Effect.gen(function* () {
             const workload = yield* Workload;
 
             if (!isActive) {
-                yield* workload.interruptBackground;
+                const backgroundSyncSessionService = yield* BackgroundSyncSessionService;
+
+                if (!(yield* backgroundSyncSessionService.isActive)) {
+                    yield* workload.interruptBackground;
+                }
 
                 return;
             }
 
             const appDataSyncService = yield* AppDataSyncService;
-            const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
             const budgetPeriodCloseService = yield* BudgetPeriodCloseService;
 
-            yield* logAndContinue(
-                workload.run(
-                    Effect.gen(function* () {
-                        if (yield* appDataSyncService.sync()) {
-                            yield* historicalMarketDataDrainerService.enqueueActiveAccounts().pipe(logAndContinue, Effect.forkDetach);
-                        }
-                    })
-                )
-            );
+            if (!(yield* appDataSyncService.isWithinForegroundCooldown)) {
+                const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
+
+                yield* logAndContinue(
+                    workload.run(
+                        Effect.gen(function* () {
+                            if (yield* appDataSyncService.sync()) {
+                                yield* historicalMarketDataDrainerService.enqueueActiveAccounts().pipe(logAndContinue, Effect.forkDetach);
+                            }
+                        })
+                    )
+                );
+            }
+
             const now = yield* DateTime.nowAsDate;
             yield* logAndContinue(workload.run(budgetPeriodCloseService.closeDuePeriods(now)));
         })
@@ -157,7 +172,7 @@ export const RootLayoutContent = () => {
     if (databaseMigrationStatus === DatabaseMigrationStatusEnum.UNOPENABLE) {
         return (
             <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-                <LinguiProvider i18n={DATABASE_RESTORE_I18N}>
+                <LinguiProvider i18n={appAtomRegistry.get(databaseRestoreI18nAtom)}>
                     <DatabaseRestoreScreen />
                 </LinguiProvider>
             </SafeAreaProvider>
@@ -202,6 +217,7 @@ export const RootLayoutContent = () => {
                                                                     <Stack.Screen name="(main)/create-transaction/income" />
                                                                     <Stack.Screen name="(main)/create-transaction/transfer" />
                                                                     <Stack.Screen name="(main)/matching-rules" />
+                                                                    <Stack.Screen name="(main)/finance-chat" />
                                                                     <Stack.Screen name="(main)/transactions/[id]/expense" />
                                                                     <Stack.Screen name="(main)/transactions/[id]/income" />
                                                                     <Stack.Screen name="(main)/transactions/[id]/transfer" />
@@ -224,10 +240,7 @@ export const RootLayoutContent = () => {
                                                             </VoiceInputProvider>
                                                         </ModalProvider>
                                                         <AppToastHost />
-                                                        <ReceiptLaunchHandler />
-                                                        <NotificationLaunchHandler />
-                                                        {IS_CLOUD_BACKUP_SUPPORTED ? <CloudSyncLineagePrompt /> : null}
-                                                        {IS_CLOUD_BACKUP_SUPPORTED ? <HouseholdJoinNavigator /> : null}
+                                                        <DeferredRootHandlers />
                                                     </AiProvider>
                                                 </CreateActionProvider>
                                             </AuthGuard>

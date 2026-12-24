@@ -1,11 +1,12 @@
 import { useLingui } from '@lingui/react/macro';
 
-import { useAuthContext } from '../context/auth.context';
 import { BiometricKindEnum } from '../enum/biometric-kind.enum';
+
+import { useBiometricAvailability } from './use-biometric-availability.hook';
 
 export const useBiometricEnableLabel = (): string => {
     const { t } = useLingui();
-    const { biometricKind } = useAuthContext();
+    const { biometricKind } = useBiometricAvailability();
 
     const labels: Record<BiometricKindEnum, string> = {
         [BiometricKindEnum.FACE_ID]: t`Use Face ID`,

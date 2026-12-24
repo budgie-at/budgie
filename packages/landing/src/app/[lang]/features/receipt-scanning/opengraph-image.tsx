@@ -9,6 +9,6 @@ export const contentType = 'image/png';
 
 export default createFeatureOgRoute('receipt-scanning', i18n => ({
     title: t(i18n)`Receipt Scanning`,
-    tagline: t(i18n)`Scan it. Confirm it. Read on your iPhone.`,
-    tags: [t(i18n)`receipts`, t(i18n)`on device`, t(i18n)`iPhone`]
+    tagline: t(i18n)`Scan it. Confirm it. Read on your phone.`,
+    tags: [t(i18n)`receipts`, t(i18n)`on device`, t(i18n)`Android`]
 }));

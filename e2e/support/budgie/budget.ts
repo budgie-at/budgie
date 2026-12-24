@@ -86,7 +86,9 @@ async function endAmountEditing(ctx: Ctx): Promise<void> {
 
 /** The budget setup's "add category limit": scroll to it, open the category sheet (retried like the flow), pick `category`, wait for row `index`. */
 export async function addCategoryLimit(ctx: Ctx, category: string, index = 0, scroll = true): Promise<void> {
-    if (scroll) {
+    if (scroll && !isIos(ctx)) {
+        await scrollToCentre(ctx, 'BudgetSetup.CategoryLimitAddButton');
+    } else if (scroll) {
         await scrollTo(ctx, 'BudgetSetup.CategoryLimitAddButton');
         await expectSettledId(ctx, 'BudgetSetup.CategoryLimitAddButton');
     }

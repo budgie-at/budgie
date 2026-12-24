@@ -8,7 +8,9 @@ interface Props {
 
 export const FeaturePageComparisonTableRow = ({ concern, rival, budgie }: Props) => (
     <tr>
-        <td className="p-3 font-medium">{concern}</td>
+        <th className="p-3 text-left font-medium" scope="row">
+            {concern}
+        </th>
         <td className="p-3">{rival}</td>
         <td className="p-3">{budgie}</td>
     </tr>

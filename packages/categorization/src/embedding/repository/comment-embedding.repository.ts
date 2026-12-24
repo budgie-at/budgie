@@ -97,23 +97,22 @@ export class CommentEmbeddingRepository extends Context.Service<CommentEmbedding
                         .returning({ id: CommentEmbeddingEntityTable.id })
             }),
             findPendingCommentContexts: Effect.fn('CommentEmbeddingRepository.findPendingCommentContexts')(function* (limit: number) {
-                const rows = yield* Db.query(db =>
-                    db.$client.unsafe<{
-                        comment: string;
-                        categoryId: number;
-                        transactionIdsCsv: string;
-                        tagIdsCsv: string | null;
-                        existingEmbeddingId: number | null;
-                    }>(PENDING_COMMENT_CONTEXTS_QUERY, [limit])
-                );
+                const rows = yield* Db.unsafeRead<{
+                    comment: string;
+                    categoryId: number;
+                    transactionIdsCsv: string;
+                    tagIdsCsv: string | null;
+                    existingEmbeddingId: number | null;
+                }>(PENDING_COMMENT_CONTEXTS_QUERY, [limit]);
 
                 return rows.map(row => ({
                     comment: row.comment,
                     ...parsePendingContextBaseFields(row)
                 }));
             }),
-            countPendingCommentContexts: Db.query(db =>
-                db.$client.unsafe<{ count: number }>(`SELECT COUNT(*) AS count FROM (${PENDING_COMMENT_CONTEXTS_BASE})`, [])
+            countPendingCommentContexts: Db.unsafeRead<{ count: number }>(
+                `SELECT COUNT(*) AS count FROM (${PENDING_COMMENT_CONTEXTS_BASE})`,
+                []
             ).pipe(Effect.map(([row]) => row.count))
         })
     }

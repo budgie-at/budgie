@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -13,19 +13,20 @@ import { GroupedListSwitchRow } from '../../../@generic/component/grouped-list-s
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { BIOMETRIC_KIND_ICON } from '../../../auth/constant/biometric-kind-icon.constant';
-import { useAuthContext } from '../../../auth/context/auth.context';
 import { BiometricKindEnum } from '../../../auth/enum/biometric-kind.enum';
+import { useBiometricAvailability } from '../../../auth/hook/use-biometric-availability.hook';
 import { useBiometricEnableLabel } from '../../../auth/hook/use-biometric-enable-label.hook';
 import { AuthService } from '../../../auth/service/auth.service';
 import { ONBOARDING_STEP_ORDER } from '../../constant/onboarding-step-order.constant';
 import { ONBOARDING_STEP_ROUTE } from '../../constant/onboarding-step-route.constant';
-import { useOnboardingPinContext } from '../../context/onboarding-pin.context';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
 import { OnboardingSealFooter } from '../onboarding-seal-footer/onboarding-seal-footer';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingSealSelector } from './onboarding-seal.selector';
 
@@ -35,13 +36,13 @@ export const OnboardingSeal = () => {
     const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
     const [isSealing, setIsSealing] = useState(false);
 
-    const { pin } = useOnboardingPinContext();
+    const { pin, accountDraft } = useOnboardingDraftContext();
     const { goBack } = useOnboardingNavigation();
-    const { isSomeAvailable, biometricKind } = useAuthContext();
+    const { isSomeAvailable, biometricKind, isPending: isBiometricPending } = useBiometricAvailability();
     const biometricLabel = useBiometricEnableLabel();
 
     const handleBiometricChange = (isEnabled: boolean) => {
-        if (isSealing) {
+        if (isSealing || isBiometricPending) {
             return;
         }
 
@@ -61,17 +62,20 @@ export const OnboardingSeal = () => {
     };
 
     const handleSeal = () => {
-        if (!isNotEmptyString(pin)) {
+        if (!isNotEmptyString(pin) || isBiometricPending || isSealing) {
             return;
         }
+
+        const fallback = isDefined(accountDraft) ? OnboardingStepEnum.SEALED : OnboardingStepEnum.ACCOUNTS;
+        const nextStep = isNotEmptyArray(accountDraft) ? OnboardingStepEnum.PROVISION : fallback;
 
         setIsSealing(true);
         appRuntime.runFork(
             logAndContinue(
                 Effect.flatMap(AuthService, authService =>
-                    authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(OnboardingStepEnum.SEALED))
+                    authService.sealOnboarding(pin, isBiometricEnabled, ONBOARDING_STEP_ORDER.indexOf(nextStep))
                 ).pipe(
-                    toastOnFailure(t`Could not seal the file`),
+                    toastOnFailure(t`Could not set your Budgie PIN`),
                     Effect.tapCause(() => Effect.sync(() => void setIsSealing(false)))
                 )
             )
@@ -84,39 +88,39 @@ export const OnboardingSeal = () => {
 
     const biometricIcon = BIOMETRIC_KIND_ICON[biometricKind ?? BiometricKindEnum.BIOMETRICS];
     const biometricFooter = isSomeAvailable ? t`You’ll still need the PIN after a restart.` : null;
-    const noResetSentence = t`If you forget it, nobody can open this file, including you and us.`;
 
     return (
         <OnboardingStepLayout
             step={OnboardingStepEnum.SEAL}
             fileState={t`PINs match`}
             fileLock={OnboardingFileLockEnum.OPEN}
-            footer={<OnboardingSealFooter isSealing={isSealing} onSeal={handleSeal} onBack={goBack} />}
+            footer={<OnboardingSealFooter isSealing={isSealing} isPending={isBiometricPending} onSeal={handleSeal} onBack={goBack} />}
         >
-            <OnboardingStepIntro
-                icon={UserIconNameEnum.KeyRound}
-                title={t`There is no “forgot PIN”.`}
-                description={t`We never see your PIN, and there’s no account to reset it through. ${noResetSentence}`}
-            />
-
-            <GroupedListSection footer={biometricFooter}>
-                <GroupedListRow
-                    left={<GroupedListIcon icon={UserIconNameEnum.NotebookPen} />}
+            <OnboardingStepScroll>
+                <OnboardingStepIntro
+                    icon={UserIconNameEnum.KeyRound}
                     title={t`Keep your PIN safe`}
-                    subtitle={t`Write it down or keep it in a password manager.`}
+                    description={t`Budgie can’t reset your PIN. If you forget it, you’ll lose access to your encrypted entries.`}
                 />
 
-                {isSomeAvailable ? (
-                    <GroupedListSwitchRow
-                        left={<GroupedListIcon icon={biometricIcon} />}
-                        title={biometricLabel}
-                        subtitle=""
-                        value={isBiometricEnabled}
-                        switchTestID={OnboardingSealSelector.BiometricSwitch}
-                        onChange={handleBiometricChange}
+                <GroupedListSection footer={biometricFooter}>
+                    <GroupedListRow
+                        left={<GroupedListIcon icon={UserIconNameEnum.NotebookPen} />}
+                        title={t`Save your PIN in a password manager`}
                     />
-                ) : null}
-            </GroupedListSection>
+
+                    {isSomeAvailable ? (
+                        <GroupedListSwitchRow
+                            left={<GroupedListIcon icon={biometricIcon} />}
+                            title={biometricLabel}
+                            subtitle=""
+                            value={isBiometricEnabled}
+                            switchTestID={OnboardingSealSelector.BiometricSwitch}
+                            onChange={handleBiometricChange}
+                        />
+                    ) : null}
+                </GroupedListSection>
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

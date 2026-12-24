@@ -79,25 +79,25 @@ export default async function SubscriptionFreeBudgetAppPage(props: PageLangParam
 
             <FeatureVersus
                 heading={<Trans>Paying versus not paying</Trans>}
-                lede={<Trans>Many budget apps charge monthly and hold your data on their servers. Budgie does neither.</Trans>}
+                lede={<Trans>A subscription asks you to keep paying to keep using the app. Budgie has no subscription.</Trans>}
             >
-                <FeatureVersus.Without title={<Trans>Subscription budget apps</Trans>}>
+                <FeatureVersus.Without title={<Trans>With a subscription</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>A monthly fee, again and again</Trans>
+                        <Trans>A fee that renews until you cancel</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Often read-only if you stop paying</Trans>
+                        <Trans>Access that depends on staying subscribed</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Bank sync is often a paid tier</Trans>
+                        <Trans>Some features unlocked by a paid plan</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
-                        <Trans>Offline use is often limited</Trans>
+                        <Trans>Another recurring cost to keep track of</Trans>
                     </FeatureVersus.Item>
                 </FeatureVersus.Without>
                 <FeatureVersus.With title={<Trans>Budgie</Trans>}>
                     <FeatureVersus.Item>
-                        <Trans>Free, with no tiers</Trans>
+                        <Trans>Free, with no paid tier</Trans>
                     </FeatureVersus.Item>
                     <FeatureVersus.Item>
                         <Trans>Your data stays in storage you control</Trans>
@@ -132,29 +132,23 @@ export default async function SubscriptionFreeBudgetAppPage(props: PageLangParam
                     <Trans>No upgrade row, no tiers, no locked features</Trans>
                 </FeatureProof.Fact>
                 <FeatureProof.Fact icon={Server}>
-                    <Trans>No Budgie servers to pay for, so no fee</Trans>
+                    <Trans>Free forever, with no recurring fee</Trans>
                 </FeatureProof.Fact>
                 <FeatureProof.Source />
             </FeatureProof>
 
             <FeatureBenefits>
                 <FeatureBenefits.Benefit icon={Gift} title={<Trans>Every feature is free</Trans>}>
-                    <Trans>
-                        Manual expense entry, bank PDF/CSV imports, multi-currency, debt tracking, analytics, AI features, and direct
-                        bank-sync integrations are all free.
-                    </Trans>
+                    <Trans>Every feature is included. There’s no subscription to renew or paid tier to unlock.</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Benefit icon={Code} title={<Trans>Source you can read</Trans>}>
                     <Trans>
-                        The app source is public. Even if Budgie disappeared, the community could keep building it. That&apos;s not true of
-                        subscription apps with closed servers.
+                        The app source is public on GitHub, so you can read how it works. Budgie is source-available under the O&apos;Saasy
+                        license.
                     </Trans>
                 </FeatureBenefits.Benefit>
-                <FeatureBenefits.Benefit icon={Server} title={<Trans>No servers, no recurring fee</Trans>}>
-                    <Trans>
-                        Most run cloud infrastructure to mirror your transactions. We don&apos;t run servers — your data lives on your phone
-                        — so we don&apos;t need recurring revenue to keep the lights on.
-                    </Trans>
+                <FeatureBenefits.Benefit icon={Server} title={<Trans>Free forever, no recurring fee</Trans>}>
+                    <Trans>We promise to keep Budgie free. There is no subscription behind it.</Trans>
                 </FeatureBenefits.Benefit>
                 <FeatureBenefits.Included>
                     <FeatureBenefits.Item>
@@ -190,20 +184,15 @@ export default async function SubscriptionFreeBudgetAppPage(props: PageLangParam
                     answer={<Trans>No. There is no paid tier and no ads — every feature ships free in the app you install.</Trans>}
                 />
                 <FeatureFaq.Item
-                    question={<Trans>Is &ldquo;subscription-free&rdquo; really durable?</Trans>}
-                    answer={
-                        <Trans>
-                            The app source is public. Even if Budgie disappeared, the community could keep building it. That&apos;s not true
-                            of subscription apps with closed servers.
-                        </Trans>
-                    }
+                    question={<Trans>Will Budgie start charging later?</Trans>}
+                    answer={<Trans>No. We promise to keep Budgie free.</Trans>}
                 />
                 <FeatureFaq.Item
-                    question={<Trans>Why do other apps charge monthly?</Trans>}
+                    question={<Trans>How can I check that nothing is paid?</Trans>}
                     answer={
                         <Trans>
-                            Most run cloud infrastructure to mirror your transactions. We don&apos;t run servers — your data lives on your
-                            phone — so we don&apos;t need recurring revenue to keep the lights on.
+                            Open any screen and look for an upgrade prompt. The app source is public on GitHub, so you can also read it
+                            yourself.
                         </Trans>
                     }
                 />

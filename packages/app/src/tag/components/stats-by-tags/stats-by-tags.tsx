@@ -27,28 +27,31 @@ export const StatsByTags = (props: Props) => {
 
     const maxAmount = Math.max(...stats.map(stat => stat.amount), 0);
     const swatches = getChartSwatches(stats.map(stat => stat.tag?.id ?? null));
+    const entries = stats.map((stat, index) => ({ ...stat, swatch: swatches[index] }));
+    const untaggedEntry = entries.find(entry => !isDefined(entry.tag));
+    const taggedEntries = entries.filter(entry => isDefined(entry.tag));
 
-    const rows = stats.map(({ tag, amount }, index) => (
+    const renderItem = ({ tag, amount, swatch }: (typeof entries)[number]) => (
         <TagStatisticsCard
             key={tag?.id ?? 'untagged'}
             tag={tag ?? { id: null, title: t`Untagged` }}
             amount={amount}
             share={getShare(amount, base)}
             ratio={getShare(amount, maxAmount)}
-            swatch={swatches[index]}
+            swatch={swatch}
             filters={filters}
             type={type}
         />
-    ));
-    const untaggedIndex = stats.findIndex(stat => !isDefined(stat.tag));
-    const taggedRows = rows.filter((_, index) => index !== untaggedIndex);
+    );
+    const pinnedRow = isDefined(untaggedEntry) ? renderItem(untaggedEntry) : null;
 
     return (
         <CollapsibleStatsSection
             title={title}
             footnote={footnote}
-            rows={taggedRows}
-            pinnedRow={rows[untaggedIndex]}
+            items={taggedEntries}
+            renderItem={renderItem}
+            pinnedRow={pinnedRow}
             isExpanded={isExpanded}
             toggleTestID={TagStatisticsCardSelector.Toggle(type)}
             onToggleExpanded={onToggleExpanded}

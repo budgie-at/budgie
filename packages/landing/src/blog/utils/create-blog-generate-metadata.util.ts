@@ -14,7 +14,6 @@ export const createBlogGenerateMetadata =
         return buildPageMetadata({
             author: article.author,
             description: i18n._(article.seoDescription),
-            keywords: article.seoKeywords.join(', '),
             locale: lang,
             path: `/blog/${article.slug}`,
             publishedAt: article.date,

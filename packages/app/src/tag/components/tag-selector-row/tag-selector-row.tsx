@@ -35,6 +35,7 @@ export const TagSelectorRow = ({ tag, isSelected, isPrimary, onSelect, onPrimary
         isSelected && !isPrimary && isDefined(onPrimarySelect) ? (
             <HapticPressable
                 onPress={handlePrimarySelect}
+                pressedScale={1}
                 pressFeedback={HapticPressFeedbackEnum.SELECTION}
                 accessibilityRole="button"
                 accessibilityLabel={t`Make primary`}

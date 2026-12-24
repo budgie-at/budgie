@@ -1,13 +1,9 @@
+import type { PageGenerateMetadataSourceInterface } from '../../generic/interface/page-generate-metadata-source.interface';
 import type { PillarEnum } from '../constant/pillar.enum';
 import type { MessageDescriptor } from '@lingui/core';
 
-export interface PillarHubMetadataInterface {
-    readonly slug: string;
+export interface PillarHubMetadataInterface extends PageGenerateMetadataSourceInterface {
     readonly pillar: PillarEnum;
     readonly title: MessageDescriptor;
-    readonly metaTitle: MessageDescriptor;
-    readonly metaDescription: MessageDescriptor;
-    readonly seoKeywords: readonly MessageDescriptor[];
-    readonly publishedAt: string;
-    readonly updatedAt: string;
+    readonly relatedArticleSlugs: readonly string[];
 }

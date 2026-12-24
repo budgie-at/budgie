@@ -7,7 +7,6 @@ import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-mod
 import { useSearchTagsQuery } from '../../../tag/query/use-search-tags.query';
 import { UNTAGGED_TAG_ID_PARAM } from '../../../transaction/constant/untagged-tag-id-param.constant';
 import { buildUncategorizedRouteParams } from '../../../transaction/utils/build-uncategorized-route-params.util';
-import { tagEvidenceAtom, untaggedRowsAtom } from '../../constant/categorize-inbox-atoms.constant';
 import { useCategorizeInboxLabels } from '../../hook/use-categorize-inbox-labels.hook';
 import { CategorizeInboxProvider } from '../categorize-inbox-provider/categorize-inbox-provider';
 
@@ -29,8 +28,6 @@ export const CategorizeInboxTagProvider = ({ params, children }: Props) => {
     const strategy: CategorizeInboxStrategyInterface = {
         labelKind: CategorizeInboxLabelKindEnum.TAG,
         labelsById,
-        rowsAtom: untaggedRowsAtom,
-        evidenceAtom: tagEvidenceAtom,
         pickLabels: (description, suggestedLabelIds, onPicked) =>
             void openTagsSelector({ description, suggestedTagIds: suggestedLabelIds }, onPicked),
         pickFollowUpTagIds: null,

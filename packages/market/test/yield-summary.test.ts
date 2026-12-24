@@ -1,4 +1,4 @@
-import { YieldKindEnum } from '@budgie/contracts';
+import { InstrumentTypeEnum, YieldKindEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -7,7 +7,7 @@ import { YieldDeltaKindEnum } from '../src/yield/enum/yield-delta-kind.enum';
 import { YieldGroupEnum } from '../src/yield/enum/yield-group.enum';
 import { YieldRangeEnum } from '../src/yield/enum/yield-range.enum';
 
-import { DEPOSIT_ACCOUNT_ID, earnedBetween, findPayouts, interest, summarize, tax, valued } from './yield-test-kit';
+import { DEPOSIT_ACCOUNT_ID, UAH_ID, deposit, earnedBetween, findPayouts, interest, summarize, tax, valued } from './yield-test-kit';
 
 import type { YieldPayoutQueryInterface } from '@budgie/contracts';
 
@@ -85,13 +85,15 @@ describe('YieldService summary', () => {
                 facts: [valued('2025-11-05', 1, 20), valued('2025-11-10', 1, 30), valued('2026-03-10', 1, 100)]
             });
             const fresh = yield* summarize({ facts: [valued('2026-03-10', 1, 100)] });
+            const returning = yield* summarize({ facts: [valued('2023-01-01', 1, 50), valued('2026-03-10', 1, 100)] });
             const dropped = yield* summarize({ facts: [valued('2025-11-05', 1, 50)] });
             const quiet = yield* summarize({ facts: [valued('2023-01-01', 1, 50)] });
             const boundary = yield* summarize({ facts: [valued('2025-11-05', 1, 50), valued('2025-12-01', 1, 20)] });
 
             expect(change.delta).toEqual({ kind: YieldDeltaKindEnum.CHANGE, ratio: 1 });
             expect(change.priorTotals?.at(-1)).toBe(50);
-            expect(fresh.delta).toEqual({ kind: YieldDeltaKindEnum.NEW, ratio: null });
+            expect(fresh.delta).toBeNull();
+            expect(returning.delta).toEqual({ kind: YieldDeltaKindEnum.NEW, ratio: null });
             expect(dropped.earned.value).toBe(0);
             expect(dropped.delta).toEqual({ kind: YieldDeltaKindEnum.CHANGE, ratio: -1 });
             expect(quiet.delta).toBeNull();
@@ -182,6 +184,30 @@ describe('YieldService summary', () => {
                 firstYieldDay: '2024-02-01',
                 lastPayoutDay: '2026-04-01'
             });
+        })
+    );
+
+    it.effect('reports a single foreign-currency holding in its own currency and keeps the base total', () =>
+        Effect.gen(function* () {
+            const world = {
+                facts: [
+                    valued('2026-03-10', 10, 0.25, {
+                        yieldKind: YieldKindEnum.INTEREST,
+                        landingAccountId: DEPOSIT_ACCOUNT_ID,
+                        landingInstrumentId: UAH_ID,
+                        landingInstrumentCode: 'UAH',
+                        landingInstrumentType: InstrumentTypeEnum.FIAT,
+                        positionAccountId: DEPOSIT_ACCOUNT_ID
+                    })
+                ],
+                positions: [deposit({ instrumentId: UAH_ID, instrumentCode: 'UAH', instrumentSymbol: '₴' })]
+            };
+            const holding = yield* summarize(world, { positionAccountId: DEPOSIT_ACCOUNT_ID });
+            const all = yield* summarize(world);
+
+            expect(holding).toMatchObject({ displayInstrument: { code: 'UAH', symbol: '₴' }, earned: { value: 10 }, baseEarned: 0.25 });
+            expect(holding.buckets.at(3)?.total).toBe(10);
+            expect(all).toMatchObject({ displayInstrument: null, earned: { value: 0.25 }, baseEarned: 0.25 });
         })
     );
 });

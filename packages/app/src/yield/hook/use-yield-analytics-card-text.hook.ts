@@ -35,7 +35,7 @@ export const useYieldAnalyticsCardText = (
     const formatAmount = useProtectedAmountLabel();
     const { symbol } = useAtomValue(defaultInstrumentAtom);
     const periodText = useYieldAnalyticsPeriodLabel(summary, focus, period);
-    const { label, caption: comparison, trend, tone } = useYieldDeltaLabel(summary, focus.range);
+    const { label, caption: comparison, trend, tone } = useYieldDeltaLabel(summary, focus.range, symbol);
 
     const isFocused = isDefined(focus.focusDay);
     const formatFigure = (figure: YieldEstimatedFigureInterface) =>

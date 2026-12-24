@@ -1,6 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 import { Bank, Calculator, Hourglass, ShieldCheck, SliderHorizontal } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
@@ -67,8 +68,9 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
 
                 <FeatureStory.Step title={<Trans>Close it and the money moves</Trans>}>
                     <Trans>
-                        Open the account menu and choose Close Deposit. Budgie moves the remaining balance to the destination you pick and
-                        archives the deposit.
+                        Open the account menu and choose Close Deposit. Budgie first asks where the money went. A sheet then shows the
+                        amount received, usually prefilled from the expected interest. Confirm, and Budgie moves the money and archives the
+                        deposit.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot
@@ -142,6 +144,18 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
                         </Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
+                        <Trans>
+                            Close from a sheet with the amount received, usually prefilled with the principal plus expected interest, and
+                            any difference is recorded as interest or a shortfall
+                        </Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>
+                            When the bank pays the deposit out, a payout Budgie recognizes by its title and amount becomes a transfer from
+                            the deposit, and a deposit paid out in full is closed
+                        </Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
                         <Trans>&ldquo;Include in net worth&rdquo; stays available when a deposit should or should not count</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
@@ -169,6 +183,26 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>When the bank pays it out</Trans>}>
+                    <p>
+                        <Trans>
+                            If you sync the bank account that receives the money, Budgie recognizes the payout of a manual deposit by its
+                            title and amount and turns it into a transfer from the deposit. Interest above the principal is booked as
+                            deposit interest. A smaller payout in the same currency is booked as a bank fee. A deposit paid out in full is
+                            closed.
+                        </Trans>
+                    </p>
+                    <p>
+                        <Trans>
+                            When you close a deposit by hand, Budgie can reuse a matching payout that has already synced instead of creating
+                            a second transfer. Interest earned counts as passive income, which you can follow in{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/passive-income-tracking`}>
+                                passive income tracking
+                            </Link>
+                            .
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
                 <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
             </FeatureDetails>
 
@@ -186,8 +220,9 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
                     question={<Trans>Does Budgie automatically accrue deposit interest?</Trans>}
                     answer={
                         <Trans>
-                            No. Budgie stores the interest rate and maturity date, then estimates the payout as simple interest on the
-                            current balance for the days remaining. It does not automatically create interest transactions.
+                            Not while the deposit is open. Budgie stores the interest rate and maturity date, then estimates the payout as
+                            simple interest on the current balance for the days remaining. Interest is recorded when the deposit closes or
+                            when a synced bank payout includes it.
                         </Trans>
                     }
                 />
@@ -195,8 +230,9 @@ export default async function DepositTrackingFeaturePage(props: PageLangParam) {
                     question={<Trans>How do I close a deposit?</Trans>}
                     answer={
                         <Trans>
-                            Use the Close Deposit action, select the destination account, and confirm. Budgie transfers the remaining
-                            deposit balance to that account and archives the deposit. An archived deposit can be restored from Settings.
+                            Use the Close Deposit action, select the destination account, and confirm. Enter the amount received; the
+                            expected interest is prefilled. Budgie transfers the money to that account, records any interest or shortfall,
+                            and archives the deposit. An archived deposit can be restored from Settings.
                         </Trans>
                     }
                 />

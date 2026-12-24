@@ -10,7 +10,8 @@ import {
     TransactionEntryPositionRepository,
     TransactionEntryBaseValuationRepository,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    convertFromMicroUnits
 } from '@budgie/contracts';
 import { MoneyDataUpgradeService } from '@budgie/ledger';
 import { HistoricalMarketDataService, InstrumentMarketDataJobRepository, calculateInstrumentPosition } from '@budgie/market';
@@ -189,6 +190,19 @@ it.effect('rebases security trade costs from cash consideration and scopes FIFO 
         expect(yield* testDb.get<{ changes: number }>(sql`SELECT changes() AS changes`)).toEqual({ changes: 0 });
         expect(yield* positions.findCashReturn([cash.id], euro.id)).toBe(8);
         expect(yield* positions.findCashReturn([other.id], euro.id)).toBe(0);
+
+        const unheldInstrumentId = 999_999;
+        const [batchedPositions, singleSecurityEntries, cashMicrosByAccountId] = yield* Effect.all([
+            positions.findInstrumentPositionEntriesByIds([security.id, unheldInstrumentId], euro.id),
+            positions.findInstrumentPositionEntries(security.id, euro.id),
+            positions.findCashReturnMicrosByAccountIds([cash.id, other.id], euro.id)
+        ]);
+
+        expect(batchedPositions.get(security.id)).toEqual(singleSecurityEntries);
+        expect(batchedPositions.get(unheldInstrumentId)).toEqual([]);
+        expect((yield* positions.findInstrumentPositionEntriesByIds([], euro.id)).size).toBe(0);
+        expect(convertFromMicroUnits(cashMicrosByAccountId.get(cash.id) ?? 0)).toBe(8);
+        expect(cashMicrosByAccountId.get(other.id)).toBeUndefined();
     }).pipe(
         Effect.provide([
             TestLayer,

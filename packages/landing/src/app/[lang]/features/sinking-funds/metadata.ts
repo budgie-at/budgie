@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Sinking Funds and Event Budgets`,
     tagline: msg`Set money aside for yearly bills, budget a trip on its own and let limits tune themselves.`,
     metaTitle: msg`Sinking Funds and Trip Budgets — Budgie`,
-    metaDescription: msg`Set money aside each period for annual bills, budget a trip with its own limit and let Budgie nudge category limits by at most 10%. Works offline, no subscription.`,
+    metaDescription: msg`Save each period for annual bills with sinking funds, run dedicated trip budgets, and auto-tune category limits offline without a subscription.`,
     seoKeywords: [
         'sinking funds app',
         'budget for annual bills',
@@ -25,5 +25,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['budget-planning', 'recurring-payments-calendar', 'transaction-tags', 'runway'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-11-12',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

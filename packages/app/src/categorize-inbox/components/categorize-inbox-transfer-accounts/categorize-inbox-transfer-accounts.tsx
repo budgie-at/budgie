@@ -1,6 +1,7 @@
 import { AccountTypeEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { useRouter } from 'expo-router';
+import { useDeferredValue } from 'react';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
@@ -22,8 +23,9 @@ interface Props {
 export const CategorizeInboxTransferAccounts = ({ cluster, search, isRuleEnabled }: Props) => {
     const { t } = useLingui();
     const router = useRouter();
+    const deferredSearch = useDeferredValue(search);
     const { transferCluster } = useCategorizeInboxContext();
-    const { accounts } = useSearchAccountsSortedQuery(search, CATEGORIZE_INBOX_TRANSFER_ACCOUNT_FILTER);
+    const { accounts } = useSearchAccountsSortedQuery(deferredSearch, CATEGORIZE_INBOX_TRANSFER_ACCOUNT_FILTER);
 
     const handleSelect = (account: AccountWithInstrumentEntityInterface): void => {
         transferCluster(cluster, account.id, account.title, isRuleEnabled);

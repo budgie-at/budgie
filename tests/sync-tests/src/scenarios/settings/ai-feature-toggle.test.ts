@@ -14,6 +14,7 @@ describe('AI feature mutation', () => {
                 isAiVoiceInputEnabled: false,
                 isAiSuggestionsEnabled: false,
                 isAiTranslationsEnabled: false,
+                isAiChatEnabled: false,
                 showCents: false
             });
             yield* Effect.all(
@@ -42,6 +43,25 @@ describe('AI feature mutation', () => {
             yield* updateAiFeatureMutation('isAiTranslationsEnabled', true);
             yield* updateAiFeatureMutation('isAiTranslationsEnabled', false);
             expect((yield* repository.getSettings()).isAiEnabled).toBe(false);
+        }).pipe(Effect.provide(SettingsRepository.layer), Effect.provideService(Db, testDb))
+    );
+
+    it.effect('counts chat as an AI feature for the aggregate flag', () =>
+        Effect.gen(function* () {
+            const repository = yield* SettingsRepository;
+            yield* repository.update({
+                isAiEnabled: false,
+                isAiVoiceInputEnabled: false,
+                isAiSuggestionsEnabled: false,
+                isAiTranslationsEnabled: false,
+                isAiChatEnabled: false
+            });
+
+            yield* updateAiFeatureMutation('isAiChatEnabled', true);
+            expect(yield* repository.getSettings()).toMatchObject({ isAiEnabled: true, isAiChatEnabled: true });
+
+            yield* updateAiFeatureMutation('isAiChatEnabled', false);
+            expect(yield* repository.getSettings()).toMatchObject({ isAiEnabled: false, isAiChatEnabled: false });
         }).pipe(Effect.provide(SettingsRepository.layer), Effect.provideService(Db, testDb))
     );
 });

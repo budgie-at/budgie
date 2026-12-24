@@ -8,7 +8,9 @@ import { SelectorModalDescription } from '../../../@generic/component/selector-m
 import { SelectorModalSearchHeader } from '../../../@generic/component/selector-modal-search-header/selector-modal-search-header';
 import { SelectorNoResultsState } from '../../../@generic/component/selector-no-results-state/selector-no-results-state';
 import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
+import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
+import { useSurfaceSettled } from '../../../@generic/context/surface-settled.context';
 import { useMorphingSheetListHeight } from '../../../@generic/hook/use-morphing-sheet-list-height.hook';
 import { prepareSelectorGridData } from '../../../@generic/utils/prepare-selector-grid-data.util';
 import { CategorySelectorModalSelector } from '../../../app/category-selector-modal.selector';
@@ -31,10 +33,11 @@ export const CategoryPickerPanel = (props: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
     const listStyle = useMorphingSheetListHeight(MORPHING_SHEET_SELECTOR_HEIGHT_RATIO);
+    const isSettled = useSurfaceSettled();
     const { categories, isLoading } = useSearchCategoriesQuery(search, true, syncZone);
 
     const selectedCategoryIds = isDefined(initialCategoryId) ? [initialCategoryId] : [];
-    const data = prepareSelectorGridData(categories, excludeCategoryIds);
+    const data = isSettled ? prepareSelectorGridData(categories, excludeCategoryIds) : [];
     const query = search.trim();
 
     const handleCreatePress = () => {
@@ -61,15 +64,17 @@ export const CategoryPickerPanel = (props: Props) => {
 
                 <CategoryCreateRow onPress={handleCreatePress} />
                 <SelectorModalDescription title={title} description={description}>
-                    <CategorySelectContent
-                        listEmptyComponent={listEmptyComponent}
-                        data={data}
-                        isLoading={isLoading}
-                        variant={variant}
-                        selectedCategoryIds={selectedCategoryIds}
-                        onSelect={onSelect}
-                        cardTestID={CategorySelectorModalSelector.Card}
-                    />
+                    <SurfaceSettledSlot>
+                        <CategorySelectContent
+                            listEmptyComponent={listEmptyComponent}
+                            data={data}
+                            isLoading={isLoading}
+                            variant={variant}
+                            selectedCategoryIds={selectedCategoryIds}
+                            onSelect={onSelect}
+                            cardTestID={CategorySelectorModalSelector.Card}
+                        />
+                    </SurfaceSettledSlot>
                 </SelectorModalDescription>
             </SheetSurface>
         </View>

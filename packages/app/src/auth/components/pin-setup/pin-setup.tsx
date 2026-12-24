@@ -4,9 +4,9 @@ import { View } from 'react-native';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { FullPage } from '../../../@generic/component/page/full-page';
 import { goBackToSettings } from '../../../settings/utils/go-back-to-settings.util';
-import { useAuthContext } from '../../context/auth.context';
 import { PinSetupModeEnum } from '../../enum/pin-setup-mode.enum';
 import { PinSetupStepEnum } from '../../enum/pin-setup-step.enum';
+import { useBiometricAvailability } from '../../hook/use-biometric-availability.hook';
 import { usePinSetup } from '../../hook/use-pin-setup.hook';
 import { getPinFormStatus } from '../../utils/get-pin-form-status.util';
 import { getPinSetupMeta } from '../../utils/get-pin-setup-meta.util';
@@ -37,7 +37,7 @@ interface Props {
 }
 
 export const PinSetup = ({ mode }: Props) => {
-    const { biometricKind, isSomeAvailable } = useAuthContext();
+    const { biometricKind, isSomeAvailable } = useBiometricAvailability();
     const { t } = useLingui();
 
     const { state, addDigit, deleteDigit, restartNewPin, saveAndContinue } = usePinSetup(mode);

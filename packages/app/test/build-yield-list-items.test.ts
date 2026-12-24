@@ -8,6 +8,7 @@ import { YieldListItemKindEnum } from '../src/yield/enum/yield-list-item-kind.en
 import { YieldListSectionEnum } from '../src/yield/enum/yield-list-section.enum';
 import { YieldPayoutDateFormatEnum } from '../src/yield/enum/yield-payout-date-format.enum';
 import { buildYieldListItems, buildYieldPayoutItems } from '../src/yield/utils/build-yield-list-items.util';
+import { collapseYieldUnassignedItems } from '../src/yield/utils/collapse-yield-unassigned-items.util';
 
 import { buildAccountWithInstrument } from './fixture/account-with-instrument';
 import { buildPrimaryEntry } from './fixture/transaction-entry';
@@ -17,7 +18,6 @@ import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts'
 import type { YieldPositionSummaryInterface } from '@budgie/market';
 
 const TIMESTAMP = new Date('2026-10-01T00:00:00Z');
-
 const position = (accountId: number, section: YieldPositionSectionEnum): YieldPositionSummaryInterface => ({
     accountId,
     title: 'Position',
@@ -29,6 +29,7 @@ const position = (accountId: number, section: YieldPositionSectionEnum): YieldPo
     section,
     earned: 0,
     isEarnedEstimated: false,
+    payoutCount: 0,
     rewardUnits: 0,
     tax: 0,
     annualYield: { rate: null, reason: null, isEstimated: false },
@@ -287,5 +288,38 @@ it.effect('leaves the month total empty when a payout has no base amount', () =>
 
         expect(totals([first, second, ...previous])).toEqual([expect.any(Number), expect.any(Number)]);
         expect(totals([first, noBase, ...previous])).toEqual([null, expect.any(Number)]);
+    })
+);
+
+it.effect.each([
+    { title: 'the same month', dates: [14, 13, 12, 11, 10].map(day => `2026-10-${day}`), position: TransactionListRowPositionEnum.LAST },
+    {
+        title: 'another month',
+        dates: ['2026-10-14', '2026-10-13', '2026-10-12', '2026-09-11', '2026-09-10'],
+        position: TransactionListRowPositionEnum.SINGLE
+    }
+])('previews three unassigned payouts, keeps the full month total and expands on request in $title', ({ dates, position: morePosition }) =>
+    Effect.sync(() => {
+        const unassigned = dates.map((day, index) => smallPayout(index + 1, new Date(`${day}T12:00:00Z`)));
+        const preview = collapseYieldUnassignedItems(buildYieldListItems([], [], 'caption', unassigned), false);
+        const expanded = collapseYieldUnassignedItems(buildYieldListItems([], [], 'caption', unassigned), true);
+
+        expect(preview.filter(item => item.kind === YieldListItemKindEnum.PAYOUT)).toHaveLength(3);
+        expect(preview.at(-1)).toMatchObject({ kind: YieldListItemKindEnum.MORE, count: 2, position: morePosition });
+        expect(preview.at(1)).toEqual(expanded.at(1));
+        expect(expanded.filter(item => item.kind === YieldListItemKindEnum.PAYOUT)).toHaveLength(5);
+        expect(expanded.some(item => item.kind === YieldListItemKindEnum.MORE)).toBe(false);
+    })
+);
+
+it.effect('totals months in the holding currency when asked for native amounts', () =>
+    Effect.sync(() => {
+        const payouts = [smallPayout(1, new Date('2026-10-10T12:00:00Z')), smallPayout(2, new Date('2026-10-09T12:00:00Z'))].map(item => ({
+            ...item,
+            entries: item.entries.map(entry => ({ ...entry, amount: 5_000_000, baseAmount: null }))
+        }));
+        const items = buildYieldPayoutItems(payouts, false, true);
+
+        expect(items.find(item => item.kind === YieldListItemKindEnum.MONTH)).toMatchObject({ total: 10 });
     })
 );

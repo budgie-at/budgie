@@ -5,7 +5,7 @@ import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
-import { accountCountAtom } from '../../account/query/use-search-accounts-grouped.query';
+import { searchAccountsSortedAtom } from '../../account/query/use-search-accounts-sorted.query';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 import { OnboardingFileLockEnum } from '../enum/onboarding-file-lock.enum';
 
@@ -14,12 +14,13 @@ import type { OnboardingFileStateInterface } from '../interface/onboarding-file-
 export const useOnboardingFileState = (): OnboardingFileStateInterface => {
     const { t } = useLingui();
     const isPinEnabled = useSetting('isPinEnabled');
-    const accountCount = AsyncResult.getOrElse(useLiveAtomValue(accountCountAtom), () => []).at(0)?.count ?? 0;
+    const accountCount = AsyncResult.getOrElse(useLiveAtomValue(searchAccountsSortedAtom(['', { onlyActive: true }])), () => []).length;
 
-    const contents = isPositiveNumber(accountCount)
-        ? t({ message: plural(accountCount, { one: '# account', other: '# accounts' }) })
-        : t`empty`;
-    const state = isPinEnabled ? t`Sealed · ${contents}` : t`Phone lock · ${contents}`;
+    const state = isPinEnabled ? t`PIN protected` : t`Phone lock`;
 
-    return { state, lock: isPinEnabled ? OnboardingFileLockEnum.SEALED : OnboardingFileLockEnum.PHONE };
+    return {
+        state,
+        lock: isPinEnabled ? OnboardingFileLockEnum.SEALED : OnboardingFileLockEnum.PHONE,
+        ...(isPositiveNumber(accountCount) && { detail: t({ message: plural(accountCount, { one: '# account', other: '# accounts' }) }) })
+    };
 };

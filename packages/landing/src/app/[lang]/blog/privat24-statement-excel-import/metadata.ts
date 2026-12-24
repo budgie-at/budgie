@@ -7,21 +7,27 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'privat24-statement-excel-import',
     date: '2026-10-14',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 6,
-    title: msg`Privat24 Statement in Excel: Export and Import`,
-    description: msg`How to export a Privat24 card statement to Excel and import it into Budgie: the steps in Privat24, what carries over, and how to add new operations later.`,
+    readingTimeMinutes: 7,
+    title: msg`Privat24 Excel Export & Budgie Import Guide`,
+    description: msg`How to export UAH, USD, and EUR card statements from Privat24 as Excel spreadsheets, import them into Budgie with categories and FX rates intact, and refresh later.`,
     tags: ['privatbank', 'privat24', 'excel', 'import', 'how-to'],
     seoKeywords: [
         'виписка приват24 excel',
         'як імпортувати виписку приват24',
         'як вивантажити виписку з приват24',
-        'Privat24 statement Excel',
-        'PrivatBank statement import'
+        'Privat24 Excel statement import',
+        'PrivatBank multi-currency tracker'
     ],
-    seoDescription: msg`Export a Privat24 card statement to Excel and import it into Budgie. Categories, amounts and currencies carry over, and repeats are skipped.`,
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'historical-exchange-rates-budget-analytics'],
-    relatedFeatureSlugs: ['privatbank-import', 'csv-import', 'multi-currency']
+    seoDescription: msg`Export Privat24 UAH, USD, or EUR card statements to Excel and import them into Budgie with categories, bank fees, and card FX rates preserved locally.`,
+    relatedArticleSlugs: [
+        'uah-eur-budget-ukrainians-in-eu',
+        'monobank-api-token',
+        'erste-george-pdf-statement-import',
+        'pay-in-parts-purchases'
+    ],
+    relatedFeatureSlugs: ['privatbank-import', 'bank-fee-tracking', 'bulk-categorize-transactions', 'multi-currency']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

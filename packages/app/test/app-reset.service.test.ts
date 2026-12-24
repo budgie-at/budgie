@@ -9,7 +9,9 @@ import { AppResetService } from '../src/@generic/service/app-reset.service';
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
 import { AiStorageReplacementService } from '../src/ai/service/ai-storage-replacement.service';
 import { AuthService } from '../src/auth/service/auth.service';
+import { cloudSyncStateStoreLayer } from '../src/cloud-sync/layer/cloud-sync-state-store.layer';
 import { SiriCatalogService } from '../src/siri/service/siri-catalog.service';
+import { EnableBankingSecureStore } from '../src/sync/service/enable-banking-secure-store.service';
 import { PatternCacheService } from '../src/transaction/service/pattern-cache/pattern-cache.service';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
@@ -45,6 +47,12 @@ vi.mock('../src/siri/service/siri-catalog.service', async () => {
 
     return { SiriCatalogService: Context.Service<object>('test/ResetSiri') };
 });
+vi.mock('../src/sync/service/enable-banking-secure-store.service', async () => {
+    const Context = await import('effect/Context');
+
+    return { EnableBankingSecureStore: Context.Service<object>('test/ResetEnableBanking') };
+});
+vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-app-fake'));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 
@@ -62,7 +70,9 @@ const resetLayer = Layer.effect(AppResetService, AppResetService.make).pipe(
                 })
         }),
         Layer.mock(PatternCacheService)({ invalidate: () => undefined }),
-        Layer.mock(SiriCatalogService)({ clear: () => Effect.void })
+        Layer.mock(SiriCatalogService)({ clear: () => Effect.void }),
+        Layer.mock(EnableBankingSecureStore)({ forgetLastKey: () => Effect.void }),
+        cloudSyncStateStoreLayer
     ])
 );
 
@@ -75,12 +85,16 @@ describe('app reset', () => {
             storage.files.set('documents/SQLite/budgie.db.replaced-123', 'original');
             storage.files.set('documents/SQLite/budgie.db.replaced-123-wal', 'original-wal');
             storage.files.set('documents/SQLite/budgie.db.bak', 'rekey-backup');
+            storage.files.set('documents/cloud-sync-state.json', '{"boundUserRecordName":"owner"}');
+            storage.files.set('documents/cloud-sync-state.json.tmp', '{"boundUserRecordName":"owner"}');
 
             yield* Effect.flatMap(AppResetService, service => service.clearAllDataAndRestart()).pipe(
                 Effect.provide([resetLayer, inertDbLayer])
             );
 
             expect([...storage.files.keys()].filter(path => path.startsWith('documents/SQLite/budgie.db'))).toEqual([]);
+            expect(storage.files.has('documents/cloud-sync-state.json')).toBe(false);
+            expect(storage.files.has('documents/cloud-sync-state.json.tmp')).toBe(false);
         })
     );
     it.effect('keeps the live database and its PIN while an older copy it would be restored from cannot be erased', () =>
@@ -89,6 +103,7 @@ describe('app reset', () => {
             pinHolder.pin = 'previous-pin';
             storage.files.set('documents/SQLite/budgie.db', 'live');
             storage.files.set('documents/SQLite/budgie.db.bak', 'rekey-backup');
+            storage.files.set('documents/cloud-sync-state.json', '{"boundUserRecordName":"owner"}');
             storage.failDelete = 'documents/SQLite/budgie.db.bak';
 
             yield* Effect.exit(
@@ -98,6 +113,7 @@ describe('app reset', () => {
             );
 
             expect(storage.files.get('documents/SQLite/budgie.db')).toBe('live');
+            expect(storage.files.get('documents/cloud-sync-state.json')).toBe('{"boundUserRecordName":"owner"}');
             expect(pinHolder.pin).toBe('previous-pin');
         })
     );

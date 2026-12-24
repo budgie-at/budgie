@@ -12,7 +12,7 @@ import { RECEIPT_SCAN_ACTION } from '../../constant/receipt-scan-action.constant
 import { receiptScanRequestAtom } from '../../constant/receipt-scan-request-atom.constant';
 import { ReceiptSourceEnum } from '../../enum/receipt-source.enum';
 import { useReceiptScan } from '../../hook/use-receipt-scan.hook';
-import { ReceiptScanService } from '../../service/receipt-scan.service';
+import { withReceiptScanService } from '../../utils/with-receipt-scan-service.util';
 
 import type { Action } from 'expo-quick-actions';
 
@@ -43,7 +43,7 @@ export const ReceiptLaunchHandler = () => {
     const handleScanRequest = useEffectEvent((source: ReceiptSourceEnum) => {
         setScanSource(null);
         appRuntime.runFork(
-            Effect.flatMap(ReceiptScanService, receiptScanService => receiptScanService.capture(source)).pipe(
+            withReceiptScanService(receiptScanService => receiptScanService.capture(source)).pipe(
                 Effect.tap(uri => Effect.sync(() => void processReceipt(uri)))
             )
         );

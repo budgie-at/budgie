@@ -4,6 +4,7 @@ import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 import { BranchUp } from 'reicon-react';
 
+import { APP_STORE_URL, GOOGLE_PLAY_URL } from '../../constant/app-store.constant';
 import { getCurrentYear } from '../../utils/get-current-year.util';
 import { Logo } from '../logo/logo';
 
@@ -18,9 +19,9 @@ export const Footer = async ({ lang }: Props) => {
     const year = await getCurrentYear();
 
     return (
-        <footer className="w-full border-t bg-background/95 backdrop-blur-xs">
-            <div className="container flex flex-col gap-8 py-10 lg:py-16">
-                <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <footer className="@container w-full border-t bg-background/95 backdrop-blur-xs">
+            <div className="container flex flex-col gap-8 py-10 wrap-anywhere @5xl:py-16">
+                <div className="grid gap-8 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
                     <div className="space-y-4">
                         <Link
                             prefetch={false}
@@ -80,18 +81,38 @@ export const Footer = async ({ lang }: Props) => {
 
                         <ul className="space-y-2 text-sm">
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}#features`}>
-                                    <Trans>Features</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/eu-bank-sync`}>
+                                    <Trans>EU Bank Sync</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}#faq`}>
-                                    <Trans>FAQ</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/family-sharing`}>
+                                    <Trans>Family Sharing</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}#waitlist`}>
-                                    <Trans>Join Waitlist</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/receipt-scanning`}>
+                                    <Trans>Receipt Scanning</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/budget-planning`}>
+                                    <Trans>Budget Planning</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/net-worth-tracker`}>
+                                    <Trans>Net Worth</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link className={linkClassName} href={APP_STORE_URL} rel="noreferrer">
+                                    <Trans>Download on the App Store</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link className={linkClassName} href={GOOGLE_PLAY_URL} rel="noreferrer">
+                                    <Trans>Get it on Google Play</Trans>
                                 </Link>
                             </li>
                         </ul>
@@ -104,33 +125,43 @@ export const Footer = async ({ lang }: Props) => {
 
                         <ul className="space-y-2 text-sm">
                             <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/privacy`}>
+                                    <Trans>Privacy Architecture</Trans>
+                                </Link>
+                            </li>
+                            <li>
                                 <Link prefetch={false} className={linkClassName} href={`/${lang}/offline-first`}>
                                     <Trans>Offline-First</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/monobank-sync`}>
-                                    <Trans>Bank Sync</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/bank-sync`}>
+                                    <Trans>Bank Sync &amp; Imports</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/ai-auto-categorization`}>
-                                    <Trans>AI Categorization</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/ai-features`}>
+                                    <Trans>On-Device AI</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/voice-transaction-entry`}>
-                                    <Trans>Voice Entry</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/security`}>
+                                    <Trans>Security &amp; Encryption</Trans>
                                 </Link>
                             </li>
                             <li>
-                                <Link prefetch={false} className={linkClassName} href={`/${lang}/features/net-worth-tracker`}>
-                                    <Trans>Net Worth</Trans>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/open-source`}>
+                                    <Trans>Source-Available</Trans>
                                 </Link>
                             </li>
                             <li>
                                 <Link prefetch={false} className={linkClassName} href={`/${lang}/features`}>
                                     <Trans>All Features</Trans>
+                                </Link>
+                            </li>
+                            <li>
+                                <Link prefetch={false} className={linkClassName} href={`/${lang}/use-cases`}>
+                                    <Trans>Use Cases</Trans>
                                 </Link>
                             </li>
                         </ul>
@@ -200,10 +231,16 @@ export const Footer = async ({ lang }: Props) => {
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-4 sm:flex-row justify-between items-center border-t border-border/40 pt-8">
-                    <p className="text-xs text-muted-foreground">
-                        <Trans>&copy; {year} Budgie. All rights reserved.</Trans>
-                    </p>
+                <div className="flex flex-col gap-4 @min-[40rem]:flex-row justify-between items-center border-t border-border/40 pt-8">
+                    <div className="space-y-1 text-center @min-[40rem]:text-left">
+                        <p className="text-xs text-muted-foreground">
+                            <Trans>&copy; {year} Budgie. All rights reserved.</Trans>
+                        </p>
+
+                        <p className="text-xs text-muted-foreground">
+                            <Trans>Google Play and the Google Play logo are trademarks of Google LLC.</Trans>
+                        </p>
+                    </div>
 
                     <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
                         <Link

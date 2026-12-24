@@ -26,10 +26,20 @@ export const AmountInput = (props: Props) => {
         acceptedDecimalSeparators = [],
         onFocus,
         onBlur,
+        onSelectionChange,
         ...rest
     } = props;
     const format = useAmountFormat(minimumDecimalPlaces, valuePrefix);
-    const amountInputProps = useAmountInput({ value, format, onChangeValue, selectTextOnFocus, submitBehavior, onFocus, onBlur });
+    const amountInputProps = useAmountInput({
+        value,
+        format,
+        onChangeValue,
+        selectTextOnFocus,
+        submitBehavior,
+        onFocus,
+        onBlur,
+        onSelectionChange
+    });
 
     const handleChangeText = (text: string) => {
         amountInputProps.onChangeText(normalizeAmountDecimalSeparators(text, format.decimalSeparator, acceptedDecimalSeparators));

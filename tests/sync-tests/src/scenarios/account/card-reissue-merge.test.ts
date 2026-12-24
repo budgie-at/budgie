@@ -289,4 +289,27 @@ describe('account/card-reissue-merge', () => {
             expect(yield* fetchAccountBalance(oldCard.id)).toBe(1200);
         }).pipe(Effect.provide(TestLayer))
     );
+
+    it.effect('re-evaluates PrivatBank ambiguity after merging an earlier pair in the same currency', () =>
+        Effect.gen(function* () {
+            const accountReissueMergeService = yield* AccountReissueMergeService;
+
+            yield* seedSplitCard(OLD_CARD, [
+                [-20, 'Coffee', '2026-01-10'],
+                [-50, 'Groceries', '2026-01-10']
+            ]);
+            yield* seedSplitCard(BRIDGE_CARD, [
+                [-20, 'Coffee', '2026-02-01'],
+                [-25, 'Bakery', '2026-03-01']
+            ]);
+            yield* seedSplitCard(OTHER_CARD, [
+                [-400, RENT, '2026-01-05'],
+                [-50, 'Groceries', '2026-03-02']
+            ]);
+            yield* seedSplitCard(NEW_CARD, [[-50, 'Groceries', '2026-03-15']]);
+
+            expect(yield* accountReissueMergeService.mergeReissuedAccounts()).toBe(1);
+            expect(yield* fetchLiveAccounts()).toHaveLength(3);
+        }).pipe(Effect.provide(TestLayer))
+    );
 });

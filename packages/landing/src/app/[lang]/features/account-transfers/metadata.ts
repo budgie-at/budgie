@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Account Transfers`,
     tagline: msg`Cross-currency, dual-amount, exact. Money between your own accounts is never an expense.`,
     metaTitle: msg`Account Transfers — Budgie`,
-    metaDescription: msg`Transfer between your own accounts as a first-class transaction type with automatic FX conversion and dual-amount display. Spending stats stay clean; balance reconciliation stays exact.`,
+    metaDescription: msg`Record transfers between your own accounts with automatic FX conversion and dual-amount display. Keep spending stats clean and balances exact.`,
     seoKeywords: [
         'transfer between accounts app',
         'cross-currency transfer tracker',
@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'FX transfer tracking'
     ],
     relatedFeatureSlugs: ['transfer-pair-detection', 'transaction-long-press-menu', 'multi-currency', 'bank-resync-window'],
-    relatedArticleSlugs: ['ynab-alternatives-privacy', 'cloud-budgeting-privacy-risks'],
+    relatedArticleSlugs: ['track-money-you-lent-and-borrowed', 'historical-exchange-rates-budget-analytics'],
     publishedAt: '2025-12-19',
-    updatedAt: '2026-05-03'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

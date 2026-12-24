@@ -1,4 +1,5 @@
 import type { YieldListMonthItemInterface } from '../interface/yield-list-month-item.interface';
+import type { YieldListMoreItemInterface } from '../interface/yield-list-more-item.interface';
 import type { YieldListOlderItemInterface } from '../interface/yield-list-older-item.interface';
 import type { YieldListPayoutItemInterface } from '../interface/yield-list-payout-item.interface';
 import type { YieldListPositionItemInterface } from '../interface/yield-list-position-item.interface';
@@ -11,6 +12,7 @@ export type YieldListItemType =
     | YieldListMonthItemInterface
     | YieldListPositionItemInterface
     | YieldListPayoutItemInterface
+    | YieldListMoreItemInterface
     | YieldListOlderItemInterface
     | YieldListTruncatedItemInterface
     | YieldListSkeletonItemInterface;

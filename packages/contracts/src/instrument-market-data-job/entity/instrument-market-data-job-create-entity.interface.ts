@@ -4,5 +4,5 @@ import type { InstrumentMarketDataJobEntityInterface } from './instrument-market
 
 export type InstrumentMarketDataJobCreateEntityInterface = PartialByKeysType<
     Omit<InstrumentMarketDataJobEntityInterface, BaseEntityKeyType>,
-    'status' | 'priority' | 'attempts' | 'lockedAt' | 'completedAt' | 'lastError'
+    'status' | 'priority' | 'attempts' | 'lockedAt' | 'completedAt' | 'lastError' | 'isRefetch'
 >;

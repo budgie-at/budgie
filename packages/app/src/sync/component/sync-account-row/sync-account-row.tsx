@@ -1,6 +1,8 @@
 import { useLingui } from '@lingui/react/macro';
 
-import { GroupedListSwitchRow } from '../../../@generic/component/grouped-list-switch-row/grouped-list-switch-row';
+import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
+import { SelectionCheckCircle } from '../../../@generic/component/selection-check-circle/selection-check-circle';
+import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
 import { getAccountIdentityLabel } from '../../utils/get-account-identity-label.util';
 
 import { SyncAccountRowSelector } from './sync-account-row.selector';
@@ -19,19 +21,23 @@ export const SyncAccountRow = ({ preview, logo, isSelected, onToggle }: Props) =
     const { t } = useLingui();
 
     const subtitle = preview.hasSync ? t`Already syncing` : getAccountIdentityLabel(preview.currencyCode, preview.iban);
-    const handleChange = () => {
-        onToggle(preview.externalId);
+    const pressableProps = {
+        pressFeedback: HapticPressFeedbackEnum.SELECTION,
+        accessibilityRole: 'checkbox' as const,
+        accessibilityLabel: `${preview.title}, ${subtitle}`,
+        accessibilityState: { checked: isSelected }
     };
+    const handlePress = () => void onToggle(preview.externalId);
 
     return (
-        <GroupedListSwitchRow
+        <GroupedListRow
             left={logo}
             title={preview.title}
             subtitle={subtitle}
-            value={isSelected}
+            right={<SelectionCheckCircle isSelected={isSelected} />}
             testID={SyncAccountRowSelector.Row(preview.title)}
-            switchTestID={SyncAccountRowSelector.Toggle(preview.title)}
-            onChange={handleChange}
+            onPress={handlePress}
+            pressableProps={pressableProps}
         />
     );
 };

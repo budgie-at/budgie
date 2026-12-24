@@ -1,4 +1,4 @@
-import { BinanceCredentialsSchema, SyncProviderRegistryService } from '@budgie/sync';
+import { BinanceCredentialsSchema } from '@budgie/sync';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
@@ -18,6 +18,7 @@ import { BinanceSyncTokenSectionActionTypeEnum } from '../../enum/binance-sync-t
 import { useSyncToken } from '../../hook/use-sync-token.hook';
 import { binanceSyncTokenSectionReducer } from '../../utils/binance-sync-token-section-reducer.util';
 import { toastBinanceKeyPermissionsError } from '../../utils/toast-binance-key-permissions-error.util';
+import { withSyncProviderRegistryService } from '../../utils/with-sync-provider-registry-service.util';
 import { BinanceSyncTokenInputs } from '../binance-sync-token-inputs/binance-sync-token-inputs';
 import { BinanceSyncTokenSummary } from '../binance-sync-token-summary/binance-sync-token-summary';
 import { SyncTokenSectionActions } from '../sync-token-section-actions/sync-token-section-actions';
@@ -74,7 +75,7 @@ export const BinanceSyncTokenSection = ({ accountId }: Props) => {
         }
 
         void run(
-            Effect.flatMap(SyncProviderRegistryService, registry =>
+            withSyncProviderRegistryService(registry =>
                 registry.updateAccountToken(accountId, JSON.stringify({ apiKey: trimmedApiKey, apiSecret: trimmedApiSecret }))
             ).pipe(
                 Effect.tap(() =>

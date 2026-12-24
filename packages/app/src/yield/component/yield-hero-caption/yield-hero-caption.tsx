@@ -7,6 +7,7 @@ import { isDefined } from '@rnw-community/shared';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { YIELD_GROUP_LABEL } from '../../constant/yield-group-label.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
+import { YieldSelectionContext } from '../../context/yield-selection.context';
 import { YieldChartModeEnum } from '../../enum/yield-chart-mode.enum';
 import { useYieldDateLabels } from '../../hook/use-yield-date-labels.hook';
 import { useYieldSinceDate } from '../../hook/use-yield-since-date.hook';
@@ -22,15 +23,20 @@ interface Props {
 
 export const YieldHeroCaption = ({ summary, bucket }: Props) => {
     const { t } = useLingui();
-    const { screenKey, mode, isPeriodCaption } = use(YieldScreenContext);
+    const {
+        screenKey: {
+            key: { group },
+            period
+        },
+        mode
+    } = use(YieldScreenContext);
+    const { isPeriodCaption } = use(YieldSelectionContext);
     const sinceDate = useYieldSinceDate(summary);
     const { formatEarnedCaption } = useYieldDateLabels();
     const { formatDayAndMonthAndYear } = useFormatDate();
 
-    const { group } = screenKey.key;
-
-    if (isPeriodCaption && isDefined(screenKey.period)) {
-        return <YieldHeroPeriodCaption period={screenKey.period} />;
+    if (isPeriodCaption && isDefined(period)) {
+        return <YieldHeroPeriodCaption period={period} />;
     }
 
     const groupLabel = isDefined(group) ? t(YIELD_GROUP_LABEL[group]) : '';

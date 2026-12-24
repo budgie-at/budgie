@@ -1,6 +1,9 @@
-import { UserIconNameEnum } from '@budgie/contracts';
+import { TransactionCreateInputInterface, UserIconNameEnum } from '@budgie/contracts';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { useFormContext, useWatch } from 'react-hook-form';
+
+import { isPositiveNumber } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { TransactionFieldIcon } from '../transaction-field-icon/transaction-field-icon';
@@ -10,12 +13,14 @@ import type { EmptyFn } from '@rnw-community/shared';
 
 interface Props {
     readonly splitEntryCount: number;
-    readonly isAmountPositive: boolean;
     readonly onPress: EmptyFn;
 }
 
-export const TransactionSplitFieldIcon = ({ splitEntryCount, isAmountPositive, onPress }: Props) => {
+export const TransactionSplitFieldIcon = ({ splitEntryCount, onPress }: Props) => {
     const { t } = useLingui();
+    const { control } = useFormContext<TransactionCreateInputInterface>();
+    const amount = useWatch({ control, name: 'amount' });
+    const isAmountPositive = isPositiveNumber(amount);
 
     const isSplitActive = splitEntryCount > 1;
     const splitValue = isSplitActive

@@ -7,10 +7,11 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'track-money-you-lent-and-borrowed',
     date: '2026-10-14',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 6,
+    readingTimeMinutes: 7,
     title: msg`Who Owes Me? Track Money You Lent and Borrowed`,
-    description: msg`A step-by-step guide to tracking money you lent to friends and money you borrowed: open a debt, attach repayments as they arrive, and see what is still owed on both sides.`,
+    description: msg`Track money you lent, money you borrowed, partial repayments, and split group expenses in Budgie — keeping loans separate from everyday spending and net worth accurate.`,
     tags: ['debts', 'lending', 'how-to'],
     seoKeywords: [
         'who owes me app',
@@ -20,9 +21,9 @@ export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
         'як вести облік боргів',
         'додаток для обліку боргів'
     ],
-    seoDescription: msg`How to track money you lent to friends and money you borrowed: open a debt, attach repayments, and see who still owes whom at a glance.`,
-    relatedArticleSlugs: ['pay-in-parts-purchases'],
-    relatedFeatureSlugs: ['debt-tracking', 'installment-tracking', 'account-management']
+    seoDescription: msg`Track money you lent and borrowed in Budgie: record partial repayments, handle split bills, keep spending charts clean, and reflect balances in net worth.`,
+    relatedArticleSlugs: ['pay-in-parts-purchases', 'monobank-expense-tracking', 'uah-eur-budget-ukrainians-in-eu'],
+    relatedFeatureSlugs: ['debt-tracking', 'split-transactions', 'net-worth-tracker', 'family-sharing']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

@@ -1,7 +1,7 @@
 /* eslint-disable max-lines, max-lines-per-function -- legal page keeps binding copy inline instead of MDX or registries */
 import { Trans } from '@lingui/react/macro';
 
-import { buildAlternates } from '../../../../generic/utils/build-alternates.util';
+import { BASE_URL } from '../../../../generic/constant/seo.constant';
 import { getI18nInstance } from '../../../../i18n/app-router-i18n';
 import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
 
@@ -16,7 +16,7 @@ export async function generateMetadata(props: PageLangParam): Promise<Metadata> 
 
     return {
         title: i18n._(LICENSE_METADATA.title),
-        alternates: buildAlternates(lang, '/legal/license'),
+        alternates: { canonical: `${BASE_URL}/${lang}/legal/license` },
         description: i18n._(LICENSE_METADATA.description)
     };
 }
@@ -266,7 +266,7 @@ export default async function LicensePage(props: PageLangParam) {
             </p>
             <p>
                 <Trans>
-                    <strong>Qwen3</strong> Apache License 2.0 - Pretrained language model used for on-device text tasks
+                    <strong>Qwen3.5</strong> Apache License 2.0 - Pretrained language model used for on-device text tasks
                 </Trans>
             </p>
             <p>

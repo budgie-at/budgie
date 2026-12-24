@@ -15,7 +15,7 @@ export const HomeTourSection = ({ locale }: Props) => {
     return (
         <FeatureStory density={StoryDensityEnum.COMPACT}>
             <FeatureStory.Intro heading={<Trans>How a transaction moves through Budgie</Trans>}>
-                <Trans>Five screens of the real app, in the order you actually meet them.</Trans>
+                <Trans>Five screens of the real app, in the order you actually use them.</Trans>
             </FeatureStory.Intro>
 
             <FeatureStory.Step title={<Trans>Add it in three taps</Trans>}>
@@ -36,18 +36,16 @@ export const HomeTourSection = ({ locale }: Props) => {
             </FeatureStory.Shot>
 
             <FeatureStory.Step title={<Trans>It files itself</Trans>}>
-                <Trans>
-                    The merchant and its category land on the entry before you finish typing, decided by a model running on your phone.
-                </Trans>
+                <Trans>The merchant and its category land on the entry before you finish typing, suggested right on your phone.</Trans>
             </FeatureStory.Step>
             <FeatureStory.Shot
-                alt={t(i18n)`Budgie Edit Expense screen showing the Silpo merchant recognised and the Groceries category already filled in`}
+                alt={t(i18n)`Budgie Edit Expense screen showing the Silpo merchant recognized and the Groceries category already filled in`}
                 locale={locale}
                 scene="mcc-auto-category-1"
                 slug="mcc-auto-category"
             >
                 <FeatureStory.Callout y={0.404}>
-                    <Trans>Merchant recognised locally</Trans>
+                    <Trans>Merchant recognized locally</Trans>
                 </FeatureStory.Callout>
                 <FeatureStory.Callout y={0.507}>
                     <Trans>Category chosen on device</Trans>
@@ -55,7 +53,7 @@ export const HomeTourSection = ({ locale }: Props) => {
             </FeatureStory.Shot>
 
             <FeatureStory.Step title={<Trans>Your bank, with nobody in between</Trans>}>
-                <Trans>Monobank cards and jars arrive through your own token, straight into the database on your phone.</Trans>
+                <Trans>Monobank cards and jars arrive through your own token, straight onto your phone.</Trans>
             </FeatureStory.Step>
             <FeatureStory.Shot
                 alt={t(i18n)`Budgie Monobank screen listing two cards and a car jar, each with a balance and a switch`}
@@ -74,10 +72,8 @@ export const HomeTourSection = ({ locale }: Props) => {
                 slug="spending-analytics"
             />
 
-            <FeatureStory.Step title={<Trans>Works with the radio off</Trans>}>
-                <Trans>
-                    Everything above runs from a database on the device. Aeroplane mode changes nothing about what you can see or do.
-                </Trans>
+            <FeatureStory.Step title={<Trans>Works completely offline</Trans>}>
+                <Trans>Everything above runs directly on your phone. Airplane mode changes nothing about what you can see or do.</Trans>
             </FeatureStory.Step>
             <FeatureStory.Shot
                 alt={t(i18n)`Budgie transactions list showing 81 transactions loaded with no network request in flight`}

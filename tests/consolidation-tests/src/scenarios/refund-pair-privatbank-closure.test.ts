@@ -19,6 +19,10 @@ const CLOSURE_LATE_REFUND_AMOUNT = convertToMicroUnits(20);
 const CLOSURE_START = new Date(2026, 7, 1, 10, 0, 0);
 
 const SAME_TITLE_ORIGINAL_AMOUNT = 2;
+const RESCUE_ORIGINAL_AMOUNT = 100;
+const RESCUE_CHARGE_RATE = 40;
+const RESCUE_REVERSAL_RATE = 41;
+const RESCUE_EXACT_REFUND_AMOUNT = convertToMicroUnits(4000);
 const SAME_TITLE_REVERSAL_RATE = 49;
 const SAME_TITLE_SMALL_REFUND_AMOUNT = convertToMicroUnits(1);
 
@@ -167,6 +171,38 @@ layer(TestLayer)('consolidation/refund-pair-privatbank-closure', it => {
             expect(yield* refundPairRepository.findReviewCandidates()).toEqual([
                 expect.objectContaining({ expenseTransactionId: expense.id, refundIncomeTransactionIds: [refund.id] })
             ]);
+        })
+    );
+
+    it.effect('moves an exact-title refund off the only charge a later original-amount reversal can close', () =>
+        Effect.gen(function* () {
+            const account = yield* testSeedService.account({ externalId: 'privat-card', externalSource: ExternalSourceEnum.PRIVATBANK });
+            const seedSide = (externalId: string, isRefund: boolean, day: number, exchangeRate: number) =>
+                seedPrivatbankTransaction({
+                    accountId: account.id,
+                    exchangeRate,
+                    externalId,
+                    isRefund,
+                    operatedAt: atDay(day),
+                    originalAmount: RESCUE_ORIGINAL_AMOUNT,
+                    title: isRefund ? CLOSURE_REFUND_TITLE : CLOSURE_TITLE
+                });
+            const firstCharge = yield* seedSide('rescue-charge-0', false, 0, RESCUE_CHARGE_RATE);
+            const secondCharge = yield* seedSide('rescue-charge-1', false, 10, RESCUE_CHARGE_RATE);
+            const exactRefund = yield* seedTitledTransaction({
+                accountId: account.id,
+                externalId: 'rescue-exact-refund',
+                operatedAt: atDay(20),
+                amount: RESCUE_EXACT_REFUND_AMOUNT,
+                title: CLOSURE_TITLE,
+                isRefund: true
+            });
+            const reversal = yield* seedSide('rescue-reversal', true, 31, RESCUE_REVERSAL_RATE);
+
+            yield* runConsolidation();
+
+            expect((yield* testQueryService.fetchTransactionById(exactRefund.id)).consolidationParentTransactionId).toBe(firstCharge.id);
+            expect((yield* testQueryService.fetchTransactionById(reversal.id)).consolidationParentTransactionId).toBe(secondCharge.id);
         })
     );
 });

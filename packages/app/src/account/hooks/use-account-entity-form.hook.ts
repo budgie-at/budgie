@@ -1,4 +1,3 @@
-import { HouseholdShareService } from '@budgie/cloud-sync';
 import { AccountEntityInterface } from '@budgie/contracts';
 import { t } from '@lingui/core/macro';
 import * as Effect from 'effect/Effect';
@@ -11,6 +10,7 @@ import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.const
 import { useShowError } from '../../@generic/hook/use-show-error.hook';
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
+import { updateHouseholdAccountSharing } from '../../household/utils/update-household-account-sharing.util';
 import { householdAccountShareDraftAtom } from '../constant/household-account-share-draft-atom.constant';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
@@ -41,11 +41,7 @@ export const useAccountEntityForm = <T extends FieldValues>(
                 Effect.tap(account => {
                     const isShared = appAtomRegistry.get(householdAccountShareDraftAtom(account.id));
 
-                    return isDefined(isShared)
-                        ? Effect.flatMap(HouseholdShareService, householdShareService =>
-                              isShared ? householdShareService.shareAccount(account.id) : householdShareService.unshareAccount(account.id)
-                          )
-                        : Effect.void;
+                    return isDefined(isShared) ? updateHouseholdAccountSharing([account.id], isShared) : Effect.void;
                 }),
                 Effect.tap(() => Effect.sync(() => void router.replace('/'))),
                 toastOnFailure(t`Something went wrong`)

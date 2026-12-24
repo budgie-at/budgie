@@ -2,6 +2,8 @@ import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { Linking, Text } from 'react-native';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { Icon } from '../../../@generic/component/icon/icon';
@@ -13,23 +15,35 @@ import { EnableBankingKeyStepSelector } from './enable-banking-key-step.selector
 interface Props {
     readonly applicationId: string;
     readonly isKeyPicked: boolean;
+    readonly error: string | null;
     readonly onApplicationIdChange: (applicationId: string) => void;
     readonly onPickKey: () => void;
 }
 
 const TERMS_URL = 'https://enablebanking.com/terms';
 
-export const EnableBankingKeyStep = ({ applicationId, isKeyPicked, onApplicationIdChange, onPickKey }: Props) => {
+export const EnableBankingKeyStep = ({ applicationId, isKeyPicked, error, onApplicationIdChange, onPickKey }: Props) => {
     const { t } = useLingui();
 
     const pickedMark = isKeyPicked ? <Icon icon={UserIconNameEnum.Check} size={20} className="text-primary" /> : null;
     const keyTitle = isKeyPicked ? t`Key file loaded` : t`Choose key file`;
     const keySubtitle = isKeyPicked ? t`Tap to choose another` : t`The .pem file you saved`;
     const handleOpenTerms = () => void Linking.openURL(TERMS_URL);
+    const keyFooter = isDefined(error) ? (
+        <Text
+            className="text-destructive-strong px-3xl pt-md pb-md text-[13px] leading-[18px]"
+            maxFontSizeMultiplier={1.5}
+            testID={EnableBankingKeyStepSelector.Error}
+        >
+            {error}
+        </Text>
+    ) : (
+        t`Your key stays in this phone's secure storage.`
+    );
 
     return (
         <>
-            <GroupedListSection footer={t`Your key stays in this phone's secure storage.`}>
+            <GroupedListSection footer={keyFooter}>
                 <SettingsRow
                     icon={UserIconNameEnum.FileKey}
                     variant="secondary"

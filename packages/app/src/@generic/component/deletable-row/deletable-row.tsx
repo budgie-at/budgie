@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import { ReactNode, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import ReanimatedSwipeable, { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Reanimated, { Extrapolation, SharedValue, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -31,9 +31,11 @@ const DRAGGED_CONTENT_OPACITY = 0.4;
 
 export const DeletableRow = ({ children, onDelete, id, confirmation, label, isDisabled = false, variant = 'pill' }: Props) => {
     const ref = useRef<SwipeableMethods>(null);
+    const previousIdRef = useRef(id);
     const { t } = useLingui();
 
-    const [isOpen, setIsOpen] = useState(false);
+    const [openId, setOpenId] = useState<number | null>(null);
+    const isOpen = openId === id;
     const translation = useSharedValue(0);
     const contentStyle = useAnimatedStyle(() => ({
         opacity:
@@ -41,8 +43,19 @@ export const DeletableRow = ({ children, onDelete, id, confirmation, label, isDi
     }));
     const actionLabel = label ?? t`Delete`;
 
-    const handleOpen = () => void setIsOpen(true);
-    const handleClose = () => void setIsOpen(false);
+    useEffect(() => {
+        const previousId = previousIdRef.current;
+
+        if (previousId !== id) {
+            previousIdRef.current = id;
+            ref.current?.reset();
+            translation.set(0);
+            setOpenId(currentOpenId => (currentOpenId === previousId ? null : currentOpenId));
+        }
+    }, [id, translation]);
+
+    const handleOpen = () => void setOpenId(id);
+    const handleClose = () => void setOpenId(null);
 
     const handleDelete = () => void onDelete(id);
 

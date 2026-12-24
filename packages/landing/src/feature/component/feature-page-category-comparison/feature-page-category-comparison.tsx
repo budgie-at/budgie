@@ -14,13 +14,15 @@ const FeaturePageCategoryComparisonRoot = ({ categoryLabel, children }: Props) =
         <table className="w-full text-sm border border-border/60 rounded-lg">
             <thead className="bg-muted/40">
                 <tr>
-                    <th className="text-left p-3">
+                    <th className="text-left p-3" scope="col">
                         <Trans>Feature</Trans>
                     </th>
-                    <th className="text-left p-3">
+                    <th className="text-left p-3" scope="col">
                         <Trans>Budgie</Trans>
                     </th>
-                    <th className="text-left p-3">{categoryLabel}</th>
+                    <th className="text-left p-3" scope="col">
+                        {categoryLabel}
+                    </th>
                 </tr>
             </thead>
             <tbody className="divide-y divide-border/40">{children}</tbody>

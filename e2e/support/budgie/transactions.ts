@@ -9,6 +9,7 @@ import {
     expectId,
     expectNoId,
     expectSettledId,
+    isIos,
     openLink,
     retry,
     scrollTo,
@@ -63,6 +64,21 @@ export async function clearAmount(ctx: Ctx): Promise<void> {
 export async function navigateToTransactions(ctx: Ctx): Promise<void> {
     await openLink(ctx, 'budgie://transactions');
     await expectId(ctx, 'TransactionsPage.Container', 10_000);
+}
+
+export async function openTransactionsTab(ctx: Ctx): Promise<void> {
+    await expectSettledId(ctx, 'TabBar.Transactions');
+    await tapId(ctx, 'TabBar.Transactions');
+    await expectId(ctx, 'TransactionsPage.Container', 10_000);
+}
+
+export async function backToTransactionList(ctx: Ctx): Promise<void> {
+    await tapId(ctx, 'PageHeader.BackButton');
+    if (!isIos(ctx)) {
+        await expectNoId(ctx, 'TransactionInfo.Page');
+        await expectSettledId(ctx, 'TransactionsPage.Container');
+        await expectSettledId(ctx, 'TabBar.Analytics');
+    }
 }
 
 /** subflows/transactions/open-action-menu */
@@ -204,6 +220,29 @@ export async function longPressConvertToTransfer(ctx: Ctx, cardId: string): Prom
     await expectId(ctx, 'ConvertToTransfer.Page', 10_000);
 }
 
+export async function expectTransactionSubtitle(ctx: Ctx, card: Locator, subtitle: RegExp): Promise<void> {
+    await expect(card).toBeVisible();
+    if (isIos(ctx)) {
+        await expect(card).toHaveText(new RegExp(`, ${subtitle.source}`, subtitle.flags), { timeout: 10_000 });
+    } else {
+        const name = new RegExp(`(?:^|, )${subtitle.source}`, subtitle.flags);
+        await expect(card.getByRole('group', { name, visible: true }).first()).toBeVisible({ timeout: 10_000 });
+    }
+}
+
+export async function expectConsolidationSource(ctx: Ctx, index: number, title: string, amount: string, account: string): Promise<void> {
+    const row = byId(ctx.screen, `ConsolidationSourceModal.Row.${index}`);
+    await expect(row).toBeVisible({ timeout: 10_000 });
+    if (isIos(ctx)) {
+        const prefix = `${title}, ${amount}, `.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+        await expect(row).toHaveText(new RegExp(`^${prefix}`, 'i'));
+    } else {
+        for (const text of [title, amount, account]) {
+            await expect(row.getByText(text, { exact: true, visible: true }).first()).toBeVisible({ timeout: 10_000 });
+        }
+    }
+}
+
 /** subflows/transactions/confirm-revert-consolidation */
 export async function confirmRevertConsolidation(ctx: Ctx): Promise<void> {
     const ask = byText(ctx.screen, 'Separate transactions?');
@@ -223,6 +262,12 @@ export async function selectSplitCategory(ctx: Ctx, entryIndex: number, category
     await tapId(ctx, `SplitEntryRow.Category.${entryIndex}`);
     await expectId(ctx, 'CategoryPickerBottomSheet.Input');
     await pickCategoryCard(ctx, category);
+    await expectSettledId(ctx, 'SplitEntries.ConfirmButton');
+}
+
+export async function confirmSplit(ctx: Ctx): Promise<void> {
+    await tapId(ctx, 'SplitEntries.ConfirmButton');
+    await expectNoId(ctx, 'MorphScrim', 5_000);
 }
 
 /** subflows/transactions/select-existing-tag */
@@ -266,7 +311,7 @@ export async function createExpense(
 export async function openAndDismissFeeSheet(ctx: Ctx, formTitle: string): Promise<void> {
     const { screen } = ctx;
     await expectId(ctx, 'SplitEntryRow.Amount.0');
-    await expectId(ctx, 'TransactionFeeModal.SaveButton');
+    await expectSettledId(ctx, 'TransactionFeeModal.SaveButton');
     await tapSheetScrim(ctx);
     await expectNoId(ctx, 'SplitEntryRow.Amount.0');
     await expect(byText(screen, formTitle)).toBeVisible();
@@ -279,7 +324,7 @@ export async function openAndDismissFeeSheet(ctx: Ctx, formTitle: string): Promi
  */
 export async function tapSheetScrim(ctx: Ctx): Promise<void> {
     const scrim = byId(ctx.screen, 'MorphScrim');
-    await scrim.tap({ position: await relativePoint(scrim, 0.1, 0.07) });
+    await scrim.tap({ position: await relativePoint(scrim, 0.1, isIos(ctx) ? 0.08 : 0.02) });
 }
 
 /** The transfer form's account fields: tap `selectorId` (`TransferForm.FromAccount` / `.ToAccount`), search and pick `name`. */

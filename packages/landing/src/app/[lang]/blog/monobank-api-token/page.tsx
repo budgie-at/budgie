@@ -47,13 +47,13 @@ export default async function MonobankApiTokenArticle(props: PageLangParam) {
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>How to get a Monobank token and connect it to your expense tracker</Trans>
+                    <Trans>Monobank API Token: Setup, Read-Only Security &amp; Sync Limits</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        One personal token from Monobank is all Budgie needs to bring in your cards, jars and transactions. Getting it and
-                        pasting it in takes about two minutes; your history then keeps loading in the background.
+                        Create a read-only personal token at api.monobank.ua, link every card and jar directly from your phone without a
+                        data broker, understand Monobank&apos;s rate limits, and rotate access cleanly whenever needed.
                     </Trans>
                 </p>
 
@@ -80,270 +80,25 @@ export default async function MonobankApiTokenArticle(props: PageLangParam) {
 
             <BlogArticleContent>
                 <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Who this guide is for</Trans>
-                    </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            You bank with Monobank, you want your spending in an expense tracker without typing every coffee by hand, and
-                            you would rather not hand your banking login to a third-party service. Budgie connects to Monobank with a
-                            personal token instead: you create it yourself on Monobank&rsquo;s own page and paste it into the app.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Monobank opens this access only to customers aged 16 and over; data for children&rsquo;s cards is available
-                            through the parent&rsquo;s access.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>What the token can and cannot do</Trans>
-                    </BlogArticleHeading>
-                    <BlogArticleProse>
-                        <Trans>
-                            Monobank&rsquo;s personal token is meant for reading your own data: your list of cards and jars, their balances
-                            and your statement. Monobank&rsquo;s personal access has no payment functions, so the token cannot send money or
-                            change anything in your bank account.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Budgie uses it for exactly two things: fetching your list of cards and jars with their balances, and fetching
-                            the transactions for the accounts you choose.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Step by step</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleSubheading>
-                        <Trans>1. Open the Monobank connection in Budgie</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleProse>
-                        <Trans>
-                            Go to New Account and tap Monobank under Account Sync. If you are still setting up the app, the onboarding
-                            offers the same Monobank connection. You land on the Connect Monobank screen.
+                            A Monobank API token is a personal read-only access credential generated inside Monobank&apos;s official portal
+                            at <code>api.monobank.ua</code> after scanning a QR code with your Monobank app. Paste that single token into
+                            Budgie once and your phone fetches card balances, jars, and transaction history directly from Monobank—with zero
+                            Budgie servers or third-party aggregators sitting in the middle.
                         </Trans>
                     </BlogArticleProse>
 
-                    <BlogArticleSubheading>
-                        <Trans>2. Get your personal token from Monobank</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Tap Get API Token at the top of the screen. It opens Monobank&rsquo;s API page, api.monobank.ua, right
-                                inside Budgie. You can also open that address in any browser.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Log in by scanning the QR code on that page with the Monobank app. A QR code is easiest to scan from a
-                                second screen, so opening the page on a computer is often quicker.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Create your personal token on that page and copy it.</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-
-                    <BlogArticleSubheading>
-                        <Trans>3. Paste the token into Budgie</Trans>
-                    </BlogArticleSubheading>
                     <BlogArticleProse>
                         <Trans>
-                            Back on Connect Monobank, paste the token into the field at the bottom; the button next to the field pastes it
-                            from your clipboard in one tap. The field hides the token as you type. Then tap Fetch Accounts.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
-                        <AppShot
-                            alt={t(
-                                i18n
-                            )`Budgie Connect Monobank screen with the Get API Token button, three setup steps and the token field`}
-                            locale={lang}
-                            scene="no-bank-login-budget-app-1"
-                            sizes="18rem"
-                            slug="no-bank-login-budget-app"
-                        />
-                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-                            <Trans>The Connect Monobank screen: get the token at the top, paste it at the bottom.</Trans>
-                        </figcaption>
-                    </figure>
-
-                    <BlogArticleSubheading>
-                        <Trans>4. Pick your cards and jars</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleProse>
-                        <Trans>
-                            One token covers every card you have with Monobank. Budgie lists your cards first and your jars in their own
-                            section below; tick the ones you want, or use Select all, then tap Continue.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>5. Choose how much history to load</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleProse>
-                        <Trans>
-                            Monobank sends about one month of history per minute, for each account you selected, so the choice is a
-                            trade-off between depth and waiting time:
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>Last 1 month: about a minute.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Last 3 months: about 3 minutes. This is the default.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Last 6 months: about 6 minutes.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Last year: about 12 minutes.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Whole period: can take hours on an old account.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>Do not sync history: nothing from the past is imported, only new transactions from now on.</Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-                    <BlogArticleProse>
-                        <Trans>
-                            The times are per account: three months for two cards is roughly six minutes. A year or the whole period keeps
-                            loading in the background and goes much slower while the app is closed, so leaving Budgie open speeds it up.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>6. Tap Start Sync</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleProse>
-                        <Trans>
-                            That is the whole setup. Your cards and jars appear as accounts grouped under Monobank, each with its own
-                            switch, and transactions start arriving.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
-                        <AppShot
-                            alt={t(i18n)`Monobank cards and a jar listed in Budgie with their balances and sync switches`}
-                            locale={lang}
-                            scene="monobank-sync-1"
-                            sizes="18rem"
-                            slug="monobank-sync"
-                        />
-                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-                            <Trans>After setup: each card and jar is its own account, with a switch to pause it.</Trans>
-                        </figcaption>
-                    </figure>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>What happens after you connect</Trans>
-                    </BlogArticleHeading>
-                    <BlogArticleList>
-                        <BlogArticleListItem>
-                            <Trans>
-                                New transactions keep arriving in the background, including while you are not using the app, though more
-                                slowly than with Budgie open.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Purchases arrive with the merchant category code your bank attaches, and Budgie uses it to put many of them
-                                into a category straight away. See{' '}
-                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/mcc-auto-category`}>
-                                    automatic categories from merchant codes
-                                </Link>
-                                .
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                With real spending flowing in, a monthly budget stops being guesswork. See{' '}
-                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/budget-planning`}>
-                                    budget planning
-                                </Link>
-                                .
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                Everything the connection does, from jars to transfers between your own cards, is described on the{' '}
-                                <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/monobank-sync`}>
-                                    Monobank sync
-                                </Link>{' '}
-                                page.
-                            </Trans>
-                        </BlogArticleListItem>
-                    </BlogArticleList>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Where your token is kept</Trans>
-                    </BlogArticleHeading>
-                    <BlogArticleProse>
-                        <Trans>
-                            The token is saved in Budgie&rsquo;s database on your phone, and the app sends it only to Monobank: your phone
-                            asks Monobank for your data directly. Budgie has no server of its own that sees your token or your transactions.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Treat the token like a key to your statement: do not paste it into chats or share it with anyone. If you think
-                            it has leaked, create a new one on Monobank&rsquo;s API page and update it in Budgie as described below.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Troubleshooting</Trans>
-                    </BlogArticleHeading>
-
-                    <BlogArticleSubheading>
-                        <Trans>&ldquo;Sync Failed&rdquo; or the token stopped working</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleProse>
-                        <Trans>
-                            If Monobank keeps rejecting the token, Budgie retries a few times, then marks the account Sync Failed and turns
-                            its sync off. Get a fresh token from Monobank, open the account&rsquo;s settings, tap Change next to API Token,
-                            paste the new one and save. Then switch Sync back on.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>History is loading slowly</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleProse>
-                        <Trans>
-                            That is Monobank&rsquo;s limit, not a fault: its statement can be requested at most once a minute and covers up
-                            to 31 days per request. Budgie waits out the pause and carries on by itself, so you do not need to tap anything.
-                            Keeping the app open is the fastest way through a long history.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleSubheading>
-                        <Trans>Some recent transactions look wrong or are missing</Trans>
-                    </BlogArticleSubheading>
-                    <BlogArticleProse>
-                        <Trans>
-                            Open the account&rsquo;s settings and re-sync a window: the last 7, 30 or 90 days, or the whole history. It
-                            starts on the next sync. See{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/bank-resync-window`}>
-                                re-sync window
+                            Because the token never leaves your device except when your phone talks straight to Monobank, you keep full
+                            control over permissions, history depth, and revocation. See the complete feature architecture on{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/monobank-sync`}>
+                                Monobank sync
+                            </Link>{' '}
+                            and our{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/privacy`}>
+                                zero-server privacy overview
                             </Link>
                             .
                         </Trans>
@@ -352,36 +107,279 @@ export default async function MonobankApiTokenArticle(props: PageLangParam) {
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
+                        <Trans>Quick Summary: Token Permissions &amp; Architecture</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Strictly read-only access:</strong> Personal tokens expose balances, cards, jars, and statements;
+                                Monobank offers no payment, transfer, or card-control capability through this token.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>One token across your profile:</strong> Link UAH, USD, and EUR cards alongside savings jars under a
+                                single connection, toggling any account individually.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Direct phone-to-bank path:</strong> Unlike cloud trackers discussed in{' '}
+                                <Link
+                                    className="font-semibold underline underline-offset-4"
+                                    href={`/${lang}/blog/cloud-budgeting-privacy-risks`}
+                                >
+                                    cloud budgeting privacy risks
+                                </Link>
+                                , Budgie operates no relay server for your token.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Built around Monobank&apos;s 60-second limit:</strong> Statements load at up to 31 days per request
+                                once per minute, handled automatically while you pick your preferred lookback window.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Read-Only Permissions &amp; Eligibility</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Monobank issues personal access tokens exclusively to adult customers aged 16 and above; children&apos;s cards
+                            appear under the parent&apos;s token if managed from their profile. Before generating a credential, verify what
+                            the token allows: it can list cards, jars, balances, and historical statement lines, and nothing else. It cannot
+                            initiate P2P transfers, alter credit limits, open deposits, or modify card settings.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Still, treat your token like a private financial statement key: anyone holding that string could inspect your
+                            purchase history. Never share screenshots of it or paste it into public chats. If you use multiple devices, each
+                            phone can either connect independently with the token or sync your ledger privately through your personal iCloud
+                            on iOS without exposing your credential to third-party servers.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Generating and Linking Your Token in Two Minutes</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleSubheading>
+                        <Trans>Open the Monobank Connector &amp; Scan api.monobank.ua</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Inside Budgie, tap New Account (or follow onboarding) and select Monobank under Account Sync. Tapping{' '}
+                            <strong>Get API Token</strong> opens <code>api.monobank.ua</code> directly, or you can load that address on a
+                            laptop screen to scan Monobank&apos;s login QR code faster with your mobile app.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleSubheading>
+                        <Trans>Create, Copy, and Paste Privately</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Once authenticated on Monobank&apos;s portal, generate your personal token, copy it, and return to Budgie. The
+                            paste button beside the masked input inserts it straight from your clipboard without displaying characters on
+                            screen, then <strong>Fetch Accounts</strong> retrieves your profile.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
+                        <AppShot
+                            alt={t(
+                                i18n
+                            )`Budgie Connect Monobank screen with the Get API Token button, three setup steps and the masked token field`}
+                            locale={lang}
+                            scene="no-bank-login-budget-app-1"
+                            sizes="18rem"
+                            slug="no-bank-login-budget-app"
+                        />
+                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+                            <Trans>Generate your personal token on Monobank&apos;s portal, then paste it into the masked field.</Trans>
+                        </figcaption>
+                    </figure>
+
+                    <BlogArticleSubheading>
+                        <Trans>Select Cards &amp; Savings Jars</Trans>
+                    </BlogArticleSubheading>
+                    <BlogArticleProse>
+                        <Trans>
+                            Budgie displays every Monobank card first and your savings jars in a dedicated group underneath. Enable the
+                            cards and jars you actively track—or tap Select all—and press Continue. Every selected item becomes an
+                            independent account grouped under one{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/bank-integration-management`}
+                            >
+                                unified bank connection
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
+                        <AppShot
+                            alt={t(i18n)`Monobank cards and jars listed in Budgie with individual balances and sync switches`}
+                            locale={lang}
+                            scene="monobank-sync-1"
+                            sizes="18rem"
+                            slug="monobank-sync"
+                        />
+                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+                            <Trans>Cards and jars share one token while keeping individual pause switches.</Trans>
+                        </figcaption>
+                    </figure>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Understanding Monobank Rate Limits &amp; History Depth</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Monobank enforces a strict rate limit on personal tokens: one statement request every 60 seconds, with each
+                            response capped at 31 days per account. Because Budgie paces requests respectfully inside your device, initial
+                            import duration scales linearly with the lookback range and number of accounts selected:
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>1 month:</strong> Roughly one minute per card or jar.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>3 months (default):</strong> About three minutes per account—ideal for calibrating a baseline budget
+                                quickly.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>6 or 12 months:</strong> Roughly six to twelve minutes per account; leaving Budgie active in the
+                                foreground finishes multi-month pulls fastest.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Whole history or forward-only:</strong> Multi-year accounts can take hours in the background;
+                                forward-only skips historical downloads and records purchases from today onward.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Once initial sync completes, continue reading our{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/blog/monobank-expense-tracking`}>
+                                Monobank expense tracking workflow
+                            </Link>{' '}
+                            to automate merchant categories, rules, jars, and budgets, or explore every bank option on the{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/bank-sync`}>
+                                bank sync hub
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Token Lifecycle: Rotation, Revocation &amp; Re-Sync Windows</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Your credential sits inside Budgie&apos;s on-device storage and is transmitted solely to Monobank when fetching
+                            updates. If you ever suspect a token leaked, open <code>api.monobank.ua</code>, revoke or reissue the token
+                            there, then open your Monobank connection settings in Budgie, tap <strong>Change</strong> next to API Token,
+                            paste the replacement, and re-enable sync. All linked cards, jars, categories, and historical edits stay intact.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Need to refresh a recent hold or corrected merchant line without resetting years of history? Use{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/bank-resync-window`}>
+                                windowed re-sync
+                            </Link>{' '}
+                            to re-fetch the last 7, 30, or 90 days cleanly—preserving your manual tags, comments, and categories.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Fixing Sync Failures &amp; Paused Connections</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Account shows Sync Failed:</strong> Repeated rejected requests (usually after revoking a token on
+                                Monobank&apos;s portal) pause the integration automatically. Rotate the token in Monobank settings inside
+                                Budgie and switch sync back on.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Backfill appears stuck between months:</strong> Monobank throttles requests to once per 60 seconds
+                                per window. Budgie waits out each cooldown automatically—keep the app open briefly to accelerate long pulls.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Missing a newly opened jar or card:</strong> Open your existing Monobank connection under Bank
+                                Connections instead of pasting the token a second time to enable the new account.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
                         <Trans>Frequently Asked Questions</Trans>
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Does Budgie need my Monobank login or card details?</Trans>}>
+                        <BlogFaqItem question={<Trans>Does rotating my Monobank token wipe existing transactions or budgets?</Trans>}>
                             <Trans>
-                                No. You log in to Monobank on Monobank&rsquo;s own page, and Budgie only ever receives the token you paste.
-                                No card number, PIN or password is entered in Budgie.
+                                No. Updating the token inside your existing Monobank connection preserves every card, jar, historical
+                                transaction, rule, and category edit on your phone.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can someone move my money with this token?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can a Monobank API token transfer money or change card limits?</Trans>}>
                             <Trans>
-                                No. Monobank&rsquo;s personal access is for reading your cards, balances and statement; it has no payment
-                                functions. Still, keep the token private, because it does reveal your transactions.
+                                No. Monobank&apos;s personal API only permits reading account balances, jars, and statement history. Payment
+                                actions are not supported by personal tokens.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Do I need a separate token for each card?</Trans>}>
+                        <BlogFaqItem question={<Trans>Why does loading a full year of history take longer than three months?</Trans>}>
                             <Trans>
-                                No. One token covers all your Monobank cards and jars. You choose which of them to bring into Budgie during
-                                setup, and each one keeps its own sync switch.
+                                Monobank restricts statement queries to one request per minute covering up to 31 days per account. Three
+                                months per card takes roughly three minutes, while twelve months takes about twelve minutes per card.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>How much history should I pick?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I revoke access immediately if I lose my phone?</Trans>}>
                             <Trans>
-                                Three months, the default, loads in a few minutes per account and is enough to see your typical month before
-                                you set a budget. Pick a year or the whole period for long-term statistics, if you do not mind it loading in
-                                the background.
+                                Yes. Sign in to api.monobank.ua from any browser using your Monobank app and deactivate or regenerate your
+                                token at any moment to cut off statement access immediately.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

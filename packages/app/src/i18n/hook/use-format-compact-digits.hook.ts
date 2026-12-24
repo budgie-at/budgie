@@ -3,6 +3,7 @@ import { isNumber } from '@rnw-community/shared';
 import { BILLION, HUNDRED_THOUSAND, MILLION, THOUSAND, TRILLION } from '../constant/compact-thresholds.constant';
 import { useI18nContext } from '../context/i18n.context';
 import { formatSymbolAmount } from '../utils/format-symbol-amount.util';
+import { resolveDisplayDecimalPlaces } from '../utils/resolve-display-decimal-places.util';
 
 const COMPACT_DIVISORS = [TRILLION, BILLION, MILLION, THOUSAND] as const;
 const COMPACT_SUFFIX_BY_DIVISOR = new Map<number, string>([
@@ -23,7 +24,11 @@ export const useFormatCompactDigits = (minimumCompactThreshold = HUNDRED_THOUSAN
         const absoluteValue = Math.abs(value);
 
         if (!Number.isFinite(value) || absoluteValue < minimumCompactThreshold) {
-            return formatSymbolAmount(value, symbol, absolute => intl.formatNumber(absolute, { maximumFractionDigits: 0 }));
+            return formatSymbolAmount(value, symbol, absolute => {
+                const fractionDigits = resolveDisplayDecimalPlaces(absolute, 0);
+
+                return intl.formatNumber(absolute, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits });
+            });
         }
 
         const sign = value < 0 ? '-' : '';

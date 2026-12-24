@@ -3,6 +3,252 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.5](https://github.com/budgie-at/budgie/compare/v6.209.4...v6.209.5) (2026-12-24)
+
+### Bug Fixes
+
+* start the household sync from the beginning after a restore or iCloud reset ([#2474](https://github.com/budgie-at/budgie/issues/2474)) ([bb72d97](https://github.com/budgie-at/budgie/commit/bb72d972f0c592adcc1fe1f0457f161701eaa307))
+
+
+## [6.209.4](https://github.com/budgie-at/budgie/compare/v6.209.3...v6.209.4) (2026-12-24)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.209.2](https://github.com/budgie-at/budgie/compare/v6.209.1...v6.209.2) (2026-12-24)
+
+### Bug Fixes
+
+* **cloud-sync:** finish a restore per zone while another is paused ([#2446](https://github.com/budgie-at/budgie/issues/2446)) ([2fd12cd](https://github.com/budgie-at/budgie/commit/2fd12cd8502f73ea3f4110c1b1c94f5d51d0e98a))
+
+
+# [6.209.0](https://github.com/budgie-at/budgie/compare/v6.208.5...v6.209.0) (2026-12-24)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+### Bug Fixes
+
+* close the code council findings on the money correctness release ([#2424](https://github.com/budgie-at/budgie/issues/2424)) ([792eccb](https://github.com/budgie-at/budgie/commit/792eccb7e53d2765e6446a370610e43edd73a0f2))
+* money correctness across sync, ledger and consolidation ([#2406](https://github.com/budgie-at/budgie/issues/2406)) ([26b5913](https://github.com/budgie-at/budgie/commit/26b591325b1534b40e3363df4e17431f90af0415)), closes [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2263](https://github.com/budgie-at/budgie/issues/2263) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2263](https://github.com/budgie-at/budgie/issues/2263)
+
+
+## [6.208.1](https://github.com/budgie-at/budgie/compare/v6.208.0...v6.208.1) (2026-12-18)
+
+### Bug Fixes
+
+* **cloud-sync:** confirm grouped accounts before family sharing ([#2405](https://github.com/budgie-at/budgie/issues/2405)) ([dadab41](https://github.com/budgie-at/budgie/commit/dadab411731e073e0ae0679b05ad5b68d34c00b8))
+
+
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.204.3](https://github.com/budgie-at/budgie/compare/v6.204.2...v6.204.3) (2026-12-14)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.204.2](https://github.com/budgie-at/budgie/compare/v6.204.1...v6.204.2) (2026-12-14)
+
+### Bug Fixes
+
+* harden iCloud sync error recovery, reset state cleanup, and native transport ([#2390](https://github.com/budgie-at/budgie/issues/2390)) ([6f5d5fc](https://github.com/budgie-at/budgie/commit/6f5d5fcf472c353ca95481a9380064500f2dab8e))
+
+
+## [6.204.1](https://github.com/budgie-at/budgie/compare/v6.204.0...v6.204.1) (2026-12-12)
+
+### Bug Fixes
+
+* **app:** recover failed iCloud sync uploads and explain retry errors ([#2389](https://github.com/budgie-at/budgie/issues/2389)) ([0f95b08](https://github.com/budgie-at/budgie/commit/0f95b08247eeed6a76f8700587b96018e3b96f24))
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, rendering, cloud-sync restore, and domain pipelines ([#2386](https://github.com/budgie-at/budgie/issues/2386)) ([465f618](https://github.com/budgie-at/budgie/commit/465f6180d95d8fb4ff7f0dfaf39b42e903559c22))
+
+
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+### Performance Improvements
+
+* tighten table invalidations, fix Atom.family keys, and batch sync/import/domain SQL ([#2382](https://github.com/budgie-at/budgie/issues/2382)) ([e860423](https://github.com/budgie-at/budgie/commit/e8604232a03fbf3862e1808bd8aafbac891357b6))
+
+
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.202.6](https://github.com/budgie-at/budgie/compare/v6.202.5...v6.202.6) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+### Performance Improvements
+
+* route unsafe SQLite reads to async replicas, add composite indexes, and optimize batch queries ([#2372](https://github.com/budgie-at/budgie/issues/2372)) ([2f722d6](https://github.com/budgie-at/budgie/commit/2f722d6fb73c52a9fca1238c881f2174f8345ff0))
+
+
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+# [6.201.0](https://github.com/budgie-at/budgie/compare/v6.200.0...v6.201.0) (2026-12-09)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.198.1](https://github.com/budgie-at/budgie/compare/v6.198.0...v6.198.1) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+### Features
+
+* **ledger:** apply stock splits to holdings automatically ([#2342](https://github.com/budgie-at/budgie/issues/2342)) ([fa68525](https://github.com/budgie-at/budgie/commit/fa685254b8bd1faabb804dc2ade5f0905d299f8c)), closes [#2336](https://github.com/budgie-at/budgie/issues/2336)
+
+
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+# [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.193.5](https://github.com/budgie-at/budgie/compare/v6.193.4...v6.193.5) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.193.4](https://github.com/budgie-at/budgie/compare/v6.193.3...v6.193.4) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.193.2](https://github.com/budgie-at/budgie/compare/v6.193.1...v6.193.2) (2026-11-25)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
+## [6.193.1](https://github.com/budgie-at/budgie/compare/v6.193.0...v6.193.1) (2026-11-24)
+
+**Note:** Version bump only for package @budgie/cloud-sync
+
+
+
+
+
 # [6.193.0](https://github.com/budgie-at/budgie/compare/v6.192.2...v6.193.0) (2026-11-21)
 
 ### Features

@@ -178,6 +178,19 @@ async function openVoiceEntry(ctx: Ctx, modelTimeout: number): Promise<void> {
     await b.expectId(ctx, 'VoiceInputOverlay.RecordButton', 15_000);
 }
 
+/** The AI build's seed has Ask Budgie off: enable it, open it from the action menu, and wait for the composer, which is hidden from accessibility until the model is ready. */
+async function openFinanceChat(ctx: Ctx, modelTimeout: number): Promise<void> {
+    await open(ctx, 'budgie://settings/ai-features', 'AiFeaturesPage.isAiChatEnabled', 30_000);
+    await b.scrollToCentre(ctx, 'AiFeaturesPage.isAiChatEnabled');
+    await b.tapId(ctx, 'AiFeaturesPage.isAiChatEnabled');
+    await b.expectId(ctx, 'FinanceChat.Settings.ModelRow', 10_000);
+    await home(ctx);
+    await b.expectId(ctx, 'ActionButton', 120_000);
+    await t.openActionMenu(ctx);
+    await b.tapId(ctx, 'ActionItem.ChatButton');
+    await b.expectId(ctx, 'FinanceChat.Composer.Input', modelTimeout);
+}
+
 async function typeMerchant(ctx: Ctx, title: string): Promise<void> {
     await open(ctx, 'budgie://create-transaction/expense', 'TransactionForm.MerchantInput');
     await b.byId(ctx.screen, 'TransactionForm.MerchantInput').pressSequentially(title);
@@ -266,6 +279,14 @@ async function installmentPlan(ctx: Ctx): Promise<void> {
         timeout: 15_000
     });
 }
+
+const BROKERAGE_NAME: Readonly<Record<string, string>> = {
+    en: 'Budgie Brokerage',
+    fr: 'Courtage Budgie',
+    de: 'Budgie Depot',
+    es: 'Broker Budgie',
+    uk: 'Budgie Broker'
+};
 
 export const SCENES: Readonly<Record<string, Scene>> = {
     'account-management-3': {
@@ -467,6 +488,9 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await b.expectId(ctx, 'CreateMonobankAccount.ScrollView', 15_000);
         }
     },
+    'passive-income-tracking-1': {
+        run: ctx => open(ctx, 'budgie://passive-income?range=YEAR', 'PassiveIncome.LegendRow.STAKING_EARN', 90_000)
+    },
     'pin-app-lock-1': {
         run: async ctx => {
             await open(ctx, 'budgie://', 'PinPage.Container');
@@ -476,14 +500,13 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     'privatbank-import-1': {
         run: async ctx => {
             await statementImport(ctx, 'PRIVATBANK', 'privatbank-statement-001, xlsx', 'SyncAccountSelection.Row.Privatbank_1234');
-            await b.expectId(ctx, 'SyncAccountSelection.ToggleAll', 5_000);
         }
     },
     'privatbank-import-2': {
         run: async ctx => {
             await statementImport(ctx, 'PRIVATBANK', 'privatbank-statement-001, xlsx', 'SyncAccountSelection.Row.Privatbank_1234');
             await b.tapId(ctx, 'SyncAccountSelection.Row.Privatbank_1234');
-            await b.expectId(ctx, 'SyncAccountSelection.ToggleAll', 3_000);
+            await expect(b.byId(ctx.screen, 'SyncAccountSelection.Row.Privatbank_1234')).toBeChecked({ timeout: 3_000 });
         }
     },
     'recurring-payments-calendar-1': { run: openRecurringCalendar },
@@ -526,6 +549,35 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await expect(rx(/^TagStatisticsCard\..+$/)(ctx).first()).toBeVisible({ timeout: 10_000 });
         }
     },
+    'stock-split-adjustment-1': {
+        run: async ctx => {
+            await open(ctx, 'budgie://account/81/details', 'AccountDetails.Balance', 30_000);
+            await b.expectId(ctx, 'TransactionCard.Badge.Adjustment', 120_000);
+            await b.sleep(1_500);
+        }
+    },
+    'holding-price-history-1': {
+        run: async ctx => {
+            await open(ctx, 'budgie://currency/800', 'CurrencyMarket.Header.BGTX', 30_000);
+            await expect(ctx.screen.getByText('20 BGTX', { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+            const year = b.byId(ctx.screen, 'CurrencyMarket.Range.YEAR');
+            await expect(year).toBeEnabled({ timeout: 120_000 });
+            await year.tap();
+            await b.sleep(1_500);
+            await b.expectId(ctx, 'CurrencyMarket.Sparkline.BGTX', 10_000);
+        }
+    },
+    'stock-etf-tracking-1': {
+        run: async (ctx, { cell }) => {
+            await st.createBrokeragePosition(ctx, BROKERAGE_NAME[cell.locale] ?? 'Budgie Brokerage');
+            await b.tapId(ctx, 'PageHeader.BackButton');
+            await b.expectId(ctx, 'AccountDetails.Page', 10_000);
+            await b.tapId(ctx, 'PageHeader.BackButton');
+            await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
+            await scrollDown(ctx, b.byId(ctx.screen, 'HomeHolding.YAHOO:BGTX'), true);
+            await b.expectId(ctx, 'HomeSection.Return.STOCKS', 30_000);
+        }
+    },
     'transaction-long-press-menu-1': {
         run: async ctx => {
             await longPressFirstCard(ctx);
@@ -554,6 +606,32 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     },
     // The AI build only (ios-e2e-ai-build.yml): the on-device model downloads before the AI item enables.
     'voice-transaction-entry-1': { smoke: false, run: ctx => openVoiceEntry(ctx, 600_000) },
+    'finance-chat-1': {
+        smoke: false,
+        run: async ctx => {
+            await openFinanceChat(ctx, 600_000);
+            await b.expectId(ctx, 'FinanceChat.EmptyState', 10_000);
+            await b.expectId(ctx, 'FinanceChat.Suggestion.0', 10_000);
+        }
+    },
+    'finance-chat-answer-1': {
+        smoke: false,
+        run: async ctx => {
+            await openFinanceChat(ctx, 600_000);
+            await b.tapId(ctx, 'FinanceChat.Suggestion.1');
+            await b.expectId(ctx, 'FinanceChat.Row.Assistant', 300_000);
+            await b.expectId(ctx, 'FinanceChat.Sources', 10_000);
+        }
+    },
+    'finance-chat-model-1': {
+        smoke: false,
+        run: async ctx => {
+            await openFinanceChat(ctx, 600_000);
+            await b.tapId(ctx, 'FinanceChat.ModelPill');
+            await b.expectId(ctx, 'FinanceChat.ModelSheet', 15_000);
+            await b.expectId(ctx, 'FinanceChat.ModelOption.QWEN_1_7B', 5_000);
+        }
+    },
 
     // The New Account screen's polish captures: default, collapsed title, search with and without matches, largest Dynamic Type, the bank list.
     'new-account-top': { run: newAccount },

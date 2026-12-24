@@ -1,8 +1,17 @@
-import { YIELD_TO_UI } from '@budgie/contracts';
+import {
+    CategoryEntityTable,
+    TagEntityTable,
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
+    TransactionTagsEntityTable,
+    YIELD_TO_UI
+} from '@budgie/contracts';
+import { getTableName } from 'drizzle-orm';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as FiberHandle from 'effect/FiberHandle';
+import * as Latch from 'effect/Latch';
 import * as Option from 'effect/Option';
 import * as Ref from 'effect/Ref';
 import * as Semaphore from 'effect/Semaphore';
@@ -13,11 +22,13 @@ import { AppState } from 'react-native';
 import { isEmptyArray } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
+import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { Workload } from '../../@generic/service/workload.service';
 import { waitForIdle } from '../../@generic/utils/wait-for-idle.util';
+import { DrainerModelLeaseEnum } from '../enum/drainer-model-lease.enum';
 import { DrainerStateEnum } from '../enum/drainer-state.enum';
 import { DrainerConfigInterface } from '../interface/drainer-config.interface';
-import { getRootErrorMessage } from '../utils/get-root-error-message.util';
+import { getAiErrorMessage } from '../utils/get-ai-error-message.util';
 import { patchAtom } from '../utils/patch-atom.util';
 
 import type { AiModelResidencyService } from './ai-model-residency.service';
@@ -29,20 +40,28 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     modelResidency: Context.Service.Shape<typeof AiModelResidencyService>
 ) {
     const workload = yield* Workload;
+    const databaseChangeService = yield* Effect.serviceOption(DatabaseChangeService);
     const loop = yield* FiberHandle.make();
     const retryTimer = yield* FiberHandle.make();
     const foregroundWatch = yield* FiberHandle.make();
+    const changeWatch = yield* FiberHandle.make();
+    const wakeLatch = Latch.makeUnsafe(false);
     const batchLock = yield* Semaphore.make(1);
     const isStarted = yield* Ref.make(false);
     const consecutiveFailures = yield* Ref.make(0);
     const { snapshot } = config;
     const maxConsecutiveFailures = 5;
     const progressRefreshEvery = 25;
-    const idleIntervalMs = 10_000;
+    const idleIntervalMs = 300_000;
     const drainLockBusyRescheduleMs = 1_000;
     const errorAutoRetryMs = 30_000;
     const sqliteBusyPattern = /database is locked|SQLITE_BUSY/iu;
     const blockedStates = new Set([DrainerStateEnum.BOOSTING, DrainerStateEnum.PAUSED, DrainerStateEnum.ERROR]);
+    const wakeTables: ReadonlySet<string> = new Set(
+        [TransactionEntityTable, TransactionEntryEntityTable, TransactionTagsEntityTable, CategoryEntityTable, TagEntityTable].map(table =>
+            getTableName(table)
+        )
+    );
 
     const readState = (): DrainerStateEnum => appAtomRegistry.get(snapshot).state;
 
@@ -82,9 +101,25 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
 
     const withModel = (use: Effect.Effect<void, E, Db>): Effect.Effect<boolean, E, Db> =>
         Effect.acquireUseRelease(
-            modelResidency.acquire(config.subsystem),
-            isReady => (isReady ? Effect.as(use, true) : Effect.succeed(false)),
-            () => modelResidency.release(config.subsystem)
+            Effect.gen(function* () {
+                const leaseMode = yield* config.modelLeaseMode ?? Effect.succeed(DrainerModelLeaseEnum.ENABLED);
+
+                if (leaseMode === DrainerModelLeaseEnum.NONE) {
+                    return { isReady: true, shouldRelease: false };
+                }
+
+                if (leaseMode === DrainerModelLeaseEnum.DOWNLOADED) {
+                    const isReady = yield* modelResidency.acquireDownloaded(config.subsystem);
+
+                    return { isReady, shouldRelease: isReady };
+                }
+
+                const isReady = yield* modelResidency.acquire(config.subsystem);
+
+                return { isReady, shouldRelease: true };
+            }),
+            ({ isReady }) => (isReady ? Effect.as(use, true) : Effect.succeed(false)),
+            ({ shouldRelease }) => (shouldRelease ? modelResidency.release(config.subsystem) : Effect.void)
         );
 
     const runRow = Effect.fnUntraced(function* (row: Effect.Effect<void, E, Db>, retry: Effect.Effect<void, never, Db>) {
@@ -94,7 +129,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
 
             return;
         }
-        const message = exit.cause.pipe(Cause.squash, getRootErrorMessage);
+        const message = exit.cause.pipe(Cause.squash, getAiErrorMessage);
         if (sqliteBusyPattern.test(message)) {
             return;
         }
@@ -112,11 +147,14 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     });
 
     const processRows = Effect.fnUntraced(function* (rows: Effect.Effect<void, E, Db>[], retry: Effect.Effect<void, never, Db>) {
-        for (const row of rows) {
+        for (const [index, row] of rows.entries()) {
             if (!(yield* isSafe) || readState() === DrainerStateEnum.ERROR) {
                 return;
             }
             yield* runRow(row, retry);
+            if ((index + 1) % config.yieldEveryRows === 0 && index + 1 < rows.length) {
+                yield* YIELD_TO_UI;
+            }
         }
     });
 
@@ -136,14 +174,18 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         });
     });
 
+    const waitForNextTick = (delay: number): Effect.Effect<void> =>
+        delay === idleIntervalMs ? Effect.asVoid(Effect.timeoutOption(wakeLatch.await, delay)) : Effect.sleep(delay);
+
     const drain = Effect.fn('Drainer.drain')(function* (retry: Effect.Effect<void, never, Db>) {
         let delay = relaxedDelay();
         while (yield* canSchedule) {
-            yield* Effect.sleep(delay);
+            yield* waitForNextTick(delay);
             yield* waitForIdle;
             if (!(yield* canSchedule)) {
                 return;
             }
+            yield* wakeLatch.close;
             delay = yield* Effect.uninterruptible(batchLock.withPermit(relaxedTick(retry)));
         }
     });
@@ -204,6 +246,15 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
             if (yield* Ref.getAndSet(isStarted, true)) {
                 return;
             }
+            if (Option.isSome(databaseChangeService)) {
+                yield* FiberHandle.run(
+                    changeWatch,
+                    Stream.runForEach(
+                        databaseChangeService.value.changes.pipe(Stream.filter(tables => tables.some(table => wakeTables.has(table)))),
+                        () => wakeLatch.open
+                    )
+                );
+            }
             yield* FiberHandle.run(
                 foregroundWatch,
                 Stream.runForEach(SubscriptionRef.changes(workload.foregroundCount), count => (count > 0 ? halt() : schedule()))
@@ -215,6 +266,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
             yield* halt();
             yield* FiberHandle.clear(retryTimer);
             yield* FiberHandle.clear(foregroundWatch);
+            yield* FiberHandle.clear(changeWatch);
             if (readState() !== DrainerStateEnum.PAUSED) {
                 patchAtom(snapshot, { state: DrainerStateEnum.IDLE });
             }

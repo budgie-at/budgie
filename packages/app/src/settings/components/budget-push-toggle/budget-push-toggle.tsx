@@ -1,4 +1,6 @@
 import { UserIconNameEnum } from '@budgie/contracts';
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import * as Notifications from 'expo-notifications';
@@ -15,37 +17,35 @@ import { SettingsRow } from '../settings-row/settings-row';
 
 const handleOpenSettings = () => void Linking.openSettings();
 
+const toggleBudgetPushPermission = (next: boolean, errorTitle: string) =>
+    Effect.gen(function* () {
+        if (!next) {
+            yield* updateSettingsMutation({ isBudgetPushEnabled: false }).pipe(toastOnFailure(errorTitle));
+
+            return;
+        }
+
+        const { status } = yield* Effect.promise(() => Notifications.requestPermissionsAsync());
+
+        if (status === Notifications.PermissionStatus.GRANTED) {
+            yield* updateSettingsMutation({ isBudgetPushEnabled: true }).pipe(toastOnFailure(errorTitle));
+        } else {
+            Toast.show({
+                type: 'error',
+                text1: i18n._(msg`Push notifications are disabled`),
+                text2: i18n._(msg`Tap to open Settings and allow notifications.`),
+                onPress: handleOpenSettings
+            });
+        }
+    });
+
 export const BudgetPushToggle = () => {
     const { t } = useLingui();
     const isBudgetPushEnabled = useSetting('isBudgetPushEnabled');
     const { run } = useSingleFlight();
 
-    const persist = (next: boolean) =>
-        updateSettingsMutation({ isBudgetPushEnabled: next }).pipe(toastOnFailure(t`Could not update notifications`));
-
     const handleChange = (next: boolean) => {
-        void run(
-            Effect.gen(function* () {
-                if (!next) {
-                    yield* persist(false);
-
-                    return;
-                }
-
-                const { status } = yield* Effect.promise(() => Notifications.requestPermissionsAsync());
-
-                if (status === Notifications.PermissionStatus.GRANTED) {
-                    yield* persist(true);
-                } else {
-                    Toast.show({
-                        type: 'error',
-                        text1: t`Push notifications are disabled`,
-                        text2: t`Tap to open Settings and allow notifications.`,
-                        onPress: handleOpenSettings
-                    });
-                }
-            })
-        );
+        void run(toggleBudgetPushPermission(next, t`Could not update notifications`));
     };
 
     return (

@@ -15,7 +15,7 @@ import { PinForm } from '../../../auth/components/pin-form/pin-form';
 import { PinRestartButton } from '../../../auth/components/pin-restart-button/pin-restart-button';
 import { PIN_LENGTH } from '../../../auth/constant/pin-length.constant';
 import { PinFormStatusEnum } from '../../../auth/enum/pin-form-status.enum';
-import { useOnboardingPinContext } from '../../context/onboarding-pin.context';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
 import { OnboardingPinActionTypeEnum } from '../../enum/onboarding-pin-action-type.enum';
 import { OnboardingPinPhaseEnum } from '../../enum/onboarding-pin-phase.enum';
@@ -37,7 +37,7 @@ export const OnboardingPin = () => {
         firstPin: ''
     });
 
-    const { setPin } = useOnboardingPinContext();
+    const { setPin } = useOnboardingDraftContext();
     const { goToStep, goBack } = useOnboardingNavigation();
 
     const restartEntry = (nextPhase: OnboardingPinPhaseEnum, nextFirstPin: string) => {
@@ -80,11 +80,9 @@ export const OnboardingPin = () => {
 
     const isMismatch = phase === OnboardingPinPhaseEnum.MISMATCH;
     const isConfirming = phase !== OnboardingPinPhaseEnum.CREATE;
-    const fileState = isMismatch ? t`Didn't match` : t`Waiting for a key`;
-    const title = isConfirming ? t`Confirm your PIN` : t`Choose a PIN`;
-    const description = isConfirming
-        ? t`Enter the same PIN again.`
-        : t`It encrypts everything in Budgie. Pick one you'll remember but others won't guess.`;
+    const fileState = isMismatch ? t`Didn't match` : t`PIN setup`;
+    const title = isConfirming ? t`Confirm your PIN` : t`Create a Budgie PIN`;
+    const description = isConfirming ? t`Enter the same PIN again.` : t`Choose a new PIN to encrypt your entries. Never use your bank PIN.`;
     const error = isMismatch && !isNotEmptyString(input) ? t`PINs don't match. Try again.` : null;
     const handleBack = isConfirming ? handleChooseDifferentPinPress : goBack;
     const pinFormFooter = isConfirming ? <PinRestartButton onPress={handleChooseDifferentPinPress} /> : <PinForgottenWarning />;

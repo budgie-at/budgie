@@ -12,7 +12,7 @@ Run this before closing #1789, #1795 and #1803, and against the **Production** s
 | Dev container | `iCloud.com.vitalyiegorov.budgie.dev` (`APP_VARIANT=development`) |
 | Preview container | `iCloud.com.vitalyiegorov.budgie.preview` |
 | Production container | `iCloud.com.vitalyiegorov.budgie` |
-| Personal zone | `personal` (`PERSONAL_SYNC_ZONE`) |
+| Personal zone | `Personal` in CloudKit, `personal` in SQLite (`PERSONAL_SYNC_ZONE`) |
 | Household zone | the zone passed to `ensureZone`/`createHouseholdShare`, one `CKShare` record `cloudkit.share` per zone |
 | Backup records | private database, default zone, record type `Backup` |
 | Sync records | `Account`, `BankIntegration`, `Budget`, `Category`, `DebtEvent`, `RecurringSeries`, `Rule`, `Tag`, `Transaction`, `TransactionLeg`, `SyncMeta`, `SyncDevice` |
@@ -90,6 +90,17 @@ Expected: the exported Production schema is a superset of the checked-in schema.
 
 Resetting Development (`xcrun cktool reset-schema --team-id "$CK_TEAM" --container-id "$CK_CONTAINER"`) copies Production's schema over Development and **deletes every Development record**; use it to get back to a clean run, and expect the app to see `ZONE_NOT_FOUND` on the next save.
 
+### 1.5 Verify own-device sync after schema drift (#2388)
+
+At commit `932e037922`, a local SQLite test of a new manual expense produced `Transaction.refundAutoPairDisabled = false`. The checked-in schema lacked 18 decoder fields across five record types, including that encrypted INT64. Retrying sends the same incompatible record if Production lacks the field. The backup uses a separate record type in the default zone. The affected app builds, OS versions, Apple Account match, deployed schema and actual CloudKit failure remain unconfirmed.
+
+The uploader also emits four markers outside the decoders. The schema lacked 17 encrypted STRING declarations for these markers. Both `movedFrom` and `movedTo` apply to Account, BankIntegration, Budget, DebtEvent, RecurringSeries, Rule and Transaction. Account and Budget also use `ownerId`, and TransactionLeg uses `privateOwnerName`. These declarations cover existing payloads and do not change the wire format.
+
+1. Run `pnpm --filter @budgie/cloud-sync test cloudkit-schema`. Export the live schema as in §1.4 and compare types and encryption as well as field names. Check the **Development environment of the production container** before deploying. A change to the `.dev` container or the repository alone cannot update Production.
+2. Validate only the missing additions against that container, preserving existing fields, indexes and grants. Stop on any type or encryption conflict. Obtain approval before promoting to Production and verify a fresh export afterwards. Never reset a schema, delete a zone or erase local data to recover sync.
+3. On a physical iPhone and iPad using one test Apple Account and signed TestFlight or App Store builds, record both build numbers and OS versions. On fresh setup, create one synthetic expense on each device. Verify both expenses arrive exactly once on each device, including after retry and relaunch. Check backup and restore separately with disposable fixtures.
+4. For a failure, record only the operation stage (`CloudSyncStageEnum`: `START`, `SEND`, or `SYNC` for non-transient `syncNow()` failures other than `ACCOUNT_UNAVAILABLE` and `QUOTA_EXCEEDED`, which map to `PAUSED_SIGNED_OUT` and `isQuotaExceeded` respectively) and typed error code (`getAccountStatus` surfaces native account and network errors directly). Omit raw errors, record contents, identifiers and tokens.
+
 ## 2. Native checks
 
 ### C1 Encrypted field round trip
@@ -104,7 +115,7 @@ xcrun cktool query-records --team-id "$CK_TEAM" --container-id "$CK_CONTAINER" \
   --environment development --database-type private --record-type Backup --limit 5
 ```
 
-5. Inspect the sync records: console → Private Database → zone `personal` → `Account`, `Transaction`.
+5. Inspect the sync records: console → Private Database → zone `Personal` → `Account`, `Transaction`.
 
 Expected: `createdAt`, `installId`, `deviceName`, `deviceModel`, `appVersion`, `schemaVersion` and the `archive` asset size are readable; `backupKey` and every `Account`/`Transaction` payload field show no value in either the console or the CLI output; the canary title appears in neither. Restore from iCloud on a second device of Apple ID A returns the canary transaction, which proves the encrypted value round-trips through `encryptedValues`.
 
@@ -115,13 +126,13 @@ Expected: `createdAt`, `installId`, `deviceName`, `deviceModel`, `appVersion`, `
 3. Rename the transaction to `conflict-from-A1` on A1 and to `conflict-from-A2` on A2.
 4. Let A1 sync, then take A2 out of airplane mode and sync.
 
-Expected: A2's save fails with `SERVER_RECORD_CHANGED` and carries the server record; the app merges the server record with A2's changed fields and resends; both devices end on `conflict-from-A2`, with one record in `personal` and no duplicate. `failedSaves` reports the code once, not on every retry.
+Expected: A2's save fails with `SERVER_RECORD_CHANGED` and carries the server record; the app merges the server record with A2's changed fields and resends; both devices end on `conflict-from-A2`, with one record in `Personal` and no duplicate. `failedSaves` reports the code once, not on every retry.
 
 The merge is per field. A field changed on only one side keeps that side's value. When both sides changed the same field, the local edit wins if both edits are user-authored, so A2 (the saving device) keeps `conflict-from-A2`; the server edit wins only when it is user-authored and the local change was automatic (a rule, import or sync repair). A `deletedAt` set on either side wins over a live row.
 
 ### C3 `ZONE_NOT_FOUND` and a user-deleted zone
 
-1. Sync a clean install so the `personal` zone exists and holds records.
+1. Sync a clean install so the `Personal` zone exists and holds records.
 2. Reset the Development environment (`xcrun cktool reset-schema …` as above), which deletes all data, or delete the zone from the console.
 3. Sync from the app.
 4. Separately, delete the zone from the console while the app is running and wait for the next fetch.
@@ -155,7 +166,7 @@ Expected: backup stops with `QUOTA_EXCEEDED` → the status atom becomes `STORAG
 3. On A2, confirm the records arrive in more than one `onFetchedChanges` event.
 4. Create one transaction whose `entries` payload is close to CloudKit's 1 MB record limit (a transfer with a large entry set) and sync it.
 
-Expected: each send batch holds at most 100 records and at most 1.5 MB of estimated bytes, so 250 transactions arrive as at least three `onSentChanges` events and the upload resumes from the first unsent record after an interruption. A record over `SYNC_RECORD_MAX_BYTES` (900 KB) is rejected on the device and shows an ERROR status. `LIMIT_EXCEEDED` in `failedSaves` occurs only when CloudKit rejects a record.
+Expected: each send batch holds at most 100 records and at most 1.5 MB of estimated bytes, so 250 transactions arrive as at least three `onSentChanges` events and the upload resumes from the first unsent record after an interruption. A record over `SYNC_RECORD_MAX_BYTES` (900 KB) is rejected on the device and shows an ERROR status. `LIMIT_EXCEEDED` in `failedSaves` occurs only when CloudKit rejects a record. On iOS 26+, when a bulk sync (initial sync/restore or `>= 25` pending outbox records) starts while the app is active, `BackgroundSyncModule` submits a `BGContinuedProcessingTask` via `BackgroundSyncSessionService` so it continues in the background with a native OS progress widget.
 
 ### C7 Engine state restored after relaunch
 
@@ -163,7 +174,7 @@ Expected: each send batch holds at most 100 records and at most 1.5 MB of estima
 2. Sync again with no local edits.
 3. Repeat with the persisted `stateSerialization` corrupted (replace the stored value with `{}`).
 
-Expected: on the clean relaunch `startSync` receives the stored serialization, no `INVALID_STATE` is thrown, no record is re-sent (the relaunch sends nothing and CloudKit `modificationDate` is unchanged), and no full refetch of `personal` happens. On the corrupted serialization the engine fails with `INVALID_STATE`, and the app discards the state, full-fetches the zone and continues without crashing or duplicating rows.
+Expected: on the clean relaunch `startSync` receives the stored serialization, no `INVALID_STATE` is thrown, no record is re-sent (the relaunch sends nothing and CloudKit `modificationDate` is unchanged), and no full refetch of `Personal` happens. On the corrupted serialization the engine fails with `INVALID_STATE`, and the app discards the state, full-fetches the zone and continues without crashing or duplicating rows. `Clear all data` (`AppResetService`) and `Start fresh` (`setAsideUnopenableDatabase`) clear `cloud-sync-state.json`, so a freshly reset database fetches cleanly from iCloud instead of reusing a stale change token.
 
 ### C8 Shared database identities
 
@@ -194,7 +205,7 @@ Run three times, killing during apply, after the SQLite commit, and before state
 2. Relaunch A2 and let it sync.
 3. Repeat at the other two points.
 
-Expected: events are consumed one at a time by `Stream.runForEach`. A failed batch sets `isBatchFailed`, so `handleStateSerialization` skips persistence. The batch is fetched again after relaunch and applied without duplicates. Balances on A2 match A1.
+Expected: events are consumed one at a time by `Stream.runForEach`. A failed batch sets `isBatchFailed`, so `handleStateSerialization` skips persistence; retrying or foregrounding restarts the engine from the last persisted state serialization, and the batch is fetched again and applied without duplicates. Balances on A2 match A1.
 
 ### F3 Sign out of iCloud mid-sync
 
@@ -202,7 +213,7 @@ Expected: events are consumed one at a time by `Stream.runForEach`. A failed bat
 2. Sign back in to the same Apple ID.
 3. Sync.
 
-Expected: `onAccountChange` arrives with `SIGN_OUT` and the previous user record name; pending saves are dropped in the native layer; the app pauses sync and keeps all local data. The backup and sync rows read "Sign in to iCloud to turn on". Signing back in emits `SIGN_IN`, and the next sync converges with A2 without duplicates.
+Expected: `onAccountChange` arrives with `SIGN_OUT` and the previous user record name; pending saves are dropped in the native layer; the app pauses sync and keeps all local data. A transient `ACCOUNT_UNAVAILABLE` during `syncNow()` likewise stops the engine so retry or foregrounding recovers once the account returns. The backup and sync rows read "Sign in to iCloud to turn on". Signing back in emits `SIGN_IN`, and the next sync converges with A2 without duplicates.
 
 ### F4 Switch Apple ID
 

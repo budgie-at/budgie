@@ -1,14 +1,16 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
+import { use } from 'react';
 
-import { useProtectedAmountLabel } from '../../@generic/hook/use-protected-amount-label.hook';
 import { useFormatPercent } from '../../i18n/hook/use-format-percent.hook';
-import { decimalPlacesAtom, defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
 import { YIELD_NEUTRAL_RATIO } from '../constant/yield-neutral-ratio.constant';
 import { YIELD_TREND_ARROW } from '../constant/yield-trend-arrow.constant';
+import { YieldScreenContext } from '../context/yield-screen.context';
 import { YieldDeltaToneEnum } from '../enum/yield-delta-tone.enum';
 import { YieldHeroTrendEnum } from '../enum/yield-hero-trend.enum';
 import { roundYieldDifference } from '../utils/round-yield-difference.util';
+
+import { useYieldAmountLabel } from './use-yield-amount-label.hook';
+import { useYieldDecimalPlaces } from './use-yield-decimal-places.hook';
 
 const DIRECTION_TREND: Readonly<Record<number, YieldHeroTrendEnum>> = {
     1: YieldHeroTrendEnum.UP,
@@ -24,10 +26,10 @@ const DIRECTION_SIGN: Readonly<Record<number, string>> = { 1: '+', 0: '', [-1]: 
 
 export const useYieldScrubDeltaFigures = (current: number, previous: number) => {
     const { t } = useLingui();
-    const formatAmount = useProtectedAmountLabel();
+    const formatAmount = useYieldAmountLabel();
     const formatPercent = useFormatPercent();
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
-    const decimalPlaces = useAtomValue(decimalPlacesAtom);
+    const { symbol } = use(YieldScreenContext);
+    const decimalPlaces = useYieldDecimalPlaces();
 
     const change = roundYieldDifference(current, previous, decimalPlaces);
     const direction = Math.sign(change);

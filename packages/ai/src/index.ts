@@ -1,5 +1,6 @@
 export type { GenerateOptionsInterface } from './@generic/interface/generate-options.interface';
 export { ChatInvoker } from './chat/service/chat-invoker.service';
+export type { ChatInvokerInterface } from './chat/interface/chat-invoker.interface';
 export { AiInvokeError } from './@generic/error/ai-invoke.error';
 export { stripThinkingTags } from './@generic/utils/strip-thinking-tags.util';
 

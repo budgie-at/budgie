@@ -20,7 +20,7 @@ import { useYieldSummary } from './use-yield-summary.hook';
 
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
 
-const formatYieldDayRange = (first: Date, last: Date, formatMonthAndDay: (date: Date) => string): string => {
+const formatPayoutDayRange = (first: Date, last: Date, formatMonthAndDay: (date: Date) => string): string => {
     const lastDay = isSameMonth(first, last) ? format(last, 'd') : formatMonthAndDay(last);
 
     return `${formatMonthAndDay(first)}–${lastDay}`.replaceAll(' ', ' ');
@@ -36,7 +36,7 @@ export const useYieldPayoutRowText = (
     const { screenKey } = use(YieldScreenContext);
     const { formatMonthAndDay, formatDayAndMonthAndYear } = useFormatDate();
     const summary = useYieldSummary();
-    const formatPayoutAmount = useFormatYieldPayoutAmount();
+    const formatPayoutAmount = useFormatYieldPayoutAmount(isDefined(summary?.displayInstrument));
 
     const kind = transaction.yieldKind ?? YieldKindEnum.NONE;
     const isTax = kind === YieldKindEnum.TAX;
@@ -57,7 +57,7 @@ export const useYieldPayoutRowText = (
         baseTitle: getTransactionDisplayTitle(transaction) || kindLabel,
         kindLabel,
         dayLabel: isMerged
-            ? formatYieldDayRange(siblings.at(-1)?.operatedAt ?? transaction.operatedAt, transaction.operatedAt, formatMonthAndDay)
+            ? formatPayoutDayRange(siblings.at(-1)?.operatedAt ?? transaction.operatedAt, transaction.operatedAt, formatMonthAndDay)
             : formatDay(transaction.operatedAt),
         fullDayLabel: formatDayAndMonthAndYear(transaction.operatedAt),
         countLabel: t({ message: plural(siblings.length, { one: '# payout', other: '# payouts' }) })

@@ -1,10 +1,17 @@
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { TestInlineShimPluginInterface } from './interface/test-inline-shim-plugin.interface';
 
 const VIRTUAL_PREFIX = '\0virtual:';
+
+const SCENARIO_LOCAL_MIN_WORKERS = 4;
+
+const SCENARIO_LOCAL_MAX_WORKERS = 8;
+
+const SCENARIO_CI_MAX_WORKERS = 2;
 
 const VIRTUAL_SHIMS: Record<string, string> = {
     'expo-secure-store': `export const getItem = () => null;`,
@@ -44,8 +51,13 @@ const VIRTUAL_SHIMS: Record<string, string> = {
     `,
     '@lingui/core/macro': `
         export const t = parts => (Array.isArray(parts) ? parts.join('') : String(parts));
-        export const msg = parts => {
-            const message = Array.isArray(parts) ? parts.join('') : String(parts);
+        export const plural = (count, options) => (count === 1 ? options.one : options.other).replaceAll('#', String(count));
+        export const msg = (parts, ...values) => {
+            const message = Array.isArray(parts)
+                ? parts.reduce((text, part, index) => text + part + (index < values.length ? String(values[index]) : ''), '')
+                : typeof parts === 'string'
+                  ? parts
+                  : String(parts.message);
 
             return { id: message, message };
         };
@@ -181,3 +193,8 @@ export const createTestVitestConfig = (rootDir: string, setupFile: string) => {
         }
     };
 };
+
+export const scenarioMaxWorkers =
+    process.env['CI'] === 'true'
+        ? SCENARIO_CI_MAX_WORKERS
+        : Math.min(SCENARIO_LOCAL_MAX_WORKERS, Math.max(SCENARIO_LOCAL_MIN_WORKERS, Math.floor(availableParallelism() / 2)));

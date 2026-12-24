@@ -1,4 +1,5 @@
 import { AccountRepository } from '@budgie/contracts';
+import { SplitAdjustmentService } from '@budgie/ledger';
 import { HistoricalMarketDataService, MarketPricedRevaluationService } from '@budgie/market';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -19,6 +20,7 @@ export class HistoricalMarketDataDrainerService extends Context.Service<Historic
             const accountRepository = yield* AccountRepository;
             const historicalMarketDataService = yield* HistoricalMarketDataService;
             const marketPricedRevaluationService = yield* MarketPricedRevaluationService;
+            const splitAdjustmentService = yield* SplitAdjustmentService;
             const drainDelayMs = 500;
             const drainKey = 'historical-market-data';
 
@@ -53,6 +55,7 @@ export class HistoricalMarketDataDrainerService extends Context.Service<Historic
                         Effect.andThen(drainNextJob()),
                         Effect.repeat({ while: shouldContinue => shouldContinue }),
                         Effect.andThen(workload.run(marketPricedRevaluationService.runCryptoStrictValuationStep())),
+                        Effect.andThen(workload.run(splitAdjustmentService.reconcile(null))),
                         Effect.catch(Effect.logError)
                     )
                 );
@@ -74,6 +77,12 @@ export class HistoricalMarketDataDrainerService extends Context.Service<Historic
     }
 ) {
     static readonly layer = Layer.effect(HistoricalMarketDataDrainerService, HistoricalMarketDataDrainerService.make).pipe(
-        Layer.provide([Workload.layer, AccountRepository.layer, HistoricalMarketDataService.layer, MarketPricedRevaluationService.layer])
+        Layer.provide([
+            Workload.layer,
+            AccountRepository.layer,
+            HistoricalMarketDataService.layer,
+            MarketPricedRevaluationService.layer,
+            SplitAdjustmentService.layer
+        ])
     );
 }

@@ -1,3 +1,5 @@
+// This file is required for Expo/React Native SQLite migrations - https://orm.drizzle.team/quick-sqlite/expo
+
 import m0000 from './20261001084501_baseline/migration.sql';
 import m0001 from './20261002214604_recurring_series/migration.sql';
 import m0002 from './20261004064254_transaction_import_fingerprint/migration.sql';
@@ -34,6 +36,16 @@ import m0032 from './20261113201302_yield_outbox_triggers/migration.sql';
 import m0033 from './20261117202013_brokerage_funding_marker/migration.sql';
 import m0034 from './20261121093343_refund_auto_pair_disabled/migration.sql';
 import m0035 from './20261121093354_refund_auto_pair_outbox_triggers/migration.sql';
+import m0036 from './20261124142946_perf_indexes/migration.sql';
+import m0037 from './20261126184849_consolidation_perf_indexes/migration.sql';
+import m0038 from './20261207172605_instrument_market_events/migration.sql';
+import m0039 from './20261208000239_finance_chat_settings/migration.sql';
+import m0040 from './20261210005147_perf_query_indexes/migration.sql';
+import m0041 from './20261210071802_perf_wave2_query_indexes/migration.sql';
+import m0042 from './20261211201725_drop_redundant_entry_indexes/migration.sql';
+import m0043 from './20261211204406_perf_wave3_query_indexes/migration.sql';
+import m0044 from './20261212055248_perf_wave5_query_indexes/migration.sql';
+import m0045 from './20261221105930_rejected_transaction_groups/migration.sql';
 
   export default {
     migrations: {
@@ -72,7 +84,17 @@ import m0035 from './20261121093354_refund_auto_pair_outbox_triggers/migration.s
 "20261113201302_yield_outbox_triggers": m0032,
 "20261117202013_brokerage_funding_marker": m0033,
 "20261121093343_refund_auto_pair_disabled": m0034,
-"20261121093354_refund_auto_pair_outbox_triggers": m0035
+"20261121093354_refund_auto_pair_outbox_triggers": m0035,
+"20261124142946_perf_indexes": m0036,
+"20261126184849_consolidation_perf_indexes": m0037,
+"20261207172605_instrument_market_events": m0038,
+"20261208000239_finance_chat_settings": m0039,
+"20261210005147_perf_query_indexes": m0040,
+"20261210071802_perf_wave2_query_indexes": m0041,
+"20261211201725_drop_redundant_entry_indexes": m0042,
+"20261211204406_perf_wave3_query_indexes": m0043,
+"20261212055248_perf_wave5_query_indexes": m0044,
+"20261221105930_rejected_transaction_groups": m0045
 }
   }
   

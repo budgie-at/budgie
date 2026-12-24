@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'track purchases paid in installments'
     ],
     relatedFeatureSlugs: ['debt-tracking', 'monobank-sync', 'privatbank-import', 'recurring-payments-calendar', 'transfer-pair-detection'],
-    relatedArticleSlugs: ['ynab-alternatives-privacy'],
+    relatedArticleSlugs: ['pay-in-parts-purchases', 'monobank-expense-tracking', 'track-money-you-lent-and-borrowed'],
     publishedAt: '2026-10-06',
-    updatedAt: '2026-10-06'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

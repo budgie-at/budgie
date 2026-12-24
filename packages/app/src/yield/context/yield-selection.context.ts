@@ -6,6 +6,7 @@ import type { YieldSelectionContextInterface } from '../interface/yield-selectio
 
 export const YieldSelectionContext = createContext<YieldSelectionContextInterface>({
     selectedIndex: null,
+    isPeriodCaption: false,
     selectIndex: emptyFn,
     cancelScrub: emptyFn
 });

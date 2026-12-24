@@ -1,7 +1,10 @@
-import { Db, InstrumentPriceProviderEnum, InstrumentRepository, InstrumentTypeEnum } from '@budgie/contracts';
-import { addDays } from 'date-fns/addDays';
-import { format } from 'date-fns/format';
-import { parseISO } from 'date-fns/parseISO';
+import {
+    Db,
+    InstrumentMarketEventTypeEnum,
+    InstrumentPriceProviderEnum,
+    InstrumentRepository,
+    InstrumentTypeEnum
+} from '@budgie/contracts';
 import { subDays } from 'date-fns/subDays';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -14,13 +17,15 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { ExchangeRateRepository } from '../../exchange-rate/repository/exchange-rate.repository';
 
 import type { YahooListingInterface } from '../interface/yahoo-listing.interface';
 import type {
     InstrumentDailyMarketPriceCreateEntityInterface,
     InstrumentEntityInterface,
-    InstrumentMarketDataJobEntityInterface
+    InstrumentMarketDataJobEntityInterface,
+    InstrumentMarketEventCreateEntityInterface
 } from '@budgie/contracts';
 
 export class YahooMarketDataService extends Context.Service<YahooMarketDataService>()('@budgie/market/YahooMarketDataService', {
@@ -37,14 +42,33 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
             longname: Schema.optionalKey(Schema.String),
             exchDisp: Schema.optionalKey(Schema.String)
         });
+        const priceListSchema = Schema.Finite.pipe(Schema.NullOr, Schema.Array);
         const chartSchema = Schema.Struct({
             chart: Schema.Struct({
                 result: Schema.Struct({
-                    meta: Schema.Struct({ currency: Schema.String, regularMarketPrice: Schema.optionalKey(Schema.Finite) }),
+                    meta: Schema.Struct({
+                        currency: Schema.String,
+                        regularMarketPrice: Schema.optionalKey(Schema.Finite),
+                        gmtoffset: Schema.Finite.pipe(Schema.NullOr, Schema.optionalKey)
+                    }),
                     timestamp: Schema.Finite.pipe(Schema.Array, Schema.optionalKey),
                     indicators: Schema.Struct({
-                        quote: Schema.Array(Schema.Struct({ close: Schema.Finite.pipe(Schema.NullOr, Schema.Array) }))
-                    })
+                        quote: Schema.Array(Schema.Struct({ close: priceListSchema })),
+                        adjclose: Schema.Array(Schema.Struct({ adjclose: priceListSchema.pipe(Schema.NullOr, Schema.optionalKey) })).pipe(
+                            Schema.NullOr,
+                            Schema.optionalKey
+                        )
+                    }),
+                    events: Schema.Struct({
+                        splits: Schema.Record(
+                            Schema.String,
+                            Schema.Struct({ date: Schema.Finite, numerator: Schema.Finite, denominator: Schema.Finite })
+                        ).pipe(Schema.NullOr, Schema.optionalKey),
+                        dividends: Schema.Record(Schema.String, Schema.Struct({ date: Schema.Finite, amount: Schema.Finite })).pipe(
+                            Schema.NullOr,
+                            Schema.optionalKey
+                        )
+                    }).pipe(Schema.NullOr, Schema.optionalKey)
                 }).pipe(Schema.Array, Schema.NullOr)
             })
         });
@@ -57,12 +81,14 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
                 client.get(`https://query1.finance.yahoo.com/${path}`, { urlParams, headers: { 'User-Agent': 'Budgie/1.0' } }),
                 HttpClientResponse.schemaBodyJson(schema)
             ).pipe(Effect.retry({ times: 2, schedule: Schedule.exponential(300) }), Effect.timeout(10000));
+        const source = 'yahoo.com';
         const minorUnitCurrencies: Partial<Record<string, string>> = { GBp: 'GBP', GBX: 'GBP', ZAc: 'ZAR', ILA: 'ILS' };
         const chart = Effect.fn('YahooMarketDataService.chart')(function* (symbol: string, from: Date, to: Date) {
             const response = yield* request(`v8/finance/chart/${encodeURIComponent(symbol)}`, chartSchema, {
                 period1: Math.floor(from.getTime() / 1000),
                 period2: Math.floor(to.getTime() / 1000),
-                interval: '1d'
+                interval: '1d',
+                events: 'div,splits'
             });
 
             const data = response.chart.result?.at(0);
@@ -71,6 +97,7 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
             }
             const currency = minorUnitCurrencies[data.meta.currency];
             const divisor = isDefined(currency) ? 100 : 1;
+            const toMajorUnits = (prices: readonly (number | null)[]) => prices.map(price => (isDefined(price) ? price / divisor : null));
 
             return {
                 ...data,
@@ -80,10 +107,11 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
                     ...(isDefined(data.meta.regularMarketPrice) && { regularMarketPrice: data.meta.regularMarketPrice / divisor })
                 },
                 indicators: {
-                    quote: data.indicators.quote.map(quote => ({
-                        close: quote.close.map(price => (isDefined(price) ? price / divisor : null))
-                    }))
-                }
+                    quote: data.indicators.quote.map(quote => ({ close: toMajorUnits(quote.close) })),
+                    adjclose: (data.indicators.adjclose ?? []).map(adjusted => ({ adjclose: toMajorUnits(adjusted.adjclose ?? []) }))
+                },
+                splits: Object.values(data.events?.splits ?? {}),
+                dividends: Object.values(data.events?.dividends ?? {}).map(dividend => ({ ...dividend, amount: dividend.amount / divisor }))
             };
         });
         const recentChart = Effect.fnUntraced(function* (symbol: string) {
@@ -100,11 +128,18 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
             ) {
                 const data = yield* chart(
                     instrument.providerInstrumentId ?? instrument.code,
-                    parseISO(job.fromDate),
-                    addDays(parseISO(job.toDate), 1)
+                    DateTime.toDateUtc(DateTime.makeUnsafe(job.fromDate)),
+                    DateTime.toDateUtc(DateTime.add(DateTime.makeUnsafe(job.toDate), { days: 1 }))
                 );
-
-                return (data?.timestamp ?? []).flatMap((timestamp, index): InstrumentDailyMarketPriceCreateEntityInterface[] => {
+                const toEventDate = (timestamp: number) => formatUtcDay(new Date((timestamp + (data?.meta.gmtoffset ?? 0)) * 1000));
+                const toEvent = (type: InstrumentMarketEventTypeEnum, date: number, value: number) => ({
+                    instrumentId: instrument.id,
+                    type,
+                    eventDate: toEventDate(date),
+                    value,
+                    source
+                });
+                const prices = (data?.timestamp ?? []).flatMap((timestamp, index): InstrumentDailyMarketPriceCreateEntityInterface[] => {
                     const price = data?.indicators.quote.at(0)?.close.at(index);
 
                     return isPositiveNumber(price)
@@ -112,15 +147,26 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
                               {
                                   instrumentId: instrument.id,
                                   quoteInstrumentId: job.quoteInstrumentId,
-                                  priceDate: format(timestamp * 1000, 'yyyy-MM-dd'),
+                                  priceDate: toEventDate(timestamp),
                                   price,
+                                  adjustedPrice: data?.indicators.adjclose.at(0)?.adjclose.at(index) ?? price,
                                   marketCap: null,
                                   volume: null,
-                                  source: 'yahoo.com'
+                                  source
                               }
                           ]
                         : [];
                 });
+                const events: InstrumentMarketEventCreateEntityInterface[] = [
+                    ...(data?.splits ?? [])
+                        .filter(split => isPositiveNumber(split.numerator) && isPositiveNumber(split.denominator))
+                        .map(split => toEvent(InstrumentMarketEventTypeEnum.SPLIT, split.date, split.numerator / split.denominator)),
+                    ...(data?.dividends ?? []).map(dividend =>
+                        toEvent(InstrumentMarketEventTypeEnum.DIVIDEND, dividend.date, dividend.amount)
+                    )
+                ];
+
+                return { prices, events };
             }),
             quote: Effect.fn('YahooMarketDataService.quote')(function* (symbol: string) {
                 const data = yield* recentChart(symbol);
@@ -184,8 +230,8 @@ export class YahooMarketDataService extends Context.Service<YahooMarketDataServi
                         const price = data?.meta.regularMarketPrice;
                         if (isPositiveNumber(price)) {
                             yield* exchangeRateRepository.bulkUpsert([
-                                { baseInstrumentId: created.id, quoteInstrumentId: currency.id, rate: price, source: 'yahoo.com' },
-                                { baseInstrumentId: currency.id, quoteInstrumentId: created.id, rate: 1 / price, source: 'yahoo.com' }
+                                { baseInstrumentId: created.id, quoteInstrumentId: currency.id, rate: price, source },
+                                { baseInstrumentId: currency.id, quoteInstrumentId: created.id, rate: 1 / price, source }
                             ]);
                         }
 

@@ -19,7 +19,7 @@ src/
 ├── index.ts                  # Public exports
 ├── core/                     # Shared infrastructure
 │   ├── client/
-│   │   └── base-sync-provider.client.ts    # effect/http transport for SDK-less providers
+│   │   └── base-sync-provider.client.ts    # effect/http transport shared by the HTTP providers
 │   ├── constant/
 │   │   └── sync-retry-status-codes.constant.ts
 │   ├── enum/
@@ -41,7 +41,7 @@ src/
 │   ├── util/
 │   │   └── make-{sync,polling-sync,file-sync}-service.util.ts   # Sync family factories
 │   └── service/                            # Token, registry, resync, repair, transfer-consolidation drainer
-├── monobank/                 # Monobank implementation (wire types come from the SDK)
+├── monobank/                 # Monobank implementation (wire shapes are Effect Schemas in interface/)
 │   ├── client/
 │   │   └── monobank.client.ts
 │   ├── constant/
@@ -146,8 +146,11 @@ export const ersteMapper = new ErsteMapper();
 Every client method is an `Effect.fn` field returning `Effect<A, SyncError, R>`.
 Callers run it through the app runtime, which provides `HttpClient` via `FetchHttpClient.layer`.
 
-- **Monobank** delegates every request to `@liaugust/monobank-sdk` (its own retry config
-  is kept) and wraps each call in `Effect.tryPromise`, mapping SDK errors to `SyncError`.
+- **Monobank** extends `BaseSyncProviderClient` (`X-Token` header) and decodes responses with the
+  Effect Schemas in `monobank/interface/`. Client-info items decode one by one: a malformed account
+  or jar is skipped and logged, never fatal. Optional statement fields get neutral defaults, but a
+  missing money field never borrows another amount (no `operationAmount` means no foreign operation;
+  an account without `creditLimit` is skipped).
   `MonobankClient` implements `SyncProviderClientInterface`; `MonobankTransactionSyncService` takes it as a constructor argument.
 - **Binance** has no usable SDK, so `BinanceSignedClient` extends `BaseSyncProviderClient`,
   the `effect/http` transport in `core/client/`. It owns `Schedule` retry (3 retries, exponential
@@ -158,8 +161,8 @@ Callers run it through the app runtime, which provides `HttpClient` via `FetchHt
   `ErsteFileClient.parse(items)` and `parsePrivatbankXlsx(buffer)` are Effects failing with
   `SyncInvalidResponseError`; `new PrivatbankFileClient(rows)` takes the parsed rows.
 
-Prefer a maintained SDK for a new HTTP-backed provider. Absent one, extend `BaseSyncProviderClient`
-and supply `provider`, `baseUrl` and `headers`.
+A new HTTP-backed provider extends `BaseSyncProviderClient` and supplies `provider`, `baseUrl` and
+`headers`. The 30 s timeout covers the whole request, retries and body decode included.
 
 ### Errors
 
@@ -185,7 +188,7 @@ Binance sync enabled (status `FAILED` with `lastError`): a region block is neith
 forward batch fails and keeps its cursor so no window is skipped; Binance treats `apiCode -1121` (unknown
 symbol) as an empty trade page.
 
-Monobank retry stays in the SDK, scoped to `SYNC_RETRY_STATUS_CODES` (`[408, 500, 502, 503, 504]`).
+Monobank retry uses the base client's schedule, scoped to `SYNC_RETRY_STATUS_CODES` (`[408, 500, 502, 503, 504]`).
 `429` is deliberately excluded: Monobank documents these endpoints at one request per 60 seconds, so a
 rate-limited response means the minute's quota is already spent. `retry-policy.test.ts` pins this.
 
@@ -202,12 +205,12 @@ Both return `Effect<SyncBatchResultInterface, SyncError>`.
 
 ## Monobank Implementation
 
-`MonobankClient(token)` holds a `MonobankPersonalClient` and caches client-info per instance, since
-accounts and jars both read from it. Methods: `getAccounts()`, `getJars()`, `getTransactions(accountId, from, to?)`.
+`MonobankClient(token, retryBaseDelayMs)` caches decoded client-info per instance, since accounts and
+jars both read from it. Methods: `getAccounts()`, `getJars()`, `getTransactions(accountId, from, to?)`.
 
 ### Constants
 
-The SDK owns the base URL, so only app-level constants remain here:
+The client owns the base URL (`https://api.monobank.ua`); the app-level constants are:
 
 ```typescript
 export const MONOBANK_AUTH_URL = 'https://api.monobank.ua/personal/auth';
@@ -222,26 +225,12 @@ export const MONOBANK_BALANCE_DIVISOR = 100; // Amount in kopecks
 
 ### Mappers
 
-Transform SDK-validated Monobank types into generic interfaces. The SDK is the
-single source of truth for wire shapes — `Account`, `Jar`, `ClientInfo`,
-`StatementItem`, `AccountType`, `CashbackType` — so this package defines no
-Monobank API interfaces or enums of its own:
+Transform the decoded Monobank Schema types (`MonobankAccountApiInterface`, `MonobankJarApiInterface`,
+`MonobankStatementItemApiInterface`) into the generic interfaces. Unknown account and cashback types map
+to `UNKNOWN` and `NONE`.
 
-```typescript
-// monobank/mapper/monobank-account.mapper.ts
-import type { Account } from '@liaugust/monobank-sdk';
-
-export const monobankAccountMapper = (account: Account): SyncAccountInterface => ({
-    id: account.id,
-    type: monobankAccountTypeMapper(account.type),
-    currencyCode: monobankCurrencyCodeMapper(account.currencyCode),
-    balance: account.balance / MONOBANK_BALANCE_DIVISOR
-    // ...
-});
-```
-
-Integration fixtures in `tests/sync-tests` build SDK types directly, so a
-schema change upstream surfaces as a compile error in the harness.
+Integration fixtures in `tests/sync-tests` still type their payloads with the SDK's wire types (a test-only
+dependency), so a fixture that drifts from the live API shape surfaces as a compile error in the harness.
 
 ### Rate Limiting
 
@@ -315,9 +304,8 @@ src/
 
 ### 2. Implement Client
 
-Satisfy `SyncProviderClientInterface` with `Effect.fn` fields. With an SDK, hold the SDK client as a
-private field and wrap its calls in `Effect.tryPromise`, mapping failures to `SyncError`; without one,
-extend `BaseSyncProviderClient`.
+Satisfy `SyncProviderClientInterface` with `Effect.fn` fields. Extend `BaseSyncProviderClient` and decode
+responses with an Effect `Schema`.
 
 ### 3. Create Mappers
 
@@ -369,19 +357,18 @@ pnpm --filter @budgie-at/sync-tests test
 
 ### Mocking API Calls
 
-msw intercepts at the fetch layer, so the SDK's own transport is exercised end to end:
+msw intercepts at the fetch layer, so the client's own transport is exercised end to end:
 
 ```typescript
 mockServer.use(http.get('https://api.monobank.ua/personal/client-info', () => HttpResponse.json(clientInfo)));
 ```
 
-Fixtures come from `buildMonobank` in the harness and are typed as SDK types.
+Fixtures come from `buildMonobank` in the harness.
 
 ## Dependencies
 
 | Package                  | Purpose                                                  |
 | ------------------------ | -------------------------------------------------------- |
-| `@liaugust/monobank-sdk` | Monobank Personal API client, schemas, and error classes |
 | `date-fns`               | Date manipulation                                        |
 | `xlsx`                   | Privatbank statement parsing                             |
 | `papaparse`              | Wise CSV statement parsing                               |
@@ -411,8 +398,7 @@ ESM-only package:
 1. **Monobank and Binance are the only API integrations** - Erste and Privatbank
    are file-based, and other providers in the enum are placeholders.
 
-`ClientInfo.jars` is optional (`readonly Jar[] | undefined`), because Monobank
-omits it for some tokens. Always read it through a guard, as `getJars()` does.
+Client-info `jars` is optional, because Monobank omits it for some tokens; `getJars()` returns `[]` then.
 
 ## Error Recovery
 

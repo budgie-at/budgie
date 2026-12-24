@@ -21,6 +21,7 @@ import {
     AccountBalanceIncrementalService,
     AccountService,
     BalanceAdjustmentService,
+    SplitAdjustmentService,
     TransactionService,
     TransferCreationService
 } from '@budgie/ledger';
@@ -67,6 +68,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
         const entryBaseValuationService = yield* EntryBaseValuationService;
         const yahooMarketDataService = yield* YahooMarketDataService;
         const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
+        const splitAdjustmentService = yield* SplitAdjustmentService;
 
         const buildEntry = (accountId: number, type: TransactionEntryTypeEnum, amount: number): TransactionEntryCreateInputInterface => ({
             accountId,
@@ -192,7 +194,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                     funding => funding.amount === deposit.amount && funding.operatedAt.getTime() === deposit.operatedAt.getTime()
                 );
 
-                if (index < 0) {
+                if (index === -1) {
                     return true;
                 }
 
@@ -218,18 +220,32 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             yield* accountBalanceIncrementalService.updateBalancesByAccountIds([cashAccountId]);
         });
 
-        const reconcileFunding = Effect.fn('BrokerageService.reconcileFunding')(
-            function* (fundingTitle: string) {
-                const integrations = (yield* bankIntegrationRepository.findActive).filter(
-                    integration => integration.provider === ExternalSourceEnum.MANUAL
-                );
-                const accounts = yield* Effect.forEach(integrations, integration => accountRepository.findByIntegrationId(integration.id));
-                const cashAccounts = accounts.flat().filter(isBrokerageCashAccount);
+        const reconcileFunding = Effect.fn('BrokerageService.reconcileFunding')(function* (
+            fundingTitle: string,
+            accountIds?: readonly number[]
+        ) {
+            yield* splitAdjustmentService.reconcile(accountIds ?? null);
 
-                yield* Effect.forEach(cashAccounts, account => reconcileCash(account.id, fundingTitle), { discard: true });
-            },
-            effect => Db.transaction(effect)
-        );
+            const integrations = (yield* bankIntegrationRepository.findActive).filter(
+                integration => integration.provider === ExternalSourceEnum.MANUAL
+            );
+
+            if (isEmptyArray(integrations)) {
+                return;
+            }
+
+            const accounts = yield* Effect.forEach(integrations, integration => accountRepository.findByIntegrationId(integration.id));
+            const accountIdSet = isDefined(accountIds) ? new Set(accountIds) : null;
+            const cashAccounts = accounts
+                .flat()
+                .filter(account => isBrokerageCashAccount(account) && (!isDefined(accountIdSet) || accountIdSet.has(account.id)));
+
+            if (isEmptyArray(cashAccounts)) {
+                return;
+            }
+
+            yield* Db.transaction(Effect.forEach(cashAccounts, account => reconcileCash(account.id, fundingTitle), { discard: true }));
+        });
 
         const findSecurityAccount = Effect.fnUntraced(function* (accountId: number) {
             const account = yield* accountRepository.findById(accountId);
@@ -285,6 +301,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                         const input = yield* buildTradeInput(security, cash, trade, false);
 
                         yield* transferCreationService.createSyncedTransfers([input]);
+                        yield* splitAdjustmentService.reconcile([account.id]);
                         yield* reconcileCash(cash.id, fundingTitle);
 
                         return account.id;
@@ -303,7 +320,10 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             sell: Effect.fn('BrokerageService.sell')(
                 function* (accountId: number, trade: SecurityTradeFormValues, fundingTitle: string) {
                     const security = yield* findSecurityAccount(accountId);
-                    const holding = yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(accountId, trade.operatedAt);
+
+                    yield* splitAdjustmentService.reconcile([accountId]);
+
+                    const holding = yield* accountBalanceRepository.getMinimumLedgerBalanceAfter(accountId, trade.operatedAt);
 
                     if (convertToMicroUnits(trade.quantity) > holding) {
                         return yield* InsufficientSecurityHoldingError.make();
@@ -313,20 +333,25 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                     const input = yield* buildTradeInput(security, cash, trade, true);
 
                     yield* transferCreationService.createSyncedTransfers([input]);
+                    yield* splitAdjustmentService.reconcile([accountId]);
                     yield* reconcileCash(cash.id, fundingTitle);
+
+                    if ((yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(accountId, trade.operatedAt)) < 0) {
+                        return yield* InsufficientSecurityHoldingError.make();
+                    }
                 },
                 effect => Db.transaction(effect)
             ),
             reconcileFunding,
             adoptFunding: Effect.fn('BrokerageService.adoptFunding')(
-                function* (transactionId: number, fundingTitle: string) {
+                function* (transactionId: number, fundingTitle: string, accountIds?: readonly number[]) {
                     const transaction = yield* transactionRepository.getByIdRaw(transactionId);
 
                     if (transaction?.externalSource === ExternalSourceEnum.BROKERAGE_FUNDING) {
                         yield* transactionRepository.updateById(transactionId, { externalSource: null });
                     }
 
-                    yield* reconcileFunding(fundingTitle);
+                    yield* reconcileFunding(fundingTitle, accountIds);
                 },
                 effect => Db.transaction(effect)
             ),
@@ -354,6 +379,9 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                     const input = yield* buildTradeInput(security, cash, trade, isSell);
                     const tags = yield* transactionTagsRepository.findByTransactionId(transactionId);
                     const operatedFrom = min([transaction.operatedAt, trade.operatedAt]);
+
+                    yield* splitAdjustmentService.reconcile([security.id]);
+
                     const securityBefore = yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(security.id, operatedFrom);
 
                     yield* transactionService.updateById(transactionId, {
@@ -362,6 +390,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
                         comment: transaction.comment,
                         tagIds: tags.map(tag => tag.tagId)
                     });
+                    yield* splitAdjustmentService.reconcile([security.id]);
 
                     const securityAfter = yield* accountBalanceRepository.getMinimumLedgerBalanceFrom(security.id, operatedFrom);
 
@@ -397,7 +426,8 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             TransactionTagsRepository.layer,
             EntryBaseValuationService.layer,
             YahooMarketDataService.layer,
-            HistoricalMarketDataDrainerService.layer
+            HistoricalMarketDataDrainerService.layer,
+            SplitAdjustmentService.layer
         ])
     );
 }

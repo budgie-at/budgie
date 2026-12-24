@@ -1,4 +1,4 @@
-import { ExternalSourceEnum, SyncRepository, SyncStatusEnum } from '@budgie/contracts';
+import { ExternalSourceEnum, SyncRepository } from '@budgie/contracts';
 import { MONOBANK_RATE_LIMIT_MS } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
@@ -49,23 +49,23 @@ describe('monobank/suspended-run-lock', () => {
             const [firstSyncRow, secondSyncRow] = yield* syncRepository.getByProvider(ExternalSourceEnum.MONOBANK);
             expect(firstSyncRow).toBeDefined();
             expect(secondSyncRow).toBeDefined();
-            const originalSetStatus = syncRepository.setStatus;
+            let isNestedClaimGateArmed = false;
+            let hasPausedNestedClaim = false;
+            const originalGetPendingForwardSync = syncRepository.getPendingForwardSync;
             yield* Effect.acquireRelease(
                 Effect.sync(() =>
-                    vi
-                        .spyOn(syncRepository, 'setStatus')
-                        .mockImplementation((id, status) =>
-                            originalSetStatus(id, status).pipe(
-                                Effect.andThen(
-                                    id === secondSyncRow.id && status === SyncStatusEnum.SYNCING
-                                        ? Effect.andThen(
-                                              Deferred.succeed(secondClaimStarted, undefined),
-                                              Deferred.await(secondClaimRelease)
-                                          )
-                                        : Effect.void
-                                )
-                            )
+                    vi.spyOn(syncRepository, 'getPendingForwardSync').mockImplementation((provider, thresholdMs) =>
+                        originalGetPendingForwardSync(provider, thresholdMs).pipe(
+                            Effect.tap(rows => {
+                                if (!isNestedClaimGateArmed || hasPausedNestedClaim || !rows.some(row => row.id === secondSyncRow.id)) {
+                                    return Effect.void;
+                                }
+                                hasPausedNestedClaim = true;
+
+                                return Effect.andThen(Deferred.succeed(secondClaimStarted, undefined), Deferred.await(secondClaimRelease));
+                            })
                         )
+                    )
                 ),
                 spy => Effect.sync(() => void spy.mockRestore())
             );
@@ -96,6 +96,7 @@ describe('monobank/suspended-run-lock', () => {
             const nestedSync = yield* monobankSyncService.sync().pipe(inWorkload, Effect.forkChild);
             yield* Deferred.succeed(firstRequestRelease, undefined);
             yield* Fiber.join(firstSync);
+            isNestedClaimGateArmed = true;
             yield* Deferred.succeed(blockerGate, undefined);
             yield* Fiber.join(blockerWork);
             yield* Fiber.join(queuedWork);

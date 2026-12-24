@@ -7,10 +7,11 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'uah-eur-budget-ukrainians-in-eu',
     date: '2026-10-14',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 7,
-    title: msg`UAH and EUR Accounts in One Budget App`,
-    description: msg`A guide for Ukrainians living in the EU: keep your Monobank card, your EU bank account and cash in both currencies in one budget, with one net worth in the currency you choose.`,
+    readingTimeMinutes: 8,
+    title: msg`UAH & EUR Budgeting for Ukrainians in the EU`,
+    description: msg`Combine Monobank, Privat24, Erste Bank George, N26, and Trade Republic into one UAH and EUR budget with historical FX rates, iCloud family sharing, and runway.`,
     tags: ['multi-currency', 'monobank', 'erste-bank', 'net-worth', 'exchange-rates'],
     seoKeywords: [
         'UAH and EUR accounts in one app',
@@ -19,9 +20,14 @@ export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
         'Monobank and EU bank in one budget',
         'multi-currency budget abroad'
     ],
-    seoDescription: msg`Track hryvnia and euro in one budget: Monobank syncs, EU bank statements import, cash in both currencies, one net worth in the currency you pick.`,
-    relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'cloud-budgeting-privacy-risks'],
-    relatedFeatureSlugs: ['multi-currency', 'monobank-sync', 'erste-bank-pdf-import', 'csv-import', 'net-worth-tracker']
+    seoDescription: msg`Unify Monobank, Privat24, Erste George, and EU banks like N26 in one UAH+EUR budget with historical FX rates, shared family accounts, and runway.`,
+    relatedArticleSlugs: [
+        'erste-george-pdf-statement-import',
+        'privat24-statement-excel-import',
+        'monobank-api-token',
+        'historical-exchange-rates-budget-analytics'
+    ],
+    relatedFeatureSlugs: ['multi-currency', 'eu-bank-sync', 'family-sharing', 'sinking-funds']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

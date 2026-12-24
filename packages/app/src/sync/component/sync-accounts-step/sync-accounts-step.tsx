@@ -9,6 +9,7 @@ import { GroupedListSectionTitle } from '../../../@generic/component/grouped-lis
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { SearchablePageEmptyState } from '../../../@generic/component/searchable-page-empty-state/searchable-page-empty-state';
+import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
 import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
 import { SyncAccountRow } from '../sync-account-row/sync-account-row';
 
@@ -37,12 +38,13 @@ export const SyncAccountsStep = ({
     const { t } = useLingui();
     const accountRows = accountPreviews.filter(preview => preview.type !== SyncAccountTypeEnum.JAR);
     const jarRows = accountPreviews.filter(preview => preview.type === SyncAccountTypeEnum.JAR);
-    const accountsCount = accountRows.length;
     const description = emptyDescription ?? t`This connection returned no accounts Budgie can add.`;
     const sectionFooter = footer ?? t`Choose what to track. Balances and history come straight from the bank.`;
-    const areAllSelected = selectedAccounts.size === accountPreviews.length;
+    const accountIds = accountRows.map(preview => preview.externalId);
+    const hasToggleAll = accountIds.length > 1;
+    const areAllSelected = accountIds.every(externalId => selectedAccounts.has(externalId));
     const toggleAllLabel = areAllSelected ? t`Deselect all` : t`Select all`;
-    const handleToggleAll = areAllSelected ? onDeselectAll : onSelectAll;
+    const handleToggleAll = () => void (areAllSelected ? onDeselectAll : onSelectAll)(accountIds);
 
     const renderRow = (preview: SyncAccountPreviewInterface) => (
         <SyncAccountRow
@@ -62,16 +64,20 @@ export const SyncAccountsStep = ({
         <>
             <View>
                 <View className="flex-row items-end justify-between">
-                    <GroupedListSectionTitle title={t`Accounts · ${accountsCount}`} />
-                    <HapticPressable
-                        pressFeedback={HapticPressFeedbackEnum.SELECTION}
-                        onPress={handleToggleAll}
-                        accessibilityRole="button"
-                        className="-mt-[16px] min-h-[44px] justify-end px-3xl pb-md active:opacity-70"
-                        testID={SyncAccountsStepSelector.ToggleAll}
-                    >
-                        <Text className="text-primary text-[15px] font-semibold">{toggleAllLabel}</Text>
-                    </HapticPressable>
+                    <GroupedListSectionTitle title={t`Accounts`} />
+                    {hasToggleAll ? (
+                        <HapticPressable
+                            pressFeedback={HapticPressFeedbackEnum.SELECTION}
+                            onPress={handleToggleAll}
+                            accessibilityRole="button"
+                            className="-mt-[16px] min-h-[44px] justify-end px-3xl pb-md active:opacity-70"
+                            testID={SyncAccountsStepSelector.ToggleAll}
+                        >
+                            <Text className="text-primary text-[15px] font-semibold" maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}>
+                                {toggleAllLabel}
+                            </Text>
+                        </HapticPressable>
+                    ) : null}
                 </View>
                 <GroupedListSection footer={sectionFooter}>{accountRows.map(renderRow)}</GroupedListSection>
             </View>

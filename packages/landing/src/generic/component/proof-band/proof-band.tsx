@@ -19,14 +19,13 @@ export const ProofBand = ({ locale }: Props) => (
             <div className="mt-8 md:mt-12 grid gap-10 md:grid-cols-2 md:gap-16">
                 <div className="flex max-w-lg flex-col items-start gap-3">
                     <h3 className="text-lg md:text-xl font-semibold tracking-tight">
-                        <Trans>There is no server to phone home to</Trans>
+                        <Trans>Your ledger stays in your hands</Trans>
                     </h3>
 
                     <p className="measure text-sm md:text-base leading-relaxed text-muted-foreground text-pretty">
                         <Trans>
-                            Every transaction, budget and chart is computed on your phone. There is no account to create and no Budgie
-                            database to leak; the copies that leave the phone go to your own iCloud, encrypted, and to your family only when
-                            you share. Turn the radio off and the app behaves exactly the same.
+                            You can record expenses, check budgets and review spending offline. Budgie doesn’t keep a copy of your ledger.
+                            On iOS, backup and sync use your own iCloud account. You choose which accounts and budgets to share with family.
                         </Trans>
                     </p>
 
@@ -42,8 +41,8 @@ export const ProofBand = ({ locale }: Props) => (
 
                     <p className="measure text-sm md:text-base leading-relaxed text-muted-foreground text-pretty">
                         <Trans>
-                            The application source is published under the O&apos;SAASY license, so anyone can read the code that touches
-                            money, check that no data reaches a Budgie server, and open an issue when it is not.
+                            The source code is public under the O&apos;Saasy license. Read how the app handles your finances, see what it
+                            sends over the network and open an issue if something looks off.
                         </Trans>
                     </p>
 
@@ -60,7 +59,7 @@ export const ProofBand = ({ locale }: Props) => (
                     </ProofBandLink>
 
                     <ProofBandLink href={`/${locale}/security`}>
-                        <Trans>Encryption, PIN lock and screenshot blur</Trans>
+                        <Trans>Encryption, PIN lock and screen protection</Trans>
                     </ProofBandLink>
                 </div>
             </div>

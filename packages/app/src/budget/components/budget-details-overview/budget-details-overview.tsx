@@ -1,5 +1,4 @@
 import { BudgetLimitSourceEnum } from '@budgie/contracts';
-import { Fragment } from 'react';
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { resolveBudgetDisplayStatus } from '../../utils/resolve-budget-display-status.util';
@@ -34,7 +33,7 @@ export const BudgetDetailsOverview = (props: Props) => {
         );
 
     return (
-        <Fragment>
+        <>
             <LoadingContent isLoading={isLoading}>
                 <BudgetVerdict
                     projection={projection}
@@ -81,6 +80,6 @@ export const BudgetDetailsOverview = (props: Props) => {
                     currencySymbol={currencySymbol}
                 />
             </LoadingContent>
-        </Fragment>
+        </>
     );
 };

@@ -1,1 +1,4 @@
-Esta versión hace más fiable la sincronización de criptomonedas con Binance tras una interrupción, y corrige la reparación de transferencias entre tarjetas propias tras restaurar una tarjeta archivada. También incluye numerosas correcciones de traducción y estabilidad.
+Haz preguntas a Budgie sobre tus gastos, presupuestos y saldos en privado, directo en tu dispositivo.
+- Sigue tu patrimonio neto en el tiempo, acciones y ETFs en brókeres manuales e ingresos pasivos (dividendos, intereses y staking).
+- Escanea recibos con tu cámara en Android y conecta Wise y bancos de la UE con sincronización en segundo plano.
+- Arranque más rápido y desplazamiento más fluido en cada pantalla.

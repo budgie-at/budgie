@@ -16,7 +16,7 @@ import { pendingReceiptAtom } from '../constant/pending-receipt-atom.constant';
 import { RECEIPT_SCAN_TOAST_TYPE } from '../constant/receipt-scan-toast-type.constant';
 import { ReceiptScanFailureEnum } from '../enum/receipt-scan-failure.enum';
 import { ReceiptScanToastStatusEnum } from '../enum/receipt-scan-toast-status.enum';
-import { ReceiptScanService } from '../service/receipt-scan.service';
+import { withReceiptScanService } from '../utils/with-receipt-scan-service.util';
 
 import type { ReceiptProposalInterface } from '../interface/receipt-proposal.interface';
 
@@ -102,7 +102,7 @@ export const useReceiptScan = () => {
             autoHide: false
         });
         appRuntime.runFork(
-            Effect.flatMap(ReceiptScanService, receiptScanService => receiptScanService.process(uri)).pipe(
+            withReceiptScanService(receiptScanService => receiptScanService.process(uri)).pipe(
                 Effect.tap(proposal => Effect.sync(() => void showResult(proposal))),
                 Effect.tapCause(Effect.logError),
                 Effect.catchCause(() => Effect.sync(() => void showToast(ReceiptScanToastStatusEnum.NOT_FOUND, null, t`No receipt found`)))

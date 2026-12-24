@@ -21,6 +21,7 @@ export const useCollapsibleChromeScroll = (onDragStart: () => void = emptyFn) =>
     const animateSnap = !useReducedMotion();
     const { isSearchActive } = useCollapsibleChromeSearch();
     const wasSearchActive = useRef(isSearchActive);
+    const hasDragStart = onDragStart !== emptyFn;
 
     const onScroll = useAnimatedScrollHandler({
         onScroll: event => {
@@ -32,7 +33,9 @@ export const useCollapsibleChromeScroll = (onDragStart: () => void = emptyFn) =>
             scrollY.set(event.contentOffset.y);
         },
         onBeginDrag: () => {
-            scheduleOnRN(onDragStart);
+            if (hasDragStart) {
+                scheduleOnRN(onDragStart);
+            }
             scrollDirection.set(0);
             previousScrollOffset.set(scrollY.get());
         },

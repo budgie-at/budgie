@@ -3,6 +3,7 @@ import {
     AccountEntityTable,
     BudgetEntityTable,
     Db,
+    HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
@@ -11,7 +12,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { makeHouseholdLabelQueries } from './household-label.repository';
 
@@ -46,7 +47,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             params: readonly (string | number | null)[] = []
         ) => Effect.forEach(chunked(ids), chunk => execute(tables, build(placeholders(chunk)), [...params, ...chunk]), { discard: true });
 
-        const findFamilyAccountIds = (accountIds: readonly number[]) =>
+        const findFamilyAccountIds = (accountIds: readonly number[], sourceZone?: string) =>
             isEmptyArray(accountIds)
                 ? Effect.succeed<readonly number[]>([])
                 : select<{ readonly id: number }>(
@@ -56,8 +57,8 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                           SELECT a.parent_id FROM accounts a INNER JOIN family f ON a.id = f.id WHERE a.parent_id IS NOT NULL
                           UNION
                           SELECT a.id FROM accounts a INNER JOIN family f ON a.parent_id = f.id
-                      ) SELECT id FROM family`,
-                      accountIds
+                      ) SELECT id FROM accounts WHERE id IN (SELECT id FROM family)${isDefined(sourceZone) ? ' AND sync_zone = ?' : ''}`,
+                      isDefined(sourceZone) ? [...accountIds, sourceZone] : accountIds
                   ).pipe(Effect.map(rows => rows.map(({ id }) => id)));
 
         return {
@@ -121,6 +122,12 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     accountIds,
                     marks => `SELECT DISTINCT transaction_id AS id FROM transaction_entries WHERE account_id IN (${marks})`
                 ).pipe(Effect.map(rows => [...new Set(rows.map(({ id }) => id))])),
+            hasCrossZoneYieldSources: select<{ readonly id: number }>(
+                `SELECT t.id FROM transactions t
+                    WHERE t.yield_source_account_id IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = t.yield_source_account_id AND a.deleted_at IS NULL AND a.sync_zone = t.sync_zone)
+                    LIMIT 1`
+            ).pipe(Effect.map(isNotEmptyArray)),
             findMisalignedTransactionIds: select<{ readonly id: number }>(
                 `SELECT DISTINCT e.transaction_id AS id
                     FROM accounts a
@@ -128,12 +135,22 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     LEFT JOIN categories c ON c.id = e.category_id
                     WHERE a.sync_zone <> ? AND (e.sync_zone <> a.sync_zone OR (c.id IS NOT NULL AND c.sync_zone <> a.sync_zone))
                     UNION
+                    SELECT DISTINCT e.transaction_id
+                    FROM transaction_entries e
+                    INNER JOIN accounts a ON a.id = e.account_id
+                    WHERE e.sync_zone = ? AND a.sync_zone = ?
+                    UNION
                     SELECT DISTINCT t.id
                     FROM transactions t
                     INNER JOIN transaction_tags tt ON tt.transaction_id = t.id
                     INNER JOIN tags g ON g.id = tt.tag_id
-                    WHERE t.sync_zone <> ? AND g.sync_zone <> t.sync_zone`,
-                [PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]
+                    WHERE t.sync_zone <> ? AND g.sync_zone <> t.sync_zone
+                    UNION
+                    SELECT DISTINCT rejected_group.transaction_id
+                    FROM transaction_rejected_groups rejected_group
+                    INNER JOIN transactions t ON t.id = rejected_group.transaction_id
+                    WHERE rejected_group.sync_zone <> t.sync_zone`,
+                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]
             ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
             findAlignmentEntries: (transactionIds: readonly number[]) =>
                 selectChunked<HouseholdAlignmentEntryInterface>(
@@ -146,6 +163,13 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     INNER JOIN accounts a ON a.id = e.account_id
                     LEFT JOIN categories c ON c.id = e.category_id
                     WHERE t.id IN (${marks})`
+                ),
+            findTransactionsWithMisalignedRejectedGroups: (transactionIds: readonly number[]) =>
+                selectChunked<HouseholdRowIdentityInterface>(
+                    transactionIds,
+                    marks => `SELECT DISTINCT t.id AS id, t.sync_id AS syncId, t.sync_zone AS syncZone
+                    FROM transactions t INNER JOIN transaction_rejected_groups rejected_group ON rejected_group.transaction_id = t.id
+                    WHERE rejected_group.sync_zone <> t.sync_zone AND t.id IN (${marks})`
                 ),
             findAlignmentTags: (transactionIds: readonly number[]) =>
                 selectChunked<HouseholdAlignmentTagInterface>(
@@ -173,7 +197,12 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                         execute(['transaction_receipts'], `UPDATE transaction_receipts SET sync_zone = ? WHERE transaction_id = ?`, [
                             zone,
                             transactionId
-                        ])
+                        ]),
+                        execute(
+                            ['transaction_rejected_groups'],
+                            `UPDATE transaction_rejected_groups SET sync_zone = ? WHERE transaction_id = ?`,
+                            [zone, transactionId]
+                        )
                     ],
                     { discard: true }
                 ),

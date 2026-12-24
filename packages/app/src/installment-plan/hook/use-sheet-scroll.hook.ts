@@ -15,6 +15,7 @@ export const useSheetScroll = () => {
     const { height: maxHeight } = useMorphingSheetListHeight(MORPHING_SHEET_DESTINATION_HEIGHT_RATIO);
     const scrollRef = useRef<ScrollView>(null);
     const revealRef = useRef({ feeBottom: 0, viewportHeight: 0 });
+    const isScrolledRef = useRef(false);
     const [isScrolled, setIsScrolled] = useState(false);
     const [isFeeEditing, setIsFeeEditing] = useState(false);
     const [isFeePinned, setIsFeePinned] = useState(false);
@@ -47,7 +48,12 @@ export const useSheetScroll = () => {
     };
 
     const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-        setIsScrolled(isPositiveNumber(event.nativeEvent.contentOffset.y));
+        const nextScrolled = isPositiveNumber(event.nativeEvent.contentOffset.y);
+
+        if (isScrolledRef.current !== nextScrolled) {
+            isScrolledRef.current = nextScrolled;
+            setIsScrolled(nextScrolled);
+        }
     };
 
     return {

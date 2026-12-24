@@ -46,14 +46,13 @@ export default async function MonobankExpenseTrackingArticle(props: PageLangPara
                 </BlogBreadcrumbs>
 
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-                    <Trans>How to track your Monobank spending automatically</Trans>
+                    <Trans>Automated Monobank Expense Tracking &amp; Monthly Budgeting</Trans>
                 </h1>
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        Once Monobank is connected to Budgie, most of the bookkeeping does itself: purchases arrive on their own and land in
-                        categories, transfers between your own cards stop looking like spending, and your monthly budget fills in as you
-                        pay. Here is what happens at each step, and where you still have the last word.
+                        Once your Monobank cards and jars sync into Budgie, merchant codes sort purchases automatically, custom rules lock
+                        in your exceptions, jar transfers stop inflating expenses, and Pay in Parts plans stay tracked on Home.
                     </Trans>
                 </p>
 
@@ -80,69 +79,77 @@ export default async function MonobankExpenseTrackingArticle(props: PageLangPara
 
             <BlogArticleContent>
                 <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>Connect once</Trans>
-                    </BlogArticleHeading>
                     <BlogArticleProse>
                         <Trans>
-                            This guide starts where setup ends. If Monobank is not connected yet, follow{' '}
+                            Tracking Monobank spending automatically means connecting your personal token once and letting Budgie turn every
+                            card swipe, jar top-up, bank commission, and installment payment into a clean monthly budget. Purchases
+                            categorize immediately via merchant codes, custom rules override broad defaults, internal transfers merge out of
+                            spending totals, and analytics unify UAH alongside EUR or USD cards without spreadsheets.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Haven&apos;t linked your cards yet? Start with our{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/blog/monobank-api-token`}>
-                                how to get a Monobank token and connect it
+                                Monobank API token setup guide
                             </Link>{' '}
-                            first: it takes about two minutes and helps you choose how much history to load.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            After that, every card and jar you picked is its own account in Budgie, grouped under Monobank, with a switch to
-                            pause any of them. Everything below happens without another tap.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
-                        <AppShot
-                            alt={t(i18n)`Budgie Monobank screen listing two cards and a jar, each with its balance and a sync switch`}
-                            locale={lang}
-                            scene="monobank-sync-1"
-                            sizes="18rem"
-                            slug="monobank-sync"
-                        />
-                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-                            <Trans>Your Monobank cards and jars, each with its balance and its own switch.</Trans>
-                        </figcaption>
-                    </figure>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>1. Transactions arrive by themselves</Trans>
-                    </BlogArticleHeading>
-                    <BlogArticleProse>
-                        <Trans>
-                            Budgie fetches new Monobank transactions every time you open the app or come back to it, and it also checks in
-                            the background from time to time. How often those background checks run is up to your phone&rsquo;s system, so
-                            opening the app is the quickest way to see a purchase you have just made.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Each transaction comes in with the merchant name and the amount, plus the comment if you left one in Monobank.
-                            Transactions that are already in Budgie are recognised, so a new sync never adds them twice.
+                            first—everything below takes over the moment your accounts appear.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>2. Categories from merchant codes</Trans>
+                        <Trans>What Happens Automatically After Setup</Trans>
                     </BlogArticleHeading>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Instant MCC classification:</strong> Over 1,050 merchant category codes sort groceries, pharmacies,
+                                cafes, and transport the second transactions sync.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>One-tap rules &amp; tags:</strong> Quick rules remember merchant overrides forever, while tags let
+                                you slice vacations or work expenses across categories.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Jar savings &amp; cashback accuracy:</strong> Card-to-jar top-ups merge as neutral transfers, while
+                                cashback rewards and bank fees keep accurate records.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Pay in Parts obligation tracking:</strong> Convert installment buys into tracked schedules so
+                                upcoming monthly slices never surprise your cash flow.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Unified UAH &amp; EUR reporting:</strong> Combine Black, White, and foreign-currency cards into one
+                                live budget and category breakdown.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Automatic MCC Categories &amp; Categorize Inbox</Trans>
+                    </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            Every card payment carries a merchant category code, a four-digit number that tells what kind of business took
-                            the money: a supermarket, a pharmacy, a taxi. Budgie knows a default category for about 1,050 of these codes, so
-                            a payment at Silpo is already in Groceries before you ever open it. See{' '}
+                            Every Monobank card payment arrives carrying a four-digit merchant category code (MCC) alongside the merchant
+                            name, original foreign currency amount, and any note you typed in Monobank. Budgie maps roughly 1,050 codes out
+                            of the box—so a Silpo receipt lands in Groceries and an Uber ride lands in Transport automatically via{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/mcc-auto-category`}>
-                                automatic categories from merchant codes
+                                MCC auto-categorization
                             </Link>
                             .
                         </Trans>
@@ -152,73 +159,112 @@ export default async function MonobankExpenseTrackingArticle(props: PageLangPara
                         <AppShot
                             alt={t(
                                 i18n
-                            )`Budgie expense screen for a Silpo payment from a Monobank card, with the Grocery merchant code under the name and Groceries as the category`}
+                            )`Budgie expense screen for a Silpo purchase from Monobank displaying its Grocery merchant code and assigned Groceries category`}
                             locale={lang}
                             scene="mcc-auto-category-1"
                             sizes="18rem"
                             slug="mcc-auto-category"
                         />
                         <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-                            <Trans>The merchant code under the name, and the category Budgie picked from it.</Trans>
+                            <Trans>Merchant category codes assign everyday purchases before you open the app.</Trans>
                         </figcaption>
                     </figure>
 
                     <BlogArticleProse>
                         <Trans>
-                            The switch lives in Settings, under General: Auto-assign categories from MCC. It is on by default. Turn it off
-                            if you would rather choose every category yourself; the change applies to transactions that arrive after it.
-                        </Trans>
-                    </BlogArticleProse>
-                    <BlogArticleProse>
-                        <Trans>
-                            Whatever still has no category is counted in the Missing categories pill above your transaction list, and the
-                            Categorize screen lets you sort those transactions in bulk.
+                            Prefer pure manual sorting? Toggle off <strong>Auto-assign categories from MCC</strong> under Settings → General
+                            for future arrivals. Anything left uncategorized—such as peer transfers without an MCC—gathers in the Missing
+                            categories pill and groups cleanly by merchant inside Categorize.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>3. Your rules have the last word</Trans>
+                        <Trans>Overriding Broad Merchants with Custom Rules</Trans>
                     </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            Merchant codes are broad: a supermarket code does not know you bought a gift there. When you want a merchant
-                            handled your way every time, use a rule. A rule can look at the merchant name, the comment, the amount, the
-                            account, the merchant code or the transaction type, and it sets a category, adds tags, or both.
+                            Merchant codes describe the store, not every purchase inside it: a supermarket swipe might be household cleaning
+                            supplies or a birthday gift, and a P2P transfer might be monthly rent. Whenever you correct a category or attach
+                            a tag on a synced transaction, Budgie pops up a <strong>Quick rule</strong> pill right above the amount.
                         </Trans>
                     </BlogArticleProse>
+
                     <BlogArticleProse>
                         <Trans>
-                            Rules run on every new Monobank transaction, and a rule&rsquo;s category wins over the merchant-code default.
-                            You rarely have to write one from scratch: change the category or the tags of a transaction and a Quick rule
-                            pill appears above the amount. Tap it, and the rule is saved for that merchant. See{' '}
+                            Tap once and{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/categorization-rules`}>
                                 categorization rules
-                            </Link>
-                            .
+                            </Link>{' '}
+                            match future payments by merchant name, comment text, amount, card, or MCC—always taking priority over the
+                            default merchant-code mapping.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>4. Transfers between your cards and jars are merged</Trans>
+                        <Trans>Jar Savings, Cashback, Fees, and Transfer Merging</Trans>
                     </BlogArticleHeading>
+
                     <BlogArticleProse>
                         <Trans>
-                            Topping up a jar from your card shows up twice: once as money leaving the card and once as money arriving in the
-                            jar. Counted as is, that looks like a purchase you never made. Budgie finds such pairs between your own accounts
-                            and merges each one into a single transfer, which counts as neither spending nor income.
+                            Monobank users rely heavily on Jars (<em>Банки</em>) for savings goals and emergency reserves. Moving money from
+                            your Black card into a travel jar produces two bank lines: an outflow on the card and an inflow on the jar. Left
+                            separate, both your spending and income look artificially inflated.
                         </Trans>
                     </BlogArticleProse>
+
                     <BlogArticleProse>
                         <Trans>
-                            A merged transfer keeps its originals: open it and tap View source transactions to see both, or Revert to split
-                            them again. When a pair is not clear enough, Budgie leaves both transactions as they arrived instead of
-                            guessing. More in{' '}
+                            Budgie&apos;s{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/transfer-pair-detection`}>
                                 transfer pair detection
+                            </Link>{' '}
+                            links matching outflows and inflows between your Monobank cards and jars into a single neutral transfer, keeping
+                            jar balances visible in net worth while leaving monthly spending charts clean. Any ambiguous pair stays unmerged
+                            so nothing is guessed silently, and you can inspect or split a merged transfer at any time.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Meanwhile, Monobank commissions split into dedicated <strong>Bank Fees &amp; Charges</strong> lines so you see
+                            what went to banking costs even on transfers, and card cashback rewards recorded on transactions remain visible
+                            in your statement history. You can also explore how{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/bank-fee-tracking`}>
+                                bank fee tracking
+                            </Link>{' '}
+                            separates card commissions across every connected institution.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Tracking Pay in Parts Installment Plans</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Buying electronics or furniture via Monobank <em>Покупка частинами</em> (Pay in Parts) splits one large purchase
+                            into smaller monthly card charges that can blur together with everyday groceries. Instead of tracking remaining
+                            installments in notes, convert the initial charge into an{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/installment-tracking`}>
+                                installment plan
+                            </Link>
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Choose the payment count—2 to 24 parts—and Budgie tracks what remains owed under You owe on Home, matching each
+                            subsequent monthly deduction within a three-day window automatically. Full step-by-step instructions live in our{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/blog/pay-in-parts-purchases`}>
+                                Pay in Parts tracking guide
                             </Link>
                             .
                         </Trans>
@@ -227,69 +273,17 @@ export default async function MonobankExpenseTrackingArticle(props: PageLangPara
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>5. Fees get their own line</Trans>
+                        <Trans>Monthly Budgets, Spending Analytics &amp; UAH+EUR Reporting</Trans>
                     </BlogArticleHeading>
-                    <BlogArticleProse>
-                        <Trans>
-                            When Monobank charges a commission on a transaction, Budgie splits it off into a separate line in Bank Fees
-                            &amp; Charges. The payment keeps its real amount, the fee still counts as spending, and it stays in place even
-                            when the payment is merged into a transfer. Over a month you see exactly how much went to the bank.
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>6. A budget that fills in as you pay</Trans>
-                    </BlogArticleHeading>
-                    <BlogArticleProse>
-                        <Trans>
-                            Budgets in Budgie are monthly: one overall limit plus limits for the categories you care about. Every
-                            categorized Monobank purchase counts toward them as soon as it arrives, so the budget shows what is spent and
-                            what is left without you typing anything.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <figure className="mx-auto my-4 w-full max-w-[18rem]">
-                        <AppShot
-                            alt={t(
-                                i18n
-                            )`Budgie budget details with the monthly budget 95% spent and limits for housing, groceries, transport and car`}
-                            locale={lang}
-                            scene="budget-planning-2"
-                            sizes="18rem"
-                            slug="budget-planning"
-                        />
-                        <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-                            <Trans>Spent, left and over budget for each category, updated as transactions arrive.</Trans>
-                        </figcaption>
-                    </figure>
 
                     <BlogArticleProse>
                         <Trans>
-                            If you loaded a few months of history when you connected, creating a budget offers a Suggested option built from
-                            your recent spending, so your first limits come from real numbers. Turn on Budget alerts in Settings to get a
-                            notification at 80% and at 100% of a limit. See{' '}
+                            Once several months of Monobank history are on your device,{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/budget-planning`}>
                                 budget planning
-                            </Link>
-                            .
-                        </Trans>
-                    </BlogArticleProse>
-                </BlogArticleSection>
-
-                <BlogArticleSection>
-                    <BlogArticleHeading>
-                        <Trans>7. See where the money goes</Trans>
-                    </BlogArticleHeading>
-                    <BlogArticleProse>
-                        <Trans>
-                            Analytics breaks your spending down by category and by tag for the period you pick. Transfers between your own
-                            accounts stay out and bank fees stay in, so the totals match what actually left your pocket. See{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/spending-analytics`}>
-                                spending analytics
-                            </Link>
-                            .
+                            </Link>{' '}
+                            calculates Suggested category limits straight from your real past averages, and optional alerts warn you at 80%
+                            and 100% of any category cap.
                         </Trans>
                     </BlogArticleProse>
 
@@ -297,34 +291,53 @@ export default async function MonobankExpenseTrackingArticle(props: PageLangPara
                         <AppShot
                             alt={t(
                                 i18n
-                            )`Budgie analytics for this month with spent, income and balance totals and spending broken down by category`}
+                            )`Budgie spending analytics view showing monthly spent, income, and category breakdown excluding internal transfers`}
                             locale={lang}
                             scene="spending-analytics-1"
                             sizes="18rem"
                             slug="spending-analytics"
                         />
                         <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-                            <Trans>A month of spending by category, with your own transfers left out.</Trans>
+                            <Trans>Category and tag analytics keep your own card-to-jar moves out of real spending.</Trans>
                         </figcaption>
                     </figure>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Open{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/spending-analytics`}>
+                                spending analytics
+                            </Link>{' '}
+                            to compare categories or custom tags over any timeframe. If you hold a UAH Black card alongside a EUR or USD
+                            Monobank card—or pair Monobank with European accounts—
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
+                                multi-currency reporting
+                            </Link>{' '}
+                            folds every purchase into your main currency using historical daily rates while preserving every original
+                            hryvnia and euro sum.
+                        </Trans>
+                    </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>A five-minute weekly routine</Trans>
+                        <Trans>Weekly 3-Minute Check-In Routine</Trans>
                     </BlogArticleHeading>
+
                     <BlogArticleList ordered>
                         <BlogArticleListItem>
-                            <Trans>Open Budgie so the latest Monobank transactions come in.</Trans>
+                            <Trans>Open Budgie once to pull the latest Monobank arrivals immediately in the foreground.</Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Tap the Missing categories pill and sort whatever is left.</Trans>
+                            <Trans>Clear the Missing categories pill in Categorize—grouping repeated merchants together.</Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>When you fix the same merchant a second time, accept the Quick rule so it never comes back.</Trans>
+                            <Trans>
+                                Accept Quick rule suggestions on recurring transfers or specialty shops so they auto-sort next month.
+                            </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
-                            <Trans>Look at the budget: the categories close to their limit are the ones to watch this week.</Trans>
+                            <Trans>Check Home installment cards and category meters approaching 80% before weekend spending.</Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
                 </BlogArticleSection>
@@ -335,38 +348,38 @@ export default async function MonobankExpenseTrackingArticle(props: PageLangPara
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Do I still need to enter anything by hand?</Trans>}>
+                        <BlogFaqItem question={<Trans>How are Monobank jar top-ups and withdrawals counted?</Trans>}>
                             <Trans>
-                                Not for your Monobank cards and jars. Cash, and accounts at banks Budgie does not sync, still need to be
-                                added by hand or imported from a file.
+                                Matching movements between your Monobank cards and jars merge automatically into transfers between your own
+                                accounts, keeping them out of monthly expense and income charts while preserving accurate jar balances.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does topping up a jar count as spending?</Trans>}>
+                        <BlogFaqItem question={<Trans>What happens when I spend in euros or dollars on a UAH Monobank card?</Trans>}>
                             <Trans>
-                                No. A top-up from your card to a jar is merged into one transfer between your own accounts, and budgets and
-                                analytics leave transfers out.
+                                Budgie records both the charged hryvnia amount and the original foreign purchase currency, so your account
+                                balance matches Monobank while reports stay accurate in your chosen main currency.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can I turn off automatic categories?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I override a wrong MCC category permanently?</Trans>}>
                             <Trans>
-                                Yes. Switch off Auto-assign categories from MCC in Settings, under General. Your rules keep working either
-                                way.
+                                Yes. Edit the transaction&apos;s category once and accept the Quick rule pill that appears above the amount.
+                                Rules always outrank default MCC guesses on future syncs.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does it work while the app is closed?</Trans>}>
+                        <BlogFaqItem question={<Trans>How does Budgie treat Monobank Pay in Parts payments?</Trans>}>
                             <Trans>
-                                Yes. Budgie checks for new transactions in the background, at a pace your phone&rsquo;s system decides. Open
-                                the app to fetch the latest ones right away.
+                                Convert the first charge into a Pay in Parts installment plan (2 to 24 payments). Budgie displays remaining
+                                debt on Home and links each monthly slice as Monobank syncs it.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Does Budgie see my transactions on its servers?</Trans>}>
+                        <BlogFaqItem question={<Trans>Do I need to open Budgie for new transactions to sync?</Trans>}>
                             <Trans>
-                                No. Your phone requests your data from Monobank directly and keeps it on the device. Budgie has no server of
-                                its own that receives your transactions.
+                                Opening the app fetches new Monobank entries right away, while your phone&apos;s operating system also runs
+                                periodic background refreshes automatically.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

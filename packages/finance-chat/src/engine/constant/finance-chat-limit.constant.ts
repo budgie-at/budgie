@@ -1,0 +1,3 @@
+export const FINANCE_CHAT_MAX_TOOL_CALLS = 3;
+
+export const FINANCE_CHAT_CHARACTERS_PER_TOKEN = 3;

@@ -1,0 +1,6 @@
+export enum FinanceChatEventEnum {
+    TEXT_SNAPSHOT = 'TEXT_SNAPSHOT',
+    TOOL_STARTED = 'TOOL_STARTED',
+    ANSWER_DONE = 'ANSWER_DONE',
+    ANSWER_FALLBACK = 'ANSWER_FALLBACK'
+}

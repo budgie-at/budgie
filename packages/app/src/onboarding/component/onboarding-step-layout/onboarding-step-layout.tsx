@@ -2,7 +2,7 @@ import { logAndContinue } from '@budgie/contracts';
 import { useFocusEffect } from 'expo-router';
 import { ReactNode } from 'react';
 
-import { BottomChromeInsetProvider, ScreenChromeFrame, ScreenChromeHeader } from '@rnw-community/react-native-screen-chrome';
+import { BottomChromeInsetProvider, EdgeFade, ScreenChromeFrame, ScreenChromeHeader } from '@rnw-community/react-native-screen-chrome';
 import { isDefined } from '@rnw-community/shared';
 
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
@@ -17,21 +17,23 @@ import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
 import { OnboardingStepFooter } from '../onboarding-step-footer/onboarding-step-footer';
 import { OnboardingStepHeader } from '../onboarding-step-header/onboarding-step-header';
-import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingStepLayoutSelector } from './onboarding-step-layout.selector';
 
 interface Props {
     readonly step: OnboardingStepEnum;
-    readonly fileState: string;
-    readonly fileLock: OnboardingFileLockEnum;
+    readonly fileState?: string;
+    readonly fileDetail?: string;
+    readonly fileLock?: OnboardingFileLockEnum;
     readonly isLoading?: boolean;
     readonly footer?: ReactNode;
     readonly children: ReactNode;
 }
 
+const SCROLL_EDGE_ANIMATION = { opacityInputRange: [0, 24] } as const;
+
 export const OnboardingStepLayout = (props: Props) => {
-    const { step, fileState, fileLock, isLoading = false, footer, children } = props;
+    const { step, fileState, fileDetail, fileLock, isLoading = false, footer, children } = props;
 
     const { goBack } = useOnboardingNavigation();
     const onboardingStep = useSetting('onboardingStep');
@@ -43,7 +45,8 @@ export const OnboardingStepLayout = (props: Props) => {
         }
     });
 
-    const isBackVisible = step !== OnboardingStepEnum.SEALED;
+    const isPinEnabled = useSetting('isPinEnabled');
+    const isBackVisible = step !== OnboardingStepEnum.SEALED && !(step === OnboardingStepEnum.BALANCES && isPinEnabled);
     const headerRowStyle = { paddingHorizontal: 0 };
 
     return (
@@ -52,12 +55,16 @@ export const OnboardingStepLayout = (props: Props) => {
                 <BottomChromeInsetProvider>
                     <ScreenChromeFrame>
                         <ScreenChromeHeader inFlow rowStyle={headerRowStyle}>
-                            <OnboardingStepHeader fileState={fileState} fileLock={fileLock} {...(isBackVisible && { onBack: goBack })} />
+                            <OnboardingStepHeader
+                                {...(isDefined(fileState) && isDefined(fileLock) && { fileState, fileLock })}
+                                {...(isDefined(fileDetail) && { fileDetail })}
+                                {...(isBackVisible && { onBack: goBack })}
+                            />
                         </ScreenChromeHeader>
 
-                        <RevealGate isLoading={isLoading}>
-                            <OnboardingStepScroll>{children}</OnboardingStepScroll>
-                        </RevealGate>
+                        <RevealGate isLoading={isLoading}>{children}</RevealGate>
+
+                        <EdgeFade position="top" scrollAnimation={SCROLL_EDGE_ANIMATION} />
 
                         {isDefined(footer) ? <OnboardingStepFooter>{footer}</OnboardingStepFooter> : null}
                     </ScreenChromeFrame>

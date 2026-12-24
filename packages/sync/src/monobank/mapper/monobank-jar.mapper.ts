@@ -1,3 +1,5 @@
+import { isDefined } from '@rnw-community/shared';
+
 import { SyncAccountBalanceStateEnum } from '../../core/enum/sync-account-balance-state.enum';
 import { SyncAccountTypeEnum } from '../../core/enum/sync-account-type.enum';
 import { SyncProviderEnum } from '../../core/enum/sync-provider.enum';
@@ -6,9 +8,9 @@ import { MONOBANK_BALANCE_DIVISOR } from '../constant/monobank-balance-divisor.c
 import { monobankCurrencyCodeMapper } from './monobank-currency-code.mapper';
 
 import type { SyncAccountInterface } from '../../core/interface/sync-account.interface';
-import type { Jar } from '@liaugust/monobank-sdk';
+import type { MonobankJarApiInterface } from '../interface/monobank-client-info-api.schema';
 
-export const monobankJarMapper = (jar: Jar): SyncAccountInterface => ({
+export const monobankJarMapper = (jar: MonobankJarApiInterface): SyncAccountInterface => ({
     id: jar.id,
     provider: SyncProviderEnum.MONOBANK,
     currencyCode: monobankCurrencyCodeMapper(jar.currencyCode),
@@ -17,5 +19,5 @@ export const monobankJarMapper = (jar: Jar): SyncAccountInterface => ({
     balanceState: SyncAccountBalanceStateEnum.REPRESENTABLE,
     creditLimit: 0,
     type: SyncAccountTypeEnum.JAR,
-    title: jar.title
+    ...(isDefined(jar.title) && { title: jar.title })
 });

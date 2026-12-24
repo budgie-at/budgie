@@ -25,6 +25,7 @@ type RecordingStatus = 'idle' | 'recording';
 interface RecordingCallbacks {
     readonly onAudioBuffer?: (samples: Float32Array) => void;
     readonly onSilenceDetected?: () => void;
+    readonly onStartFailed?: () => void;
 }
 
 interface UseRecordingReturn {
@@ -34,6 +35,12 @@ interface UseRecordingReturn {
     readonly stop: () => void;
     readonly cancel: () => void;
 }
+
+const logRecorderStartFailure = (error: string, onCurrentSessionFailed: () => void) =>
+    Effect.gen(function* () {
+        yield* Effect.logError('recorder:start', { errorMessage: error });
+        onCurrentSessionFailed();
+    });
 
 // eslint-disable-next-line max-lines-per-function, max-statements -- Hook orchestrates recorder lifecycle and silence detection
 export const useRecording = (callbacks: RecordingCallbacks = {}): UseRecordingReturn => {
@@ -155,11 +162,10 @@ export const useRecording = (callbacks: RecordingCallbacks = {}): UseRecordingRe
             appRuntime.runFork(
                 Effect.tryPromise({ try: () => recorder.start(), catch: getErrorMessage }).pipe(
                     Effect.catch(error =>
-                        Effect.gen(function* () {
-                            yield* Effect.logError('recorder:start', { errorMessage: error });
-
+                        logRecorderStartFailure(error, () => {
                             if (sessionId === sessionIdRef.current) {
                                 cleanup();
+                                callbacksRef.current.onStartFailed?.();
                             }
                         })
                     )

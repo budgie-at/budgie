@@ -176,7 +176,8 @@ describe('yield/positions', () => {
             const { deposit, card } = yield* seedDepositAndCard;
             const interest = yield* seedIncome(deposit.id, 1, YieldKindEnum.INTEREST);
             const dividend = yield* seedIncome(deposit.id, 2, YieldKindEnum.DIVIDEND);
-            const unassigned = yield* seedIncome(card.id, 3, YieldKindEnum.INTEREST);
+            const cardInterest = yield* seedIncome(card.id, 3, YieldKindEnum.INTEREST);
+            const unassigned = yield* seedIncome(card.id, 4, YieldKindEnum.DIVIDEND);
             const query = {
                 scope: ALL,
                 kinds: null,
@@ -188,12 +189,13 @@ describe('yield/positions', () => {
 
             expect((yield* repository.findPayouts(query)).map(transaction => transaction.id)).toEqual([
                 unassigned.id,
+                cardInterest.id,
                 dividend.id,
                 interest.id
             ]);
             expect(
                 (yield* repository.findPayouts({ ...query, kinds: [YieldKindEnum.INTEREST] })).map(transaction => transaction.id)
-            ).toEqual([unassigned.id, interest.id]);
+            ).toEqual([cardInterest.id, interest.id]);
             expect((yield* repository.findPayouts({ ...query, isUnassignedOnly: true })).map(transaction => transaction.id)).toEqual([
                 unassigned.id
             ]);

@@ -34,13 +34,14 @@ jobs:
     needs: assert-ai
     permissions:
       contents: read
-    uses: rnw-community/mobile-ci/.github/workflows/native-publish.yml@6573897f76180036df9d44017b07161a431f36b5 # v4.18.0
+    uses: rnw-community/mobile-ci/.github/workflows/native-publish.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
     with:
       control-runner-labels: '["ubuntu-latest"]'
       lint-runner-labels: '["ubuntu-latest"]'
       enable-ios: ${{ contains(inputs.platforms, 'ios') }}
       enable-android: ${{ contains(inputs.platforms, 'android') }}
       ios-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
+      ios-background-modes: processing remote-notification
       android-runner-labels: '["ubuntu-latest"]'
       android-lint-gate-gradle-cache: false
       android-lint-gate-gradle-args: '-PreactNativeArchitectures=arm64-v8a --no-daemon'
@@ -51,7 +52,7 @@ jobs:
       asc-key-path: asc_api_key.p8
       google-key-path: google-service-account.json
       install-command: pnpm install --frozen-lockfile
-      build-command: pnpm build
+      build-command: pnpm exec turbo run build --filter='@budgie/*'
       install-cache-paths: |
           node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
           node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework

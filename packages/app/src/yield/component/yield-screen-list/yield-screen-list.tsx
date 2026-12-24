@@ -12,7 +12,7 @@ import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook
 import { getCollapsibleChromePinDistance } from '../../../@generic/utils/get-collapsible-chrome-pin-distance.util';
 import { YieldPayoutsScrollContext } from '../../context/yield-payouts-scroll.context';
 import { YieldListItemKindEnum } from '../../enum/yield-list-item-kind.enum';
-import { useYieldListItems } from '../../hook/use-yield-list-items.hook';
+import { useYieldCollapsedListItems } from '../../hook/use-yield-collapsed-list-items.hook';
 import { YieldBreakdown } from '../yield-breakdown/yield-breakdown';
 import { YieldChartCard } from '../yield-chart-card/yield-chart-card';
 import { YieldHero } from '../yield-hero/yield-hero';
@@ -22,6 +22,7 @@ import { YieldPayoutRow } from '../yield-payout-row/yield-payout-row';
 import { YieldPositionRow } from '../yield-position-row/yield-position-row';
 import { YieldRangeControl } from '../yield-range-control/yield-range-control';
 import { YieldSectionHeader } from '../yield-section-header/yield-section-header';
+import { YieldShowMoreRow } from '../yield-show-more-row/yield-show-more-row';
 import { YieldSkeletonRow } from '../yield-skeleton-row/yield-skeleton-row';
 import { YieldTruncatedPayoutsRow } from '../yield-truncated-payouts-row/yield-truncated-payouts-row';
 
@@ -39,7 +40,7 @@ const LIST_BOTTOM_CLEARANCE = 16;
 const PINNED_HAIRLINE = <View className="h-hairline bg-surface-separator" />;
 
 export const YieldScreenList = () => {
-    const items = useYieldListItems();
+    const { items, expandUnassigned } = useYieldCollapsedListItems();
     const [rangeY, setRangeY] = useState(0);
     const [pinnedHeight, setPinnedHeight] = useState(0);
     const listRef = useRef<LegendListRef>(null);
@@ -66,6 +67,8 @@ export const YieldScreenList = () => {
                         rowPosition={item.position}
                     />
                 );
+            case YieldListItemKindEnum.MORE:
+                return <YieldShowMoreRow count={item.count} position={item.position} onPress={expandUnassigned} />;
             case YieldListItemKindEnum.OLDER:
                 return <YieldOlderPayoutsRow />;
             case YieldListItemKindEnum.TRUNCATED:

@@ -9,7 +9,6 @@ import { isSettingsLoadingAtom } from '../../settings/constants/settings-atoms.c
 import { useSetting } from '../../settings/hook/use-setting.hook';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { AuthContext, AuthContextInterface } from '../context/auth.context';
-import { useBiometricAvailability } from '../hook/use-biometric-availability.hook';
 import { AuthService } from '../service/auth.service';
 import { hasFreshSealUnlockGrant } from '../utils/has-fresh-seal-unlock-grant.util';
 
@@ -19,20 +18,20 @@ interface Props {
 
 export const AuthProvider = ({ children }: Props) => {
     const settingsLoading = useAtomValue(isSettingsLoadingAtom);
-    const { biometricKind, isSomeAvailable } = useBiometricAvailability();
     const isPinEnabled = useSetting('isPinEnabled');
 
-    const [isUnlocked, setIsUnlocked] = useState(hasFreshSealUnlockGrant);
+    const [hadFreshSealGrant] = useState(hasFreshSealUnlockGrant);
+    const [isUnlocked, setIsUnlocked] = useState(hadFreshSealGrant);
 
-    const shouldAutoUnlock = !settingsLoading && !isPinEnabled;
-
-    if (shouldAutoUnlock && !isUnlocked) {
-        setIsUnlocked(true);
-    }
+    const effectiveIsUnlocked = isUnlocked || (!settingsLoading && !isPinEnabled);
 
     useEffect(() => {
+        if (!hadFreshSealGrant) {
+            return;
+        }
+
         appRuntime.runFork(logAndContinue(Effect.flatMap(AuthService, authService => authService.consumeSealUnlockGrant())));
-    }, []);
+    }, [hadFreshSealGrant]);
 
     useEffect(() => {
         const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
@@ -51,10 +50,8 @@ export const AuthProvider = ({ children }: Props) => {
     }, [isPinEnabled]);
 
     const value: AuthContextInterface = {
-        isUnlocked,
+        isUnlocked: effectiveIsUnlocked,
         setIsUnlocked,
-        biometricKind,
-        isSomeAvailable,
         isPinEnabled
     };
 

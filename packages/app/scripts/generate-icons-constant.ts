@@ -17,8 +17,19 @@ const KEYWORDS_DIR = join(SCRIPT_DIR, 'icon-keywords');
 const EXTRA_TAGS_FILE = join(SCRIPT_DIR, 'icon-tags.json');
 const LEGACY_MAPPING_FILE = join(SCRIPT_DIR, 'icon-legacy-mapping.json');
 const SEARCH_KEYWORDS_FILE = join(SCRIPT_DIR, 'icon-search-keywords.json');
-const GLYPHS_FILE = join(APP_DIR, 'src', '@generic', 'constant', 'reicon-glyphs.constant.ts');
-const GLYPHS_TYPE = 'Readonly<Partial<Record<ReiconIconNameEnum, () => readonly (readonly [number, string])[]>>>';
+const REPO_DIR = resolve(APP_DIR, '../..');
+const CORE_GLYPHS_FILE = join(APP_DIR, 'src', '@generic', 'constant', 'reicon-core-glyphs.constant.ts');
+const CATALOG_GLYPHS_FILE = join(APP_DIR, 'src', '@generic', 'constant', 'reicon-catalog-glyphs.constant.ts');
+const CORE_SCAN_SKIP_DIRS = new Set(['node_modules', 'locales', 'dist', '.next', 'landing', 'scripts', 'test']);
+const CORE_SCAN_SKIP_FILES = new Set([
+    'reicon-icon-name.enum.ts',
+    'user-icon-name.enum.ts',
+    'legacy-reicon-icons.constant.ts',
+    'reicon-glyphs.constant.ts',
+    'reicon-core-glyphs.constant.ts',
+    'reicon-catalog-glyphs.constant.ts',
+    'icon-search-index.json'
+]);
 const CONTRACTS_DIR = resolve(APP_DIR, '../contracts/src/@generic');
 const REICON_DIR = join(APP_DIR, 'node_modules', 'reicon-react-native');
 const REICON_INDEX_FILE = join(REICON_DIR, 'index.d.ts');
@@ -226,13 +237,74 @@ const buildGlyphs = (names: readonly string[], weight: 'F' | 'O'): Record<string
         })
     );
 
-const generateGlyphs = (names: readonly string[]): void => {
+const collectCoreIconNames = (names: readonly string[], legacyMapping: Record<string, string>): ReadonlySet<string> => {
+    const allNamesSet = new Set(names);
+    const nameByEnumKey = Object.fromEntries(names.map(name => [enumKey(name), name]));
+    const coreNames = new Set<string>(['HelpCircle', ...FILLED_ICON_NAMES]);
+
+    const scanDirectory = (directory: string, extensions: readonly string[]): void => {
+        if (!existsSync(directory)) {
+            return;
+        }
+
+        for (const entry of readdirSync(directory, { withFileTypes: true })) {
+            const fullPath = join(directory, entry.name);
+
+            if (entry.isDirectory()) {
+                if (!CORE_SCAN_SKIP_DIRS.has(entry.name)) {
+                    scanDirectory(fullPath, extensions);
+                }
+            } else if (!CORE_SCAN_SKIP_FILES.has(entry.name) && extensions.some(extension => entry.name.endsWith(extension))) {
+                const content = readFileSync(fullPath, 'utf8');
+
+                for (const match of content.matchAll(/ReiconIconNameEnum\.([A-Z0-9_]+)/gu)) {
+                    const target = nameByEnumKey[match[1]];
+
+                    if (isDefined(target)) {
+                        coreNames.add(target);
+                    }
+                }
+
+                for (const match of content.matchAll(/UserIconNameEnum\.([A-Za-z0-9_]+)/gu)) {
+                    const target = legacyMapping[match[1]];
+
+                    if (isDefined(target)) {
+                        coreNames.add(target);
+                    }
+                }
+
+                for (const match of content.matchAll(/reicon:([A-Za-z0-9]+)/gu)) {
+                    if (allNamesSet.has(match[1])) {
+                        coreNames.add(match[1]);
+                    }
+                }
+
+                if (entry.name.endsWith('.sql')) {
+                    for (const match of content.matchAll(/'([A-Za-z0-9]+)'/gu)) {
+                        const target = legacyMapping[match[1]];
+
+                        if (isDefined(target)) {
+                            coreNames.add(target);
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    scanDirectory(join(REPO_DIR, 'packages'), ['.ts', '.tsx', '.sql']);
+    scanDirectory(join(REPO_DIR, 'tests', 'app-tests'), ['.ts', '.tsx', '.js', '.json', '.sql']);
+
+    return coreNames;
+};
+
+const generateGlyphs = (names: readonly string[], coreNames: ReadonlySet<string>): void => {
     const styles: string[] = [];
     const serializeGlyphs = (glyphs: Record<string, Record<string, string>[]>): string =>
         `{${Object.entries(glyphs)
             .map(
                 ([name, elements]) =>
-                    `${JSON.stringify(name)}:()=>[${elements
+                    `${JSON.stringify(name)}:[${elements
                         .map(({ d, ...attributes }) => {
                             const style = JSON.stringify(
                                 Object.fromEntries(
@@ -249,12 +321,20 @@ const generateGlyphs = (names: readonly string[]): void => {
                         .join(',')}]`
             )
             .join(',')}}`;
-    const outline = serializeGlyphs(buildGlyphs(names, 'O'));
+    const coreList = names.filter(name => coreNames.has(name));
+    const catalogList = names.filter(name => !coreNames.has(name));
+    const core = serializeGlyphs(buildGlyphs(coreList, 'O'));
     const filled = serializeGlyphs(buildGlyphs(FILLED_ICON_NAMES, 'F'));
+    const catalog = serializeGlyphs(buildGlyphs(catalogList, 'O'));
 
     writeFileSync(
-        GLYPHS_FILE,
-        `import type { ReiconIconNameEnum } from '@budgie/contracts';\n\nexport const REICON_GLYPH_STYLES: readonly Readonly<Partial<Record<string, string>>>[] = [${styles.join(',')}];\n\nexport const REICON_GLYPHS: ${GLYPHS_TYPE} = ${outline};\n\nexport const REICON_FILLED_GLYPHS: ${GLYPHS_TYPE} = ${filled};\n`
+        CORE_GLYPHS_FILE,
+        `import type { ReiconGlyphMapType } from '../type/reicon-glyph-map.type';\n\nexport const REICON_GLYPH_STYLES: readonly Readonly<Partial<Record<string, string>>>[] = [${styles.join(',')}];\n\nexport const REICON_CORE_GLYPHS: ReiconGlyphMapType = ${core};\n\nexport const REICON_FILLED_GLYPHS: ReiconGlyphMapType = ${filled};\n`
+    );
+
+    writeFileSync(
+        CATALOG_GLYPHS_FILE,
+        `import type { ReiconGlyphMapType } from '../type/reicon-glyph-map.type';\n\nexport const REICON_CATALOG_GLYPHS: ReiconGlyphMapType = ${catalog};\n`
     );
 };
 
@@ -318,7 +398,9 @@ const main = (): void => {
 
     generateCatalog(names, legacyMapping);
 
-    generateGlyphs(names);
+    const coreNames = collectCoreIconNames(names, legacyMapping);
+
+    generateGlyphs(names, coreNames);
 
     writeFileSync(
         SEARCH_INDEX_FILE,

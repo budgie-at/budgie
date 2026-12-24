@@ -61,14 +61,19 @@ export const TransactionAmountDisplay = ({
 
     useImperativeHandle(ref, () => ({ shake }));
 
-    const handleContainerLayout = (event: LayoutChangeEvent) =>
-        void setTextLayout(previous => ({ ...previous, containerWidth: event.nativeEvent.layout.width }));
-    const handleTextLayout = (event: NativeSyntheticEvent<TextLayoutEventData>) =>
-        void setTextLayout(previous => ({
-            ...previous,
-            width: event.nativeEvent.lines.at(0)?.width ?? 0,
-            height: event.nativeEvent.lines.at(0)?.height ?? 0
-        }));
+    const handleContainerLayout = (event: LayoutChangeEvent) => {
+        const containerWidth = event.nativeEvent.layout.width;
+
+        setTextLayout(previous => (previous.containerWidth === containerWidth ? previous : { ...previous, containerWidth }));
+    };
+
+    const handleTextLayout = (event: NativeSyntheticEvent<TextLayoutEventData>) => {
+        const line = event.nativeEvent.lines.at(0);
+        const width = line?.width ?? 0;
+        const height = line?.height ?? 0;
+
+        setTextLayout(previous => (previous.width === width && previous.height === height ? previous : { ...previous, width, height }));
+    };
 
     const displaySymbol = variant === 'positive' && !currencySymbol.startsWith('+') ? `+${currencySymbol}` : currencySymbol;
     const formattedAmount = Number(amount) === 0 && !isEditing ? '0' : formatKeypadAmount(amount, decimalSeparator, digitGroupingSeparator);

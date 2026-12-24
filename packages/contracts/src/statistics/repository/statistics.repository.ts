@@ -5,7 +5,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { LanguageEnum } from '../../@generic/enum/language.enum';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
@@ -19,6 +19,7 @@ import { LIQUID_ACCOUNT_TYPES } from '../../account/constant/liquid-account-type
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { DefaultCategoryTranslationEntityTable } from '../../category-translation/table/default-category-translation-entity.table';
 import { CategoryEntityTable } from '../../category/table/category-entity.table';
+import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { RunwayDriverDimensionEnum } from '../../runway/enum/runway-driver-dimension.enum';
 import { TagEntityTable } from '../../tag/table/tag-entity.table';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
@@ -29,9 +30,14 @@ import { TransactionConsolidationTypeEnum } from '../../transaction/enum/transac
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 import { TransactionFilterInterface } from '../../transaction/interface/transaction-filter.interface';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
+import { StatisticsDrillDownKindEnum } from '../enum/statistics-drill-down-kind.enum';
 import { StatisticsFilterInterface } from '../interface/statistics-filter.interface';
 
+import type { DateRangeInterface } from '../../@generic/interface/date-range.interface';
 import type { DB } from '../../@generic/type/db.type';
+import type { StatisticsDrillDownQueryInterface } from '../interface/statistics-drill-down-query.interface';
+import type { StatisticsDrillDownTrendQueryInterface } from '../interface/statistics-drill-down-trend-query.interface';
+import type { TransactionTitleSearchQueryInterface } from '../interface/transaction-title-search-query.interface';
 import type { SQLiteColumn, SelectedFields } from 'drizzle-orm/sqlite-core';
 
 export class StatisticsRepository extends Context.Service<StatisticsRepository>()('@budgie/contracts/StatisticsRepository', {
@@ -180,26 +186,60 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .orderBy(desc(amountSql));
         };
 
-        const buildIncomeBreakdownWhere = (db: DB, filters: TransactionFilterInterface) =>
+        const buildMerchantBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
+            const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
+            const titleSql = sql<string>`COALESCE(NULLIF(${TransactionEntityTable.title}, ''), ${TransactionEntityTable.comment})`;
+
+            return buildBreakdownQuery(db, { title: titleSql.as('merchant_title') }, amountSql)
+                .where(where)
+                .groupBy(titleSql)
+                .having(ne(amountSql, 0))
+                .orderBy(desc(amountSql));
+        };
+
+        const buildAccountBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
+            const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
+
+            return buildBreakdownQuery(db, { account: { id: AccountEntityTable.id, title: AccountEntityTable.title } }, amountSql)
+                .where(where)
+                .groupBy(AccountEntityTable.id)
+                .having(ne(amountSql, 0))
+                .orderBy(desc(amountSql));
+        };
+
+        const escapeLikePattern = (value: string) => value.replaceAll(/[\\%_]/gu, match => `\\${match}`);
+
+        const buildAsciiTitleMatchCondition = (titleQuery: string) => {
+            const pattern = `%${escapeLikePattern(titleQuery)}%`;
+
+            return or(
+                sql`${TransactionEntityTable.title} LIKE ${pattern} ESCAPE '\\'`,
+                sql`${TransactionEntityTable.comment} LIKE ${pattern} ESCAPE '\\'`
+            );
+        };
+
+        const buildSelectedCategoryEntryCondition = (filters: TransactionFilterInterface) =>
+            and(...(isNotEmptyArray(filters.categoryIds) ? [inArray(TransactionEntryEntityTable.categoryId, filters.categoryIds)] : []));
+
+        const buildIncomeBreakdownWhere = (filters: TransactionFilterInterface) =>
             and(
-                inArray(
-                    TransactionEntityTable.id,
-                    db
-                        .selectDistinct({ transactionId: TransactionEntityTable.id })
-                        .from(TransactionEntityTable)
-                        .where(
-                            and(transactionFilters.buildFilterWhere(filters), eq(TransactionEntityTable.type, TransactionTypeEnum.INCOME))
-                        )
-                ),
+                transactionFilters.buildFilterWhere(filters),
+                eq(TransactionEntityTable.type, TransactionTypeEnum.INCOME),
                 transactionFilters.buildPrimaryLedgerEntryCondition(),
                 transactionFilters.buildNonDebtAccountCondition(),
-                buildSpendingEntryCondition()
+                buildSpendingEntryCondition(),
+                buildSelectedCategoryEntryCondition(filters)
             );
 
         const buildStatisticsWhere = (filters: TransactionFilterInterface) => {
             const baseWhere = transactionFilters.buildFilterWhere(filters);
 
-            return and(baseWhere, ne(TransactionEntityTable.type, TransactionTypeEnum.ADJUSTMENT), buildSpendingEntryCondition());
+            return and(
+                baseWhere,
+                ne(TransactionEntityTable.type, TransactionTypeEnum.ADJUSTMENT),
+                buildSpendingEntryCondition(),
+                buildSelectedCategoryEntryCondition(filters)
+            );
         };
 
         const buildExpenseBreakdownWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
@@ -210,6 +250,54 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 transactionFilters.buildNonDebtAccountCondition(),
                 extraCondition
             );
+
+        const buildDrillDownWhere = ({
+            kind,
+            entityId,
+            type,
+            filters
+        }: Pick<StatisticsDrillDownQueryInterface, 'kind' | 'entityId' | 'type' | 'filters'>) => {
+            const isIncome = type === TransactionTypeEnum.INCOME;
+            const isCategory = kind === StatisticsDrillDownKindEnum.CATEGORY;
+            const baseFilters: TransactionFilterInterface = isCategory ? { ...filters, categoryIds: null } : { ...filters, tagIds: null };
+
+            if (isIncome) {
+                const incomeWhere = buildIncomeBreakdownWhere(baseFilters);
+
+                return isCategory ? and(incomeWhere, eq(TransactionEntryEntityTable.categoryId, entityId)) : incomeWhere;
+            }
+
+            return isCategory
+                ? buildExpenseBreakdownWhere(baseFilters, eq(TransactionEntryEntityTable.categoryId, entityId))
+                : buildExpenseBreakdownWhere(
+                      baseFilters,
+                      or(ne(TransactionEntityTable.type, TransactionTypeEnum.TRANSFER), isNotNull(TransactionTagsEntityTable.tagId))
+                  );
+        };
+
+        const buildDrillDownQuery = <TSelection extends SelectedFields>(
+            db: DB,
+            selectFields: TSelection,
+            query: StatisticsDrillDownQueryInterface,
+            bucketSql: SQL<number> | null
+        ) => {
+            const amountSql = buildRefundAwareBaseAmountSql(query.defaultInstrumentId);
+            const where = buildDrillDownWhere(query);
+            const base = buildBreakdownQuery(db, selectFields, amountSql).$dynamic();
+            const joined =
+                query.kind === StatisticsDrillDownKindEnum.TAG
+                    ? base.innerJoin(
+                          TransactionTagsEntityTable,
+                          and(
+                              eq(TransactionEntityTable.id, TransactionTagsEntityTable.transactionId),
+                              eq(TransactionTagsEntityTable.tagId, query.entityId)
+                          )
+                      )
+                    : base;
+            const filtered = joined.where(where);
+
+            return (isDefined(bucketSql) ? filtered.groupBy(bucketSql) : filtered).having(ne(amountSql, 0));
+        };
 
         const buildVisibleNonDebtEntryCondition = (type: TransactionEntryTypeEnum) =>
             sql`
@@ -254,6 +342,9 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             expense: buildExpenseTotalSql(defaultInstrumentId).as('expense')
         });
 
+        const buildPeriodConditionalSumSql = (condition: SQL | undefined, valueSql: SQL<number>) =>
+            sql<number>`COALESCE(SUM(CASE WHEN ${condition} THEN ${valueSql} ELSE 0 END), 0)`;
+
         const buildRunwayDriverFields = (monthSql: SQL<string>, amountSql: SQL<number>) => ({
             month: monthSql.as('month'),
             amount: amountSql.as('amount')
@@ -261,6 +352,18 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
         const buildStatisticsLedgerWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
             and(buildStatisticsWhere(filters), transactionFilters.buildPrimaryLedgerEntryCondition(), extraCondition);
+
+        const buildPeriodComparisonQuery = (
+            db: DB,
+            fields: Record<'currentIncome' | 'currentExpense' | 'previousIncome' | 'previousExpense', SQL.Aliased<number>>,
+            filters: TransactionFilterInterface
+        ) =>
+            db
+                .select(fields)
+                .from(TransactionEntryEntityTable)
+                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                .where(buildStatisticsLedgerWhere(filters));
 
         const buildRunwayMonthSql = () => sql<string>`strftime('%Y-%m', ${TransactionEntityTable.operatedAt}, 'unixepoch', 'localtime')`;
 
@@ -356,6 +459,60 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         .where(buildStatisticsLedgerWhere(filters))
                 ),
 
+            getPeriodComparisonIncomeAndExpenseQuery: (
+                currentFilters: TransactionFilterInterface,
+                previousRange: DateRangeInterface | null,
+                defaultInstrumentId: number
+            ) =>
+                Db.query(db => {
+                    const currentFrom = currentFilters.date?.from;
+                    const currentTo = currentFilters.date?.to;
+                    const previousFrom = previousRange?.from;
+                    const previousTo = previousRange?.to;
+
+                    if (!isDefined(currentFrom) || !isDefined(currentTo) || !isDefined(previousFrom) || !isDefined(previousTo)) {
+                        return buildPeriodComparisonQuery(
+                            db,
+                            {
+                                currentIncome: buildIncomeTotalSql(defaultInstrumentId).as('current_income'),
+                                currentExpense: buildExpenseTotalSql(defaultInstrumentId).as('current_expense'),
+                                previousIncome: sql<number>`0`.mapWith(Number).as('previous_income'),
+                                previousExpense: sql<number>`0`.mapWith(Number).as('previous_expense')
+                            },
+                            currentFilters
+                        );
+                    }
+
+                    const combinedFilters: TransactionFilterInterface = {
+                        ...currentFilters,
+                        date: {
+                            from: previousFrom.getTime() <= currentFrom.getTime() ? previousFrom : currentFrom,
+                            to: currentTo.getTime() >= previousTo.getTime() ? currentTo : previousTo
+                        }
+                    };
+                    const currentCondition = and(
+                        gte(TransactionEntityTable.operatedAt, currentFrom),
+                        lte(TransactionEntityTable.operatedAt, currentTo)
+                    );
+                    const previousCondition = and(
+                        gte(TransactionEntityTable.operatedAt, previousFrom),
+                        lte(TransactionEntityTable.operatedAt, previousTo)
+                    );
+                    const incomeValueSql = buildIncomeEntryValueSql(defaultInstrumentId);
+                    const expenseValueSql = buildExpenseEntryValueSql(defaultInstrumentId);
+
+                    return buildPeriodComparisonQuery(
+                        db,
+                        {
+                            currentIncome: buildPeriodConditionalSumSql(currentCondition, incomeValueSql).as('current_income'),
+                            currentExpense: buildPeriodConditionalSumSql(currentCondition, expenseValueSql).as('current_expense'),
+                            previousIncome: buildPeriodConditionalSumSql(previousCondition, incomeValueSql).as('previous_income'),
+                            previousExpense: buildPeriodConditionalSumSql(previousCondition, expenseValueSql).as('previous_expense')
+                        },
+                        combinedFilters
+                    );
+                }),
+
             hasIncomeOrExpenseQuery: (filters: TransactionFilterInterface) =>
                 Db.query(db =>
                     buildLedgerEntriesQuery(db, { id: TransactionEntryEntityTable.id })
@@ -407,13 +564,13 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 ),
 
             getIncomeByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum) =>
-                Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildIncomeBreakdownWhere(db, filters))),
+                Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildIncomeBreakdownWhere(filters))),
 
             getExpenseByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum) =>
                 Db.query(db => buildCategoryBreakdownQuery(db, defaultInstrumentId, language, buildExpenseBreakdownWhere(filters))),
 
             getIncomeByTagQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Db.query(db => buildTagBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(db, filters))),
+                Db.query(db => buildTagBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
 
             getExpenseByTagQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db =>
@@ -427,24 +584,166 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     )
                 ),
 
+            getIncomeByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
+
+            getExpenseByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),
+
+            getIncomeByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
+
+            getExpenseByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),
+
+            getDrillDownSummaryQuery: (query: StatisticsDrillDownQueryInterface) =>
+                Db.query(db => buildDrillDownQuery(db, {}, query, null)),
+
+            getDrillDownTrendQuery: (query: StatisticsDrillDownTrendQueryInterface) => {
+                if (!isNotEmptyArray(query.buckets)) {
+                    return Effect.succeed([]);
+                }
+
+                const [firstBucket] = query.buckets;
+                const from = query.buckets.reduce(
+                    (earliest, bucket) => (bucket.from.getTime() < earliest.getTime() ? bucket.from : earliest),
+                    firstBucket.from
+                );
+                const to = query.buckets.reduce(
+                    (latest, bucket) => (bucket.to.getTime() > latest.getTime() ? bucket.to : latest),
+                    firstBucket.to
+                );
+                const bucketSql = sql<number>`CASE ${sql.join(
+                    query.buckets.map(
+                        (bucket, index) =>
+                            sql`WHEN ${and(gte(TransactionEntityTable.operatedAt, bucket.from), lte(TransactionEntityTable.operatedAt, bucket.to))} THEN ${index}`
+                    ),
+                    sql` `
+                )} ELSE -1 END`;
+                const trendQuery: StatisticsDrillDownQueryInterface = { ...query, filters: { ...query.filters, date: { from, to } } };
+
+                return Db.query(db => buildDrillDownQuery(db, { bucket: bucketSql.as('bucket') }, trendQuery, bucketSql));
+            },
+
+            findTransactionsByTitleQuery: Effect.fn('StatisticsRepository.findTransactionsByTitleQuery')(function* ({
+                filters,
+                titleQuery,
+                defaultInstrumentId,
+                language,
+                limit
+            }: TransactionTitleSearchQueryInterface) {
+                const trimmedQuery = titleQuery.trim();
+
+                if (!isNotEmptyString(trimmedQuery)) {
+                    return [];
+                }
+
+                const isAsciiQuery = /^\p{ASCII}*$/u.test(trimmedQuery);
+                const needle = trimmedQuery.toLowerCase();
+                const matchesTitleNeedle = (row: { readonly title: string | null; readonly comment: string | null }) =>
+                    [row.title, row.comment].some(text => isNotEmptyString(text) && text.toLowerCase().includes(needle));
+                const baseWhere = and(
+                    buildStatisticsWhere(filters),
+                    transactionFilters.buildCategorizableEntryCondition(),
+                    transactionFilters.buildCategorizableTypeCondition(null),
+                    transactionFilters.buildNonDebtAccountCondition()
+                );
+
+                const queryDetails = (matchedIds: number[] | null) =>
+                    Db.query(db => {
+                        const categoryTitleSql = sql<
+                            string | null
+                        >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`;
+
+                        return buildLedgerEntriesQuery(db, {
+                            transactionId: TransactionEntityTable.id,
+                            type: TransactionEntityTable.type,
+                            title: TransactionEntityTable.title,
+                            comment: TransactionEntityTable.comment,
+                            operatedAt: TransactionEntityTable.operatedAt,
+                            amount: sql<number>`SUM(${TransactionEntryEntityTable.amount})`.as('amount'),
+                            baseAmount: sql<number>`SUM(${buildEntryBaseValueSql(defaultInstrumentId)})`.as('base_amount'),
+                            instrumentId: InstrumentEntityTable.id,
+                            instrumentCode: InstrumentEntityTable.code,
+                            instrumentSymbol: InstrumentEntityTable.symbol,
+                            instrumentType: InstrumentEntityTable.type,
+                            categoryTitle: sql<
+                                string | null
+                            >`CASE WHEN COUNT(DISTINCT ${TransactionEntryEntityTable.categoryId}) = 1 THEN MIN(${categoryTitleSql}) END`.as(
+                                'category_title'
+                            )
+                        })
+                            .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                            .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                            .innerJoin(InstrumentEntityTable, eq(AccountEntityTable.instrumentId, InstrumentEntityTable.id))
+                            .leftJoin(CategoryEntityTable, eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id))
+                            .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(language))
+                            .where(
+                                and(
+                                    baseWhere,
+                                    isDefined(matchedIds)
+                                        ? inArray(TransactionEntityTable.id, matchedIds.slice(0, limit))
+                                        : buildAsciiTitleMatchCondition(trimmedQuery)
+                                )
+                            )
+                            .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
+                            .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
+                            .limit(limit);
+                    });
+
+                if (isAsciiQuery) {
+                    return yield* queryDetails(null);
+                }
+
+                return yield* Db.transaction(
+                    Effect.gen(function* () {
+                        const candidates = yield* Db.query(db =>
+                            buildLedgerEntriesQuery(db, {
+                                transactionId: TransactionEntityTable.id,
+                                title: TransactionEntityTable.title,
+                                comment: TransactionEntityTable.comment
+                            })
+                                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                                .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                                .where(baseWhere)
+                                .groupBy(TransactionEntityTable.id, AccountEntityTable.id)
+                                .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
+                        );
+                        const matchedTransactionIds = [...new Set(candidates.filter(matchesTitleNeedle).map(row => row.transactionId))];
+
+                        if (!isNotEmptyArray(matchedTransactionIds)) {
+                            return [];
+                        }
+
+                        return (yield* queryDetails(matchedTransactionIds)).filter(matchesTitleNeedle);
+                    })
+                );
+            }),
+
             getNettedRefundsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => {
                     const refundEntry = alias(TransactionEntryEntityTable, 'netted_refund_entry');
                     const refundTransaction = alias(TransactionEntityTable, 'refund_transaction');
-                    const nettedInPeriodTransactionIds = db
+                    const refundOperatedCondition = buildOperatedWithinCondition(refundTransaction.operatedAt, filters.date);
+                    const purchaseOperatedCondition = buildOperatedWithinCondition(TransactionEntityTable.operatedAt, filters.date);
+                    const allNettedRefundTransactionIds = db
                         .select({ transactionId: refundEntry.transactionId })
                         .from(refundEntry)
                         .innerJoin(refundTransaction, eq(refundEntry.originalTransactionId, refundTransaction.id))
-                        .where(
-                            and(
-                                eq(refundEntry.type, TransactionEntryTypeEnum.DEBIT),
-                                isNull(refundEntry.deletedAt),
-                                or(
-                                    buildOperatedWithinCondition(refundTransaction.operatedAt, filters.date),
-                                    buildOperatedWithinCondition(TransactionEntityTable.operatedAt, filters.date)
-                                )
-                            )
-                        );
+                        .where(and(eq(refundEntry.type, TransactionEntryTypeEnum.DEBIT), isNull(refundEntry.deletedAt)));
+                    const refundPeriodTransactionIds = isDefined(refundOperatedCondition)
+                        ? db
+                              .select({ transactionId: refundEntry.transactionId })
+                              .from(refundEntry)
+                              .innerJoin(refundTransaction, eq(refundEntry.originalTransactionId, refundTransaction.id))
+                              .where(
+                                  and(
+                                      eq(refundEntry.type, TransactionEntryTypeEnum.DEBIT),
+                                      isNull(refundEntry.deletedAt),
+                                      refundOperatedCondition
+                                  )
+                              )
+                        : null;
 
                     return db
                         .select({
@@ -468,7 +767,10 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                                               : isNull(TransactionEntryEntityTable.categoryId)
                                       ]
                                     : []),
-                                inArray(TransactionEntityTable.id, nettedInPeriodTransactionIds)
+                                inArray(TransactionEntityTable.id, allNettedRefundTransactionIds),
+                                ...(isDefined(purchaseOperatedCondition) && isDefined(refundPeriodTransactionIds)
+                                    ? [or(purchaseOperatedCondition, inArray(TransactionEntityTable.id, refundPeriodTransactionIds))]
+                                    : [])
                             )
                         );
                 }),

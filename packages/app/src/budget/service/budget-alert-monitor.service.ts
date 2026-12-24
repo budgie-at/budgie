@@ -11,7 +11,6 @@ import {
 import { CategoryRepository, InstrumentRepository, LanguageEnum, SettingsRepository, convertFromMicroUnits } from '@budgie/contracts';
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { Storage } from '@op-engineering/op-sqlite';
 import * as EffectArray from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -19,18 +18,17 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
-import * as BackgroundTask from 'expo-background-task';
-import * as TaskManager from 'expo-task-manager';
 
-import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { getCachedDateTimeFormat } from '../../@generic/utils/date/get-cached-date-time-format.util';
+import { makeLazyStorage } from '../../@generic/utils/make-lazy-storage.util';
 import { postLocalNotification } from '../../@generic/utils/post-local-notification.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
 import { BUDGET_ALERT_CHANNEL_ID } from '../constant/budget-alert-channel-id.constant';
 import { BUDGET_PERIOD_THIS_LABEL } from '../constant/budget-period-this-label.constant';
-import { BudgetBackgroundTaskNameEnum } from '../enum/budget-background-task-name.enum';
 import { resolveBudgetWindow } from '../utils/resolve-budget-window.util';
 
 import { BudgetProjectionService } from './budget-projection.service';
@@ -42,7 +40,7 @@ import type {
     BudgetProjectionScopeInterface,
     BudgetSpentInterface
 } from '@budgie/budget';
-import type { BudgetEntityInterface, BudgetPeriodEnum } from '@budgie/contracts';
+import type { BudgetEntityInterface, BudgetPeriodEnum, InstrumentEntityInterface, SettingsEntityInterface } from '@budgie/contracts';
 
 export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonitorService>()('@budgie/app/BudgetAlertMonitorService', {
     make: Effect.gen(function* () {
@@ -58,20 +56,32 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
             id: BUDGET_ALERT_CHANNEL_ID,
             name: i18n._(msg`Budget alerts`)
         });
-        const backgroundTaskMinimumIntervalMinutes = 15;
         const storageKeyPrefix = '@budgie:budget-alerts-fired';
         const firedTriggersSchema = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
-        const storage = yield* Effect.acquireRelease(
-            Effect.sync(() => new Storage({ name: 'budget-alerts.sqlite' })),
-            budgetAlertStorage =>
-                Effect.sync(() => {
-                    budgetAlertStorage.closeSync();
-                })
-        );
+        const getStorage = yield* makeLazyStorage('budget-alerts.sqlite');
 
         const buildStorageKey = (budgetId: number, periodStartMs: number): string => `${storageKeyPrefix}:${budgetId}:${periodStartMs}`;
 
         const maskedAmount = '•••';
+        const paceNumberFormatters = new Map<string, Intl.NumberFormat>();
+
+        const formatPaceDecimal = (locale: string, decimalPlaces: number, value: number): string => {
+            const cacheKey = `${locale}:${decimalPlaces}`;
+            const cachedFormatter = paceNumberFormatters.get(cacheKey);
+
+            if (isDefined(cachedFormatter)) {
+                return cachedFormatter.format(value);
+            }
+
+            const formatter = new Intl.NumberFormat(locale, {
+                style: 'decimal',
+                minimumFractionDigits: decimalPlaces,
+                maximumFractionDigits: decimalPlaces
+            });
+            paceNumberFormatters.set(cacheKey, formatter);
+
+            return formatter.format(value);
+        };
 
         const buildScopeKey = (trigger: BudgetAlertTriggerInterface): string => {
             const categoryKey = isDefined(trigger.categoryId) ? trigger.categoryId : '';
@@ -83,10 +93,11 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
             `${buildScopeKey(trigger)}:${trigger.kind === BudgetAlertKindEnum.PACE ? trigger.kind : trigger.threshold}`;
 
         const selectTriggersToPost = (triggers: readonly BudgetAlertTriggerInterface[], deliveredKeys: readonly string[]) => {
-            const undelivered = triggers.filter(trigger => !deliveredKeys.includes(buildTriggerKey(trigger)));
+            const deliveredKeySet = new Set(deliveredKeys);
+            const undelivered = triggers.filter(trigger => !deliveredKeySet.has(buildTriggerKey(trigger)));
             const warnedScopeKeys = new Set(
                 triggers
-                    .filter(trigger => trigger.kind === BudgetAlertKindEnum.WARNING && deliveredKeys.includes(buildTriggerKey(trigger)))
+                    .filter(trigger => trigger.kind === BudgetAlertKindEnum.WARNING && deliveredKeySet.has(buildTriggerKey(trigger)))
                     .map(buildScopeKey)
             );
             const paceTriggers = undelivered.filter(
@@ -95,7 +106,7 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
             const pacedScopeKeys = new Set(paceTriggers.map(buildScopeKey));
             const isPaced = (trigger: BudgetAlertTriggerInterface): boolean =>
                 pacedScopeKeys.has(buildScopeKey(trigger)) ||
-                deliveredKeys.includes(buildTriggerKey({ ...trigger, kind: BudgetAlertKindEnum.PACE }));
+                deliveredKeySet.has(buildTriggerKey({ ...trigger, kind: BudgetAlertKindEnum.PACE }));
 
             return [
                 ...paceTriggers,
@@ -107,7 +118,7 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
         };
 
         const loadDeliveredTriggerKeys = Effect.fn('BudgetAlertMonitorService.loadDeliveredTriggerKeys')(function* (storageKey: string) {
-            const raw = yield* Effect.promise(() => storage.getItem(storageKey));
+            const raw = yield* Effect.promise(() => getStorage().getItem(storageKey));
 
             if (!isDefined(raw)) {
                 return [];
@@ -144,11 +155,10 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
         const postCategoryAlert = Effect.fn('BudgetAlertMonitorService.postCategoryAlert')(function* (
             threshold: number,
             categoryId: number,
-            period: BudgetPeriodEnum
+            period: BudgetPeriodEnum,
+            language: LanguageEnum
         ) {
             const thisPeriod = i18n._(BUDGET_PERIOD_THIS_LABEL[period]);
-            const settings = yield* settingsRepository.findSettings;
-            const language = isDefined(settings) ? settings.language : LanguageEnum.EN;
             const [category] = yield* categoryRepository.findById(categoryId, language);
             const categoryName = isDefined(category) ? category.title : i18n._(msg`Category`);
             const title =
@@ -176,7 +186,8 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
         const postPaceAlert = Effect.fn('BudgetAlertMonitorService.postPaceAlert')(function* (
             trigger: BudgetAlertTriggerInterface,
             projection: BudgetProjectionInterface,
-            instrumentId: number
+            settings: SettingsEntityInterface,
+            instrument: InstrumentEntityInterface | null
         ) {
             const scope = resolveProjectionScope(projection, trigger);
 
@@ -184,21 +195,15 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
                 return;
             }
 
-            const settings = yield* settingsRepository.getSettings();
-            const instrument = yield* instrumentRepository.findById(instrumentId);
             const locale = languageToLocale(settings.language);
             const decimalPlaces = settings.showCents ? DEFAULT_DECIMAL_PLACES : 0;
             const perDayAmount = settings.isPinEnabled
                 ? maskedAmount
                 : formatSymbolAmount(convertFromMicroUnits(scope.safePerDay), isDefined(instrument) ? instrument.symbol : '', absolute =>
-                      new Intl.NumberFormat(locale, {
-                          style: 'decimal',
-                          minimumFractionDigits: decimalPlaces,
-                          maximumFractionDigits: decimalPlaces
-                      }).format(absolute)
+                      formatPaceDecimal(locale, decimalPlaces, absolute)
                   );
             const runOutDate = isDefined(scope.runOutAt)
-                ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(scope.runOutAt)
+                ? getCachedDateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(scope.runOutAt)
                 : '';
             const [category] = isDefined(trigger.categoryId)
                 ? yield* categoryRepository.findById(trigger.categoryId, settings.language)
@@ -219,12 +224,12 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
 
         const postTrigger = Effect.fn('BudgetAlertMonitorService.postTrigger')(function* (
             trigger: BudgetAlertTriggerInterface,
-            overallLimit: number,
-            spent: BudgetSpentInterface,
-            period: BudgetPeriodEnum
+            projection: BudgetProjectionInterface,
+            period: BudgetPeriodEnum,
+            language: LanguageEnum
         ) {
             if (trigger.scope === BudgetAlertScopeEnum.OVERALL) {
-                return yield* postOverallAlert(trigger.threshold, overallLimit, spent.spentOverall, period);
+                return yield* postOverallAlert(trigger.threshold, projection.overall.limit, projection.overall.spent, period);
             }
 
             if (trigger.scope === BudgetAlertScopeEnum.OTHER) {
@@ -232,19 +237,27 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
             }
 
             if (isDefined(trigger.categoryId)) {
-                return yield* postCategoryAlert(trigger.threshold, trigger.categoryId, period);
+                return yield* postCategoryAlert(trigger.threshold, trigger.categoryId, period, language);
             }
 
             return yield* Effect.void;
         });
 
-        const alertBudget = Effect.fnUntraced(function* (budget: BudgetEntityInterface) {
+        const alertBudget = Effect.fnUntraced(function* (budget: BudgetEntityInterface, settings: SettingsEntityInterface) {
             const now = yield* DateTime.nowAsDate;
             const periodStartMs = resolveBudgetWindow(budget, now).periodStart.getTime();
-            const spent = yield* budgetProjectionService.spent(budget, now);
-            const categoryLimits = yield* budgetCategoryLimitRepository.getByBudget(budget.id);
-            const projection = yield* budgetProjectionService.project(budget, now);
-            const [latestSnapshot] = yield* budgetPeriodSnapshotRepository.findRecent(budget.id, 1);
+            const [categoryLimits, projection, [latestSnapshot]] = yield* Effect.all(
+                [
+                    budgetCategoryLimitRepository.getByBudget(budget.id),
+                    budgetProjectionService.project(budget, now),
+                    budgetPeriodSnapshotRepository.findRecent(budget.id, 1)
+                ],
+                { concurrency: 'unbounded' }
+            );
+            const spent: BudgetSpentInterface = {
+                spentOverall: projection.overall.spent,
+                spentByCategory: projection.categories.map(category => ({ categoryId: category.categoryId, spent: category.spent }))
+            };
             const effectiveLimits = {
                 ...computeEffectiveLimits(latestSnapshot, budget, categoryLimits),
                 overallLimit: projection.overall.limit
@@ -256,10 +269,18 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
             const storageKey = buildStorageKey(budget.id, periodStartMs);
             const deliveredKeys = yield* loadDeliveredTriggerKeys(storageKey);
             const newTriggers = selectTriggersToPost(triggers, deliveredKeys);
+
+            if (isEmptyArray(newTriggers)) {
+                return;
+            }
+
+            const instrument = newTriggers.some(trigger => trigger.kind === BudgetAlertKindEnum.PACE)
+                ? ((yield* instrumentRepository.findById(budget.instrumentId)) ?? null)
+                : null;
             const postResults = yield* Effect.forEach(newTriggers, trigger =>
                 (trigger.kind === BudgetAlertKindEnum.PACE
-                    ? postPaceAlert(trigger, projection, budget.instrumentId)
-                    : postTrigger(trigger, effectiveLimits.overallLimit, spent, budget.period)
+                    ? postPaceAlert(trigger, projection, settings, instrument)
+                    : postTrigger(trigger, projection, budget.period, settings.language)
                 ).pipe(Effect.as(buildTriggerKey(trigger)), Effect.option)
             );
             const postedKeys = EffectArray.getSomes(postResults);
@@ -267,7 +288,7 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
             if (isNotEmptyArray(postedKeys)) {
                 const firedTriggers = yield* Schema.encodeEffect(firedTriggersSchema)([...deliveredKeys, ...postedKeys]).pipe(Effect.orDie);
 
-                yield* Effect.promise(() => storage.setItem(storageKey, firedTriggers));
+                yield* Effect.promise(() => getStorage().setItem(storageKey, firedTriggers));
             }
         });
 
@@ -276,34 +297,14 @@ export class BudgetAlertMonitorService extends Context.Service<BudgetAlertMonito
                 const [budgets, settings] = yield* Effect.all([budgetRepository.findAllMain, settingsRepository.findSettings], {
                     concurrency: 'unbounded'
                 });
-                const isBudgetPushEnabled = isDefined(settings) ? settings.isBudgetPushEnabled : false;
 
-                if (isBudgetPushEnabled) {
+                if (isDefined(settings) && settings.isBudgetPushEnabled) {
                     yield* Effect.forEach(
                         budgets.filter(budget => isPositiveNumber(budget.instrumentId)),
-                        alertBudget,
+                        budget => alertBudget(budget, settings),
                         { discard: true }
                     );
                 }
-            }),
-            registerBackgroundTask: Effect.fn('BudgetAlertMonitorService.registerBackgroundTask')(function* () {
-                const options = yield* Effect.promise(() =>
-                    TaskManager.getTaskOptionsAsync<BackgroundTask.BackgroundTaskOptions | null>(BudgetBackgroundTaskNameEnum.ALERT_MONITOR)
-                );
-
-                if (options?.minimumInterval === backgroundTaskMinimumIntervalMinutes) {
-                    return;
-                }
-
-                if (isDefined(options)) {
-                    yield* Effect.promise(() => BackgroundTask.unregisterTaskAsync(BudgetBackgroundTaskNameEnum.ALERT_MONITOR));
-                }
-
-                yield* Effect.promise(() =>
-                    BackgroundTask.registerTaskAsync(BudgetBackgroundTaskNameEnum.ALERT_MONITOR, {
-                        minimumInterval: backgroundTaskMinimumIntervalMinutes
-                    })
-                );
             })
         };
     })

@@ -1,5 +1,5 @@
 import { CloudSyncTransportError, ICloudErrorCode, ICloudAccountStatusEnum } from '@budgie/cloud-sync';
-import { Db, SettingsRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
+import { Db, DEFAULT_SETTINGS, SettingsRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -14,7 +14,6 @@ import { CloudBackupStatusEnum } from '../src/cloud-backup/enum/cloud-backup-sta
 import { CloudBackupService } from '../src/cloud-backup/service/cloud-backup.service';
 import { CloudTransport } from '../src/cloud-backup/service/cloud-transport.service';
 import { InstallIdService } from '../src/cloud-backup/service/install-id.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
 import { inertDbLayer } from './fixture/inert-db-layer';
@@ -98,7 +97,7 @@ describe('cloud backup safety copy', () => {
     it.effect('backs up hard deletes and skips an unchanged fingerprint', () =>
         Effect.gen(function* () {
             yield* TestClock.setTime(10_000);
-            const query = vi.spyOn(Db, 'query').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
+            const query = vi.spyOn(Db, 'unsafeRead').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
             const service = yield* CloudBackupService;
             expect(yield* service.backup(0)).toBe(true);
             expect(snapshot.lastCloudBackupRowCount).toBe(10);
@@ -132,7 +131,7 @@ describe('cloud backup safety copy', () => {
     it.effect('keeps READY after a successful upload when retention fails', () =>
         Effect.gen(function* () {
             behavior.retentionFails = true;
-            const query = vi.spyOn(Db, 'query').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
+            const query = vi.spyOn(Db, 'unsafeRead').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
             yield* Effect.gen(function* () {
                 expect(Exit.isFailure(yield* Effect.exit(Effect.flatMap(CloudBackupService, service => service.backup(0))))).toBe(true);
                 expect(appAtomRegistry.get(cloudBackupStatusAtom)).toBe(CloudBackupStatusEnum.READY);
@@ -149,7 +148,7 @@ describe('cloud backup safety copy', () => {
     it.effect('keeps the pre-restore copy when a new backup completes successfully', () =>
         Effect.gen(function* () {
             storage.deleted.splice(0);
-            const query = vi.spyOn(Db, 'query').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
+            const query = vi.spyOn(Db, 'unsafeRead').mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
             yield* Effect.gen(function* () {
                 expect(yield* Effect.flatMap(CloudBackupService, service => service.backup(0))).toBe(true);
                 expect(storage.deleted.length).toBeGreaterThan(0);

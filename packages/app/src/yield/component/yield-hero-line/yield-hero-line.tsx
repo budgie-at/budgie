@@ -28,18 +28,14 @@ const LINE_COUNT = 2;
 const LINE_STYLE = { minHeight: YIELD_HERO_LINE_MIN_HEIGHT };
 
 export const YieldHeroLine = ({ summary, bucket }: Props) => {
-    const { screenKey } = use(YieldScreenContext);
+    const { screenKey, symbol, decimalPlaces } = use(YieldScreenContext);
     const text = useYieldHeroLineText(summary, bucket);
     const isEstimated = useYieldIsEstimated(summary);
     const isAccessibilityText = useIsAccessibilityTextSize();
 
-    const { label, caption, tone } = useYieldDeltaLabel(summary, screenKey.key.range);
+    const { label, caption, tone } = useYieldDeltaLabel(summary, screenKey.key.range, symbol, decimalPlaces);
 
-    const hasDelta =
-        isDefined(summary.delta) &&
-        screenKey.key.range !== YieldRangeEnum.ALL &&
-        (summary.delta.kind !== YieldDeltaKindEnum.NEW ||
-            (isDefined(summary.firstYieldDay) && summary.firstYieldDay >= summary.windowStart));
+    const hasDelta = summary.delta?.kind === YieldDeltaKindEnum.CHANGE && screenKey.key.range !== YieldRangeEnum.ALL;
     const lineText = isAccessibilityText ? text.replace(' · ', '\n') : text;
     const delta = hasDelta ? (
         <YieldDeltaPill label={label} caption={caption} tone={tone} testID={PassiveIncomeSelector.Delta} />

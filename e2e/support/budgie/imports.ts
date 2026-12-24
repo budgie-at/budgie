@@ -7,6 +7,7 @@ import {
     expectId,
     expectNoId,
     expectSettledId,
+    isIos,
     openLink,
     scrollTo,
     sleep,
@@ -14,7 +15,7 @@ import {
     tapUntil,
     type Ctx
 } from './core.ts';
-import { navigateToTransactions } from './transactions.ts';
+import { navigateToTransactions, openTransactionsTab } from './transactions.ts';
 
 async function importAutomaticallyMappedCsv(ctx: Ctx): Promise<void> {
     await expectId(ctx, 'ImportPresetPickerSelector.Toggle', 15_000);
@@ -28,7 +29,11 @@ async function importAutomaticallyMappedCsv(ctx: Ctx): Promise<void> {
 export async function importTestTransactions(ctx: Ctx, csvFixturesUri: string, name: string, expectedLabelId?: string): Promise<void> {
     await openLink(ctx, `budgie://import-csv?fileUri=${csvFixturesUri}/${name}.csv`);
     await importAutomaticallyMappedCsv(ctx);
-    await navigateToTransactions(ctx);
+    if (isIos(ctx)) {
+        await navigateToTransactions(ctx);
+    } else {
+        await openTransactionsTab(ctx);
+    }
     if (expectedLabelId !== undefined) {
         await expectId(ctx, expectedLabelId, 30_000);
     }

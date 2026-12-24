@@ -29,8 +29,8 @@ export const OnboardingHoldToSealFill = ({ label, isLoading, progress }: Props) 
             importantForAccessibility="no-hide-descendants"
             className="absolute inset-0 overflow-hidden"
         >
-            <Animated.View style={invertedStyle} className="absolute inset-0 justify-center bg-cta-foreground px-5xl py-md">
-                <OnboardingHoldToSealLabel label={label} isLoading={isLoading} colorClassName="text-cta-background" />
+            <Animated.View style={invertedStyle} className="absolute inset-0 justify-center bg-positive-action-foreground px-5xl py-md">
+                <OnboardingHoldToSealLabel label={label} isLoading={isLoading} colorClassName="text-positive-action" />
             </Animated.View>
         </Animated.View>
     );

@@ -214,13 +214,28 @@ Do not translate brand names: "Budgie", app store names, crypto/bank names. Pres
 
 The `.po` files are large (the `en` source is ~900 KB, ~5400 entries). Per-entry `Edit` requires the `msgid` as a disambiguator and re-reading large file regions.
 
-**Cheaper pipeline for batches > ~50 strings:**
+**Cheaper pipeline for batches > ~50 strings**, driven by the checked-in `scripts/i18n/translation-batch.mjs` (reuses the `lingui.config.mjs` PO formatter, Node built-ins only; locale is one of `uk`, `fr`, `de`, `es`):
 
-1. **Controller extracts** only empty entries into a compact JSON map: `{ msgid: "" }`. Use `gettext-parser` (Node) or equivalent via a checked-in script under `scripts/i18n/`, not ad-hoc agent-written code.
-2. **Subagent translates** the small JSON map and replies with `{ msgid: "translation" }`. Context contains only what it needs.
-3. **Controller merges** the JSON back into the `.po` via the same library.
+1. **Controller extracts** the empty entries of one locale for named source paths into a compact JSON map `{ message: "" }`. Each `--source` is a file or a directory prefix of the `#:` origin paths (relative to `packages/landing`, matched on a `/` boundary), so a page directory also selects its `metadata.ts` sidecar. At least one `--source` is required, and only entries whose `msgstr` is empty are included. A message with a `msgctxt` is keyed `[context] message`.
 
-Until the script exists, per-entry `Edit` is the fallback for small additions (< 50 strings/locale). For larger batches, build the script first.
+    ```bash
+    node scripts/i18n/translation-batch.mjs extract de \
+        --source "src/app/[lang]/features/icloud-sync" --source src/generic/component/proof-band \
+        --out /tmp/de-batch.json
+    ```
+
+2. **Subagent translates** the small JSON map and replies with `{ message: "translation" }`, same keys.
+3. **Controller merges** the reply back into `messages.po` (a file path, or `-` for stdin):
+
+    ```bash
+    node scripts/i18n/translation-batch.mjs merge de /tmp/de-reply.json
+    ```
+
+    The merge validates everything first and writes nothing on any error. It rejects unknown keys, keys that are already translated, blank translations, and translations whose `{name}` / `{0}` placeholders (count included) or `<0>` tags differ from the source. Translations may reorder placeholders and tags, but tags must stay properly paired and nested. Malformed braces (a lost closing brace) and complex ICU placeholders (`plural`, `select`) are rejected rather than accepted; landing has none, so translate such a message by hand. The file is re-serialized with the same formatter options as `lingui.config.mjs`, so a merge of `{}` leaves the catalog byte-identical.
+
+4. Run `pnpm i18n:compile` afterwards. `--locales-dir <dir>` points both commands at a copy of `src/i18n/locales` for dry runs.
+
+For small additions (< 50 strings/locale) per-entry `Edit` is still fine.
 
 ---
 

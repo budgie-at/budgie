@@ -30,7 +30,7 @@ export const FEATURE_METADATA = {
         'binance-sync',
         'account-management'
     ],
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
+    relatedArticleSlugs: ['monobank-api-token', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-09-02',
-    updatedAt: '2026-09-02'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

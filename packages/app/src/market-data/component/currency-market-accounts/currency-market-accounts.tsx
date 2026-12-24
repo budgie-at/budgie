@@ -4,12 +4,14 @@ import { useLingui } from '@lingui/react/macro';
 import * as Arr from 'effect/Array';
 import * as Order from 'effect/Order';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
+import { Suspense } from 'react';
+import { View } from 'react-native';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { BankLogo } from '../../../@generic/component/bank-logo/bank-logo';
-import { CryptoCurrencyIcon } from '../../../@generic/component/crypto-currency-icon/crypto-currency-icon';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
+import { LazyCryptoCurrencyIcon } from '../../../@generic/component/lazy-crypto-currency-icon/lazy-crypto-currency-icon';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { homeAccountRowsAtom } from '../../../account/query/use-home-page-data.query';
 import { useUnitValuationRateQuery } from '../../../exchange-rate/query/use-unit-valuation-rate.query';
@@ -23,6 +25,9 @@ import type { InstrumentEntityInterface } from '@budgie/contracts';
 interface Props {
     readonly instrument: Pick<InstrumentEntityInterface, 'id' | 'code'>;
 }
+
+const CRYPTO_ICON_SIZE = 28;
+const CRYPTO_ICON_FALLBACK_STYLE = { width: CRYPTO_ICON_SIZE, height: CRYPTO_ICON_SIZE } as const;
 
 export const CurrencyMarketAccounts = ({ instrument }: Props) => {
     const { t } = useLingui();
@@ -48,9 +53,11 @@ export const CurrencyMarketAccounts = ({ instrument }: Props) => {
                 const brokerageName = row.integrationProvider === ExternalSourceEnum.MANUAL ? row.integrationLabel : null;
                 const account = { ...row.account, title: brokerageName ?? row.account.title };
                 const leading = isDefined(brokerageName) ? (
-                    <BankLogo bankProvider={ExternalSourceEnum.MANUAL} bankName={brokerageName} size={28} />
+                    <BankLogo bankProvider={ExternalSourceEnum.MANUAL} bankName={brokerageName} size={CRYPTO_ICON_SIZE} />
                 ) : (
-                    <CryptoCurrencyIcon code={instrument.code} size={28} />
+                    <Suspense fallback={<View className="rounded-full bg-surface-disc" style={CRYPTO_ICON_FALLBACK_STYLE} />}>
+                        <LazyCryptoCurrencyIcon code={instrument.code} size={CRYPTO_ICON_SIZE} />
+                    </Suspense>
                 );
 
                 return (

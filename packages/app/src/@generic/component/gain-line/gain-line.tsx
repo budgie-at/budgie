@@ -13,13 +13,20 @@ interface Props {
     readonly testID?: string;
 }
 
+const SIGN_BY_DIRECTION: Readonly<Record<number, string>> = { [-1]: '−', 0: '', 1: '+' };
+const TONE_CLASS_BY_DIRECTION: Readonly<Record<number, string>> = {
+    [-1]: 'text-destructive-foreground',
+    0: 'text-secondary-foreground',
+    1: 'text-positive-foreground'
+};
+
 export const GainLine = ({ gain, percent, suffix, instrumentSymbol, testID }: Props) => {
     const formatDigits = useDisplayFormatDigits();
     const formatPercent = useFormatGainPercent();
 
     const direction = Math.sign(Math.round(gain * 100));
-    const sign = { [-1]: '−', 0: '', 1: '+' }[direction] ?? '';
-    const toneClassName = { [-1]: 'text-destructive-foreground', 0: 'text-secondary-foreground', 1: 'text-positive-foreground' }[direction];
+    const sign = SIGN_BY_DIRECTION[direction] ?? '';
+    const toneClassName = TONE_CLASS_BY_DIRECTION[direction];
     const signedAmount = `${sign}${formatDigits(Math.abs(gain), instrumentSymbol)}`;
     const signedPercent = isDefined(percent) ? `${sign}${formatPercent(Math.abs(percent))}` : null;
     const label = isDefined(signedPercent) ? `${signedAmount} (${signedPercent}) ${suffix}` : `${signedAmount} ${suffix}`;

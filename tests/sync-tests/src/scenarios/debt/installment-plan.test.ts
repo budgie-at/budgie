@@ -894,4 +894,28 @@ describe('installment plan', () => {
             expect((yield* accountRepository.findByIdIncludingArchived(cash.id))?.id).toBe(cash.id);
         }).pipe(Effect.provide(TestLayer))
     );
+
+    it.effect('batches installment schedules across multiple accounts identically to single-account getSchedule', () =>
+        Effect.gen(function* () {
+            const accountRepository = yield* AccountRepository;
+            const installmentPlanRepository = yield* InstallmentPlanRepository;
+            const card = yield* seedBankSyncAccount('Black', ExternalSourceEnum.MONOBANK, 'UA-BATCH-1');
+            const first = yield* seedPart(card.id, 'Платіж Alpha', 100, new Date(2026, 0, 15, 10));
+            const second = yield* seedPart(card.id, 'Платіж Beta', 200, new Date(2026, 1, 10, 12));
+            const planA = yield* convert(first.id, 4, 400);
+            const planB = yield* convert(second.id, 2, 400);
+            const accounts = yield* accountRepository.getAllActiveAccounts;
+
+            const [batched, scheduleA, scheduleB] = yield* Effect.all([
+                installmentPlanRepository.getSchedulesForAccounts(accounts),
+                installmentPlanRepository.getSchedule(planA.accountId),
+                installmentPlanRepository.getSchedule(planB.accountId)
+            ]);
+
+            expect(batched.get(planA.accountId)).toEqual(scheduleA);
+            expect(batched.get(planB.accountId)).toEqual(scheduleB);
+            expect(batched.has(card.id)).toBe(false);
+            expect((yield* installmentPlanRepository.getSchedulesForAccounts([])).size).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
 });

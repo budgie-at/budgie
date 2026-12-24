@@ -6,7 +6,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { RecurringAlertEnum } from '../enum/recurring-alert.enum';
 
-import { findPriceChange, hasPriceChange, isCycleCovered, resolveRecurringAlert } from './recurring-alert';
+import { findPriceChange, hasPriceChange, isCycleCovered, resolveRecurringAlert, sortIncludedLinks } from './recurring-alert';
 import { cadencePeriodDays, cadenceWindowDays, monthlyEquivalent, occurrencesInRange } from './recurring-schedule';
 import { countsInForecasts, isSeriesEnded } from './recurring-state';
 
@@ -44,12 +44,12 @@ const projectSeries = (model: RecurringReadModelInterface, year: number, month: 
     const monthStart = new Date(year, month, 1);
     const monthEnd = new Date(year, month + 1, 1);
     const today = startOfDay(now);
-    const alert = resolveRecurringAlert(model, now);
-    const linked = model.links
-        .filter(({ link }) => !link.isExcluded)
-        .sort((first, second) => first.charge.operatedAt.getTime() - second.charge.operatedAt.getTime());
-    const latestLinkedAt = linked[linked.length - 1]?.charge.operatedAt.getTime() ?? Number.NEGATIVE_INFINITY;
-    const priceChangeTransactionId = findPriceChange(model, now)?.transactionId;
+    const linked = sortIncludedLinks(model);
+    const alert = resolveRecurringAlert(model, now, linked);
+    const latestLinkedAt = linked.at(-1)?.charge.operatedAt.getTime() ?? Number.NEGATIVE_INFINITY;
+    const priceChangeCharge = findPriceChange(model, now, linked);
+    const priceChangeTransactionId = priceChangeCharge?.transactionId;
+    const isPriceChanged = isDefined(priceChangeCharge) || hasPriceChange(model, now, linked);
     const actuals = linked
         .filter(({ charge }) => charge.operatedAt.getTime() >= monthStart.getTime() && charge.operatedAt.getTime() < monthEnd.getTime())
         .map(({ charge }) =>
@@ -67,7 +67,7 @@ const projectSeries = (model: RecurringReadModelInterface, year: number, month: 
             return RecurringAlertEnum.OVERDUE;
         }
 
-        if (hasPriceChange(model, now)) {
+        if (isPriceChanged) {
             return RecurringAlertEnum.PRICE_CHANGE;
         }
 
@@ -83,11 +83,21 @@ const projectSeries = (model: RecurringReadModelInterface, year: number, month: 
     return [...actuals, ...forecasts];
 };
 
-const groupByDay = (entries: readonly RecurringCalendarEntryInterface[]): Map<number, RecurringCalendarEntryInterface[]> =>
-    entries.reduce(
-        (groups, entry) => groups.set(entry.dayOfMonth, [...(groups.get(entry.dayOfMonth) ?? []), entry]),
-        new Map<number, RecurringCalendarEntryInterface[]>()
-    );
+const groupByDay = (entries: readonly RecurringCalendarEntryInterface[]): Map<number, RecurringCalendarEntryInterface[]> => {
+    const groups = new Map<number, RecurringCalendarEntryInterface[]>();
+
+    for (const entry of entries) {
+        const existing = groups.get(entry.dayOfMonth);
+
+        if (isDefined(existing)) {
+            existing.push(entry);
+        } else {
+            groups.set(entry.dayOfMonth, [entry]);
+        }
+    }
+
+    return groups;
+};
 
 const sumCommitted = (models: readonly RecurringReadModelInterface[], now: Date): number =>
     convertFromMicroUnits(

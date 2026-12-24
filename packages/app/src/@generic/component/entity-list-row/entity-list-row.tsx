@@ -38,8 +38,8 @@ interface Props {
 export const EntityListRow = ({ entity, usage, left, testID, isFirst, isLast, onOpen, operations }: Props) => {
     const { t } = useLingui();
     const formatUsage = useFormatEntityUsage();
-    const { isPending, mutatingOperation, start } = useEntityOperation();
-    const { anchor, frameRef, closeMenu, handleCloseComplete, handleToggleMenu, isMenuOpen } = usePopoverMenuAnchor();
+    const { isPending, mutatingOperation, start } = useEntityOperation(entity.id);
+    const { anchor, frameRef, closeMenu, handleCloseComplete, handleToggleMenu, isMenuOpen } = usePopoverMenuAnchor(void 0, entity.id);
     const mergeLabel = t`Merge into…`;
 
     const { onMerge } = operations;

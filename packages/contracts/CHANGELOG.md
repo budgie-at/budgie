@@ -3,6 +3,152 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+### Bug Fixes
+
+* close the code council findings on the money correctness release ([#2424](https://github.com/budgie-at/budgie/issues/2424)) ([792eccb](https://github.com/budgie-at/budgie/commit/792eccb7e53d2765e6446a370610e43edd73a0f2))
+* money correctness across sync, ledger and consolidation ([#2406](https://github.com/budgie-at/budgie/issues/2406)) ([26b5913](https://github.com/budgie-at/budgie/commit/26b591325b1534b40e3363df4e17431f90af0415)), closes [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2263](https://github.com/budgie-at/budgie/issues/2263) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2263](https://github.com/budgie-at/budgie/issues/2263)
+
+
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+### Features
+
+* **app:** suggest tags most used with the selected category ([#2404](https://github.com/budgie-at/budgie/issues/2404)) ([e0e17ed](https://github.com/budgie-at/budgie/commit/e0e17ed21f3c90e1fda2d874dc068973df405ee8))
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, rendering, cloud-sync restore, and domain pipelines ([#2386](https://github.com/budgie-at/budgie/issues/2386)) ([465f618](https://github.com/budgie-at/budgie/commit/465f6180d95d8fb4ff7f0dfaf39b42e903559c22))
+
+
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+### Performance Improvements
+
+* tighten table invalidations, fix Atom.family keys, and batch sync/import/domain SQL ([#2382](https://github.com/budgie-at/budgie/issues/2382)) ([e860423](https://github.com/budgie-at/budgie/commit/e8604232a03fbf3862e1808bd8aafbac891357b6))
+
+
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+### Performance Improvements
+
+* **app:** optimize cold-boot DB open, Settings query, Intl polyfill, and root handlers ([#2380](https://github.com/budgie-at/budgie/issues/2380)) ([4f66e9f](https://github.com/budgie-at/budgie/commit/4f66e9f991fb569ac352005c27a35b453392cdae))
+
+
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+### Performance Improvements
+
+* fix Analytics Date-key misses, WealthSeries daily loop, chart scrubbing, and SQL CTEs ([#2377](https://github.com/budgie-at/budgie/issues/2377)) ([5c2cf9e](https://github.com/budgie-at/budgie/commit/5c2cf9e84cfc0bd073d67cdc09eb694a39f44007))
+
+
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+### Performance Improvements
+
+* route unsafe SQLite reads to async replicas, add composite indexes, and optimize batch queries ([#2372](https://github.com/budgie-at/budgie/issues/2372)) ([2f722d6](https://github.com/budgie-at/budgie/commit/2f722d6fb73c52a9fca1238c881f2174f8345ff0))
+
+
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+### Performance Improvements
+
+* optimize SQLite indexes, domain queries, and batch updates ([#2369](https://github.com/budgie-at/budgie/issues/2369)) ([d3acfd4](https://github.com/budgie-at/budgie/commit/d3acfd4bd038690a66d7b3425e31deb84ff738e0))
+
+
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+### Features
+
+* add on-device finance chat ([#2299](https://github.com/budgie-at/budgie/issues/2299)) ([393d7e4](https://github.com/budgie-at/budgie/commit/393d7e4074689b967137ef486319bed672bc1aff)), closes [#2302](https://github.com/budgie-at/budgie/issues/2302)
+
+
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+### Features
+
+* **ledger:** apply stock splits to holdings automatically ([#2342](https://github.com/budgie-at/budgie/issues/2342)) ([fa68525](https://github.com/budgie-at/budgie/commit/fa685254b8bd1faabb804dc2ade5f0905d299f8c)), closes [#2336](https://github.com/budgie-at/budgie/issues/2336)
+
+
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+### Features
+
+* **market:** daily holdings valuation series with splits and long backfill ([#2340](https://github.com/budgie-at/budgie/issues/2340)) ([f6995d7](https://github.com/budgie-at/budgie/commit/f6995d737aed8955a10b884ebc738a7a4b317f40)), closes [#2334](https://github.com/budgie-at/budgie/issues/2334)
+
+
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+### Bug Fixes
+
+* **sync:** repair stored Erste card titles to the parsed merchant ([#2302](https://github.com/budgie-at/budgie/issues/2302)) ([f41fc85](https://github.com/budgie-at/budgie/commit/f41fc8518ec95f32d9d5b4fecdddfecf50789625))
+
+
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+### Bug Fixes
+
+* attribute account interest to its account and polish passive income ([#2303](https://github.com/budgie-at/budgie/issues/2303)) ([27dd05f](https://github.com/budgie-at/budgie/commit/27dd05f1d6723d4d689e8acf9c477fc6bd3ded01))
+
+
+# [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
+
+### Features
+
+* **ledger:** link synced deposit payouts to manual deposits ([#2294](https://github.com/budgie-at/budgie/issues/2294)) ([9036b4f](https://github.com/budgie-at/budgie/commit/9036b4f3b8bd06148355e941e9cf313806ca0977)), closes [#2293](https://github.com/budgie-at/budgie/issues/2293)
+
+
+## [6.193.5](https://github.com/budgie-at/budgie/compare/v6.193.4...v6.193.5) (2026-11-27)
+
+### Performance Improvements
+
+* accelerate consolidation queries and fix money-safety bugs ([80cd378](https://github.com/budgie-at/budgie/commit/80cd37841af48ecd8fea6533d5b32f6ddcbb6fee))
+
+
+## [6.193.4](https://github.com/budgie-at/budgie/compare/v6.193.3...v6.193.4) (2026-11-27)
+
+### Bug Fixes
+
+* **rules:** address Round 1 council findings for parity, safety, and concurrency ([c3c5871](https://github.com/budgie-at/budgie/commit/c3c58710e3ca250ecaf957691e42823cd03fff9c))
+* **rules:** address Round 2 council findings for snapshot isolation, microunits, and Unicode pushdown ([8742f1d](https://github.com/budgie-at/budgie/commit/8742f1d4ba08450e57e3600a1ecefaa0908793bb))
+
+### Performance Improvements
+
+* accelerate rules engine and fix matching and application bugs ([a3f6e91](https://github.com/budgie-at/budgie/commit/a3f6e9154323512dc72b389a556223b91c4046c4))
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+### Performance Improvements
+
+* speed up tests, typecheck, lint, deadcode, and dev workflows ([#2287](https://github.com/budgie-at/budgie/issues/2287)) ([59ed9fe](https://github.com/budgie-at/budgie/commit/59ed9fe19fdf3c29d125db154f99817e01415f4d))
+
+
+## [6.193.2](https://github.com/budgie-at/budgie/compare/v6.193.1...v6.193.2) (2026-11-25)
+
+### Bug Fixes
+
+* undo regressions from the mobile performance pass ([#2284](https://github.com/budgie-at/budgie/issues/2284)) ([616664d](https://github.com/budgie-at/budgie/commit/616664d446bd75fa6b93b75135d68fda96f85808))
+
+
+## [6.193.1](https://github.com/budgie-at/budgie/compare/v6.193.0...v6.193.1) (2026-11-24)
+
+### Performance Improvements
+
+* accelerate mobile app across SQL, startup, services, and UI ([086a782](https://github.com/budgie-at/budgie/commit/086a7827a0f90335fe1dda4e653f5e033c64e032))
+
+
 # [6.193.0](https://github.com/budgie-at/budgie/compare/v6.192.2...v6.193.0) (2026-11-21)
 
 ### Features

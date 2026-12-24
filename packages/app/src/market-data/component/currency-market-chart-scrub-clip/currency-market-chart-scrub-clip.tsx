@@ -2,7 +2,6 @@ import { useAnimatedProps } from 'react-native-reanimated';
 import { ClipPath } from 'react-native-svg';
 
 import { AnimatedSvgRect } from '../../../@generic/component/animated-svg-rect/animated-svg-rect';
-import { MARKET_CHART_PLOT_HEIGHT } from '../../constant/market-chart-plot-height.constant';
 
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -12,9 +11,10 @@ interface Props {
     readonly activeIndex: SharedValue<number>;
     readonly xs: readonly number[];
     readonly width: number;
+    readonly height: number;
 }
 
-export const CurrencyMarketChartScrubClip = ({ pastClipID, futureClipID, activeIndex, xs, width }: Props) => {
+export const CurrencyMarketChartScrubClip = ({ pastClipID, futureClipID, activeIndex, xs, width, height }: Props) => {
     const pastProps = useAnimatedProps(() => {
         const index = activeIndex.get();
 
@@ -30,10 +30,10 @@ export const CurrencyMarketChartScrubClip = ({ pastClipID, futureClipID, activeI
     return (
         <>
             <ClipPath id={pastClipID}>
-                <AnimatedSvgRect x={0} y={0} height={MARKET_CHART_PLOT_HEIGHT} animatedProps={pastProps} />
+                <AnimatedSvgRect x={0} y={0} height={height} animatedProps={pastProps} />
             </ClipPath>
             <ClipPath id={futureClipID}>
-                <AnimatedSvgRect y={0} height={MARKET_CHART_PLOT_HEIGHT} animatedProps={futureProps} />
+                <AnimatedSvgRect y={0} height={height} animatedProps={futureProps} />
             </ClipPath>
         </>
     );

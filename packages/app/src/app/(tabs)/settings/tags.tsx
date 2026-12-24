@@ -25,7 +25,6 @@ export default function Tags() {
     useCreateAction({
         icon: UserIconNameEnum.Tag,
         label: t`Tag`,
-        variant: 'cyan',
         onPress: () => void openTagForm()
     });
 
@@ -37,14 +36,7 @@ export default function Tags() {
     const handleCreateFromSearch = (defaultTitle: string) => void openTagForm({ defaultTitle });
 
     const renderCard = (tag: TagEntityInterface, index: number, isLast: boolean) => (
-        <TagCard
-            key={tag.id}
-            onOpen={handleOpenTag}
-            tag={tag}
-            usage={usage?.find(entry => entry.id === tag.id)}
-            isFirst={index === 0}
-            isLast={isLast}
-        />
+        <TagCard onOpen={handleOpenTag} tag={tag} usage={usage?.get(tag.id)} isFirst={index === 0} isLast={isLast} />
     );
 
     return (
@@ -68,6 +60,7 @@ export default function Tags() {
                     </>
                 }
                 renderCard={renderCard}
+                extraData={usage}
             />
         </SearchablePage>
     );

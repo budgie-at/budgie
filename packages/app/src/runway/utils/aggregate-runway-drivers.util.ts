@@ -18,9 +18,20 @@ export const aggregateRunwayDrivers = (
 ): RunwayDriverBreakdownInterface => {
     const monthKeys = series.map(row => row.month);
     const monthIndexByKey = new Map(monthKeys.map((month, index) => [month, index]));
-    const driverKeys = [...new Set(rows.map(row => row.id ?? NULL_DRIVER_KEY))];
-    const driverEntries = driverKeys.map(driverKey => {
-        const driverRows = rows.filter(row => (row.id ?? NULL_DRIVER_KEY) === driverKey);
+    const rowsByDriverKey = new Map<number, RunwayDriverSeriesRowInterface[]>();
+
+    for (const row of rows) {
+        const driverKey = row.id ?? NULL_DRIVER_KEY;
+        const driverRows = rowsByDriverKey.get(driverKey);
+
+        if (isDefined(driverRows)) {
+            driverRows.push(row);
+        } else {
+            rowsByDriverKey.set(driverKey, [row]);
+        }
+    }
+
+    const driverEntries = [...rowsByDriverKey.values()].map(driverRows => {
         const firstRow = driverRows.at(0);
         const title = driverRows.reduce((currentTitle, row) => (isNotEmptyString(row.title) ? row.title : currentTitle), '');
         const monthlyAmounts = Array.from({ length: monthKeys.length }, () => 0);

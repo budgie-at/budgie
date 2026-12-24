@@ -21,8 +21,8 @@ export const FEATURE_METADATA = {
         'receipt split tracker',
         'split bill app'
     ],
-    relatedFeatureSlugs: ['expense-tracking', 'custom-categories', 'transaction-tags'],
-    relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
+    relatedFeatureSlugs: ['expense-tracking', 'custom-categories', 'transaction-tags', 'receipt-scanning'],
+    relatedArticleSlugs: ['track-money-you-lent-and-borrowed', 'ynab-alternatives-privacy'],
     publishedAt: '2026-02-01',
-    updatedAt: '2026-09-16'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -1,23 +1,29 @@
 import { categorizeInboxEngineService, selectAcceptableAssignments } from '@budgie/categorization';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { startOfDay } from 'date-fns/startOfDay';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { useReducer } from 'react';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { useToday } from '../../@generic/hook/use-today.hook';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
-import { atmCashWithdrawalTransactionIdsAtom } from '../constant/categorize-inbox-atoms.constant';
+import { atmCashWithdrawalTransactionIdsAtom, categorizeInboxClustersAtom } from '../constant/categorize-inbox-atoms.constant';
 import { CategorizeInboxActionTypeEnum } from '../enum/categorize-inbox-action-type.enum';
 
 import type { CategorizeInboxActionInterface } from '../interface/categorize-inbox-action.interface';
+import type { CategorizeInboxClustersDataInterface } from '../interface/categorize-inbox-clusters-data.interface';
 import type { CategorizeInboxDataInterface } from '../interface/categorize-inbox-data.interface';
 import type { CategorizeInboxStateInterface } from '../interface/categorize-inbox-state.interface';
 import type { CategorizeInboxStrategyInterface } from '../interface/categorize-inbox-strategy.interface';
-import type { CategorizeInboxVisibilityInterface } from '../interface/categorize-inbox-visibility.interface';
-import type { CategorizeInboxRowInterface, LabelEvidenceRowInterface } from '@budgie/categorization';
+import type { CategorizeInboxRowInterface } from '@budgie/categorization';
 import type { TransactionFilterInterface } from '@budgie/contracts';
 
-const EMPTY_INBOX: [CategorizeInboxRowInterface[], LabelEvidenceRowInterface[]] = [[], []];
+const EMPTY_CLUSTERS: CategorizeInboxClustersDataInterface = {
+    rows: [],
+    transactionIds: [],
+    clusters: []
+};
+const EMPTY_TRANSACTION_IDS: number[] = [];
 
 const keepPresentTransactionIds = (transactionIds: Set<number>, rows: CategorizeInboxRowInterface[]): Set<number> => {
     const presentTransactionIds = new Set(rows.map(row => row.transactionId));
@@ -64,60 +70,55 @@ const reducer = (state: CategorizeInboxStateInterface, action: CategorizeInboxAc
 
 export const useCategorizeInbox = (
     filters: TransactionFilterInterface,
-    { rowsAtom, evidenceAtom, labelKind }: Pick<CategorizeInboxStrategyInterface, 'rowsAtom' | 'evidenceAtom' | 'labelKind'>
+    { labelKind }: Pick<CategorizeInboxStrategyInterface, 'labelKind'>
 ): CategorizeInboxDataInterface => {
     const now = useToday();
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
-    const inboxResult = AsyncResult.all([useLiveAtomValue(rowsAtom(filters)), useLiveAtomValue(evidenceAtom)]);
-    const [rows, evidence] = AsyncResult.getOrElse(inboxResult, () => EMPTY_INBOX);
-    const cashWithdrawalResult = useLiveAtomValue(atmCashWithdrawalTransactionIdsAtom([...new Set(rows.map(row => row.transactionId))]));
+    const clustersResult = useLiveAtomValue(categorizeInboxClustersAtom(labelKind, filters, startOfDay(now).getTime()));
+    const isLoading = AsyncResult.isInitial(clustersResult);
+    const { rows, transactionIds, clusters } = AsyncResult.getOrElse(clustersResult, () => EMPTY_CLUSTERS);
+    const cashWithdrawalResult = useLiveAtomValue(atmCashWithdrawalTransactionIdsAtom(transactionIds));
     const [state, dispatch] = useReducer(reducer, {
         session: { placements: new Map(), clustersByKey: new Map(), peakRowCount: 0 },
         rows,
         hidden: new Set<number>(),
         excluded: new Set<number>()
     });
-    const { session } = state;
-
-    const visibility: CategorizeInboxVisibilityInterface = {
-        excludedTransactionIds: state.excluded,
-        includedRows: cluster => cluster.rows.filter(row => !state.excluded.has(row.transactionId)),
-        toggleExcluded: transactionId => void dispatch({ type: CategorizeInboxActionTypeEnum.EXCLUSION_TOGGLED, transactionId }),
-        setExcluded: (transactionIds, isExcluded) =>
-            void dispatch({ type: CategorizeInboxActionTypeEnum.EXCLUSION_SET, transactionIds, isExcluded }),
-        hideTransactions: transactionIds => void dispatch({ type: CategorizeInboxActionTypeEnum.TRANSACTIONS_HIDDEN, transactionIds }),
-        showTransactions: transactionIds => void dispatch({ type: CategorizeInboxActionTypeEnum.TRANSACTIONS_SHOWN, transactionIds })
-    };
+    const { session, hidden, excluded } = state;
     const { items, remainingCount, placements, clustersByKey } = categorizeInboxEngineService.placeClusters(
-        categorizeInboxEngineService.buildClusters(
-            rows,
-            categorizeInboxEngineService.buildContext(evidence, defaultInstrumentId, labelKind),
-            now
-        ),
+        clusters,
         session,
-        state.hidden,
+        hidden,
         defaultInstrumentId
     );
-    const peakRowCount = Math.max(session.peakRowCount, new Set(rows.map(row => row.transactionId)).size);
+    const peakRowCount = Math.max(session.peakRowCount, transactionIds.length);
 
     if (state.rows !== rows) {
         dispatch({ type: CategorizeInboxActionTypeEnum.ROWS_CHANGED, rows });
     }
 
     if (
-        !AsyncResult.isInitial(inboxResult) &&
+        !isLoading &&
         (placements !== session.placements || clustersByKey !== session.clustersByKey || peakRowCount !== session.peakRowCount)
     ) {
         dispatch({ type: CategorizeInboxActionTypeEnum.SESSION_SYNCED, session: { placements, clustersByKey, peakRowCount } });
     }
 
     return {
-        isLoading: AsyncResult.isInitial(inboxResult),
+        isLoading,
         items,
         remainingCount,
         categorizedCount: Math.max(0, peakRowCount - remainingCount),
-        acceptableAssignments: selectAcceptableAssignments(items, state.excluded),
-        cashWithdrawalTransactionIds: new Set(AsyncResult.getOrElse(cashWithdrawalResult, () => [])),
-        visibility
+        acceptableAssignments: selectAcceptableAssignments(items, excluded),
+        cashWithdrawalTransactionIds: new Set(AsyncResult.getOrElse(cashWithdrawalResult, () => EMPTY_TRANSACTION_IDS)),
+        visibility: {
+            excludedTransactionIds: excluded,
+            includedRows: cluster => cluster.rows.filter(row => !excluded.has(row.transactionId)),
+            toggleExcluded: transactionId => void dispatch({ type: CategorizeInboxActionTypeEnum.EXCLUSION_TOGGLED, transactionId }),
+            setExcluded: (ids, isExcluded) =>
+                void dispatch({ type: CategorizeInboxActionTypeEnum.EXCLUSION_SET, transactionIds: ids, isExcluded }),
+            hideTransactions: ids => void dispatch({ type: CategorizeInboxActionTypeEnum.TRANSACTIONS_HIDDEN, transactionIds: ids }),
+            showTransactions: ids => void dispatch({ type: CategorizeInboxActionTypeEnum.TRANSACTIONS_SHOWN, transactionIds: ids })
+        }
     };
 };

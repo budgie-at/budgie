@@ -18,7 +18,7 @@ interface Props {
 const TICK_DURATION = 320;
 const TICK_STAGGER = 24;
 const TICK_MAX_STAGGER_STEPS = 6;
-const NUM_FROM_ZERO_TO_NINE = [...Array(10).keys()];
+const NUM_FROM_ZERO_TO_NINE = Array.from({ length: 10 }, (_, index) => index);
 
 export const Tick = (props: Props) => {
     const { num, textSize, textClassName, index, motion = TickerMotionEnum.SLIDE } = props;

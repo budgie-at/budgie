@@ -24,7 +24,7 @@ export const useOnboardingNavigation = () => {
     };
 
     const goBack = (): void => {
-        goBackOrReplace(ONBOARDING_STEP_ROUTE[OnboardingStepEnum.KEY]);
+        goBackOrReplace('/onboarding');
     };
 
     const completion = Effect.flatMap(OnboardingService, onboardingService => onboardingService.complete);

@@ -12,6 +12,7 @@ import { accountCountAtom, searchAccountsAtom } from '@app/account/query/use-sea
 import { searchAccountsSortedAtom } from '@app/account/query/use-search-accounts-sorted.query';
 import { unitInstrumentBalanceAtom } from '@app/account/query/use-unit-instrument-balance.query';
 import { genericBudgetTemplateAtom, suggestedBudgetTemplateAtom } from '@app/budget/hooks/use-budget-template-draft.hook';
+import { activeBudgetWidgetAtom } from '@app/budget/query/use-get-active-budget-widget.query';
 import { activeBudgetAtom } from '@app/budget/query/use-get-active-budget.query';
 import { budgetCategoryLimitsAtom } from '@app/budget/query/use-get-budget-category-limits.query';
 import { budgetProjectionAtom } from '@app/budget/query/use-get-budget-projection.query';
@@ -44,7 +45,7 @@ import { allRulesAtom } from '@app/rule/query/use-get-all-rules.query';
 import { ruleByIdAtom } from '@app/rule/query/use-get-rule-by-id.query';
 import { liquidBalanceAtom } from '@app/runway/query/use-liquid-balance.query';
 import { runwayDriverSeriesAtom, runwaySeriesAtom } from '@app/runway/query/use-runway.query';
-import { defaultAccountResultAtom, defaultInstrumentResultAtom, settingsResultAtom } from '@app/settings/constants/settings-atoms.constant';
+import { defaultAccountResultAtom, settingsAtom, settingsResultAtom } from '@app/settings/constants/settings-atoms.constant';
 import { updateSettingsMutation } from '@app/settings/mutation/update-settings.mutation';
 import { accountSyncAtom } from '@app/sync/hook/use-account-sync.hook';
 import { syncTokenAtom } from '@app/sync/hook/use-sync-token.hook';
@@ -59,7 +60,10 @@ import { consolidationSourcesAtom } from '@app/transaction/query/use-get-consoli
 import { statisticsByCategoryAtom } from '@app/transaction/query/use-get-statistics-by-category.query';
 import { statisticsByTagAtom } from '@app/transaction/query/use-get-statistics-by-tag.query';
 import { statisticsTransactionsAtom } from '@app/transaction/query/use-get-statistics-transactions.query';
-import { totalIncomeAndExpensesAtom } from '@app/transaction/query/use-get-total-income-and-expenses.query';
+import {
+    periodComparisonIncomeAndExpensesAtom,
+    totalIncomeAndExpensesAtom
+} from '@app/transaction/query/use-get-total-income-and-expenses.query';
 import { transactionByIdAtom } from '@app/transaction/query/use-get-transaction-by-id.query';
 import { transactionCountAtom } from '@app/transaction/query/use-get-transaction-count.query';
 import { transactionsAtom } from '@app/transaction/query/use-get-transactions.query';
@@ -199,6 +203,7 @@ const liveAtoms = ({
     suggestedBudgetTemplate: suggestedBudgetTemplateAtom({ nowTimestamp: NOW, baseInstrumentId: BASE_INSTRUMENT_ID }),
     genericBudgetTemplate: genericBudgetTemplateAtom('USD'),
     activeBudget: activeBudgetAtom,
+    activeBudgetWidget: activeBudgetWidgetAtom(EN),
     budgetCategoryLimits: budgetCategoryLimitsAtom(1),
     budgetProjection: budgetProjectionAtom(BUDGET_KEY),
     budgetSpent: budgetSpentAtom(BUDGET_KEY),
@@ -230,7 +235,6 @@ const liveAtoms = ({
     runwaySeries: runwaySeriesAtom([BASE_INSTRUMENT_ID, true]),
     runwayDriverSeries: runwayDriverSeriesAtom([BASE_INSTRUMENT_ID, RunwayDriverDimensionEnum.CATEGORY, EN, true]),
     settings: settingsResultAtom,
-    defaultInstrument: defaultInstrumentResultAtom,
     defaultAccount: defaultAccountResultAtom,
     accountSync: accountSyncAtom(account.id),
     syncToken: syncTokenAtom(account.id),
@@ -242,19 +246,23 @@ const liveAtoms = ({
     refundsTotal: refundsTotalAtom([expense.id, EN]),
     recurringCalendar: recurringCalendarAtom([new Date(NOW).getFullYear(), new Date(NOW).getMonth(), NOW]),
     consolidationSources: consolidationSourcesAtom([expense.id, EN]),
-    statisticsByCategory: statisticsByCategoryAtom([DEFAULT_TRANSACTION_FILTER, BASE_INSTRUMENT_ID, EN]),
-    statisticsByTag: statisticsByTagAtom([DEFAULT_TRANSACTION_FILTER, BASE_INSTRUMENT_ID]),
+    statisticsByCategory: statisticsByCategoryAtom(DEFAULT_TRANSACTION_FILTER, [BASE_INSTRUMENT_ID, EN]),
+    statisticsByTag: statisticsByTagAtom(DEFAULT_TRANSACTION_FILTER, BASE_INSTRUMENT_ID),
     statisticsTransactions: statisticsTransactionsAtom([
         { type: null, date: null, categoryIds: null, excludedCategoryIds: null, tagIds: null, accountIds: null, amount: null },
         EN,
         20
     ]),
-    totalIncomeAndExpenses: totalIncomeAndExpensesAtom([DEFAULT_TRANSACTION_FILTER, BASE_INSTRUMENT_ID]),
+    totalIncomeAndExpenses: totalIncomeAndExpensesAtom(DEFAULT_TRANSACTION_FILTER, BASE_INSTRUMENT_ID),
+    periodComparisonIncomeAndExpenses: periodComparisonIncomeAndExpensesAtom(
+        { ...DEFAULT_TRANSACTION_FILTER, date: { from: new Date(NOW - 86_400_000), to: new Date(NOW) } },
+        [BASE_INSTRUMENT_ID, NOW - 172_800_000, NOW - 86_400_000]
+    ),
     transactionById: transactionByIdAtom([expense.id, EN]),
     transactionCount: transactionCountAtom(DEFAULT_TRANSACTION_FILTER),
-    transactions: transactionsAtom([DEFAULT_TRANSACTION_FILTER, EN, 20]),
+    transactions: transactionsAtom(DEFAULT_TRANSACTION_FILTER, [EN, 20]),
     uncategorizedTransactionCount: uncategorizedTransactionCountAtom(DEFAULT_TRANSACTION_FILTER),
-    uncategorizedTransactions: uncategorizedTransactionsAtom([DEFAULT_TRANSACTION_FILTER, EN, 20]),
+    uncategorizedTransactions: uncategorizedTransactionsAtom(DEFAULT_TRANSACTION_FILTER, [EN, 20]),
     similarStats: similarStatsAtom({
         transactionId: expense.id,
         type: TransactionTypeEnum.EXPENSE,
@@ -390,13 +398,21 @@ describe('generic/live-atom-refresh', () => {
         withLiveRegistry(registry =>
             Effect.gen(function* () {
                 registry.mount(settingsResultAtom);
+                registry.mount(settingsAtom);
                 yield* settle(registry, [settingsResultAtom]);
-                const before = registry.get(settingsResultAtom);
+                const beforeResult = registry.get(settingsResultAtom);
+                const beforeSettings = registry.get(settingsAtom);
 
-                yield* inLiveRuntime(registry, Effect.all([touch(AccountEntityTable), touch(InstrumentEntityTable)]));
+                yield* inLiveRuntime(registry, touch(AccountEntityTable));
                 yield* settle(registry, [settingsResultAtom]);
 
-                expect(registry.get(settingsResultAtom)).toBe(before);
+                expect(registry.get(settingsResultAtom)).toBe(beforeResult);
+                expect(registry.get(settingsAtom)).toBe(beforeSettings);
+
+                yield* inLiveRuntime(registry, touch(InstrumentEntityTable));
+                yield* settle(registry, [settingsResultAtom]);
+
+                expect(registry.get(settingsAtom)).toBe(beforeSettings);
             })
         ).pipe(Effect.provide(TestClockLayer))
     );

@@ -12,6 +12,7 @@ import {
     Db,
     TransactionTypeEnum,
     UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID,
+    buildNotRejectedPairCondition,
     transactionFilters
 } from '@budgie/contracts';
 import { and, eq, gt, gte, inArray, isNull, like, lte, ne, or, sql } from 'drizzle-orm';
@@ -147,7 +148,11 @@ export class OwnTransferRepository extends Context.Service<OwnTransferRepository
                     const sourceAccount = alias(AccountEntityTable, 'source_account');
 
                     return db
-                        .selectDistinct({ transactionId: source.id, oppositeId: TransactionEntityTable.id })
+                        .selectDistinct({
+                            transactionId: source.id,
+                            oppositeId: TransactionEntityTable.id,
+                            isRejected: sql<number>`CASE WHEN ${buildNotRejectedPairCondition(source.syncId, TransactionEntityTable.syncId)} THEN 0 ELSE 1 END`
+                        })
                         .from(source)
                         .innerJoin(
                             sourceEntry,

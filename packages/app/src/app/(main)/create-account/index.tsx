@@ -35,24 +35,7 @@ const GROUPED_STACKED_TITLE_CHROME_CONFIG = {
     ...STACKED_TITLE_CHROME_CONFIG,
     smallTitleStart: 14,
     largeTitleEnd: 21,
-    collapseEnd: 28,
-    topFadeHeight: 68,
-    headerBackdropHeight: 68,
-    colors: {
-        light: { solid: 'rgb(242,242,247)', wash: 'rgb(242,242,247)' },
-        dark: { solid: 'rgb(0,0,0)', wash: 'rgb(0,0,0)' }
-    },
-    maskStops: {
-        top: {
-            0: { color: '#000000' },
-            0.25: { color: '#000000' },
-            0.5: { color: '#000000' },
-            0.75: { color: '#000000' },
-            0.8: { color: '#000000' },
-            1: { color: 'transparent' }
-        },
-        bottom: {}
-    }
+    collapseEnd: 28
 };
 
 const SEARCH_FOOTERS = { sync: null, import: null, manual: null };
@@ -153,15 +136,13 @@ export default function Index() {
             ))}
         </GroupedListSection>
     ) : null;
-    const manualTypes =
-        isSearching || isAccessibilityTextSize ? (
-            <CreateAccountManualRows options={manualOptions} />
-        ) : (
-            <CreateAccountManualTiles options={manualOptions} />
-        );
     const manualSection = isNotEmptyArray(manualOptions) ? (
         <GroupedListSection title={t`Add manually`} footer={footers.manual}>
-            {manualTypes}
+            {isSearching || isAccessibilityTextSize ? (
+                <CreateAccountManualRows options={manualOptions} />
+            ) : (
+                <CreateAccountManualTiles options={manualOptions} />
+            )}
         </GroupedListSection>
     ) : null;
 

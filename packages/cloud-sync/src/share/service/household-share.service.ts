@@ -183,6 +183,9 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const alignBatch = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
             const entries = yield* repository.findAlignmentEntries(transactionIds);
             const tags = yield* repository.findAlignmentTags(transactionIds);
+            const misalignedGroupTransactionIds = new Set(
+                (yield* repository.findTransactionsWithMisalignedRejectedGroups(transactionIds)).map(({ id }) => id)
+            );
 
             for (const transactionId of transactionIds) {
                 const transactionEntries = entries.filter(entry => entry.transactionId === transactionId);
@@ -197,6 +200,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                         entry => isDefined(entry.categoryId) && isDefined(entry.categoryZone) && entry.categoryZone !== entry.accountZone
                     );
                     const retagged = transactionTags.filter(tag => tag.tagZone !== newHome);
+                    const isRejectedGroupMisaligned = misalignedGroupTransactionIds.has(transactionId);
 
                     for (const zone of new Set(misplacedEntries.map(entry => entry.accountZone))) {
                         yield* repository.setEntryZone(
@@ -219,19 +223,29 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                         yield* repository.setTransactionTag(tag.rowId, tagId, newHome);
                     }
 
-                    if (oldHome !== newHome || transactionTags.some(tag => tag.rowZone !== newHome)) {
+                    const isEntryChanged = isNotEmptyArray(misplacedEntries) || isNotEmptyArray(recategorized) || isNotEmptyArray(retagged);
+
+                    if (oldHome !== newHome || isRejectedGroupMisaligned || transactionTags.some(tag => tag.rowZone !== newHome)) {
                         yield* repository.setTransactionChildrenZone(transactionId, newHome);
                     }
 
                     if (oldHome !== newHome) {
                         yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, first.transactionSyncId, oldHome, newHome);
-                    } else if (isNotEmptyArray(misplacedEntries) || isNotEmptyArray(recategorized) || isNotEmptyArray(retagged)) {
+                    } else if (isEntryChanged || isRejectedGroupMisaligned) {
                         yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, newHome, first.transactionSyncId, [
-                            'transaction_entries',
-                            ...(isNotEmptyArray(retagged) ? ['transaction_tags'] : [])
+                            ...(isEntryChanged ? ['transaction_entries'] : []),
+                            ...(isNotEmptyArray(retagged) ? ['transaction_tags'] : []),
+                            ...(isRejectedGroupMisaligned ? ['transaction_rejected_groups'] : [])
                         ]);
                     }
                 }
+            }
+
+            for (const transaction of yield* repository.findTransactionsWithMisalignedRejectedGroups(transactionIds)) {
+                yield* repository.setTransactionChildrenZone(transaction.id, transaction.syncZone);
+                yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, transaction.syncZone, transaction.syncId, [
+                    'transaction_rejected_groups'
+                ]);
             }
         });
 
@@ -242,13 +256,12 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
         });
 
-        const moveAccounts = Effect.fn('HouseholdShareService.moveAccounts')(function* (
-            requestedIds: readonly number[],
+        const moveAccountRows = Effect.fn('HouseholdShareService.moveAccountRows')(function* (
+            family: readonly number[],
             from: string,
             to: string,
             ownedIds: ReadonlySet<number> | null
         ) {
-            const family = yield* repository.findFamilyAccountIds(requestedIds);
             const accounts = (yield* repository.findAccounts(family)).filter(
                 account => account.syncZone === from && (!isDefined(ownedIds) || ownedIds.has(account.id))
             );
@@ -256,7 +269,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             const memo: LabeledMemoType = new Map();
 
             if (isEmptyArray(accounts)) {
-                return;
+                return null;
             }
 
             yield* applyStateRepository.withoutTriggers(
@@ -276,10 +289,20 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                     yield* moveRules(accountIds, from, to, memo);
                 })
             );
+
+            return { accountIds, memo };
+        });
+
+        const alignMovedAccounts = Effect.fnUntraced(function* (moved: Effect.Success<ReturnType<typeof moveAccountRows>>) {
+            if (!isDefined(moved)) {
+                return;
+            }
+
+            const { accountIds, memo } = moved;
             const transactionIds = yield* repository.findTransactionIdsOnAccounts(accountIds);
 
             yield* alignTransactionIds(transactionIds, memo);
-            yield* transactionYieldRepository.clearCrossZoneSources;
+            yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 
         const moveSeries = Effect.fnUntraced(function* (seriesId: number, from: string, to: string, memo: LabeledMemoType) {
@@ -352,7 +375,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 yield* alignTransactionIds(transactionIds, new Map());
             }
 
-            yield* transactionYieldRepository.clearCrossZoneSources;
+            yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 
         const applyShareEverything = Effect.fn('HouseholdShareService.applyShareEverything')(function* () {
@@ -362,20 +385,52 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             if (isSharingEverything && isHouseholdAvailable) {
                 const personalAccountIds = yield* repository.findPersonalAccountIds;
 
-                yield* moveAccounts(personalAccountIds, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, null);
+                yield* moveAccountRows(personalAccountIds, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, null).pipe(
+                    Effect.flatMap(alignMovedAccounts)
+                );
             }
         });
 
-        const shareAccounts = Effect.fn('HouseholdShareService.shareAccounts')(function* (accountIds: readonly number[]) {
-            yield* requireHousehold();
-            yield* moveAccounts(accountIds, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, null);
+        const shareApprovedFamily = Effect.fnUntraced(
+            function* (accountIds: readonly number[], approved: ReadonlySet<number>) {
+                yield* requireHousehold();
+                const family = yield* repository.findFamilyAccountIds(accountIds, PERSONAL_SYNC_ZONE);
+
+                if (family.some(id => !approved.has(id))) {
+                    return { pending: family, moved: null };
+                }
+
+                const moved = yield* moveAccountRows(family, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, null);
+
+                return { pending: null, moved };
+            },
+            effect => Db.transaction(effect)
+        );
+
+        const shareAccountsWithConfirmation = Effect.fn('HouseholdShareService.shareAccountsWithConfirmation')(function* (
+            accountIds: readonly number[],
+            confirmExpansion: Effect.Effect<boolean>
+        ) {
+            let result = yield* shareApprovedFamily(accountIds, new Set(accountIds));
+
+            while (isDefined(result.pending) && (yield* confirmExpansion)) {
+                result = yield* shareApprovedFamily(accountIds, new Set(result.pending));
+            }
+
+            yield* alignMovedAccounts(result.moved);
         });
 
-        const unshareAccounts = Effect.fn('HouseholdShareService.unshareAccounts')(function* (accountIds: readonly number[]) {
-            const sharedIds = yield* findSharedAccountIds;
+        const shareAccounts = (accountIds: readonly number[]) => shareAccountsWithConfirmation(accountIds, Effect.succeed(true));
 
-            yield* moveAccounts(accountIds, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, new Set(sharedIds));
-        });
+        const unshareAccounts = Effect.fn('HouseholdShareService.unshareAccounts')(
+            function* (accountIds: readonly number[]) {
+                const sharedIds = yield* findSharedAccountIds;
+                const family = yield* repository.findFamilyAccountIds(accountIds);
+
+                return yield* moveAccountRows(family, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, new Set(sharedIds));
+            },
+            effect => Db.transaction(effect).pipe(Effect.flatMap(alignMovedAccounts))
+        );
 
         const resolveShareState = (syncZone: string | undefined, id: number, sharedIds: readonly number[]) => {
             if (syncZone !== HOUSEHOLD_SYNC_ZONE) {
@@ -415,6 +470,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 } satisfies HouseholdShareStatusInterface;
             }),
             findPrivateSideOwnerName: repository.findPrivateSideOwnerName,
+            shareAccountsWithConfirmation,
             findSharedAccountIds,
             findSharedBudgetIds,
             shareAccount: (accountId: number) => shareAccounts([accountId]),

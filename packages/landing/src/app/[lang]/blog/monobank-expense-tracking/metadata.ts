@@ -7,10 +7,11 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'monobank-expense-tracking',
     date: '2026-10-14',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
     readingTimeMinutes: 7,
-    title: msg`Track Monobank spending automatically`,
-    description: msg`What happens after you connect Monobank: purchases arrive by themselves, get categories, transfers between your own cards merge and your budget fills in.`,
+    title: msg`Monobank Expense Tracking & Auto-Budgeting`,
+    description: msg`Turn synced Monobank cards and jars into an automated budget: MCC auto-categorization, custom rules, Pay in Parts plans, cashback, and UAH+EUR reports.`,
     tags: ['monobank', 'bank-sync', 'budgeting', 'how-to'],
     seoKeywords: [
         'облік витрат monobank',
@@ -19,9 +20,14 @@ export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
         'monobank expense tracker',
         'track monobank spending'
     ],
-    seoDescription: msg`Connect Monobank once and Budgie does the rest: purchases arrive on their own, get categories from merchant codes, transfers merge, budgets fill in.`,
-    relatedArticleSlugs: ['monobank-api-token', 'cloud-budgeting-privacy-risks'],
-    relatedFeatureSlugs: ['monobank-sync', 'mcc-auto-category', 'budget-planning']
+    seoDescription: msg`Automate Monobank budgeting in Budgie with merchant-code categories, custom rules, jar transfer merging, Pay in Parts tracking, and UAH+EUR analytics.`,
+    relatedArticleSlugs: [
+        'monobank-api-token',
+        'pay-in-parts-purchases',
+        'uah-eur-budget-ukrainians-in-eu',
+        'privat24-statement-excel-import'
+    ],
+    relatedFeatureSlugs: ['monobank-sync', 'mcc-auto-category', 'categorization-rules', 'installment-tracking']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

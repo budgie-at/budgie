@@ -3,7 +3,7 @@ import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 
 import { useProtectedAmountLabel } from '../../@generic/hook/use-protected-amount-label.hook';
-import { decimalPlacesAtom, defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
+import { decimalPlacesAtom } from '../../settings/constants/settings-atoms.constant';
 import { YIELD_TREND_ARROW } from '../constant/yield-trend-arrow.constant';
 import { YieldDeltaToneEnum } from '../enum/yield-delta-tone.enum';
 import { YieldHeroTrendEnum } from '../enum/yield-hero-trend.enum';
@@ -16,13 +16,14 @@ import type { YieldSummaryInterface } from '@budgie/market';
 
 export const useYieldDeltaLabel = (
     summary: Pick<YieldSummaryInterface, 'delta' | 'earned' | 'priorTotals'> | null,
-    range: YieldRangeEnum
+    range: YieldRangeEnum,
+    symbol: string,
+    minimumDecimalPlaces = 0
 ) => {
     const { t } = useLingui();
     const { trend, tone, change } = useYieldHeroTrend(summary);
-    const formatAmount = useProtectedAmountLabel();
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
-    const decimalPlaces = useAtomValue(decimalPlacesAtom);
+    const formatAmount = useProtectedAmountLabel(minimumDecimalPlaces);
+    const decimalPlaces = Math.max(useAtomValue(decimalPlacesAtom), minimumDecimalPlaces);
 
     const { roundedChange, isNew, isZeroChange } = buildYieldDeltaChange(summary, decimalPlaces);
     const amount = formatAmount(roundedChange, symbol);

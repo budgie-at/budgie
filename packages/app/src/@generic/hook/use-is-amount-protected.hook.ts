@@ -1,11 +1,9 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import * as Atom from 'effect/reactivity/Atom';
 
-import { useSetting } from '../../settings/hook/use-setting.hook';
+import { settingsAtom } from '../../settings/constants/settings-atoms.constant';
 import { appStateAtom } from '../constant/app-state-atom.constant';
 
-export const useIsAmountProtected = (): boolean => {
-    const isScreenshotProtectionEnabled = useSetting('isScreenshotProtectionEnabled');
-    const appState = useAtomValue(appStateAtom);
+const isAmountProtectedAtom = Atom.make(get => get(settingsAtom).isScreenshotProtectionEnabled && get(appStateAtom) !== 'active');
 
-    return isScreenshotProtectionEnabled && appState !== 'active';
-};
+export const useIsAmountProtected = (): boolean => useAtomValue(isAmountProtectedAtom);

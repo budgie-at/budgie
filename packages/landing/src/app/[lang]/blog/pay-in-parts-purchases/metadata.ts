@@ -7,10 +7,11 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'pay-in-parts-purchases',
     date: '2026-10-14',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 7,
-    title: msg`Pay in parts: track Monobank and PrivatBank plans`,
-    description: msg`Turn a Monobank or PrivatBank pay-in-parts purchase into a plan in Budgie, see what is left to pay and keep your budget honest.`,
+    readingTimeMinutes: 6,
+    title: msg`Pay in Parts: Track Bank Installment Plans`,
+    description: msg`Turn a Monobank or PrivatBank pay-in-parts purchase into a Budgie plan once, match monthly parts automatically, and keep your monthly budget honest.`,
     tags: ['installments', 'monobank', 'privatbank', 'how-to'],
     seoKeywords: [
         'облік покупок частинами',
@@ -19,9 +20,9 @@ export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
         'pay in parts tracker',
         'installment purchase tracking app'
     ],
-    seoDescription: msg`How to track Monobank and PrivatBank pay-in-parts purchases in Budgie: create a plan in a few taps and see every payment and what is still left.`,
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'historical-exchange-rates-budget-analytics'],
-    relatedFeatureSlugs: ['installment-tracking', 'debt-tracking', 'budget-planning', 'transaction-long-press-menu']
+    seoDescription: msg`Track Monobank and PrivatBank pay-in-parts purchases in Budgie: convert the first payment into a plan, match monthly parts, and avoid double-counting.`,
+    relatedArticleSlugs: ['monobank-expense-tracking', 'track-money-you-lent-and-borrowed', 'privat24-statement-excel-import'],
+    relatedFeatureSlugs: ['installment-tracking', 'monobank-sync', 'budget-planning', 'net-worth-tracker']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

@@ -1,4 +1,8 @@
+import type { ExternalSourceEnum } from '@budgie/contracts';
+
 export interface AccountReissueCandidateInterface {
+    readonly provider: ExternalSourceEnum;
+    readonly instrumentId: number;
     readonly predecessorTitle: string;
     readonly predecessorAccountId: number;
     readonly predecessorExternalId: string | null;

@@ -1,11 +1,9 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
-
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { MorphingSheetPresentationEnum } from '../../@generic/enum/morphing-sheet-presentation.enum';
 import { useGetAccountByIdQuery } from '../../account/query/use-get-account-by-id.query';
 import { useCategoryPickerSteps } from '../../category/hooks/use-category-picker-steps.hook';
-import { defaultAccountAtom } from '../../settings/constants/settings-atoms.constant';
+import { useSetting } from '../../settings/hook/use-setting.hook';
 import { VoiceReviewStep } from '../component/voice-review-step/voice-review-step';
 import { VoiceReviewStepEnum } from '../enum/voice-review-step.enum';
 
@@ -17,8 +15,7 @@ export const useVoiceReviewSteps = (config: VoiceReviewStepsConfigInterface) => 
     const { review, originalText, onCommit } = config;
     const { rows, setCategory } = review;
     const navigation = useVoiceReviewStepNavigation(setCategory);
-    const defaultAccount = useAtomValue(defaultAccountAtom);
-    const accountId = defaultAccount?.id ?? null;
+    const accountId = useSetting('defaultAccountId');
     const { account: accountWithInstrument } = useGetAccountByIdQuery(accountId ?? 0);
     const currencySymbol = accountWithInstrument?.instrument.symbol ?? '';
     const editingRow = rows.find(row => row.id === navigation.editingRowId);

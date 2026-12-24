@@ -21,8 +21,8 @@ export const FEATURE_METADATA = {
         'ios budget widget app',
         'expense tracker widget'
     ],
-    relatedFeatureSlugs: ['net-worth-tracker', 'budget-planning', 'expense-tracking', 'pin-app-lock', 'runway'],
+    relatedFeatureSlugs: ['net-worth-tracker', 'budget-planning', 'expense-tracking', 'pin-app-lock', 'runway', 'siri-budget-questions'],
     relatedArticleSlugs: ['ynab-alternatives-privacy'],
     publishedAt: '2026-09-27',
-    updatedAt: '2026-09-27'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

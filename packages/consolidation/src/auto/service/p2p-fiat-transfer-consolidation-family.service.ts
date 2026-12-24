@@ -1,15 +1,14 @@
-import { AccountTypeEnum } from '@budgie/contracts';
+import { AccountTypeEnum, TransactionRejectedGroupRepository, YIELD_TO_UI } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { ConsolidationExecutorService } from '../../executor/service/consolidation-executor.service';
 import { ConsolidationRepairExecutorService } from '../../executor/service/consolidation-repair-executor.service';
 import { ConsolidationCandidateRepository } from '../../query/repository/consolidation-candidate.repository';
-import { CONSOLIDATION_YIELD } from '../../shared/constant/consolidation-yield.constant';
 import { TRANSFER_PAIR_P2P_FIAT_RATE_TOLERANCE } from '../../shared/constant/transfer-pair-p2p-fiat.constant';
 import { P2pFiatDirectionEnum } from '../enum/p2p-fiat-direction.enum';
 import { makeConsolidationFamilyStrategy } from '../utils/make-consolidation-family-strategy.util';
@@ -27,6 +26,7 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
             const consolidationCandidateRepository = yield* ConsolidationCandidateRepository;
             const consolidationExecutorService = yield* ConsolidationExecutorService;
             const consolidationRepairExecutorService = yield* ConsolidationRepairExecutorService;
+            const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
             const maxBankExpenseCount = 3;
 
             const computeRateDifference = (impliedExchangeRate: number, expectedExchangeRate: number): number =>
@@ -52,8 +52,11 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                 return bestCandidate;
             };
 
+            let hadSelectionContention = false;
+
             const selectCandidates = (candidates: P2pFiatTransferCandidateInterface[]): P2pFiatTransferCandidateInterface[] => {
-                const preferredCandidates = Object.values(Arr.groupBy(candidates, candidate => String(candidate.p2pTransactionId)))
+                const groupedByP2p = Arr.groupBy(candidates, candidate => String(candidate.p2pTransactionId));
+                const preferredCandidates = Object.values(groupedByP2p)
                     .map(group => findUniqueBestCandidate(group))
                     .filter(isDefined);
                 const ownersByBankTransaction = Arr.groupBy(
@@ -62,8 +65,7 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                     ),
                     owner => String(owner.bankTransactionId)
                 );
-
-                return preferredCandidates.filter(candidate =>
+                const selectedCandidates = preferredCandidates.filter(candidate =>
                     candidate.bankTransactionIds.every(
                         bankTransactionId =>
                             findUniqueBestCandidate(
@@ -71,43 +73,12 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                             ) === candidate
                     )
                 );
-            };
 
-            const getNextExpenseIndex = (
-                rows: P2pFiatAtomicCandidateInterface[],
-                currentRows: P2pFiatAtomicCandidateInterface[]
-            ): number => {
-                const lastRow = currentRows.at(-1);
-
-                return isDefined(lastRow) ? rows.indexOf(lastRow) + 1 : 0;
-            };
-
-            const collectExpenseCombinations = (
-                rows: P2pFiatAtomicCandidateInterface[],
-                currentRows: P2pFiatAtomicCandidateInterface[],
-                combinations: P2pFiatAtomicCandidateInterface[][],
-                maximumAcceptedBankAmount: number
-            ): void => {
-                if (isNotEmptyArray(currentRows)) {
-                    combinations.push([...currentRows]);
+                if (selectedCandidates.length < Object.keys(groupedByP2p).length) {
+                    hadSelectionContention = true;
                 }
 
-                if (currentRows.length === maxBankExpenseCount) {
-                    return;
-                }
-
-                const startIndex = getNextExpenseIndex(rows, currentRows);
-                const currentAmount = currentRows.reduce((total, row) => total + row.expenseEntryAmount, 0);
-
-                for (let rowIndex = startIndex; rowIndex < rows.length; rowIndex += 1) {
-                    const row = rows.at(rowIndex);
-
-                    if (isDefined(row) && currentAmount + row.expenseEntryAmount <= maximumAcceptedBankAmount) {
-                        currentRows.push(row);
-                        collectExpenseCombinations(rows, currentRows, combinations, maximumAcceptedBankAmount);
-                        currentRows.pop();
-                    }
-                }
+                return selectedCandidates;
             };
 
             const buildExpenseCombinations = (rows: P2pFiatAtomicCandidateInterface[]): P2pFiatAtomicCandidateInterface[][] => {
@@ -121,8 +92,29 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                     (representativeRow.expectedExchangeRate * (1 - TRANSFER_PAIR_P2P_FIAT_RATE_TOLERANCE));
                 const eligibleRows = rows.filter(row => row.expenseEntryAmount <= maximumAcceptedBankAmount);
                 const combinations: P2pFiatAtomicCandidateInterface[][] = [];
+                const currentRows: P2pFiatAtomicCandidateInterface[] = [];
 
-                collectExpenseCombinations(eligibleRows, [], combinations, maximumAcceptedBankAmount);
+                const collectExpenseCombinations = (startIndex: number, currentAmount: number): void => {
+                    if (isNotEmptyArray(currentRows)) {
+                        combinations.push([...currentRows]);
+                    }
+
+                    if (currentRows.length === maxBankExpenseCount) {
+                        return;
+                    }
+
+                    for (let rowIndex = startIndex; rowIndex < eligibleRows.length; rowIndex += 1) {
+                        const row = eligibleRows.at(rowIndex);
+
+                        if (isDefined(row) && currentAmount + row.expenseEntryAmount <= maximumAcceptedBankAmount) {
+                            currentRows.push(row);
+                            collectExpenseCombinations(rowIndex + 1, currentAmount + row.expenseEntryAmount);
+                            currentRows.pop();
+                        }
+                    }
+                };
+
+                collectExpenseCombinations(0, 0);
 
                 return combinations;
             };
@@ -234,13 +226,9 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
             const findCandidates = Effect.fn('P2pFiatTransferConsolidationFamilyService.findCandidates')(function* (
                 scope: ConsolidationScanScopeInterface | null
             ) {
+                hadSelectionContention = false;
                 const authoritativeRows = yield* consolidationCandidateRepository.findP2pFiatAuthoritativeCandidates(scope);
                 const authoritativeCandidates = selectCandidates(buildAuthoritativeCandidates(authoritativeRows));
-
-                if (isNotEmptyArray(authoritativeCandidates)) {
-                    return authoritativeCandidates;
-                }
-
                 const reservedTransactionIds = new Set(
                     authoritativeRows.flatMap(row => [row.expenseTransactionId, row.incomeTransactionId])
                 );
@@ -248,29 +236,66 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
                 const unreservedRows = rows.filter(
                     row => !reservedTransactionIds.has(row.expenseTransactionId) && !reservedTransactionIds.has(row.incomeTransactionId)
                 );
+                if (unreservedRows.length < rows.length) {
+                    hadSelectionContention = true;
+                }
                 const candidates = [...buildBuyCandidates(unreservedRows), ...buildSellCandidates(unreservedRows)];
+                const rejectedGroupMemberIds = yield* transactionRejectedGroupRepository.findIdsInRejectedGroups(
+                    candidates.flatMap(candidate => candidate.sourceTransactionIds)
+                );
+                const unrejectedCandidates = yield* Effect.filter(candidates, candidate =>
+                    candidate.sourceTransactionIds.some(transactionId => rejectedGroupMemberIds.has(transactionId))
+                        ? Effect.map(
+                              transactionRejectedGroupRepository.hasRejectedGroup(candidate.sourceTransactionIds),
+                              isRejected => !isRejected
+                          )
+                        : Effect.succeed(true)
+                );
 
-                return selectCandidates(candidates);
+                return [...authoritativeCandidates, ...selectCandidates(unrejectedCandidates)];
             });
 
-            return makeConsolidationFamilyStrategy<P2pFiatTransferCandidateInterface>({
-                findCandidates,
-                consolidateCandidate: candidate => consolidationExecutorService.consolidateP2pFiatTransfer(candidate),
-                getSourceTransactionIds: candidate => [...candidate.sourceTransactionIds],
-                prepareProcess: Effect.fn('P2pFiatTransferConsolidationFamilyService.prepareProcess')(function* (
-                    context: ConsolidationFamilyRunContextInterface
-                ) {
-                    const repairCandidates = yield* consolidationCandidateRepository.findP2pFiatAuthoritativeRepairCandidates(
-                        context.scope
-                    );
+            return makeConsolidationFamilyStrategy<P2pFiatTransferCandidateInterface>(
+                {
+                    findCandidates,
+                    consolidateCandidate: candidate => consolidationExecutorService.consolidateP2pFiatTransfer(candidate),
+                    getSourceTransactionIds: candidate => [...candidate.sourceTransactionIds],
+                    prepareProcess: Effect.fn('P2pFiatTransferConsolidationFamilyService.prepareProcess')(function* (
+                        context: ConsolidationFamilyRunContextInterface
+                    ) {
+                        const repairCandidates = yield* consolidationCandidateRepository.findP2pFiatAuthoritativeRepairCandidates(
+                            context.scope
+                        );
+                        let repairedCount = 0;
+                        const releasedTransactionIds: number[] = [];
 
-                    for (const candidate of repairCandidates) {
-                        yield* consolidationRepairExecutorService.repairP2pFiatCanonical(candidate.canonicalTransactionId);
-                        yield* CONSOLIDATION_YIELD;
-                    }
-                }),
-                shouldRepeatAfterSuccessfulPass: true
-            });
+                        for (const [candidateIndex, candidate] of repairCandidates.entries()) {
+                            const childIds = isDefined(context.scope)
+                                ? yield* consolidationCandidateRepository.findConsolidationChildIds([candidate.canonicalTransactionId])
+                                : [];
+
+                            if (yield* consolidationRepairExecutorService.repairP2pFiatCanonical(candidate.canonicalTransactionId)) {
+                                repairedCount += 1;
+                                releasedTransactionIds.push(...childIds);
+                            }
+
+                            if (candidateIndex + 1 < repairCandidates.length) {
+                                yield* YIELD_TO_UI;
+                            }
+                        }
+
+                        if (isPositiveNumber(repairedCount)) {
+                            const capabilities = yield* ConsolidationCandidateRepository.RunCapabilities;
+
+                            capabilities?.markChanged();
+                        }
+
+                        return { repairedCount, releasedTransactionIds };
+                    }),
+                    shouldRepeatAfterSuccessfulPass: true
+                },
+                () => hadSelectionContention
+            );
         })
     }
 ) {
@@ -278,7 +303,8 @@ export class P2pFiatTransferConsolidationFamilyService extends Context.Service<P
         Layer.provide([
             ConsolidationCandidateRepository.layer,
             ConsolidationExecutorService.layer,
-            ConsolidationRepairExecutorService.layer
+            ConsolidationRepairExecutorService.layer,
+            TransactionRejectedGroupRepository.layer
         ])
     );
 }

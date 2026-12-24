@@ -7,6 +7,8 @@ import * as FiberHandle from 'effect/FiberHandle';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as PubSub from 'effect/PubSub';
+import * as Rec from 'effect/Record';
+import * as Ref from 'effect/Ref';
 import * as Schedule from 'effect/Schedule';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
@@ -19,8 +21,11 @@ import { isDefined, isEmptyArray, isNotEmptyString, isPositiveNumber } from '@rn
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
 import { NetworkTypeEnum } from '../../@generic/enum/network-type.enum';
 import { NetworkService } from '../../@generic/service/network.service';
+import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
+import { isAiEnabled } from '../../@generic/utils/is-ai-enabled.util';
 import { AI_MODEL_DOWNLOAD_ORDER, AI_MODEL_FILES, AI_MODEL_FREE_SPACE_RESERVE_BYTES } from '../constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
+import { RETIRED_AI_MODEL_FILENAMES } from '../constant/retired-ai-model-filenames.constant';
 import { WHISPER_MODEL_FILENAME } from '../constant/whisper-model.constant';
 import { AiModelDownloadHoldEnum } from '../enum/ai-model-download-hold.enum';
 import { AiModelDownloadOutcomeEnum } from '../enum/ai-model-download-outcome.enum';
@@ -40,8 +45,11 @@ import type { DownloadProgress } from 'expo-file-system';
 export class AiModelDownloadService extends Context.Service<AiModelDownloadService>()('@budgie/app/AiModelDownloadService', {
     make: Effect.gen(function* () {
         const networkService = yield* NetworkService;
+        const layerScope = yield* Effect.scope;
         const job = yield* FiberHandle.make();
         const control = yield* Semaphore.make(1);
+        const initialized = yield* Ref.make(false);
+        const wifiOnly = yield* Ref.make(true);
         const completions = yield* PubSub.unbounded<AiSubsystemNameEnum>();
         const progressPatchStepBytes = 1_000_000;
         const throughputSampleCount = 10;
@@ -64,12 +72,12 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             })
         );
         const emptyState: typeof StateSchema.Type = { hold: null, resumes: {} };
-        const stateFile = new File(Paths.document, 'ai-model-download.json');
+        const getStateFile = (): File => new File(Paths.document, 'ai-model-download.json');
         const reportedTotals = new Map<AiSubsystemNameEnum, number>();
         let state = emptyState;
         let isWifiOnly = true;
         let enabledSubsystems: ReadonlySet<AiSubsystemNameEnum> = new Set();
-        let networkType = yield* networkService.current;
+        let networkType = NetworkTypeEnum.UNKNOWN;
         let activeDownload: AiModelActiveDownloadInterface | null = null;
         let throughputSamples: readonly AiModelThroughputSampleInterface[] = [];
 
@@ -88,19 +96,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             const { directory: directoryName, filename } = AI_MODEL_FILES[name];
             const directory = isDefined(directoryName) ? new Directory(Paths.document, directoryName) : Paths.document;
 
-            return {
-                directory,
-                modelFile: new File(directory, filename),
-                tempFile: new File(directory, `${filename}.download`)
-            };
-        };
-
-        const deleteIfExists = (...files: File[]): void => {
-            for (const file of files) {
-                if (file.exists) {
-                    file.delete();
-                }
-            }
+            return { directory, modelFile: new File(directory, filename), tempFile: new File(directory, `${filename}.download`) };
         };
 
         const isModelComplete = (name: AiSubsystemNameEnum): boolean => {
@@ -133,32 +129,25 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
         };
 
         const getRemainingBytes = (): number => {
-            const { downloadedBytes, totalBytes } = sumAiModelDownloadBytes(Object.values(getSnapshot().models));
+            const { models } = getSnapshot();
+            const { downloadedBytes, totalBytes } = sumAiModelDownloadBytes(enabledModels().map(name => models[name]));
 
             return Math.max(0, totalBytes - downloadedBytes);
         };
 
         const writeState = Effect.fnUntraced(function* (next: typeof StateSchema.Type) {
+            const stateFile = getStateFile();
             state = next;
             if (!isDefined(next.hold) && isEmptyArray(Object.keys(next.resumes))) {
-                yield* Effect.sync(() => {
-                    deleteIfExists(stateFile);
-                });
+                yield* Effect.sync(() => void deleteIfExists(stateFile));
 
                 return;
             }
             const encoded = yield* Schema.encodeEffect(StateSchema)(next).pipe(Effect.orDie);
-            yield* Effect.sync(() => {
-                stateFile.writeSync(encoded);
-            });
+            yield* Effect.sync(() => void stateFile.writeSync(encoded));
         });
 
-        const forgetResume = (name: AiSubsystemNameEnum) => {
-            const resumes = new Map(Object.entries(state.resumes));
-            resumes.delete(name);
-
-            return writeState({ ...state, resumes: Object.fromEntries(resumes) });
-        };
+        const forgetResume = (name: AiSubsystemNameEnum) => writeState({ ...state, resumes: Rec.remove(state.resumes, name) });
 
         const rememberResume = Effect.fnUntraced(function* (name: AiSubsystemNameEnum, resumeData: string | undefined) {
             if (!isNotEmptyString(resumeData)) {
@@ -223,13 +212,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             return yield* Effect.tryPromise({
                 try: () => (isDefined(resumeData) ? task.resumeAsync() : task.downloadAsync()),
                 catch: cause => AiModelDownloadError.make({ cause })
-            }).pipe(
-                Effect.ensuring(
-                    Effect.sync(() => {
-                        activeDownload = null;
-                    })
-                )
-            );
+            }).pipe(Effect.ensuring(Effect.sync(() => void (activeDownload = null))));
         });
 
         const withRetries = <A>(effect: Effect.Effect<A, AiModelDownloadError>) =>
@@ -241,15 +224,11 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             const downloadedBytes = tempFile.exists ? tempFile.size : 0;
             yield* forgetResume(name);
             if (!isPositiveNumber(expectedBytes) || downloadedBytes !== expectedBytes) {
-                yield* Effect.sync(() => {
-                    deleteIfExists(tempFile);
-                });
+                yield* Effect.sync(() => void deleteIfExists(tempFile));
 
                 return AiModelDownloadOutcomeEnum.DAMAGED;
             }
-            yield* Effect.sync(() => {
-                deleteIfExists(modelFile);
-            });
+            yield* Effect.sync(() => void deleteIfExists(modelFile));
             yield* Effect.promise(() => tempFile.move(modelFile));
             patchModel(name, { bytesWritten: downloadedBytes, totalBytes: downloadedBytes, isComplete: true });
 
@@ -375,7 +354,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
 
         const deleteModelFiles = (name: AiSubsystemNameEnum): void => {
             const { modelFile, tempFile } = resolveFiles(name);
-            deleteIfExists(modelFile, tempFile);
+            [modelFile, tempFile].forEach(deleteIfExists);
             reportedTotals.delete(name);
             patchModel(name, { bytesWritten: 0, totalBytes: AI_MODEL_FILES[name].estimatedBytes, isComplete: false });
         };
@@ -407,51 +386,75 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
             }
         };
 
-        const readState = (): typeof StateSchema.Type =>
-            stateFile.exists ? Option.getOrElse(Schema.decodeOption(StateSchema)(stateFile.textSync()), () => emptyState) : emptyState;
+        const readState = (): typeof StateSchema.Type => {
+            const stateFile = getStateFile();
+            const retiredChatModelBytes = 1_107_409_472;
+            const saved = stateFile.exists
+                ? Option.getOrElse(Schema.decodeOption(StateSchema)(stateFile.textSync()), () => emptyState)
+                : emptyState;
 
-        const resolveInitialStatus = (): AiModelDownloadStatusEnum => {
-            if (state.hold === AiModelDownloadHoldEnum.PAUSED) {
-                return AiModelDownloadStatusEnum.PAUSED;
-            }
-
-            return state.hold === AiModelDownloadHoldEnum.DAMAGED
-                ? AiModelDownloadStatusEnum.DAMAGED
-                : AiModelDownloadStatusEnum.NOT_STARTED;
+            return { ...saved, resumes: Rec.filter(saved.resumes, ({ totalBytes }) => totalBytes !== retiredChatModelBytes) };
         };
 
-        yield* logAndContinue(
-            Effect.try({
-                try: () => {
-                    migrateLegacyWhisperModel();
-                    state = readState();
-                    patchSnapshot({
-                        models: {
-                            [AiSubsystemNameEnum.CHAT]: readInitialProgress(AiSubsystemNameEnum.CHAT),
-                            [AiSubsystemNameEnum.EMBEDDING]: readInitialProgress(AiSubsystemNameEnum.EMBEDDING),
-                            [AiSubsystemNameEnum.STT]: readInitialProgress(AiSubsystemNameEnum.STT)
-                        },
-                        status: resolveInitialStatus()
-                    });
-                },
-                catch: cause => AiModelDownloadError.make({ cause })
-            })
-        );
-        yield* Effect.forkScoped(
-            Stream.runForEach(networkService.changes, type =>
-                control.withPermit(
-                    Effect.suspend(() => {
-                        networkType = type;
+        const holdStatus: Partial<Record<AiModelDownloadHoldEnum, AiModelDownloadStatusEnum>> = {
+            [AiModelDownloadHoldEnum.PAUSED]: AiModelDownloadStatusEnum.PAUSED,
+            [AiModelDownloadHoldEnum.DAMAGED]: AiModelDownloadStatusEnum.DAMAGED
+        };
 
-                        return applyNetwork();
-                    })
-                )
-            )
-        );
+        const resolveInitialStatus = (): AiModelDownloadStatusEnum =>
+            isDefined(state.hold)
+                ? (holdStatus[state.hold] ?? AiModelDownloadStatusEnum.NOT_STARTED)
+                : AiModelDownloadStatusEnum.NOT_STARTED;
+
+        const ensureInitialized = Effect.fnUntraced(function* () {
+            if (!isAiEnabled() || (yield* Ref.get(initialized))) {
+                return;
+            }
+
+            isWifiOnly = yield* Ref.get(wifiOnly);
+            networkType = yield* networkService.current;
+            yield* logAndContinue(
+                Effect.try({
+                    try: () => {
+                        migrateLegacyWhisperModel();
+                        state = readState();
+                        patchSnapshot({
+                            models: {
+                                [AiSubsystemNameEnum.CHAT]: readInitialProgress(AiSubsystemNameEnum.CHAT),
+                                [AiSubsystemNameEnum.EMBEDDING]: readInitialProgress(AiSubsystemNameEnum.EMBEDDING),
+                                [AiSubsystemNameEnum.STT]: readInitialProgress(AiSubsystemNameEnum.STT)
+                            },
+                            status: resolveInitialStatus()
+                        });
+                        RETIRED_AI_MODEL_FILENAMES.forEach(filename => void deleteIfExists(new File(Paths.document, filename)));
+                    },
+                    catch: cause => AiModelDownloadError.make({ cause })
+                })
+            );
+            yield* Effect.forkIn(
+                Stream.runForEach(networkService.changes, type =>
+                    control.withPermit(
+                        Effect.suspend(() => {
+                            networkType = type;
+
+                            return applyNetwork();
+                        })
+                    )
+                ),
+                layerScope
+            );
+            yield* Ref.set(initialized, true);
+        });
+
+        const withControl = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+            control.withPermit(
+                Effect.suspend(() => (isAiEnabled() ? ensureInitialized().pipe(Effect.andThen(effect)) : Effect.void)).pipe(Effect.asVoid)
+            );
 
         return {
             completions: Stream.fromPubSub(completions),
-            modelPath: (name: AiSubsystemNameEnum): string | null => (isModelComplete(name) ? resolveFiles(name).modelFile.uri : null),
+            modelPath: (name: AiSubsystemNameEnum): string | null =>
+                isAiEnabled() && isModelComplete(name) ? resolveFiles(name).modelFile.uri : null,
             start: Effect.fn('AiModelDownloadService.start')(
                 function* (enabled: ReadonlySet<AiSubsystemNameEnum>) {
                     enabledSubsystems = enabled;
@@ -469,7 +472,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                     }
                     yield* startJob();
                 },
-                effect => control.withPermit(effect)
+                effect => withControl(effect)
             ),
             resume: Effect.fn('AiModelDownloadService.resume')(
                 function* () {
@@ -480,7 +483,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                     patchSnapshot({ status: AiModelDownloadStatusEnum.NOT_STARTED, missingBytes: 0 });
                     yield* startJob();
                 },
-                effect => control.withPermit(effect)
+                effect => withControl(effect)
             ),
             pause: Effect.fn('AiModelDownloadService.pause')(
                 function* () {
@@ -488,13 +491,22 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                     yield* writeState({ ...state, hold: AiModelDownloadHoldEnum.PAUSED });
                     patchSnapshot({ status: AiModelDownloadStatusEnum.PAUSED, bytesPerSecond: 0 });
                 },
-                effect => control.withPermit(effect)
+                effect => withControl(effect)
             ),
             suspend: Effect.fn('AiModelDownloadService.suspend')(
                 function* () {
+                    if (!isAiEnabled() || !(yield* Ref.get(initialized))) {
+                        return;
+                    }
+
                     yield* stopJob();
                     const { status } = getSnapshot();
-                    if (status === AiModelDownloadStatusEnum.DOWNLOADING || isWaiting(status)) {
+                    if (
+                        status === AiModelDownloadStatusEnum.DOWNLOADING ||
+                        status === AiModelDownloadStatusEnum.FAILED ||
+                        status === AiModelDownloadStatusEnum.NEEDS_SPACE ||
+                        isWaiting(status)
+                    ) {
                         patchSnapshot({ status: AiModelDownloadStatusEnum.NOT_STARTED, bytesPerSecond: 0 });
                     }
                 },
@@ -504,9 +516,7 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                 function* () {
                     activeDownload?.task.cancel();
                     yield* FiberHandle.clear(job);
-                    yield* Effect.sync(() => {
-                        AI_MODEL_DOWNLOAD_ORDER.forEach(deleteModelFiles);
-                    });
+                    yield* Effect.sync(() => void AI_MODEL_DOWNLOAD_ORDER.forEach(deleteModelFiles));
                     yield* writeState({ hold: AiModelDownloadHoldEnum.CANCELLED, resumes: {} });
                     patchSnapshot({
                         status: AiModelDownloadStatusEnum.NOT_STARTED,
@@ -515,35 +525,36 @@ export class AiModelDownloadService extends Context.Service<AiModelDownloadServi
                         isMobileDataAllowed: false
                     });
                 },
-                effect => control.withPermit(effect)
+                effect => withControl(effect)
             ),
             allowMobileData: Effect.fn('AiModelDownloadService.allowMobileData')(
                 function* () {
                     patchSnapshot({ isMobileDataAllowed: true });
                     yield* applyNetwork();
                 },
-                effect => control.withPermit(effect)
+                effect => withControl(effect)
             ),
             dismissNotice: Effect.sync(() => {
                 patchSnapshot({ isNoticeDismissed: true });
             }),
             setWifiOnly: Effect.fn('AiModelDownloadService.setWifiOnly')(
                 function* (value: boolean) {
+                    yield* Ref.set(wifiOnly, value);
                     isWifiOnly = value;
-                    yield* applyNetwork();
+                    if (isAiEnabled() && (yield* Ref.get(initialized))) {
+                        yield* applyNetwork();
+                    }
                 },
                 effect => control.withPermit(effect)
             ),
             markDamaged: Effect.fn('AiModelDownloadService.markDamaged')(
                 function* (name: AiSubsystemNameEnum) {
                     yield* stopJob();
-                    yield* Effect.sync(() => {
-                        deleteModelFiles(name);
-                    });
+                    yield* Effect.sync(() => void deleteModelFiles(name));
                     yield* forgetResume(name);
                     yield* holdAsDamaged(name);
                 },
-                effect => control.withPermit(effect)
+                effect => withControl(effect)
             )
         };
     })

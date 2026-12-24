@@ -1,12 +1,20 @@
-import { AITransactionInterface, VoiceLlmService, findAccountByCurrency } from '@budgie/ai';
+import { AITransactionInterface, findAccountByCurrency } from '@budgie/ai';
 import { EmbeddingSuggestionService } from '@budgie/categorization';
-import { AccountWithInstrumentEntityInterface, CategoryEntityInterface, TransactionTypeEnum } from '@budgie/contracts';
+import {
+    AccountWithInstrumentEntityInterface,
+    AiLanguageModelEnum,
+    CategoryEntityInterface,
+    SettingsRepository,
+    TransactionTypeEnum
+} from '@budgie/contracts';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
 import { useReducer } from 'react';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { createLazyServiceLoader } from '../../@generic/utils/create-lazy-service-loader.util';
 import { useSearchAccountsSortedQuery } from '../../account/query/use-search-accounts-sorted.query';
 import { useNonSystemCategoriesQuery } from '../../category/query/use-non-system-categories.query';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
@@ -15,11 +23,20 @@ import { VoiceInputStateEnum } from '../enum/voice-input-state.enum';
 import { LlmCategorizationActionInterface } from '../interface/llm-categorization-action.interface';
 import { LlmCategorizationStateInterface } from '../interface/llm-categorization-state.interface';
 import { AiModelResidencyService } from '../service/ai-model-residency.service';
-import { getRootErrorMessage } from '../utils/get-root-error-message.util';
+import { getAiErrorMessage } from '../utils/get-ai-error-message.util';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
 
-const VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.CHAT, AiSubsystemNameEnum.EMBEDDING] as const;
+const QWEN_VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.CHAT, AiSubsystemNameEnum.EMBEDDING] as const;
+const APPLE_VOICE_SUBSYSTEMS = [AiSubsystemNameEnum.EMBEDDING] as const;
+
+const withVoiceLlmService = createLazyServiceLoader(
+    () => Promise.all([import('@budgie/ai'), import('../layer/chat-invoker-router.layer')]),
+    ([{ VoiceLlmService }, { chatInvokerRouterLayer }]) => ({
+        service: VoiceLlmService,
+        layer: VoiceLlmService.layer.pipe(Layer.provide(chatInvokerRouterLayer))
+    })
+);
 
 interface UseLlmCategorizationReturnInterface {
     readonly status: VoiceInputStateEnum;
@@ -60,8 +77,7 @@ const extractAndMapTransactions = Effect.fn('useLlmCategorization.extractAndMapT
     accounts: AccountWithInstrumentEntityInterface[],
     categories: CategoryEntityInterface[]
 ) {
-    const voiceLlmService = yield* VoiceLlmService;
-    const extracted = yield* voiceLlmService.extractTransactions(text);
+    const extracted = yield* withVoiceLlmService(voiceLlmService => voiceLlmService.extractTransactions(text));
 
     if (!isNotEmptyArray(extracted)) {
         return yield* Effect.die(new Error('Failed to extract transactions from text'));
@@ -82,6 +98,19 @@ const extractAndMapTransactions = Effect.fn('useLlmCategorization.extractAndMapT
     );
 });
 
+const runVoiceCategorization = (text: string, accounts: AccountWithInstrumentEntityInterface[], categories: CategoryEntityInterface[]) =>
+    Effect.gen(function* () {
+        const aiModelResidencyService = yield* AiModelResidencyService;
+        const settings = yield* SettingsRepository.pipe(Effect.flatMap(settingsRepository => settingsRepository.getSettings()));
+        const subsystems = settings.aiLanguageModel === AiLanguageModelEnum.QWEN_1_7B ? QWEN_VOICE_SUBSYSTEMS : APPLE_VOICE_SUBSYSTEMS;
+
+        return yield* Effect.acquireUseRelease(
+            Effect.forEach(subsystems, subsystem => aiModelResidencyService.acquire(subsystem), { concurrency: 'unbounded' }),
+            () => extractAndMapTransactions(text, accounts, categories),
+            () => Effect.forEach(subsystems, subsystem => aiModelResidencyService.release(subsystem), { discard: true })
+        );
+    });
+
 export const useLlmCategorization = (): UseLlmCategorizationReturnInterface => {
     const { accounts } = useSearchAccountsSortedQuery();
     const { categories } = useNonSystemCategoriesQuery();
@@ -89,17 +118,7 @@ export const useLlmCategorization = (): UseLlmCategorizationReturnInterface => {
 
     const categorize = (text: string) =>
         Effect.sync(() => void dispatch({ type: LlmCategorizationActionTypeEnum.CATEGORIZATION_STARTED })).pipe(
-            Effect.andThen(
-                Effect.flatMap(AiModelResidencyService, aiModelResidencyService =>
-                    Effect.acquireUseRelease(
-                        Effect.forEach(VOICE_SUBSYSTEMS, subsystem => aiModelResidencyService.acquire(subsystem), {
-                            concurrency: 'unbounded'
-                        }),
-                        () => extractAndMapTransactions(text, accounts, categories),
-                        () => Effect.forEach(VOICE_SUBSYSTEMS, subsystem => aiModelResidencyService.release(subsystem), { discard: true })
-                    )
-                )
-            ),
+            Effect.andThen(runVoiceCategorization(text, accounts, categories)),
             Effect.tap(results =>
                 Effect.sync(() => void dispatch({ type: LlmCategorizationActionTypeEnum.CATEGORIZATION_SUCCEEDED, transactions: results }))
             ),
@@ -108,7 +127,7 @@ export const useLlmCategorization = (): UseLlmCategorizationReturnInterface => {
                     () =>
                         void dispatch({
                             type: LlmCategorizationActionTypeEnum.CATEGORIZATION_FAILED,
-                            error: cause.pipe(Cause.squash, getRootErrorMessage)
+                            error: cause.pipe(Cause.squash, getAiErrorMessage)
                         })
                 )
             )

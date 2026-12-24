@@ -15,6 +15,7 @@ import { RuleFormSelector } from '../rule-form-layout/rule-form-layout.selector'
 import { RuleFormScreen } from '../rule-form-screen/rule-form-screen';
 import { RuleFormSubmitBar } from '../rule-form-submit-bar/rule-form-submit-bar';
 
+import type { ConfirmAlertOptionsInterface } from '../../../@generic/interface/confirm-alert-options.interface';
 import type { ModalResult } from '../../../@generic/type/modal-result.type';
 import type { RuleCreateInputInterface, RuleWithRelationsEntityInterface } from '@budgie/contracts';
 
@@ -23,6 +24,19 @@ interface Props {
     readonly onSuccess: (result: ModalResult<'/rule-form'> | null) => void;
     readonly onCancel: () => void;
 }
+
+const confirmAndDeleteRule = (options: ConfirmAlertOptionsInterface, onConfirmed: () => void) =>
+    appRuntime.runFork(
+        logAndContinue(
+            Effect.gen(function* () {
+                const confirmed = yield* confirmAlert(options);
+
+                if (confirmed) {
+                    onConfirmed();
+                }
+            })
+        )
+    );
 
 export const RuleFormEditContent = ({ rule, onSuccess, onCancel }: Props) => {
     const { t } = useLingui();
@@ -48,23 +62,18 @@ export const RuleFormEditContent = ({ rule, onSuccess, onCancel }: Props) => {
     const [, hapticImpact] = useVibration();
 
     const handleDeleteConfirm = () => {
-        appRuntime.runFork(
-            logAndContinue(
-                Effect.gen(function* () {
-                    const confirmed = yield* confirmAlert({
-                        title: t`Delete this rule?`,
-                        message: t`Payments it already changed stay as they are.`,
-                        confirmText: t`Delete`,
-                        cancelText: t`Cancel`,
-                        isDestructive: true
-                    });
-
-                    if (confirmed) {
-                        hapticImpact(ImpactFeedbackStyle.Heavy);
-                        handleDelete();
-                    }
-                })
-            )
+        confirmAndDeleteRule(
+            {
+                title: t`Delete this rule?`,
+                message: t`Payments it already changed stay as they are.`,
+                confirmText: t`Delete`,
+                cancelText: t`Cancel`,
+                isDestructive: true
+            },
+            () => {
+                hapticImpact(ImpactFeedbackStyle.Heavy);
+                handleDelete();
+            }
         );
     };
 

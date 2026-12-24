@@ -11,6 +11,5 @@ const createSmoothScrollHandler = (targetId: string) => (e: React.MouseEvent<HTM
 export const useSmoothScroll = () => ({
     handleScrollToFeatures: createSmoothScrollHandler('features'),
     handleScrollToTestimonials: createSmoothScrollHandler('testimonials'),
-    handleScrollToWaitlist: createSmoothScrollHandler('waitlist'),
     handleScrollToFaq: createSmoothScrollHandler('faq')
 });

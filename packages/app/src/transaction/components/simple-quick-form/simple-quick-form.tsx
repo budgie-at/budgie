@@ -50,7 +50,6 @@ export const SimpleQuickForm = (props: Props) => {
             comment={formState.comment}
             aiContext={aiContext}
             accountId={formState.accountId}
-            amount={formState.amount}
             hasTagsSelected={formState.hasTagsSelected}
             onSelectCategory={formState.handleSelectCategory}
             onSelectTag={formState.handleSelectTag}

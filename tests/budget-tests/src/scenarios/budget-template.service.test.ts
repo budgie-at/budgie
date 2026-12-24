@@ -64,4 +64,24 @@ describe('budget template suggested resolution', () => {
             stats: { months: 2, transactionsCount: 4, categoriesCount: 2 }
         });
     });
+
+    it('treats an entry at noon on the exact history boundary day as meeting minimum history when now is startOfDay', () => {
+        const now = new Date(YEAR_2026, 5, 15, 0, 0, 0);
+        const config = { minWindowMonths: 2, maxWindowMonths: 2, minEntriesPerMonth: 1, minDistinctCategories: 2 };
+        const boundaryNoonEntries = [
+            { amount: HUNDRED_MICRO_UNITS, categoryId: 11, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 3, 15, 12, 0, 0) },
+            { amount: HUNDRED_MICRO_UNITS, categoryId: 11, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 4, 15, 12, 0, 0) },
+            { amount: FIFTY_MICRO_UNITS, categoryId: 12, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 3, 16, 12, 0, 0) },
+            { amount: FIFTY_MICRO_UNITS, categoryId: 12, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 4, 16, 12, 0, 0) }
+        ];
+        const tooRecentEntries = [
+            { amount: HUNDRED_MICRO_UNITS, categoryId: 11, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 3, 16, 0, 0, 0) },
+            { amount: HUNDRED_MICRO_UNITS, categoryId: 11, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 4, 16, 0, 0, 0) },
+            { amount: FIFTY_MICRO_UNITS, categoryId: 12, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 3, 17, 0, 0, 0) },
+            { amount: FIFTY_MICRO_UNITS, categoryId: 12, instrumentId: 1, rate: null, operatedAt: new Date(YEAR_2026, 4, 17, 0, 0, 0) }
+        ];
+
+        expect(buildSuggestedBudgetTemplateResolution(boundaryNoonEntries, now, 1, config).isAvailable).toBe(true);
+        expect(buildSuggestedBudgetTemplateResolution(tooRecentEntries, now, 1, config).isAvailable).toBe(false);
+    });
 });

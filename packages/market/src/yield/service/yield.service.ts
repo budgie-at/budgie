@@ -23,8 +23,12 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { countDays } from '../../@generic/utils/count-days.util';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
+import { formatLocalDay } from '../../@generic/utils/format-local-day.util';
 import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
+import { sumNumbers } from '../../@generic/utils/sum-numbers.util';
+import { DailyValuationService } from '../../valuation/service/daily-valuation.service';
 import { YIELD_GROUP_BY_KIND } from '../constant/yield-group-by-kind.constant';
 import { YIELD_WINDOW_DAYS } from '../constant/yield-window-days.constant';
 import { YieldBucketUnitEnum } from '../enum/yield-bucket-unit.enum';
@@ -32,15 +36,11 @@ import { YieldDeltaKindEnum } from '../enum/yield-delta-kind.enum';
 import { YieldGroupEnum } from '../enum/yield-group.enum';
 import { YieldPositionSectionEnum } from '../enum/yield-position-section.enum';
 import { YieldRangeEnum } from '../enum/yield-range.enum';
-import { countYieldDays } from '../utils/count-yield-days.util';
-import { formatYieldDay } from '../utils/format-yield-day.util';
 import { isYieldEstimated } from '../utils/is-yield-estimated.util';
-import { sumNumbers } from '../utils/sum-numbers.util';
 import { sumYieldValues } from '../utils/sum-yield-values.util';
 import { toYieldPriceDay } from '../utils/to-yield-price-day.util';
 
 import { YieldHoldingService } from './yield-holding.service';
-import { YieldPriceService } from './yield-price.service';
 
 import type { YieldBucketInterface } from '../interface/yield-bucket.interface';
 import type { YieldCryptoRewardsInterface } from '../interface/yield-crypto-rewards.interface';
@@ -59,7 +59,7 @@ import type { Db, DbError, LanguageEnum, YieldFactRowInterface, YieldScopeInterf
 export class YieldService extends Context.Service<YieldService>()('@budgie/market/YieldService', {
     make: Effect.gen(function* () {
         const yieldRepository = yield* YieldRepository;
-        const yieldPriceService = yield* YieldPriceService;
+        const yieldPriceService = yield* DailyValuationService;
         const yieldHoldingService = yield* YieldHoldingService;
 
         const WEEK_OPTIONS = { weekStartsOn: 1 } as const;
@@ -127,7 +127,7 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
             return {
                 kind: row.yieldKind,
                 group: YIELD_GROUP_BY_KIND[row.yieldKind],
-                day: formatYieldDay(row.operatedAt),
+                day: formatLocalDay(row.operatedAt),
                 priceDay: formatUtcDay(row.operatedAt),
                 units: sign * convertFromMicroUnits(row.amount),
                 value: sign * convertFromMicroUnits(row.baseValue),
@@ -162,7 +162,7 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
             return {
                 unit,
                 origin,
-                startDay: formatYieldDay(origin),
+                startDay: formatLocalDay(origin),
                 spans: Array.from({ length: count }, (_, index) => {
                     const start = BUCKET_STEP[unit](origin, index);
 
@@ -211,8 +211,8 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
                 const isInProgress = index === window.spans.length - 1;
 
                 return {
-                    start: formatYieldDay(span.start),
-                    end: isInProgress ? todayDay : formatYieldDay(subDays(span.end, 1)),
+                    start: formatLocalDay(span.start),
+                    end: isInProgress ? todayDay : formatLocalDay(subDays(span.end, 1)),
                     isInProgress,
                     amounts: sumByGroup(bucketFacts),
                     estimatedAmounts: sumByGroup(bucketFacts.filter(fact => fact.isEstimated)),
@@ -228,11 +228,11 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
             const priorOrigin = BUCKET_STEP[window.unit](window.origin, -count);
             const priorLastStart = BUCKET_STEP[window.unit](priorOrigin, count - 1);
             const elapsedShare = isDefined(lastSpan)
-                ? countYieldDays(formatYieldDay(lastSpan.start), todayDay) / differenceInCalendarDays(lastSpan.end, lastSpan.start)
+                ? countDays(formatLocalDay(lastSpan.start), todayDay) / differenceInCalendarDays(lastSpan.end, lastSpan.start)
                 : 1;
             const priorLastDays = differenceInCalendarDays(BUCKET_STEP[window.unit](priorLastStart, 1), priorLastStart);
-            const cutDay = formatYieldDay(addDays(priorLastStart, Math.round(elapsedShare * priorLastDays)));
-            const priorStartDay = formatYieldDay(priorOrigin);
+            const cutDay = formatLocalDay(addDays(priorLastStart, Math.round(elapsedShare * priorLastDays)));
+            const priorStartDay = formatLocalDay(priorOrigin);
             const byIndex = groupByBucket(
                 window,
                 income.filter(fact => fact.day >= priorStartDay && fact.day < cutDay),
@@ -252,6 +252,21 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
             return prior === 0
                 ? { kind: YieldDeltaKindEnum.NEW, ratio: null }
                 : { kind: YieldDeltaKindEnum.CHANGE, ratio: (earned - prior) / prior };
+        };
+
+        const resolveDisplayRow = (
+            contexts: readonly YieldPositionContextInterface[],
+            key: Pick<YieldQueryKeyInterface, 'positionAccountId' | 'baseInstrumentId'>,
+            baseFacts: readonly YieldFactInterface[]
+        ) => {
+            const row = contexts.find(context => context.row.id === key.positionAccountId)?.row;
+
+            return isDefined(row) &&
+                row.instrumentType === InstrumentTypeEnum.FIAT &&
+                row.instrumentId !== key.baseInstrumentId &&
+                baseFacts.every(fact => fact.landingInstrumentId === row.instrumentId)
+                ? row
+                : null;
         };
 
         const summarizePosition = (
@@ -274,13 +289,14 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
                 section: isOpen ? YieldPositionSectionEnum.ACTIVE : YieldPositionSectionEnum.CLOSED,
                 earned: sumYieldValues(income),
                 isEarnedEstimated: isYieldEstimated(income),
+                payoutCount: income.length,
                 rewardUnits: sumNumbers(income.filter(fact => fact.landingInstrumentId === row.instrumentId).map(fact => fact.units)),
                 tax: Math.abs(sumYieldValues(windowFacts.filter(fact => !isIncome(fact)))),
                 annualYield: { rate: positionYield.rate, reason: positionYield.reason, isEstimated: positionYield.isEstimated },
                 accruing: context.accruing?.value ?? null,
                 isAccruingEstimated: context.accruing?.isEstimated ?? false,
                 interestRate: row.interestRate,
-                deadline: isDefined(row.deadline) ? formatYieldDay(row.deadline) : null,
+                deadline: isDefined(row.deadline) ? formatLocalDay(row.deadline) : null,
                 vsRate: context.vsRate
             };
         };
@@ -298,11 +314,14 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
             }
 
             const instruments = new Map(rewards.map(fact => [fact.landingInstrumentId, fact.landingInstrumentCode]));
-            const pricedInstruments = yield* Effect.forEach([...instruments], ([id, code]) =>
-                Effect.map(
-                    yieldPriceService.findLatestPrice({ id, code, type: InstrumentTypeEnum.CRYPTO }, baseInstrumentId),
-                    latest => [id, latest] as const
-                )
+            const pricedInstruments = yield* Effect.forEach(
+                [...instruments],
+                ([id, code]) =>
+                    Effect.map(
+                        yieldPriceService.findLatestPrice({ id, code, type: InstrumentTypeEnum.CRYPTO }, baseInstrumentId),
+                        latest => [id, latest] as const
+                    ),
+                { concurrency: 'unbounded' }
             );
             const prices = new Map(pricedInstruments);
             const parts = rewards.map(fact => {
@@ -335,23 +354,28 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
                 ).values()
             ].slice(0, ESTIMATE_CAUSE_LIMIT);
 
+            if (!isNotEmptyArray(estimated)) {
+                return [];
+            }
+
             const fromDay =
                 estimated
                     .map(fact => fact.priceDay)
                     .sort()
                     .at(0) ?? toYieldPriceDay(todayDay);
+            const seriesLoader = yield* yieldPriceService.makeSeriesLoader(baseInstrumentId, fromDay, toYieldPriceDay(todayDay));
             const loadedSeries = yield* Effect.forEach(
                 [...new Map(estimated.map(fact => [fact.landingInstrumentId, fact])).values()],
                 fact =>
                     Effect.map(
-                        yieldPriceService.loadSeries(
-                            { id: fact.landingInstrumentId, code: fact.landingInstrumentCode, type: fact.landingInstrumentType },
-                            baseInstrumentId,
-                            fromDay,
-                            toYieldPriceDay(todayDay)
-                        ),
+                        seriesLoader.loadUnbridged({
+                            id: fact.landingInstrumentId,
+                            code: fact.landingInstrumentCode,
+                            type: fact.landingInstrumentType
+                        }),
                         series => [fact.landingInstrumentId, series] as const
-                    )
+                    ),
+                { concurrency: 'unbounded' }
             );
             const seriesByInstrument = new Map(loadedSeries);
 
@@ -376,13 +400,18 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
             summarize: Effect.fn('YieldService.summarize')(function* (key: YieldQueryKeyInterface) {
                 const now = yield* DateTime.nowAsDate;
                 const today = startOfDay(now);
-                const todayDay = formatYieldDay(today);
+                const todayDay = formatLocalDay(today);
                 const scope = { positionAccountId: key.positionAccountId, instrumentId: key.instrumentId };
-                const facts = (yield* yieldRepository.findFacts(scope, key.baseInstrumentId)).map(toFact);
+                const baseFacts = (yield* yieldRepository.findFacts(scope, key.baseInstrumentId)).map(toFact);
+                const contexts = yield* yieldHoldingService.loadContexts(baseFacts, scope, key.baseInstrumentId, todayDay);
+                const displayRow = resolveDisplayRow(contexts, key, baseFacts);
+                const facts = isDefined(displayRow)
+                    ? baseFacts.map(fact => ({ ...fact, value: fact.units, isEstimated: false }))
+                    : baseFacts;
                 const incomeFacts = facts.filter(isIncome);
                 const firstYieldDay = incomeFacts.at(0)?.day ?? null;
                 const window = buildWindow(key.range, today, firstYieldDay);
-                const yieldWindowStart = formatYieldDay(subDays(today, YIELD_WINDOW_DAYS - 1));
+                const yieldWindowStart = formatLocalDay(subDays(today, YIELD_WINDOW_DAYS - 1));
                 const isInWindow = (fact: YieldFactInterface) => fact.day >= window.startDay && fact.day <= todayDay;
                 const matchesGroup = (fact: YieldFactInterface) => !isDefined(key.group) || fact.group === key.group;
                 const producingIds = new Set(incomeFacts.filter(fact => fact.group === key.group).map(fact => fact.positionAccountId));
@@ -396,7 +425,6 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
                 const tax = Math.abs(sumYieldValues(scopedTax.filter(isInWindow)));
                 const priorTotals =
                     key.range === YieldRangeEnum.ALL ? null : buildPriorTotals(window, incomeFacts.filter(matchesGroup), todayDay);
-                const contexts = yield* yieldHoldingService.loadContexts(facts, scope, key.baseInstrumentId, todayDay);
                 const groupContexts = isDefined(key.group)
                     ? contexts.filter(context => context.facts.some(fact => isIncome(fact) && fact.group === key.group))
                     : contexts;
@@ -406,6 +434,10 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
                 const summary: YieldSummaryInterface = {
                     key,
                     hasYield: isNotEmptyArray(facts),
+                    displayInstrument: isDefined(displayRow)
+                        ? { code: displayRow.instrumentCode, symbol: displayRow.instrumentSymbol }
+                        : null,
+                    baseEarned: sumYieldValues(baseFacts.filter(fact => isIncome(fact) && isInWindow(fact) && matchesGroup(fact))),
                     windowStart: window.startDay,
                     today: todayDay,
                     bucketUnit: window.unit,
@@ -416,7 +448,7 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
                     tax,
                     net: earned - tax,
                     share: isDefined(key.group) && isPositiveNumber(allEarned) ? earned / allEarned : null,
-                    delta: buildDelta(earned, priorTotals),
+                    delta: isDefined(firstYieldDay) && firstYieldDay < window.startDay ? buildDelta(earned, priorTotals) : null,
                     annualYield: yieldHoldingService.combineYield(
                         groupContexts,
                         incomeFacts.some(
@@ -482,6 +514,6 @@ export class YieldService extends Context.Service<YieldService>()('@budgie/marke
     })
 }) {
     static readonly layer = Layer.effect(YieldService, YieldService.make).pipe(
-        Layer.provide([YieldRepository.layer, YieldPriceService.layer, YieldHoldingService.layer])
+        Layer.provide([YieldRepository.layer, DailyValuationService.layer, YieldHoldingService.layer])
     );
 }

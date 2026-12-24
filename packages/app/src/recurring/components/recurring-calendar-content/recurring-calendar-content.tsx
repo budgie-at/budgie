@@ -9,6 +9,7 @@ import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/sha
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { MenuSpacer } from '../../../@generic/component/menu-spacer/menu-spacer';
 import { useToday } from '../../../@generic/hook/use-today.hook';
+import { getCachedDateTimeFormat } from '../../../@generic/utils/date/get-cached-date-time-format.util';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { useLocaleInfo } from '../../../i18n/hook/use-locale-info.hook';
@@ -58,17 +59,24 @@ export const RecurringCalendarContent = ({ header }: Props) => {
     const forecastedEntriesByDay = data?.forecastedEntriesByDay ?? EMPTY_ENTRIES_BY_DAY;
     const totalAmount = data?.totalAmount ?? 0;
     const forecastedTotalAmount = data?.forecastedTotalAmount ?? 0;
+    const allRecordedEntries = [...entriesByDay.values()].flat().sort((left, right) => left.dayOfMonth - right.dayOfMonth);
+    const allForecastedEntries = [...forecastedEntriesByDay.values()].flat().sort((left, right) => left.dayOfMonth - right.dayOfMonth);
+    const hasEntries = isDefined(data) && (data.entriesByDay.size > 0 || data.forecastedEntriesByDay.size > 0);
+    const hasDetectedPayments = isPositiveNumber(data?.committedMonthlyExpense);
+    const formattedForecastedTotal = formatDigits(forecastedTotalAmount, defaultInstrument.symbol);
+    const displayedTotal = isDefined(data) ? totalAmount + forecastedTotalAmount : 0;
 
     const hasSelectedDay = isDefined(selectedDay);
-
     const selectedEntries = isDefined(selectedDay)
         ? [...(entriesByDay.get(selectedDay) ?? []), ...(forecastedEntriesByDay.get(selectedDay) ?? [])]
         : [];
-
-    const allRecordedEntries = [...entriesByDay.values()].flat().sort((left, right) => left.dayOfMonth - right.dayOfMonth);
-    const allForecastedEntries = [...forecastedEntriesByDay.values()].flat().sort((left, right) => left.dayOfMonth - right.dayOfMonth);
     const showExpectedList = !hasSelectedDay && isNotEmptyArray(allForecastedEntries);
     const showRecordedList = !hasSelectedDay && isNotEmptyArray(allRecordedEntries);
+    const formattedDayExpense = formatDigits(
+        convertFromMicroUnits(selectedEntries.reduce((total, entry) => total + entry.latestAmount, 0)),
+        defaultInstrument.symbol
+    );
+    const selectedDayTotal = isNotEmptyArray(selectedEntries) ? formattedDayExpense : '';
 
     const handleSelectDay = (day: number) => {
         dispatch({ type: RecurringCalendarActionTypeEnum.DAY_TOGGLED, day });
@@ -77,17 +85,6 @@ export const RecurringCalendarContent = ({ header }: Props) => {
     const handleChangeMonth = (year: number, month: number) => {
         dispatch({ type: RecurringCalendarActionTypeEnum.MONTH_CHANGED, year, month });
     };
-
-    const hasEntries = isDefined(data) && (data.entriesByDay.size > 0 || data.forecastedEntriesByDay.size > 0);
-
-    const formattedDayExpense = formatDigits(
-        convertFromMicroUnits(selectedEntries.reduce((total, entry) => total + entry.latestAmount, 0)),
-        defaultInstrument.symbol
-    );
-    const hasDetectedPayments = isPositiveNumber(data?.committedMonthlyExpense);
-    const selectedDayTotal = isNotEmptyArray(selectedEntries) ? formattedDayExpense : '';
-    const formattedForecastedTotal = formatDigits(forecastedTotalAmount, defaultInstrument.symbol);
-    const displayedTotal = isDefined(data) ? totalAmount + forecastedTotalAmount : 0;
 
     return (
         <ScreenChromeScrollView
@@ -125,7 +122,7 @@ export const RecurringCalendarContent = ({ header }: Props) => {
                 {hasSelectedDay ? (
                     <RecurringCalendarEntryList
                         headerTestID={RecurringCalendarSelector.SelectedDayHeader(selectedDay)}
-                        title={new Intl.DateTimeFormat(languageTag, { weekday: 'short', month: 'short', day: 'numeric' }).format(
+                        title={getCachedDateTimeFormat(languageTag, { weekday: 'short', month: 'short', day: 'numeric' }).format(
                             new Date(displayYear, displayMonth, selectedDay)
                         )}
                         formattedTotal={selectedDayTotal}

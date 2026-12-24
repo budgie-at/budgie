@@ -5,6 +5,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 import { FOREGROUND_COLOR_PALETTE } from '../../constant/foreground-color-palette.constant';
 import { HERO_FIGURE_METRICS } from '../../constant/hero-figure-metrics.constant';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../constant/max-font-size-multiplier.constant';
+import { PROTECTED_AMOUNT_CLASSNAME } from '../../constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../constant/protected-hero-placeholder.constant';
 import { useHeroFigureLayout } from '../../hook/use-hero-figure-layout.hook';
 import { useIsAmountProtected } from '../../hook/use-is-amount-protected.hook';
@@ -44,9 +45,9 @@ export const HeroFigure = ({
                 size={HERO_FIGURE_METRICS.fontSize}
                 whole={PROTECTED_HERO_PLACEHOLDER}
                 fraction=""
-                approximate={approximate}
+                approximate={false}
                 testID={testID}
-                className="tracking-[0.08em] text-secondary-foreground"
+                className={PROTECTED_AMOUNT_CLASSNAME}
             />
         );
     }

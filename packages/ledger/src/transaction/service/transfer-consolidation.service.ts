@@ -1,14 +1,16 @@
-import { ConsolidationCandidateRepository, ConsolidationCoordinatorService } from '@budgie/consolidation';
+import { ConsolidationCandidateRepository, ConsolidationCoordinatorService, UnconsolidationService } from '@budgie/consolidation';
+import { Db, TransactionRejectedGroupRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { LedgerWorkload } from '../../@generic/port/ledger-workload.port';
 import { TransferConsolidationBankFlow } from '../../@generic/port/transfer-consolidation-bank-flow.port';
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
+import { DepositPayoutService } from '../../account/service/deposit-payout.service';
 import { InstallmentPlanService } from '../../installment/service/installment-plan.service';
 
 import { TransactionDebtSettlementService } from './transaction-debt-settlement.service';
@@ -28,6 +30,9 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
             const transactionDebtSettlementService = yield* TransactionDebtSettlementService;
             const consolidationCandidateRepository = yield* ConsolidationCandidateRepository;
             const transactionTransferService = yield* TransactionTransferService;
+            const depositPayoutService = yield* DepositPayoutService;
+            const unconsolidationService = yield* UnconsolidationService;
+            const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
             const exclusive = yield* Semaphore.make(1);
 
             const runExclusive = <A, E, R>(effect: Effect.Effect<A, E, R>) => exclusive.withPermit(ledgerWorkload.runForeground(effect));
@@ -47,8 +52,6 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
                         .convertToTransferAccount(candidate.transactionId, candidate.targetAccountId)
                         .pipe(
                             Effect.catchTags({
-                                AccountNotFoundError: () => Effect.succeed(false),
-                                DebtTransferNotAllowedError: () => Effect.succeed(false),
                                 DepositNegativeBalanceError: () => Effect.succeed(false)
                             })
                         );
@@ -67,17 +70,41 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
                 ) {
                     yield* bankFlow.prepare(scope);
 
-                    const coordinated = yield* consolidationCoordinatorService.consolidate(scope);
-                    const converted = yield* convertHouseholdTransfers(scope);
-                    const result = { found: coordinated.found + converted, consolidated: coordinated.consolidated + converted };
+                    const result = yield* Effect.onError(
+                        Effect.gen(function* () {
+                            const coordinated = yield* consolidationCoordinatorService.consolidate(scope);
+                            const converted = yield* convertHouseholdTransfers(scope);
 
-                    yield* updateBalancesAfterConsolidation(result.consolidated);
+                            yield* updateBalancesAfterConsolidation(coordinated.consolidated);
+
+                            return {
+                                found: coordinated.found + converted,
+                                consolidated: coordinated.consolidated + converted
+                            };
+                        }),
+                        () => Effect.ignoreCause(accountBalanceIncrementalService.updateAllBalances(true))
+                    );
+
+                    yield* depositPayoutService.reconcile(scope);
                     yield* installmentPlanService.attachDueParts();
                     yield* transactionDebtSettlementService.repairDebtPaymentCategories();
                     yield* bankFlow.repair(scope);
 
                     return result;
                 }, runExclusive),
+                separateRejectedGroups: Effect.fn('TransferConsolidationService.separateRejectedGroups')(
+                    function* () {
+                        const { affectedAccountIds } = yield* unconsolidationService.unconsolidateAllNested(
+                            transactionRejectedGroupRepository.findCanonicalsContainingRejectedGroup
+                        );
+
+                        if (isNotEmptyArray(affectedAccountIds)) {
+                            yield* accountBalanceIncrementalService.updateBalancesByAccountIds(affectedAccountIds);
+                        }
+                    },
+                    effect => Db.transaction(effect),
+                    runExclusive
+                ),
                 moveAtmCashWithdrawalsToCash: Effect.fn('TransferConsolidationService.moveAtmCashWithdrawalsToCash')(function* (
                     transactionIds: readonly number[]
                 ) {
@@ -98,7 +125,10 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
             AccountBalanceIncrementalService.layer,
             InstallmentPlanService.layer,
             TransactionDebtSettlementService.layer,
-            TransactionTransferService.layer
+            TransactionTransferService.layer,
+            DepositPayoutService.layer,
+            UnconsolidationService.layer,
+            TransactionRejectedGroupRepository.layer
         ])
     );
 }

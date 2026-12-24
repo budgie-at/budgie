@@ -6,7 +6,7 @@ import { useLayoutEffect } from 'react';
 import { Appearance, StatusBar, View } from 'react-native';
 import { Uniwind, useResolveClassNames, useUniwind } from 'uniwind';
 
-import { appRuntime } from '../../@generic/runtime/app.runtime';
+import { bootLoggerLayer } from '../../@generic/runtime/app.runtime';
 import { useSetting } from '../../settings/hook/use-setting.hook';
 import { ColorSchemaEnum } from '../enum/color-schema.enum';
 
@@ -39,7 +39,7 @@ export const ThemeProvider = ({ children }: Props) => {
     }, [uniwindTheme, nativeColorScheme]);
 
     useLayoutEffect(() => {
-        appRuntime.runFork(Effect.promise(() => SystemUI.setBackgroundColorAsync(background)));
+        Effect.runFork(Effect.promise(() => SystemUI.setBackgroundColorAsync(background)).pipe(Effect.provide(bootLoggerLayer)));
     }, [background]);
 
     return (

@@ -3,17 +3,18 @@ import { useAtomValue } from '@effect/atom-react/Hooks';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { useProtectedAmountLabel } from '../../@generic/hook/use-protected-amount-label.hook';
 import { useFormatInstrumentAmount } from '../../i18n/hook/use-format-instrument-amount.hook';
 import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
 import { getYieldPayoutEntry } from '../utils/get-yield-payout-entry.util';
+
+import { useYieldAmountLabel } from './use-yield-amount-label.hook';
 
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
 
 const MINUS = '−';
 
-export const useFormatYieldPayoutAmount = () => {
-    const formatAmount = useProtectedAmountLabel();
+export const useFormatYieldPayoutAmount = (isNative: boolean) => {
+    const formatAmount = useYieldAmountLabel();
     const formatInstrumentAmount = useFormatInstrumentAmount();
     const { symbol } = useAtomValue(defaultInstrumentAtom);
 
@@ -35,7 +36,8 @@ export const useFormatYieldPayoutAmount = () => {
                   entry.account.instrument.type
               )
             : '';
-        const amountLabel = isDefined(baseAmount) ? formatAmount(Math.abs(convertFromMicroUnits(baseAmount)), symbol) : nativeLabel;
+        const amountLabel =
+            isDefined(baseAmount) && !isNative ? formatAmount(Math.abs(convertFromMicroUnits(baseAmount)), symbol) : nativeLabel;
 
         return isTax ? `${MINUS}${amountLabel}` : amountLabel;
     };

@@ -1,13 +1,13 @@
 import { expect } from 'e2e';
 
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const LABEL = 'TransactionCard.Label.E2E_Split_Expense';
-const SPLIT_SUBTITLE = /, Groceries, Restaurants & Cafes, E2E Txn Account$/;
+const SPLIT_SUBTITLE = /Groceries, Restaurants & Cafes, E2E Txn Account$/;
 
-test('24 split transaction and analytics', { tags: ['transactions'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('24 split transaction and analytics', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const id = (testId: string) => b.byId(screen, testId);
@@ -58,10 +58,10 @@ test('24 split transaction and analytics', { tags: ['transactions'], platforms: 
         await b.expectId(ctx, 'SplitEntryRow.Amount.1');
         await amount(1, '25');
         await t.selectSplitCategory(ctx, 1, 'Restaurants & Cafes');
-        await b.tapId(ctx, 'SplitEntries.ConfirmButton');
+        await t.confirmSplit(ctx);
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
-        await expect(id(LABEL)).toHaveText(SPLIT_SUBTITLE);
+        await t.expectTransactionSubtitle(ctx, id(LABEL), SPLIT_SUBTITLE);
         await home('55');
     });
 
@@ -77,7 +77,7 @@ test('24 split transaction and analytics', { tags: ['transactions'], platforms: 
         await t.typeDigits(ctx, '45');
         await b.tapId(ctx, 'TransactionForm.SubmitButton');
         await b.expectId(ctx, 'TransactionInfo.Page', 15_000);
-        await b.tapId(ctx, 'PageHeader.BackButton');
+        await t.backToTransactionList(ctx);
     });
 
     await b.phase('category analytics and drilldown', async () => {
@@ -103,10 +103,10 @@ test('24 split transaction and analytics', { tags: ['transactions'], platforms: 
         await amount(0, '15', true);
         await amount(1, '30', true);
         await t.selectSplitCategory(ctx, 1, 'Restaurants & Cafes');
-        await b.tapId(ctx, 'SplitEntries.ConfirmButton');
+        await t.confirmSplit(ctx);
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
-        await expect(id(LABEL)).toHaveText(SPLIT_SUBTITLE);
+        await t.expectTransactionSubtitle(ctx, id(LABEL), SPLIT_SUBTITLE);
         await home('55');
         await analytics();
         await b.expectId(ctx, 'CategoryStatisticsCard.Amount.Groceries.15000000');
@@ -130,7 +130,10 @@ test('24 split transaction and analytics', { tags: ['transactions'], platforms: 
         await t.submitTransactionAndReturnToList(ctx);
         await b.expectId(ctx, LABEL, 5_000);
         await b.expectId(ctx, 'TransactionCard.Category.Groceries');
-        await expect(screen.getByTestId(LABEL).filter({ hasText: SPLIT_SUBTITLE })).toBeHidden();
+        const oldSubtitle = b.isIos(ctx)
+            ? screen.getByTestId(LABEL).filter({ hasText: SPLIT_SUBTITLE })
+            : id(LABEL).getByRole('group', { name: SPLIT_SUBTITLE, visible: true }).first();
+        await expect(oldSubtitle).toBeHidden();
 
         await t.openTransaction(ctx, 'E2E_Split_Expense');
         await b.scrollTo(ctx, 'TransactionActionsMenu.CreateRuleButton');
@@ -146,7 +149,7 @@ test('24 split transaction and analytics', { tags: ['transactions'], platforms: 
         await b.expectId(ctx, 'SplitEntryRow.Amount.1');
         await amount(1, '30');
         await t.selectSplitCategory(ctx, 1, 'Restaurants & Cafes');
-        await b.tapId(ctx, 'SplitEntries.ConfirmButton');
+        await t.confirmSplit(ctx);
         await b.expectNoId(ctx, 'SplitEntries.ConfirmButton', 5_000);
         await menuWithoutTransfer();
     });

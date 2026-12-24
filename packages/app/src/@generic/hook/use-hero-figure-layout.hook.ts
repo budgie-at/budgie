@@ -7,6 +7,7 @@ import { THOUSAND } from '../../i18n/constant/compact-thresholds.constant';
 import { useFormatCompactDigits } from '../../i18n/hook/use-format-compact-digits.hook';
 import { useFormatDigits } from '../../i18n/hook/use-format-digits.hook';
 import { useLocaleInfo } from '../../i18n/hook/use-locale-info.hook';
+import { resolveDisplayDecimalPlaces } from '../../i18n/utils/resolve-display-decimal-places.util';
 import { decimalPlacesAtom } from '../../settings/constants/settings-atoms.constant';
 import { HERO_FIGURE_METRICS } from '../constant/hero-figure-metrics.constant';
 import { HeroFigureLockContext } from '../context/hero-figure-lock.context';
@@ -26,7 +27,11 @@ export const useHeroFigureLayout = (amount: number, currencySymbol: string, deci
     const [widths, setWidths] = useState<HeroFigureWidthsInterface>(INITIAL_WIDTHS);
 
     const splitLabel = (value: number) => {
-        const { sign, whole, fraction } = splitHeroAmount(value, decimalPlaces ?? settingDecimalPlaces, decimalSeparator);
+        const { sign, whole, fraction } = splitHeroAmount(
+            value,
+            decimalPlaces ?? resolveDisplayDecimalPlaces(value, settingDecimalPlaces),
+            decimalSeparator
+        );
 
         return { whole: `${sign}${formatWhole(whole, currencySymbol)}`, fraction };
     };

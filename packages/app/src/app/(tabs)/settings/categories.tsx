@@ -32,7 +32,6 @@ export default function Categories() {
     useCreateAction({
         icon: UserIconNameEnum.Folder,
         label: t`Category`,
-        variant: 'cyan',
         onPress: () => void openCategoryForm()
     });
 
@@ -44,18 +43,9 @@ export default function Categories() {
     const handleCreateFromSearch = (defaultTitle: string) => void openCategoryForm({ defaultTitle });
 
     const renderCard = (category: CategoryEntityInterface, index: number, isLast: boolean) => {
-        const categoryUsage = isDefined(usage) ? (usage.find(entry => entry.id === category.id) ?? UNUSED) : void 0;
+        const categoryUsage = isDefined(usage) ? (usage.get(category.id) ?? UNUSED) : void 0;
 
-        return (
-            <CategoryCard
-                key={category.id}
-                onOpen={handleOpenCategory}
-                category={category}
-                usage={categoryUsage}
-                isFirst={index === 0}
-                isLast={isLast}
-            />
-        );
+        return <CategoryCard onOpen={handleOpenCategory} category={category} usage={categoryUsage} isFirst={index === 0} isLast={isLast} />;
     };
 
     return (
@@ -73,6 +63,7 @@ export default function Categories() {
                 onRetry={retry}
                 emptyState={<CategoryEmptyState search={search} onClearSearch={handleClearSearch} onCreate={handleCreateFromSearch} />}
                 renderCard={renderCard}
+                extraData={usage}
                 listHeader={<CategoryListHeader>{isUsageFailure ? <UsageFailureRow onRetry={retryUsage} /> : null}</CategoryListHeader>}
                 listFooter={<CategoryFamilySection search={search} onOpen={handleOpenCategory} />}
             />

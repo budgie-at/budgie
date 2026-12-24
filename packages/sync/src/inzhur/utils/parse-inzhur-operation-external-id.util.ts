@@ -1,15 +1,22 @@
 import { isDefined } from '@rnw-community/shared';
 
+import { INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-legacy-operation-external-id-prefix.constant';
 import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
 import { InzhurOperationKindEnum } from '../enum/inzhur-operation-kind.enum';
 
+import { inzhurLegacySecondsToEpochSeconds } from './inzhur-legacy-seconds-to-epoch-seconds.util';
+
 export const parseInzhurOperationExternalId = (externalId: string) => {
-    if (!externalId.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX)) {
+    const isLegacy = externalId.startsWith(INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX);
+
+    if (!isLegacy && !externalId.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX)) {
         return null;
     }
 
-    const [seconds, rawKind, , amountMicroUnits] = externalId.slice(INZHUR_OPERATION_EXTERNAL_ID_PREFIX.length).split(':');
+    const prefix = isLegacy ? INZHUR_LEGACY_OPERATION_EXTERNAL_ID_PREFIX : INZHUR_OPERATION_EXTERNAL_ID_PREFIX;
+    const [seconds, rawKind, , amountMicroUnits] = externalId.slice(prefix.length).split(':');
     const kind = Object.entries(InzhurOperationKindEnum).find(([name]) => name === rawKind)?.[1];
+    const correctedSeconds = isLegacy ? inzhurLegacySecondsToEpochSeconds(seconds) : Number(seconds);
 
-    return isDefined(kind) ? { occurredAt: new Date(Number(seconds) * 1000), kind, amountMicroUnits: Number(amountMicroUnits) } : null;
+    return isDefined(kind) ? { occurredAt: new Date(correctedSeconds * 1000), kind, amountMicroUnits: Number(amountMicroUnits) } : null;
 };

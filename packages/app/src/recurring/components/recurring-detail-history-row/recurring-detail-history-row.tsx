@@ -25,6 +25,18 @@ interface Props {
     readonly item: RecurringHistoryItemInterface;
 }
 
+const runExcludeRecurringTransaction = (seriesId: number, transactionId: number, onExcluded: () => void, errorMessage: string) =>
+    appRuntime.runFork(
+        logAndContinue(
+            Effect.gen(function* () {
+                const recurringService = yield* RecurringService;
+                yield* recurringService.excludeTransaction(seriesId, transactionId);
+                yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
+                onExcluded();
+            }).pipe(toastOnFailure(errorMessage))
+        )
+    );
+
 export const RecurringDetailHistoryRow = ({ seriesId, kind, item }: Props) => {
     const { t } = useLingui();
     const router = useRouter();
@@ -36,27 +48,23 @@ export const RecurringDetailHistoryRow = ({ seriesId, kind, item }: Props) => {
 
     const handleOpen = () => void router.push({ pathname, params: { id: String(transactionId) } });
 
-    const handleExclude = () => {
+    const handleUndo = () => {
         appRuntime.runFork(
             logAndContinue(
-                Effect.gen(function* () {
-                    const recurringService = yield* RecurringService;
-                    yield* recurringService.excludeTransaction(seriesId, transactionId);
-                    yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
-                    showActionToast(t`Removed from this series`, {
-                        label: t`Undo`,
-                        onPress: () =>
-                            void appRuntime.runFork(
-                                logAndContinue(
-                                    Effect.flatMap(RecurringService, service => service.addTransaction(seriesId, transactionId)).pipe(
-                                        Effect.andThen(scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT)),
-                                        toastOnFailure(t`Could not update recurring payment.`)
-                                    )
-                                )
-                            )
-                    });
-                }).pipe(toastOnFailure(t`Could not update recurring payment.`))
+                Effect.flatMap(RecurringService, service => service.addTransaction(seriesId, transactionId)).pipe(
+                    Effect.andThen(scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT)),
+                    toastOnFailure(t`Could not update recurring payment.`)
+                )
             )
+        );
+    };
+
+    const handleExclude = () => {
+        runExcludeRecurringTransaction(
+            seriesId,
+            transactionId,
+            () => void showActionToast(t`Removed from this series`, { label: t`Undo`, onPress: handleUndo }),
+            t`Could not update recurring payment.`
         );
     };
 

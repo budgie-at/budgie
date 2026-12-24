@@ -26,7 +26,7 @@ export const InstallmentCountChips = ({ selectedCount, minimumCount, onSelect }:
     const isImmediate = reducedMotion || isKeyboardVisible;
 
     const selectedIndex = INSTALLMENT_COUNT_OPTIONS.findIndex(option => option === selectedCount);
-    const isPreset = selectedIndex >= 0;
+    const isPreset = selectedIndex !== -1;
 
     const segmentWidth = useSharedValue(0);
     const thumbIndex = useSharedValue(Math.max(selectedIndex, 0));

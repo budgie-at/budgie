@@ -1,6 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 import { ArrowSwapHorizontal, Eye, Key, Repeat, Wallet } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
@@ -162,6 +163,9 @@ export default async function BinanceSyncFeaturePage(props: PageLangParam) {
                         <Trans>Crypto and fiat deposits and withdrawals, P2P buy and sell orders, and Simple Earn rewards</Trans>
                     </FeatureBenefits.Item>
                     <FeatureBenefits.Item>
+                        <Trans>Staking, Earn and distribution rewards are tagged as passive income when they sync</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
                         <Trans>
                             The first sync walks up to five years of history backwards in windows; later runs only ask for the days since
                             the last one
@@ -210,6 +214,18 @@ export default async function BinanceSyncFeaturePage(props: PageLangParam) {
                             USDT resolves without a direct currency pair. Both sides must sit within an hour of each other, and up to three
                             bank payments can add up to a single P2P purchase. When two candidates are equally plausible, nothing is merged:
                             an ambiguous guess is worse than a manual fix.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>Rewards as passive income</Trans>}>
+                    <p>
+                        <Trans>
+                            Staking, Earn and distribution rewards that sync from Binance are tagged as passive income. You can see what
+                            they earned over time in{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/passive-income-tracking`}>
+                                passive income tracking
+                            </Link>
+                            .
                         </Trans>
                     </p>
                 </FeatureDetails.Item>

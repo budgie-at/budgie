@@ -39,7 +39,7 @@ export const TransactionFilterCard = ({ isSelected, onPress, icon, label, varian
     const iconVariant = isSelected ? variant : 'secondary';
 
     return (
-        <HapticPressable onPress={onPress} className={cardVariants({ isSelected })} testID={testID}>
+        <HapticPressable onPress={onPress} pressedScale={1} className={cardVariants({ isSelected })} testID={testID}>
             <CircleIcon icon={icon} variant={iconVariant} size={38} iconSize={20} />
             <Text className={textVariants({ isSelected })} numberOfLines={2}>
                 {label}

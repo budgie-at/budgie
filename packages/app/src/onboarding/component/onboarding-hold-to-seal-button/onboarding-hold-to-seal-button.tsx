@@ -36,24 +36,19 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
     const progress = useSharedValue(0);
 
     const reducedMotion = useReducedMotion();
-    const visibleLabel = reducedMotion ? t`Seal with this PIN` : label;
+    const visibleLabel = reducedMotion ? t`Set PIN` : label;
     const [, hapticImpact] = useVibration();
 
     const handleTick = () => void hapticImpact(ImpactFeedbackStyle.Soft);
 
     const handleConfirmPress = () => {
         appRuntime.runFork(
-            Effect.gen(function* () {
-                const isConfirmed = yield* confirmAlert({
-                    title: t`Seal with this PIN?`,
-                    confirmText: t`Seal`,
-                    cancelText: t`Cancel`
-                });
-
-                if (isConfirmed) {
-                    onComplete();
-                }
-            })
+            confirmAlert({
+                title: t`Use this PIN for Budgie?`,
+                confirmText: t`Use PIN`,
+                cancelText: t`Cancel`,
+                isPreferred: true
+            }).pipe(Effect.flatMap(isConfirmed => (isConfirmed ? Effect.sync(onComplete) : Effect.void)))
         );
     };
 
@@ -96,7 +91,7 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
 
     const accessibilityState = { disabled: isDisabled, busy: isDisabled };
     const gesture = reducedMotion ? tapGesture : holdGesture;
-    const accessibilityHint = reducedMotion ? t`Double-tap to seal` : t`Press and hold to seal`;
+    const accessibilityHint = reducedMotion ? t`Double-tap to set PIN` : t`Press and hold to set PIN`;
 
     return (
         <GestureDetector gesture={gesture}>
@@ -109,16 +104,16 @@ export const OnboardingHoldToSealButton = ({ label, isDisabled, onComplete, test
                 accessibilityState={accessibilityState}
                 accessibilityActions={ACCESSIBILITY_ACTIONS}
                 onAccessibilityAction={handleAccessibilityAction}
-                className="min-h-[52px] justify-center overflow-hidden rounded-full bg-cta-background px-5xl py-md"
+                className="min-h-[52px] justify-center overflow-hidden rounded-xl bg-positive-action px-5xl py-md"
                 style={CONTINUOUS_CORNERS}
             >
-                <OnboardingHoldToSealLabel label={visibleLabel} isLoading={isDisabled} colorClassName="text-cta-foreground" />
+                <OnboardingHoldToSealLabel label={visibleLabel} isLoading={isDisabled} colorClassName="text-positive-action-foreground" />
                 <OnboardingHoldToSealFill label={visibleLabel} isLoading={isDisabled} progress={progress} />
                 <View
                     pointerEvents="none"
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
-                    className="absolute inset-0 rounded-full border-[1.5px] border-cta-background"
+                    className="absolute inset-0 rounded-xl border-[1.5px] border-positive-action"
                     style={CONTINUOUS_CORNERS}
                 />
             </View>

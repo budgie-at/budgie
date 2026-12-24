@@ -1,5 +1,6 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { TransferConsolidationService } from '@budgie/ledger';
+import { TransferConsolidationDrainerService } from '@budgie/sync';
 import { msg, plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
@@ -24,6 +25,18 @@ const showConsolidationSuccessToast = (consolidated: number, found: number, t: R
     });
 };
 
+const runTransferConsolidation = (onConsolidated: (consolidated: number, found: number) => void) =>
+    Effect.gen(function* () {
+        const transferConsolidationDrainerService = yield* TransferConsolidationDrainerService;
+        const transferConsolidationService = yield* TransferConsolidationService;
+
+        yield* transferConsolidationDrainerService.cancelPending();
+
+        const { consolidated, found } = yield* transferConsolidationService.consolidate(null);
+
+        onConsolidated(consolidated, found);
+    });
+
 export const ConsolidateTransfers = () => {
     const { t } = useLingui();
     const { isLoading, run } = useConfirmedSettingsAction(
@@ -37,11 +50,7 @@ export const ConsolidateTransfers = () => {
     );
 
     const handleConsolidate = () =>
-        run(
-            Effect.flatMap(TransferConsolidationService, transferConsolidationService =>
-                transferConsolidationService.consolidate(null)
-            ).pipe(Effect.map(({ consolidated, found }) => void showConsolidationSuccessToast(consolidated, found, t)))
-        );
+        run(runTransferConsolidation((consolidated, found) => void showConsolidationSuccessToast(consolidated, found, t)));
 
     const handlePress = () => void handleConsolidate();
 

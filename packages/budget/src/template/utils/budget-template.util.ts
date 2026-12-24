@@ -1,6 +1,7 @@
 import { convertFromMicroUnits } from '@budgie/contracts';
 import { getMonth } from 'date-fns/getMonth';
 import { getYear } from 'date-fns/getYear';
+import { startOfDay } from 'date-fns/startOfDay';
 import { subMonths } from 'date-fns/subMonths';
 
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
@@ -103,9 +104,9 @@ export const resolveGenericBudgetTemplate = (
 };
 
 const hasMinimumHistory = (entries: readonly BudgetSuggestedSpentEntryInterface[], now: Date, minWindowMonths: number): boolean => {
-    const minHistoryThreshold = subMonths(now, minWindowMonths).getTime();
+    const minHistoryThreshold = startOfDay(subMonths(now, minWindowMonths)).getTime();
 
-    return entries.some(entry => entry.operatedAt.getTime() <= minHistoryThreshold);
+    return entries.some(entry => startOfDay(entry.operatedAt).getTime() <= minHistoryThreshold);
 };
 
 const isSuggestedTemplateAvailable = (

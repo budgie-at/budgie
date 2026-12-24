@@ -14,16 +14,20 @@ interface Props {
 }
 
 const FILL_DURATION = 280;
+const MAX_PERCENTAGE = 100;
+const FILL_BASE_STYLE = { width: '100%', transformOrigin: 'left' } as const;
 
 export const ProgressTrack = ({ percentage, className, fillClassName = 'bg-primary' }: Props) => {
     const reducedMotion = useReducedMotion();
-    const width = useSharedValue(percentage);
+    const targetScale = Math.min(Math.max(percentage, 0), MAX_PERCENTAGE) / MAX_PERCENTAGE;
+    const scale = useSharedValue(targetScale);
 
     useEffect(() => {
-        width.set(reducedMotion ? percentage : withTiming(percentage, { duration: FILL_DURATION, easing: EASE_IN_OUT }));
-    }, [percentage, reducedMotion, width]);
+        scale.set(reducedMotion ? targetScale : withTiming(targetScale, { duration: FILL_DURATION, easing: EASE_IN_OUT }));
+    }, [targetScale, reducedMotion, scale]);
 
-    const fillStyle = useAnimatedStyle(() => ({ width: `${width.get()}%` }));
+    const scaleStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: scale.get() }] }));
+    const fillStyle = [FILL_BASE_STYLE, scaleStyle];
 
     return (
         <View className={cn('overflow-hidden rounded-full bg-secondary-background', className)}>

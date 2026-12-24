@@ -23,6 +23,7 @@ import { patchAtom } from '../utils/patch-atom.util';
 import { AiEmbeddingStatusService } from './ai-embedding-status.service';
 import { AiModelDownloadService } from './ai-model-download.service';
 import { AiModelResidencyService } from './ai-model-residency.service';
+import { AppleChatService } from './apple-chat.service';
 import { ChatService } from './chat.service';
 import { EmbeddingDrainerService } from './embedding-drainer.service';
 import { TranslationDrainerService } from './translation-drainer.service';
@@ -34,6 +35,7 @@ export class AiCoordinatorService extends Context.Service<AiCoordinatorService>(
     make: Effect.gen(function* () {
         const aiModelResidencyService = yield* AiModelResidencyService;
         const chatService = yield* ChatService;
+        const appleChatService = yield* AppleChatService;
         const embeddingDrainerService = yield* EmbeddingDrainerService;
         const aiEmbeddingStatusService = yield* AiEmbeddingStatusService;
         const translationDrainerService = yield* TranslationDrainerService;
@@ -73,10 +75,13 @@ export class AiCoordinatorService extends Context.Service<AiCoordinatorService>(
         });
 
         const stopSubsystems = Effect.fn('AiCoordinatorService.stopSubsystems')(function* () {
-            yield* Effect.all([Effect.forEach(drainers, drainer => drainer.stop(), { discard: true }), chatService.interrupt], {
-                concurrency: 'unbounded',
-                discard: true
-            }).pipe(
+            yield* Effect.all(
+                [Effect.forEach(drainers, drainer => drainer.stop(), { discard: true }), chatService.interrupt, appleChatService.interrupt],
+                {
+                    concurrency: 'unbounded',
+                    discard: true
+                }
+            ).pipe(
                 Effect.andThen(Effect.forEach(drainers, drainer => drainer.whenIdle(), { concurrency: 'unbounded', discard: true })),
                 Effect.timeout(settleGraceMs)
             );
@@ -194,6 +199,7 @@ export class AiCoordinatorService extends Context.Service<AiCoordinatorService>(
         Layer.provide([
             AiModelResidencyService.layer,
             ChatService.layer,
+            AppleChatService.layer,
             EmbeddingDrainerService.layer,
             AiEmbeddingStatusService.layer,
             TranslationDrainerService.layer,

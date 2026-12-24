@@ -68,6 +68,25 @@ describe('market data job queue', () => {
         }).pipe(Effect.provide(JobQueueLayer))
     );
 
+    it.effect('ignores a stale worker after a refetch reset its job to the same attempt count', () =>
+        Effect.gen(function* () {
+            const jobRepository = yield* InstrumentMarketDataJobRepository;
+            const { dollar, euro } = yield* enqueueDollarJob();
+            const staleClaim = yield* claim(startTime);
+
+            yield* jobRepository.markCompleted(yield* claim(startTime + staleLockMs + 1000));
+            yield* jobRepository.enqueueRefetches([
+                { instrumentId: dollar.id, quoteInstrumentId: euro.id, fromDate: '2026-06-01', toDate: '2026-06-03' }
+            ]);
+
+            const refetchClaim = yield* claim(startTime + staleLockMs + 2000);
+
+            expect(refetchClaim.attempts).toBe(staleClaim.attempts);
+            expect(yield* jobRepository.isClaimOwner(staleClaim)).toBe(false);
+            expect(yield* jobRepository.isClaimOwner(refetchClaim)).toBe(true);
+        }).pipe(Effect.provide(JobQueueLayer))
+    );
+
     it.effect('stops counting a job as open once its attempts are exhausted', () =>
         Effect.gen(function* () {
             const jobRepository = yield* InstrumentMarketDataJobRepository;

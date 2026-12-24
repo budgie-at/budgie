@@ -13,7 +13,6 @@ import { cn } from '../../utils/cn.util';
 import { GrowBar } from '../grow-bar/grow-bar';
 import { HapticPressable } from '../haptic-pressable/haptic-pressable';
 import { Icon } from '../icon/icon';
-import { ProtectedText } from '../protected-text/protected-text';
 import { StatisticsRankingIcon } from '../statistics-ranking-icon/statistics-ranking-icon';
 
 import type { ChartSwatchInterface } from '../../interface/chart-swatch.interface';
@@ -41,7 +40,7 @@ export const StatisticsRankingRow = ({ title, share, ratio, icon, swatch, amount
     const isAmountProtected = useIsAmountProtected();
     const formatPercent = useFormatPercent();
 
-    const shareLabel = formatPercent(share);
+    const shareLabel = isAmountProtected ? '••%' : formatPercent(share);
     const titleLineCount = isStacked ? 3 : 2;
     const amountSlotClassName = isStacked ? '' : 'ml-auto';
     const barClassName = isDefined(swatch) ? swatch.fill : 'bg-secondary-foreground';
@@ -79,14 +78,13 @@ export const StatisticsRankingRow = ({ title, share, ratio, icon, swatch, amount
                         {isAmountProtected ? null : <GrowBar ratio={ratio} className={cn('h-full rounded-full', barClassName)} />}
                     </View>
 
-                    <ProtectedText
-                        placeholderText="••%"
+                    <Text
                         maxFontSizeMultiplier={TITLE_MAX_FONT_SIZE_MULTIPLIER}
                         style={SHARE_STYLE}
                         className="min-w-[40px] text-right text-xs text-secondary-foreground"
                     >
                         {shareLabel}
-                    </ProtectedText>
+                    </Text>
                 </View>
             </View>
 

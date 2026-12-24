@@ -1,4 +1,4 @@
-import { Db, makeEffectSqliteClientDatabase, SettingsRepository } from '@budgie/contracts';
+import { Db, DEFAULT_SETTINGS, makeEffectSqliteClientDatabase, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
 import * as Cause from 'effect/Cause';
@@ -19,7 +19,6 @@ import { beforeEach, vi } from 'vitest';
 
 import { toastOnFailure } from '../src/@generic/utils/toast-on-failure.util';
 import { DatabaseExportService } from '../src/export/service/database-export.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { File as FakeFile, Directory as FakeDirectory, Paths } from './fixture/expo-file-system-fake';
 

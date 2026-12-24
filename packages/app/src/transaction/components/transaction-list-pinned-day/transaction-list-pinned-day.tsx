@@ -8,6 +8,7 @@ import { useCollapsibleHeaderScroll } from '@rnw-community/react-native-collapsi
 
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { getCollapsibleChromePinDistance } from '../../../@generic/utils/get-collapsible-chrome-pin-distance.util';
+import { findLastOffsetIndexAtOrBefore } from '../../utils/find-last-offset-index-at-or-before.util';
 import { TransactionListPinnedDayRow } from '../transaction-list-pinned-day-row/transaction-list-pinned-day-row';
 
 import type { TransactionsByDaySectionInterface } from '../../interface/transactions-by-day-section.interface';
@@ -33,7 +34,7 @@ export const TransactionListPinnedDay = ({ sections, headerOffsets, anchorY }: P
     const currentIndex = Math.max(Math.min(sectionIndex, sections.length - 1), 0);
 
     useAnimatedReaction(
-        () => Math.max(headerOffsets.get().filter(offset => offset <= scrollY.get() - pinDistance + OFFSET_TOLERANCE).length - 1, 0),
+        () => findLastOffsetIndexAtOrBefore(headerOffsets.get(), scrollY.get() - pinDistance + OFFSET_TOLERANCE),
         (nextIndex, previousIndex) => {
             if (nextIndex !== previousIndex) {
                 scheduleOnRN(setSectionIndex, nextIndex);
@@ -44,7 +45,7 @@ export const TransactionListPinnedDay = ({ sections, headerOffsets, anchorY }: P
     const stackLag = useDerivedValue(() => {
         const pinnedScroll = scrollY.get() - pinDistance;
 
-        return Math.max(headerOffsets.get().filter(offset => offset <= pinnedScroll + OFFSET_TOLERANCE).length - 1, 0) - currentIndex;
+        return findLastOffsetIndexAtOrBefore(headerOffsets.get(), pinnedScroll + OFFSET_TOLERANCE) - currentIndex;
     });
     const pushStyle = useAnimatedStyle(() => {
         const indexLag = Math.min(Math.max(stackLag.get(), -1), 1);

@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Multi-Account Management`,
     tagline: msg`Bank, cash, deposit, crypto, and debt, all on one home screen, each with its own color.`,
     metaTitle: msg`Multi-Account Money Management — Budgie`,
-    metaDescription: msg`Track bank, cash, deposit, crypto, and debt accounts in one private app. Crypto groups by currency, archive or mark inactive, and multi-currency net worth control.`,
+    metaDescription: msg`Track bank, cash, deposit, crypto, and debt accounts in one private money management app. Group crypto by currency and monitor net worth.`,
     seoKeywords: [
         'money management app',
         'multi-account budget app',
@@ -31,5 +31,5 @@ export const FEATURE_METADATA = {
     ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2025-11-17',
-    updatedAt: '2026-09-07'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -98,6 +98,9 @@ export const TransactionEntityTable = sqliteTable(
         index('transactions_external_idx')
             .on(table.externalSource, table.externalId)
             .where(sql`${table.externalId} IS NOT NULL AND ${table.deletedAt} IS NULL`),
+        index('transactions_deleted_external_idx')
+            .on(table.externalSource, table.externalId)
+            .where(sql`${table.deletedAt} IS NOT NULL AND ${table.externalId} IS NOT NULL`),
         index('transactions_weekday_type_idx')
             .on(table.operatedWeekday, table.type)
             .where(sql`${table.deletedAt} IS NULL`),
@@ -115,6 +118,22 @@ export const TransactionEntityTable = sqliteTable(
             .where(sql`${table.needsEmbedding} = 1 AND ${table.deletedAt} IS NULL AND ${table.title} = '' AND ${table.comment} != ''`),
         index('transactions_pending_embedding_idx')
             .on(table.id)
-            .where(sql`${table.needsEmbedding} = 1 AND ${table.deletedAt} IS NULL`)
+            .where(sql`${table.needsEmbedding} = 1 AND ${table.deletedAt} IS NULL`),
+        index('transactions_visible_consolidation_type_operated_idx')
+            .on(table.consolidationType, table.operatedAt)
+            .where(
+                sql`${table.deletedAt} IS NULL AND ${table.consolidationParentTransactionId} IS NULL AND ${table.consolidationType} IS NOT NULL`
+            ),
+        index('transactions_visible_external_source_type_operated_idx')
+            .on(table.externalSource, table.type, table.operatedAt)
+            .where(
+                sql`${table.deletedAt} IS NULL AND ${table.consolidationParentTransactionId} IS NULL AND ${table.externalSource} IS NOT NULL`
+            ),
+        index('transactions_sync_id_idx')
+            .on(table.syncId)
+            .where(sql`${table.syncId} IS NOT NULL`),
+        index('transactions_pattern_match_idx')
+            .on(table.type, table.operatedWeekday, table.operatedMinuteOfDay)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.consolidationParentTransactionId} IS NULL`)
     ]
 );

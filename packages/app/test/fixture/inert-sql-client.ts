@@ -10,21 +10,22 @@ import { storage } from './expo-file-system-fake';
 
 import type * as SqlConnection from 'effect/sql/SqlConnection';
 
-export const makeInertSqlClient = (onStatement: (sql: string) => void) =>
+export const makeInertSqlClient = (onStatement: (sql: string) => ReadonlyArray<unknown> | void) =>
     Effect.gen(function* () {
-        const noRows = (sql: string) =>
+        const runStatement = (sql: string) => Effect.sync(() => onStatement(sql) ?? []);
+        const runValues = (sql: string) =>
             Effect.sync(() => {
                 onStatement(sql);
 
                 return [];
             });
         const connection: SqlConnection.Connection = {
-            execute: noRows,
-            executeRaw: noRows,
+            execute: runStatement,
+            executeRaw: runStatement,
             executeStream: () => Stream.empty,
-            executeValues: noRows,
-            executeValuesUnprepared: noRows,
-            executeUnprepared: noRows
+            executeValues: runValues,
+            executeValuesUnprepared: runValues,
+            executeUnprepared: runStatement
         };
         const connections = SqlClient.makeSqliteAcquirers({
             connection: Effect.succeed(connection),

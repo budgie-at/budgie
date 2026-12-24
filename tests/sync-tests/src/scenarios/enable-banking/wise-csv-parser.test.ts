@@ -4,10 +4,8 @@ import * as Effect from 'effect/Effect';
 
 import { readWiseStatement, WISE_STATEMENT } from '../../harness/enable-banking/wise-fixture';
 
-const parseStatement = (text: string) => Effect.fromResult(parseWiseCsv(text));
-
 const summarize = (text: string) =>
-    Effect.map(parseStatement(text), transactionsByCurrency =>
+    Effect.map(parseWiseCsv(text), transactionsByCurrency =>
         [...transactionsByCurrency.values()]
             .flat()
             .map(({ id, type, amount, description, time }) => [id, type, amount, description, new Date(time * 1000).toISOString()])
@@ -45,8 +43,8 @@ describe('enable-banking/wise-csv-parser', () => {
 
     it.effect('reads a header-only file and a file with a byte order mark', () =>
         Effect.gen(function* () {
-            const headerOnly = yield* parseStatement(readWiseStatement(WISE_STATEMENT.HEADER_ONLY));
-            const withBom = yield* parseStatement(`﻿${readWiseStatement(WISE_STATEMENT.GBP)}`);
+            const headerOnly = yield* parseWiseCsv(readWiseStatement(WISE_STATEMENT.HEADER_ONLY));
+            const withBom = yield* parseWiseCsv(`﻿${readWiseStatement(WISE_STATEMENT.GBP)}`);
 
             expect(headerOnly.size).toBe(0);
             expect([...withBom.keys()]).toEqual(['GBP']);
@@ -55,8 +53,8 @@ describe('enable-banking/wise-csv-parser', () => {
 
     it.effect('rejects a CSV without the Wise header and a row with a malformed amount', () =>
         Effect.gen(function* () {
-            const wrongHeader = yield* Effect.flip(parseStatement('Date,Amount\n01-01-2023,1.00\n'));
-            const malformedAmount = yield* Effect.flip(parseStatement(readWiseStatement(WISE_STATEMENT.GBP).replace('-8.00', 'eight')));
+            const wrongHeader = yield* Effect.flip(parseWiseCsv('Date,Amount\n01-01-2023,1.00\n'));
+            const malformedAmount = yield* Effect.flip(parseWiseCsv(readWiseStatement(WISE_STATEMENT.GBP).replace('-8.00', 'eight')));
 
             expect(wrongHeader).toContain('Not a Wise statement');
             expect(malformedAmount).toContain('CARD-1000020');
@@ -65,7 +63,7 @@ describe('enable-banking/wise-csv-parser', () => {
 
     it.effect.each(['', '   ', '0x10', '1e3'])('rejects a row whose Amount %j is not a plain decimal', amount =>
         Effect.gen(function* () {
-            const error = yield* Effect.flip(parseStatement(readWiseStatement(WISE_STATEMENT.GBP).replace('-8.00', amount)));
+            const error = yield* Effect.flip(parseWiseCsv(readWiseStatement(WISE_STATEMENT.GBP).replace('-8.00', amount)));
 
             expect(error).toContain('CARD-1000020');
         })
@@ -76,7 +74,7 @@ describe('enable-banking/wise-csv-parser', () => {
             const [header, row] = readWiseStatement(WISE_STATEMENT.GBP).split('\n');
             const followingRow = row.replace('CARD-1000020', 'CARD-1000021');
 
-            const error = yield* Effect.flip(parseStatement([header, `${row},"unterminated`, followingRow, followingRow, ''].join('\n')));
+            const error = yield* Effect.flip(parseWiseCsv([header, `${row},"unterminated`, followingRow, followingRow, ''].join('\n')));
 
             expect(error).toContain('Malformed Wise statement');
         })
@@ -87,7 +85,7 @@ describe('enable-banking/wise-csv-parser', () => {
         dateTime =>
             Effect.gen(function* () {
                 const error = yield* Effect.flip(
-                    parseStatement(readWiseStatement(WISE_STATEMENT.GBP).replace('05-01-2023 13:00:00.000', dateTime))
+                    parseWiseCsv(readWiseStatement(WISE_STATEMENT.GBP).replace('05-01-2023 13:00:00.000', dateTime))
                 );
 
                 expect(error).toContain('CARD-1000020');

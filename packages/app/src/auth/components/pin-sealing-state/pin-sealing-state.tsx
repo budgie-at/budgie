@@ -3,7 +3,15 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { useEffect, useEffectEvent } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, {
+    cancelAnimation,
+    Easing,
+    FadeIn,
+    useAnimatedStyle,
+    useSharedValue,
+    withRepeat,
+    withTiming
+} from 'react-native-reanimated';
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
 import { EASE_OUT } from '../../../@generic/constant/motion.constant';
@@ -58,13 +66,13 @@ export const PinSealingState = ({ mode }: Props) => {
     }, []);
 
     useEffect(() => {
-        if (isReducedMotion) {
-            return;
+        if (!isReducedMotion) {
+            breath.set(
+                withRepeat(withTiming(BREATH_MIN_OPACITY, { duration: BREATH_DURATION_MS, easing: Easing.inOut(Easing.sin) }), -1, true)
+            );
         }
 
-        breath.set(
-            withRepeat(withTiming(BREATH_MIN_OPACITY, { duration: BREATH_DURATION_MS, easing: Easing.inOut(Easing.sin) }), -1, true)
-        );
+        return () => void cancelAnimation(breath);
     }, [breath, isReducedMotion]);
 
     const iconStyle = useAnimatedStyle(() => ({ opacity: breath.get() }));

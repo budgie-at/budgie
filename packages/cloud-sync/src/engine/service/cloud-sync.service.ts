@@ -77,6 +77,14 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
 
         const foreground = Effect.fn('CloudSyncService.foreground')(function* () {
             const current = yield* Ref.get(state.session);
+            const isBatchFailed = yield* Ref.get(state.isBatchFailed);
+
+            if (current.isEngineRunning && isBatchFailed) {
+                yield* stopEngineUnlocked();
+                yield* reconfigureUnlocked();
+
+                return;
+            }
 
             if (current.isEngineRunning) {
                 state.failedKeys.clear();
@@ -86,10 +94,10 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
                     yield* state.patch({ blocked: null });
                 }
                 yield* drainService.drainUnlocked();
-                yield* transport.syncNow(scope).pipe(logAndContinue, Effect.forkDetach);
+                yield* drainService.triggerSyncNow(scope);
 
                 if (current.isSharedEngineRunning) {
-                    yield* transport.syncNow(ICloudSyncScope.SHARED).pipe(logAndContinue, Effect.forkDetach);
+                    yield* drainService.triggerSyncNow(ICloudSyncScope.SHARED);
                 }
             } else {
                 yield* reconfigureUnlocked();
@@ -100,11 +108,11 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
             const current = yield* Ref.get(state.session);
 
             if (current.isEngineRunning) {
-                yield* transport.syncNow(scope).pipe(logAndContinue, Effect.forkDetach);
+                yield* drainService.triggerSyncNow(scope);
             }
 
             if (current.isSharedEngineRunning) {
-                yield* transport.syncNow(ICloudSyncScope.SHARED).pipe(logAndContinue, Effect.forkDetach);
+                yield* drainService.triggerSyncNow(ICloudSyncScope.SHARED);
             }
         });
 

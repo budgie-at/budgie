@@ -3,6 +3,486 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.5](https://github.com/budgie-at/budgie/compare/v6.209.4...v6.209.5) (2026-12-24)
+
+### Bug Fixes
+
+* start the household sync from the beginning after a restore or iCloud reset ([#2474](https://github.com/budgie-at/budgie/issues/2474)) ([bb72d97](https://github.com/budgie-at/budgie/commit/bb72d972f0c592adcc1fe1f0457f161701eaa307))
+
+
+## [6.209.4](https://github.com/budgie-at/budgie/compare/v6.209.3...v6.209.4) (2026-12-24)
+
+### Bug Fixes
+
+* **consolidation:** keep a second real income next to a merged transfer ([#2434](https://github.com/budgie-at/budgie/issues/2434)) ([d86f115](https://github.com/budgie-at/budgie/commit/d86f1154cb8878142d983b92287d93af506ade35))
+
+
+## [6.209.3](https://github.com/budgie-at/budgie/compare/v6.209.2...v6.209.3) (2026-12-24)
+
+### Bug Fixes
+
+* **app:** keep the newer screen when a sheet closes late ([#2466](https://github.com/budgie-at/budgie/issues/2466)) ([b1e7fdb](https://github.com/budgie-at/budgie/commit/b1e7fdbc315ff71fba36a1249a3b15168be2b20c)), closes [#2450](https://github.com/budgie-at/budgie/issues/2450)
+
+
+## [6.209.2](https://github.com/budgie-at/budgie/compare/v6.209.1...v6.209.2) (2026-12-24)
+
+### Bug Fixes
+
+* **cloud-sync:** finish a restore per zone while another is paused ([#2446](https://github.com/budgie-at/budgie/issues/2446)) ([2fd12cd](https://github.com/budgie-at/budgie/commit/2fd12cd8502f73ea3f4110c1b1c94f5d51d0e98a))
+
+
+## [6.209.1](https://github.com/budgie-at/budgie/compare/v6.209.0...v6.209.1) (2026-12-24)
+
+### Bug Fixes
+
+* stop Android from going blank and speed up e2e runs ([#2461](https://github.com/budgie-at/budgie/issues/2461)) ([ce5a420](https://github.com/budgie-at/budgie/commit/ce5a4200aacfc92f415b969d9a0ae8f3b32a1200)), closes [#2450](https://github.com/budgie-at/budgie/issues/2450)
+
+
+# [6.209.0](https://github.com/budgie-at/budgie/compare/v6.208.5...v6.209.0) (2026-12-24)
+
+### Features
+
+* answer Ask Budgie from tools with a stronger on-device model ([#2459](https://github.com/budgie-at/budgie/issues/2459)) ([30e76aa](https://github.com/budgie-at/budgie/commit/30e76aa6368d1bc918cb99a74ccaf17c5dd47056)), closes [#1361](https://github.com/budgie-at/budgie/issues/1361)
+
+
+## [6.208.5](https://github.com/budgie-at/budgie/compare/v6.208.4...v6.208.5) (2026-12-23)
+
+### Bug Fixes
+
+* **app:** keep Android amounts at full size on first open ([#2435](https://github.com/budgie-at/budgie/issues/2435)) ([e271d4b](https://github.com/budgie-at/budgie/commit/e271d4bf8c39bd1b464ee4ddfa57d5e6d096a7de))
+* **app:** keep the pinned filter bar above the header blur ([#2437](https://github.com/budgie-at/budgie/issues/2437)) ([7f72fdd](https://github.com/budgie-at/budgie/commit/7f72fdd8acd1f8df929a8b09edc642d878e9f69c))
+
+
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+### Bug Fixes
+
+* **app:** keep Android controls visible and enable remaining E2E scenarios ([#2410](https://github.com/budgie-at/budgie/issues/2410)) ([46f8f7c](https://github.com/budgie-at/budgie/commit/46f8f7c971bf6efae5cdde12913931e923aa6ac9))
+* close the code council findings on the money correctness release ([#2424](https://github.com/budgie-at/budgie/issues/2424)) ([792eccb](https://github.com/budgie-at/budgie/commit/792eccb7e53d2765e6446a370610e43edd73a0f2))
+* money correctness across sync, ledger and consolidation ([#2406](https://github.com/budgie-at/budgie/issues/2406)) ([26b5913](https://github.com/budgie-at/budgie/commit/26b591325b1534b40e3363df4e17431f90af0415)), closes [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2263](https://github.com/budgie-at/budgie/issues/2263) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2269](https://github.com/budgie-at/budgie/issues/2269) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2237](https://github.com/budgie-at/budgie/issues/2237) [#2276](https://github.com/budgie-at/budgie/issues/2276) [#2128](https://github.com/budgie-at/budgie/issues/2128) [#2223](https://github.com/budgie-at/budgie/issues/2223) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2217](https://github.com/budgie-at/budgie/issues/2217) [#2251](https://github.com/budgie-at/budgie/issues/2251) [#2263](https://github.com/budgie-at/budgie/issues/2263)
+
+
+## [6.208.3](https://github.com/budgie-at/budgie/compare/v6.208.2...v6.208.3) (2026-12-21)
+
+### Bug Fixes
+
+* **app:** upgrade screen chrome for even edge blur falloff ([#2413](https://github.com/budgie-at/budgie/issues/2413)) ([b15e3f0](https://github.com/budgie-at/budgie/commit/b15e3f09840e8a3a539795579dd2c001ce6e91aa))
+
+
+## [6.208.2](https://github.com/budgie-at/budgie/compare/v6.208.1...v6.208.2) (2026-12-18)
+
+### Bug Fixes
+
+* **app:** prevent edge blur from hiding resting content across all screens ([#2409](https://github.com/budgie-at/budgie/issues/2409)) ([48a1d97](https://github.com/budgie-at/budgie/commit/48a1d97cbc1b984eb98d76c35f2febba67a7dcfc))
+
+
+## [6.208.1](https://github.com/budgie-at/budgie/compare/v6.208.0...v6.208.1) (2026-12-18)
+
+### Bug Fixes
+
+* **cloud-sync:** confirm grouped accounts before family sharing ([#2405](https://github.com/budgie-at/budgie/issues/2405)) ([dadab41](https://github.com/budgie-at/budgie/commit/dadab411731e073e0ae0679b05ad5b68d34c00b8))
+
+
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+### Features
+
+* **app:** suggest tags most used with the selected category ([#2404](https://github.com/budgie-at/budgie/issues/2404)) ([e0e17ed](https://github.com/budgie-at/budgie/commit/e0e17ed21f3c90e1fda2d874dc068973df405ee8))
+
+
+# [6.207.0](https://github.com/budgie-at/budgie/compare/v6.206.0...v6.207.0) (2026-12-16)
+
+### Features
+
+* **landing:** add budgeting guides and clarify security settings ([#2402](https://github.com/budgie-at/budgie/issues/2402)) ([85ee8a2](https://github.com/budgie-at/budgie/commit/85ee8a210ea3493636b389a7cc45ca095982861c))
+
+
+# [6.206.0](https://github.com/budgie-at/budgie/compare/v6.205.0...v6.206.0) (2026-12-16)
+
+### Features
+
+* **app:** adopt progressive edge blur from screen-chrome 3.1.0 ([#2394](https://github.com/budgie-at/budgie/issues/2394)) ([2d29a79](https://github.com/budgie-at/budgie/commit/2d29a795f8fdb703276b78fa352b4b14eb8e4f0f))
+
+
+# [6.205.0](https://github.com/budgie-at/budgie/compare/v6.204.3...v6.205.0) (2026-12-15)
+
+### Features
+
+* **app:** redesign the quick action menu on platform colours ([#2392](https://github.com/budgie-at/budgie/issues/2392)) ([d51260d](https://github.com/budgie-at/budgie/commit/d51260dbf76172139bacf6311ccaea1a0d7426e5))
+
+
+## [6.204.3](https://github.com/budgie-at/budgie/compare/v6.204.2...v6.204.3) (2026-12-14)
+
+**Note:** Version bump only for package @budgie-at/root
+
+
+
+
+
+## [6.204.2](https://github.com/budgie-at/budgie/compare/v6.204.1...v6.204.2) (2026-12-14)
+
+### Bug Fixes
+
+* harden iCloud sync error recovery, reset state cleanup, and native transport ([#2390](https://github.com/budgie-at/budgie/issues/2390)) ([6f5d5fc](https://github.com/budgie-at/budgie/commit/6f5d5fcf472c353ca95481a9380064500f2dab8e))
+
+
+## [6.204.1](https://github.com/budgie-at/budgie/compare/v6.204.0...v6.204.1) (2026-12-12)
+
+### Bug Fixes
+
+* **app:** recover failed iCloud sync uploads and explain retry errors ([#2389](https://github.com/budgie-at/budgie/issues/2389)) ([0f95b08](https://github.com/budgie-at/budgie/commit/0f95b08247eeed6a76f8700587b96018e3b96f24))
+
+
+# [6.204.0](https://github.com/budgie-at/budgie/compare/v6.203.2...v6.204.0) (2026-12-12)
+
+### Features
+
+* **app:** show spending examples before onboarding setup ([#2387](https://github.com/budgie-at/budgie/issues/2387)) ([932e037](https://github.com/budgie-at/budgie/commit/932e03792222bedf6fff6fbd9603d80fbac89a26))
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, rendering, cloud-sync restore, and domain pipelines ([#2386](https://github.com/budgie-at/budgie/issues/2386)) ([465f618](https://github.com/budgie-at/budgie/commit/465f6180d95d8fb4ff7f0dfaf39b42e903559c22))
+
+
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
+# [6.203.0](https://github.com/budgie-at/budgie/compare/v6.202.10...v6.203.0) (2026-12-11)
+
+### Features
+
+* **landing:** add Google Play store CTAs, fix language dropdown, and polish home copy ([#2384](https://github.com/budgie-at/budgie/issues/2384)) ([51cf459](https://github.com/budgie-at/budgie/commit/51cf459bfbe23a1454d42601b7c7144f6917aa64))
+
+
+## [6.202.10](https://github.com/budgie-at/budgie/compare/v6.202.9...v6.202.10) (2026-12-11)
+
+### Performance Improvements
+
+* **app:** fix LegendList recycling, getItemType, screen waterfalls, and unvirtualized lists ([#2383](https://github.com/budgie-at/budgie/issues/2383)) ([5e9f23a](https://github.com/budgie-at/budgie/commit/5e9f23a411a57686759fbb857f9c83f497c6e203))
+
+
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+### Performance Improvements
+
+* tighten table invalidations, fix Atom.family keys, and batch sync/import/domain SQL ([#2382](https://github.com/budgie-at/budgie/issues/2382)) ([e860423](https://github.com/budgie-at/budgie/commit/e8604232a03fbf3862e1808bd8aafbac891357b6))
+
+
+## [6.202.8](https://github.com/budgie-at/budgie/compare/v6.202.7...v6.202.8) (2026-12-11)
+
+### Performance Improvements
+
+* **app:** split reicon glyphs and lazy-load non-boot runtime layers ([#2381](https://github.com/budgie-at/budgie/issues/2381)) ([7e0d742](https://github.com/budgie-at/budgie/commit/7e0d742e54ab39942d9dbeae785a59bac36540fe))
+
+
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+### Performance Improvements
+
+* **app:** optimize cold-boot DB open, Settings query, Intl polyfill, and root handlers ([#2380](https://github.com/budgie-at/budgie/issues/2380)) ([4f66e9f](https://github.com/budgie-at/budgie/commit/4f66e9f991fb569ac352005c27a35b453392cdae))
+
+
+## [6.202.6](https://github.com/budgie-at/budgie/compare/v6.202.5...v6.202.6) (2026-12-11)
+
+### Performance Improvements
+
+* optimize Categorize Inbox, CSV import, Budget projection, Rules, and Settings ([#2379](https://github.com/budgie-at/budgie/issues/2379)) ([1047284](https://github.com/budgie-at/budgie/commit/1047284c3e081ffb9c3acfa6f1f495f090180eeb))
+
+
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+### Performance Improvements
+
+* fix Analytics Date-key misses, WealthSeries daily loop, chart scrubbing, and SQL CTEs ([#2377](https://github.com/budgie-at/budgie/issues/2377)) ([5c2cf9e](https://github.com/budgie-at/budgie/commit/5c2cf9e84cfc0bd073d67cdc09eb694a39f44007))
+
+
+## [6.202.4](https://github.com/budgie-at/budgie/compare/v6.202.3...v6.202.4) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** optimize transaction keypad, morphing sheets, and per-row styling and motion ([#2376](https://github.com/budgie-at/budgie/issues/2376)) ([9a7057c](https://github.com/budgie-at/budgie/commit/9a7057c042e34b0c77e0d7422a1359b93eb96daf))
+
+
+## [6.202.3](https://github.com/budgie-at/budgie/compare/v6.202.2...v6.202.3) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** eliminate Home, Transactions, and Account Details waterfalls and scroll churn ([#2375](https://github.com/budgie-at/budgie/issues/2375)) ([c62eefc](https://github.com/budgie-at/budgie/commit/c62eefc38e1e7e1ef292bedbcbfe86d7bdc64335))
+
+
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+### Performance Improvements
+
+* route unsafe SQLite reads to async replicas, add composite indexes, and optimize batch queries ([#2372](https://github.com/budgie-at/budgie/issues/2372)) ([2f722d6](https://github.com/budgie-at/budgie/commit/2f722d6fb73c52a9fca1238c881f2174f8345ff0))
+
+
+## [6.202.1](https://github.com/budgie-at/budgie/compare/v6.202.0...v6.202.1) (2026-12-10)
+
+### Bug Fixes
+
+* **app:** run onboarding keyboard dismiss through the app runtime ([#2373](https://github.com/budgie-at/budgie/issues/2373)) ([58d0b7a](https://github.com/budgie-at/budgie/commit/58d0b7a769d33050815a3f0229cea15f48f9c9ef))
+
+
+# [6.202.0](https://github.com/budgie-at/budgie/compare/v6.201.7...v6.202.0) (2026-12-10)
+
+### Features
+
+* harden SEO/GEO/ASO, fix PO corruption, and rewrite all blog guides ([#2374](https://github.com/budgie-at/budgie/issues/2374)) ([08a812b](https://github.com/budgie-at/budgie/commit/08a812b1c269591d8b09fd241f226cb8fe6aaab6))
+
+
+## [6.201.7](https://github.com/budgie-at/budgie/compare/v6.201.6...v6.201.7) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** eliminate cold boot waterfalls, eager side effects, and redundant DB open work ([#2371](https://github.com/budgie-at/budgie/issues/2371)) ([4147ded](https://github.com/budgie-at/budgie/commit/4147dedaac0ce322b781e3831b215a4ce5222e22))
+
+
+## [6.201.6](https://github.com/budgie-at/budgie/compare/v6.201.5...v6.201.6) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** lazy-load heavy boot assets, defer migration SQL, and optimize boot services ([#2370](https://github.com/budgie-at/budgie/issues/2370)) ([9a94911](https://github.com/budgie-at/budgie/commit/9a94911dbdcf1cea69e18232ed12efe475037724))
+
+
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+### Performance Improvements
+
+* optimize SQLite indexes, domain queries, and batch updates ([#2369](https://github.com/budgie-at/budgie/issues/2369)) ([d3acfd4](https://github.com/budgie-at/budgie/commit/d3acfd4bd038690a66d7b3425e31deb84ff738e0))
+
+
+## [6.201.4](https://github.com/budgie-at/budgie/compare/v6.201.3...v6.201.4) (2026-12-10)
+
+### Performance Improvements
+
+* **app:** optimize scroll worklets, chart scrubbing, and form inputs ([#2368](https://github.com/budgie-at/budgie/issues/2368)) ([18a1852](https://github.com/budgie-at/budgie/commit/18a1852f6719d220b912f03895831c5370d1e9da))
+
+
+## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
+
+### Performance Improvements
+
+* **app:** fix LegendList recycling, MoneyText formatting, and O(N^2) UI lists ([#2367](https://github.com/budgie-at/budgie/issues/2367)) ([2d58188](https://github.com/budgie-at/budgie/commit/2d58188ff86e877b884bfdbbc8f9e8cdb8553329))
+
+
+## [6.201.2](https://github.com/budgie-at/budgie/compare/v6.201.1...v6.201.2) (2026-12-09)
+
+### Performance Improvements
+
+* **app:** add atom idle TTL, optimize useLiveAtomValue, and parallelize WAL reads ([#2366](https://github.com/budgie-at/budgie/issues/2366)) ([f476ecb](https://github.com/budgie-at/budgie/commit/f476ecba90a5d88cff9f66865198374c2d1293d3))
+
+
+## [6.201.1](https://github.com/budgie-at/budgie/compare/v6.201.0...v6.201.1) (2026-12-09)
+
+### Performance Improvements
+
+* **app:** unblock cold startup and throttle background boot storms ([#2365](https://github.com/budgie-at/budgie/issues/2365)) ([0fea481](https://github.com/budgie-at/budgie/commit/0fea48100cc931ea0e340d96912d51e65f63bfc8))
+
+
+# [6.201.0](https://github.com/budgie-at/budgie/compare/v6.200.0...v6.201.0) (2026-12-09)
+
+### Features
+
+* **app:** add net worth history screen ([#2357](https://github.com/budgie-at/budgie/issues/2357)) ([8989c35](https://github.com/budgie-at/budgie/commit/8989c3548d1153f15a3035171378a27c08edb48b)), closes [#2316](https://github.com/budgie-at/budgie/issues/2316)
+
+
+# [6.200.0](https://github.com/budgie-at/budgie/compare/v6.199.2...v6.200.0) (2026-12-09)
+
+### Features
+
+* **landing:** add stock split and holding price chart pages ([#2353](https://github.com/budgie-at/budgie/issues/2353)) ([86941e6](https://github.com/budgie-at/budgie/commit/86941e6f3e823e2b871df0c9a9bf84d7f3c3410b))
+
+
+## [6.199.2](https://github.com/budgie-at/budgie/compare/v6.199.1...v6.199.2) (2026-12-08)
+
+### Bug Fixes
+
+* harden local finance chat tool calling, unlock Apple Intelligence, and polish chat UI ([#2363](https://github.com/budgie-at/budgie/issues/2363)) ([4c5c169](https://github.com/budgie-at/budgie/commit/4c5c16978718514611be176340541ffde879e676))
+
+
+## [6.199.1](https://github.com/budgie-at/budgie/compare/v6.199.0...v6.199.1) (2026-12-08)
+
+### Bug Fixes
+
+* **app:** open Enable Banking authorization in Safari's in-app browser ([#2355](https://github.com/budgie-at/budgie/issues/2355)) ([b83ad82](https://github.com/budgie-at/budgie/commit/b83ad82d716e30b2e527a8d7583a0e665ca2bb4b)), closes [#2360](https://github.com/budgie-at/budgie/issues/2360)
+
+
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+### Features
+
+* add on-device finance chat ([#2299](https://github.com/budgie-at/budgie/issues/2299)) ([393d7e4](https://github.com/budgie-at/budgie/commit/393d7e4074689b967137ef486319bed672bc1aff)), closes [#2302](https://github.com/budgie-at/budgie/issues/2302)
+
+
+## [6.198.1](https://github.com/budgie-at/budgie/compare/v6.198.0...v6.198.1) (2026-12-08)
+
+**Note:** Version bump only for package @budgie-at/root
+
+
+
+
+
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+### Features
+
+* **ledger:** apply stock splits to holdings automatically ([#2342](https://github.com/budgie-at/budgie/issues/2342)) ([fa68525](https://github.com/budgie-at/budgie/commit/fa685254b8bd1faabb804dc2ade5f0905d299f8c)), closes [#2336](https://github.com/budgie-at/budgie/issues/2336)
+
+
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+### Features
+
+* **market:** daily holdings valuation series with splits and long backfill ([#2340](https://github.com/budgie-at/budgie/issues/2340)) ([f6995d7](https://github.com/budgie-at/budgie/commit/f6995d737aed8955a10b884ebc738a7a4b317f40)), closes [#2334](https://github.com/budgie-at/budgie/issues/2334)
+
+
+## [6.196.1](https://github.com/budgie-at/budgie/compare/v6.196.0...v6.196.1) (2026-12-07)
+
+### Bug Fixes
+
+* **app:** polish onboarding balances and AI step from tester feedback ([#2333](https://github.com/budgie-at/budgie/issues/2333)) ([a649777](https://github.com/budgie-at/budgie/commit/a649777d031076131daddb8421e26749667790de))
+
+
+# [6.196.0](https://github.com/budgie-at/budgie/compare/v6.195.1...v6.196.0) (2026-12-07)
+
+### Features
+
+* **landing:** replace waitlist with App Store download links ([#2313](https://github.com/budgie-at/budgie/issues/2313)) ([29611ba](https://github.com/budgie-at/budgie/commit/29611ba8ddbda38eaba186dc22384d15cb9a7f44))
+
+
+## [6.195.1](https://github.com/budgie-at/budgie/compare/v6.195.0...v6.195.1) (2026-12-06)
+
+### Bug Fixes
+
+* **app:** fix onboarding issues from App Store field reports ([#2310](https://github.com/budgie-at/budgie/issues/2310)) ([7806ea1](https://github.com/budgie-at/budgie/commit/7806ea1e6685ed37d8a25803936baf480799a171))
+* gate iOS background modes and replace stale builds in review ([#2308](https://github.com/budgie-at/budgie/issues/2308)) ([0c90673](https://github.com/budgie-at/budgie/commit/0c90673ffafa4ed144678b0410278c6f88f32181))
+
+
+# [6.195.0](https://github.com/budgie-at/budgie/compare/v6.194.5...v6.195.0) (2026-12-01)
+
+### Features
+
+* **landing:** cover stocks, passive income, refund matching and Android ([#2306](https://github.com/budgie-at/budgie/issues/2306)) ([47e1d7b](https://github.com/budgie-at/budgie/commit/47e1d7b4026890a9672486eb58d11b210b6f49a7))
+
+
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+### Bug Fixes
+
+* **sync:** repair stored Erste card titles to the parsed merchant ([#2302](https://github.com/budgie-at/budgie/issues/2302)) ([f41fc85](https://github.com/budgie-at/budgie/commit/f41fc8518ec95f32d9d5b4fecdddfecf50789625))
+
+
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+### Bug Fixes
+
+* attribute account interest to its account and polish passive income ([#2303](https://github.com/budgie-at/budgie/issues/2303)) ([27dd05f](https://github.com/budgie-at/budgie/commit/27dd05f1d6723d4d689e8acf9c477fc6bd3ded01))
+
+
+## [6.194.3](https://github.com/budgie-at/budgie/compare/v6.194.2...v6.194.3) (2026-11-29)
+
+### Bug Fixes
+
+* **app:** report iOS background sync progress cadence to prevent dasd stall expiry ([#2301](https://github.com/budgie-at/budgie/issues/2301)) ([5161b47](https://github.com/budgie-at/budgie/commit/5161b472430d53ac5720943a7738f1c7653617a4))
+
+
+## [6.194.2](https://github.com/budgie-at/budgie/compare/v6.194.1...v6.194.2) (2026-11-28)
+
+### Bug Fixes
+
+* **app:** remove unused permissions on iOS and Android ([#2292](https://github.com/budgie-at/budgie/issues/2292)) ([84933d8](https://github.com/budgie-at/budgie/commit/84933d841cfcf5f9fbe86ed08631e2c38141cf1f))
+
+
+## [6.194.1](https://github.com/budgie-at/budgie/compare/v6.194.0...v6.194.1) (2026-11-28)
+
+### Bug Fixes
+
+* make the E2E suite pass on the simlock 0.9.0 farm ([#2296](https://github.com/budgie-at/budgie/issues/2296)) ([f10c5dc](https://github.com/budgie-at/budgie/commit/f10c5dc0f0adac5adba97676aa00a40ac0c44224))
+
+
+# [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
+
+### Features
+
+* **ledger:** link synced deposit payouts to manual deposits ([#2294](https://github.com/budgie-at/budgie/issues/2294)) ([9036b4f](https://github.com/budgie-at/budgie/commit/9036b4f3b8bd06148355e941e9cf313806ca0977)), closes [#2293](https://github.com/budgie-at/budgie/issues/2293)
+
+
+## [6.193.7](https://github.com/budgie-at/budgie/compare/v6.193.6...v6.193.7) (2026-11-27)
+
+### Bug Fixes
+
+* **sync:** show Erste card merchants instead of raw POS text in lists ([#2291](https://github.com/budgie-at/budgie/issues/2291)) ([f54235c](https://github.com/budgie-at/budgie/commit/f54235c11bdec4fd76bbe3f4abb1069d77f5ada4))
+
+
+## [6.193.6](https://github.com/budgie-at/budgie/compare/v6.193.5...v6.193.6) (2026-11-27)
+
+### Bug Fixes
+
+* **app:** keep background bank sync running and consolidate OS background tasks ([#2290](https://github.com/budgie-at/budgie/issues/2290)) ([1d357d1](https://github.com/budgie-at/budgie/commit/1d357d1facd8b78836962fc122595e58b6c7e088))
+
+
+## [6.193.5](https://github.com/budgie-at/budgie/compare/v6.193.4...v6.193.5) (2026-11-27)
+
+### Bug Fixes
+
+* address council review findings for consolidation rollback, drainer, and fee matching ([2bbe21b](https://github.com/budgie-at/budgie/commit/2bbe21b83ba1fe6df7eb398a978d058e6e2c9662))
+* **consolidation:** match exact fee slots before aggregate fee refunds ([70c8906](https://github.com/budgie-at/budgie/commit/70c8906d25a91d500620fd7922cb8b1e3b3ce0db))
+* harden drainer interruption, fee-slot refund pool, and P2P repair capabilities ([21ff0b5](https://github.com/budgie-at/budgie/commit/21ff0b5d9f495abaa37d63e3f33d37b735a304e2))
+* restore P2P rejected-payment guard, simplify drainer with Effect primitives, and align manual refund capacity ([b09f08c](https://github.com/budgie-at/budgie/commit/b09f08cda571a36fbe012b74b1eda6675915eae7))
+
+### Performance Improvements
+
+* accelerate consolidation queries and fix money-safety bugs ([80cd378](https://github.com/budgie-at/budgie/commit/80cd37841af48ecd8fea6533d5b32f6ddcbb6fee))
+
+
+## [6.193.4](https://github.com/budgie-at/budgie/compare/v6.193.3...v6.193.4) (2026-11-27)
+
+### Bug Fixes
+
+* **rules:** address Round 1 council findings for parity, safety, and concurrency ([c3c5871](https://github.com/budgie-at/budgie/commit/c3c58710e3ca250ecaf957691e42823cd03fff9c))
+* **rules:** address Round 2 council findings for snapshot isolation, microunits, and Unicode pushdown ([8742f1d](https://github.com/budgie-at/budgie/commit/8742f1d4ba08450e57e3600a1ecefaa0908793bb))
+* **rules:** route embedded NUL text values to JS matcher ([1a531a6](https://github.com/budgie-at/budgie/commit/1a531a6765701709a5a868ed359ec0274fa912ed))
+* **rules:** route NUL rule values to JS matcher and remove type assertions ([7ec88ee](https://github.com/budgie-at/budgie/commit/7ec88ee379910a7fcaa225cad4ca7ccc07b28b99))
+
+### Performance Improvements
+
+* accelerate rules engine and fix matching and application bugs ([a3f6e91](https://github.com/budgie-at/budgie/commit/a3f6e9154323512dc72b389a556223b91c4046c4))
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+### Performance Improvements
+
+* speed up tests, typecheck, lint, deadcode, and dev workflows ([#2287](https://github.com/budgie-at/budgie/issues/2287)) ([59ed9fe](https://github.com/budgie-at/budgie/commit/59ed9fe19fdf3c29d125db154f99817e01415f4d))
+
+
+## [6.193.2](https://github.com/budgie-at/budgie/compare/v6.193.1...v6.193.2) (2026-11-25)
+
+### Bug Fixes
+
+* undo regressions from the mobile performance pass ([#2284](https://github.com/budgie-at/budgie/issues/2284)) ([616664d](https://github.com/budgie-at/budgie/commit/616664d446bd75fa6b93b75135d68fda96f85808))
+
+
+## [6.193.1](https://github.com/budgie-at/budgie/compare/v6.193.0...v6.193.1) (2026-11-24)
+
+### Bug Fixes
+
+* **app:** fix popover close handler, live atom state, tab slot, and list rendering ([2663021](https://github.com/budgie-at/budgie/commit/26630218e4c661de6d27f25ed66ac95277fe24d8))
+* sync i18n catalogs, avoid no-op rule touches, and trim recurring allocations ([6c6fb15](https://github.com/budgie-at/budgie/commit/6c6fb154d470ce92a94f5f8f1abca9f0b353307a))
+
+### Performance Improvements
+
+* accelerate mobile app across SQL, startup, services, and UI ([086a782](https://github.com/budgie-at/budgie/commit/086a7827a0f90335fe1dda4e653f5e033c64e032))
+
+
 # [6.193.0](https://github.com/budgie-at/budgie/compare/v6.192.2...v6.193.0) (2026-11-21)
 
 ### Features

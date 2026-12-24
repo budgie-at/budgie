@@ -37,6 +37,7 @@ export { DbError } from './@generic/error/db.error';
 
 export { ACCOUNT_TITLE_MAX_LENGTH } from './account/constant/account-title-max-length.constant';
 export { ACCOUNT_TITLE_MIN_LENGTH } from './account/constant/account-title-min-length.constant';
+export { BANK_EXTERNAL_SOURCES } from './account/constant/bank-external-sources.constant';
 export { UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID } from './account/constant/untracked-own-account-external-id.constant';
 
 export { AccountNotFoundError } from './account/error/account-not-found.error';
@@ -79,6 +80,7 @@ export { getDebtLedgerBalance } from './account-balance/utils/get-debt-ledger-ba
 export { getDebtClosedAmount } from './account-balance/utils/get-debt-closed-amount.util';
 
 export type { DebtAccountProgressSummaryInterface } from './account-balance/interface/debt-account-progress-summary.interface';
+export type { AccountLedgerBalanceSnapshotInterface } from './account-balance/interface/account-ledger-balance-snapshot.interface';
 
 export { SyncModeEnum } from './sync/enum/sync-mode.enum';
 export { SyncStatusEnum } from './sync/enum/sync-status.enum';
@@ -133,10 +135,12 @@ export { InstrumentTypeEnum } from './instrument/enum/instrument-type.enum';
 export { InstrumentPriceProviderEnum } from './instrument/enum/instrument-price-provider.enum';
 export { BINANCE_ASSET_ALIAS } from './instrument/constant/binance-asset-alias.constant';
 export { InstrumentMarketDataJobStatusEnum } from './instrument-market-data-job/enum/instrument-market-data-job-status.enum';
+export { InstrumentMarketEventTypeEnum } from './instrument-market-event/enum/instrument-market-event-type.enum';
 
 export { InstrumentEntityTable } from './instrument/table/instrument-entity.table';
 export { InstrumentDailyMarketPriceEntityTable } from './instrument-daily-market-price/table/instrument-daily-market-price-entity.table';
 export { InstrumentMarketDataJobEntityTable } from './instrument-market-data-job/table/instrument-market-data-job-entity.table';
+export { InstrumentMarketEventEntityTable } from './instrument-market-event/table/instrument-market-event-entity.table';
 
 export type { InstrumentEntityInterface } from './instrument/entity/instrument-entity.interface';
 export type { InstrumentCreateEntityInterface } from './instrument/entity/instrument-create-entity.interface';
@@ -144,6 +148,8 @@ export type { InstrumentDailyMarketPriceEntityInterface } from './instrument-dai
 export type { InstrumentDailyMarketPriceCreateEntityInterface } from './instrument-daily-market-price/entity/instrument-daily-market-price-create-entity.interface';
 export type { InstrumentMarketDataJobEntityInterface } from './instrument-market-data-job/entity/instrument-market-data-job-entity.interface';
 export type { InstrumentMarketDataJobCreateEntityInterface } from './instrument-market-data-job/entity/instrument-market-data-job-create-entity.interface';
+export type { InstrumentMarketEventEntityInterface } from './instrument-market-event/entity/instrument-market-event-entity.interface';
+export type { InstrumentMarketEventCreateEntityInterface } from './instrument-market-event/entity/instrument-market-event-create-entity.interface';
 
 export { InstrumentRepository } from './instrument/repository/instrument.repository';
 
@@ -190,6 +196,7 @@ export { loadMccCategoryLookupMap } from './mcc-category/utils/load-mcc-category
 export { TransactionTypeEnum } from './transaction/enum/transaction-type.enum';
 export { TransactionUpdatedByEnum } from './transaction/enum/transaction-updated-by.enum';
 export { TransactionConsolidationTypeEnum } from './transaction/enum/transaction-consolidation-type.enum';
+export { isPreExistingCanonical } from './transaction/utils/is-pre-existing-canonical.util';
 export { TransactionAssociationEnum } from './transaction/enum/transaction-association.enum';
 export { YieldKindEnum } from './transaction/enum/yield-kind.enum';
 export type { YieldFieldsInterface } from './transaction/interface/yield-fields.interface';
@@ -243,6 +250,13 @@ export { TransactionTagsRepository } from './transaction-tags/repository/transac
 export { TransactionReceiptEntityTable } from './transaction-receipt/table/transaction-receipt-entity.table';
 
 export { TransactionReceiptRepository } from './transaction-receipt/repository/transaction-receipt.repository';
+export { TransactionRejectedGroupEntityTable } from './transaction-rejected-group/table/transaction-rejected-group-entity.table';
+export { TransactionRejectedGroupRepository } from './transaction-rejected-group/repository/transaction-rejected-group.repository';
+export { buildNotRejectedPairCondition } from './transaction-rejected-group/utils/build-not-rejected-pair-condition.util';
+export { buildNotRejectedMembersSql } from './transaction-rejected-group/utils/build-not-rejected-members-sql.util';
+export { buildNotRejectedGroupSql } from './transaction-rejected-group/utils/build-not-rejected-group-sql.util';
+export { buildBlockingRejectedGroupMemberSql } from './transaction-rejected-group/utils/build-blocking-rejected-group-member-sql.util';
+export { RejectedGroupMemberSyncIdsSchema } from './transaction-rejected-group/constant/rejected-group-member-sync-ids-schema.constant';
 export type { ReceiptMatchCandidateInterface } from './transaction-receipt/interface/receipt-match-candidate.interface';
 
 export { ExpenseTransactionCreateInputSchema } from './transaction/schema/expense-transaction-create-input.schema';
@@ -312,6 +326,10 @@ export { HistoricalExchangeRateEntityTable } from './historical-exchange-rate/ta
 
 export type { HistoricalExchangeRateEntityInterface } from './historical-exchange-rate/entity/historical-exchange-rate-entity.interface';
 
+export { DEFAULT_SETTINGS } from './settings/constant/default-settings.constant';
+export { SettingsAssociationEnum } from './settings/enum/settings-association.enum';
+export { AiLanguageModelEnum } from './settings/enum/ai-language-model.enum';
+export { AiModelUnavailableReasonEnum } from './settings/enum/ai-model-unavailable-reason.enum';
 export { SettingsEntityTable } from './settings/table/settings-entity.table';
 
 export type { SettingsEntityInterface } from './settings/entity/settings-entity.interface';
@@ -330,7 +348,20 @@ export type { YieldPositionMovementRowInterface } from './yield/interface/yield-
 export type { YieldPayoutQueryInterface } from './yield/interface/yield-payout-query.interface';
 export type { LedgerMovementInterface } from './investment-return/interface/ledger-movement.interface';
 
+export { StatisticsDrillDownKindEnum } from './statistics/enum/statistics-drill-down-kind.enum';
+export type { StatisticsDrillDownBucketInterface } from './statistics/interface/statistics-drill-down-bucket.interface';
+export type { StatisticsDrillDownQueryInterface } from './statistics/interface/statistics-drill-down-query.interface';
+export type { StatisticsDrillDownTrendQueryInterface } from './statistics/interface/statistics-drill-down-trend-query.interface';
 export type { StatisticsFilterInterface } from './statistics/interface/statistics-filter.interface';
+export type { TransactionTitleSearchQueryInterface } from './statistics/interface/transaction-title-search-query.interface';
+
+export { SpendingKindEnum } from './finance-query/enum/spending-kind.enum';
+
+export type { BalanceAccountInterface } from './finance-query/interface/balance-account.interface';
+export type { RecurringUpcomingChargeInterface } from './finance-query/interface/recurring-upcoming-charge.interface';
+export type { SpendingGroupInterface } from './finance-query/interface/spending-group.interface';
+export type { SpendingTotalsInterface } from './finance-query/interface/spending-totals.interface';
+export type { SpendingTransactionInterface } from './finance-query/interface/spending-transaction.interface';
 
 export { MerchantEmbeddingEntityTable } from './merchant-embedding/table/merchant-embedding-entity.table';
 export { MerchantEmbeddingTagEntityTable } from './merchant-embedding/table/merchant-embedding-tag-entity.table';
@@ -444,6 +475,7 @@ export { SyncZoneRegistryEntityTable } from './cloud-sync/table/sync-zone-regist
 
 export type { SyncOutboxEntityInterface } from './cloud-sync/entity/sync-outbox-entity.interface';
 export type { SyncOutboxCreateEntityInterface } from './cloud-sync/entity/sync-outbox-create-entity.interface';
+export type { SyncRecordCreateEntityInterface } from './cloud-sync/entity/sync-record-create-entity.interface';
 export type { SyncPendingCreateEntityInterface } from './cloud-sync/entity/sync-pending-create-entity.interface';
 export type { SyncZoneRegistryEntityInterface } from './cloud-sync/entity/sync-zone-registry-entity.interface';
 

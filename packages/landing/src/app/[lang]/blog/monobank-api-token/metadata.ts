@@ -7,10 +7,11 @@ import type { ArticleRegistryEntryInterface } from '../../../../blog/interface/a
 export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
     slug: 'monobank-api-token',
     date: '2026-10-14',
+    dateModified: '2026-12-10',
     author: 'Budgie Team',
-    readingTimeMinutes: 6,
-    title: msg`Monobank API token: connect it in 2 minutes`,
-    description: msg`Where to get your personal Monobank token, how to paste it into Budgie, how much history to load, and what to do when a sync stops.`,
+    readingTimeMinutes: 7,
+    title: msg`Monobank API Token: Setup, Security & Limits`,
+    description: msg`Generate a read-only personal Monobank token at api.monobank.ua, link cards and jars directly from your phone, understand rate limits, and rotate tokens safely.`,
     tags: ['monobank', 'bank-sync', 'how-to'],
     seoKeywords: [
         'токен monobank',
@@ -19,9 +20,14 @@ export const ARTICLE_METADATA: ArticleRegistryEntryInterface = {
         'monobank api token',
         'monobank expense tracker'
     ],
-    seoDescription: msg`Get your personal Monobank API token, paste it into Budgie and choose how much history to load. Step by step, plus privacy and sync fixes.`,
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'mint-shutdown-private-alternative'],
-    relatedFeatureSlugs: ['monobank-sync', 'mcc-auto-category', 'budget-planning']
+    seoDescription: msg`Create a read-only Monobank API token at api.monobank.ua, connect cards and jars straight from your phone, manage rate limits, and rotate access safely.`,
+    relatedArticleSlugs: [
+        'monobank-expense-tracking',
+        'uah-eur-budget-ukrainians-in-eu',
+        'privat24-statement-excel-import',
+        'cloud-budgeting-privacy-risks'
+    ],
+    relatedFeatureSlugs: ['monobank-sync', 'bank-integration-management', 'bank-resync-window']
 };
 
 /* oxlint-enable lingui/no-unlocalized-strings */

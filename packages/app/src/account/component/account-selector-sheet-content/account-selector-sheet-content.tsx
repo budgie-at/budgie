@@ -1,15 +1,13 @@
 import { logAndContinue } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { useState } from 'react';
-import Animated from 'react-native-reanimated';
+import { useDeferredValue, useState } from 'react';
 
 import { getErrorMessage, isDefined } from '@rnw-community/shared';
 
 import { SelectorModalSearchHeader } from '../../../@generic/component/selector-modal-search-header/selector-modal-search-header';
 import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
-import { MOTION_FADE_IN } from '../../../@generic/constant/motion.constant';
-import { useSurfaceSettled } from '../../../@generic/context/surface-settled.context';
+import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { AccountSelectorModalSelector } from '../../../app/account-selector-modal.selector';
@@ -31,11 +29,11 @@ interface Props {
 export const AccountSelectorSheetContent = ({ params, onSelect, onBack, className, isSearchAutoFocused }: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
-    const isSettled = useSurfaceSettled();
+    const deferredSearch = useDeferredValue(search);
 
     const { createAction } = params;
 
-    const { accounts } = useSearchAccountsSortedQuery(search, {
+    const { accounts } = useSearchAccountsSortedQuery(deferredSearch, {
         debtType: params.debtType,
         excludeAccountId: params.excludeAccountId,
         excludeTypes: params.excludeAccountTypes,
@@ -79,19 +77,17 @@ export const AccountSelectorSheetContent = ({ params, onSelect, onBack, classNam
                 isAutoFocused={isSearchAutoFocused}
             />
 
-            {isSettled ? (
-                <Animated.View className="flex-1" entering={MOTION_FADE_IN}>
-                    <AccountSelectContent
-                        data={selectableAccounts}
-                        initialAccountId={params.initialAccountId ?? null}
-                        search={search}
-                        onSelect={onSelect}
-                        emptyStateDescription={params.emptyStateDescription}
-                        showDebtTotal={params.showDebtTotal ?? false}
-                        createAction={contentCreateAction}
-                    />
-                </Animated.View>
-            ) : null}
+            <SurfaceSettledSlot>
+                <AccountSelectContent
+                    data={selectableAccounts}
+                    initialAccountId={params.initialAccountId ?? null}
+                    search={deferredSearch}
+                    onSelect={onSelect}
+                    emptyStateDescription={params.emptyStateDescription}
+                    showDebtTotal={params.showDebtTotal ?? false}
+                    createAction={contentCreateAction}
+                />
+            </SurfaceSettledSlot>
         </SheetSurface>
     );
 };

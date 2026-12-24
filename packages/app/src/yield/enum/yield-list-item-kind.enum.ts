@@ -5,5 +5,6 @@ export enum YieldListItemKindEnum {
     PAYOUT = 'PAYOUT',
     OLDER = 'OLDER',
     TRUNCATED = 'TRUNCATED',
+    MORE = 'MORE',
     SKELETON = 'SKELETON'
 }

@@ -83,14 +83,19 @@ export const useRepeatedTransactionSuggestion = (params: UseRepeatedTransactionS
     );
 
     if (!isReady) {
-        return { status: enabled ? 'initializing' : 'idle', timePatterns: [], amountPatterns: [] };
+        return { status: 'idle', isSettled: true, timePatterns: [], amountPatterns: [] };
     }
 
     if (AsyncResult.isSuccess(result)) {
-        return { status: 'success', timePatterns: result.value.timePatterns, amountPatterns: result.value.amountPatterns };
+        return {
+            status: 'success',
+            isSettled: amountOrNull === debouncedAmount,
+            timePatterns: result.value.timePatterns,
+            amountPatterns: result.value.amountPatterns
+        };
     }
 
     const status: SuggestionStatus = AsyncResult.isFailure(result) ? 'error' : 'loading';
 
-    return { status, timePatterns: [], amountPatterns: [] };
+    return { status, isSettled: AsyncResult.isFailure(result) && amountOrNull === debouncedAmount, timePatterns: [], amountPatterns: [] };
 };

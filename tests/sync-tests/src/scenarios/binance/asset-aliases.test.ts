@@ -5,12 +5,14 @@ import { eq, or } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {
+    BINANCE_TEST_TOKEN,
     binanceStub,
     buildBinance,
     fetchBinanceTransactions,
     seed,
     seedCryptoInstrument,
     setupBinanceFixture,
+    stubBinanceAccountEndpoints,
     testDb,
     TestLayer
 } from '../../harness';
@@ -67,5 +69,24 @@ describe('binance/asset-aliases', () => {
         { retiredAsset: 'FTM', currentAsset: 'S' }
     ])('lands historical $retiredAsset trades on the $currentAsset account without a duplicate', ({ retiredAsset, currentAsset }) =>
         expectTradeOnCurrentAccount(retiredAsset, currentAsset).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('offers a retired asset balance through its current instrument and parks an unresolvable one on connect', () =>
+        Effect.gen(function* () {
+            const binanceSyncService = yield* BinanceSyncService;
+            yield* seedCryptoInstrument('POL');
+            stubBinanceAccountEndpoints([
+                buildBinance.balance({ asset: 'MATIC', free: '200' }),
+                buildBinance.balance({ asset: 'UNLISTEDCOIN', free: '5' })
+            ]);
+            binanceStub.apiRestrictions();
+
+            const previews = yield* binanceSyncService.fetchAccountsPreview(BINANCE_TEST_TOKEN);
+
+            expect(previews).toMatchObject([
+                { externalId: 'SPOT:MATIC', currencyCode: 'MATIC', isParked: false },
+                { externalId: 'SPOT:UNLISTEDCOIN', currencyCode: 'UNLISTEDCOIN', isParked: true }
+            ]);
+        }).pipe(Effect.provide(TestLayer))
     );
 });

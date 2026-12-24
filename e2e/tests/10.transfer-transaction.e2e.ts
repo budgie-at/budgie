@@ -2,10 +2,10 @@ import { expect } from 'e2e';
 
 import * as a from '../support/budgie/accounts.ts';
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
-test('10 transfer transaction', { tags: ['transactions'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+test('10 transfer transaction', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
     const home = async (txn: string, transfer: string) => {
@@ -57,7 +57,7 @@ test('10 transfer transaction', { tags: ['transactions'], platforms: PENDING_AND
         await b.expectId(ctx, 'TransactionActionsMenu.FeeButton');
         await b.expectId(ctx, 'TransactionActionsMenu.DeleteButton');
         await menuWithoutConversions();
-        await b.tapId(ctx, 'TransactionActionsMenu.TriggerButton');
+        await t.closeMenu(ctx);
 
         await b.expectId(ctx, 'TransferForm.SelectedFromAccount.E2E Txn Account');
         await b.expectId(ctx, 'TransferForm.SelectedToAccount.E2E Transfer Account');
@@ -72,9 +72,8 @@ test('10 transfer transaction', { tags: ['transactions'], platforms: PENDING_AND
         await b.expectId(ctx, 'TransactionInfo.Page', 3_000);
         await b.tapId(ctx, 'PageHeader.BackButton');
         await b.expectId(ctx, 'TransactionCard.Label.E2E_Edited_Transfer', 5_000);
-        await expect(b.byId(screen, 'TransactionCard.Label.E2E_Edited_Transfer')).toHaveText(
-            /From E2E Transfer Account to E2E Txn Account/i
-        );
+        const transfer = b.byId(screen, 'TransactionCard.Label.E2E_Edited_Transfer');
+        await t.expectTransactionSubtitle(ctx, transfer, /From E2E Transfer Account to E2E Txn Account$/i);
         await home('125', '75');
         await t.navigateToTransactions(ctx);
     });

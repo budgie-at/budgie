@@ -1,18 +1,16 @@
 import { ExternalSourceEnum, UserIconNameEnum } from '@budgie/contracts';
-import { MonobankConnectionResultEnum, MonobankSyncService, SyncHistoryDepthEnum } from '@budgie/sync';
+import { MonobankConnectionResultEnum, MonobankSyncService, SyncAccountTypeEnum, SyncHistoryDepthEnum } from '@budgie/sync';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { router } from 'expo-router';
-import { useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import Toast from 'react-native-toast-message';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { BankLogo } from '../../../@generic/component/bank-logo/bank-logo';
-import { Button } from '../../../@generic/component/button/button';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
-import { showErrorToast } from '../../../@generic/utils/show-error-toast/show-error-toast';
 import { OnboardingNote } from '../../../onboarding/component/onboarding-note/onboarding-note';
 import { useIsOnboardingActive } from '../../../onboarding/hook/use-is-onboarding-active.hook';
 import { DEFAULT_SYNC_HISTORY_DEPTH } from '../../constant/sync-history-depth-options.constant';
@@ -27,17 +25,28 @@ import { TokenInputStep } from '../token-input-step/token-input-step';
 
 import { CreateMonobankAccountSelector } from './create-monobank-account.selector';
 
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const CreateMonobankAccount = () => {
     const { t } = useLingui();
 
     const isOnboardingActive = useIsOnboardingActive();
+    const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
 
-    const [{ step, token, historyDepth }, dispatch] = useReducer(createMonobankAccountReducer, {
+    const [{ step, token, historyDepth, fetchError, isTokenRejected }, dispatch] = useReducer(createMonobankAccountReducer, {
         step: SetupStepEnum.TOKEN,
         token: '',
-        historyDepth: DEFAULT_SYNC_HISTORY_DEPTH
+        historyDepth: DEFAULT_SYNC_HISTORY_DEPTH,
+        fetchError: null,
+        isTokenRejected: false
     });
+    useEffect(() => {
+        if (isTokenRejected) {
+            scrollRef.current?.scrollToEnd({ animated: true });
+        }
+    }, [isTokenRejected]);
+
     const effectiveHistoryDepth = isOnboardingActive ? SyncHistoryDepthEnum.MONTH_1 : historyDepth;
 
     const { accountSelection, isLoading, fetchAccountPreviews, handleGoBack, handleSetupSync, isStartSyncDisabled } =
@@ -50,14 +59,10 @@ export const CreateMonobankAccount = () => {
         router.dismissTo({ pathname: '/bank-integration/[id]', params: { id: String(integrationId) } });
     };
 
+    const handleFetchFailed = (message: string) => void dispatch({ type: CreateMonobankAccountActionTypeEnum.FETCH_FAILED, message });
+
     const handleFetchAccounts = () => {
         const trimmedToken = token.trim();
-
-        if (!isNotEmptyString(trimmedToken)) {
-            showErrorToast(t`Token required`, t`Please enter your Monobank API token`);
-
-            return;
-        }
 
         void fetchAccountPreviews(
             monobankSyncService =>
@@ -71,21 +76,38 @@ export const CreateMonobankAccount = () => {
                             : Effect.succeed(result.previews)
                     ),
                     Effect.catchTags({
+                        SyncUnauthorizedError: () =>
+                            Effect.as(
+                                Effect.sync(
+                                    () =>
+                                        void dispatch({
+                                            type: CreateMonobankAccountActionTypeEnum.TOKEN_REJECTED,
+                                            message: t`Monobank rejected this token. Get a new one above, then paste it here.`,
+                                            token: trimmedToken
+                                        })
+                                ),
+                                null
+                            ),
                         SyncTokenAlreadyConnectedError: () =>
-                            Effect.sync(() => {
-                                showErrorToast(
-                                    t`Token already connected`,
-                                    t`This token already syncs one of your Monobank sections. Use the gear on its Home section to add accounts.`
-                                );
-
-                                return null;
-                            })
+                            Effect.as(
+                                Effect.sync(
+                                    () =>
+                                        void handleFetchFailed(
+                                            t`This token already syncs one of your Monobank sections. Use the gear on its Home section to add accounts.`
+                                        )
+                                ),
+                                null
+                            )
                     })
                 ),
             previews => {
-                accountSelection.setPreviews(previews);
+                accountSelection.setPreviews(
+                    previews,
+                    previews.filter(preview => preview.hasSync || preview.type !== SyncAccountTypeEnum.JAR)
+                );
                 dispatch({ type: CreateMonobankAccountActionTypeEnum.ACCOUNTS_FETCHED });
-            }
+            },
+            handleFetchFailed
         );
     };
 
@@ -111,10 +133,6 @@ export const CreateMonobankAccount = () => {
         dispatch({ type: CreateMonobankAccountActionTypeEnum.HISTORY_DEPTH_SELECTED, historyDepth: value });
     };
 
-    const tokenStepDescription =
-        step === SetupStepEnum.TOKEN
-            ? t`Monobank gives you a personal token. Budgie uses it to talk to the bank directly, with no one in between.`
-            : '';
     const selectedAccountCount = accountSelection.selectedAccounts.size;
     const addAccountsLabel = t({ message: plural(selectedAccountCount, { one: 'Add # account', other: 'Add # accounts' }) });
     const onboardingHistoryNote = isOnboardingActive ? (
@@ -124,11 +142,10 @@ export const CreateMonobankAccount = () => {
         />
     ) : null;
     const accountsFooter = isOnboardingActive ? (
-        <Button
-            variant="cta"
+        <PillButton
+            label={addAccountsLabel}
             onPress={handleSetupSync}
-            disabled={isStartSyncDisabled}
-            content={addAccountsLabel}
+            isDisabled={isStartSyncDisabled}
             testID={CreateMonobankAccountSelector.ContinueButton}
         />
     ) : (
@@ -140,12 +157,15 @@ export const CreateMonobankAccount = () => {
         />
     );
 
-    let stepContent = <TokenInputStep token={token} onTokenChange={handleTokenChange} />;
+    const connectLabel = isDefined(fetchError) && !isTokenRejected ? t`Try again` : t`Connect`;
+    const isConnectDisabled = isTokenRejected || !isNotEmptyString(token.trim());
+
+    let stepContent = <TokenInputStep token={token} error={fetchError} isRejected={isTokenRejected} onTokenChange={handleTokenChange} />;
     let footer = (
         <PillButton
-            label={t`Connect`}
+            label={connectLabel}
             onPress={handleFetchAccounts}
-            isDisabled={isLoading}
+            isDisabled={isConnectDisabled}
             isLoading={isLoading}
             testID={CreateMonobankAccountSelector.FetchAccountsButton}
         />
@@ -202,10 +222,10 @@ export const CreateMonobankAccount = () => {
     return (
         <SyncSetupPage
             title={t`Connect Monobank`}
-            description={tokenStepDescription}
             onGoBack={handleStepAwareGoBack}
             footerButton={footer}
             testID={CreateMonobankAccountSelector.ScrollView}
+            scrollRef={scrollRef}
         >
             {stepContent}
         </SyncSetupPage>

@@ -25,8 +25,12 @@ interface Props {
 }
 
 export const CategoryDestinationSheet = (props: Props) => {
-    const { params, selection, onCommit, onCreate } = props;
-    const { title, description, excludeCategoryIds, syncZone, commitLabel, getCommitCopy } = params;
+    const {
+        params: { title, description, excludeCategoryIds, syncZone, commitLabel, getCommitCopy },
+        selection,
+        onCommit,
+        onCreate
+    } = props;
     const { t } = useLingui();
     const { search, onSearchChange } = selection;
     const formatUsage = useFormatEntityUsage();
@@ -41,6 +45,7 @@ export const CategoryDestinationSheet = (props: Props) => {
           ]
         : null;
     const commitCopy = isDefined(selected) ? getCommitCopy(selected.title) : null;
+    const listExtraData = { selectedId: selected?.id ?? null, isPending, usage };
 
     const handleCreateFromSearch = () => void onCreate(search.trim());
 
@@ -49,7 +54,7 @@ export const CategoryDestinationSheet = (props: Props) => {
     const renderRow = (category: CategoryEntityInterface) => (
         <CategoryDestinationRow
             category={category}
-            subtitle={formatUsage(usage?.find(entry => entry.id === category.id))}
+            subtitle={formatUsage(usage?.get(category.id))}
             isSelected={selected?.id === category.id}
             isDisabled={isPending}
             onSelect={handleRowSelect}
@@ -79,6 +84,7 @@ export const CategoryDestinationSheet = (props: Props) => {
                 isUsageFailure={isUsageFailure}
                 onRetryUsage={retryUsage}
                 renderRow={renderRow}
+                extraData={listExtraData}
                 emptyState={<CategoryEmptyState search={search} onClearSearch={handleClearSearch} onCreate={onCreate} />}
             />
             <DestinationSheetFooter

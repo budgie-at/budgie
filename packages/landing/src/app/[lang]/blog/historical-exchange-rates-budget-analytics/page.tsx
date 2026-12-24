@@ -1,4 +1,4 @@
-/* eslint-disable max-lines-per-function */
+/* eslint-disable max-lines, max-lines-per-function */
 import { Trans } from '@lingui/react/macro';
 import Link from 'next/link';
 
@@ -50,8 +50,9 @@ export default async function HistoricalExchangeRatesBudgetAnalyticsArticle(prop
 
                 <p className="text-lg md:text-xl text-muted-foreground mb-6">
                     <Trans>
-                        A spending report should compare what money meant on the day you spent it. Budgie values each imported and newly
-                        saved transaction in your base currency using the exchange rate from the transaction date.
+                        A multi-currency spending report only tells the truth when every past expense keeps the exchange rate from the day
+                        you paid it. Budgie locks each transaction&apos;s base-currency value to its transaction date for spending charts,
+                        while using current rates strictly for live balances and net worth.
                     </Trans>
                 </p>
 
@@ -86,158 +87,233 @@ export default async function HistoricalExchangeRatesBudgetAnalyticsArticle(prop
                 <BlogArticleSection>
                     <BlogArticleProse>
                         <Trans>
-                            Multi-currency budgets fail quietly when they convert old spending with today’s rate. A coffee bought in hryvnia
-                            ten years ago, a rent payment in dollars last month, and a bank import from yesterday cannot be added together
-                            fairly unless every row carries a value in the same reporting currency.
+                            Multi-currency budgets break silently when an app converts last year&apos;s spending using today&apos;s spot
+                            rate. Every time an exchange rate moves, historical months rewrite themselves: old grocery bills appear smaller
+                            or larger on your chart even though the money left your wallet months or years ago.
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleProse>
                         <Trans>
-                            Budgie’s answer is transaction-date valuation. Each transaction entry keeps its original amount and currency,
-                            then stores a nullable base-currency value calculated from the best historical rate available for that date. The
-                            original record stays intact, while analytics can sum one consistent value.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            This matters most after a migration. If you import years of spending from a previous app through{' '}
+                            That distortion hits hardest when you live or earn across borders—tracking accounts in both UAH and EUR,
+                            migrating years of history via{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/csv-import`}>
                                 CSV import
                             </Link>
-                            , Budgie can rebuild the base values from historical exchange rates instead of treating old rows as if they
-                            happened today.
+                            , or comparing this year&apos;s budget against last year&apos;s. Budgie prevents silent rewriting by separating
+                            original account amounts from transaction-date reporting values.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>The Rule: Store Original Truth and Reporting Value</Trans>
+                        <Trans>Key takeaways</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Two distinct jobs:</strong> Spending analytics measure what an expense cost on the day you paid it;
+                                net worth measures what your accounts hold today.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Original numbers stay untouched:</strong> Every row keeps its exact native amount and account
+                                currency alongside a derived base-currency value and historical rate.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Imports stay comparable:</strong> Multi-year exports lacking exchange-rate snapshots are valued
+                                using built-in historical daily rates without altering original figures.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Clean currency switches:</strong> Changing your primary reporting currency recalculates derived base
+                                values safely from historical rates instead of collapsing everything at today&apos;s rate.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>Worked example: why today&apos;s rate distorts past budgets</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Every financial app has to choose what the transaction row means. Budgie separates two ideas that are often
-                            mixed together:
+                            Suppose your main reporting currency in Budgie is EUR, and you also keep a hryvnia card for groceries and
+                            subscriptions back home. Imagine an illustrative month two years ago when 40 UAH bought 1 EUR, and you spent
+                            4,000 UAH on groceries—equal to €100 of real purchasing power on the day you stood at the checkout.
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Now suppose the exchange rate later shifts to 45 UAH per EUR. Look at how two different budgeting approaches
+                            report that exact same grocery run today:
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Native amount</strong> — The exact amount in the account currency. This is what you spent, received,
-                                or transferred, and it never changes when rates refresh.
+                                <strong>Revaluing history at today&apos;s rate:</strong> Dividing 4,000 UAH by 45 turns that older €100
+                                grocery trip into €88.89. Every prior month in UAH shrinks artificially on your trend line, making it look
+                                like your spending rose by more than 12% in EUR even if your actual habits stayed flat.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                <strong>Base amount</strong> — The value of that entry in your current reporting currency, calculated from
-                                the exchange rate that belongs to the transaction date.
-                            </Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
-                            <Trans>
-                                <strong>Base exchange rate</strong> — The rate used for that calculation, stored beside the entry so
-                                analytics do not need to recalculate every chart on every screen.
+                                <strong>Locking the transaction-date rate:</strong> Keeping the historical rate of 40 UAH per EUR records
+                                €100 for that earlier month permanently. Your year-over-year chart compares what money truly cost you in
+                                each period, while any UAH balance still sitting on your card today reflects today&apos;s 45 rate inside
+                                your live portfolio.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
 
                     <BlogArticleProse>
                         <Trans>
-                            That gives Budgie two strengths at once. You can audit the original bank or CSV data, and{' '}
-                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/spending-analytics`}>
-                                spending analytics
+                            The same distortion works in reverse whenever your card currency strengthens against your reporting currency,
+                            quietly inflating past months and throwing off your{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/budget-planning`}>
+                                budget planning
                             </Link>{' '}
-                            can still sum categories, tags, and periods without guessing which rate to use.
+                            comparisons.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>How Imported History Gets Repaired</Trans>
+                        <Trans>The rule: store original truth and reporting value separately</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Older exports often contain the account currency and amount, but no exchange-rate snapshot. Budgie treats that
-                            as incomplete valuation data, not as corrupt transaction data. The entry is still usable; it simply needs a base
-                            value before it should affect multi-currency charts.
+                            Every transaction in Budgie keeps three distinct pieces of currency information so neither auditability nor
+                            speed suffers:
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleList>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Native amount</strong> — The exact figure in the account&apos;s own currency. This matches your bank
+                                receipt or statement line to the cent and never shifts when exchange rates move.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Base amount</strong> — The converted value in your chosen reporting currency, calculated using the
+                                exchange rate for that transaction&apos;s date.
+                            </Trans>
+                        </BlogArticleListItem>
+                        <BlogArticleListItem>
+                            <Trans>
+                                <strong>Base exchange rate</strong> — The historical rate used for that entry, saved right alongside it so
+                                charts load instantly offline without recalculating years of history on every tap.
+                            </Trans>
+                        </BlogArticleListItem>
+                    </BlogArticleList>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Separating these values lets you inspect raw bank totals anytime while{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/spending-analytics`}>
+                                spending analytics
+                            </Link>{' '}
+                            can total categories, tags, and custom date ranges cleanly across every currency you use.
+                        </Trans>
+                    </BlogArticleProse>
+                </BlogArticleSection>
+
+                <BlogArticleSection>
+                    <BlogArticleHeading>
+                        <Trans>How imported history gets valued cleanly</Trans>
+                    </BlogArticleHeading>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Bank spreadsheets and exports from older budgeting apps almost never carry historical exchange-rate snapshots.
+                            Budgie treats missing base valuations as incomplete reporting data rather than broken transactions—your rows
+                            remain usable immediately while historical rates fill in cleanly:
                         </Trans>
                     </BlogArticleProse>
 
                     <BlogArticleSubheading>
-                        <Trans>The Upgrade Flow</Trans>
+                        <Trans>Automatic historical valuation</Trans>
                     </BlogArticleSubheading>
 
                     <BlogArticleList>
                         <BlogArticleListItem>
-                            <Trans>Budgie ships historical daily exchange-rate seeds in the local database migration.</Trans>
-                        </BlogArticleListItem>
-                        <BlogArticleListItem>
                             <Trans>
-                                The Money Data upgrade scans entries where the base currency value is missing and groups them by date,
-                                account currency, and base currency.
+                                Budgie includes built-in historical daily exchange rates locally so multi-year lookups run cleanly on your
+                                device.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                Each group is updated in bulk, which keeps large imports practical even when years of transactions need
-                                valuation.
+                                When entries lack a base-currency amount, the valuation update groups them by date, account currency, and
+                                your reporting currency so multi-year imports finish quickly.
                             </Trans>
                         </BlogArticleListItem>
                         <BlogArticleListItem>
                             <Trans>
-                                While the upgrade runs, the settings screen shows progress and blocks interaction so analytics cannot be
-                                read halfway through a rebuild.
+                                Progress stays visible in Settings until valuation completes, ensuring charts never display half-rebuilt
+                                numbers.
                             </Trans>
                         </BlogArticleListItem>
                     </BlogArticleList>
 
                     <BlogArticleProse>
                         <Trans>
-                            New transactions follow the same rule at write time. Manual entries, CSV imports, and{' '}
+                            New transactions apply the same principle as soon as they arrive—whether you type an expense by hand, import a
+                            statement, or pull purchases automatically through{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/monobank-sync`}>
-                                bank sync
-                            </Link>{' '}
-                            transactions save their base amount as they are inserted when the source does not already provide a usable
-                            valuation.
+                                Monobank sync
+                            </Link>
+                            .
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
 
                 <BlogArticleSection>
                     <BlogArticleHeading>
-                        <Trans>Why Budgie Does Not Revalue Everything Every Day</Trans>
+                        <Trans>Spending analytics vs multi-currency net worth</Trans>
                     </BlogArticleHeading>
 
                     <BlogArticleProse>
                         <Trans>
-                            Net worth and account balances answer a different question from spending analytics. Net worth asks, “What are my
-                            holdings worth now?” Spending analytics asks, “What did this cost me then?” Those questions should not share the
-                            same conversion rule.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            For historical spending, Budgie keeps the transaction-date base value stable. If you change your main reporting
-                            currency, the app can rebuild those stored values against the new base currency. If a better historical data
-                            source is added, the same nullable columns can be recalculated without changing your original transaction
-                            amounts.
-                        </Trans>
-                    </BlogArticleProse>
-
-                    <BlogArticleProse>
-                        <Trans>
-                            That is the point of{' '}
+                            Historical spending and live wealth answer two different questions. Your{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/net-worth-tracker`}>
+                                net worth tracker
+                            </Link>{' '}
+                            asks, &ldquo;What are all my checking accounts, cash wallets, savings, and debts worth today?&rdquo; That number
+                            must reflect today&apos;s exchange rates across every{' '}
                             <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/multi-currency`}>
-                                multi-currency accounts
+                                multi-currency account
                             </Link>
-                            : show today’s portfolio with today’s rates, but show historical expenses with historical rates.
+                            .
+                        </Trans>
+                    </BlogArticleProse>
+
+                    <BlogArticleProse>
+                        <Trans>
+                            Spending reports ask, &ldquo;What did life cost me in March or October?&rdquo; That answer belongs to
+                            transaction-date rates. Combining both rules is essential for cross-border life—explore our practical guide on{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/blog/uah-eur-budget-ukrainians-in-eu`}
+                            >
+                                running UAH and EUR accounts in one budget
+                            </Link>{' '}
+                            to see how bank sync, EU statement imports, and multi-currency balances fit together day to day.
                         </Trans>
                     </BlogArticleProse>
                 </BlogArticleSection>
@@ -248,31 +324,38 @@ export default async function HistoricalExchangeRatesBudgetAnalyticsArticle(prop
                     </BlogArticleHeading>
 
                     <BlogFaqSection locale={lang}>
-                        <BlogFaqItem question={<Trans>Does Budgie change my original imported amounts?</Trans>}>
+                        <BlogFaqItem question={<Trans>Does Budgie alter my original bank or CSV amounts?</Trans>}>
                             <Trans>
-                                No. The account-currency amount remains the source of truth. Base-currency fields are derived values used
-                                for reporting and can be recalculated later.
+                                Never. Every transaction keeps its original account currency and exact native amount unchanged.
+                                Base-currency totals are stored separately purely for cross-currency reporting.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>What happens if a historical rate is missing?</Trans>}>
+                        <BlogFaqItem question={<Trans>What happens if a historical exchange rate is unavailable for an older date?</Trans>}>
                             <Trans>
-                                Budgie leaves the base value empty until a suitable rate exists. That is safer than inventing a value,
-                                because analytics can identify unvalued rows instead of silently mixing guessed totals with real totals.
+                                Budgie leaves the base value empty instead of fabricating a rate. That protects your totals from silent
+                                guesswork and lets you spot or fill unvalued rows cleanly when rate data is available.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Why store the base amount if it can be recalculated?</Trans>}>
+                        <BlogFaqItem question={<Trans>Why save the base amount instead of converting on the fly?</Trans>}>
                             <Trans>
-                                Mobile analytics need to be fast. Storing the base amount lets Budgie total large histories instantly, while
-                                keeping the exchange rate available for audit and future rebuilds.
+                                Storing the converted base figure and transaction-date rate makes filtering, category breakdowns, and
+                                multi-year trend charts instant on your phone—even offline—while keeping the exact rate auditable.
                             </Trans>
                         </BlogFaqItem>
 
-                        <BlogFaqItem question={<Trans>Can historical values be rebuilt after changing my main currency?</Trans>}>
+                        <BlogFaqItem question={<Trans>Can I switch my primary reporting currency later?</Trans>}>
                             <Trans>
-                                Yes. The stored base fields are nullable derived data. Budgie can clear and rebuild them from historical
-                                rates while preserving the original transaction amounts.
+                                Yes. Because original amounts stay intact and base values are derived, changing your main currency clears
+                                and rebuilds reporting totals against historical daily rates for your new currency.
+                            </Trans>
+                        </BlogFaqItem>
+
+                        <BlogFaqItem question={<Trans>Do cross-currency transfers between my own cards use historical rates too?</Trans>}>
+                            <Trans>
+                                Yes. When you transfer money between accounts in different currencies, Budgie records both exact amounts and
+                                the conversion rate between them, keeping balances accurate without counting transfers as spending.
                             </Trans>
                         </BlogFaqItem>
                     </BlogFaqSection>

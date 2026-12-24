@@ -1,15 +1,14 @@
-import { SyncRepairService } from '@budgie/sync';
 import { useAtomRefresh, useAtomValue } from '@effect/atom-react/Hooks';
 import * as Cause from 'effect/Cause';
-import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
 import { getErrorMessage } from '@rnw-community/shared';
 
 import { appAtomRuntime } from '../../@generic/runtime/app.runtime';
+import { withSyncRepairService } from '../utils/with-sync-repair-service.util';
 
 const syncDuplicateRepairPreviewAtom = appAtomRuntime.atom(
-    Effect.flatMap(SyncRepairService, syncRepairService => syncRepairService.previewDuplicates())
+    withSyncRepairService(syncRepairService => syncRepairService.previewDuplicates())
 );
 
 export const useSyncDuplicateRepairPreviewQuery = () => {

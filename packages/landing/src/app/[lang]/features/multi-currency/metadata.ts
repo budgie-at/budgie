@@ -28,7 +28,7 @@ export const FEATURE_METADATA = {
         'account-transfers',
         'crypto-investment-tracking'
     ],
-    relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative', 'historical-exchange-rates-budget-analytics'],
+    relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'uah-eur-budget-ukrainians-in-eu', 'ynab-alternatives-privacy'],
     publishedAt: '2025-12-19',
-    updatedAt: '2026-05-03'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

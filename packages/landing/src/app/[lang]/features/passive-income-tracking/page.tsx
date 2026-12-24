@@ -1,0 +1,148 @@
+/* eslint-disable max-lines-per-function */
+import { t } from '@lingui/core/macro';
+import { Trans } from '@lingui/react/macro';
+import { ChartLine, Coins, Wallet } from 'reicon-react';
+
+import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
+import { FeatureBreadcrumbs } from '../../../../feature/component/feature-breadcrumbs/feature-breadcrumbs';
+import { FeatureDetails } from '../../../../feature/component/feature-details/feature-details';
+import { FeatureFaq } from '../../../../feature/component/feature-faq/feature-faq';
+import { FeaturePageHero } from '../../../../feature/component/feature-page-hero/feature-page-hero';
+import { FeaturePageShell } from '../../../../feature/component/feature-page-shell/feature-page-shell';
+import { FeatureSpecTiles } from '../../../../feature/component/feature-spec-tiles/feature-spec-tiles';
+import { createFeatureGenerateMetadata } from '../../../../feature/utils/create-feature-generate-metadata.util';
+import { PageLangParam, initLingui } from '../../../../i18n/init-lingui';
+
+import { FEATURE_METADATA } from './metadata';
+
+export const generateMetadata = createFeatureGenerateMetadata(FEATURE_METADATA);
+
+export default async function PassiveIncomeTrackingFeaturePage(props: PageLangParam) {
+    const { lang } = await props.params;
+    const i18n = initLingui(lang);
+
+    const featureName = i18n._(FEATURE_METADATA.name);
+    const heroShotAlt = t(
+        i18n
+    )`Budgie Passive income screen showing $1,382.57 earned over a year, a monthly chart split into Staking & Earn and Dividends, and the Bitcoin and Monero wallets that paid it`;
+
+    return (
+        <FeaturePageShell lang={lang} meta={FEATURE_METADATA}>
+            <FeaturePageHero
+                breadcrumbs={<FeatureBreadcrumbs current={featureName} locale={lang} />}
+                heading={<Trans>What your holdings paid you</Trans>}
+                tagline={<Trans>Staking rewards, dividends and interest from each holding, per period and in total.</Trans>}
+            >
+                <FeaturePageHero.Shot alt={heroShotAlt} locale={lang} scene="passive-income-tracking-1" slug="passive-income-tracking" />
+            </FeaturePageHero>
+
+            <FeatureSpecTiles heading={<Trans>Your payouts at a glance</Trans>}>
+                <FeatureSpecTiles.Tile title={<Trans>what each one paid</Trans>} value={<Trans>Per holding</Trans>}>
+                    <Trans>Each holding lists what it earned, its annual yield and how many payouts it made.</Trans>
+                </FeatureSpecTiles.Tile>
+                <FeatureSpecTiles.Tile title={<Trans>of payout in the chart</Trans>} value={<Trans>5 kinds</Trans>}>
+                    <Trans>Staking &amp; Earn, Interest, Dividends, Distributions and Tax withheld.</Trans>
+                </FeatureSpecTiles.Tile>
+                <FeatureSpecTiles.Tile title={<Trans>of budget income</Trans>} value={<Trans>Kept out</Trans>}>
+                    <Trans>Crypto yield and deposit interest stay out of your budget income.</Trans>
+                </FeatureSpecTiles.Tile>
+            </FeatureSpecTiles>
+
+            <FeatureBenefits>
+                <FeatureBenefits.Benefit icon={ChartLine} title={<Trans>A chart you can scrub</Trans>}>
+                    <Trans>See earnings per period or as a running total, with a legend by kind</Trans>
+                </FeatureBenefits.Benefit>
+                <FeatureBenefits.Benefit icon={Coins} title={<Trans>Tagged when you sync</Trans>}>
+                    <Trans>
+                        Supported staking rewards, dividends and interest are tagged as they sync or import, with no steps from you
+                    </Trans>
+                </FeatureBenefits.Benefit>
+                <FeatureBenefits.Benefit icon={Wallet} title={<Trans>Deposit growth counts as interest</Trans>}>
+                    <Trans>Balance growth on a deposit with a rate is recorded as interest</Trans>
+                </FeatureBenefits.Benefit>
+            </FeatureBenefits>
+
+            <FeatureDetails>
+                <FeatureDetails.Item title={<Trans>Where it shows up</Trans>}>
+                    <p>
+                        <Trans>
+                            Passive income is its own screen, and the Categories tab in Analytics shows a Passive income card. The top of
+                            the screen shows what you earned in the chosen range and how it compares with the same stretch just before.
+                        </Trans>
+                    </p>
+                    <p>
+                        <Trans>
+                            Binance staking, Earn and distribution rewards, Inzhur dividends and dividend tax, and bank interest get a
+                            passive income kind as they sync or import. Dividends at a manual brokerage are not tagged; set the kind
+                            yourself.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>How the figures are worked out</Trans>}>
+                    <p>
+                        <Trans>
+                            Earned is before tax. Crypto rewards are valued at the day&apos;s opening price, using the most recent price
+                            within 3 days. Fund prices can be up to 31 days old. Figures that rest on an estimated price are marked with ≈,
+                            and an info sheet says which prices were estimated.
+                        </Trans>
+                    </p>
+                    <p>
+                        <Trans>
+                            Annual yield uses the last 365 days. Crypto yield is measured on your whole balance, staked or not.
+                            Distributions count as income but not in the yield.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
+                <FeatureDetails.Guides locale={lang} slugs={FEATURE_METADATA.relatedArticleSlugs} />
+            </FeatureDetails>
+
+            <FeatureFaq locale={lang}>
+                <FeatureFaq.Item
+                    question={<Trans>Are stock and ETF dividends tagged automatically?</Trans>}
+                    answer={
+                        <Trans>
+                            No. Brokerage accounts are entered by hand, so Budgie does not tag their dividends for you. You can set the
+                            passive income kind on a transaction from its details.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Does passive income count as budget income?</Trans>}
+                    answer={
+                        <Trans>
+                            Crypto yield and interest credited to deposit accounts are left out of budget income. Dividends and interest
+                            paid into a current account do count as budget income. Passive income is left out of recurring income detection.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Where does interest on my current account go?</Trans>}
+                    answer={
+                        <Trans>
+                            It belongs to that account. The exception is when your bank also held a deposit or savings account in the same
+                            currency on the payout date. Then the interest is attributed to it.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>What happens when I close a deposit?</Trans>}
+                    answer={
+                        <Trans>
+                            Enter the amount you received. Budgie shows the interest it will record and prefills it from the deposit&apos;s
+                            history. The closed deposit is hidden, not deleted, so its interest still counts in your passive income.
+                        </Trans>
+                    }
+                />
+                <FeatureFaq.Item
+                    question={<Trans>Does my data leave my phone?</Trans>}
+                    answer={
+                        <Trans>
+                            Passive income is calculated on your phone. Connected banks and exchanges sync straight to it, prices are
+                            fetched to value rewards and funds, and optional iCloud sync keeps a copy in your own iCloud.
+                        </Trans>
+                    }
+                />
+            </FeatureFaq>
+        </FeaturePageShell>
+    );
+}

@@ -3,6 +3,85 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.209.0](https://github.com/budgie-at/budgie/compare/v6.208.5...v6.209.0) (2026-12-24)
+
+### Features
+
+* answer Ask Budgie from tools with a stronger on-device model ([#2459](https://github.com/budgie-at/budgie/issues/2459)) ([30e76aa](https://github.com/budgie-at/budgie/commit/30e76aa6368d1bc918cb99a74ccaf17c5dd47056)), closes [#1361](https://github.com/budgie-at/budgie/issues/1361)
+
+
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+**Note:** Version bump only for package @budgie-at/landing
+
+
+
+
+
+# [6.207.0](https://github.com/budgie-at/budgie/compare/v6.206.0...v6.207.0) (2026-12-16)
+
+### Features
+
+* **landing:** add budgeting guides and clarify security settings ([#2402](https://github.com/budgie-at/budgie/issues/2402)) ([85ee8a2](https://github.com/budgie-at/budgie/commit/85ee8a210ea3493636b389a7cc45ca095982861c))
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, rendering, cloud-sync restore, and domain pipelines ([#2386](https://github.com/budgie-at/budgie/issues/2386)) ([465f618](https://github.com/budgie-at/budgie/commit/465f6180d95d8fb4ff7f0dfaf39b42e903559c22))
+
+
+# [6.203.0](https://github.com/budgie-at/budgie/compare/v6.202.10...v6.203.0) (2026-12-11)
+
+### Features
+
+* **landing:** add Google Play store CTAs, fix language dropdown, and polish home copy ([#2384](https://github.com/budgie-at/budgie/issues/2384)) ([51cf459](https://github.com/budgie-at/budgie/commit/51cf459bfbe23a1454d42601b7c7144f6917aa64))
+
+
+# [6.202.0](https://github.com/budgie-at/budgie/compare/v6.201.7...v6.202.0) (2026-12-10)
+
+### Features
+
+* harden SEO/GEO/ASO, fix PO corruption, and rewrite all blog guides ([#2374](https://github.com/budgie-at/budgie/issues/2374)) ([08a812b](https://github.com/budgie-at/budgie/commit/08a812b1c269591d8b09fd241f226cb8fe6aaab6))
+
+
+# [6.200.0](https://github.com/budgie-at/budgie/compare/v6.199.2...v6.200.0) (2026-12-09)
+
+### Features
+
+* **landing:** add stock split and holding price chart pages ([#2353](https://github.com/budgie-at/budgie/issues/2353)) ([86941e6](https://github.com/budgie-at/budgie/commit/86941e6f3e823e2b871df0c9a9bf84d7f3c3410b))
+
+
+## [6.198.1](https://github.com/budgie-at/budgie/compare/v6.198.0...v6.198.1) (2026-12-08)
+
+**Note:** Version bump only for package @budgie-at/landing
+
+
+
+
+
+# [6.196.0](https://github.com/budgie-at/budgie/compare/v6.195.1...v6.196.0) (2026-12-07)
+
+### Features
+
+* **landing:** replace waitlist with App Store download links ([#2313](https://github.com/budgie-at/budgie/issues/2313)) ([29611ba](https://github.com/budgie-at/budgie/commit/29611ba8ddbda38eaba186dc22384d15cb9a7f44))
+
+
+# [6.195.0](https://github.com/budgie-at/budgie/compare/v6.194.5...v6.195.0) (2026-12-01)
+
+### Features
+
+* **landing:** cover stocks, passive income, refund matching and Android ([#2306](https://github.com/budgie-at/budgie/issues/2306)) ([47e1d7b](https://github.com/budgie-at/budgie/commit/47e1d7b4026890a9672486eb58d11b210b6f49a7))
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+### Performance Improvements
+
+* speed up tests, typecheck, lint, deadcode, and dev workflows ([#2287](https://github.com/budgie-at/budgie/issues/2287)) ([59ed9fe](https://github.com/budgie-at/budgie/commit/59ed9fe19fdf3c29d125db154f99817e01415f4d))
+
+
 ## [6.191.14](https://github.com/budgie-at/budgie/compare/v6.191.13...v6.191.14) (2026-11-21)
 
 ### Performance Improvements

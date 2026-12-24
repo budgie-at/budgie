@@ -1,8 +1,8 @@
 import { millisecondsInSecond } from 'date-fns/constants';
+import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
-import Papa from 'papaparse';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
@@ -72,10 +72,31 @@ const mapRow = (row: typeof WiseCsvRowSchema.Type): SyncTransactionInterface => 
     };
 };
 
-export const parseWiseCsv = (text: string): Result.Result<ReadonlyMap<string, SyncTransactionInterface[]>, string> => {
-    const { data, errors, meta } = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: true });
+const appendRow = (
+    transactionsByCurrency: Map<string, SyncTransactionInterface[]>,
+    row: Record<string, string>
+): Result.Result<Map<string, SyncTransactionInterface[]>, string> => {
+    const decoded = decodeRow(row);
 
-    if (!WISE_CSV_COLUMNS.every(column => meta.fields?.includes(column))) {
+    if (Option.isNone(decoded)) {
+        return Result.fail(`Invalid Wise statement row ${row['TransferWise ID'] ?? ''}`.trim());
+    }
+
+    const transaction = mapRow(decoded.value);
+    const currencyTransactions = transactionsByCurrency.get(transaction.accountId) ?? [];
+
+    currencyTransactions.push(transaction);
+    transactionsByCurrency.set(transaction.accountId, currencyTransactions);
+
+    return Result.succeed(transactionsByCurrency);
+};
+
+const buildTransactionsByCurrency = (
+    data: Record<string, string>[],
+    errors: readonly { readonly type: string }[],
+    fields: readonly string[] | undefined
+): Result.Result<ReadonlyMap<string, SyncTransactionInterface[]>, string> => {
+    if (!WISE_CSV_COLUMNS.every(column => fields?.includes(column))) {
         return Result.fail('Not a Wise statement: the header row is missing expected columns');
     }
 
@@ -86,19 +107,18 @@ export const parseWiseCsv = (text: string): Result.Result<ReadonlyMap<string, Sy
     const transactionsByCurrency = new Map<string, SyncTransactionInterface[]>();
 
     for (const row of data) {
-        const decoded = decodeRow(row);
+        const appended = appendRow(transactionsByCurrency, row);
 
-        if (Option.isNone(decoded)) {
-            return Result.fail(`Invalid Wise statement row ${row['TransferWise ID'] ?? ''}`.trim());
+        if (Result.isFailure(appended)) {
+            return appended;
         }
-
-        const transaction = mapRow(decoded.value);
-
-        const currencyTransactions = transactionsByCurrency.get(transaction.accountId) ?? [];
-
-        currencyTransactions.push(transaction);
-        transactionsByCurrency.set(transaction.accountId, currencyTransactions);
     }
 
     return Result.succeed(transactionsByCurrency);
 };
+
+export const parseWiseCsv = (text: string): Effect.Effect<ReadonlyMap<string, SyncTransactionInterface[]>, string> =>
+    Effect.promise(() => import('papaparse')).pipe(
+        Effect.map(({ parse }) => parse<Record<string, string>>(text, { header: true, skipEmptyLines: true })),
+        Effect.flatMap(({ data, errors, meta }) => Effect.fromResult(buildTransactionsByCurrency(data, errors, meta.fields)))
+    );

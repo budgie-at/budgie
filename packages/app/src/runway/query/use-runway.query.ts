@@ -9,9 +9,11 @@ import {
 } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
+import * as Atom from 'effect/reactivity/Atom';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { useToday } from '../../@generic/hook/use-today.hook';
+import { bootAtomRuntime } from '../../@generic/runtime/app.runtime';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
 import { useSetting } from '../../settings/hook/use-setting.hook';
@@ -20,14 +22,19 @@ import { aggregateRunwayDrivers } from '../utils/aggregate-runway-drivers.util';
 import { computeRunway } from '../utils/compute-runway.util';
 import { fillRunwaySeriesMonths } from '../utils/fill-runway-series-months.util';
 
+import type { RunwayComputationInterface } from '../interface/runway-computation.interface';
 import type { UseRunwayQueryParams } from '../interface/use-runway-query-params.interface';
-import type { LanguageEnum } from '@budgie/contracts';
+import type { LanguageEnum, RunwayDriverSeriesRowInterface, RunwaySeriesRowInterface } from '@budgie/contracts';
+
+const emptyRunwaySeriesAtom = Atom.make(AsyncResult.success<RunwaySeriesRowInterface[]>([]));
+const idleRunwayDriverSeriesAtom = Atom.make(AsyncResult.initial<RunwayDriverSeriesRowInterface[]>());
 
 export const runwaySeriesAtom = databaseQueryFamily(
     STATISTICS_TABLES,
     StatisticsRepository,
     (statisticsRepository, [defaultInstrumentId, isCryptoIncluded]: readonly [number, boolean]) =>
-        statisticsRepository.getRunwaySeriesQuery(DEFAULT_TRANSACTION_FILTER, defaultInstrumentId, RUNWAY_WINDOW_MONTHS, isCryptoIncluded)
+        statisticsRepository.getRunwaySeriesQuery(DEFAULT_TRANSACTION_FILTER, defaultInstrumentId, RUNWAY_WINDOW_MONTHS, isCryptoIncluded),
+    bootAtomRuntime
 );
 
 export const runwayDriverSeriesAtom = databaseQueryFamily(
@@ -52,10 +59,13 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
     const language = useSetting('language');
     const isCryptoIncluded = useSetting('isRunwayCryptoIncluded');
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
+    const needsCategoryDrivers = !isAllIn && dimension !== RunwayDriverDimensionEnum.CATEGORY;
     const seriesResult = useLiveAtomValue(runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded]));
     const driverResult = useLiveAtomValue(runwayDriverSeriesAtom([defaultInstrumentId, dimension, language, isCryptoIncluded]));
     const categoryDriverResult = useLiveAtomValue(
-        runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded])
+        !isAllIn || dimension === RunwayDriverDimensionEnum.CATEGORY
+            ? runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded])
+            : idleRunwayDriverSeriesAtom
     );
     const today = useToday();
     const seriesRows = fillRunwaySeriesMonths(
@@ -67,14 +77,13 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
         seriesRows,
         isAllIn
     );
-    const categoryBreakdown =
-        dimension === RunwayDriverDimensionEnum.CATEGORY
-            ? breakdown
-            : aggregateRunwayDrivers(
-                  AsyncResult.getOrElse(categoryDriverResult, () => []),
-                  seriesRows,
-                  isAllIn
-              );
+    const categoryBreakdown = needsCategoryDrivers
+        ? aggregateRunwayDrivers(
+              AsyncResult.getOrElse(categoryDriverResult, () => []),
+              seriesRows,
+              isAllIn
+          )
+        : breakdown;
     const computation = computeRunway({
         series: seriesRows,
         liquid,
@@ -84,4 +93,28 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
     });
 
     return { computation, drivers: breakdown.drivers, series: seriesRows };
+};
+
+export const useRunwaySummaryQuery = (
+    liquidBalanceMicroUnits: number,
+    cryptoLiquidBalanceMicroUnits: number,
+    isEnabled = true
+): RunwayComputationInterface => {
+    const isCryptoIncluded = useSetting('isRunwayCryptoIncluded');
+    const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
+    const seriesResult = useLiveAtomValue(isEnabled ? runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded]) : emptyRunwaySeriesAtom);
+    const today = useToday(isEnabled);
+    const liquid = isCryptoIncluded ? liquidBalanceMicroUnits + cryptoLiquidBalanceMicroUnits : liquidBalanceMicroUnits;
+    const seriesRows = fillRunwaySeriesMonths(
+        AsyncResult.getOrElse(seriesResult, () => []),
+        today
+    );
+
+    return computeRunway({
+        series: seriesRows,
+        liquid,
+        irregularMonthlyAmounts: [],
+        isAllIn: true,
+        referenceDate: today
+    });
 };

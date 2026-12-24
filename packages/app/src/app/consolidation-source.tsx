@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
@@ -20,7 +19,7 @@ export default function ConsolidationSourceModal() {
     }
 
     return (
-        <SingleStepMorphingSheet onDismiss={router.back}>
+        <SingleStepMorphingSheet>
             <View style={listStyle}>
                 <ConsolidationSourceModalContent transactionId={currentParams.transactionId} />
             </View>

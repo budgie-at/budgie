@@ -1,18 +1,16 @@
 import {
-    AccountBalanceRepository,
     AccountRepository,
     AccountTypeEnum,
     CategorySourceEnum,
     Db,
     DebtEventRepository,
-    SettingsRepository,
     TransactionEntryCreateEntityInterface,
+    TransactionEntryCreateInputInterface,
     TransactionEntryKindEnum,
     TransactionEntryRepository,
     TransactionEntryTypeEnum,
     TransactionRepository,
     TransactionTypeEnum,
-    convertFromMicroUnits,
     convertToMicroUnits
 } from '@budgie/contracts';
 import { EntryBaseValuationService, ExchangeRatesService } from '@budgie/market';
@@ -24,42 +22,33 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
-import { DepositNegativeBalanceError } from '../../account/error/deposit-negative-balance.error';
 import { DepositReceivingAmountMismatchError } from '../../account/error/deposit-receiving-amount-mismatch.error';
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
 import { AccountService } from '../../account/service/account.service';
-import { DepositInterestService } from '../../account/service/deposit-interest.service';
 import { TRANSFER_CONVERSION_ERROR_MESSAGE } from '../constant/transfer-conversion-error-message.constant';
 import { BuildTransferEntryCreateEntityInputInterface } from '../interface/build-transfer-entry-create-entity-input.interface';
 import { TransferConversionResultInterface } from '../interface/transfer-conversion-result.interface';
 import { assertTransferAccountsAreNotDebt } from '../utils/assert-transfer-accounts-are-not-debt.util';
-import { buildTransferEntries } from '../utils/build-transfer-entries.util';
-import { createTransactionInput } from '../utils/create-transaction-input.util';
 import { getTransactionCategoryEntries } from '../utils/get-transaction-category-entries.util';
 import { getTransactionFeeEntries } from '../utils/get-transaction-fee-entries.util';
 import { transactionMapEntryInputToCreateEntity } from '../utils/transaction-map-entry-input-to-create-entity.util';
 
-import { TransferCreationService } from './transfer-creation.service';
-
 import type { ConvertToTransferParamsInterface } from '../interface/convert-to-transfer-params.interface';
 import type { StartDepositInputInterface } from '../interface/start-deposit-input.interface';
+import type { TransferConversionComputeInputInterface } from '../interface/transfer-conversion-compute-input.interface';
 import type { TransactionEntryEntityInterface } from '@budgie/contracts';
 import type { EntryBaseValuationInterface } from '@budgie/market';
 
 export class TransactionTransferService extends Context.Service<TransactionTransferService>()('@budgie/ledger/TransactionTransferService', {
     make: Effect.gen(function* () {
-        const accountBalanceRepository = yield* AccountBalanceRepository;
         const accountRepository = yield* AccountRepository;
         const debtEventRepository = yield* DebtEventRepository;
-        const settingsRepository = yield* SettingsRepository;
         const transactionEntryRepository = yield* TransactionEntryRepository;
         const transactionRepository = yield* TransactionRepository;
         const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
         const accountService = yield* AccountService;
-        const depositInterestService = yield* DepositInterestService;
         const exchangeRatesService = yield* ExchangeRatesService;
         const entryBaseValuationService = yield* EntryBaseValuationService;
-        const transferCreationService = yield* TransferCreationService;
 
         const buildFeeEntryCreateEntity = (
             transactionId: number,
@@ -115,11 +104,19 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
             );
         };
 
-        const getTransferConversionTransaction = Effect.fnUntraced(function* (id: number, direction: 'expense' | 'income') {
+        const getTransferConversionTransaction = Effect.fnUntraced(function* (
+            id: number,
+            direction: 'expense' | 'income',
+            consolidatedErrorMessage: string
+        ) {
             const transaction = yield* transactionRepository.getByIdWithEntries(id);
 
             if (!isDefined(transaction)) {
                 return yield* Effect.die(new Error(t`Transaction not found`));
+            }
+
+            if (isDefined(transaction.consolidationType) || isDefined(transaction.consolidationParentTransactionId)) {
+                return yield* Effect.die(new Error(consolidatedErrorMessage));
             }
 
             const errorMessage = TRANSFER_CONVERSION_ERROR_MESSAGE[direction];
@@ -136,27 +133,17 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
             return transaction;
         });
 
-        const buildTransferConversion = Effect.fnUntraced(function* (
-            direction: 'expense' | 'income',
-            params: ConvertToTransferParamsInterface,
-            counterAmount: number | null
-        ) {
-            const transaction = yield* getTransferConversionTransaction(params.id, direction);
+        const computeTransferConversion = Effect.fnUntraced(function* ({
+            direction,
+            params,
+            transaction,
+            fromAccount,
+            toAccount,
+            counterAmount
+        }: TransferConversionComputeInputInterface) {
             const [transactionEntry] = getTransactionCategoryEntries(transaction.entries);
             const hasCustomRate = isPositiveNumber(params.customExchangeRate) && params.customExchangeRate !== 1;
             const isExpense = direction === 'expense';
-            const fromAccountId = isExpense ? yield* requireTransferAccountId(transaction.fromAccountId, 'source') : params.accountId;
-            const toAccountId = isExpense ? params.accountId : yield* requireTransferAccountId(transaction.toAccountId, 'destination');
-            const [fromAccount, toAccount] = yield* Effect.all(
-                [
-                    accountService.findByIdIncludingArchivedOrFail(fromAccountId),
-                    accountService.findByIdIncludingArchivedOrFail(toAccountId)
-                ],
-                { concurrency: 'unbounded' }
-            );
-
-            yield* assertTransferAccountsAreNotDebt([fromAccount, toAccount]);
-
             const conversion = isPositiveNumber(counterAmount)
                 ? { exchangeRate: transactionEntry.amount / counterAmount, amount: counterAmount }
                 : yield* exchangeRatesService.convert(
@@ -172,35 +159,77 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
                     : conversion.amount;
 
             return {
-                creditAccountId: fromAccountId,
+                creditAccountId: fromAccount.id,
                 creditAmount: isExpense ? transactionEntry.amount : convertedAmount,
-                debitAccountId: toAccountId,
+                debitAccountId: toAccount.id,
                 debitAmount: isExpense ? convertedAmount : transactionEntry.amount,
                 exchangeRate,
-                fromAccountId,
+                fromAccountId: fromAccount.id,
                 operatedAt: transaction.operatedAt,
-                toAccountId,
+                toAccountId: toAccount.id,
                 transactionType: TransactionTypeEnum.TRANSFER,
                 feeEntries: getTransactionFeeEntries(transaction.entries),
                 operation: {
+                    externalId: transaction.externalId,
                     operationInstrumentId: transactionEntry.operationInstrumentId,
                     operationAmount: transactionEntry.operationAmount
                 }
             } satisfies TransferConversionResultInterface;
         });
 
+        const buildTransferConversion = Effect.fnUntraced(function* (
+            direction: 'expense' | 'income',
+            params: ConvertToTransferParamsInterface,
+            counterAmount: number | null
+        ) {
+            const transaction = yield* getTransferConversionTransaction(
+                params.id,
+                direction,
+                t`Consolidated transactions cannot be converted to transfers`
+            );
+            const isExpense = direction === 'expense';
+            const fromAccountId = isExpense ? yield* requireTransferAccountId(transaction.fromAccountId, 'source') : params.accountId;
+            const toAccountId = isExpense ? params.accountId : yield* requireTransferAccountId(transaction.toAccountId, 'destination');
+            const [fromAccount, toAccount] = yield* Effect.all(
+                [
+                    accountService.findByIdIncludingArchivedOrFail(fromAccountId),
+                    accountService.findByIdIncludingArchivedOrFail(toAccountId)
+                ],
+                { concurrency: 'unbounded' }
+            );
+
+            yield* assertTransferAccountsAreNotDebt([fromAccount, toAccount]);
+
+            return yield* computeTransferConversion({ direction, params, transaction, fromAccount, toAccount, counterAmount });
+        });
+
+        const mapInputFeeEntries = Effect.fnUntraced(function* (
+            entries: TransactionEntryCreateInputInterface[],
+            transactionId: number,
+            operatedAt: Date
+        ) {
+            const valuations = yield* entryBaseValuationService.valueEntries(entries, operatedAt);
+
+            return entries.map(entry => transactionMapEntryInputToCreateEntity(entry, transactionId, valuations.get(entry)));
+        });
+
         const buildConversionFeeEntries = Effect.fnUntraced(function* (
             params: ConvertToTransferParamsInterface,
             conversion: TransferConversionResultInterface
         ) {
-            if (isNotEmptyArray(params.feeEntries)) {
-                const feeEntries = params.feeEntries.map(entry => ({ ...entry, accountId: conversion.creditAccountId }));
-                const feeValuations = yield* entryBaseValuationService.valueEntries(feeEntries, conversion.operatedAt);
+            const carriedEntities = yield* mapInputFeeEntries([...(params.carriedFeeEntries ?? [])], params.id, conversion.operatedAt);
 
-                return feeEntries.map(entry => transactionMapEntryInputToCreateEntity(entry, params.id, feeValuations.get(entry)));
+            if (isNotEmptyArray(params.feeEntries)) {
+                const suppliedEntities = yield* mapInputFeeEntries(
+                    params.feeEntries.map(entry => ({ ...entry, accountId: conversion.creditAccountId })),
+                    params.id,
+                    conversion.operatedAt
+                );
+
+                return [...suppliedEntities, ...carriedEntities];
             }
 
-            return yield* Effect.forEach(
+            const retainedEntities = yield* Effect.forEach(
                 conversion.feeEntries,
                 entry =>
                     entryBaseValuationService
@@ -212,12 +241,17 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
                         .pipe(Effect.map(valuation => buildFeeEntryCreateEntity(params.id, entry, valuation))),
                 { concurrency: 'unbounded' }
             );
+
+            return [...retainedEntities, ...carriedEntities];
         });
 
-        const convertToTransfer = Effect.fnUntraced(
-            function* (params: ConvertToTransferParamsInterface, direction: 'expense' | 'income', counterAmount: number | null) {
-                const conversion = yield* buildTransferConversion(direction, params, counterAmount);
-                const debtEvent = yield* debtEventRepository.findByTransactionId(params.id);
+        const persistTransferConversion = Effect.fnUntraced(
+            function* (
+                params: ConvertToTransferParamsInterface,
+                direction: 'expense' | 'income',
+                conversion: TransferConversionResultInterface,
+                debtAccountId: number | null
+            ) {
                 const updated = yield* transactionRepository.updateById(params.id, {
                     type: conversion.transactionType,
                     fromAccountId: conversion.fromAccountId,
@@ -242,8 +276,10 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
                 );
                 const feeEntries = yield* buildConversionFeeEntries(params, conversion);
 
-                yield* debtEventRepository.deleteByTransactionId(params.id);
-                yield* transactionEntryRepository.deleteByTransactionId(params.id);
+                if (isDefined(debtAccountId)) {
+                    yield* debtEventRepository.deleteByTransactionId(params.id);
+                }
+                yield* transactionEntryRepository.deleteLedgerByTransactionId(params.id);
                 const isExpense = direction === 'expense';
 
                 yield* transactionEntryRepository.bulkCreate([
@@ -274,7 +310,7 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
                     conversion.creditAccountId,
                     conversion.debitAccountId,
                     ...feeEntries.map(entry => entry.accountId),
-                    ...(isDefined(debtEvent) ? [debtEvent.debtAccountId] : [])
+                    ...(isDefined(debtAccountId) ? [debtAccountId] : [])
                 ]);
 
                 return updated;
@@ -282,100 +318,84 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
             effect => Db.transaction(effect)
         );
 
-        const resolveDepositCloseExchangeRate = Effect.fnUntraced(function* (
-            fromInstrumentId: number,
-            toInstrumentId: number,
-            amountInMicroUnits: number
-        ) {
-            if (fromInstrumentId === toInstrumentId) {
-                return 1;
-            }
+        const convertToTransfer = Effect.fnUntraced(
+            function* (params: ConvertToTransferParamsInterface, direction: 'expense' | 'income', counterAmount: number | null) {
+                const conversion = yield* buildTransferConversion(direction, params, counterAmount);
+                const debtEvent = yield* debtEventRepository.findByTransactionId(params.id);
 
-            const conversion = yield* exchangeRatesService.convertStrict(fromInstrumentId, toInstrumentId, amountInMicroUnits);
+                return yield* persistTransferConversion(params, direction, conversion, debtEvent?.debtAccountId ?? null);
+            },
+            effect => Db.transaction(effect)
+        );
 
-            if (!isDefined(conversion) || !isPositiveNumber(conversion.amount)) {
-                return yield* Effect.die(new Error('No exchange rate available to close this deposit into the selected account'));
-            }
+        const convertToTransferAccount = Effect.fn('TransactionTransferService.convertToTransferAccount')(
+            function* (transactionId: number, targetAccountId: number) {
+                const transaction = yield* transactionRepository.getByIdWithEntries(transactionId);
 
-            return amountInMicroUnits / conversion.amount;
-        });
+                if (
+                    !isDefined(transaction) ||
+                    isDefined(transaction.deletedAt) ||
+                    isDefined(transaction.consolidationType) ||
+                    isDefined(transaction.consolidationParentTransactionId)
+                ) {
+                    return false;
+                }
 
-        const buildDepositCloseTransferInput = Effect.fnUntraced(function* (
-            depositAccountId: number,
-            destinationAccountId: number,
-            amountInMicroUnits: number
-        ) {
-            const [depositAccount, destinationAccount] = yield* Effect.all(
-                [accountService.findByIdOrFail(depositAccountId), accountService.findByIdOrFail(destinationAccountId)],
-                { concurrency: 'unbounded' }
-            );
-            const exchangeRate = yield* resolveDepositCloseExchangeRate(
-                depositAccount.instrumentId,
-                destinationAccount.instrumentId,
-                amountInMicroUnits
-            );
-            const amount = convertFromMicroUnits(amountInMicroUnits);
+                const isExpense = transaction.type === TransactionTypeEnum.EXPENSE;
+                const sourceAccountId = isExpense ? transaction.fromAccountId : transaction.toAccountId;
+                const isConvertible =
+                    (isExpense || transaction.type === TransactionTypeEnum.INCOME) &&
+                    isDefined(sourceAccountId) &&
+                    sourceAccountId !== targetAccountId &&
+                    getTransactionCategoryEntries(transaction.entries).length === 1;
 
-            return createTransactionInput({
-                type: TransactionTypeEnum.TRANSFER,
-                fromAccountId: depositAccountId,
-                toAccountId: destinationAccountId,
-                amount,
-                exchangeRate,
-                entries: buildTransferEntries({
-                    fromAccountId: depositAccountId,
-                    toAccountId: destinationAccountId,
-                    amount
-                })
-            });
-        });
+                if (!isConvertible) {
+                    return false;
+                }
 
-        const isTransferAccount = Effect.fnUntraced(function* (accountId: number) {
-            const account = yield* accountRepository.findById(accountId);
+                const fromAccountId = isExpense ? sourceAccountId : targetAccountId;
+                const toAccountId = isExpense ? targetAccountId : sourceAccountId;
+                const [fromAccount, toAccount, debtEvent] = yield* Effect.all(
+                    [
+                        accountRepository.findById(fromAccountId),
+                        accountRepository.findById(toAccountId),
+                        debtEventRepository.findByTransactionId(transactionId)
+                    ],
+                    { concurrency: 'unbounded' }
+                );
 
-            return isDefined(account) && account.type !== AccountTypeEnum.DEBT;
-        });
+                if (
+                    !isDefined(fromAccount) ||
+                    fromAccount.type === AccountTypeEnum.DEBT ||
+                    !isDefined(toAccount) ||
+                    toAccount.type === AccountTypeEnum.DEBT ||
+                    isDefined(debtEvent)
+                ) {
+                    return false;
+                }
 
-        const convertToTransferAccount = Effect.fn('TransactionTransferService.convertToTransferAccount')(function* (
-            transactionId: number,
-            targetAccountId: number
-        ) {
-            const transaction = yield* transactionRepository.getByIdWithEntries(transactionId);
+                const direction = isExpense ? 'expense' : 'income';
+                const params: ConvertToTransferParamsInterface = {
+                    id: transactionId,
+                    accountId: targetAccountId,
+                    customExchangeRate: 0,
+                    feeEntries: []
+                };
+                const conversion = yield* computeTransferConversion({
+                    direction,
+                    params,
+                    transaction,
+                    fromAccount,
+                    toAccount,
+                    counterAmount: null
+                });
 
-            if (!isDefined(transaction) || isDefined(transaction.consolidationType)) {
-                return false;
-            }
+                yield* persistTransferConversion(params, direction, conversion, null);
 
-            const isExpense = transaction.type === TransactionTypeEnum.EXPENSE;
-            const sourceAccountId = isExpense ? transaction.fromAccountId : transaction.toAccountId;
-            const isConvertible =
-                (isExpense || transaction.type === TransactionTypeEnum.INCOME) &&
-                isDefined(sourceAccountId) &&
-                sourceAccountId !== targetAccountId &&
-                getTransactionCategoryEntries(transaction.entries).length === 1;
-
-            if (!isConvertible) {
-                return false;
-            }
-
-            const [isSourceTransferAccount, isTargetTransferAccount, debtEvent] = yield* Effect.all([
-                isTransferAccount(sourceAccountId),
-                isTransferAccount(targetAccountId),
-                debtEventRepository.findByTransactionId(transactionId)
-            ]);
-
-            if (!isSourceTransferAccount || !isTargetTransferAccount || isDefined(debtEvent)) {
-                return false;
-            }
-
-            yield* convertToTransfer(
-                { id: transactionId, accountId: targetAccountId, customExchangeRate: 0, feeEntries: [] },
-                isExpense ? 'expense' : 'income',
-                null
-            );
-
-            return true;
-        });
+                return true;
+            },
+            effect => Db.transaction(effect)
+        );
 
         return {
             convertToTransferAccount,
@@ -406,11 +426,11 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
             startDepositFromExpense: Effect.fn('TransactionTransferService.startDepositFromExpense')(
                 function* (transactionId: number, input: StartDepositInputInterface) {
                     const { receivingAmount, ...depositInput } = input;
-                    const transaction = yield* getTransferConversionTransaction(transactionId, 'expense');
-
-                    if (isDefined(transaction.consolidationType) || isDefined(transaction.consolidationParentTransactionId)) {
-                        return yield* Effect.die(new Error(t`Consolidated transactions cannot start a deposit`));
-                    }
+                    const transaction = yield* getTransferConversionTransaction(
+                        transactionId,
+                        'expense',
+                        t`Consolidated transactions cannot start a deposit`
+                    );
 
                     const receivingMicroUnits = convertToMicroUnits(receivingAmount);
 
@@ -447,52 +467,30 @@ export class TransactionTransferService extends Context.Service<TransactionTrans
                 },
                 effect => Db.transaction(effect)
             ),
-            closeDepositTo: Effect.fn('TransactionTransferService.closeDepositTo')(
-                function* (depositAccountId: number, destinationAccountId: number, amountReceived: number) {
-                    yield* depositInterestService.recordCloseDelta(depositAccountId, amountReceived);
-
-                    const depositBalanceRows = yield* accountBalanceRepository.getByAccountId(depositAccountId);
-                    const depositBalanceMicroUnits = depositBalanceRows.at(0)?.balance ?? 0;
-
-                    if (depositBalanceMicroUnits < 0) {
-                        return yield* DepositNegativeBalanceError.make();
-                    }
-
-                    if (isPositiveNumber(depositBalanceMicroUnits)) {
-                        const transferInput = yield* buildDepositCloseTransferInput(
-                            depositAccountId,
-                            destinationAccountId,
-                            depositBalanceMicroUnits
-                        );
-                        yield* transferCreationService.createInternalTransfer(transferInput);
-                    }
-
-                    yield* accountRepository.updateById(depositAccountId, { isActive: false });
-
-                    const settings = yield* settingsRepository.getSettings();
-                    if (settings.defaultAccountId === depositAccountId) {
-                        yield* settingsRepository.update({ defaultAccountId: null });
-                    }
-                },
-                effect => Db.transaction(effect)
-            )
+            convertIncomeFromAccount: Effect.fn('TransactionTransferService.convertIncomeFromAccount')(function* (
+                transactionId: number,
+                sourceAccountId: number,
+                sourceAmount: number
+            ) {
+                return yield* convertToTransfer(
+                    { id: transactionId, accountId: sourceAccountId, customExchangeRate: 0, feeEntries: [] },
+                    'income',
+                    sourceAmount
+                );
+            })
         };
     })
 }) {
     static readonly layer = Layer.effect(TransactionTransferService, TransactionTransferService.make).pipe(
         Layer.provide([
-            AccountBalanceRepository.layer,
             AccountRepository.layer,
             DebtEventRepository.layer,
-            SettingsRepository.layer,
             TransactionEntryRepository.layer,
             TransactionRepository.layer,
             AccountBalanceIncrementalService.layer,
             AccountService.layer,
-            DepositInterestService.layer,
             ExchangeRatesService.layer,
-            EntryBaseValuationService.layer,
-            TransferCreationService.layer
+            EntryBaseValuationService.layer
         ])
     );
 }

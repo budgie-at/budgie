@@ -3,7 +3,7 @@ import { parseISO } from 'date-fns/parseISO';
 import { use } from 'react';
 import { Text } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { YIELD_GROUP_LABEL } from '../../constant/yield-group-label.constant';
@@ -23,7 +23,10 @@ export const YieldChartSummaryText = ({ summary }: Props) => {
     const { group } = screenKey.key;
     const lastPayout = isDefined(summary.lastPayoutDay) ? formatMonthAndDay(parseISO(summary.lastPayoutDay)) : '';
     const groupLabel = isDefined(group) ? t(YIELD_GROUP_LABEL[group]) : '';
-    const emptyText = isDefined(group) ? t`No ${groupLabel} in this range` : t`No passive income ${caption} · last payout ${lastPayout}`;
+    const rangeEmptyText = isNotEmptyString(lastPayout)
+        ? t`No passive income ${caption} · last payout ${lastPayout}`
+        : t`No passive income ${caption}`;
+    const emptyText = isDefined(group) ? t`No ${groupLabel} in this range` : rangeEmptyText;
 
     return <Text className="text-center text-md text-secondary-foreground">{emptyText}</Text>;
 };

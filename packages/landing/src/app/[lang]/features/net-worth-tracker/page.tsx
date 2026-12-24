@@ -1,6 +1,7 @@
 /* eslint-disable max-lines-per-function */
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
+import Link from 'next/link';
 import { Coins, Scale, ToggleOn } from 'reicon-react';
 
 import { FeatureBenefits } from '../../../../feature/component/feature-benefits/feature-benefits';
@@ -153,6 +154,20 @@ export default async function NetWorthTrackerFeaturePage(props: PageLangParam) {
                     <FeatureBenefits.Item>
                         <Trans>Crypto holdings sit alongside your fiat accounts with the same UX</Trans>
                     </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>
+                            Stocks, ETFs and crypto are grouped by asset on Home, merged across every broker, exchange and wallet, with a
+                            total-return line beside the section total
+                        </Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>Tap an asset to open its market page</Trans>
+                    </FeatureBenefits.Item>
+                    <FeatureBenefits.Item>
+                        <Trans>
+                            Crypto and fund values use the price of their own day, and a value without a recent price is marked as estimated
+                        </Trans>
+                    </FeatureBenefits.Item>
                 </FeatureBenefits.Included>
             </FeatureBenefits>
 
@@ -168,6 +183,25 @@ export default async function NetWorthTrackerFeaturePage(props: PageLangParam) {
                         <Trans>
                             Toggle &ldquo;include in net worth&rdquo; per account. A background task keeps exchange rates fresh so a Euro
                             savings account, a USDC wallet, and a UAH-denominated salary all show in your home currency.
+                        </Trans>
+                    </p>
+                </FeatureDetails.Item>
+                <FeatureDetails.Item title={<Trans>Investments on Home</Trans>}>
+                    <p>
+                        <Trans>
+                            Investments and Crypto each show one row per asset, however many brokers, wallets or exchanges hold it. The
+                            section header carries the total and a total-return line beside it. See{' '}
+                            <Link className="font-semibold underline underline-offset-4" href={`/${lang}/features/stock-etf-tracking`}>
+                                stock and ETF tracking
+                            </Link>{' '}
+                            and{' '}
+                            <Link
+                                className="font-semibold underline underline-offset-4"
+                                href={`/${lang}/features/crypto-investment-tracking`}
+                            >
+                                crypto holdings
+                            </Link>
+                            .
                         </Trans>
                     </p>
                 </FeatureDetails.Item>
@@ -198,7 +232,8 @@ export default async function NetWorthTrackerFeaturePage(props: PageLangParam) {
                     answer={
                         <Trans>
                             Crypto holdings are valued from the market history Budgie stores on device and refreshes in the background, so
-                            pricing stays available without a live rate broker.
+                            pricing stays available without a live rate broker. Each entry uses the price of its own day, and a value
+                            without a recent price is marked as estimated.
                         </Trans>
                     }
                 />

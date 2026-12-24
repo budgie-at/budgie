@@ -119,6 +119,7 @@ overlay.
 | `debt.sql`                   | a lent and a borrowed debt account, one partially settled                                                         |
 | `deposit.sql`                | a term deposit account with maturity date and accrued interest                                                    |
 | `crypto.sql`                 | crypto accounts with holdings, rates and price history                                                            |
+| `passive-income.sql`         | a year of Binance Earn and staking rewards on the crypto wallets and monthly Inzhur dividends, tagged on launch   |
 | `transfer-pair.sql`          | a loose transfer pair and an already-consolidated pair                                                            |
 | `rules.sql`                  | categorisation rules including a conflicting, partially disabled pair                                             |
 | `archived.sql`               | archived and inactive accounts with short ledgers                                                                 |

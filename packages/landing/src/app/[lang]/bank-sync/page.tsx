@@ -64,7 +64,7 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         href={`/${lang}/features/monobank-sync`}
                         index={0}
                         tagline={<Trans>Direct API. No aggregator. Full transaction history to your device.</Trans>}
-                        title={<Trans>Monobank Expense Tracker — Direct API Sync, No Plaid</Trans>}
+                        title={<Trans>Monobank Expense Tracker — Direct API Sync, No Aggregator</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/eu-bank-sync`}
@@ -72,7 +72,7 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         tagline={
                             <Trans>N26, Trade Republic and other EU banks sync to your phone through your own Enable Banking app.</Trans>
                         }
-                        title={<Trans>EU Bank Sync — No Budgie Server in Between</Trans>}
+                        title={<Trans>EU Bank Sync — Bank Data Straight to Your Phone</Trans>}
                     />
                     <PillarHubFeatureGrid.Item
                         href={`/${lang}/features/bank-integration-management`}
@@ -144,6 +144,36 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                         index={11}
                         tagline={<Trans>Import your Inzhur operations and see each fund&apos;s value and return on what you paid.</Trans>}
                         title={<Trans>Inzhur Fund Certificates</Trans>}
+                    />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/stock-etf-tracking`}
+                        index={12}
+                        tagline={
+                            <Trans>Add a manual brokerage, search a ticker or ISIN and see each position&apos;s value and return.</Trans>
+                        }
+                        title={<Trans>Stocks and ETFs</Trans>}
+                    />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/refund-matching`}
+                        index={13}
+                        tagline={
+                            <Trans>A refund can find the purchase it belongs to, so spending and budgets count matched refunds net.</Trans>
+                        }
+                        title={<Trans>Automatic Refund Matching</Trans>}
+                    />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/stock-split-adjustment`}
+                        index={14}
+                        tagline={<Trans>When a stock or ETF splits, your share count, average cost and return are fixed for you.</Trans>}
+                        title={<Trans>Automatic Stock Splits</Trans>}
+                    />
+                    <PillarHubFeatureGrid.Item
+                        href={`/${lang}/features/holding-price-history`}
+                        index={15}
+                        tagline={
+                            <Trans>Open a holding to see its price over a week, a month, 3 months or a year, next to your position.</Trans>
+                        }
+                        title={<Trans>Price History</Trans>}
                     />
                 </PillarHubFeatureGrid>
             </PillarHubSection>
@@ -237,8 +267,9 @@ export default async function BankSyncPillarHubPage(props: PageLangParam) {
                 <FeaturePageFaqItem
                     answer={
                         <Trans>
-                            No. Live sync uses a personal API key you generate yourself, scoped to reading your data, never your account
-                            password. Statement imports need no credentials at all — you just pick the exported file.
+                            No. For Monobank, you use a personal API token. For EU banks, you approve access at your bank. The sign-in
+                            result returns via budgie.at, while Enable Banking sends transactions to your phone. File imports need no bank
+                            login.
                         </Trans>
                     }
                     question={<Trans>Do I need to give Budgie my bank login?</Trans>}

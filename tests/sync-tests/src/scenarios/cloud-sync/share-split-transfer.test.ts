@@ -17,6 +17,7 @@ import {
     reconfigureAndAcknowledgeMeta,
     flattenBatches,
     sentEvent,
+    fetchedEvent,
     savedFrom,
     refreshAllBalances,
     uploadDevice,
@@ -378,6 +379,41 @@ describe('cloud-sync/share-split-transfer', () => {
                     { zone: HOUSEHOLD_SYNC_ZONE, amount: SHARED_AMOUNT }
                 ]);
                 yield* expectLedgers(deviceB, testDb);
+            })
+        );
+
+        it.effect('keeps a newer held home record when the leg of an earlier save is acknowledged late', () =>
+            Effect.gen(function* () {
+                yield* startSharedTransfer(SyncZoneRoleEnum.PARTICIPANT);
+
+                const context = makeSyncServiceContext(testDb);
+
+                yield* context.run(
+                    Effect.gen(function* () {
+                        const countHeld = countRows(testDb, `sync_pending WHERE missing_record_type = 'SchemaVersion'`);
+
+                        yield* testDb.$client.unsafe(`UPDATE transactions SET comment = 'editing' WHERE title = 'Top up savings'`);
+
+                        const service = yield* syncService;
+
+                        yield* reconfigureAndAcknowledgeMeta(context, service);
+
+                        const sent = flattenBatches(context.transport.calls.savedBatches);
+                        const home = sent.filter(record => record.recordType === 'Transaction').slice(0, 1);
+                        const legs = sent.filter(record => record.recordType === 'TransactionLeg');
+
+                        yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(home, 'home') }));
+                        yield* service.handleFetchedChanges(
+                            fetchedEvent(
+                                home.map(record => ({ ...record, encryptedFields: {}, schemaVersion: 999, systemFields: 'newer' }))
+                            )
+                        );
+                        expect(yield* countHeld).toBe(1);
+
+                        yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(legs, 'leg') }));
+                        expect(yield* countHeld).toBe(1);
+                    })
+                );
             })
         );
     });

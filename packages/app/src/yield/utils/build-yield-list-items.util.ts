@@ -5,6 +5,7 @@ import { format } from 'date-fns/format';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { TransactionListRowPositionEnum } from '../../transaction/enum/transaction-list-row-position.enum';
+import { getTransactionListRowPosition } from '../../transaction/utils/get-transaction-list-row-position.util';
 import { YieldListItemKindEnum } from '../enum/yield-list-item-kind.enum';
 import { YieldListSectionEnum } from '../enum/yield-list-section.enum';
 import { YieldPayoutDateFormatEnum } from '../enum/yield-payout-date-format.enum';
@@ -25,18 +26,6 @@ const toSection = (section: YieldListSectionEnum, hasTax = false): YieldListItem
     section,
     hasTax
 });
-
-const toRowPosition = (index: number, count: number): TransactionListRowPositionEnum => {
-    if (count === 1) {
-        return TransactionListRowPositionEnum.SINGLE;
-    }
-
-    if (index === 0) {
-        return TransactionListRowPositionEnum.FIRST;
-    }
-
-    return index === count - 1 ? TransactionListRowPositionEnum.LAST : TransactionListRowPositionEnum.MIDDLE;
-};
 
 const toPayoutAccountId = (transaction: TransactionWithRelationsEntityInterface): number | null =>
     transaction.type === TransactionTypeEnum.EXPENSE ? transaction.fromAccountId : transaction.toAccountId;
@@ -94,20 +83,24 @@ const mergeRepeatedPayouts = (rows: readonly YieldPayoutFoldInterface[], canMerg
 const toRowSources = ({ transaction, siblings }: YieldPayoutFoldInterface): readonly TransactionWithRelationsEntityInterface[] =>
     isNotEmptyArray(siblings) ? siblings : [transaction];
 
-const toRowBaseAmounts = (row: YieldPayoutFoldInterface): (number | null)[] =>
+const toRowAmounts = (row: YieldPayoutFoldInterface, isNative: boolean): (number | null)[] =>
     toRowSources(row).map(source => {
         const entry = getYieldPayoutEntry(source);
 
-        return isDefined(entry) ? entry.baseAmount : 0;
+        if (!isDefined(entry)) {
+            return 0;
+        }
+
+        return isNative ? entry.amount : entry.baseAmount;
     });
 
 const toRowLastDate = ({ transaction, siblings }: YieldPayoutFoldInterface): number =>
     Math.max(transaction.operatedAt.getTime(), ...siblings.map(sibling => sibling.operatedAt.getTime()));
 
-const toMonthTotal = (rows: readonly YieldPayoutFoldInterface[]): number | null => {
-    const baseAmounts = rows.filter(({ transaction }) => !isTax(transaction)).flatMap(toRowBaseAmounts);
+const toMonthTotal = (rows: readonly YieldPayoutFoldInterface[], isNative: boolean): number | null => {
+    const amounts = rows.filter(({ transaction }) => !isTax(transaction)).flatMap(row => toRowAmounts(row, isNative));
 
-    return baseAmounts.every(isDefined) ? Math.abs(convertFromMicroUnits(baseAmounts.reduce((total, amount) => total + amount, 0))) : null;
+    return amounts.every(isDefined) ? Math.abs(convertFromMicroUnits(amounts.reduce((total, amount) => total + amount, 0))) : null;
 };
 
 const toPayoutItem = (
@@ -129,7 +122,8 @@ const toPayoutItem = (
 const toPayouts = (
     payouts: readonly TransactionWithRelationsEntityInterface[],
     isUnassigned: boolean,
-    canMerge: boolean
+    canMerge: boolean,
+    isNative = false
 ): YieldListItemType[] => {
     const months = groupBy(
         groupBy(payouts, transaction => format(transaction.operatedAt, DAY_KEY_FORMAT)).flatMap(foldTaxIntoIncome),
@@ -144,7 +138,7 @@ const toPayouts = (
         const rows = months.flat();
 
         return rows.map((row, index) =>
-            toPayoutItem(row, isUnassigned, toRowPosition(index, rows.length), YieldPayoutDateFormatEnum.DAY_MONTH_YEAR)
+            toPayoutItem(row, isUnassigned, getTransactionListRowPosition(index, rows.length), YieldPayoutDateFormatEnum.DAY_MONTH_YEAR)
         );
     }
 
@@ -154,13 +148,13 @@ const toPayouts = (
             kind: YieldListItemKindEnum.MONTH,
             id: `month-${format(first.operatedAt, MONTH_KEY_FORMAT)}-${isUnassigned}`,
             month: first.operatedAt,
-            total: merged.length === 1 ? null : toMonthTotal(merged)
+            total: merged.length === 1 ? null : toMonthTotal(merged, isNative)
         };
 
         return [
             header,
             ...merged.map((row, index) =>
-                toPayoutItem(row, isUnassigned, toRowPosition(index, merged.length), YieldPayoutDateFormatEnum.DAY_MONTH)
+                toPayoutItem(row, isUnassigned, getTransactionListRowPosition(index, merged.length), YieldPayoutDateFormatEnum.DAY_MONTH)
             )
         ];
     });
@@ -172,14 +166,17 @@ const toPositions = (positions: readonly YieldPositionSummaryInterface[], rangeC
         id: `position-${position.accountId}`,
         position,
         rangeCaption,
-        rowPosition: toRowPosition(index, positions.length)
+        rowPosition: getTransactionListRowPosition(index, positions.length)
     }));
 
 export const buildYieldPayoutItems = (
     payouts: readonly TransactionWithRelationsEntityInterface[],
-    canMerge: boolean
+    canMerge: boolean,
+    isNative = false
 ): YieldListItemType[] =>
-    isNotEmptyArray(payouts) ? [toSection(YieldListSectionEnum.PAYOUTS, payouts.some(isTax)), ...toPayouts(payouts, false, canMerge)] : [];
+    isNotEmptyArray(payouts)
+        ? [toSection(YieldListSectionEnum.PAYOUTS, payouts.some(isTax)), ...toPayouts(payouts, false, canMerge, isNative)]
+        : [];
 
 export const buildYieldListItems = (
     positions: readonly YieldPositionSummaryInterface[],

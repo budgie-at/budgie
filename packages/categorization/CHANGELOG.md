@@ -3,6 +3,200 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.4](https://github.com/budgie-at/budgie/compare/v6.209.3...v6.209.4) (2026-12-24)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+# [6.209.0](https://github.com/budgie-at/budgie/compare/v6.208.5...v6.209.0) (2026-12-24)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+### Features
+
+* **app:** suggest tags most used with the selected category ([#2404](https://github.com/budgie-at/budgie/issues/2404)) ([e0e17ed](https://github.com/budgie-at/budgie/commit/e0e17ed21f3c90e1fda2d874dc068973df405ee8))
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, rendering, cloud-sync restore, and domain pipelines ([#2386](https://github.com/budgie-at/budgie/issues/2386)) ([465f618](https://github.com/budgie-at/budgie/commit/465f6180d95d8fb4ff7f0dfaf39b42e903559c22))
+
+
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.202.6](https://github.com/budgie-at/budgie/compare/v6.202.5...v6.202.6) (2026-12-11)
+
+### Performance Improvements
+
+* optimize Categorize Inbox, CSV import, Budget projection, Rules, and Settings ([#2379](https://github.com/budgie-at/budgie/issues/2379)) ([1047284](https://github.com/budgie-at/budgie/commit/1047284c3e081ffb9c3acfa6f1f495f090180eeb))
+
+
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+### Performance Improvements
+
+* route unsafe SQLite reads to async replicas, add composite indexes, and optimize batch queries ([#2372](https://github.com/budgie-at/budgie/issues/2372)) ([2f722d6](https://github.com/budgie-at/budgie/commit/2f722d6fb73c52a9fca1238c881f2174f8345ff0))
+
+
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+# [6.201.0](https://github.com/budgie-at/budgie/compare/v6.200.0...v6.201.0) (2026-12-09)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+### Features
+
+* add on-device finance chat ([#2299](https://github.com/budgie-at/budgie/issues/2299)) ([393d7e4](https://github.com/budgie-at/budgie/commit/393d7e4074689b967137ef486319bed672bc1aff)), closes [#2302](https://github.com/budgie-at/budgie/issues/2302)
+
+
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+# [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.193.5](https://github.com/budgie-at/budgie/compare/v6.193.4...v6.193.5) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.193.4](https://github.com/budgie-at/budgie/compare/v6.193.3...v6.193.4) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.193.2](https://github.com/budgie-at/budgie/compare/v6.193.1...v6.193.2) (2026-11-25)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
+## [6.193.1](https://github.com/budgie-at/budgie/compare/v6.193.0...v6.193.1) (2026-11-24)
+
+**Note:** Version bump only for package @budgie/categorization
+
+
+
+
+
 # [6.193.0](https://github.com/budgie-at/budgie/compare/v6.192.2...v6.193.0) (2026-11-21)
 
 **Note:** Version bump only for package @budgie/categorization

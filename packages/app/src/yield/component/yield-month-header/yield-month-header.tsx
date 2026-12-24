@@ -1,14 +1,14 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { isThisMonth } from 'date-fns/isThisMonth';
 import { isThisYear } from 'date-fns/isThisYear';
+import { use } from 'react';
 import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
+import { YieldScreenContext } from '../../context/yield-screen.context';
+import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
 
 interface Props {
     readonly month: Date;
@@ -18,8 +18,8 @@ interface Props {
 export const YieldMonthHeader = ({ month, total }: Props) => {
     const { t } = useLingui();
     const { formatFullMonth, formatFullMonthAndYear } = useFormatDate();
-    const formatAmount = useProtectedAmountLabel();
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
+    const formatAmount = useYieldAmountLabel();
+    const { symbol } = use(YieldScreenContext);
 
     const monthLabel = isThisYear(month) ? formatFullMonth(month) : formatFullMonthAndYear(month);
     const totalLabel = formatAmount(total ?? 0, symbol);

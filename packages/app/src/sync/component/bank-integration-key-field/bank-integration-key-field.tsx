@@ -36,6 +36,7 @@ export const BankIntegrationKeyField = ({ value, onChangeText, errorMessage, isK
                     placeholder={t`Paste API key`}
                     autoCapitalize="none"
                     autoCorrect={false}
+                    spellCheck={false}
                     autoFocus
                     secureTextEntry
                     testID={BankIntegrationKeyModalSelector.Input}

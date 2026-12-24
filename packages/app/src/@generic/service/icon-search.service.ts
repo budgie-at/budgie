@@ -65,6 +65,10 @@ class IconSearchService {
     ].map(resolveReiconIcon);
 
     readonly load = Effect.fn('IconSearchService.load')(function* (this: IconSearchService) {
+        if (isDefined(this.cachedEntries)) {
+            return this.cachedEntries;
+        }
+
         const { default: index } = yield* Effect.promise(() => import('../constant/icon-search-index.json'));
         const translations: Record<string, string> = index.translations;
         const icons = index.icons.flatMap(([icon, keywords]) =>
@@ -72,9 +76,12 @@ class IconSearchService {
         );
         const labels = new Set(icons.map(({ keywords }) => this.toReadableName(keywords.split(/\|/u)[0])));
 
-        return icons.map(({ icon, keywords }) => this.createEntry(icon, keywords, translations, labels));
+        this.cachedEntries = icons.map(({ icon, keywords }) => this.createEntry(icon, keywords, translations, labels));
+
+        return this.cachedEntries;
     });
 
+    private cachedEntries: IconSearchEntryInterface[] | null = null;
     private readonly tokenIndexes = new WeakMap<readonly IconSearchEntryInterface[], IconSearchTokenIndexInterface>();
 
     rank(entries: readonly IconSearchEntryInterface[], terms: readonly string[]): IconSearchEntryInterface[] {
@@ -311,7 +318,7 @@ class IconSearchService {
 
         const exactOffset = keywords.indexOf(`|${term}|`, name.length - 1);
 
-        if (exactOffset >= 0) {
+        if (exactOffset !== -1) {
             const decay =
                 Math.min(exactOffset - name.length + 1, IconSearchService.EXACT_DECAY_LENGTH) / IconSearchService.EXACT_DECAY_LENGTH;
 

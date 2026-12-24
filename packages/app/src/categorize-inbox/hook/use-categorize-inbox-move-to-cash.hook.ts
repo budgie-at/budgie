@@ -13,6 +13,16 @@ import type { CategorizeInboxMoveToCashInterface } from '../interface/categorize
 import type { CategorizeInboxVisibilityInterface } from '../interface/categorize-inbox-visibility.interface';
 import type { CategorizeInboxEnqueueWriteType } from '../type/categorize-inbox-enqueue-write.type';
 
+const runMoveToCash = (transactionIds: number[], onMoved: (movedTransactionIds: number[]) => void) =>
+    Effect.gen(function* () {
+        const atmCashMoveService = yield* AtmCashMoveService;
+        const movedTransactionIds = yield* atmCashMoveService.moveToCash(transactionIds);
+
+        if (isNotEmptyArray(movedTransactionIds)) {
+            onMoved(movedTransactionIds);
+        }
+    });
+
 export const useCategorizeInboxMoveToCash = (
     visibility: Pick<CategorizeInboxVisibilityInterface, 'hideTransactions' | 'showTransactions'>,
     enqueueWrite: CategorizeInboxEnqueueWriteType,
@@ -25,15 +35,10 @@ export const useCategorizeInboxMoveToCash = (
     const moveToCash = (transactionIds: number[]): void => {
         visibility.hideTransactions(transactionIds);
         enqueueWrite(
-            Effect.gen(function* () {
-                const atmCashMoveService = yield* AtmCashMoveService;
-                const movedTransactionIds = yield* atmCashMoveService.moveToCash(transactionIds);
-
-                if (isNotEmptyArray(movedTransactionIds)) {
-                    setLastWrite(null);
-                    setMovedToCashTransactionIds(movedTransactionIds);
-                    hapticNotification(NotificationFeedbackType.Success);
-                }
+            runMoveToCash(transactionIds, movedTransactionIds => {
+                setLastWrite(null);
+                setMovedToCashTransactionIds(movedTransactionIds);
+                hapticNotification(NotificationFeedbackType.Success);
             }),
             () => void visibility.showTransactions(transactionIds),
             t`Could not move withdrawals to cash`

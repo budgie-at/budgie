@@ -4,6 +4,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
+import { MARKET_CHART_NO_INDEX } from '../constant/market-chart-no-index.constant';
 import { MARKET_CHART_PADDING_X } from '../constant/market-chart-padding-x.constant';
 import { MarketChartScrubModeEnum } from '../enum/market-chart-scrub-mode.enum';
 import { getMarketChartBin } from '../utils/get-market-chart-bin.util';
@@ -12,7 +13,6 @@ const ACTIVE_OFFSET = 6;
 const FAIL_OFFSET = 12;
 const ACTIVE_OFFSET_X: [number, number] = [-ACTIVE_OFFSET, ACTIVE_OFFSET];
 const FAIL_OFFSET_Y: [number, number] = [-FAIL_OFFSET, FAIL_OFFSET];
-const NO_INDEX = -1;
 const MAX_SCRUB_TICKS = 40;
 const EDGE_EXCLUSION = 24;
 const IS_ANDROID = Platform.OS === 'android';
@@ -42,8 +42,8 @@ export const useMarketChartScrub = (
     const { width: screenWidth } = useWindowDimensions();
     const isBin = mode === MarketChartScrubModeEnum.BIN;
     const excludesEdges = isBin && IS_ANDROID;
-    const activeIndex = useSharedValue(NO_INDEX);
-    const lastTickIndex = useSharedValue(NO_INDEX);
+    const activeIndex = useSharedValue(MARKET_CHART_NO_INDEX);
+    const lastTickIndex = useSharedValue(MARKET_CHART_NO_INDEX);
     const tickStep = Math.max(1, Math.ceil(count / MAX_SCRUB_TICKS));
 
     const toIndex = (x: number) => {
@@ -57,9 +57,9 @@ export const useMarketChartScrub = (
 
         if (activeIndex.get() !== index) {
             activeIndex.set(index);
-            scheduleOnRN(onScrub, index === NO_INDEX ? null : index);
+            scheduleOnRN(onScrub, index === MARKET_CHART_NO_INDEX ? null : index);
 
-            if (index !== NO_INDEX && (lastTickIndex.get() < 0 || Math.abs(index - lastTickIndex.get()) >= tickStep)) {
+            if (index !== MARKET_CHART_NO_INDEX && (lastTickIndex.get() < 0 || Math.abs(index - lastTickIndex.get()) >= tickStep)) {
                 lastTickIndex.set(index);
                 scheduleOnRN(hapticSelection);
             }
@@ -79,19 +79,19 @@ export const useMarketChartScrub = (
             }
         })
         .onStart(event => {
-            lastTickIndex.set(NO_INDEX);
+            lastTickIndex.set(MARKET_CHART_NO_INDEX);
             selectIndex(toIndex(event.x));
         })
         .onUpdate(event => {
             selectIndex(toIndex(event.x));
         })
         .onFinalize(() => {
-            lastTickIndex.set(NO_INDEX);
-            selectIndex(NO_INDEX);
+            lastTickIndex.set(MARKET_CHART_NO_INDEX);
+            selectIndex(MARKET_CHART_NO_INDEX);
         });
 
     const tap = Gesture.Tap().onEnd(() => {
-        activeIndex.set(NO_INDEX);
+        activeIndex.set(MARKET_CHART_NO_INDEX);
         scheduleOnRN(onScrub, null);
     });
 

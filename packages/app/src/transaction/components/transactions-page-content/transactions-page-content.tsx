@@ -1,11 +1,11 @@
-import { Activity } from 'react';
+import { Activity, Suspense, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { TransactionsPageChrome } from '../../../@generic/component/transactions-page-chrome/transactions-page-chrome';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { tabSwipeGesture } from '../../../@generic/utils/tab-swipe-gesture.util';
-import { RecurringPane } from '../../../recurring/components/recurring-pane/recurring-pane';
+import { LazyRecurringPane } from '../../../recurring/components/lazy-recurring-pane/lazy-recurring-pane';
 import { TransactionList } from '../transaction-list/transaction-list';
 
 import type { TransactionsTabType } from '../../../@generic/type/transactions-tab.type';
@@ -17,10 +17,14 @@ interface Props {
 }
 
 export const TransactionsPageContent = ({ activeTab, tabs, onChangeTab }: Props) => {
+    const [hasVisitedRecurring, setHasVisitedRecurring] = useState(activeTab === 'recurring');
     const [, , hapticSelection] = useVibration();
     const swipeGesture = tabSwipeGesture({ tabs, activeTab, onChangeTab, onSwipeChange: hapticSelection });
 
     const isTransactionsTab = activeTab === 'transactions';
+    if (!isTransactionsTab && !hasVisitedRecurring) {
+        setHasVisitedRecurring(true);
+    }
     const transactionsActivityMode = isTransactionsTab ? 'visible' : 'hidden';
     const recurringActivityMode = isTransactionsTab ? 'hidden' : 'visible';
 
@@ -33,11 +37,15 @@ export const TransactionsPageContent = ({ activeTab, tabs, onChangeTab }: Props)
                     </TransactionsPageChrome>
                 </Activity>
 
-                <Activity mode={recurringActivityMode}>
-                    <TransactionsPageChrome activeTab={activeTab} onChangeTab={onChangeTab}>
-                        <RecurringPane />
-                    </TransactionsPageChrome>
-                </Activity>
+                {hasVisitedRecurring ? (
+                    <Activity mode={recurringActivityMode}>
+                        <TransactionsPageChrome activeTab={activeTab} onChangeTab={onChangeTab}>
+                            <Suspense fallback={null}>
+                                <LazyRecurringPane />
+                            </Suspense>
+                        </TransactionsPageChrome>
+                    </Activity>
+                ) : null}
             </View>
         </GestureDetector>
     );

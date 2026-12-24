@@ -46,13 +46,13 @@ src/
 
 Before starting any of the work areas below, read the corresponding doc first.
 
-| When working on…                                                                                                                               | Read first                      |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Blog articles, feature pages, pillar hubs, legal pages, sitemap entries, `generateMetadata`, JSON-LD helpers, anything SEO-related             | `docs/seo-pages.md`             |
-| `<Trans>` / `t` / `msg`, `generateMetadata` i18n strings, catalog `.po`/`.ts` files, RSC i18n setup, dispatching translation subagents         | `docs/lingui-rsc.md`            |
-| `FeatureStory` page copy, callout `y`/`x` anchors, i18n sync/rebase for a story PR, locale QA before merging a story page                      | `docs/feature-story-i18n-qa.md` |
-| IndexNow key file, GSC/Bing sitemap submission, merge-to-main URL submission, API/root `.txt` proxy bypass rules                               | `docs/indexnow.md`              |
-| Product screenshots, `public/media/**`, `<AppShot>`, the generated media manifest, `media:manifest`/`media:check` | `tests/app-tests/readme.md`     |
+| When working on…                                                                                                                       | Read first                      |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Blog articles, feature pages, pillar hubs, legal pages, sitemap entries, `generateMetadata`, JSON-LD helpers, anything SEO-related     | `docs/seo-pages.md`             |
+| `<Trans>` / `t` / `msg`, `generateMetadata` i18n strings, catalog `.po`/`.ts` files, RSC i18n setup, dispatching translation subagents | `docs/lingui-rsc.md`            |
+| `FeatureStory` page copy, callout `y`/`x` anchors, i18n sync/rebase for a story PR, locale QA before merging a story page              | `docs/feature-story-i18n-qa.md` |
+| IndexNow key file, GSC/Bing sitemap submission, merge-to-main URL submission, API/root `.txt` proxy bypass rules                       | `docs/indexnow.md`              |
+| Product screenshots, `public/media/**`, `<AppShot>`, the generated media manifest, `media:manifest`/`media:check`                      | `tests/app-tests/readme.md`     |
 
 ---
 
@@ -336,7 +336,7 @@ Page copy is a promise to the reader, so every claim is checked before it ships.
 - No absolute competitor claims ("the only", "no other app") without a dated source in the PR description.
 - Describe user outcomes, never implementation. Copy says what the person gets, not how it is built.
 - Budgie is "source-available" (O'Saasy licence), never "open source".
-- Never claim Revolut, Wise or Coinbase sync. No sync service exists for them.
+- Never claim Revolut or Coinbase sync. No sync service exists for them. Wise syncs only through Enable Banking, so name that path.
 
 ### Banned terms in page copy
 
@@ -392,7 +392,7 @@ Applies to pages, metadata sidecars, FAQ copy, JSON-LD, blog articles, and OG te
 
 **Security header baseline.** Set in `next.config.ts`: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS `max-age=63072000; includeSubDomains` (no preload), `Permissions-Policy` denying camera/microphone/geolocation/payment, and `X-Permitted-Cross-Domain-Policies: none`. Preserve all of it when editing config.
 
-**OG image coverage.** Every `page.tsx` SEO route (feature page, blog article, hub) must have a sibling `opengraph-image.tsx` using the shared builders (`createFeatureOgImage` / `createBlogOgImage`), which both render the one shared `OgCard` composition. App icons are generated via `src/app/icon.tsx` + `src/app/apple-icon.tsx`; never commit binary icon variants next to them.
+**OG image coverage.** Every `page.tsx` SEO route (feature page, blog article, hub) must have a sibling `opengraph-image.tsx` using the shared builders (`createFeatureOgRoute` / `createBlogOgImage`), which both render the one shared `OgCard` composition. App icons are generated via `src/app/icon.tsx` + `src/app/apple-icon.tsx`; never commit binary icon variants next to them.
 
 **OG product imagery.** `OgCard` composites a locale-matched dark device plate resolved by `resolveOgPlate(mediaSlug, lang)` and degrades to the text-only card when the slug has no capture. The media slug is a page-local literal in the `opengraph-image.tsx`, never a registry field. Plates live in `public/og-plate/<media-slug>/<locale>.jpg` and are generated from `public/media` by `pnpm media:og`, because satori decodes only PNG/JPEG/GIF/SVG and rejects the WebP and AVIF stills. Re-run `pnpm media:og` after any capture change; `pnpm media:check` fails on a missing plate, an orphaned plate, or a stale one, by comparing the committed `public/og-plate/fingerprint.json` against a fresh hash of every source capture.
 

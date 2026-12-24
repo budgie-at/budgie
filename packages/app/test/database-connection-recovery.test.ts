@@ -13,6 +13,7 @@ import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/databa
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { DatabaseSwapService } from '../src/@generic/drizzle/service/database-swap.service';
 import { openSqliteClient } from '../src/@generic/drizzle/utils/open-sqlite-client.util';
+import { setAsideUnopenableDatabase } from '../src/@generic/drizzle/utils/set-aside-unopenable-database.util';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
@@ -23,6 +24,10 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
 const closeWrites = vi.hoisted(() => new Map<string, string>());
+const capturedStatements = vi.hoisted<{ current: string[][] | null; existingVectorTables: readonly string[] }>(() => ({
+    current: null,
+    existingVectorTables: []
+}));
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
@@ -56,16 +61,33 @@ vi.mock('../src/auth/service/auth.service', async () => {
 });
 vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
     const Effect = await import('effect/Effect');
-    const { openSqliteFileClient } = await import('./fixture/inert-sql-client');
+    const { makeInertSqlClient, openSqliteFileClient } = await import('./fixture/inert-sql-client');
     const { storage: files } = await import('./fixture/expo-file-system-fake');
     const { DatabaseOpenError } = await import('../src/@generic/drizzle/error/database-open.error');
 
     return {
-        openSqliteClient: vi.fn((filename: string, key: string | null) =>
-            (files.files.get(`documents/SQLite/${filename}`)?.split('@').at(1) ?? null) === key
+        openSqliteClient: vi.fn((filename: string, key: string | null) => {
+            if (capturedStatements.current !== null) {
+                return Effect.suspend(() => {
+                    const clientStatements: string[] = [];
+                    capturedStatements.current?.push(clientStatements);
+
+                    return makeInertSqlClient(sql => {
+                        clientStatements.push(sql);
+
+                        if (sql.includes('FROM sqlite_master')) {
+                            return capturedStatements.existingVectorTables.map(name => ({ name }));
+                        }
+
+                        return [];
+                    });
+                });
+            }
+
+            return (files.files.get(`documents/SQLite/${filename}`)?.split('@').at(1) ?? null) === key
                 ? openSqliteFileClient(filename)
-                : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' }))
-        )
+                : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' }));
+        })
     };
 });
 
@@ -78,9 +100,11 @@ const previousState: CloudSyncStateInterface = {
     isHouseholdCleanupPending: false,
     householdOwnerDisplayName: null
 };
+const encodedPreviousState = JSON.stringify(previousState);
 const importedState: CloudSyncStateInterface = {
     ...previousState,
     stateSerialization: null,
+    sharedStateSerialization: null,
     resolvedLineageId: null,
     restorePhase: CloudSyncRestorePhaseEnum.PENDING
 };
@@ -160,6 +184,8 @@ describe('connection startup recovery', () => {
     beforeEach(() => {
         resetStorage();
         secrets.clear();
+        capturedStatements.current = null;
+        capturedStatements.existingVectorTables = [];
         vi.mocked(openSqliteClient).mockClear();
     });
 
@@ -175,6 +201,57 @@ describe('connection startup recovery', () => {
             expect(openSqliteClient).toHaveBeenCalled();
             expect(storage.files.get('documents/SQLite/budgie.db')).toBe('intact');
             expect(storage.files.has('documents/SQLite/pre-restore.pending')).toBe(true);
+        })
+    );
+
+    it.effect('clears a PIN left in the keychain by an earlier install when no database directory exists', () =>
+        Effect.gen(function* () {
+            secrets.set('user_pin', 'stale-pin');
+
+            yield* startup;
+
+            expect(openSqliteClient).toHaveBeenCalledWith('budgie.db', null);
+            expect(secrets.has('user_pin')).toBe(false);
+        })
+    );
+
+    it.effect('keeps the stored PIN when the database directory exists', () =>
+        Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db', 'encrypted@pin');
+            secrets.set('user_pin', 'pin');
+
+            yield* startup;
+
+            expect(secrets.get('user_pin')).toBe('pin');
+        })
+    );
+
+    it.effect('sets every database file aside and starts on an empty database without the stored PIN', () =>
+        Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db', 'unopenable@pin');
+            storage.files.set('documents/SQLite/budgie.db-wal', 'wal');
+            storage.files.set('documents/SQLite/budgie.db.bak', 'backup@pin');
+            storage.files.set('documents/SQLite/budgie.db.replaced-1700000000000', 'replaced@pin');
+            storage.files.set('documents/cloud-sync-state.json', encodedPreviousState);
+            storage.files.set('documents/cloud-sync-state.json.tmp', encodedPreviousState);
+            secrets.set('user_pin', 'pin');
+
+            yield* setAsideUnopenableDatabase.pipe(Effect.provide(importDependenciesLayer));
+            yield* startup;
+
+            const setAside = [...storage.files].filter(([uri]) => uri.startsWith('documents/SQLite/budgie.db.unopenable-'));
+
+            expect(setAside.map(([uri, contents]) => [uri.split('/').at(-1), contents])).toEqual([
+                [expect.stringMatching(/^budgie\.db\.unopenable-\d+$/u), ''],
+                ['budgie.db', 'unopenable@pin'],
+                ['budgie.db-wal', 'wal'],
+                ['budgie.db.bak', 'backup@pin'],
+                ['budgie.db.replaced-1700000000000', 'replaced@pin']
+            ]);
+            expect(openSqliteClient).toHaveBeenCalledWith('budgie.db', null);
+            expect(secrets.has('user_pin')).toBe(false);
+            expect(storage.files.has('documents/cloud-sync-state.json')).toBe(false);
+            expect(storage.files.has('documents/cloud-sync-state.json.tmp')).toBe(false);
         })
     );
 
@@ -326,6 +403,41 @@ describe('connection startup recovery', () => {
             expect(storage.files.has('documents/SQLite/budgie.db.replaced-1700000000000')).toBe(false);
         })
     );
+
+    it.effect('opens a writer and two read-only WAL replicas with configured cache sizes', () =>
+        Effect.gen(function* () {
+            const statements: string[][] = [];
+            capturedStatements.current = statements;
+
+            const connection = yield* startup;
+            capturedStatements.current = null;
+            capturedStatements.existingVectorTables = [];
+
+            expect(statements).toHaveLength(3);
+            expect(connection.db.$replicas).toHaveLength(2);
+            expect(statements[0]).toContain('PRAGMA cache_size = -20000');
+            expect(statements[0].some(sql => sql.includes('CREATE VIRTUAL TABLE') && sql.includes('merchant_embedding_vec'))).toBe(true);
+            expect(statements[0].some(sql => sql.includes('CREATE VIRTUAL TABLE') && sql.includes('comment_embedding_vec'))).toBe(true);
+            expect(statements[0].some(sql => sql.includes('title_embedding_vec'))).toBe(false);
+            expect(statements[1]).toContain('PRAGMA query_only = 1');
+            expect(statements[1]).toContain('PRAGMA cache_size = -12000');
+            expect(statements[2]).toContain('PRAGMA query_only = 1');
+            expect(statements[2]).toContain('PRAGMA cache_size = -12000');
+        })
+    );
+
+    it.effect('skips creating vec0 virtual tables when they already exist in sqlite_master', () =>
+        Effect.gen(function* () {
+            const statements: string[][] = [];
+            capturedStatements.current = statements;
+            capturedStatements.existingVectorTables = ['merchant_embedding_vec', 'comment_embedding_vec'];
+
+            yield* startup;
+            capturedStatements.current = null;
+
+            expect(statements[0].some(sql => sql.includes('CREATE VIRTUAL TABLE'))).toBe(false);
+        })
+    );
 });
 
 describe('database swap recovery after a kill', () => {
@@ -337,7 +449,7 @@ describe('database swap recovery after a kill', () => {
         storage.files.set('documents/SQLite/budgie.db', 'original@old-pin');
         storage.files.set('backup', 'imported@backup-pin');
         storage.files.set('backup-wal', 'wal-rows');
-        storage.files.set('documents/cloud-sync-state.json', JSON.stringify(previousState));
+        storage.files.set('documents/cloud-sync-state.json', encodedPreviousState);
     });
 
     it.effect('restores the original database, PIN and sync state when an import is killed after the move-aside', () =>

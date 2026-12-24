@@ -5,6 +5,9 @@ import { msg } from '@lingui/core/macro';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Ref from 'effect/Ref';
+import * as Schema from 'effect/Schema';
+import * as Semaphore from 'effect/Semaphore';
 import * as Notifications from 'expo-notifications';
 
 import { isEmptyArray, isDefined } from '@rnw-community/shared';
@@ -26,6 +29,29 @@ export class RecurringReminderService extends Context.Service<RecurringReminderS
         const recurringService = yield* RecurringService;
         const settingsRepository = yield* SettingsRepository;
         const instrumentRepository = yield* InstrumentRepository;
+        const emptyPlanKey = '[]';
+        const rescheduleLock = yield* Semaphore.make(1);
+        const lastScheduledPlanKey = yield* Ref.make<string | null>(null);
+        const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+        const numberFormatCache = new Map<string, Intl.NumberFormat>();
+
+        const getCachedNumberFormat = (locale: string, decimalPlaces: number): Intl.NumberFormat => {
+            const key = `${locale}|${decimalPlaces}`;
+            const cached = numberFormatCache.get(key);
+
+            if (isDefined(cached)) {
+                return cached;
+            }
+
+            const formatter = new Intl.NumberFormat(locale, {
+                style: 'decimal',
+                minimumFractionDigits: decimalPlaces,
+                maximumFractionDigits: decimalPlaces
+            });
+            numberFormatCache.set(key, formatter);
+
+            return formatter;
+        };
 
         const scheduleLocalNotification = Effect.fnUntraced(function* (notification: ScheduledLocalNotificationInterface) {
             yield* ensureNotificationChannel(notification.channel);
@@ -74,65 +100,104 @@ export class RecurringReminderService extends Context.Service<RecurringReminderS
             return i18n._(msg`${amount} due in ${daysUntilDue} days`);
         };
 
-        const schedulePlan = Effect.fnUntraced(function* (
+        const buildNotification = Effect.fnUntraced(function* (
             plan: RecurringReminderPlanInterface,
             series: RecurringSeriesListItemInterface,
-            formatAmount: (nativeAmount: number, symbol: string) => string
+            formatAmount: (nativeAmount: number, symbol: string) => string,
+            symbolCache: Map<number, string>
         ) {
-            const instrument = isDefined(series.instrumentId) ? yield* instrumentRepository.findById(series.instrumentId) : null;
-            const symbol = isDefined(instrument) ? instrument.symbol : '';
+            let symbol = '';
 
-            yield* scheduleLocalNotification({
+            if (isDefined(series.instrumentId)) {
+                const cachedSymbol = symbolCache.get(series.instrumentId);
+
+                if (isDefined(cachedSymbol)) {
+                    symbol = cachedSymbol;
+                } else {
+                    const instrument = yield* instrumentRepository.findById(series.instrumentId);
+                    symbol = isDefined(instrument) ? instrument.symbol : '';
+                    symbolCache.set(series.instrumentId, symbol);
+                }
+            }
+
+            return {
                 channel: { id: 'recurring-reminders', name: i18n._(msg`Recurring reminders`) },
                 identifier: `recurring-reminder-${plan.seriesId}`,
                 title: series.title,
                 body: buildDueBody(plan.daysUntilDue, formatAmount(series.nativeAmount, symbol)),
                 data: { kind: RecurringNotificationKindEnum.RECURRING, seriesId: plan.seriesId },
                 date: plan.scheduledAt
-            });
+            };
         });
 
         return {
-            reschedule: Effect.fn('RecurringReminderService.reschedule')(function* (now: Date) {
-                yield* cancelScheduledLocalNotifications(RecurringNotificationKindEnum.RECURRING);
+            reschedule: Effect.fn('RecurringReminderService.reschedule')(
+                function* (now: Date) {
+                    const permission = yield* Effect.tryPromise({
+                        try: () => Notifications.getPermissionsAsync(),
+                        catch: toNativeCallError
+                    });
 
-                const permission = yield* Effect.tryPromise({
-                    try: () => Notifications.getPermissionsAsync(),
-                    catch: toNativeCallError
-                });
+                    if (permission.status !== Notifications.PermissionStatus.GRANTED) {
+                        const lastKey = yield* Ref.get(lastScheduledPlanKey);
 
-                if (permission.status !== Notifications.PermissionStatus.GRANTED) {
-                    return;
-                }
+                        if (isDefined(lastKey)) {
+                            yield* cancelScheduledLocalNotifications(RecurringNotificationKindEnum.RECURRING).pipe(
+                                Effect.andThen(Ref.set(lastScheduledPlanKey, null)),
+                                Effect.onError(() => Ref.set(lastScheduledPlanKey, null))
+                            );
+                        }
 
-                const series = yield* recurringService.listSeries(now);
-                const plans = selectRecurringReminderPlans(series, now);
+                        return;
+                    }
 
-                if (isEmptyArray(plans)) {
-                    return;
-                }
+                    const series = yield* recurringService.listSeries(now);
+                    const plans = selectRecurringReminderPlans(series, now);
 
-                const settings = yield* settingsRepository.getSettings();
-                const decimalPlaces = settings.showCents ? DEFAULT_DECIMAL_PLACES : 0;
-                const numberFormatter = new Intl.NumberFormat(languageToLocale(settings.language), {
-                    style: 'decimal',
-                    minimumFractionDigits: decimalPlaces,
-                    maximumFractionDigits: decimalPlaces
-                });
-                const formatAmount = (nativeAmount: number, symbol: string): string =>
-                    formatSymbolAmount(convertFromMicroUnits(nativeAmount), symbol, absolute => numberFormatter.format(absolute));
-                const seriesById = new Map(series.map(item => [item.id, item]));
+                    if (isEmptyArray(plans)) {
+                        if ((yield* Ref.get(lastScheduledPlanKey)) !== emptyPlanKey) {
+                            yield* cancelScheduledLocalNotifications(RecurringNotificationKindEnum.RECURRING).pipe(
+                                Effect.andThen(Ref.set(lastScheduledPlanKey, emptyPlanKey)),
+                                Effect.onError(() => Ref.set(lastScheduledPlanKey, null))
+                            );
+                        }
 
-                yield* Effect.forEach(
-                    plans,
-                    plan => {
+                        return;
+                    }
+
+                    const settings = yield* settingsRepository.getSettings();
+                    const decimalPlaces = settings.showCents ? DEFAULT_DECIMAL_PLACES : 0;
+                    const numberFormatter = getCachedNumberFormat(languageToLocale(settings.language), decimalPlaces);
+                    const formatAmount = (nativeAmount: number, symbol: string): string =>
+                        formatSymbolAmount(convertFromMicroUnits(nativeAmount), symbol, absolute => numberFormatter.format(absolute));
+                    const seriesById = new Map(series.map(item => [item.id, item]));
+                    const symbolCache = new Map<number, string>();
+                    const notifications = (yield* Effect.forEach(plans, plan => {
                         const item = seriesById.get(plan.seriesId);
 
-                        return isDefined(item) ? schedulePlan(plan, item, formatAmount) : Effect.void;
-                    },
-                    { discard: true }
-                );
-            })
+                        return isDefined(item) ? buildNotification(plan, item, formatAmount, symbolCache) : Effect.succeed(null);
+                    })).filter(isDefined);
+                    const planKey = yield* encodeJson(
+                        notifications.map(notification => ({
+                            identifier: notification.identifier,
+                            title: notification.title,
+                            body: notification.body,
+                            date: notification.date.getTime()
+                        }))
+                    ).pipe(Effect.orDie);
+
+                    if (planKey === (yield* Ref.get(lastScheduledPlanKey))) {
+                        return;
+                    }
+
+                    yield* cancelScheduledLocalNotifications(RecurringNotificationKindEnum.RECURRING).pipe(
+                        Effect.andThen(Effect.forEach(notifications, scheduleLocalNotification, { discard: true })),
+                        Effect.andThen(Ref.set(lastScheduledPlanKey, planKey)),
+                        Effect.onError(() => Ref.set(lastScheduledPlanKey, null))
+                    );
+                },
+                effect => rescheduleLock.withPermits(1)(effect)
+            )
         };
     })
 }) {

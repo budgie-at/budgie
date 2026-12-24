@@ -1,15 +1,22 @@
 import { expect } from 'e2e';
 
 import * as b from '../support/budgie/core.ts';
-import { PENDING_ANDROID_PORT, test } from '../support/budgie/test.ts';
+import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const card = (name: string) => `TransactionCard.Label.E2E_Consolidation_${name}`;
 
-test('21 transfer consolidation', { tags: ['transactions'], platforms: PENDING_ANDROID_PORT }, async ({ budgie }) => {
+const openConsolidationSources = async (ctx: b.Ctx, name: string) => {
+    // Visible is not enough: the top row can sit clipped under the sticky "Today" header, which takes the tap.
+    await b.scrollToCentre(ctx, card(name), 'up');
+    await b.tapId(ctx, card(name));
+    await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);
+    await b.tapId(ctx, 'TransactionInfo.Row.Consolidation');
+};
+
+test('21 transfer consolidation', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
-    const id = (testId: string) => b.byId(screen, testId);
     const text = (pattern: RegExp) => b.byText(screen, pattern);
 
     await budgie.start({ fixture: '21.db' });
@@ -66,15 +73,9 @@ test('21 transfer consolidation', { tags: ['transactions'], platforms: PENDING_A
     });
 
     await b.phase('revert canonical 1', async () => {
-        // Visible is not enough: the top row can sit clipped under the sticky "Today" header, which takes the tap.
-        await b.scrollToCentre(ctx, card('P1_Out'), 'up');
-        await b.tapId(ctx, card('P1_Out'));
-        await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);
-        await b.tapId(ctx, 'TransactionInfo.Row.Consolidation');
-        await b.expectId(ctx, 'ConsolidationSourceModal.Row.0', 10_000);
-        await b.expectId(ctx, 'ConsolidationSourceModal.Row.1');
-        await expect(id('ConsolidationSourceModal.Row.0')).toHaveText(/^E2E Consolidation P1 Out, ₴200, .*/i);
-        await expect(id('ConsolidationSourceModal.Row.1')).toHaveText(/^E2E Consolidation P1 In, \+₴200, .*/i);
+        await openConsolidationSources(ctx, 'P1_Out');
+        await t.expectConsolidationSource(ctx, 0, 'E2E Consolidation P1 Out', '₴200', 'E2E Consolidation A');
+        await t.expectConsolidationSource(ctx, 1, 'E2E Consolidation P1 In', '+₴200', 'E2E Consolidation B');
         await b.expectId(ctx, 'ConsolidationSourceModal.RevertButton');
         await b.tapId(ctx, 'ConsolidationSourceModal.RevertButton');
         await t.confirmRevertConsolidation(ctx);
@@ -100,4 +101,34 @@ test('21 transfer consolidation', { tags: ['transactions'], platforms: PENDING_A
         await b.scrollTo(ctx, 'AccountCard.Balance.E2E_Consolidation_Untouched.0');
         await b.expectId(ctx, 'AccountCard.Balance.E2E_Consolidation_Untouched.0');
     });
+});
+
+const separateWithLinkOpened = async (budgie: b.Budgie, link: string) => {
+    const ctx = budgie.ctx;
+    await budgie.start({ fixture: '21.db' });
+    await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
+    await t.consolidateMatches(ctx);
+    await t.navigateToTransactions(ctx);
+    await openConsolidationSources(ctx, 'P1_Out');
+    await b.tapId(ctx, 'ConsolidationSourceModal.RevertButton');
+    await expect(b.byText(ctx.screen, 'Separate transactions?')).toBeVisible({ timeout: 10_000 });
+    await b.openLink(ctx, link);
+    await t.confirmRevertConsolidation(ctx);
+};
+
+test('21 a link opened during the separate confirmation keeps its screen', { tags: ['transactions'] }, async ({ budgie }) => {
+    const ctx = budgie.ctx;
+    await separateWithLinkOpened(budgie, 'budgie://transactions');
+    await b.expectId(ctx, card('P1_In'), 10_000);
+    await b.sleep(1_500);
+    await b.expectId(ctx, 'TransactionsPage.Container', 3_000);
+});
+
+test('21 a screen opened over the separate confirmation stays', { tags: ['transactions'] }, async ({ budgie }) => {
+    const ctx = budgie.ctx;
+    await separateWithLinkOpened(budgie, 'budgie://categorize');
+    await b.sleep(3_000);
+    await b.expectId(ctx, 'CategorizeInboxPage.Container', 3_000);
+    await b.tapId(ctx, 'PageHeader.BackButton');
+    await b.expectId(ctx, card('P1_In'), 10_000);
 });

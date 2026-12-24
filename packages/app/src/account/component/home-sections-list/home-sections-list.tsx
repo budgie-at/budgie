@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useScreenChrome, useScreenChromeScrollProps } from '@rnw-community/react-native-screen-chrome';
+import { isDefined } from '@rnw-community/shared';
 
 import { FLOATING_TAB_BAR_HEIGHT, FLOATING_TAB_BAR_MARGIN } from '../../../@generic/constant/floating-tab-bar.constant';
 import { useCollapsibleChromeScroll } from '../../../@generic/hook/use-collapsible-chrome-scroll.hook';
@@ -26,6 +27,7 @@ import type { SectionListProps, SectionListRenderItem } from 'react-native';
 
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<HomeSectionInterface['data'][number], HomeSectionInterface>);
 const LIST_HORIZONTAL_PADDING = 16;
+const ESTIMATED_ITEM_SIZE = 64;
 const renderSectionFooter: SectionListProps<HomeSectionInterface['data'][number], HomeSectionInterface>['renderSectionFooter'] = ({
     section
 }) => <HomeSectionFooter section={section} />;
@@ -36,6 +38,18 @@ const keyExtractor = (item: HomeSectionInterface['data'][number]): string => {
     }
 
     return isHomeHolding(item) ? `holding-${item.instrument.id}` : String(item.id);
+};
+
+const buildStickyHeaderIndices = (sections: readonly HomeSectionInterface[]): number[] => {
+    const indices: number[] = [];
+    let offset = 0;
+
+    for (const section of sections) {
+        indices.push(offset);
+        offset += section.data.length + 2;
+    }
+
+    return indices;
 };
 
 interface Props {
@@ -77,20 +91,22 @@ export const HomeSectionsList = ({
         activeAccountCount > COLLAPSIBLE_NET_WORTH_HEADER_SCROLL_SPACER_MIN_ACCOUNT_COUNT ? (
             <CollapsibleNetWorthHeaderScrollSpacer />
         ) : null;
-
     const listEmptyComponent = isLoading || activeAccountCount > 0 ? null : HomeEmptyState;
-
-    const headers = sections.map((section, index) => ({
-        index: sections.slice(0, index).reduce((count, previous) => count + previous.data.length + 2, 0),
-        content: <HomeSectionHeader section={section} holdingReturns={holdingReturns} />
-    }));
     const { handleListRef, onMetricsChange, publish, stickyHeaderConfig } = useScreenChromeStickyList(
-        headers,
-        config.headerHeight - collapsedHeaderHeight,
-        collapsedHeaderHeight,
-        LIST_HORIZONTAL_PADDING
-    );
+        {
+            indices: buildStickyHeaderIndices(sections),
+            horizontalInset: LIST_HORIZONTAL_PADDING,
+            contentKey: sections,
+            extraContentKey: holdingReturns,
+            renderHeader: position => {
+                const section = sections.at(position);
 
+                return isDefined(section) ? <HomeSectionHeader section={section} holdingReturns={holdingReturns} /> : null;
+            }
+        },
+        config.headerHeight - collapsedHeaderHeight,
+        collapsedHeaderHeight
+    );
     const renderSectionHeader: SectionListProps<HomeSectionInterface['data'][number], HomeSectionInterface>['renderSectionHeader'] = ({
         section
     }) => <HomeSectionHeader section={section} holdingReturns={holdingReturns} />;
@@ -104,6 +120,8 @@ export const HomeSectionsList = ({
         />
     );
 
+    const extraData = { balancesByAccountId, holdingReturns };
+
     return (
         <AnimatedSectionList
             key={`${defaultInstrumentId}-${decimalPlaces}`}
@@ -112,7 +130,8 @@ export const HomeSectionsList = ({
             renderItem={renderItem}
             renderSectionFooter={renderSectionFooter}
             keyExtractor={keyExtractor}
-            extraData={holdingReturns}
+            estimatedItemSize={ESTIMATED_ITEM_SIZE}
+            extraData={extraData}
             refScrollView={refScrollView}
             ref={handleListRef}
             onMetricsChange={onMetricsChange}

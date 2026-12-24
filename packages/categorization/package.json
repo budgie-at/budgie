@@ -1,6 +1,6 @@
 {
     "name": "@budgie/categorization",
-    "version": "6.193.0",
+    "version": "6.209.4",
     "private": true,
     "description": "Category and tag suggestion, embedding indexing and categorize inbox domain services",
     "sideEffects": false,
@@ -14,31 +14,29 @@
     "main": "./dist/esm/index.js",
     "types": "./dist/esm/index.d.ts",
     "scripts": {
-        "build": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json",
+        "build": "effect-tsgo tsrs -p tsconfig.json",
         "build:watch": "pnpm build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
         "eval:categorization": "sh -c 'set -e; if [ \"$1\" = -- ]; then shift; fi; test -f \"$1\"; mkdir -p \"$HOME/.cache\" && BUDGIE_BACKUP_DB=\"$(realpath \"$1\")\" TMPDIR=\"$HOME/.cache\" vitest run test/categorization-eval.test.ts' eval-categorization",
-        "lint": "oxlint --type-aware src",
         "test": "vitest run",
         "test:watch": "vitest",
-        "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json && node ../../scripts/typecheck.cjs --noEmit -p tsconfig.test.json",
-        "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json && node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.test.json"
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
     },
     "dependencies": {
-        "@budgie/ai": "workspace:^",
+        "@budgie/ai": "workspace:*",
         "@budgie/contracts": "workspace:^",
-        "@rnw-community/shared": "^3.0.5",
+        "@rnw-community/shared": "^3.5.1",
         "drizzle-orm": "1.0.0-rc.4",
-        "effect": "4.1.2"
+        "effect": "4.2.1"
     },
     "devDependencies": {
         "@budgie-at/test-kit": "workspace:*",
         "@budgie/rules": "workspace:*",
-        "@effect/sql-sqlite-node": "4.1.2",
-        "@effect/vitest": "4.1.2",
-        "@types/node": "26.6.6",
+        "@effect/sql-sqlite-node": "4.2.1",
+        "@effect/vitest": "4.2.1",
+        "@types/node": "26.6.12",
         "node-llama-cpp": "3.22.2",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vitest": "5.1.0"
+        "vitest": "5.1.2"
     }
 }

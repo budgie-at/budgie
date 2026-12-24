@@ -4,8 +4,7 @@ import {
     SettingsRepository,
     SyncDatabaseScopeEnum,
     SyncIdentityRepository,
-    SyncResetRepository,
-    logAndContinue
+    SyncResetRepository
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -17,6 +16,7 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isNotEmptyArray, isString } from '@rnw-community/shared';
 
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
+import { SyncAutomationService } from '../../automation/service/sync-automation.service';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudAccountChangeType } from '../../transport/enum/icloud-account-change-type.enum';
@@ -29,12 +29,14 @@ import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
 import { CloudSyncLineageChoiceEnum } from '../enum/cloud-sync-lineage-choice.enum';
 import { CloudSyncLineageDecisionEnum } from '../enum/cloud-sync-lineage-decision.enum';
 import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
+import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncSafetyCopy } from '../port/cloud-sync-safety-copy.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
+import { automateSyncApplyResult } from '../utils/automate-sync-apply-result.util';
 
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
 import { CloudSyncHouseholdService } from './cloud-sync-household.service';
@@ -51,6 +53,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         const host = yield* CloudSyncHost;
         const settingsRepository = yield* SettingsRepository;
         const applyService = yield* SyncApplyService;
+        const automationService = yield* SyncAutomationService;
         const outboxRepository = yield* SyncOutboxRepository;
         const identityRepository = yield* SyncIdentityRepository;
         const resetRepository = yield* SyncResetRepository;
@@ -61,26 +64,8 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         const scope = ICloudSyncScope.PRIVATE;
         const MetaFieldsSchema = Schema.Struct({ lineageId: Schema.String });
         const { locked, lockedBatch, patch, refreshZones } = state;
-        const { drainUnlocked, pushSideRecord } = drainService;
+        const { drainUnlocked, pushSideRecord, stopEngineUnlocked, triggerSyncNow } = drainService;
         const { endHouseholdUnlocked, startSharedEngineUnlocked, discoverHouseholdUnlocked } = householdService;
-
-        const stopEngineUnlocked = Effect.fnUntraced(function* () {
-            yield* transport.stopSync(scope).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
-
-            if ((yield* Ref.get(state.session)).isSharedEngineRunning) {
-                yield* transport.stopSync(ICloudSyncScope.SHARED).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
-            }
-
-            state.clearTracking();
-            yield* patch({
-                isEngineRunning: false,
-                isSharedEngineRunning: false,
-                isAwaitingMeta: false,
-                isReconciling: false,
-                isSharedReconciling: false,
-                isFetching: false
-            });
-        });
 
         const readZoneLineage = Effect.fnUntraced(function* () {
             const meta = yield* transport.fetchRecord(scope, CLOUD_SYNC_RECORDS.personalZoneName, CLOUD_SYNC_RECORDS.metaRecordName);
@@ -147,8 +132,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
 
             yield* refreshZones();
             yield* householdService.refreshPrivateOwnerName();
-            const resumed = yield* applyService.resume();
-            yield* state.trackOwnerTransferRetries(resumed.ownerTransferRetries);
+            yield* applyService.resume().pipe(Effect.flatMap(resumed => automateSyncApplyResult(state, automationService, resumed)));
             yield* transport.ensureZone(scope, CLOUD_SYNC_RECORDS.personalZoneName);
 
             for (const zone of state.zones.values()) {
@@ -199,9 +183,11 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 isEngineRunning: true,
                 isAwaitingMeta: decision === CloudSyncLineageDecisionEnum.WRITE_META,
                 isReconciling,
+                isHouseholdReconciling: isReconciling && state.zones.has(HOUSEHOLD_SYNC_ZONE),
                 blocked: null,
                 isInitialFetchComplete: isDefined(startedFrom)
             });
+            yield* applyService.findPausedZones.pipe(Effect.flatMap(state.trackPausedZones));
 
             if (decision === CloudSyncLineageDecisionEnum.WRITE_META) {
                 yield* pushSideRecord(CLOUD_SYNC_RECORDS.metaRecordType, CLOUD_SYNC_RECORDS.metaRecordName, {
@@ -211,7 +197,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 yield* drainUnlocked();
             }
 
-            yield* transport.syncNow(scope).pipe(logAndContinue, Effect.forkDetach);
+            yield* triggerSyncNow(scope);
             yield* startSharedEngineUnlocked(isRestoring);
         });
 
@@ -258,12 +244,11 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 effect.pipe(
                     Effect.catchTags({
                         CloudSyncTransportError: error =>
-                            patch({
-                                isEngineRunning: false,
-                                ...(error.code === ICloudErrorCode.ACCOUNT_UNAVAILABLE
+                            stopEngineUnlocked(
+                                error.code === ICloudErrorCode.ACCOUNT_UNAVAILABLE
                                     ? { blocked: CloudSyncStatusEnum.PAUSED_SIGNED_OUT }
-                                    : state.failurePatch(error.code))
-                            })
+                                    : state.failurePatch(CloudSyncStageEnum.START, error.code)
+                            )
                     })
                 )
         );
@@ -291,6 +276,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
             yield* identityRepository.adoptLineageId(zoneLineageId.value);
             yield* stateStore.update({
                 stateSerialization: null,
+                sharedStateSerialization: null,
                 resolvedLineageId: zoneLineageId.value,
                 restorePhase: CloudSyncRestorePhaseEnum.NONE
             });

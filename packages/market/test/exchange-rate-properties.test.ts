@@ -3,8 +3,11 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { ExchangeRateRepository } from '../src/exchange-rate/repository/exchange-rate.repository';
 import { ExchangeRatesService } from '../src/exchange-rate/service/exchange-rates.service';
+import { applyExchangeRateConversion } from '../src/exchange-rate/utils/apply-exchange-rate-conversion.util';
 import { HistoricalExchangeRateRepository } from '../src/historical-exchange-rate/repository/historical-exchange-rate.repository';
 import { EntryBaseValuationService } from '../src/valuation/service/entry-base-valuation.service';
 
@@ -38,8 +41,10 @@ describe('exchange rate properties', () => {
                 ]);
 
                 const forward = yield* exchangeRatesService.convertStrict(base.id, quote.id, amount);
+                const resolvedRate = yield* exchangeRatesService.findCurrentConversionRate(base.id, quote.id);
                 const back = yield* exchangeRatesService.convertStrict(quote.id, base.id, forward?.amount ?? 0);
 
+                expect(forward).toStrictEqual(isDefined(resolvedRate) ? applyExchangeRateConversion(amount, resolvedRate) : null);
                 expect(Math.abs((back?.amount ?? 0) - amount)).toBeLessThanOrEqual(0.5 / rate + 1);
                 expect(back?.exchangeRate).toBeCloseTo(1 / rate, 9);
 

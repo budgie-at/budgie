@@ -16,6 +16,7 @@ import type { EnableBankingPendingAuthorizationInterface } from '@budgie/sync';
 export class EnableBankingSecureStore extends Context.Service<EnableBankingSecureStore>()('@budgie/app/EnableBankingSecureStore', {
     make: Effect.sync(() => {
         const pendingName = 'enable-banking.pending';
+        const lastApplicationIdName = 'enable-banking.last-application-id';
         const keyName = (applicationId: string) => `enable-banking.key.${applicationId}`;
         const decodePending = Schema.decodeUnknownEffect(Schema.fromJsonString(EnableBankingPendingAuthorizationSchema));
 
@@ -31,8 +32,18 @@ export class EnableBankingSecureStore extends Context.Service<EnableBankingSecur
             readKey: (applicationId: string) => read(keyName(applicationId)),
             removeKey: (applicationId: string) => remove(keyName(applicationId)),
             saveKey: (applicationId: string, pem: string) => write(keyName(applicationId), pem),
+            readLastApplicationId: read(lastApplicationIdName),
+            saveLastApplicationId: (applicationId: string) => write(lastApplicationIdName, applicationId),
             savePending: (pending: EnableBankingPendingAuthorizationInterface) => write(pendingName, JSON.stringify(pending)),
             removePending: remove(pendingName),
+            forgetLastKey: Effect.fn('EnableBankingSecureStore.forgetLastKey')(function* () {
+                const lastApplicationId = yield* read(lastApplicationIdName);
+                if (isDefined(lastApplicationId)) {
+                    yield* remove(keyName(lastApplicationId));
+                }
+                yield* remove(lastApplicationIdName);
+                yield* remove(pendingName);
+            }),
             readPending: Effect.fn('EnableBankingSecureStore.readPending')(function* () {
                 const stored = yield* read(pendingName);
 

@@ -8,6 +8,7 @@ import { SelectorModalSearchHeader } from '../../../@generic/component/selector-
 import { SelectorNoResultsState } from '../../../@generic/component/selector-no-results-state/selector-no-results-state';
 import { SheetHeaderAction } from '../../../@generic/component/sheet-header-action/sheet-header-action';
 import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
+import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { useMorphingSheetListHeight } from '../../../@generic/hook/use-morphing-sheet-list-height.hook';
@@ -88,16 +89,18 @@ export const TagsSelectorStep = (props: Props) => {
                 />
 
                 <SelectorModalDescription title={title} description={description}>
-                    <TagsSelectContent
-                        header={<TagCreateRow onPress={onCreate} />}
-                        listEmptyComponent={listEmptyComponent}
-                        data={(tags ?? []).filter(tag => !excludeTagIds.includes(tag.id))}
-                        selectedTagIds={selected}
-                        primaryTagId={primaryTagId}
-                        isLoading={isLoading}
-                        onSelect={handleSelectTag}
-                        {...(enablePrimarySelection && { onPrimarySelect: handlePrimarySelect })}
-                    />
+                    <SurfaceSettledSlot>
+                        <TagsSelectContent
+                            header={<TagCreateRow onPress={onCreate} />}
+                            listEmptyComponent={listEmptyComponent}
+                            data={(tags ?? []).filter(tag => !excludeTagIds.includes(tag.id))}
+                            selectedTagIds={selected}
+                            primaryTagId={primaryTagId}
+                            isLoading={isLoading}
+                            onSelect={handleSelectTag}
+                            {...(enablePrimarySelection && { onPrimarySelect: handlePrimarySelect })}
+                        />
+                    </SurfaceSettledSlot>
                 </SelectorModalDescription>
             </SheetSurface>
         </View>

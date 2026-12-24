@@ -1,99 +1,109 @@
 import { UserIconNameEnum } from '@budgie/contracts';
 import { Trans, useLingui } from '@lingui/react/macro';
+import * as Effect from 'effect/Effect';
+import { Redirect } from 'expo-router';
 import { Text } from 'react-native';
+
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
-import { Icon } from '../../../@generic/component/icon/icon';
-import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-primary-max-font-size-multiplier.constant';
 import { IS_CLOUD_BACKUP_SUPPORTED } from '../../../cloud-backup/constant/is-cloud-backup-supported.constant';
-import { CloudSyncInitialFetchRow } from '../../../cloud-sync/component/cloud-sync-initial-fetch-row/cloud-sync-initial-fetch-row';
-import { useCloudSyncInitialFetch } from '../../../cloud-sync/hook/use-cloud-sync-initial-fetch.hook';
-import { useRestoreBackup } from '../../../import/hook/use-restore-backup.hook';
-import { OnboardingFileLockEnum } from '../../enum/onboarding-file-lock.enum';
+import { useOnboardingDraftContext } from '../../context/onboarding-draft.context';
 import { OnboardingStepEnum } from '../../enum/onboarding-step.enum';
 import { useOnboardingNavigation } from '../../hook/use-onboarding-navigation.hook';
-import { OnboardingICloudRestoreRow } from '../onboarding-icloud-restore-row/onboarding-icloud-restore-row';
+import { useOnboardingSave } from '../../hook/use-onboarding-save.hook';
+import { OnboardingService } from '../../service/onboarding.service';
 import { OnboardingStepIntro } from '../onboarding-step-intro/onboarding-step-intro';
 import { OnboardingStepLayout } from '../onboarding-step-layout/onboarding-step-layout';
+import { OnboardingStepScroll } from '../onboarding-step-scroll/onboarding-step-scroll';
 
 import { OnboardingKeySelector } from './onboarding-key.selector';
 
 export const OnboardingKey = () => {
     const { t } = useLingui();
-    const { goToStep } = useOnboardingNavigation();
-    const { selectAndRestore, isLoading } = useRestoreBackup();
-    const { isFetching } = useCloudSyncInitialFetch();
-    const handlePinPress = () => void goToStep(OnboardingStepEnum.PIN);
-    const handlePhoneLockPress = () => void goToStep(OnboardingStepEnum.PHONE_LOCK);
-    const privacyFooter = IS_CLOUD_BACKUP_SUPPORTED
-        ? t`No account to sign up for. Backed up and synced to your own iCloud. Works with no connection at all.`
-        : t`No account to sign up for. Never synced or uploaded. Works with no connection at all.`;
-    const restoreAccessory = (
-        <LoadingContent isLoading={isLoading}>
-            <Icon icon={UserIconNameEnum.ChevronRight} size={16} className="text-secondary-foreground" />
-        </LoadingContent>
-    );
+    const { goToStep, replaceWithStep, completion } = useOnboardingNavigation();
+    const { accountDraft } = useOnboardingDraftContext();
+    const { isSaving, canProceed, save } = useOnboardingSave();
+    const choiceProps = { disabled: isSaving, accessibilityState: { disabled: isSaving, busy: isSaving } };
+    const handlePinPress = () => {
+        if (canProceed()) {
+            goToStep(OnboardingStepEnum.PIN);
+        }
+    };
+    const handlePhoneLockPress = () => {
+        if (!isNotEmptyArray(accountDraft)) {
+            save(completion);
 
-    const restorePressableProps = { disabled: isLoading, accessibilityState: { disabled: isLoading, busy: isLoading } };
+            return;
+        }
+
+        save(
+            Effect.flatMap(OnboardingService, service =>
+                service.provisionAccounts(accountDraft).pipe(Effect.andThen(service.clearAccountDraft))
+            ),
+            () => void replaceWithStep(OnboardingStepEnum.BALANCES)
+        );
+    };
+    const privacyFooter = IS_CLOUD_BACKUP_SUPPORTED
+        ? t`Budgie works offline. Backups and sync use your iCloud.`
+        : t`Budgie works offline and saves your entries on this phone.`;
+
+    if (!isDefined(accountDraft)) {
+        return <Redirect href="/onboarding/accounts" />;
+    }
 
     return (
-        <OnboardingStepLayout step={OnboardingStepEnum.KEY} fileState={t`Not created yet`} fileLock={OnboardingFileLockEnum.OPEN}>
-            <OnboardingStepIntro
-                title={t`Who holds the key?`}
-                description={t`Your money will live in one file on this phone. Choose who can open it.`}
-            />
+        <OnboardingStepLayout step={OnboardingStepEnum.PROTECTION}>
+            <OnboardingStepScroll>
+                <OnboardingStepIntro
+                    title={t`How do you want to unlock Budgie?`}
+                    description={t`Choose how to protect the entries you save on this phone.`}
+                />
 
-            <GroupedListSection footer={privacyFooter}>
-                <GroupedListRow
-                    testID={OnboardingKeySelector.PinOption}
-                    left={<GroupedListIcon icon={UserIconNameEnum.KeyRound} />}
-                    title={
-                        <Text className="text-primary text-[17px]">
-                            <Trans>Only me, with a PIN</Trans>
-                        </Text>
-                    }
-                    subtitle={
-                        <Text className="text-secondary-foreground text-[13px] leading-[18px]">
-                            <Trans>The PIN becomes the encryption key</Trans>
-                        </Text>
-                    }
-                    onPress={handlePinPress}
-                />
-                <GroupedListRow
-                    testID={OnboardingKeySelector.PhoneLockOption}
-                    left={<GroupedListIcon icon={UserIconNameEnum.Smartphone} />}
-                    title={
-                        <Text className="text-primary text-[17px]">
-                            <Trans>Anyone who can unlock this phone</Trans>
-                        </Text>
-                    }
-                    subtitle={
-                        <Text className="text-secondary-foreground text-[13px] leading-[18px]">
-                            <Trans>Add a PIN any time later</Trans>
-                        </Text>
-                    }
-                    onPress={handlePhoneLockPress}
-                />
-            </GroupedListSection>
-
-            <GroupedListSection title={t`Already use Budgie?`}>
-                {isFetching ? <CloudSyncInitialFetchRow /> : null}
-                <OnboardingICloudRestoreRow />
-                <GroupedListRow
-                    testID={OnboardingKeySelector.RestoreButton}
-                    left={<GroupedListIcon icon={UserIconNameEnum.ArchiveRestore} />}
-                    title={
-                        <Text className="text-primary text-[17px]">
-                            <Trans>I have a Budgie backup</Trans>
-                        </Text>
-                    }
-                    right={restoreAccessory}
-                    pressableProps={restorePressableProps}
-                    onPress={selectAndRestore}
-                />
-            </GroupedListSection>
+                <GroupedListSection footer={privacyFooter}>
+                    <GroupedListRow
+                        testID={OnboardingKeySelector.PinOption}
+                        left={<GroupedListIcon icon={UserIconNameEnum.KeyRound} />}
+                        title={
+                            <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
+                                <Trans>Create a Budgie PIN</Trans>
+                            </Text>
+                        }
+                        subtitle={
+                            <Text
+                                maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
+                                className="text-secondary-foreground text-[13px] leading-[18px]"
+                            >
+                                <Trans>Encrypt your entries with a new PIN just for Budgie.</Trans>
+                            </Text>
+                        }
+                        pressableProps={choiceProps}
+                        onPress={handlePinPress}
+                    />
+                    <GroupedListRow
+                        testID={OnboardingKeySelector.PhoneLockOption}
+                        left={<GroupedListIcon icon={UserIconNameEnum.Smartphone} />}
+                        title={
+                            <Text maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER} className="text-primary text-[17px]">
+                                <Trans>Use my phone’s lock</Trans>
+                            </Text>
+                        }
+                        subtitle={
+                            <Text
+                                maxFontSizeMultiplier={ROW_PRIMARY_MAX_FONT_SIZE_MULTIPLIER}
+                                className="text-secondary-foreground text-[13px] leading-[18px]"
+                            >
+                                <Trans>Anyone who unlocks this phone can open Budgie.</Trans>
+                            </Text>
+                        }
+                        pressableProps={choiceProps}
+                        onPress={handlePhoneLockPress}
+                    />
+                </GroupedListSection>
+            </OnboardingStepScroll>
         </OnboardingStepLayout>
     );
 };

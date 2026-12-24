@@ -82,6 +82,10 @@ test('25 rules CRUD', { tags: ['rules'] }, async ({ budgie }) => {
         await b.scrollTo(ctx, 'RuleForm.Action.1.TagSelector');
         await b.tapId(ctx, 'RuleForm.Action.1.TagSelector');
         await screen.getByText(TAG).first().tap();
+        if (!b.isIos(ctx)) {
+            await b.expectSheetSettled(ctx, 'RuleForm.Footer.SubmitButton');
+            await expect(id('RuleForm.Action.1.TagSelector.Value')).toHaveText(`#${TAG}`);
+        }
         await r.submitRuleSkipExisting(ctx);
         await r.expectRuleCard(ctx);
         await r.deleteFirstRule(ctx);

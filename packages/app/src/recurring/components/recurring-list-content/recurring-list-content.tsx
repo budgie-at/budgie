@@ -78,6 +78,7 @@ export const RecurringListContent = ({ header }: Props) => {
                     keyExtractor={keyExtractor}
                     getItemType={getItemType}
                     renderItem={renderItem}
+                    extraData={now}
                     estimatedItemSize={64}
                     contentContainerStyle={contentContainerStyle}
                     ListHeaderComponent={

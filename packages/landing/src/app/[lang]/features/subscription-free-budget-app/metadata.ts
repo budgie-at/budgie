@@ -26,5 +26,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['expense-tracking', 'monobank-sync', 'spending-analytics', 'self-hosted-finance-app-mobile'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-05-07',
-    updatedAt: '2026-05-07'
+    updatedAt: '2026-12-16'
 } satisfies FeatureRegistryEntryInterface;

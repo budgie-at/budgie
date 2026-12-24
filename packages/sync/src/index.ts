@@ -8,6 +8,7 @@ export { SyncDeferredError } from './core/error/sync-deferred.error';
 export { SyncNetworkError } from './core/error/sync-network.error';
 export { SyncConsentExpiredError } from './core/error/sync-consent-expired.error';
 export { SyncInvalidResponseError } from './core/error/sync-invalid-response.error';
+export { SyncAccountUnavailableError } from './core/error/sync-account-unavailable.error';
 export { SyncTokenAlreadyConnectedError } from './core/error/sync-token-already-connected.error';
 export { SyncTokenClientMismatchError } from './core/error/sync-token-client-mismatch.error';
 export { SyncTransactionTypeEnum } from './core/enum/sync-transaction-type.enum';
@@ -22,6 +23,7 @@ export { MonobankConnectionResultEnum } from './monobank/enum/monobank-connectio
 export { MONOBANK_AUTH_URL } from './monobank/constant/monobank-auth-url.constant';
 export { MONOBANK_MAX_PERIOD_SECONDS } from './monobank/constant/monobank-max-period-seconds.constant';
 export { MONOBANK_RATE_LIMIT_MS } from './monobank/constant/monobank-rate-limit-ms.constant';
+export { MonobankRetryBaseDelayMs } from './monobank/constant/monobank-retry-base-delay-ms.constant';
 
 export { PrivatbankFileClient } from './privatbank/client/privatbank-file.client';
 export { privatbankAccountMapper } from './privatbank/mapper/privatbank-account.mapper';
@@ -60,6 +62,7 @@ export type { BinanceDividendApiInterface } from './binance/interface/binance-di
 export type { BinanceDustLogApiInterface } from './binance/interface/binance-dust-api.schema';
 
 export { EnableBankingSyncService } from './enable-banking/service/enable-banking-sync.service';
+export { EnableBankingTitleRepairService } from './enable-banking/service/enable-banking-title-repair.service';
 export { EnableBankingCallbackError } from './enable-banking/error/enable-banking-callback.error';
 export { EnableBankingCallbackFailureEnum } from './enable-banking/enum/enable-banking-callback-failure.enum';
 export { EnableBankingErrorCodeEnum } from './enable-banking/enum/enable-banking-error-code.enum';
@@ -106,6 +109,7 @@ export type { FileBankSyncImportResultInterface } from './core/interface/file-ba
 export type { FileBankSyncImportReviewInterface } from './core/interface/file-bank-sync-import-review.interface';
 export type { FileBankSyncReviewTransactionInterface } from './core/interface/file-bank-sync-review-transaction.interface';
 export type { FileBasedSyncClientInterface } from './core/interface/file-based-sync-client.interface';
+export type { PreparedFileImportInterface } from './core/interface/prepared-file-import.interface';
 export type { FileSyncServiceDefinitionInterface } from './core/interface/file-sync-service-definition.interface';
 export type { SyncAccountPreviewInterface } from './core/interface/sync-account-preview.interface';
 export type { SyncDuplicateCandidateRowInterface } from './core/interface/sync-duplicate-candidate-row.interface';

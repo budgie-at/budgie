@@ -14,10 +14,10 @@ import { isDefined } from '@rnw-community/shared';
 import { buildPrimaryEntry } from '../../core/utils/build-primary-entry.util';
 import { INZHUR_BANK_DESCRIPTION_PATTERNS } from '../constant/inzhur-bank-description-patterns.constant';
 import { INZHUR_BANK_FLOW_TITLES } from '../constant/inzhur-bank-flow-titles.constant';
-import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
 import { INZHUR_PAIRING_WINDOW_MILLISECONDS } from '../constant/inzhur-pairing-window.constant';
 import { InzhurOperationKindEnum } from '../enum/inzhur-operation-kind.enum';
 import { buildInzhurTransactionInput } from '../utils/build-inzhur-transaction-input.util';
+import { isInzhurOperationExternalId } from '../utils/is-inzhur-operation-external-id.util';
 import { isInzhurPeriod } from '../utils/is-inzhur-period.util';
 
 import { InzhurBankFlowService } from './inzhur-bank-flow.service';
@@ -137,11 +137,7 @@ export class InzhurOperationsBankPairingService extends Context.Service<InzhurOp
                 const stampedBankByOperationId = new Map<string, TransactionWithEntriesEntityInterface>(
                     bankTransfers.flatMap(transaction =>
                         transaction.entries
-                            .filter(
-                                entry =>
-                                    entry.accountId === setup.cashAccount.id &&
-                                    entry.externalId?.startsWith(INZHUR_OPERATION_EXTERNAL_ID_PREFIX)
-                            )
+                            .filter(entry => entry.accountId === setup.cashAccount.id && isInzhurOperationExternalId(entry.externalId))
                             .flatMap(entry => (isDefined(entry.externalId) ? [[entry.externalId, transaction] as const] : []))
                     )
                 );

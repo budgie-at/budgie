@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 
 import { FilterSheetApply } from '../../../@generic/component/filter-sheet/filter-sheet-apply/filter-sheet-apply';
 import { FilterSheetBulkToggle } from '../../../@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle';
+import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
+import { useSurfaceSettled } from '../../../@generic/context/surface-settled.context';
 import { sortSelectedFirst } from '../../../@generic/utils/sort-selected-first.util';
 import { TagsSelectContent } from '../../../tag/components/tags-select-content/tags-select-content';
 import { useSearchTagsQuery } from '../../../tag/query/use-search-tags.query';
@@ -22,10 +24,11 @@ export const TransactionTagFilterContent = ({ value, onCommit }: Props) => {
     const { localValue, search, setSearch, selectedCount, handleDeselectAll, handleSelect, handleSelectAll, handleApply } =
         useFilterSheetSelection(value, onCommit);
     const { tags, isLoading } = useSearchTagsQuery(search);
+    const isSettled = useSurfaceSettled();
 
     const selectedTagIds = localValue ?? [];
     const tagIds = (tags ?? []).map(tag => tag.id);
-    const data = sortSelectedFirst(tags ?? [], selectedTagIds);
+    const data = isSettled ? sortSelectedFirst(tags ?? [], selectedTagIds) : [];
 
     const handleSelectAllTags = () => void handleSelectAll(tagIds);
 
@@ -56,7 +59,9 @@ export const TransactionTagFilterContent = ({ value, onCommit }: Props) => {
                 />
             }
         >
-            <TagsSelectContent data={data} selectedTagIds={selectedTagIds} isLoading={isLoading} onSelect={handleSelect} />
+            <SurfaceSettledSlot>
+                <TagsSelectContent data={data} selectedTagIds={selectedTagIds} isLoading={isLoading} onSelect={handleSelect} />
+            </SurfaceSettledSlot>
         </TransactionFilterSelectionSheet>
     );
 };

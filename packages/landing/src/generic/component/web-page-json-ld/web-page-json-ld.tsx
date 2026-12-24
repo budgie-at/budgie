@@ -1,12 +1,9 @@
 /* oxlint-disable lingui/no-unlocalized-strings -- schema.org keys, not user-facing copy */
-import { isDefined } from '@rnw-community/shared';
-
-import { BASE_URL, WEBSITE_ID } from '../../constant/seo.constant';
+import { BASE_URL, ORGANIZATION_ID, SOFTWARE_APPLICATION_ID, WEBSITE_ID } from '../../constant/seo.constant';
 import { JsonLd } from '../json-ld/json-ld';
 
 interface Props {
     readonly description: string;
-    readonly featureName?: string;
     readonly locale: string;
     readonly publishedAt: string;
     readonly path: string;
@@ -14,7 +11,7 @@ interface Props {
     readonly updatedAt: string;
 }
 
-export const WebPageJsonLd = ({ description, featureName, locale, path, publishedAt, title, updatedAt }: Props) => {
+export const WebPageJsonLd = ({ description, locale, path, publishedAt, title, updatedAt }: Props) => {
     const url = `${BASE_URL}/${locale}${path}`;
     const data = {
         '@context': 'https://schema.org',
@@ -27,19 +24,9 @@ export const WebPageJsonLd = ({ description, featureName, locale, path, publishe
         dateModified: updatedAt,
         inLanguage: locale,
         isPartOf: { '@id': WEBSITE_ID },
-        breadcrumb: { '@id': `${url}#breadcrumb` },
-        ...(isDefined(featureName) && {
-            mainEntity: {
-                '@type': 'SoftwareApplication',
-                name: 'Budgie',
-                applicationCategory: 'FinanceApplication',
-                operatingSystem: 'iOS, Android',
-                description,
-                featureList: featureName,
-                url: BASE_URL,
-                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }
-            }
-        })
+        publisher: { '@id': ORGANIZATION_ID },
+        about: { '@id': SOFTWARE_APPLICATION_ID },
+        breadcrumb: { '@id': `${url}#breadcrumb` }
     };
 
     return <JsonLd data={data} />;

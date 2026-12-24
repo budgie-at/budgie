@@ -18,7 +18,6 @@ import { YieldLegendRow } from '../yield-legend-row/yield-legend-row';
 
 import type { YieldGroupEnum } from '@budgie/market';
 
-const ONE_COLUMN = 1;
 const FOOTER_MAX_FONT_SIZE_MULTIPLIER = 1.5;
 const MIN_KINDS_FOR_HINT = 2;
 
@@ -48,7 +47,7 @@ export const YieldLegend = () => {
     return (
         <View className="gap-y-xs">
             <YieldLegendHeader hint={hintText} />
-            <View className="-mx-sm" accessibilityLabel={t`Passive income by kind`} testID={PassiveIncomeSelector.Legend(ONE_COLUMN)}>
+            <View className="-mx-sm" accessibilityLabel={t`Passive income by kind`} testID={PassiveIncomeSelector.Legend}>
                 {sharedRows.map(({ group, total, share }) => (
                     <YieldLegendRow key={group} group={group} total={total} share={share} isCompact={isCompact} onPress={handlePress} />
                 ))}

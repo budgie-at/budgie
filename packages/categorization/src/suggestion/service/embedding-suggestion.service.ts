@@ -1,4 +1,4 @@
-import { TransactionRepository } from '@budgie/contracts';
+import { TagRepository, TransactionRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -30,9 +30,11 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
             const merchantEmbeddingRepository = yield* MerchantEmbeddingRepository;
             const commentEmbeddingRepository = yield* CommentEmbeddingRepository;
             const transactionRepository = yield* TransactionRepository;
+            const tagRepository = yield* TagRepository;
             const embeddingService = yield* EmbeddingService;
 
             const MCC_BLEND_WEIGHT = 7 / 10;
+            const CATEGORY_TAG_BLEND_WEIGHT = 1 / 2;
 
             const addScores = (scores: Map<number, number>, entries: Iterable<readonly [number, number]>): Map<number, number> => {
                 for (const [id, score] of entries) {
@@ -141,9 +143,19 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
                 aiContext: string
             ) {
                 const resolved = yield* prepareSuggestion(transactionTitle, mccDescription, comment, aiContext);
+                const usageRows = isPositiveNumber(categoryId)
+                    ? yield* tagRepository.findCategoryTagUsage(categoryId, EMBEDDING_TAG_SUGGESTION_LIMIT)
+                    : [];
+                const usageTagIds = usageRows.map(row => row.id);
+                const tagsById = new Map(allTags.map(tag => [tag.id, tag]));
+                const toTags = (tagIds: number[]) =>
+                    [...new Set(tagIds)]
+                        .map(tagId => tagsById.get(tagId))
+                        .filter(isDefined)
+                        .slice(0, EMBEDDING_TAG_SUGGESTION_LIMIT);
 
                 if (!isDefined(resolved)) {
-                    return [];
+                    return toTags(usageTagIds);
                 }
 
                 const findTagScores = (tagCategoryId: number | null, distanceThreshold: number) => {
@@ -163,24 +175,27 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
                             { concurrency: 'unbounded' }
                         ),
                         results =>
-                            rankIds(
-                                addScores(
-                                    new Map<number, number>(),
-                                    results.flat().map(row => [row.tagId, row.score])
-                                ),
-                                EMBEDDING_TAG_SUGGESTION_LIMIT
+                            addScores(
+                                new Map<number, number>(),
+                                results.flat().map(row => [row.tagId, row.score])
                             )
                     );
                 };
-                const [categoryTagIds, nearTagIds] = yield* Effect.all([
+                const [categoryScores, nearScores] = yield* Effect.all([
                     findTagScores(categoryId, resolved.distanceThreshold),
                     findTagScores(null, EMBEDDING_CROSS_CATEGORY_TAG_DISTANCE_THRESHOLD)
                 ]);
+                const usageMaxCount = Math.max(...usageRows.map(row => row.count));
+                const topCategoryScore = Math.max(0, ...categoryScores.values());
+                const usageBoosts = usageRows
+                    .filter(row => categoryScores.has(row.id))
+                    .map((row): [number, number] => [row.id, (row.count / usageMaxCount) * CATEGORY_TAG_BLEND_WEIGHT * topCategoryScore]);
 
-                return [...new Set([...categoryTagIds, ...nearTagIds])]
-                    .slice(0, EMBEDDING_TAG_SUGGESTION_LIMIT)
-                    .map(tagId => allTags.find(tag => tag.id === tagId))
-                    .filter(isDefined);
+                return toTags([
+                    ...rankIds(addScores(categoryScores, usageBoosts), EMBEDDING_TAG_SUGGESTION_LIMIT),
+                    ...rankIds(nearScores, EMBEDDING_TAG_SUGGESTION_LIMIT),
+                    ...usageTagIds
+                ]);
             });
 
             // eslint-disable-next-line @typescript-eslint/max-params -- Existing public API intentionally keeps positional arguments
@@ -213,6 +228,7 @@ export class EmbeddingSuggestionService extends Context.Service<EmbeddingSuggest
             MerchantEmbeddingRepository.layer,
             CommentEmbeddingRepository.layer,
             TransactionRepository.layer,
+            TagRepository.layer,
             EmbeddingService.layer
         ])
     );

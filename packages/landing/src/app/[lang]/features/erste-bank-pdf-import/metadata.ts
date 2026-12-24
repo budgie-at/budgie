@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'Erste statement to budget app'
     ],
     relatedFeatureSlugs: ['csv-import', 'privatbank-import', 'monobank-sync', 'bank-integration-management', 'mcc-auto-category'],
-    relatedArticleSlugs: ['mint-shutdown-private-alternative', 'cloud-budgeting-privacy-risks'],
+    relatedArticleSlugs: ['erste-george-pdf-statement-import', 'uah-eur-budget-ukrainians-in-eu', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-02-04',
-    updatedAt: '2026-10-14'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

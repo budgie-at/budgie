@@ -14,14 +14,15 @@ import { useFormatYieldRate } from './use-format-yield-rate.hook';
 import type { YieldBreakdownRowInterface } from '../interface/yield-breakdown-row.interface';
 import type { YieldSummaryInterface } from '@budgie/market';
 
+const CENTS = 100;
 const DAYS_PER_MONTH = 30.4375;
 const MIN_AVERAGE_MONTHS = 2;
 const SECONDARY_VALUE_CLASSNAME = 'text-right text-[17px] tabular-nums text-secondary-foreground';
 
 export const useYieldBreakdownRows = (summary: YieldSummaryInterface | null): readonly YieldBreakdownRowInterface[] => {
     const { t } = useLingui();
-    const { screenKey } = use(YieldScreenContext);
-    const formatAmount = useFormatYieldFigureAmount();
+    const { screenKey, symbol, decimalPlaces } = use(YieldScreenContext);
+    const formatAmount = useFormatYieldFigureAmount(symbol, decimalPlaces);
     const formatRate = useFormatYieldRate();
 
     if (!isDefined(summary) || !summary.hasYield || summary.payoutCount === 1) {
@@ -59,7 +60,8 @@ export const useYieldBreakdownRows = (summary: YieldSummaryInterface | null): re
                   testID: PassiveIncomeSelector.YieldRate
               }
             : null,
-        isDefined(cryptoRewardsToday)
+        isDefined(cryptoRewardsToday) &&
+        Math.round(cryptoRewardsToday.value * CENTS) !== Math.round(cryptoRewardsToday.arrivalValue * CENTS)
             ? {
                   title: t`Crypto rewards at today’s prices`,
                   subtitle: t`${{ arrival: formatAmount(cryptoRewardsToday.arrivalValue) }} when received`,

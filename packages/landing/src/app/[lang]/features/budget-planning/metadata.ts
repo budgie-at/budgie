@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Budget Planning`,
     tagline: msg`Weekly to yearly budgets with category limits, rollover, safe to spend, sinking funds and on-device alerts.`,
     metaTitle: msg`Budget Planning: Weekly, Monthly, Sinking Funds — Budgie`,
-    metaDescription: msg`Weekly, biweekly, monthly or yearly budgets with category limits, rollover, a daily safe-to-spend figure, sinking funds and event budgets. Alerts run on your device. No server involved.`,
+    metaDescription: msg`Plan weekly, biweekly, monthly, or yearly budgets with category limits, rollover, sinking funds, and daily safe-to-spend—100% on your device.`,
     seoKeywords: [
         'sinking funds app',
         'weekly budget app',
@@ -31,9 +31,10 @@ export const FEATURE_METADATA = {
         'database-backup',
         'family-sharing',
         'siri-budget-questions',
-        'sinking-funds'
+        'sinking-funds',
+        'home-screen-widgets'
     ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-09-02',
-    updatedAt: '2026-11-12'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

@@ -6,7 +6,8 @@ import { FixedChromeHeader } from '../fixed-chrome-header/fixed-chrome-header';
 import { FixedChromeScroll } from '../fixed-chrome-scroll/fixed-chrome-scroll';
 import { StickyFooterBand } from '../sticky-footer-band/sticky-footer-band';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 interface Props {
     readonly title: string;
@@ -14,13 +15,16 @@ interface Props {
     readonly footer?: ReactNode;
     readonly children: ReactNode;
     readonly testID?: string;
+    readonly scrollRef?: Ref<KeyboardAwareScrollViewRef>;
 }
 
-export const FixedChromePage = ({ title, leading, footer, children, testID }: Props) => (
+export const FixedChromePage = ({ title, leading, footer, children, testID, scrollRef }: Props) => (
     <ScreenChromeThemeProvider>
         <BottomChromeInsetProvider>
             <ScreenChromeFrame>
-                <FixedChromeScroll testID={testID}>{children}</FixedChromeScroll>
+                <FixedChromeScroll testID={testID} ref={scrollRef}>
+                    {children}
+                </FixedChromeScroll>
                 <FixedChromeHeader title={title} leading={leading} />
                 {isDefined(footer) ? <StickyFooterBand>{footer}</StickyFooterBand> : null}
             </ScreenChromeFrame>

@@ -36,10 +36,14 @@ export const TransactionEntryAmount = ({ debtEvent, entry, variant, sign, testID
     }
 
     const amount = convertFromMicroUnits(entry.amount);
-    const formattedAmount = formatDigits(amount, entry.account.instrument.symbol, entry.account.instrument.type);
+    const isFiat = entry.account.instrument.type === InstrumentTypeEnum.FIAT;
     const debtConversionEvent =
         isDefined(debtEvent) && debtEvent[DebtEventAssociationEnum.DEBT_ACCOUNT].instrument.id !== entry.account.instrument.id
             ? debtEvent
+            : null;
+    const formattedAmount =
+        !isFiat || isDefined(debtConversionEvent)
+            ? formatDigits(amount, entry.account.instrument.symbol, entry.account.instrument.type)
             : null;
     const debtConversionAccessibilityLabel = isDefined(debtConversionEvent)
         ? `${sign}${formattedAmount} → ${formatDigits(
@@ -58,7 +62,7 @@ export const TransactionEntryAmount = ({ debtEvent, entry, variant, sign, testID
                 accessible: true
             })}
         >
-            {entry.account.instrument.type === InstrumentTypeEnum.FIAT ? (
+            {isFiat ? (
                 <MoneyText
                     amount={amount}
                     instrumentSymbol={entry.account.instrument.symbol}

@@ -27,6 +27,7 @@ interface Props extends ComponentProps<typeof HapticPressable> {
     readonly size?: ButtonSizeType;
     readonly variant?: ColorPaletteVariant;
     readonly isLoading?: boolean;
+    readonly maxFontSizeMultiplier?: number;
 }
 
 const buttonVariants = cva<{
@@ -75,6 +76,7 @@ export const Button = (props: Props) => {
         variant = 'ghost',
         size = 'md',
         isLoading = false,
+        maxFontSizeMultiplier,
         testID,
         accessibilityLabel,
         accessibilityState,
@@ -109,7 +111,11 @@ export const Button = (props: Props) => {
                     {isNotEmptyString(leftIcon) ? <Icon className={textVariants({ variant })} size={16} icon={leftIcon} /> : null}
 
                     {isDefined(content) && (
-                        <Text className={textVariants({ size, variant })} {...testIDProps(testID, TestIDPartEnum.LABEL)}>
+                        <Text
+                            className={textVariants({ size, variant })}
+                            maxFontSizeMultiplier={maxFontSizeMultiplier}
+                            {...testIDProps(testID, TestIDPartEnum.LABEL)}
+                        >
                             {content}
                         </Text>
                     )}

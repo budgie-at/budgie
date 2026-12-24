@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { PRESENCE_ENTERING, PRESENCE_EXITING, PRESENCE_LAYOUT } from '../../../@generic/constant/presence-motion.constant';
+import { PRESENCE_ENTERING, PRESENCE_EXITING } from '../../../@generic/constant/presence-motion.constant';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useToday } from '../../../@generic/hook/use-today.hook';
 import { defaultInstrumentIdAtom } from '../../../settings/constants/settings-atoms.constant';
@@ -36,7 +36,7 @@ export const PassiveIncomeAnalyticsCard = ({ date }: Props) => {
     );
 
     return isDefined(earned) && isPositiveNumber(earned.value) ? (
-        <Animated.View entering={PRESENCE_ENTERING} exiting={PRESENCE_EXITING} layout={PRESENCE_LAYOUT}>
+        <Animated.View entering={PRESENCE_ENTERING} exiting={PRESENCE_EXITING}>
             <PassiveIncomeAnalyticsCardContent earned={earned} focus={focus} period={period} />
         </Animated.View>
     ) : null;

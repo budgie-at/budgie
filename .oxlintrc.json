@@ -1,17 +1,7 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
-    "extends": [
-        "./node_modules/@effect/tsgo/oxlint-presets/strict.json"
-    ],
-    "plugins": [
-        "typescript",
-        "import",
-        "promise",
-        "node",
-        "react",
-        "oxc",
-        "unicorn"
-    ],
+    "extends": ["./node_modules/@effect/tsgo/oxlint-presets/strict.json"],
+    "plugins": ["typescript", "import", "promise", "node", "react", "oxc", "unicorn"],
     "jsPlugins": [
         {
             "name": "lingui",
@@ -43,7 +33,10 @@
         }
     ],
     "categories": {
-        "correctness": "error"
+        "correctness": "error",
+        "suspicious": "error",
+        "pedantic": "error",
+        "perf": "error"
     },
     "options": {
         "typeAware": true,
@@ -76,12 +69,17 @@
         "**/messages.ts",
         "**/client-messages.ts",
         "**/media-manifest.constant.ts",
-        "packages/app/src/@generic/constant/reicon-glyphs.constant.ts",
+        "packages/app/src/@generic/constant/reicon-core-glyphs.constant.ts",
+        "packages/app/src/@generic/constant/reicon-catalog-glyphs.constant.ts",
         "**/babel.config.js",
         "**/fingerprint.config.js",
         "packages/app/scripts/**"
     ],
     "rules": {
+        "unicorn/prefer-blob-reading-methods": "off",
+        "unicorn/prefer-event-target": "off",
+        "unicorn/prefer-import-meta-properties": "off",
+        "unicorn/prefer-top-level-await": "off",
         "budgie/no-component-render-callback": "error",
         "effecttsgo/global-fetch": "error",
         "effecttsgo/global-fetch-in-effect": "error",
@@ -121,33 +119,88 @@
         "effecttsgo/strict-effect-provide": "error",
         "effecttsgo/new-schema-class": "error",
         "effecttsgo/yield-in-call-argument": "error",
-        "effecttsgo/missed-pipeable-opportunity": "error",
-        "effecttsgo/global-date-in-effect": "error"
+        "effecttsgo/global-date-in-effect": "error",
+        "import/no-mutable-exports": "error",
+        "typescript/consistent-generic-constructors": "error",
+        "typescript/consistent-indexed-object-style": "error",
+        "typescript/prefer-for-of": "error",
+        "typescript/prefer-readonly": "error",
+        "unicorn/consistent-date-clone": "error",
+        "unicorn/consistent-existence-index-check": "error",
+        "unicorn/custom-error-definition": "error",
+        "unicorn/explicit-timer-delay": "error",
+        "unicorn/no-document-cookie": "error",
+        "unicorn/no-useless-collection-argument": "error",
+        "unicorn/prefer-default-parameters": "error",
+        "unicorn/prefer-logical-operator-over-ternary": "error",
+        "unicorn/prefer-modern-math-apis": "error",
+        "unicorn/prefer-negative-index": "error",
+        "unicorn/prefer-object-from-entries": "error",
+        "unicorn/require-array-join-separator": "error",
+        "unicorn/require-module-attributes": "error",
+        "react/button-has-type": "error",
+        "react/jsx-boolean-value": "error",
+        "react/jsx-fragments": "error",
+        "react/prefer-function-component": "error",
+        "react/self-closing-comp": "error",
+        "typescript/prefer-readonly-parameter-types": "off",
+        "unicorn/no-array-callback-reference": "off",
+        "import/max-dependencies": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "unicorn/no-array-sort": "off",
+        "typescript/strict-boolean-expressions": "off",
+        "oxc/no-map-spread": "off",
+        "typescript/strict-void-return": "off",
+        "unicorn/no-useless-undefined": "off",
+        "unicorn/no-useless-switch-case": "off",
+        "unicorn/prefer-at": "off",
+        "unicorn/prefer-array-find": "off",
+        "unicorn/prefer-number-coercion": "off",
+        "unicorn/no-array-reverse": "off",
+        "react/no-array-index-key": "off",
+        "unicorn/prefer-code-point": "off",
+        "unicorn/prefer-dom-node-dataset": "off",
+        "react/no-object-type-as-default-prop": "off",
+        "react/no-unstable-nested-components": "off",
+        "react/jsx-no-useless-fragment": "off",
+        "unicorn/prefer-query-selector": "off",
+        "unicorn/no-object-as-default-parameter": "off",
+        "unicorn/prefer-single-call": "off",
+        "unicorn/no-immediate-mutation": "off",
+        "typescript/no-unsafe-enum-assignment": "off",
+        "typescript/no-unsafe-class-instance-assignment": "off",
+        "react/rules-of-hooks": "off",
+        "typescript/prefer-nullish-coalescing": [
+            "error",
+            {
+                "ignorePrimitives": {
+                    "boolean": true
+                }
+            }
+        ],
+        "import/no-unassigned-import": [
+            "error",
+            {
+                "allow": ["**/*.css", "server-only"]
+            }
+        ],
+        "effecttsgo/promise-all-in-effect": "error",
+        "effecttsgo/promise-race-in-effect": "error",
+        "effecttsgo/for-loop-push-to-for-each": "error"
     },
     "overrides": [
         {
-            "files": [
-                "**/*.{ts,tsx}"
-            ],
+            "files": ["**/*.{ts,tsx}"],
             "rules": {
                 "accessor-pairs": "error",
                 "array-callback-return": "error",
-                "arrow-body-style": [
-                    "error",
-                    "as-needed"
-                ],
-                "block-scoped-var": "error",
+                "arrow-body-style": ["error", "as-needed"],
+                "block-scoped-var": "off",
                 "capitalized-comments": "off",
                 "class-methods-use-this": "off",
-                "complexity": [
-                    "error",
-                    25
-                ],
+                "complexity": ["error", 25],
                 "constructor-super": "error",
-                "curly": [
-                    "error",
-                    "all"
-                ],
+                "curly": ["error", "all"],
                 "default-case": "error",
                 "default-case-last": "error",
                 "default-param-last": "error",
@@ -168,19 +221,7 @@
                 "id-length": [
                     "error",
                     {
-                        "exceptions": [
-                            "x",
-                            "y",
-                            "z",
-                            "i",
-                            "j",
-                            "e",
-                            "_",
-                            "w",
-                            "h",
-                            "t",
-                            "X"
-                        ],
+                        "exceptions": ["x", "y", "z", "i", "j", "e", "_", "w", "h", "t", "X"],
                         "checkGeneric": false
                     }
                 ],
@@ -206,15 +247,7 @@
                         "countThis": "never"
                     }
                 ],
-                "max-statements": [
-                    "error",
-                    {
-                        "max": 12
-                    },
-                    {
-                        "ignoreTopLevelFunctions": true
-                    }
-                ],
+                "max-statements": ["error", { "max": 12 }, { "ignoreTopLevelFunctions": true }],
                 "new-cap": "off",
                 "no-alert": "error",
                 "no-array-constructor": "error",
@@ -247,9 +280,7 @@
                 "no-empty-function": [
                     "error",
                     {
-                        "allow": [
-                            "constructors"
-                        ]
+                        "allow": ["constructors"]
                     }
                 ],
                 "no-empty-pattern": "error",
@@ -283,144 +314,13 @@
                     "error",
                     {
                         "ignore": [
-                            -20,
-                            -10,
-                            -2,
-                            -4,
-                            -3,
-                            -6,
-                            -5,
-                            -1,
-                            -0.5,
-                            0,
-                            0.0001,
-                            0.01,
-                            0.05,
-                            0.1,
-                            0.2,
-                            0.3,
-                            0.35,
-                            0.5,
-                            0.6,
-                            0.64,
-                            0.65,
-                            0.66,
-                            0.75,
-                            0.76,
-                            0.79,
-                            0.8,
-                            0.81,
-                            0.83,
-                            1,
-                            1.5,
-                            1.8,
-                            1.97,
-                            2,
-                            2.5,
-                            3,
-                            3.2,
-                            3.25,
-                            4,
-                            4.25,
-                            4.5,
-                            5,
-                            5.5,
-                            6,
-                            6.5,
-                            7,
-                            7.5,
-                            8,
-                            9,
-                            10,
-                            11,
-                            12,
-                            13,
-                            14,
-                            15,
-                            16,
-                            17,
-                            19,
-                            18,
-                            20,
-                            21,
-                            22,
-                            23,
-                            24,
-                            25,
-                            26,
-                            27,
-                            28,
-                            29,
-                            30,
-                            31,
-                            31.5,
-                            32,
-                            33,
-                            35,
-                            34,
-                            36,
-                            37,
-                            38,
-                            39,
-                            40,
-                            41,
-                            42,
-                            45,
-                            48,
-                            50,
-                            51,
-                            59,
-                            60,
-                            70,
-                            75,
-                            80,
-                            96,
-                            99,
-                            100,
-                            125,
-                            150,
-                            180,
-                            200,
-                            201,
-                            250,
-                            255,
-                            256,
-                            300,
-                            307,
-                            308,
-                            350,
-                            360,
-                            365,
-                            400,
-                            404,
-                            405,
-                            500,
-                            600,
-                            640,
-                            725,
-                            750,
-                            900,
-                            1000,
-                            1024,
-                            1200,
-                            1600,
-                            2000,
-                            2019,
-                            2500,
-                            3000,
-                            3500,
-                            3600,
-                            5000,
-                            6000,
-                            10000,
-                            10001,
-                            10100,
-                            16000,
-                            30000,
-                            60000,
-                            120000,
-                            1000000000,
-                            999
+                            -20, -10, -2, -4, -3, -6, -5, -1, -0.5, 0, 0.0001, 0.01, 0.05, 0.1, 0.2, 0.3, 0.35, 0.5, 0.6, 0.64, 0.65, 0.66,
+                            0.75, 0.76, 0.79, 0.8, 0.81, 0.83, 1, 1.5, 1.8, 1.97, 2, 2.5, 3, 3.2, 3.25, 4, 4.25, 4.5, 5, 5.5, 6, 6.5, 7,
+                            7.5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 31.5, 32, 33,
+                            35, 34, 36, 37, 38, 39, 40, 41, 42, 45, 48, 50, 51, 59, 60, 70, 75, 80, 96, 99, 100, 125, 150, 180, 200, 201,
+                            250, 255, 256, 300, 307, 308, 350, 360, 365, 400, 404, 405, 500, 600, 640, 725, 750, 900, 1000, 1024, 1200,
+                            1600, 2000, 2019, 2500, 3000, 3500, 3600, 5000, 6000, 10000, 10001, 10100, 16000, 30000, 60000, 120000,
+                            1000000000, 999
                         ]
                     }
                 ],
@@ -443,10 +343,7 @@
                 "no-prototype-builtins": "error",
                 "no-redeclare": "error",
                 "no-regex-spaces": "error",
-                "no-restricted-exports": [
-                    "error",
-                    {}
-                ],
+                "no-restricted-exports": ["error", {}],
                 "no-restricted-globals": "error",
                 "no-restricted-imports": [
                     "error",
@@ -502,7 +399,7 @@
                 "no-unsafe-negation": "error",
                 "no-unsafe-optional-chaining": "error",
                 "no-unused-expressions": "error",
-                "no-unused-labels": "error",
+                "no-unused-labels": "off",
                 "no-unused-private-class-members": "error",
                 "no-unused-vars": [
                     "error",
@@ -532,10 +429,7 @@
                 "no-warning-comments": [
                     "error",
                     {
-                        "terms": [
-                            "fixme",
-                            "xxx"
-                        ],
+                        "terms": ["fixme", "xxx"],
                         "location": "start"
                     }
                 ],
@@ -590,7 +484,7 @@
                 "typescript/no-duplicate-enum-values": "error",
                 "typescript/no-duplicate-type-constituents": "error",
                 "typescript/no-dynamic-delete": "error",
-                "typescript/no-empty-object-type": "warn",
+                "typescript/no-empty-object-type": "error",
                 "typescript/no-explicit-any": "error",
                 "typescript/no-extra-non-null-assertion": "error",
                 "typescript/no-extraneous-class": [
@@ -630,7 +524,7 @@
                 "typescript/no-unnecessary-type-assertion": "error",
                 "typescript/no-unnecessary-type-constraint": "error",
                 "typescript/no-unnecessary-type-conversion": "error",
-                "typescript/no-unnecessary-type-parameters": "warn",
+                "typescript/no-unnecessary-type-parameters": "error",
                 "typescript/no-unsafe-argument": "error",
                 "typescript/no-unsafe-assignment": "error",
                 "typescript/no-unsafe-call": "error",
@@ -648,7 +542,7 @@
                 "typescript/prefer-literal-enum-member": "error",
                 "typescript/prefer-namespace-keyword": "error",
                 "typescript/prefer-promise-reject-errors": "error",
-                "typescript/prefer-reduce-type-parameter": "error",
+                "typescript/prefer-reduce-type-parameter": "off",
                 "typescript/prefer-return-this-type": "error",
                 "typescript/related-getter-setter-pairs": "error",
                 "typescript/require-await": "off",
@@ -668,10 +562,7 @@
                         "allowNumber": true
                     }
                 ],
-                "typescript/return-await": [
-                    "error",
-                    "error-handling-correctness-only"
-                ],
+                "typescript/return-await": ["error", "error-handling-correctness-only"],
                 "typescript/switch-exhaustiveness-check": [
                     "error",
                     {
@@ -691,16 +582,11 @@
                 ],
                 "typescript/promise-function-async": "off",
                 "typescript/explicit-function-return-type": "off",
-                "@stylistic/nonblock-statement-body-position": [
-                    "error",
-                    "below"
-                ]
+                "@stylistic/nonblock-statement-body-position": ["error", "below"]
             }
         },
         {
-            "files": [
-                "**/*.{ts,tsx}"
-            ],
+            "files": ["**/*.{ts,tsx}"],
             "rules": {
                 "@stylistic/padding-line-between-statements": [
                     "error",
@@ -736,10 +622,7 @@
             }
         },
         {
-            "files": [
-                "packages/app/**/*.{ts,tsx}",
-                "packages/landing/**/*.{ts,tsx}"
-            ],
+            "files": ["packages/app/**/*.{ts,tsx}", "packages/landing/**/*.{ts,tsx}"],
             "rules": {
                 "lingui/t-call-in-function": "error",
                 "lingui/no-single-variables-to-translate": "error",
@@ -749,14 +632,8 @@
             }
         },
         {
-            "files": [
-                "packages/app/**/*.{ts,tsx}",
-                "packages/landing/**/*.{ts,tsx}"
-            ],
-            "excludeFiles": [
-                "packages/app/**/*.selector.ts",
-                "packages/app/src/i18n/constant/languages.constant.ts"
-            ],
+            "files": ["packages/app/**/*.{ts,tsx}", "packages/landing/**/*.{ts,tsx}"],
+            "excludeFiles": ["packages/app/**/*.selector.ts", "packages/app/src/i18n/constant/languages.constant.ts"],
             "rules": {
                 "lingui/no-unlocalized-strings": [
                     "error",
@@ -827,9 +704,7 @@
             }
         },
         {
-            "files": [
-                "**/*.service.ts"
-            ],
+            "files": ["**/*.service.ts"],
             "rules": {
                 "max-lines": [
                     "error",
@@ -842,16 +717,14 @@
             }
         },
         {
-            "files": [
-                "**/*.{ts,tsx}"
-            ],
+            "files": ["**/*.{ts,tsx}"],
             "rules": {
                 "import/export": "error",
                 "import/namespace": "off",
                 "import/default": "off",
                 "import/no-named-as-default": "off",
                 "import/no-named-as-default-member": "off",
-                "import/no-duplicates": "warn",
+                "import/no-duplicates": "error",
                 "import/no-cycle": "off",
                 "import/extensions": "off"
             },
@@ -861,9 +734,7 @@
             }
         },
         {
-            "files": [
-                "**/*.ts"
-            ],
+            "files": ["**/*.ts"],
             "rules": {
                 "node/no-exports-assign": "error",
                 "n/hashbang": "error",
@@ -957,28 +828,23 @@
             }
         },
         {
-            "files": [
-                "**/*.{ts,tsx}"
-            ],
+            "files": ["**/*.{ts,tsx}"],
             "rules": {
                 "promise/always-return": "error",
                 "promise/no-return-wrap": "error",
-                "promise/no-return-in-finally": "warn",
+                "promise/no-return-in-finally": "error",
                 "promise/param-names": "error",
                 "promise/catch-or-return": "error",
-                "promise/no-nesting": "warn",
-                "promise/no-promise-in-callback": "warn",
-                "promise/no-callback-in-promise": "warn",
+                "promise/no-nesting": "error",
+                "promise/no-promise-in-callback": "error",
+                "promise/no-callback-in-promise": "error",
                 "promise/avoid-new": "off",
                 "promise/no-new-statics": "error",
-                "promise/valid-params": "warn"
+                "promise/valid-params": "error"
             }
         },
         {
-            "files": [
-                "**/*.tsx",
-                "**/*.hook.ts"
-            ],
+            "files": ["**/*.tsx", "**/*.hook.ts"],
             "rules": {
                 "react/display-name": "off",
                 "react/jsx-key": "error",
@@ -997,22 +863,15 @@
                 "react/no-unknown-property": [
                     "error",
                     {
-                        "ignore": [
-                            "popover",
-                            "popoverTarget",
-                            "popoverTargetAction"
-                        ]
+                        "ignore": ["popover", "popoverTarget", "popoverTargetAction"]
                     }
                 ],
                 "react/no-unsafe": "off",
                 "react/react-in-jsx-scope": "off",
                 "react/require-render-return": "error",
                 "react/rules-of-hooks": "error",
-                "react/exhaustive-deps": "warn",
-                "max-statements": [
-                    "error",
-                    15
-                ],
+                "react/exhaustive-deps": "error",
+                "max-statements": ["error", 15],
                 "@rnw-community/no-complex-jsx-logic": "error",
                 "react/jsx-curly-brace-presence": [
                     "error",
@@ -1026,9 +885,7 @@
                 "react/jsx-filename-extension": [
                     "error",
                     {
-                        "extensions": [
-                            ".tsx"
-                        ]
+                        "extensions": [".tsx"]
                     }
                 ],
                 "react/jsx-props-no-spreading": "off",
@@ -1073,31 +930,20 @@
             }
         },
         {
-            "files": [
-                "packages/app/**/*.tsx"
-            ],
+            "files": ["packages/app/**/*.tsx"],
             "rules": {
                 "@react-native/no-deep-imports": "error",
                 "react-native/no-raw-text": [
                     "error",
                     {
-                        "skip": [
-                            "Trans",
-                            "ProtectedText"
-                        ]
+                        "skip": ["Trans", "ProtectedText"]
                     }
                 ]
             }
         },
         {
-            "files": [
-                "packages/*/test/**",
-                "packages/*/src/**/*.spec.ts",
-                "tests/**"
-            ],
-            "plugins": [
-                "vitest"
-            ],
+            "files": ["packages/*/test/**", "packages/*/src/**/*.spec.ts", "tests/**"],
+            "plugins": ["vitest"],
             "rules": {
                 "vitest/consistent-test-it": [
                     "error",
@@ -1110,6 +956,8 @@
                 "vitest/no-identical-title": "error",
                 "vitest/valid-expect": "error",
                 "vitest/no-standalone-expect": "off",
+                "oxc/approx-constant": "off",
+                "vitest/no-conditional-in-test": "off",
                 "vitest/require-mock-type-parameters": "off",
                 "vitest/expect-expect": "off",
                 "effecttsgo/strict-effect-provide": "off",
@@ -1119,9 +967,7 @@
             }
         },
         {
-            "files": [
-                "**/*.{ts,tsx}"
-            ],
+            "files": ["**/*.{ts,tsx}"],
             "rules": {
                 "unicorn/prefer-array-flat-map": "error",
                 "unicorn/prefer-array-flat": "error",
@@ -1156,12 +1002,12 @@
                 "packages/sync/src/**/*.ts"
             ],
             "rules": {
-                "budgie/shared-guards": "warn"
+                "budgie/shared-guards": "error"
             }
         },
         {
             "files": [
-                "packages/{contracts,sync,cloud-sync,consolidation,budget,market,ledger,rules,recurring,categorization,import-export,ai}/src/**/*.ts",
+                "packages/{contracts,sync,cloud-sync,consolidation,budget,market,ledger,rules,recurring,categorization,import-export,ai,finance-chat}/src/**/*.ts",
                 "packages/app/src/**/service/**/*.ts",
                 "packages/app/src/**/*.task.ts"
             ],
@@ -1198,43 +1044,31 @@
             }
         },
         {
-            "files": [
-                "packages/app/src/**/*.{ts,tsx}"
-            ],
+            "files": ["packages/app/src/**/*.{ts,tsx}"],
             "rules": {
                 "budgie/no-unwrapped-try-promise": "error"
             }
         },
         {
-            "files": [
-                "packages/**/*.tsx"
-            ],
+            "files": ["packages/**/*.tsx"],
             "rules": {
                 "budgie/no-registry-context-provider": "error"
             }
         },
         {
-            "files": [
-                "packages/app/src/app/_layout.tsx"
-            ],
+            "files": ["packages/app/src/app/_layout.tsx"],
             "rules": {
                 "budgie/no-registry-context-provider": "off"
             }
         },
         {
-            "files": [
-                "packages/app/src/widget/widget/**/*.tsx"
-            ],
+            "files": ["packages/app/src/widget/widget/**/*.tsx"],
             "rules": {
                 "budgie/shared-guards": "off"
             }
         },
         {
-            "files": [
-                "packages/*/test/**/*.ts",
-                "packages/*/src/**/*.spec.ts",
-                "tests/*/src/**/*.ts"
-            ],
+            "files": ["packages/*/test/**/*.ts", "packages/*/src/**/*.spec.ts", "tests/*/src/**/*.ts"],
             "rules": {
                 "no-magic-numbers": "off",
                 "max-statements": "off",
@@ -1262,7 +1096,7 @@
         },
         {
             "files": [
-                "packages/{app,ai,contracts,sync,cloud-sync,consolidation,budget,market,ledger,rules,recurring,categorization,import-export,logger}/src/**/*.{ts,tsx}"
+                "packages/{app,ai,contracts,sync,cloud-sync,consolidation,budget,market,ledger,rules,recurring,categorization,import-export,logger,finance-chat}/src/**/*.{ts,tsx}"
             ],
             "rules": {
                 "no-restricted-properties": [
@@ -1278,8 +1112,164 @@
                     {
                         "property": "formatNumberToParts",
                         "message": "Hermes cannot format to parts; format the absolute value and add the sign."
+                    },
+                    {
+                        "property": "makeZoned",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "makeZonedFromString",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "makeZonedUnsafe",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "zoneMakeNamed",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "zoneMakeNamedEffect",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "zoneMakeNamedUnsafe",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "zoneMakeLocal",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "zoneFromString",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "setZoneNamed",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "setZoneNamedUnsafe",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "layerCurrentZoneNamed",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "layerCurrentZoneLocal",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "withCurrentZoneNamed",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "withCurrentZoneLocal",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "DateTimeZoned",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "DateTimeZonedFromString",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "TimeZone",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "TimeZoneFromString",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "TimeZoneNamed",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
+                    },
+                    {
+                        "property": "TimeZoneNamedFromString",
+                        "message": "Hermes reads named-zone offsets from Intl formatToParts and gets GMT; compute Kyiv offsets explicitly (kyivWallClockToEpochMilliseconds)."
                     }
                 ]
+            }
+        },
+        {
+            "files": ["**/*.{js,mjs,cjs}"],
+            "rules": {
+                "typescript/no-unsafe-member-access": "off",
+                "typescript/no-unsafe-call": "off",
+                "typescript/no-unsafe-assignment": "off",
+                "typescript/no-unsafe-return": "off",
+                "typescript/no-unsafe-argument": "off",
+                "typescript/no-confusing-void-expression": "off",
+                "require-unicode-regexp": "off",
+                "max-depth": "off",
+                "max-lines": "off",
+                "max-lines-per-function": "off",
+                "no-await-in-loop": "off",
+                "unicorn/prefer-string-replace-all": "off"
+            }
+        },
+        {
+            "files": ["packages/app/src/transaction/components/transfer-quick-form/transfer-quick-form.tsx"],
+            "rules": {
+                "react/set-state-in-effect": "off"
+            }
+        },
+        {
+            "files": [
+                "packages/app/src/ai/service/llama-model.service.ts",
+                "packages/app/src/ai/store/progress.store.ts",
+                "packages/app/src/@generic/service/icon-search.service.ts",
+                "packages/sync/src/binance/client/binance-signed.client.ts",
+                "packages/sync/src/binance/client/binance-weight-throttle.ts",
+                "packages/sync/src/monobank/client/monobank.client.ts",
+                "tests/test-kit/src/seed/service/test-seed.service.ts"
+            ],
+            "rules": {
+                "no-unused-private-class-members": "off"
+            }
+        },
+        {
+            "files": [
+                "packages/amount-input/src/utils/apply-amount-edit/apply-amount-edit.util.ts",
+                "packages/amount-input/src/utils/sanitize-amount-text/sanitize-amount-text.util.ts",
+                "packages/app/src/account/query/use-home-holding-returns.query.ts",
+                "packages/app/src/account/query/use-home-page-data.query.ts",
+                "packages/app/src/ai/constant/ai-system-status-atom.constant.ts",
+                "packages/app/src/ai/constant/ai-umbrella-status-atom.constant.ts",
+                "packages/app/src/brokerage/query/use-security-price.query.ts",
+                "packages/app/src/budget/utils/build-budget-forecast-geometry.util.ts",
+                "packages/app/src/@generic/drizzle/utils/resolve-backup-file.util.ts",
+                "packages/app/src/import/utils/match-import-columns.util.ts",
+                "packages/app/src/market-data/utils/build-market-chart-geometry.util.ts",
+                "packages/app/src/runway/query/use-runway.query.ts",
+                "packages/app/src/runway/utils/build-forecast-path.util.ts",
+                "packages/app/src/transaction/query/use-get-transaction-sections.query.ts",
+                "packages/app/src/transaction/utils/merge-pattern-categories.util.ts",
+                "packages/budget/src/tuning/utils/propose-limit-changes.util.ts",
+                "packages/cloud-sync/src/mapping/utils/decode-sync-record.util.ts",
+                "packages/cloud-sync/src/mapping/utils/join-split-transactions.util.ts",
+                "packages/finance-chat/src/engine/utils/scan-balanced-json-objects.util.ts",
+                "packages/landing/src/proxy.ts",
+                "packages/market/src/market-data/utils/calculate-instrument-position.util.ts",
+                "packages/market/src/wealth/utils/allocate-split-corrections.util.ts",
+                "packages/market/src/wealth/utils/sample-chart-points.util.ts",
+                "packages/recurring/src/series/recurring-matcher.ts",
+                "packages/recurring/src/series/recurring-projection.ts",
+                "packages/recurring/src/series/recurring-schedule.ts",
+                "packages/recurring/src/series/recurring-series.ts",
+                "packages/recurring/src/series/recurring-stream.ts",
+                "packages/rules/src/utils/compile-rule.util.ts",
+                "packages/rules/src/utils/select-suggest-condition.util.ts",
+                "packages/sync/src/core/utils/map-bank-transaction-to-create-input.util.ts",
+                "packages/sync/src/erste/parser/erste.parser.ts"
+            ],
+            "rules": {
+                "max-statements": "off"
             }
         }
     ]

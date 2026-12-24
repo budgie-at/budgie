@@ -74,4 +74,27 @@ layer(TestLayer)('BudgetFundSpendService', it => {
             expect(entries.map(entry => entry.amount).sort((first, second) => first - second)).toEqual([units(50), units(300), units(400)]);
         })
     );
+
+    it.effect('handles disjoint far-away fund due windows without affecting period entries or draws', () =>
+        Effect.gen(function* () {
+            const fundSpendService = yield* BudgetFundSpendService;
+            const fundRepository = yield* BudgetSinkingFundRepository;
+            const { budget, groceries, insurance } = yield* seedExpenses();
+
+            yield* createInsuranceFund(budget.id, insurance.id);
+            yield* fundRepository.create({
+                budgetId: budget.id,
+                name: 'Far holiday',
+                categoryId: groceries.id,
+                targetAmount: units(2000),
+                dueAt: new Date(2027, 6, 15),
+                fundedAmount: units(1000)
+            });
+
+            const { entries, draws } = yield* fundSpendService.findSpentWithDraws(budget, new Date(2026, 11, 1), new Date(2027, 0, 1));
+
+            expect(entries.map(entry => entry.amount).sort((first, second) => first - second)).toEqual([units(50), units(300), units(400)]);
+            expect(draws.map(draw => draw.amount).sort((first, second) => first - second)).toEqual([units(200), units(300)]);
+        })
+    );
 });

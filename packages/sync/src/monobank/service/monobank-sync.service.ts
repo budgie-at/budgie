@@ -7,6 +7,7 @@ import {
     BankIntegrationRepository,
     Db,
     ExternalSourceEnum,
+    InstrumentRepository,
     MccCategoryRepository,
     SettingsRepository,
     SyncModeEnum,
@@ -58,6 +59,7 @@ import { resolveSyncProgressUpdate } from '../../core/utils/resolve-sync-progres
 import { MonobankClient } from '../client/monobank.client';
 import { MONOBANK_MAX_PERIOD_SECONDS } from '../constant/monobank-max-period-seconds.constant';
 import { MONOBANK_RATE_LIMIT_MS } from '../constant/monobank-rate-limit-ms.constant';
+import { MonobankRetryBaseDelayMs } from '../constant/monobank-retry-base-delay-ms.constant';
 import { MonobankConnectionResultEnum } from '../enum/monobank-connection-result.enum';
 
 import type { SyncAccountInterface } from '../../core/interface/sync-account.interface';
@@ -70,6 +72,7 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
     make: Effect.gen(function* () {
         const accountRepository = yield* AccountRepository;
         const bankIntegrationRepository = yield* BankIntegrationRepository;
+        const instrumentRepository = yield* InstrumentRepository;
         const accountBalanceRepository = yield* AccountBalanceRepository;
         const syncRepository = yield* SyncRepository;
         const transactionRepository = yield* TransactionRepository;
@@ -230,7 +233,7 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
             if (isNotEmptyArray(existingTransactions)) {
                 const mappedTransactions = yield* mapBankTransactions(existingTransactions, accountId);
                 yield* transactionService.bulkUpdateImported(mappedTransactions);
-                yield* accountBalanceIncrementalService.updateAllBalances(true);
+                yield* accountBalanceIncrementalService.updateBalancesByAccountIds([accountId]);
             }
 
             return [...createdTransactions, ...buildExistingTransactionScopeSeeds(existingTransactions, existingTransactionIdMap)];
@@ -308,9 +311,11 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
             };
         });
 
+        const retryBaseDelayMs = yield* MonobankRetryBaseDelayMs;
+
         const loadedClientCache = yield* Cache.makeWith(
             (token: string) => {
-                const client = new MonobankClient(token);
+                const client = new MonobankClient(token, retryBaseDelayMs);
 
                 return Effect.as(client.getAccounts, client);
             },
@@ -341,7 +346,7 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
                     return { transactions: [], nextTo: now, nextFrom: now, completed: true };
                 }
 
-                const client = new MonobankClient(token);
+                const client = new MonobankClient(token, retryBaseDelayMs);
                 const result =
                     sync.mode === SyncModeEnum.FORWARD
                         ? yield* syncTransactionsForward(client, account.externalId, sync.forwardSyncFromAt ?? now)
@@ -374,8 +379,12 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
             yield* pollingSyncService.requestSync();
         });
 
-        const mapBankAccountsToPreview = (bankAccounts: SyncAccountInterface[]) =>
-            isNotEmptyArray(bankAccounts) ? pollingSyncService.mapAccountsToPreview(bankAccounts) : Effect.succeed([]);
+        const mapBankAccountsToPreview = Effect.fnUntraced(function* (bankAccounts: SyncAccountInterface[]) {
+            const instrumentCodes = new Set((yield* instrumentRepository.getAll).map(instrument => instrument.code));
+            const supportedBankAccounts = bankAccounts.filter(bankAccount => instrumentCodes.has(bankAccount.currencyCode));
+
+            return isNotEmptyArray(supportedBankAccounts) ? yield* pollingSyncService.mapAccountsToPreview(supportedBankAccounts) : [];
+        });
 
         const findRotatedIntegrationId = Effect.fnUntraced(function* (bankAccounts: SyncAccountInterface[]) {
             const linkedIntegrationIds = (yield* accountRepository.findByExternalIds(bankAccounts.map(bankAccount => bankAccount.id)))

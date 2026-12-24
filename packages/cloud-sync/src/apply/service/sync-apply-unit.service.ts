@@ -17,6 +17,7 @@ import { isDefined, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-com
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_SEARCH_TITLE_TABLES, SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
@@ -36,7 +37,6 @@ import type { SyncRowInterface } from '../../mapping/interface/sync-row.interfac
 import type { SyncTableDescriptorInterface } from '../../mapping/interface/sync-table-descriptor.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
-import type { SyncPreResolutionInterface } from '../interface/sync-pre-resolution.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 
@@ -118,6 +118,11 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
 
         const refundMarkerProperty = 'refundAutoPairDisabled';
 
+        const findLeftMergeId = (
+            { consolidationParentTransactionId: mergeId }: Readonly<Record<string, SyncCellType>>,
+            merged: Readonly<Record<string, SyncCellType>>
+        ): number | null => (isNumber(mergeId) && merged['consolidationParentTransactionId'] !== mergeId ? mergeId : null);
+
         const raiseRefundMarker = (
             recordType: SyncRecordTypeEnum,
             local: Readonly<Record<string, SyncCellType>>,
@@ -133,7 +138,10 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             isRefundMarkerMissingOnServer: boolean,
             descriptor: SyncTableDescriptorInterface
         ): string[] | null => {
-            const markerColumns = isRefundMarkerMissingOnServer ? [getSyncColumnName(descriptor, refundMarkerProperty)] : [];
+            const markerColumns = [
+                ...(isRefundMarkerMissingOnServer ? [getSyncColumnName(descriptor, refundMarkerProperty)] : []),
+                ...kept.filter(column => SYNC_ADD_ONLY_CHILD_TABLES.has(column))
+            ];
 
             if (hasOutbox) {
                 return [...new Set([...kept, ...markerColumns])].sort();
@@ -156,32 +164,8 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             } satisfies SyncApplyItemInterface;
         });
 
-        const preResolve = Effect.fnUntraced(function* (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) {
-            const resolutions = new Map<SyncRowInterface, ReadonlyMap<string, number>>();
-
-            for (const row of rows) {
-                const rowResolutions = new Map<string, number>();
-
-                for (const reference of row.references) {
-                    const isInUnit =
-                        reference.kind === SyncReferenceKindEnum.SYNC_ID && unitKeys.has(getSyncRowKey(reference.tableName, reference.key));
-
-                    if (!isInUnit) {
-                        const localId = yield* childApplyService.resolveReference(reference, row.syncZone, new Map());
-
-                        if (!isDefined(localId)) {
-                            return { missing: reference, resolutions } satisfies SyncPreResolutionInterface;
-                        }
-
-                        rowResolutions.set(reference.column, localId);
-                    }
-                }
-
-                resolutions.set(row, rowResolutions);
-            }
-
-            return { missing: null, resolutions } satisfies SyncPreResolutionInterface;
-        });
+        const preResolve = (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) =>
+            childApplyService.preResolveRows(rows, unitKeys);
 
         const rezoneMovedRow = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
             const { decoded, movedFrom } = unit;
@@ -211,7 +195,9 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     source.localRowId
                 );
 
-                for (const localRow of localRows.filter(candidate => incomingIds.has(String(candidate['sync_id'])))) {
+                for (const localRow of localRows.filter(
+                    candidate => SYNC_ADD_ONLY_CHILD_TABLES.has(tableName) || incomingIds.has(String(candidate['sync_id']))
+                )) {
                     yield* repository.updateRow(tableName, localRow.localRowId, { sync_zone: decoded.zone });
                 }
             }
@@ -297,7 +283,14 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const parentDescriptor = definition.parent;
             const [parentRow] = decoded.rows;
             const parentKey = getSyncRowKey(parentTable, parentRow.syncId);
-            const done: SyncUnitOutcomeInterface = { missing: null, isWritten: false, touchedRows: [], accountIds: [], keptColumns: null };
+            const done: SyncUnitOutcomeInterface = {
+                missing: null,
+                isWritten: false,
+                touchedRows: [],
+                accountIds: [],
+                keptColumns: null,
+                leftMergeId: null
+            };
             const held = (missing: SyncRowReferenceInterface): SyncUnitOutcomeInterface => ({ ...done, missing });
 
             if (isNotEmptyString(unit.movedTo)) {
@@ -329,6 +322,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const touchedRows: Array<readonly [string, string]> = [];
             let isWritten = false;
             let keptColumns: string[] | null = null;
+            let leftMergeId: number | null = null;
 
             if (isDefined(localParent)) {
                 const parentLocalId = localParent.localRowId;
@@ -378,6 +372,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     isWritten = true;
                 }
 
+                leftMergeId = findLeftMergeId(localCells, mergedCells);
                 touchedRows.push([parentTable, parentRow.syncId]);
 
                 for (const tableName of new Set(definition.children.map(child => child.descriptor.tableName))) {
@@ -432,7 +427,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 accountIds.push(...[resolutions.get(parentRow)?.get('debtAccountId')].filter(isDefined));
             }
 
-            return { missing: null, isWritten, touchedRows, accountIds, keptColumns } satisfies SyncUnitOutcomeInterface;
+            return { missing: null, isWritten, touchedRows, accountIds, keptColumns, leftMergeId } satisfies SyncUnitOutcomeInterface;
         });
 
         return { applyUnit, redirectMovedUnit };

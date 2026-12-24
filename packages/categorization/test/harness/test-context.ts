@@ -5,7 +5,7 @@ import {
     MerchantEmbeddingRepository,
     TransactionCategorizeInboxRepository
 } from '@budgie/categorization';
-import { SettingsRepository, TransactionTagsRepository } from '@budgie/contracts';
+import { SettingsRepository, TagRepository, TransactionTagsRepository } from '@budgie/contracts';
 import { RuleMatcherService, RuleRepository } from '@budgie/rules';
 import * as Layer from 'effect/Layer';
 
@@ -25,5 +25,6 @@ export const TestLayer = Layer.mergeAll(
     RuleMatcherService.layer,
     RuleRepository.layer,
     SettingsRepository.layer,
+    TagRepository.layer,
     TransactionTagsRepository.layer
 ).pipe(Layer.provideMerge(makeTestPlatformLayer(testDb)));

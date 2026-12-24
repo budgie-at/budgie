@@ -6,4 +6,6 @@ export interface HomeAccountBalanceSummaryInterface {
     readonly bankProviderTotals: ReadonlyMap<number, number>;
     readonly debtSectionTotals: ReadonlyMap<DebtSectionInterface['kind'], number>;
     readonly netWorth: number;
+    readonly liquidBalanceMicroUnits: number;
+    readonly cryptoLiquidBalanceMicroUnits: number;
 }

@@ -57,7 +57,6 @@ export const CategorizeInboxClusterRow = ({ row, displayTitle }: Props) => {
             accessibilityLabel={accessibilityLabel}
             {...testID(CategorizeInboxClusterRowSelector.Row, row.transactionId)}
         >
-            <View className="absolute top-0 right-0 left-[64px] h-hairline bg-surface-separator" pointerEvents="none" />
             <View className="w-[36px] items-center">
                 <CategorizeInboxSelectionIndicator isSelected={isIncluded} />
             </View>

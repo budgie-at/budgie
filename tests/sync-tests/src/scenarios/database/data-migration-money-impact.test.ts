@@ -15,6 +15,7 @@ const RECURRING_SMART_MIGRATION = '20261105192451_recurring_smart_series';
 
 const PRE_MIGRATION_SCHEMA: Readonly<Record<string, readonly string[]>> = {
     '20261105193657_cloud_sync_identity': [
+        'DROP INDEX IF EXISTS transactions_sync_id_idx',
         'DROP TABLE sync_apply_state',
         'DROP TABLE sync_outbox',
         'DROP TABLE sync_pending',
@@ -45,7 +46,8 @@ const PRE_MIGRATION_SCHEMA: Readonly<Record<string, readonly string[]>> = {
         'CREATE INDEX idx_transaction_entries_transaction_id ON transaction_entries (transaction_id)',
         'CREATE INDEX idx_transaction_entries_account_id ON transaction_entries (account_id)'
     ],
-    [RECURRING_SMART_MIGRATION]: ['DROP TABLE recurring_series_transaction']
+    [RECURRING_SMART_MIGRATION]: ['DROP TABLE recurring_series_transaction'],
+    '20261221105930_rejected_transaction_groups': ['DROP TABLE transaction_rejected_groups']
 };
 
 const restorePreMigrationSchema = (migrationName: string) =>

@@ -25,13 +25,56 @@ import { SyncSetupPage } from '../sync-setup-page/sync-setup-page';
 import { CreateFileBankAccountSelector } from './create-file-bank-account.selector';
 
 import type { CreateFileBankAccountConfigInterface } from '../../interface/create-file-bank-account-config.interface';
-import type { FileBankSyncImportReviewInterface } from '@budgie/sync';
+import type { FileBankSyncImportReviewInterface, SyncAccountPreviewInterface } from '@budgie/sync';
 
 interface CreateFileBankAccountProps {
     readonly config: CreateFileBankAccountConfigInterface;
 }
 
 const goBackHome = () => void goBackOrReplace('/');
+
+const selectBankStatementFile = (
+    mimeType: string,
+    importPreview: CreateFileBankAccountConfigInterface['importPreview'],
+    onPreviews: (previews: SyncAccountPreviewInterface[]) => void,
+    onSelected: (asset: DocumentPicker.DocumentPickerAsset) => void
+) =>
+    Effect.gen(function* () {
+        const result = yield* Effect.promise(() => DocumentPicker.getDocumentAsync({ type: mimeType, copyToCacheDirectory: true }));
+        const asset = result.assets?.at(0);
+
+        if (result.canceled || !isDefined(asset) || !isNotEmptyString(asset.uri)) {
+            return;
+        }
+
+        yield* Effect.map(importPreview(asset.uri), onPreviews);
+        onSelected(asset);
+    });
+
+const reviewSelectedBankFile = (
+    selectedFile: Pick<DocumentPicker.DocumentPickerAsset, 'name' | 'uri'> | null,
+    reviewImport: CreateFileBankAccountConfigInterface['reviewImport'],
+    selectedAccountIds: string[],
+    onReviewed: (review: FileBankSyncImportReviewInterface) => void
+) =>
+    Effect.gen(function* () {
+        if (isDefined(selectedFile)) {
+            yield* Effect.map(reviewImport(selectedFile.uri, selectedAccountIds), onReviewed);
+        }
+    });
+
+const executeSelectedBankFileImport = (
+    selectedFile: Pick<DocumentPicker.DocumentPickerAsset, 'name' | 'uri'> | null,
+    executeImport: CreateFileBankAccountConfigInterface['executeImportForSelectedAccounts'],
+    selectedAccountIds: string[],
+    onImported: () => void
+) =>
+    Effect.gen(function* () {
+        if (isDefined(selectedFile)) {
+            yield* executeImport(selectedFile.uri, selectedAccountIds);
+            yield* Effect.sync(onImported);
+        }
+    });
 
 // eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) => {
@@ -47,17 +90,7 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
 
     const handleSelectFile = () =>
         run(
-            Effect.gen(function* () {
-                const result = yield* Effect.promise(() =>
-                    DocumentPicker.getDocumentAsync({ type: config.mimeType, copyToCacheDirectory: true })
-                );
-                const asset = result.assets?.at(0);
-
-                if (result.canceled || !isDefined(asset) || !isNotEmptyString(asset.uri)) {
-                    return;
-                }
-
-                yield* Effect.map(config.importPreview(asset.uri), setPreviews);
+            selectBankStatementFile(config.mimeType, config.importPreview, setPreviews, asset => {
                 setSelectedFile(asset);
                 setStep(FileImportStepEnum.ACCOUNTS);
             }).pipe(toastOnFailure(t`Invalid file`))
@@ -65,22 +98,17 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
 
     const handleReview = () =>
         run(
-            Effect.gen(function* () {
-                if (isDefined(selectedFile)) {
-                    yield* Effect.map(config.reviewImport(selectedFile.uri, [...selectedAccounts]), setReview);
-                    setStep(FileImportStepEnum.REVIEW);
-                }
+            reviewSelectedBankFile(selectedFile, config.reviewImport, [...selectedAccounts], nextReview => {
+                setReview(nextReview);
+                setStep(FileImportStepEnum.REVIEW);
             }).pipe(toastOnFailure(t`Invalid file`))
         );
 
     const handleImport = () =>
         run(
-            Effect.gen(function* () {
-                if (isDefined(selectedFile)) {
-                    yield* config.executeImportForSelectedAccounts(selectedFile.uri, [...selectedAccounts]);
-                    yield* Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success));
-                    router.dismissTo(onboardingHref ?? '/');
-                }
+            executeSelectedBankFileImport(selectedFile, config.executeImportForSelectedAccounts, [...selectedAccounts], () => {
+                hapticNotification(NotificationFeedbackType.Success);
+                router.dismissTo(onboardingHref ?? '/');
             }).pipe(toastOnFailure(t`Import failed`))
         );
 

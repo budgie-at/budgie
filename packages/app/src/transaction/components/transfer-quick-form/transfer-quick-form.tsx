@@ -48,8 +48,8 @@ interface Props {
 }
 
 // eslint-disable-next-line max-lines-per-function, max-statements -- Transfer form orchestrates multiple hooks and display computations
-export const TransferQuickForm = (props: Props) => {
-    const { variant, isNewTransaction = true } = props;
+export const TransferQuickForm = ({ ref, ...props }: Props) => {
+    const { variant, isNewTransaction = true, initialDestinationAmount } = props;
     const { t } = useLingui();
     const defaultInstrument = useAtomValue(defaultInstrumentAtom);
     const { control, setValue, getValues } = useFormContext<TransactionCreateInputInterface>();
@@ -77,7 +77,7 @@ export const TransferQuickForm = (props: Props) => {
     });
 
     const destinationKeypad = useKeypadInput({
-        initialValue: props.initialDestinationAmount ?? 0
+        initialValue: initialDestinationAmount ?? 0
     });
 
     const conversion = useCurrencyConversion(fromInstrumentId, toInstrumentId, sourceKeypad.numericValue);
@@ -101,10 +101,10 @@ export const TransferQuickForm = (props: Props) => {
             return;
         }
 
-        const hasStoredDestination = isPositiveNumber(props.initialDestinationAmount);
+        const hasStoredDestination = isPositiveNumber(initialDestinationAmount);
 
         if (hasStoredDestination && !hasInitializedRef.current) {
-            conversion.setManualDestinationAmount(sourceKeypad.numericValue, props.initialDestinationAmount);
+            conversion.setManualDestinationAmount(sourceKeypad.numericValue, initialDestinationAmount);
             hasInitializedRef.current = true;
 
             return;
@@ -192,7 +192,7 @@ export const TransferQuickForm = (props: Props) => {
         }
     };
 
-    useImperativeHandle(props.ref, () => ({ openFee: handleFeePress }));
+    useImperativeHandle(ref, () => ({ openFee: handleFeePress }));
     const confirmLabel = isEditingDestination ? t`Done` : t`Save`;
 
     const handleConfirm = () => {

@@ -3,6 +3,165 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, rendering, cloud-sync restore, and domain pipelines ([#2386](https://github.com/budgie-at/budgie/issues/2386)) ([465f618](https://github.com/budgie-at/budgie/commit/465f6180d95d8fb4ff7f0dfaf39b42e903559c22))
+
+
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+### Performance Improvements
+
+* fix Analytics Date-key misses, WealthSeries daily loop, chart scrubbing, and SQL CTEs ([#2377](https://github.com/budgie-at/budgie/issues/2377)) ([5c2cf9e](https://github.com/budgie-at/budgie/commit/5c2cf9e84cfc0bd073d67cdc09eb694a39f44007))
+
+
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+### Performance Improvements
+
+* optimize SQLite indexes, domain queries, and batch updates ([#2369](https://github.com/budgie-at/budgie/issues/2369)) ([d3acfd4](https://github.com/budgie-at/budgie/commit/d3acfd4bd038690a66d7b3425e31deb84ff738e0))
+
+
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+# [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.193.5](https://github.com/budgie-at/budgie/compare/v6.193.4...v6.193.5) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.193.4](https://github.com/budgie-at/budgie/compare/v6.193.3...v6.193.4) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.193.2](https://github.com/budgie-at/budgie/compare/v6.193.1...v6.193.2) (2026-11-25)
+
+**Note:** Version bump only for package @budgie/recurring
+
+
+
+
+
+## [6.193.1](https://github.com/budgie-at/budgie/compare/v6.193.0...v6.193.1) (2026-11-24)
+
+### Bug Fixes
+
+* sync i18n catalogs, avoid no-op rule touches, and trim recurring allocations ([6c6fb15](https://github.com/budgie-at/budgie/commit/6c6fb154d470ce92a94f5f8f1abca9f0b353307a))
+
+### Performance Improvements
+
+* accelerate mobile app across SQL, startup, services, and UI ([086a782](https://github.com/budgie-at/budgie/commit/086a7827a0f90335fe1dda4e653f5e033c64e032))
+
+
 # [6.193.0](https://github.com/budgie-at/budgie/compare/v6.192.2...v6.193.0) (2026-11-21)
 
 **Note:** Version bump only for package @budgie/recurring

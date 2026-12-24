@@ -71,9 +71,6 @@ export const TransactionEntryEntityTable = sqliteTable(
         index('transaction_entries_original_transaction_idx')
             .on(table.originalTransactionId)
             .where(sql`${table.originalTransactionId} IS NOT NULL`),
-        index('transaction_entries_ledger_account_idx')
-            .on(table.accountId)
-            .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL`),
         index('transaction_entries_live_account_created_idx')
             .on(table.accountId, table.createdAt)
             .where(sql`${table.deletedAt} IS NULL`),
@@ -83,9 +80,6 @@ export const TransactionEntryEntityTable = sqliteTable(
         index('transaction_entries_live_transaction_account_amount_idx')
             .on(table.transactionId, table.accountId, table.amount)
             .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL`),
-        index('transaction_entries_category_idx')
-            .on(table.categoryId)
-            .where(sql`${table.categoryId} IS NOT NULL`),
         index('transaction_entries_uncategorized_transaction_idx')
             .on(table.transactionId)
             .where(sql`${table.categoryId} IS NULL AND ${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL`),
@@ -97,6 +91,31 @@ export const TransactionEntryEntityTable = sqliteTable(
             .where(sql`${table.deletedAt} IS NULL`),
         index('transaction_entries_quote_idx')
             .on(table.quotedInstrumentId, table.quotedAmount)
-            .where(sql`${table.deletedAt} IS NULL AND ${table.quotedInstrumentId} IS NOT NULL AND ${table.quotedAmount} IS NOT NULL`)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.quotedInstrumentId} IS NOT NULL AND ${table.quotedAmount} IS NOT NULL`),
+        index('transaction_entries_refund_tx_idx')
+            .on(table.transactionId, table.type, table.amount)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NOT NULL`),
+        index('transaction_entries_live_to_iban_idx')
+            .on(table.toIban, table.transactionId)
+            .where(
+                sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL AND ${table.toIban} IS NOT NULL AND ${table.toIban} != ''`
+            ),
+        index('transaction_entries_live_non_unit_rate_idx')
+            .on(table.transactionId)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL AND ${table.exchangeRate} != 1`),
+        index('transaction_entries_mcc_category_idx')
+            .on(table.mccCategoryId)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.mccCategoryId} IS NOT NULL`),
+        index('transaction_entries_uncategorized_primary_idx')
+            .on(table.transactionId, table.accountId)
+            .where(
+                sql`${table.categoryId} IS NULL AND ${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL AND ${table.kind} = 'PRIMARY' AND ${table.type} != 'FEE'`
+            ),
+        index('transaction_entries_category_live_idx')
+            .on(table.categoryId, table.transactionId)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.categoryId} IS NOT NULL`),
+        index('transaction_entries_account_base_instrument_idx')
+            .on(table.accountId, table.baseInstrumentId, table.transactionId, table.type, table.baseAmount)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.originalTransactionId} IS NULL`)
     ]
 );

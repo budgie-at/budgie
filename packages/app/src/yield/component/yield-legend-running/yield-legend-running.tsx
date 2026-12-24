@@ -1,15 +1,13 @@
 import { YieldRangeEnum } from '@budgie/market';
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { use } from 'react';
 import { View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { YieldSelectionContext } from '../../context/yield-selection.context';
+import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
 import { useYieldSummary } from '../../hook/use-yield-summary.hook';
 import { buildYieldSummaryRunningTotals } from '../../utils/build-yield-summary-running-totals.util';
 import { YieldLegendFootnote } from '../yield-legend-footnote/yield-legend-footnote';
@@ -18,10 +16,9 @@ import { YieldLegendRunningRow } from '../yield-legend-running-row/yield-legend-
 
 export const YieldLegendRunning = () => {
     const { t } = useLingui();
-    const { screenKey } = use(YieldScreenContext);
+    const { screenKey, symbol } = use(YieldScreenContext);
     const { selectedIndex } = use(YieldSelectionContext);
-    const formatAmount = useProtectedAmountLabel();
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
+    const formatAmount = useYieldAmountLabel();
     const summary = useYieldSummary();
 
     const { cumulative, prior } = buildYieldSummaryRunningTotals(summary ?? { buckets: [], priorTotals: null });

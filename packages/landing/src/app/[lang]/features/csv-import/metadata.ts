@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`CSV Statement Import`,
     tagline: msg`Any bank, any column order. Map it on one screen or start from a built-in preset.`,
     metaTitle: msg`CSV Import for Bank Statements & Transactions — Budgie`,
-    metaDescription: msg`Import any bank's CSV with flexible column mapping, or start from a built-in Budgie, SmartBudget or FinEye preset. Re-importing rebuilds your ledger from the file. Universal escape hatch for banks without an API.`,
+    metaDescription: msg`Import any bank statement CSV with flexible column mapping or built-in presets. Re-importing cleanly rebuilds your ledger for any bank.`,
     seoKeywords: [
         'import bank statement CSV',
         'CSV bank import app',
@@ -24,5 +24,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['erste-bank-pdf-import', 'privatbank-import', 'monobank-sync', 'data-export', 'bank-resync-window'],
     relatedArticleSlugs: ['mint-shutdown-private-alternative', 'historical-exchange-rates-budget-analytics'],
     publishedAt: '2025-12-21',
-    updatedAt: '2026-05-03'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

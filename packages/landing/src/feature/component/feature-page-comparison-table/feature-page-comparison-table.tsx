@@ -14,11 +14,13 @@ const FeaturePageComparisonTableRoot = ({ rivalLabel, children }: Props) => (
         <table className="w-full text-sm border border-border/60 rounded-lg">
             <thead className="bg-muted/40">
                 <tr>
-                    <th className="text-left p-3">
+                    <th className="text-left p-3" scope="col">
                         <Trans>Concern</Trans>
                     </th>
-                    <th className="text-left p-3">{rivalLabel}</th>
-                    <th className="text-left p-3">
+                    <th className="text-left p-3" scope="col">
+                        {rivalLabel}
+                    </th>
+                    <th className="text-left p-3" scope="col">
                         <Trans>Budgie</Trans>
                     </th>
                 </tr>

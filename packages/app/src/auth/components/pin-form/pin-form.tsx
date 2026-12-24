@@ -8,9 +8,9 @@ import { EmptyFn, isNotEmptyString } from '@rnw-community/shared';
 import { Shake } from '../../../@generic/component/shake/shake';
 import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
 import { EASE_OUT } from '../../../@generic/constant/motion.constant';
-import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { cn } from '../../../@generic/utils/cn.util';
+import { skipOnAndroid } from '../../../@generic/utils/skip-on-android.util';
 import { PIN_LENGTH } from '../../constant/pin-length.constant';
 import { PIN_ERROR_FADE_DURATION_MS } from '../../constant/pin-motion.constant';
 import { PinFormStatusEnum } from '../../enum/pin-form-status.enum';
@@ -41,21 +41,13 @@ const DIGIT_ROWS = [
 
 const CONTENT_CONTAINER_STYLE = { flexGrow: 1, paddingBottom: 16 };
 
-const ERROR_ENTERING = FadeIn.duration(PIN_ERROR_FADE_DURATION_MS).easing(EASE_OUT);
+const ERROR_ENTERING = skipOnAndroid(FadeIn.duration(PIN_ERROR_FADE_DURATION_MS).easing(EASE_OUT));
 
-export const PinForm = ({
-    header,
-    currentInput,
-    error,
-    status,
-    onDigitPress,
-    onDeletePress,
-    children = <PinFormBiometricButton />,
-    footer
-}: Props) => {
+export const PinForm = ({ header, currentInput, error, status, onDigitPress, onDeletePress, children, footer }: Props) => {
     const [hapticNotification] = useVibration();
     const isCompact = useIsCompactPinLayout();
     const hadErrorRef = useRef(false);
+    const leadingControl = children ?? <PinFormBiometricButton />;
 
     const isAccepted = status === PinFormStatusEnum.ACCEPTED;
     const isBusy = status === PinFormStatusEnum.BUSY;
@@ -67,8 +59,6 @@ export const PinForm = ({
         keypadRowGapClassName: isCompact ? 'gap-y-xl' : 'gap-y-3xl',
         footerClassName: isCompact ? 'min-h-[48px] mb-md' : 'min-h-[56px] mb-3xl'
     };
-    const isFooterAboveKeypad = useIsLargeTextSize() && isCompact;
-    const footerContent = <View className={cn('justify-center', classNames.footerClassName)}>{footer}</View>;
 
     const signalRejection = useEffectEvent(() => {
         hapticNotification(NotificationFeedbackType.Error);
@@ -99,7 +89,7 @@ export const PinForm = ({
                     </Shake>
                 </View>
 
-                <View className="min-h-[40px] mt-lg">
+                <View className="min-h-[40px] my-lg">
                     {isBusy ? <ActivityIndicator size="small" colorClassName="accent-secondary-foreground" /> : null}
 
                     {hasError && !isBusy ? (
@@ -116,8 +106,6 @@ export const PinForm = ({
                 </View>
             </View>
 
-            {isFooterAboveKeypad ? footerContent : null}
-
             <View className={cn('items-center', classNames.keypadRowGapClassName)}>
                 {DIGIT_ROWS.map(row => (
                     <View key={row.join('')} className="flex-row gap-x-7xl">
@@ -128,7 +116,7 @@ export const PinForm = ({
                 ))}
 
                 <View className="flex-row gap-x-7xl">
-                    {children}
+                    {leadingControl}
 
                     <PinFormButton digit="0" onPress={onDigitPress} disabled={isDisabled} />
 
@@ -136,7 +124,7 @@ export const PinForm = ({
                 </View>
             </View>
 
-            {isFooterAboveKeypad ? null : footerContent}
+            <View className={cn('justify-center', classNames.footerClassName)}>{footer}</View>
         </ScrollView>
     );
 };

@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 
@@ -10,6 +12,22 @@ import { useAiModelDownloadAmounts } from './use-ai-model-download-amounts.hook'
 
 import type * as Context from 'effect/Context';
 
+const cancelAiModelDownload = (downloaded: string) =>
+    Effect.gen(function* () {
+        const isConfirmed = yield* confirmAlert({
+            title: i18n._(msg`Delete the ${downloaded} GB part?`),
+            message: i18n._(msg`The downloaded AI model data is removed from this phone. Nothing downloads again until you start it.`),
+            confirmText: i18n._(msg`Delete`),
+            cancelText: i18n._(msg`Keep`),
+            isDestructive: true
+        });
+
+        if (isConfirmed) {
+            const downloadService = yield* AiModelDownloadService;
+            yield* downloadService.cancel();
+        }
+    });
+
 export const useAiModelDownloadActions = () => {
     const { t } = useLingui();
     const { downloaded } = useAiModelDownloadAmounts();
@@ -20,22 +38,7 @@ export const useAiModelDownloadActions = () => {
     };
 
     const handleCancel = () => {
-        void run(
-            Effect.gen(function* () {
-                const isConfirmed = yield* confirmAlert({
-                    title: t`Delete the ${downloaded} GB part?`,
-                    message: t`The downloaded AI model data is removed from this phone. Nothing downloads again until you start it.`,
-                    confirmText: t`Delete`,
-                    cancelText: t`Keep`,
-                    isDestructive: true
-                });
-
-                if (isConfirmed) {
-                    const downloadService = yield* AiModelDownloadService;
-                    yield* downloadService.cancel();
-                }
-            }).pipe(toastOnFailure(t`Could not update the AI model download`))
-        );
+        void run(cancelAiModelDownload(downloaded).pipe(toastOnFailure(t`Could not update the AI model download`)));
     };
 
     return {

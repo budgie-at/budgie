@@ -23,6 +23,7 @@ export const FEATURE_METADATA = {
     ],
     relatedFeatureSlugs: [
         'crypto-investment-tracking',
+        'passive-income-tracking',
         'monobank-sync',
         'bank-integration-management',
         'net-worth-tracker',
@@ -31,5 +32,5 @@ export const FEATURE_METADATA = {
     ],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2026-09-02',
-    updatedAt: '2026-10-14'
+    updatedAt: '2026-12-01'
 } satisfies FeatureRegistryEntryInterface;

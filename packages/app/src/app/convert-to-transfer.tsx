@@ -9,6 +9,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useCloseOwnRoute } from '../@generic/hook/use-close-own-route.hook';
 import { useModalRouteState } from '../@generic/hook/use-modal-route-state/use-modal-route-state.hook';
 import { useModalRoute } from '../@generic/hook/use-modal-route/use-modal-route.hook';
 import { useMorphingSheetResult } from '../@generic/hook/use-morphing-sheet-result.hook';
@@ -19,13 +20,36 @@ import { useConvertToTransferModalParams } from '../transaction/hook/use-convert
 
 import type { TransactionCreateInputInterface } from '@budgie/contracts';
 
+const convertTransactionToTransfer = (
+    transactionId: number,
+    isExpense: boolean,
+    formValues: TransactionCreateInputInterface,
+    onDone: () => void
+) =>
+    Effect.gen(function* () {
+        const convertParams = {
+            id: transactionId,
+            accountId: isExpense ? (formValues.toAccountId ?? 0) : (formValues.fromAccountId ?? 0),
+            customExchangeRate: formValues.exchangeRate === 1 ? 0 : formValues.exchangeRate,
+            feeEntries: getTransactionFeeEntries(formValues.entries)
+        };
+        const transactionTransferService = yield* TransactionTransferService;
+
+        yield* isExpense
+            ? transactionTransferService.convertExpenseToTransfer(convertParams)
+            : transactionTransferService.convertIncomeToTransfer(convertParams);
+
+        onDone();
+    });
+
 // eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export default function ConvertToTransferModal() {
     const { t } = useLingui();
-    const { resolve: resolveConvertToTransfer } = useModalRoute('/convert-to-transfer');
+    useModalRoute('/convert-to-transfer');
     const currentParams = useConvertToTransferModalParams();
     useModalRouteState(currentParams);
     const { isLoading, run } = useSingleFlight();
+    const closeOwnRoute = useCloseOwnRoute();
 
     const transactionId = currentParams?.transactionId ?? 0;
     const transactionType = currentParams?.transactionType ?? TransactionTypeEnum.EXPENSE;
@@ -56,41 +80,16 @@ export default function ConvertToTransferModal() {
     });
 
     const handleConverted = (shouldSkipPostConvertNavigation: boolean) => {
-        if (shouldSkipPostConvertNavigation) {
-            resolveConvertToTransfer(true);
-
-            return;
+        if (closeOwnRoute(shouldSkipPostConvertNavigation ? 1 : 2) && !shouldSkipPostConvertNavigation) {
+            router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
         }
-
-        resolveConvertToTransfer(true, true);
-        if (router.canDismiss()) {
-            router.dismiss();
-        }
-        if (router.canGoBack()) {
-            router.back();
-        }
-
-        router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
     };
 
     const { handleCommit, handleDismissed } = useMorphingSheetResult<boolean>(handleConverted);
 
     const handleSubmit = (onConverted: () => void) =>
         run(
-            Effect.gen(function* () {
-                const formValues = form.getValues();
-                const convertParams = {
-                    id: transactionId,
-                    accountId: isExpense ? (formValues.toAccountId ?? 0) : (formValues.fromAccountId ?? 0),
-                    customExchangeRate: formValues.exchangeRate === 1 ? 0 : formValues.exchangeRate,
-                    feeEntries: getTransactionFeeEntries(formValues.entries)
-                };
-                const transactionTransferService = yield* TransactionTransferService;
-
-                yield* isExpense
-                    ? transactionTransferService.convertExpenseToTransfer(convertParams)
-                    : transactionTransferService.convertIncomeToTransfer(convertParams);
-
+            convertTransactionToTransfer(transactionId, isExpense, form.getValues(), () => {
                 handleCommit(skipPostConvertNavigation);
                 onConverted();
             }).pipe(toastOnFailure(t`Conversion failed`, t`Please try again`))

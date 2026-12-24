@@ -1,12 +1,10 @@
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { use } from 'react';
 import { View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { HeroFigureLockContext } from '../../../@generic/context/hero-figure-lock.context';
-import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { YieldSelectionContext } from '../../context/yield-selection.context';
 import { useYieldHeroSentence } from '../../hook/use-yield-hero-sentence.hook';
@@ -21,10 +19,9 @@ import { YieldHeroPricesStatus } from '../yield-hero-prices-status/yield-hero-pr
 import { YieldHeroSkeleton } from '../yield-hero-skeleton/yield-hero-skeleton';
 
 export const YieldHero = () => {
-    const { mode, rangeCaption } = use(YieldScreenContext);
+    const { mode, rangeCaption, decimalPlaces, symbol } = use(YieldScreenContext);
     const { selectedIndex } = use(YieldSelectionContext);
     const summary = useYieldSummary();
-    const { symbol } = useAtomValue(defaultInstrumentAtom);
 
     const bucket = isDefined(selectedIndex) ? (summary?.buckets.at(selectedIndex) ?? null) : null;
     const scrubAmount = sumYieldScrubbedBuckets(summary?.buckets ?? [], selectedIndex, mode).total;
@@ -55,6 +52,7 @@ export const YieldHero = () => {
                             currencySymbol={symbol}
                             variant="primary"
                             approximate={isApproximate}
+                            {...(isPositiveNumber(decimalPlaces) && { decimalPlaces })}
                             testID={PassiveIncomeSelector.Earned}
                         />
                     </View>

@@ -16,6 +16,7 @@ import {
     TransactionEntryEntityTable
 } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { startOfDay } from 'date-fns/startOfDay';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as Atom from 'effect/reactivity/Atom';
@@ -106,7 +107,7 @@ const selectResolutionAtom = (
 export const useBudgetTemplateDraft = (kind: BudgetTemplateKindEnum | null): BudgetTemplateResolutionInterface => {
     const defaultInstrumentId = useSetting('defaultInstrumentId');
     const baseInstrumentId = isPositiveNumber(defaultInstrumentId) ? defaultInstrumentId : 0;
-    const [nowTimestamp] = useState(() => Date.now());
+    const [nowTimestamp] = useState(() => startOfDay(Date.now()).getTime());
     const { instrument } = useGetInstrumentByIdQuery(baseInstrumentId);
     const currencyCode = isDefined(instrument) ? instrument.code : '';
     const isSuggested = kind === BudgetTemplateKindEnum.SUGGESTED;

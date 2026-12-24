@@ -30,6 +30,7 @@ import { STABLECOIN_CODES } from '../constant/stablecoin-codes.constant';
 import type { EntryBaseValuationContextInterface } from '../interface/entry-base-valuation-context.interface';
 import type { EntryBaseValuationInputInterface } from '../interface/entry-base-valuation-input.interface';
 import type { EntryBaseValuationInterface } from '../interface/entry-base-valuation.interface';
+import type { RangeRatesInterface } from '../interface/range-rates.interface';
 import type { RateLookupsInterface } from '../interface/rate-lookups.interface';
 import type { ResolvedBaseRateInterface } from '../interface/resolved-base-rate.interface';
 import type {
@@ -91,7 +92,8 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
             findForDateOrBefore: historicalExchangeRateRepository.findForDateOrBefore,
             findEarliest: historicalExchangeRateRepository.findEarliest,
             findLatest: exchangeRateRepository.findByBaseAndQuoteIds,
-            findInstrumentByCode: instrumentRepository.findByCode
+            findInstrumentByCode: instrumentRepository.findByCode,
+            findInstrumentById: instrumentRepository.findById
         };
 
         const memoize = <Key, Value, Requirements>(lookup: (key: Key) => Effect.Effect<Value, DbError, Requirements>) =>
@@ -118,6 +120,7 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
                 exchangeRateRepository.findByBaseAndQuoteIds(baseInstrumentId, quoteInstrumentId)
             );
             const instruments = yield* memoize((code: string) => instrumentRepository.findByCode(code));
+            const instrumentsById = yield* memoize((id: number) => instrumentRepository.findById(id));
 
             const lookups: RateLookupsInterface = {
                 findForDateOrBefore: (sourceInstrumentId, targetInstrumentId, rateDate) =>
@@ -130,7 +133,8 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
                 findEarliest: (sourceInstrumentId, targetInstrumentId) =>
                     Cache.get(earliest, [sourceInstrumentId, targetInstrumentId] as const),
                 findLatest: (baseInstrumentId, quoteInstrumentId) => Cache.get(latest, [baseInstrumentId, quoteInstrumentId] as const),
-                findInstrumentByCode: code => Cache.get(instruments, code)
+                findInstrumentByCode: code => Cache.get(instruments, code),
+                findInstrumentById: id => Cache.get(instrumentsById, id)
             };
 
             return lookups;
@@ -178,12 +182,16 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
             return null;
         });
 
-        const resolveDirectHistoricalRateOrNull = Effect.fnUntraced(function* (
+        const resolveDatedRateOrNull = Effect.fnUntraced(function* (
             lookups: RateLookupsInterface,
             sourceInstrumentId: number,
             targetInstrumentId: number,
             rateDate: string
         ) {
+            if (sourceInstrumentId === targetInstrumentId) {
+                return 1;
+            }
+
             const dateRate = yield* resolveDirectOrInverseRate(
                 (sourceId, targetId) => lookups.findForDateOrBefore(sourceId, targetId, rateDate),
                 sourceInstrumentId,
@@ -196,22 +204,26 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
 
             const oldestRate = yield* resolveDirectOrInverseRate(lookups.findEarliest, sourceInstrumentId, targetInstrumentId);
 
-            if (isDefined(oldestRate)) {
-                return oldestRate;
+            return isDefined(oldestRate)
+                ? null
+                : yield* resolveHistoricalBridgeExchangeRate(lookups, sourceInstrumentId, targetInstrumentId, rateDate);
+        });
+
+        const resolveDirectHistoricalRateOrNull = Effect.fnUntraced(function* (
+            lookups: RateLookupsInterface,
+            sourceInstrumentId: number,
+            targetInstrumentId: number,
+            rateDate: string
+        ) {
+            const datedRate = yield* resolveDatedRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate);
+
+            if (isDefined(datedRate)) {
+                return datedRate;
             }
 
-            const bridgeExchangeRate = yield* resolveHistoricalBridgeExchangeRate(
-                lookups,
-                sourceInstrumentId,
-                targetInstrumentId,
-                rateDate
-            );
+            const oldestRate = yield* resolveDirectOrInverseRate(lookups.findEarliest, sourceInstrumentId, targetInstrumentId);
 
-            if (isDefined(bridgeExchangeRate)) {
-                return bridgeExchangeRate;
-            }
-
-            return yield* resolveDirectOrInverseRate(lookups.findLatest, sourceInstrumentId, targetInstrumentId);
+            return oldestRate ?? (yield* resolveDirectOrInverseRate(lookups.findLatest, sourceInstrumentId, targetInstrumentId));
         });
 
         const resolveBaseExchangeRateOrNull = Effect.fnUntraced(function* (
@@ -224,7 +236,7 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
                 return 1;
             }
 
-            const source = yield* instrumentRepository.findById(sourceInstrumentId);
+            const source = yield* lookups.findInstrumentById(sourceInstrumentId);
             const quoteInstrumentId = source?.quoteInstrumentId;
 
             if (!isDefined(quoteInstrumentId) || quoteInstrumentId === sourceInstrumentId) {
@@ -442,6 +454,24 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
             ),
             resolveHistoricalBaseExchangeRateForDay: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
                 resolveBaseExchangeRateOrNull(queryLookups, sourceInstrumentId, targetInstrumentId, rateDate),
+            makeRangeRates: Effect.fn('EntryBaseValuationService.makeRangeRates')(function* (fromDate: string, toDate: string) {
+                const lookups = yield* makeRangeLookups(fromDate, toDate);
+                const rangeRates: RangeRatesInterface = {
+                    rate: (sourceInstrumentId, targetInstrumentId, rateDate) =>
+                        resolveBaseExchangeRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate),
+                    datedRate: (sourceInstrumentId, targetInstrumentId, rateDate) =>
+                        resolveDatedRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate),
+                    usdtBridgedRate: (instrumentId, baseInstrumentId, rateDate) =>
+                        resolveUsdtBridgedRate(lookups, instrumentId, baseInstrumentId, rateDate),
+                    rateDayOnOrBefore: (sourceInstrumentId, targetInstrumentId, rateDate) =>
+                        Effect.map(
+                            lookups.findForDateOrBefore(sourceInstrumentId, targetInstrumentId, rateDate),
+                            rate => rate?.rateDate ?? null
+                        )
+                };
+
+                return rangeRates;
+            }),
             valueMicroUnitEntry: Effect.fn('EntryBaseValuationService.valueMicroUnitEntry')(function* (
                 input: EntryBaseValuationInputInterface
             ) {

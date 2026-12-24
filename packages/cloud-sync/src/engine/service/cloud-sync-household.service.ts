@@ -1,10 +1,4 @@
-import {
-    HOUSEHOLD_SYNC_ZONE,
-    SyncDatabaseScopeEnum,
-    SyncZoneRegistryRepository,
-    SyncZoneRoleEnum,
-    logAndContinue
-} from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, SyncDatabaseScopeEnum, SyncZoneRegistryRepository, SyncZoneRoleEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -46,7 +40,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             const drainService = yield* CloudSyncDrainService;
             const scope = ICloudSyncScope.PRIVATE;
             const { locked, patch, refreshZones } = state;
-            const { drainUnlocked } = drainService;
+            const { drainUnlocked, triggerSyncNow } = drainService;
 
             const endHouseholdUnlocked = Effect.fnUntraced(function* (mode: HouseholdEndModeEnum) {
                 if ((yield* Ref.get(state.session)).isSharedEngineRunning) {
@@ -56,7 +50,10 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 }
 
                 for (const [itemKey, item] of state.pushed) {
-                    if (item.syncZone === HOUSEHOLD_SYNC_ZONE) {
+                    if (
+                        item.syncZone === HOUSEHOLD_SYNC_ZONE ||
+                        [...item.records, ...item.deleteTargets].some(target => target.zone === HOUSEHOLD_SYNC_ZONE)
+                    ) {
                         state.dropItem(itemKey);
                     }
                 }
@@ -73,8 +70,14 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     ? householdMembershipService.keepPersonalCopy()
                     : householdMembershipService.dropHouseholdData();
                 yield* stateStore.update({ sharedStateSerialization: null, householdOwnerDisplayName: null });
-                yield* patch({ isSharedEngineRunning: false, isSharedReconciling: false });
+                yield* patch({ isSharedEngineRunning: false });
+
+                if ((yield* Ref.get(state.session)).isHouseholdReconciling) {
+                    yield* state.finishReconciliation({ isHouseholdReconciling: false });
+                }
+
                 yield* refreshZones();
+                state.pausedLabels.delete(HOUSEHOLD_SYNC_ZONE);
                 yield* host.publishJoin(HouseholdJoinStatusEnum.NONE, null);
                 yield* host.bumpHouseholdRefresh;
 
@@ -134,12 +137,9 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                                 : Effect.fail(error)
                         )
                     );
-                yield* patch({
-                    isSharedEngineRunning: true,
-                    isSharedReconciling: isRestoring && (yield* Ref.get(state.session)).isReconciling
-                });
+                yield* patch({ isSharedEngineRunning: true });
                 yield* drainUnlocked();
-                yield* transport.syncNow(ICloudSyncScope.SHARED).pipe(logAndContinue, Effect.forkDetach);
+                yield* triggerSyncNow(ICloudSyncScope.SHARED);
             });
 
             const upsertOwnerHouseholdZone = () =>

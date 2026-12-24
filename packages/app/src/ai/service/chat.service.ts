@@ -1,4 +1,4 @@
-import { AiInvokeError, ChatInvoker } from '@budgie/ai';
+import { AiInvokeError } from '@budgie/ai';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -15,6 +15,7 @@ import { runCompletion } from '../utils/run-completion.util';
 import { AiModelDownloadService } from './ai-model-download.service';
 import { LlamaModelService } from './llama-model.service';
 
+import type { LlamaChatContext } from '../interface/llama-chat-context.type';
 import type { GenerateOptionsInterface } from '@budgie/ai';
 
 export class ChatService extends Context.Service<ChatService>()('@budgie/app/ChatService', {
@@ -25,6 +26,7 @@ export class ChatService extends Context.Service<ChatService>()('@budgie/app/Cha
                 name: AiSubsystemNameEnum.CHAT,
                 contextSize: CHAT_CONTEXT_SIZE,
                 embedding: false,
+                isKvCacheQuantized: true,
                 snapshot: chatModelSnapshotAtom
             },
             aiModelDownloadService
@@ -49,6 +51,18 @@ export class ChatService extends Context.Service<ChatService>()('@budgie/app/Cha
                             : Effect.fail(AiInvokeError.make({ cause: AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT }) }));
                     })
                 ),
+            useContext: <Value, Failure, Requirements>(
+                use: (context: LlamaChatContext) => Effect.Effect<Value, Failure, Requirements>
+            ): Effect.Effect<Value, Failure | AiNotReadyError, Requirements> =>
+                model.contextLock.withPermit(
+                    Effect.suspend((): Effect.Effect<Value, Failure | AiNotReadyError, Requirements> => {
+                        const { context } = model;
+
+                        return model.isReady && isDefined(context)
+                            ? use(context)
+                            : AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT });
+                    })
+                ),
             interrupt: Effect.gen(function* () {
                 const { context } = model;
                 if (isDefined(context)) {
@@ -63,6 +77,4 @@ export class ChatService extends Context.Service<ChatService>()('@budgie/app/Cha
     })
 }) {
     static readonly layer = Layer.effect(ChatService, ChatService.make).pipe(Layer.provide(AiModelDownloadService.layer));
-
-    static readonly invokerLayer = Layer.effect(ChatInvoker, ChatService).pipe(Layer.provide(ChatService.layer));
 }

@@ -16,9 +16,10 @@ const LARGE_TEXT_FONT_SCALE = 1.3;
 interface Props {
     readonly categoryLimits: readonly BudgetEffectiveCategoryLimitInterface[];
     readonly spentByCategory: readonly BudgetCategorySpentInterface[];
+    readonly categoryTitlesById: Readonly<Record<number, string>>;
 }
 
-export const BudgetWidgetCategoryList = ({ categoryLimits, spentByCategory }: Props) => {
+export const BudgetWidgetCategoryList = ({ categoryLimits, spentByCategory, categoryTitlesById }: Props) => {
     const { fontScale } = useWindowDimensions();
     const spentByCategoryMap = new Map(spentByCategory.map(entry => [entry.categoryId, entry.spent]));
     const maxChips = fontScale > LARGE_TEXT_FONT_SCALE ? 1 : WIDGET_CHIPS_MAX;
@@ -37,7 +38,7 @@ export const BudgetWidgetCategoryList = ({ categoryLimits, spentByCategory }: Pr
             {visibleCategoryLimits.map(limit => (
                 <BudgetWidgetCategoryChip
                     key={limit.categoryId}
-                    categoryId={limit.categoryId}
+                    categoryTitle={categoryTitlesById[limit.categoryId] ?? ''}
                     limitAmount={limit.limitAmount}
                     spent={getBudgetCategorySpent(spentByCategoryMap, limit.categoryId)}
                     testID={BudgetSelector.WidgetCategoryRow(limit.categoryId)}

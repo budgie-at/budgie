@@ -55,6 +55,44 @@ interface Props {
     readonly onDismiss: () => void;
 }
 
+const runCreateRuleEffect = (
+    onYes: Props['onYes'],
+    setStatus: (status: CardStatus) => void,
+    hapticNotification: (type?: NotificationFeedbackType) => void,
+    onComplete: () => void
+) =>
+    Effect.gen(function* () {
+        setStatus('creating');
+        const isCompleted = yield* Effect.uninterruptible(onYes);
+
+        if (!isCompleted) {
+            setStatus('idle');
+
+            return;
+        }
+
+        setStatus('success');
+        hapticNotification(NotificationFeedbackType.Success);
+        yield* Effect.sleep(SUCCESS_AUTO_DISMISS_MS);
+        onComplete();
+    });
+
+const handleCreateRuleError = (
+    cause: Cause.Cause<Cause.YieldableError>,
+    setStatus: (status: CardStatus) => void,
+    hapticNotification: (type?: NotificationFeedbackType) => void,
+    onDismiss: () => void
+) =>
+    Cause.hasInterruptsOnly(cause)
+        ? Effect.void
+        : Effect.gen(function* () {
+              yield* Effect.logError(cause);
+              setStatus('error');
+              hapticNotification(NotificationFeedbackType.Error);
+              yield* Effect.sleep(ERROR_AUTO_DISMISS_MS);
+              onDismiss();
+          });
+
 // eslint-disable-next-line max-lines-per-function, max-statements -- Shared card component with gesture handling, animations, and multiple render states
 export const SwipeableRuleCard = (props: Props) => {
     const { descriptionText, successMessage, errorMessage, cardTestID, buttonTestID, onYes, onComplete, onDismiss } = props;
@@ -135,32 +173,8 @@ export const SwipeableRuleCard = (props: Props) => {
 
     const handleYesButtonPress = () => {
         fiberRef.current = appRuntime.runFork(
-            Effect.gen(function* () {
-                setStatus('creating');
-                const isCompleted = yield* Effect.uninterruptible(onYes);
-
-                if (!isCompleted) {
-                    setStatus('idle');
-
-                    return;
-                }
-
-                setStatus('success');
-                hapticNotification(NotificationFeedbackType.Success);
-                yield* Effect.sleep(SUCCESS_AUTO_DISMISS_MS);
-                onComplete();
-            }).pipe(
-                Effect.catchCause(cause =>
-                    Cause.hasInterruptsOnly(cause)
-                        ? Effect.void
-                        : Effect.gen(function* () {
-                              yield* Effect.logError(cause);
-                              setStatus('error');
-                              hapticNotification(NotificationFeedbackType.Error);
-                              yield* Effect.sleep(ERROR_AUTO_DISMISS_MS);
-                              onDismiss();
-                          })
-                )
+            runCreateRuleEffect(onYes, setStatus, hapticNotification, onComplete).pipe(
+                Effect.catchCause(cause => handleCreateRuleError(cause, setStatus, hapticNotification, onDismiss))
             )
         );
     };

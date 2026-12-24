@@ -17,17 +17,21 @@ export const CategorizeInboxSessionProgress = () => {
     const { categorizedCount, remainingCount } = useCategorizeInboxContext();
 
     const total = categorizedCount + remainingCount;
-    const percentage = isPositiveNumber(total) ? (categorizedCount / total) * 100 : 0;
+    const progress = isPositiveNumber(total) ? Math.min(Math.max(categorizedCount / total, 0), 1) : 0;
     const visibleOpacity = isPositiveNumber(categorizedCount) ? 1 : 0;
-    const width = useSharedValue(percentage);
+    const scale = useSharedValue(progress);
     const opacity = useSharedValue(visibleOpacity);
 
     useEffect(() => {
-        width.set(reducedMotion ? percentage : withTiming(percentage, { duration: FILL_DURATION, easing: EASE_IN_OUT }));
+        scale.set(reducedMotion ? progress : withTiming(progress, { duration: FILL_DURATION, easing: EASE_IN_OUT }));
         opacity.set(reducedMotion ? visibleOpacity : withTiming(visibleOpacity, { duration: FADE_DURATION }));
-    }, [percentage, visibleOpacity, reducedMotion, width, opacity]);
+    }, [progress, visibleOpacity, reducedMotion, scale, opacity]);
 
-    const fillStyle = useAnimatedStyle(() => ({ width: `${width.get()}%` }));
+    const fillStyle = useAnimatedStyle(() => ({
+        width: '100%',
+        transformOrigin: 'left',
+        transform: [{ scaleX: scale.get() }]
+    }));
     const trackStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
     const accessibilityValue = { min: 0, max: total, now: categorizedCount };
 

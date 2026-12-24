@@ -1,4 +1,4 @@
-import { SettingsRepository } from '@budgie/contracts';
+import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
@@ -11,7 +11,6 @@ import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-r
 import { CloudRestoreService } from '../src/cloud-backup/service/cloud-restore.service';
 import { CloudTransport } from '../src/cloud-backup/service/cloud-transport.service';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
-import { DEFAULT_SETTINGS } from '../src/settings/constants/default-settings.constant';
 
 import { storage } from './fixture/expo-file-system-fake';
 import { inertDbLayer } from './fixture/inert-db-layer';

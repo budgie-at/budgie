@@ -14,13 +14,19 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 
-import { isDefined, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { RECURRING_TRACKED_KINDS } from '../constant/recurring-tracked-kinds.constant';
 import { RecurringSeriesNotFoundError } from '../error/recurring-series-not-found.error';
 import { RecurringTransactionNotFoundError } from '../error/recurring-transaction-not-found.error';
 import { RecurringRepository } from '../repository/recurring.repository';
-import { findOverdueCycle, isCycleCovered, resolveRecurringAlert, resolveRecurringPriceChange } from '../series/recurring-alert';
+import {
+    findOverdueCycle,
+    isCycleCovered,
+    resolveRecurringAlert,
+    resolveRecurringPriceChange,
+    sortIncludedLinks
+} from '../series/recurring-alert';
 import { merchantIdentityOf } from '../series/recurring-matcher';
 import { projectRecurringMonth } from '../series/recurring-projection';
 import { cadencePeriodDays, monthlyEquivalent, nearestCycleDate, nextOccurrences } from '../series/recurring-schedule';
@@ -38,8 +44,9 @@ import type { RecurringReadModelInterface } from '../interface/recurring-read-mo
 import type { RecurringRemovalInterface } from '../interface/recurring-removal.interface';
 import type { RecurringSeriesDetailInterface } from '../interface/recurring-series-detail.interface';
 import type { RecurringSeriesListItemInterface } from '../interface/recurring-series-list-item.interface';
+import type { RecurringSeriesRowInterface } from '../interface/recurring-series-row.interface';
 import type { RecurringUpdateInputInterface } from '../interface/recurring-update-input.interface';
-import type { RecurringSeriesEntityInterface } from '@budgie/contracts';
+import type { RecurringSeriesEntityInterface, RecurringSeriesTransactionEntityInterface } from '@budgie/contracts';
 
 const NEXT_DATES_COUNT = 3;
 const NEXT_DATES_LOOKAHEAD = 24;
@@ -51,39 +58,91 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
         const settingsRepository = yield* SettingsRepository;
         const refreshService = yield* RecurringRefreshService;
 
-        const loadModels = Effect.fnUntraced(function* () {
-            const { defaultInstrumentId, language } = yield* settingsRepository.getSettings();
-            const rows = yield* recurringRepository.findSeriesRows(defaultInstrumentId, language);
-            const links = yield* recurringRepository.findLinks;
-            const charges = yield* recurringRepository.findLinkedCharges(defaultInstrumentId);
-            const chargeByKey = new Map(charges.map(charge => [chargeKey(charge.kind, charge.transactionId), charge]));
-            const models: RecurringReadModelInterface[] = rows.map(series => ({
-                series: { ...series, defaultAmount: Math.round(series.defaultAmount) },
-                links: links
-                    .filter(link => link.seriesId === series.id)
-                    .flatMap(link => {
+        const buildModels = (
+            rows: readonly RecurringSeriesRowInterface[],
+            links: readonly RecurringSeriesTransactionEntityInterface[],
+            chargeByKey: ReadonlyMap<string, RecurringChargeInterface>
+        ): RecurringReadModelInterface[] => {
+            const linksBySeriesId = new Map<number, RecurringSeriesTransactionEntityInterface[]>();
+            for (const link of links) {
+                const existing = linksBySeriesId.get(link.seriesId);
+                if (isDefined(existing)) {
+                    existing.push(link);
+                } else {
+                    linksBySeriesId.set(link.seriesId, [link]);
+                }
+            }
+
+            return rows
+                .map(series => ({
+                    series: { ...series, defaultAmount: Math.round(series.defaultAmount) },
+                    links: (linksBySeriesId.get(series.id) ?? []).flatMap(link => {
                         const charge = chargeByKey.get(chargeKey(series.kind, link.transactionId));
 
                         return isDefined(charge) ? [{ link, charge }] : [];
                     })
-            }));
-
-            return {
-                models: models.filter(
-                    ({ series, links }) =>
+                }))
+                .filter(
+                    ({ series, links: modelLinks }) =>
                         series.source !== RecurringSeriesSourceEnum.DETECTED ||
                         series.userState !== RecurringSeriesUserStateEnum.SUGGESTED ||
-                        links.some(({ link }) => !link.isExcluded)
-                ),
-                defaultInstrumentId,
-                language
-            };
+                        modelLinks.some(({ link }) => !link.isExcluded)
+                );
+        };
+
+        const loadModels = Effect.fnUntraced(function* () {
+            const { defaultInstrumentId, language } = yield* settingsRepository.getSettings();
+            const { rows, links, charges } = yield* Effect.all(
+                {
+                    rows: recurringRepository.findSeriesRows(defaultInstrumentId, language),
+                    links: recurringRepository.findLinks,
+                    charges: recurringRepository.findLinkedCharges(defaultInstrumentId)
+                },
+                { concurrency: 'unbounded' }
+            );
+            const chargeByKey = new Map(charges.map(charge => [chargeKey(charge.kind, charge.transactionId), charge]));
+
+            return { models: buildModels(rows, links, chargeByKey), defaultInstrumentId, language };
         });
 
         const loadReadyModels = Effect.fnUntraced(function* (now: Date) {
-            yield* refreshService.ensureInitial(now);
+            const snapshot = yield* refreshService.ensureInitial(now);
+
+            if (isDefined(snapshot)) {
+                return {
+                    models: buildModels(snapshot.rows, snapshot.links, snapshot.chargeByKey),
+                    defaultInstrumentId: snapshot.defaultInstrumentId,
+                    language: snapshot.language
+                };
+            }
 
             return yield* loadModels();
+        });
+
+        const projectCalendarMonthsByKind = Effect.fnUntraced(function* (
+            months: readonly { readonly year: number; readonly month: number }[],
+            now: Date,
+            kinds: readonly RecurringSeriesKindEnum[]
+        ) {
+            if (isEmptyArray(months)) {
+                return new Map(kinds.map(kind => [kind, []]));
+            }
+
+            const { models } = yield* loadReadyModels(now);
+
+            return new Map(
+                kinds.map(kind => [kind, months.map(({ year, month }) => projectRecurringMonth(models, year, month, now, kind))])
+            );
+        });
+
+        const projectCalendarMonths = Effect.fnUntraced(function* (
+            months: readonly { readonly year: number; readonly month: number }[],
+            now: Date,
+            kind: RecurringSeriesKindEnum
+        ) {
+            const byKind = yield* projectCalendarMonthsByKind(months, now, [kind]);
+
+            return byKind.get(kind) ?? [];
         });
 
         const upcomingDates = (model: RecurringReadModelInterface, now: Date, count: number): Date[] =>
@@ -99,6 +158,7 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
             const { series } = model;
             const isActive = isSeriesActiveNow(series, now);
             const nextDate = findOverdueCycle(model, now) ?? upcomingDates(model, now, 1).at(0) ?? null;
+            const sortedLinks = sortIncludedLinks(model);
 
             return {
                 id: series.id,
@@ -114,8 +174,8 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
                 amount: series.defaultAmount,
                 nativeAmount: series.amount,
                 monthlyEquivalent: Math.round(monthlyEquivalent({ ...series, amount: series.defaultAmount })),
-                alert: resolveRecurringAlert(model, now),
-                priceChange: resolveRecurringPriceChange(model, now),
+                alert: resolveRecurringAlert(model, now, sortedLinks),
+                priceChange: resolveRecurringPriceChange(model, now, sortedLinks),
                 categoryId: series.categoryId,
                 categoryTitle: series.categoryTitle,
                 categoryIcon: series.categoryIcon,
@@ -123,7 +183,7 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
                 instrumentId: series.instrumentId ?? defaultInstrumentId,
                 endsAt: series.endsAt,
                 reminderDaysBefore: series.reminderDaysBefore,
-                linkedCount: model.links.filter(({ link }) => !link.isExcluded).length
+                linkedCount: sortedLinks.length
             };
         };
 
@@ -203,15 +263,34 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
 
         return {
             calendar: Effect.fn('RecurringService.calendar')(function* (year: number, month: number, now: Date) {
-                const { models } = yield* loadReadyModels(now);
+                const [result] = yield* projectCalendarMonths([{ year, month }], now, RecurringSeriesKindEnum.EXPENSE);
 
-                return projectRecurringMonth(models, year, month, now, RecurringSeriesKindEnum.EXPENSE);
+                return result;
+            }),
+            calendarMonths: Effect.fn('RecurringService.calendarMonths')(function* (
+                months: readonly { readonly year: number; readonly month: number }[],
+                now: Date
+            ) {
+                return yield* projectCalendarMonths(months, now, RecurringSeriesKindEnum.EXPENSE);
             }),
             detect: (now: Date) => refreshService.detect(now),
             incomeCalendar: Effect.fn('RecurringService.incomeCalendar')(function* (year: number, month: number, now: Date) {
-                const { models } = yield* loadReadyModels(now);
+                const [result] = yield* projectCalendarMonths([{ year, month }], now, RecurringSeriesKindEnum.INCOME);
 
-                return projectRecurringMonth(models, year, month, now, RecurringSeriesKindEnum.INCOME);
+                return result;
+            }),
+            incomeCalendarMonths: Effect.fn('RecurringService.incomeCalendarMonths')(function* (
+                months: readonly { readonly year: number; readonly month: number }[],
+                now: Date
+            ) {
+                return yield* projectCalendarMonths(months, now, RecurringSeriesKindEnum.INCOME);
+            }),
+            calendarMonthsByKind: Effect.fn('RecurringService.calendarMonthsByKind')(function* (
+                months: readonly { readonly year: number; readonly month: number }[],
+                now: Date,
+                kinds: readonly RecurringSeriesKindEnum[]
+            ) {
+                return yield* projectCalendarMonthsByKind(months, now, kinds);
             }),
             listSeries: Effect.fn('RecurringService.listSeries')(function* (now: Date) {
                 const { models, defaultInstrumentId } = yield* loadReadyModels(now);

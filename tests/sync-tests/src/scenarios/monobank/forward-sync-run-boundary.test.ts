@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import { HttpResponse, http } from 'msw';
 
-import { MonobankSyncService, TestLayer } from '../../harness';
+import { MonobankSyncService, TestLayer, withoutRequestTimeout } from '../../harness';
 import { seedMonobankForwardSyncAccounts } from '../../harness/monobank/seed-monobank-forward-sync-accounts';
 import { mockServer } from '../../harness/scenario/mock-server';
 
@@ -62,6 +62,7 @@ describe('monobank/forward-sync-run-boundary', () => {
                     monobankSyncService
                         .sync()
                         .pipe(
+                            withoutRequestTimeout,
                             Effect.provideService(Clock.Clock, Object.assign(Object.create(clock), { sleep: () => advanceClockOneMinute }))
                         )
                 )

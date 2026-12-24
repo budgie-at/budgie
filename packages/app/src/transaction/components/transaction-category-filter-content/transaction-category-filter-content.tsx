@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 
 import { FilterSheetApply } from '../../../@generic/component/filter-sheet/filter-sheet-apply/filter-sheet-apply';
 import { FilterSheetBulkToggle } from '../../../@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle';
+import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
+import { useSurfaceSettled } from '../../../@generic/context/surface-settled.context';
 import { CategorySelectContent } from '../../../category/components/category-select-content/category-select-content';
 import { useSearchCategoriesQuery } from '../../../category/query/use-search-categories.query';
 import { useFilterSheetSelection } from '../../hook/use-filter-sheet-selection.hook';
@@ -21,11 +23,12 @@ export const TransactionCategoryFilterContent = ({ value, onCommit }: Props) => 
     const { t } = useLingui();
     const { localValue, search, setSearch, selectedCount, handleDeselectAll, handleSelect, handleSelectAll, handleApply } =
         useFilterSheetSelection(value, onCommit);
+    const isSettled = useSurfaceSettled();
     const { categories, isLoading } = useSearchCategoriesQuery(search, true);
 
     const selectedCategoryIds = localValue ?? [];
     const categoryIds = (categories ?? []).map(category => category.id);
-    const data = prepareTransactionFilterGridData(categories, selectedCategoryIds);
+    const data = isSettled ? prepareTransactionFilterGridData(categories, selectedCategoryIds) : [];
 
     const handleSelectAllCategories = () => void handleSelectAll(categoryIds);
 
@@ -56,14 +59,16 @@ export const TransactionCategoryFilterContent = ({ value, onCommit }: Props) => 
                 />
             }
         >
-            <CategorySelectContent
-                data={data}
-                variant="cta"
-                selectedCategoryIds={selectedCategoryIds}
-                isLoading={isLoading}
-                onSelect={handleSelect}
-                cardTestID={TransactionFiltersSelector.CategoryOption}
-            />
+            <SurfaceSettledSlot>
+                <CategorySelectContent
+                    data={data}
+                    variant="cta"
+                    selectedCategoryIds={selectedCategoryIds}
+                    isLoading={isLoading}
+                    onSelect={handleSelect}
+                    cardTestID={TransactionFiltersSelector.CategoryOption}
+                />
+            </SurfaceSettledSlot>
         </TransactionFilterSelectionSheet>
     );
 };

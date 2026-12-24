@@ -16,7 +16,7 @@ export const FEATURE_METADATA = {
     metaDescription: msg`Category and tag names in other scripts get an English form and keywords, so search matches either. Runs on your phone.`,
     seoKeywords: ['category translation budget app', 'translate expense categories', 'multilingual expense categories'],
     relatedFeatureSlugs: ['spending-analytics', 'voice-transaction-entry', 'multi-language-app'],
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
+    relatedArticleSlugs: ['on-device-ai-budget-app-explainer', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-02-07',
-    updatedAt: '2026-09-16'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

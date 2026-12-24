@@ -3,6 +3,173 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+### Performance Improvements
+
+* tighten table invalidations, fix Atom.family keys, and batch sync/import/domain SQL ([#2382](https://github.com/budgie-at/budgie/issues/2382)) ([e860423](https://github.com/budgie-at/budgie/commit/e8604232a03fbf3862e1808bd8aafbac891357b6))
+
+
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+### Performance Improvements
+
+* fix Analytics Date-key misses, WealthSeries daily loop, chart scrubbing, and SQL CTEs ([#2377](https://github.com/budgie-at/budgie/issues/2377)) ([5c2cf9e](https://github.com/budgie-at/budgie/commit/5c2cf9e84cfc0bd073d67cdc09eb694a39f44007))
+
+
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+### Performance Improvements
+
+* optimize SQLite indexes, domain queries, and batch updates ([#2369](https://github.com/budgie-at/budgie/issues/2369)) ([d3acfd4](https://github.com/budgie-at/budgie/commit/d3acfd4bd038690a66d7b3425e31deb84ff738e0))
+
+
+## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
+
+### Performance Improvements
+
+* **app:** fix LegendList recycling, MoneyText formatting, and O(N^2) UI lists ([#2367](https://github.com/budgie-at/budgie/issues/2367)) ([2d58188](https://github.com/budgie-at/budgie/commit/2d58188ff86e877b884bfdbbc8f9e8cdb8553329))
+
+
+# [6.201.0](https://github.com/budgie-at/budgie/compare/v6.200.0...v6.201.0) (2026-12-09)
+
+### Features
+
+* **app:** add net worth history screen ([#2357](https://github.com/budgie-at/budgie/issues/2357)) ([8989c35](https://github.com/budgie-at/budgie/commit/8989c3548d1153f15a3035171378a27c08edb48b)), closes [#2316](https://github.com/budgie-at/budgie/issues/2316)
+
+
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+### Features
+
+* **ledger:** apply stock splits to holdings automatically ([#2342](https://github.com/budgie-at/budgie/issues/2342)) ([fa68525](https://github.com/budgie-at/budgie/commit/fa685254b8bd1faabb804dc2ade5f0905d299f8c)), closes [#2336](https://github.com/budgie-at/budgie/issues/2336)
+
+
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+### Features
+
+* **market:** daily holdings valuation series with splits and long backfill ([#2340](https://github.com/budgie-at/budgie/issues/2340)) ([f6995d7](https://github.com/budgie-at/budgie/commit/f6995d737aed8955a10b884ebc738a7a4b317f40)), closes [#2334](https://github.com/budgie-at/budgie/issues/2334)
+
+
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+### Bug Fixes
+
+* attribute account interest to its account and polish passive income ([#2303](https://github.com/budgie-at/budgie/issues/2303)) ([27dd05f](https://github.com/budgie-at/budgie/commit/27dd05f1d6723d4d689e8acf9c477fc6bd3ded01))
+
+
+# [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.193.5](https://github.com/budgie-at/budgie/compare/v6.193.4...v6.193.5) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.193.4](https://github.com/budgie-at/budgie/compare/v6.193.3...v6.193.4) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.193.2](https://github.com/budgie-at/budgie/compare/v6.193.1...v6.193.2) (2026-11-25)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
+## [6.193.1](https://github.com/budgie-at/budgie/compare/v6.193.0...v6.193.1) (2026-11-24)
+
+**Note:** Version bump only for package @budgie/market
+
+
+
+
+
 # [6.193.0](https://github.com/budgie-at/budgie/compare/v6.192.2...v6.193.0) (2026-11-21)
 
 **Note:** Version bump only for package @budgie/market

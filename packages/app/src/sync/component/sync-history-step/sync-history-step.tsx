@@ -6,13 +6,14 @@ import { SYNC_HISTORY_DEPTH_OPTIONS } from '../../constant/sync-history-depth-op
 import { SyncHistoryRow } from '../sync-history-row/sync-history-row';
 
 interface Props {
+    readonly title?: string;
     readonly selectedDepth: SyncHistoryDepthEnum;
     readonly description?: string;
     readonly hintByDepth?: Record<SyncHistoryDepthEnum, string>;
     readonly onSelect: (depth: SyncHistoryDepthEnum) => void;
 }
 
-export const SyncHistoryStep = ({ selectedDepth, description, hintByDepth, onSelect }: Props) => {
+export const SyncHistoryStep = ({ title, selectedDepth, description, hintByDepth, onSelect }: Props) => {
     const { t } = useLingui();
 
     const titleByDepth: Record<SyncHistoryDepthEnum, string> = {
@@ -35,7 +36,7 @@ export const SyncHistoryStep = ({ selectedDepth, description, hintByDepth, onSel
     const footer = description ?? t`Choose how far back to import. Your bank sends it in one go, and it may keep less than you ask for.`;
 
     return (
-        <GroupedListSection footer={footer}>
+        <GroupedListSection title={title} footer={footer}>
             {SYNC_HISTORY_DEPTH_OPTIONS.map(({ depth, icon }) => (
                 <SyncHistoryRow
                     key={depth}

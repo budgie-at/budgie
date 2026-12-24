@@ -1,5 +1,13 @@
 import { useEffect } from 'react';
-import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, {
+    cancelAnimation,
+    Easing,
+    interpolate,
+    useAnimatedStyle,
+    useSharedValue,
+    withRepeat,
+    withTiming
+} from 'react-native-reanimated';
 import { Svg } from 'react-native-svg';
 
 import { StyledCircle } from '../../../@generic/component/styled-circle/styled-circle';
@@ -22,6 +30,8 @@ export const ThinkingRing = () => {
 
     useEffect(() => {
         progress.set(withRepeat(withTiming(1, { duration: PULSE_DURATION, easing: Easing.inOut(Easing.sin) }), -1, true));
+
+        return () => void cancelAnimation(progress);
     }, [progress]);
 
     const animatedStyle = useAnimatedStyle(() => ({

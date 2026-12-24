@@ -67,6 +67,7 @@ interface FakeTransportCallsInterface {
     readonly stoppedShares: string[];
     readonly leftShares: string[];
     readonly removedParticipants: string[];
+    readonly syncedScopes: ICloudSyncScope[];
 }
 
 interface FakeTransportBehaviorInterface {
@@ -77,8 +78,11 @@ interface FakeTransportBehaviorInterface {
     isInventoryFailing: boolean;
     failingInventoryZone: string | null;
     isSaveFailing: boolean;
+    isDeleteFailing: boolean;
     isParticipantLookupFailing: boolean;
     isStateInvalid: boolean;
+    syncNowError: ICloudErrorCode | null;
+    syncNowErrorScope: ICloudSyncScope | null;
     participants: readonly ICloudShareParticipant[];
     joinedHousehold: ICloudJoinedHousehold | null;
     ownedHousehold: ICloudOwnedHousehold | null;
@@ -102,7 +106,8 @@ const makeFakeTransport = () => {
         createdShares: [],
         stoppedShares: [],
         leftShares: [],
-        removedParticipants: []
+        removedParticipants: [],
+        syncedScopes: []
     };
     const behavior: FakeTransportBehaviorInterface = {
         accountStatus: { status: ICloudAccountStatusEnum.AVAILABLE, userRecordName: 'user-a' },
@@ -112,8 +117,11 @@ const makeFakeTransport = () => {
         isInventoryFailing: false,
         failingInventoryZone: null,
         isSaveFailing: false,
+        isDeleteFailing: false,
         isParticipantLookupFailing: false,
         isStateInvalid: false,
+        syncNowError: null,
+        syncNowErrorScope: null,
         participants: [],
         joinedHousehold: null,
         ownedHousehold: null,
@@ -150,7 +158,15 @@ const makeFakeTransport = () => {
                     calls.isRunning = false;
                 }
             }),
-        syncNow: () => Effect.void,
+        syncNow: (syncScope: ICloudSyncScope) =>
+            Effect.suspend(() => {
+                calls.syncedScopes.push(syncScope);
+
+                return isDefined(behavior.syncNowError) &&
+                    (!isDefined(behavior.syncNowErrorScope) || behavior.syncNowErrorScope === syncScope)
+                    ? Effect.fail(CloudSyncTransportError.make({ code: behavior.syncNowError, message: 'syncNow failed' }))
+                    : Effect.void;
+            }),
         ensureZone: (_scope: ICloudSyncScope, zoneName: string) =>
             Effect.sync(() => {
                 calls.ensuredZones.push(zoneName);
@@ -180,9 +196,11 @@ const makeFakeTransport = () => {
                       (saveScope === ICloudSyncScope.SHARED ? calls.sharedSavedBatches : calls.savedBatches).push([...records]);
                   }),
         addPendingDeletes: (deleteScope: ICloudSyncScope, recordIds: readonly ICloudRecordId[]) =>
-            Effect.sync(() => {
-                (deleteScope === ICloudSyncScope.SHARED ? calls.sharedDeletedBatches : calls.deletedBatches).push([...recordIds]);
-            }),
+            behavior.isDeleteFailing
+                ? Effect.fail(CloudSyncTransportError.make({ code: ICloudErrorCode.NETWORK_UNAVAILABLE, message: 'delete failed' }))
+                : Effect.sync(() => {
+                      (deleteScope === ICloudSyncScope.SHARED ? calls.sharedDeletedBatches : calls.deletedBatches).push([...recordIds]);
+                  }),
         createHouseholdShare: (zoneName: string) =>
             Effect.sync(() => {
                 calls.createdShares.push(zoneName);
@@ -223,11 +241,20 @@ const EMPTY_STATE: CloudSyncStateInterface = {
 };
 
 const makeFakeAutomation = () => {
-    const holder: { readonly results: SyncApplyResultInterface[] } = { results: [] };
+    const holder: { readonly results: SyncApplyResultInterface[]; readonly pendingSyncIds: string[][] } = {
+        results: [],
+        pendingSyncIds: []
+    };
     const layer = Layer.succeed(SyncAutomationService, {
         afterApply: (result: SyncApplyResultInterface) =>
-            Effect.sync(() => {
+            Effect.gen(function* () {
+                const { $client } = yield* Db;
+                const pending = yield* $client
+                    .unsafe<{ readonly syncId: string }>('SELECT sync_id AS syncId FROM sync_outbox')
+                    .pipe(Effect.orDie);
+
                 holder.results.push(result);
+                holder.pendingSyncIds.push(pending.map(({ syncId }) => syncId));
 
                 return { consolidated: 0, ruleTransactionCount: 0, embeddingQueuedCount: 0, isRecurringDetected: false };
             })

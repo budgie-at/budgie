@@ -13,25 +13,22 @@ import { SettingsRow } from '../../../settings/components/settings-row/settings-
 
 import { ImportCsvSelector } from './import-csv.selector';
 
+const selectAndOpenCsvImport = Effect.gen(function* () {
+    const result = yield* Effect.promise(() => DocumentPicker.getDocumentAsync({ type: 'text/csv', copyToCacheDirectory: true }));
+    const { uri } = result.assets?.at(0) ?? {};
+
+    if (result.canceled || !isNotEmptyString(uri)) {
+        return;
+    }
+
+    router.push({ pathname: '/import-csv', params: { fileUri: uri } });
+});
+
 export const ImportCsv = () => {
     const { t } = useLingui();
     const { isLoading, run } = useSingleFlight();
 
-    const handleSelectAndNavigate = () =>
-        run(
-            Effect.gen(function* () {
-                const result = yield* Effect.promise(() =>
-                    DocumentPicker.getDocumentAsync({ type: 'text/csv', copyToCacheDirectory: true })
-                );
-                const { uri } = result.assets?.at(0) ?? {};
-
-                if (result.canceled || !isNotEmptyString(uri)) {
-                    return;
-                }
-
-                router.push({ pathname: '/import-csv', params: { fileUri: uri } });
-            }).pipe(toastOnFailure(t`Could not select CSV file`))
-        );
+    const handleSelectAndNavigate = () => run(selectAndOpenCsvImport.pipe(toastOnFailure(t`Could not select CSV file`)));
 
     const handlePress = () => void handleSelectAndNavigate();
 

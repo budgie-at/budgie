@@ -1,10 +1,11 @@
 import { and, asc, between, count, eq, gt, gte, lte, inArray, isNotNull, isNull, not, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { AccountTypeEnum } from '../../account/enum/account-type.enum';
@@ -27,6 +28,8 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
     '@budgie/contracts/TransactionEntryBaseValuationRepository',
     {
         make: Effect.sync(() => {
+            const baseValuationUpdateBatchSize = 200;
+            const secondsPerDay = 86_400;
             const originalTransaction = alias(TransactionEntityTable, 'original_transaction');
             const liveEntries = (db: DB) =>
                 db
@@ -101,8 +104,13 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                         .orderBy(asc(sql`id`))
                         .limit(limit)
                 );
-            const updateBucketEntries = (rateDate: string, sourceInstrumentId: number, assignment: SQL, condition: SQL) =>
-                Db.mutation(
+            const updateBucketEntries = (rateDate: string, sourceInstrumentId: number, assignment: SQL, condition: SQL) => {
+                const dayStartSeconds = Math.floor(Date.parse(`${rateDate}T00:00:00.000Z`) / 1000);
+                const dayEndSeconds = dayStartSeconds + secondsPerDay;
+                const buildSharedEntryConditions = () =>
+                    sql`te.deleted_at IS NULL AND t.deleted_at IS NULL AND a.instrument_id = ${sourceInstrumentId} AND a.deleted_at IS NULL AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)} AND ${condition}`;
+
+                return Db.mutation(
                     { type: 'update', tables: ['transaction_entries'] },
                     Db.query(db =>
                         db.run(sql`
@@ -110,21 +118,32 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                         SET ${assignment}
                         WHERE id IN (
                             SELECT te.id
-                            FROM transaction_entries te
-                            INNER JOIN transactions t ON t.id = te.transaction_id
-                            LEFT JOIN transactions original_t ON original_t.id = te.original_transaction_id
+                            FROM transactions t
+                            INNER JOIN transaction_entries te ON te.transaction_id = t.id
                             INNER JOIN accounts a ON a.id = te.account_id
-                            WHERE date(COALESCE(original_t.operated_at, t.operated_at), 'unixepoch') = ${rateDate}
-                              AND a.instrument_id = ${sourceInstrumentId}
-                              AND te.deleted_at IS NULL
+                            WHERE t.operated_at >= ${dayStartSeconds}
+                              AND t.operated_at < ${dayEndSeconds}
                               AND t.deleted_at IS NULL
-                              AND a.deleted_at IS NULL
-                              AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)}
-                              AND ${condition}
+                              AND te.original_transaction_id IS NULL
+                              AND ${buildSharedEntryConditions()}
+                            UNION ALL
+                            SELECT te.id
+                            FROM transactions original_t
+                            CROSS JOIN transaction_entries te
+                            CROSS JOIN transactions t
+                            INNER JOIN accounts a ON a.id = te.account_id
+                            WHERE original_t.operated_at >= ${dayStartSeconds}
+                              AND original_t.operated_at < ${dayEndSeconds}
+                              AND original_t.deleted_at IS NULL
+                              AND te.original_transaction_id = original_t.id
+                              AND te.original_transaction_id IS NOT NULL
+                              AND ${buildSharedEntryConditions()}
+                              AND t.id = te.transaction_id
                         )
                     `)
                     )
                 );
+            };
 
             return {
                 rebaseSecurityTradeCosts: (baseInstrumentId: number) =>
@@ -208,6 +227,14 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                             live => and(buildMarketPricedCondition(live), eq(live.instrumentId, instrumentId))
                         )
                     ).pipe(Effect.map(([row]) => row.rateDate)),
+                findOldestEntryDate: (instrumentIds: readonly number[]) =>
+                    Db.query(db =>
+                        selectLiveEntries(
+                            db,
+                            live => ({ rateDate: sql<string | null>`MIN(${live.rateDate})` }),
+                            live => inArray(live.instrumentId, [...instrumentIds])
+                        )
+                    ).pipe(Effect.map(([row]) => row.rateDate)),
                 findMarketPricedAccountIds: (accountIds: readonly number[]) =>
                     Db.query(db =>
                         db
@@ -221,19 +248,33 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                             )
                     ).pipe(Effect.map(rows => rows.map(row => row.id))),
                 updateEntryBaseValuations: (updates: readonly EntryBaseValuationUpdateInterface[]) =>
-                    Db.mutation(
-                        { type: 'update', tables: ['transaction_entries'] },
-                        Effect.forEach(
-                            updates,
-                            update =>
-                                Db.query(db =>
-                                    db.run(
-                                        sql`UPDATE transaction_entries SET base_instrument_id = ${update.baseInstrumentId}, base_exchange_rate = ${update.baseExchangeRate}, base_amount = ${update.baseAmount} WHERE id = ${update.id}`
-                                    )
-                                ),
-                            { discard: true }
-                        )
-                    ),
+                    isNotEmptyArray(updates)
+                        ? Db.mutation(
+                              { type: 'update', tables: ['transaction_entries'] },
+                              Effect.forEach(
+                                  Arr.chunksOf(updates, baseValuationUpdateBatchSize),
+                                  batch => {
+                                      const whenId = (pickValue: (update: EntryBaseValuationUpdateInterface) => number | null) =>
+                                          sql.join(
+                                              batch.map(update => sql`WHEN ${update.id} THEN ${pickValue(update)}`),
+                                              sql` `
+                                          );
+                                      const ids = batch.map(update => update.id);
+
+                                      return Db.query(db =>
+                                          db.run(sql`
+                                              UPDATE transaction_entries
+                                              SET base_instrument_id = CASE id ${whenId(update => update.baseInstrumentId)} END,
+                                                  base_exchange_rate = CASE id ${whenId(update => update.baseExchangeRate)} END,
+                                                  base_amount = CASE id ${whenId(update => update.baseAmount)} END
+                                              WHERE ${inArray(TransactionEntryEntityTable.id, ids)}
+                                          `)
+                                      );
+                                  },
+                                  { discard: true }
+                              )
+                          )
+                        : Effect.void,
                 updateBaseValuationBucket: (input: BaseValuationBucketUpdateInterface) =>
                     updateBucketEntries(
                         input.rateDate,

@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../../@generic/constant/protected-hero-placeholder.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { TITLE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/title-max-font-size-multiplier.constant';
@@ -32,15 +31,16 @@ export const CurrencyMarketAccountAmount = ({ amount, instrumentCode, valueLabel
     const containerClassName = isStacked ? 'items-start justify-center' : 'shrink-0 items-end justify-center';
     const alignClassName = isStacked ? 'text-left' : 'text-right';
 
+    const displayAmountLabel = isAmountProtected ? PROTECTED_HERO_PLACEHOLDER : amountLabel;
+
     return (
         <View className={containerClassName}>
-            <ProtectedText
+            <Text
                 className={cn('text-primary text-[15px] leading-[20px] tabular-nums', alignClassName)}
-                placeholderText={PROTECTED_HERO_PLACEHOLDER}
                 maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}
             >
-                {amountLabel}
-            </ProtectedText>
+                {displayAmountLabel}
+            </Text>
             {isDefined(valueLabel) && !isAmountProtected ? (
                 <Text
                     className={cn('text-secondary-foreground text-[13px] leading-[18px] tabular-nums', alignClassName)}

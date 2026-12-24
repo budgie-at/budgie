@@ -13,7 +13,7 @@ export const FEATURE_METADATA = {
     name: msg`Balance Adjustment`,
     tagline: msg`Correct an account balance without pretending it was income or an expense.`,
     metaTitle: msg`Balance Adjustment — Budgie`,
-    metaDescription: msg`Set the balance your bank shows and Budgie books the difference as a dated Adjustment transaction, not a silent edit. First-class, editable, and excluded from your rules.`,
+    metaDescription: msg`Reconcile any account balance in seconds. Enter what your bank shows and Budgie logs a dated adjustment transaction without skewing rules.`,
     seoKeywords: [
         'balance adjustment app',
         'reconcile account balance',
@@ -24,5 +24,5 @@ export const FEATURE_METADATA = {
     relatedFeatureSlugs: ['account-management', 'net-worth-tracker', 'multi-currency'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-09-11',
-    updatedAt: '2026-09-11'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

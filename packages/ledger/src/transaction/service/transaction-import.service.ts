@@ -4,7 +4,8 @@ import {
     TransactionConsolidationRepository,
     TransactionConsolidationTypeEnum,
     TransactionEntryRepository,
-    TransactionRepository
+    TransactionRepository,
+    TransactionTypeEnum
 } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -17,7 +18,6 @@ import { processInputWithBatches } from '../../@generic/utils/process-input-with
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
 import { TRANSACTION_BATCH_SIZE } from '../constant/transaction-batch-size.constant';
 import { ImportedTransactionRefreshModeEnum } from '../enum/imported-transaction-refresh-mode.enum';
-import { RefreshedImportedEntriesStatusEnum } from '../enum/refreshed-imported-entries-status.enum';
 import { ImportedBatchPartitionInterface } from '../interface/imported-batch-partition.interface';
 import { ImportedUpdateParamInterface } from '../interface/imported-update-param.interface';
 import { getEntryAccountIds } from '../utils/get-entry-account-ids.util';
@@ -32,7 +32,12 @@ import { TransactionDepositSafetyService } from './transaction-deposit-safety.se
 import type { ImportedBatchPreparationInterface } from '../interface/imported-batch-preparation.interface';
 import type { ImportedUpsertResultInterface } from '../interface/imported-upsert-result.interface';
 import type { TransactionImportOptionsInterface } from '../interface/transaction-import-options.interface';
-import type { TransactionCreateInputInterface, TransactionEntityInterface, TransactionWithEntriesEntityInterface } from '@budgie/contracts';
+import type {
+    TransactionCreateInputInterface,
+    TransactionEntityInterface,
+    TransactionEntryCreateEntityInterface,
+    TransactionWithEntriesEntityInterface
+} from '@budgie/contracts';
 
 export class TransactionImportService extends Context.Service<TransactionImportService>()('@budgie/ledger/TransactionImportService', {
     make: Effect.gen(function* () {
@@ -183,7 +188,7 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                 isDefined(existingTransaction.importFingerprint) && existingTransaction.importFingerprint !== importFingerprint;
             const isConsolidated = isDefined(consolidationType) || isDefined(consolidationParentTransactionId);
 
-            return isBankChange && !isConsolidated
+            return isBankChange && !isConsolidated && existingTransaction.type !== TransactionTypeEnum.TRANSFER
                 ? ImportedTransactionRefreshModeEnum.APPLY_BANK_CHANGE
                 : ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES;
         };
@@ -212,57 +217,15 @@ export class TransactionImportService extends Context.Service<TransactionImportS
             );
         });
 
-        const refreshImportedTransactionEntries = Effect.fnUntraced(function* (
-            input: TransactionCreateInputInterface,
-            existingTransaction: TransactionWithEntriesEntityInterface
-        ) {
-            const transactionId = existingTransaction.id;
-            const refreshedEntriesResult = yield* refreshedImportedEntriesService.build({
-                existingEntries: existingTransaction.entries,
-                inputEntries: input.entries,
-                transactionId,
-                input
-            });
-
-            if (
-                refreshedEntriesResult.status !== RefreshedImportedEntriesStatusEnum.REFRESHED ||
-                !isDefined(refreshedEntriesResult.entries)
-            ) {
-                return;
-            }
-
-            yield* transactionEntryRepository.deleteLedgerByTransactionId(transactionId);
-            yield* transactionEntryRepository.bulkCreate([...refreshedEntriesResult.entries]);
-        });
-
-        const replaceImportedTransactionEntries = Effect.fnUntraced(function* (
-            input: TransactionCreateInputInterface,
-            existingTransaction: TransactionWithEntriesEntityInterface
-        ) {
-            const transactionId = existingTransaction.id;
-            const entries = yield* refreshedImportedEntriesService.rebuild(transactionId, input, existingTransaction.entries);
-
-            yield* transactionEntryRepository.deleteLedgerByTransactionId(transactionId);
-            yield* transactionEntryRepository.bulkCreate(entries);
-        });
-
-        const writeImportedTransactionEntries = (
-            refreshMode: ImportedTransactionRefreshModeEnum,
-            input: TransactionCreateInputInterface,
-            existingTransaction: TransactionWithEntriesEntityInterface
-        ) =>
-            refreshMode === ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES
-                ? refreshImportedTransactionEntries(input, existingTransaction)
-                : replaceImportedTransactionEntries(input, existingTransaction);
-
-        const updateImportedTransaction = Effect.fnUntraced(function* (
+        const updateImportedTransactionRow = Effect.fnUntraced(function* (
             input: TransactionCreateInputInterface,
             existingTransaction: TransactionWithEntriesEntityInterface,
             refreshMode: ImportedTransactionRefreshModeEnum
         ) {
             const importFingerprint = importedBatchNormalizerService.buildImportFingerprint(input);
             const shouldKeepAppValues = refreshMode === ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES;
-            const updated = yield* transactionRepository.updateById(existingTransaction.id, {
+
+            return yield* transactionRepository.updateById(existingTransaction.id, {
                 title: input.title,
                 comment: isNotEmptyString(existingTransaction.comment) ? existingTransaction.comment : input.comment,
                 operatedAt: input.operatedAt,
@@ -279,10 +242,19 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                     exchangeRate: input.exchangeRate
                 })
             });
+        });
 
-            yield* writeImportedTransactionEntries(refreshMode, input, existingTransaction);
+        const applyImportedEntriesBatch = Effect.fnUntraced(function* (
+            replacements: readonly { readonly transactionId: number; readonly entries: readonly TransactionEntryCreateEntityInterface[] }[]
+        ) {
+            if (!isNotEmptyArray(replacements)) {
+                return;
+            }
 
-            return updated;
+            const latestReplacements = new Map(replacements.map(({ transactionId, entries }) => [transactionId, entries]));
+
+            yield* transactionEntryRepository.deleteLiveLedgerByTransactionIds([...latestReplacements.keys()]);
+            yield* transactionEntryRepository.bulkCreate([...latestReplacements.values()].flat());
         });
 
         const needsRematch = (
@@ -330,8 +302,18 @@ export class TransactionImportService extends Context.Service<TransactionImportS
             yield* detachRefilledSources(batchRefilledTransactions);
 
             const updatedTransactions = yield* Effect.forEach(refreshParams, ({ input, existingTransaction }, index) =>
-                updateImportedTransaction(input, existingTransaction, refreshModes[index])
+                updateImportedTransactionRow(input, existingTransaction, refreshModes[index])
             );
+            const entryReplacements = yield* refreshedImportedEntriesService.buildBatch(
+                refreshParams.map(({ input, existingTransaction }, index) => ({
+                    shouldRebuild: refreshModes[index] !== ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES,
+                    transactionId: existingTransaction.id,
+                    existingEntries: existingTransaction.entries,
+                    input
+                }))
+            );
+
+            yield* applyImportedEntriesBatch(entryReplacements);
 
             yield* transactionDebtSettlementService.resyncTransactions(
                 refreshParams

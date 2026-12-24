@@ -26,28 +26,31 @@ export const StatsByCategories = ({ title, footnote, stats, filters, type, isExp
     const totalAmount = stats.reduce((sum, stat) => sum + stat.amount, 0);
     const maxAmount = Math.max(...stats.map(stat => stat.amount), 0);
     const swatches = getChartSwatches(stats.map(stat => stat.category?.id ?? null));
+    const entries = stats.map((stat, index) => ({ ...stat, swatch: swatches[index] }));
+    const uncategorizedEntry = entries.find(entry => !isDefined(entry.category));
+    const categorizedEntries = entries.filter(entry => isDefined(entry.category));
 
-    const rows = stats.map(({ category, amount }, index) => (
+    const renderItem = ({ category, amount, swatch }: (typeof entries)[number]) => (
         <CategoryStatisticsCard
             key={category?.id ?? 'uncategorized'}
             category={category ?? { id: 0, icon: UserIconNameEnum.CircleDashed, title: t`Uncategorized` }}
             amount={amount}
             share={getShare(amount, totalAmount)}
             ratio={getShare(amount, maxAmount)}
-            swatch={swatches[index]}
+            swatch={swatch}
             filters={filters}
             type={type}
         />
-    ));
-    const uncategorizedIndex = stats.findIndex(stat => !isDefined(stat.category));
-    const categorizedRows = rows.filter((_, index) => index !== uncategorizedIndex);
+    );
+    const pinnedRow = isDefined(uncategorizedEntry) ? renderItem(uncategorizedEntry) : null;
 
     return (
         <CollapsibleStatsSection
             title={title}
             footnote={footnote}
-            rows={categorizedRows}
-            pinnedRow={rows[uncategorizedIndex]}
+            items={categorizedEntries}
+            renderItem={renderItem}
+            pinnedRow={pinnedRow}
             isExpanded={isExpanded}
             toggleTestID={CategoryStatisticsCardSelector.Toggle(type)}
             onToggleExpanded={onToggleExpanded}

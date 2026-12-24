@@ -149,7 +149,8 @@ const buildJob = (instrumentId: number, quoteInstrumentId: number) => ({
     completedAt: null,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    deletedAt: null
+    deletedAt: null,
+    isRefetch: false
 });
 
 describe('klines history jobs', () => {

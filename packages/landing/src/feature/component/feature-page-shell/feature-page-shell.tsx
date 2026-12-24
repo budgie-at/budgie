@@ -15,9 +15,10 @@ interface Props {
     readonly children: ReactNode;
     readonly lang: string;
     readonly meta: FeatureRegistryEntryInterface;
+    readonly storeActions?: ReactNode;
 }
 
-export const FeaturePageShell = ({ children, lang, meta }: Props) => {
+export const FeaturePageShell = ({ children, lang, meta, storeActions }: Props) => {
     const i18n = getI18nInstance(lang);
     const featureName = i18n._(meta.name);
 
@@ -30,7 +31,6 @@ export const FeaturePageShell = ({ children, lang, meta }: Props) => {
             </BreadcrumbsJsonLd>
             <WebPageJsonLd
                 description={i18n._(meta.metaDescription)}
-                featureName={featureName}
                 locale={lang}
                 path={`/features/${meta.slug}`}
                 publishedAt={meta.publishedAt}
@@ -38,11 +38,11 @@ export const FeaturePageShell = ({ children, lang, meta }: Props) => {
                 updatedAt={meta.updatedAt}
             />
             {children}
-            <div className="container px-4 md:px-6">
-                <UpdatedDate className="py-6 text-sm text-muted-foreground" date={meta.updatedAt} locale={lang} />
+            <div className="feature-updated">
+                <UpdatedDate className="container text-sm text-muted-foreground" date={meta.updatedAt} locale={lang} />
             </div>
             <FeatureRelated locale={lang} slugs={meta.relatedFeatureSlugs} />
-            <FeaturePageCta locale={lang} />
+            <FeaturePageCta locale={lang} storeActions={storeActions} />
         </main>
     );
 };

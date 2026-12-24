@@ -5,8 +5,6 @@ import { View } from 'react-native';
 import { isDefined } from '@rnw-community/shared';
 
 import { AnimatedBackdrop } from '../../../@generic/component/animated-backdrop/animated-backdrop';
-import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
-import { AccountDetailsSelector } from '../../../app/(main)/account/[id]/account-details.selector';
 import { isListedSecurityType } from '../../../instrument/utils/is-listed-security-type.util';
 import { isInzhurFundAccount } from '../../../inzhur/utils/is-inzhur-fund-account.util';
 import { CreateTransactionMenu } from '../../../transaction/components/create-transaction-menu/create-transaction-menu';
@@ -26,9 +24,13 @@ interface Props {
 
 export const AccountDetailsMenuControls = ({ account, children }: Props) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [hasOpenedMenu, setHasOpenedMenu] = useState(false);
     const triggerRef = useRef<View>(null);
 
-    const handleOpenMenu = () => void setIsMenuOpen(true);
+    const handleOpenMenu = () => {
+        setHasOpenedMenu(true);
+        setIsMenuOpen(true);
+    };
     const handleCloseMenu = () => void setIsMenuOpen(false);
     const handleBuy = () =>
         void router.push({
@@ -42,34 +44,36 @@ export const AccountDetailsMenuControls = ({ account, children }: Props) => {
         });
 
     if (isInzhurFundAccount(account) || isUntrackedOwnAccount(account)) {
-        return <GroupedSurface testID={AccountDetailsSelector.Page}>{children}</GroupedSurface>;
+        return children;
     }
 
     if (isDefined(account.integrationId) && isListedSecurityType(account.instrument.type)) {
         return (
-            <GroupedSurface testID={AccountDetailsSelector.Page}>
+            <>
                 {children}
                 <AccountFab isMenuOpen={false} onPress={handleBuy} />
-            </GroupedSurface>
+            </>
         );
     }
 
     const contentAccessibility = isMenuOpen ? 'no-hide-descendants' : 'auto';
 
     return (
-        <GroupedSurface testID={AccountDetailsSelector.Page}>
+        <>
             <View className="flex-1" collapsable={false} importantForAccessibility={contentAccessibility}>
                 {children}
             </View>
             <AccountFab ref={triggerRef} isMenuOpen={isMenuOpen} onPress={handleOpenMenu} />
             <AnimatedBackdrop isVisible={isMenuOpen} onClose={handleCloseMenu} />
-            <CreateTransactionMenu
-                isOpen={isMenuOpen}
-                onClose={handleCloseMenu}
-                triggerRef={triggerRef}
-                accountId={account.id}
-                accountType={account.type}
-            />
-        </GroupedSurface>
+            {hasOpenedMenu ? (
+                <CreateTransactionMenu
+                    isOpen={isMenuOpen}
+                    onClose={handleCloseMenu}
+                    triggerRef={triggerRef}
+                    accountId={account.id}
+                    accountType={account.type}
+                />
+            ) : null}
+        </>
     );
 };

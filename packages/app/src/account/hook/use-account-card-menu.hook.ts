@@ -22,7 +22,10 @@ export const useAccountCardMenu = () => {
         });
     };
     const closeMenu = (afterClose?: EmptyFn) => {
-        pendingActionRef.current ??= afterClose ?? null;
+        if (!isDefined(pendingActionRef.current)) {
+            pendingActionRef.current = afterClose ?? null;
+        }
+
         setIsMenuOpen(false);
     };
     const handleCloseComplete = () => {

@@ -29,9 +29,10 @@ export const FEATURE_METADATA = {
         'date-filter-presets',
         'recurring-payments-calendar',
         'ai-category-translation',
-        'bank-fee-tracking'
+        'bank-fee-tracking',
+        'refund-matching'
     ],
-    relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
+    relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'monobank-expense-tracking'],
     publishedAt: '2025-12-19',
-    updatedAt: '2026-09-16'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

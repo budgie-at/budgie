@@ -14,12 +14,15 @@ import { VoiceInputActionTypeEnum } from '../enum/voice-input-action-type.enum';
 import { VoiceInputStateEnum } from '../enum/voice-input-state.enum';
 import { UseVoiceInputReturnInterface } from '../interface/use-voice-input-return.interface';
 import { VoiceInputReducerStateInterface } from '../interface/voice-input-reducer-state.interface';
-import { getRootErrorMessage } from '../utils/get-root-error-message.util';
+import { getAiErrorMessage } from '../utils/get-ai-error-message.util';
 import { voiceInputReducer } from '../utils/voice-input-reducer.util';
 
 import { useLlmCategorization } from './use-llm-categorization.hook';
 import { useRecording } from './use-recording.hook';
 import { useStt } from './use-stt.hook';
+
+import type { AppServices } from '../../@generic/runtime/app.runtime';
+import type { VoiceInputActionInterface } from '../interface/voice-input-action.interface';
 
 const INITIAL_STATE: VoiceInputReducerStateInterface = {
     status: VoiceInputStateEnum.IDLE,
@@ -27,6 +30,45 @@ const INITIAL_STATE: VoiceInputReducerStateInterface = {
     finalTranscription: '',
     hasBeenReady: false
 };
+
+const runVoiceInputPipeline = (
+    stopStream: () => Effect.Effect<string, never, AppServices>,
+    categorize: (text: string) => Effect.Effect<AITransactionInterface[], Cause.YieldableError, AppServices>,
+    dispatch: (action: VoiceInputActionInterface) => void,
+    onCompleted: (transactions: AITransactionInterface[], text: string) => void
+) =>
+    Effect.gen(function* () {
+        dispatch({ type: VoiceInputActionTypeEnum.TRANSCRIBING_STARTED });
+        const text = yield* stopStream();
+
+        if (isNotEmptyString(text)) {
+            dispatch({ type: VoiceInputActionTypeEnum.PROCESSING_STARTED, transcription: text });
+
+            const transactions = yield* categorize(text);
+
+            dispatch({ type: VoiceInputActionTypeEnum.PIPELINE_COMPLETED });
+            onCompleted(transactions, text);
+        } else {
+            dispatch({ type: VoiceInputActionTypeEnum.RESET });
+            onCompleted([], '');
+        }
+    });
+
+const startVoiceInputSession = (
+    startStream: () => Effect.Effect<boolean, Cause.YieldableError, AppServices>,
+    onStarted: () => void,
+    onStreamStarted: () => void,
+    onStreamFailed: () => void
+) =>
+    Effect.gen(function* () {
+        onStarted();
+
+        if (yield* startStream()) {
+            onStreamStarted();
+        } else {
+            onStreamFailed();
+        }
+    });
 
 // eslint-disable-next-line max-statements -- Hook orchestrates the full record-transcribe-categorize lifecycle as a single awaitable
 export const useVoiceInput = (): UseVoiceInputReturnInterface => {
@@ -52,27 +94,16 @@ export const useVoiceInput = (): UseVoiceInputReturnInterface => {
 
     const handleError = (cause: Cause.Cause<unknown>) => {
         hapticNotification(NotificationFeedbackType.Error);
-        dispatch({ type: VoiceInputActionTypeEnum.PIPELINE_FAILED, error: cause.pipe(Cause.squash, getRootErrorMessage) });
+        dispatch({ type: VoiceInputActionTypeEnum.PIPELINE_FAILED, error: cause.pipe(Cause.squash, getAiErrorMessage) });
         settle([], '');
     };
 
     const runPipeline = () =>
-        Effect.gen(function* () {
-            dispatch({ type: VoiceInputActionTypeEnum.TRANSCRIBING_STARTED });
-            const text = yield* stt.stopStream();
-
+        runVoiceInputPipeline(stt.stopStream, categorization.categorize, dispatch, (transactions, text) => {
             if (isNotEmptyString(text)) {
-                dispatch({ type: VoiceInputActionTypeEnum.PROCESSING_STARTED, transcription: text });
-
-                const transactions = yield* categorization.categorize(text);
-
-                dispatch({ type: VoiceInputActionTypeEnum.PIPELINE_COMPLETED });
                 hapticNotification(NotificationFeedbackType.Success);
-                settle(transactions, text);
-            } else {
-                dispatch({ type: VoiceInputActionTypeEnum.RESET });
-                settle([], '');
             }
+            settle(transactions, text);
         });
 
     const runPipelineOnce = () => {
@@ -85,19 +116,22 @@ export const useVoiceInput = (): UseVoiceInputReturnInterface => {
     const recording = useRecording({ onAudioBuffer: stt.insertAudio, onSilenceDetected: runPipelineOnce });
 
     const startAndCollect: UseVoiceInputReturnInterface['startAndCollect'] = onResult =>
-        Effect.gen(function* () {
-            isPipelineRunningRef.current = false;
-            dispatch({ type: VoiceInputActionTypeEnum.SESSION_STARTED });
-            categorization.reset();
-            resultRef.current = onResult;
-
-            if (yield* stt.startStream()) {
+        startVoiceInputSession(
+            stt.startStream,
+            () => {
+                isPipelineRunningRef.current = false;
+                dispatch({ type: VoiceInputActionTypeEnum.SESSION_STARTED });
+                categorization.reset();
+                resultRef.current = onResult;
+            },
+            () => {
                 recording.start();
                 dispatch({ type: VoiceInputActionTypeEnum.RECORDING_STARTED });
-            } else {
+            },
+            () => {
                 settle([], '');
             }
-        });
+        );
 
     const stop = () => {
         if (state === VoiceInputStateEnum.RECORDING) {

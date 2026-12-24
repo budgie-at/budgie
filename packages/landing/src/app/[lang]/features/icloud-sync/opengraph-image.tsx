@@ -9,6 +9,6 @@ export const contentType = 'image/png';
 
 export default createFeatureOgRoute('icloud-sync', i18n => ({
     title: t(i18n)`iCloud Sync and Backup`,
-    tagline: t(i18n)`Your devices in sync. No Budgie server.`,
+    tagline: t(i18n)`Keep your Apple devices in sync with iCloud.`,
     tags: [t(i18n)`iCloud`, t(i18n)`sync`, t(i18n)`backup`]
 }));

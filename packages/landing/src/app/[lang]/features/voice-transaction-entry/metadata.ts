@@ -22,8 +22,14 @@ export const FEATURE_METADATA = {
         'offline voice entry',
         'multi-transaction voice entry'
     ],
-    relatedFeatureSlugs: ['ai-auto-categorization', 'expense-tracking', 'ai-category-translation'],
-    relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
+    relatedFeatureSlugs: [
+        'ai-auto-categorization',
+        'expense-tracking',
+        'ai-category-translation',
+        'receipt-scanning',
+        'siri-budget-questions'
+    ],
+    relatedArticleSlugs: ['on-device-ai-budget-app-explainer', 'apple-pay-shortcuts-instructions', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-01-22',
-    updatedAt: '2026-09-16'
+    updatedAt: '2026-12-10'
 } satisfies FeatureRegistryEntryInterface;

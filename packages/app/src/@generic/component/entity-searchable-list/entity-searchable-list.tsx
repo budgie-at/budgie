@@ -13,12 +13,13 @@ interface Props<T extends IdInterface> {
     readonly renderCard: (item: T, index: number, isLast: boolean) => ReactNode;
     readonly listHeader: ReactElement;
     readonly listFooter?: ReactElement;
+    readonly extraData?: unknown;
 }
 
 const NO_ITEMS: never[] = [];
 
 export const EntitySearchableList = <T extends IdInterface>(props: Props<T>) => {
-    const { data, isFailure, onRetry, emptyState, renderCard, listHeader, listFooter } = props;
+    const { data, isFailure, onRetry, emptyState, renderCard, listHeader, listFooter, extraData } = props;
     const listData = isFailure ? NO_ITEMS : data;
     const visibleEmptyState = isFailure ? <SearchablePageErrorState onRetry={onRetry} /> : emptyState;
 
@@ -30,6 +31,7 @@ export const EntitySearchableList = <T extends IdInterface>(props: Props<T>) => 
             listHeader={listHeader}
             listFooter={listFooter}
             sizing={GROUPED_LIST_SIZING}
+            extraData={extraData}
         />
     );
 };

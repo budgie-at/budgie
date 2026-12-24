@@ -105,7 +105,7 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
                 TransactionEntryEntityTable.mccCategoryId
             ];
 
-            const selectInboxRows = (where: SQL | undefined) =>
+            const selectInboxRows = (where: SQL | undefined, includeTags: boolean) =>
                 Db.query(db =>
                     db
                         .select({
@@ -118,9 +118,11 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
                             baseInstrumentId: TransactionEntryEntityTable.baseInstrumentId,
                             mccCategoryId: TransactionEntryEntityTable.mccCategoryId,
                             categoryId: CategoryEntityTable.id,
-                            tagIds: sql<string>`(SELECT COALESCE(group_concat(${TransactionTagsEntityTable.tagId}), '') FROM ${TransactionTagsEntityTable} WHERE ${TransactionTagsEntityTable.transactionId} = ${TransactionEntityTable.id})`.mapWith(
-                                (tagIds: string) => tagIds.split(',').filter(isNotEmptyString).map(Number)
-                            ),
+                            tagIds: includeTags
+                                ? sql<string>`(SELECT COALESCE(group_concat(${TransactionTagsEntityTable.tagId}), '') FROM ${TransactionTagsEntityTable} WHERE ${TransactionTagsEntityTable.transactionId} = ${TransactionEntityTable.id})`.mapWith(
+                                      (tagIds: string) => tagIds.split(',').filter(isNotEmptyString).map(Number)
+                                  )
+                                : sql<string>`''`.mapWith((): number[] => []),
                             mcc: MccCategoryEntityTable.mcc,
                             toIban: TransactionEntryEntityTable.toIban,
                             instrumentSymbol: InstrumentEntityTable.symbol
@@ -226,7 +228,8 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
                         buildInboxRowsWhere(
                             { ...filters, categoryIds: null },
                             and(transactionFilters.buildUncategorizedEntryCondition(), buildNonInstallmentDebtPaymentCondition())
-                        )
+                        ),
+                        true
                     ),
                 findUntaggedRows: (filters: TransactionFilterInterface) =>
                     selectInboxRows(
@@ -237,7 +240,8 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
                                 transactionFilters.buildNonDebtAccountCondition(),
                                 sql`LENGTH(TRIM(${TransactionEntityTable.title})) > 0`
                             )
-                        )
+                        ),
+                        false
                     ),
                 findCategoryEvidence: Db.query(db =>
                     selectEvidence(db, sql<number>`${TransactionEntryEntityTable.categoryId}`.mapWith(Number))

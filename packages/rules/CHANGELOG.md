@@ -3,6 +3,196 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.4](https://github.com/budgie-at/budgie/compare/v6.209.3...v6.209.4) (2026-12-24)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.208.4](https://github.com/budgie-at/budgie/compare/v6.208.3...v6.208.4) (2026-12-22)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+# [6.208.0](https://github.com/budgie-at/budgie/compare/v6.207.0...v6.208.0) (2026-12-17)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.203.2](https://github.com/budgie-at/budgie/compare/v6.203.1...v6.203.2) (2026-12-12)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.203.1](https://github.com/budgie-at/budgie/compare/v6.203.0...v6.203.1) (2026-12-11)
+
+### Performance Improvements
+
+* optimize cold boot, SQLite plans, background churn, React Compiler, and sync/domain pipelines ([#2385](https://github.com/budgie-at/budgie/issues/2385)) ([f9d618d](https://github.com/budgie-at/budgie/commit/f9d618de1ca3fa7d59bd333f11ce031a04964c47))
+
+
+## [6.202.9](https://github.com/budgie-at/budgie/compare/v6.202.8...v6.202.9) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.202.7](https://github.com/budgie-at/budgie/compare/v6.202.6...v6.202.7) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.202.5](https://github.com/budgie-at/budgie/compare/v6.202.4...v6.202.5) (2026-12-11)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.202.2](https://github.com/budgie-at/budgie/compare/v6.202.1...v6.202.2) (2026-12-10)
+
+### Performance Improvements
+
+* route unsafe SQLite reads to async replicas, add composite indexes, and optimize batch queries ([#2372](https://github.com/budgie-at/budgie/issues/2372)) ([2f722d6](https://github.com/budgie-at/budgie/commit/2f722d6fb73c52a9fca1238c881f2174f8345ff0))
+
+
+## [6.201.5](https://github.com/budgie-at/budgie/compare/v6.201.4...v6.201.5) (2026-12-10)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.201.3](https://github.com/budgie-at/budgie/compare/v6.201.2...v6.201.3) (2026-12-09)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+# [6.201.0](https://github.com/budgie-at/budgie/compare/v6.200.0...v6.201.0) (2026-12-09)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+# [6.199.0](https://github.com/budgie-at/budgie/compare/v6.198.1...v6.199.0) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+# [6.198.0](https://github.com/budgie-at/budgie/compare/v6.197.0...v6.198.0) (2026-12-08)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+# [6.197.0](https://github.com/budgie-at/budgie/compare/v6.196.1...v6.197.0) (2026-12-07)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.194.5](https://github.com/budgie-at/budgie/compare/v6.194.4...v6.194.5) (2026-11-30)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.194.4](https://github.com/budgie-at/budgie/compare/v6.194.3...v6.194.4) (2026-11-29)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+# [6.194.0](https://github.com/budgie-at/budgie/compare/v6.193.7...v6.194.0) (2026-11-28)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.193.5](https://github.com/budgie-at/budgie/compare/v6.193.4...v6.193.5) (2026-11-27)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.193.4](https://github.com/budgie-at/budgie/compare/v6.193.3...v6.193.4) (2026-11-27)
+
+### Bug Fixes
+
+* **rules:** address Round 1 council findings for parity, safety, and concurrency ([c3c5871](https://github.com/budgie-at/budgie/commit/c3c58710e3ca250ecaf957691e42823cd03fff9c))
+* **rules:** address Round 2 council findings for snapshot isolation, microunits, and Unicode pushdown ([8742f1d](https://github.com/budgie-at/budgie/commit/8742f1d4ba08450e57e3600a1ecefaa0908793bb))
+* **rules:** route embedded NUL text values to JS matcher ([1a531a6](https://github.com/budgie-at/budgie/commit/1a531a6765701709a5a868ed359ec0274fa912ed))
+* **rules:** route NUL rule values to JS matcher and remove type assertions ([7ec88ee](https://github.com/budgie-at/budgie/commit/7ec88ee379910a7fcaa225cad4ca7ccc07b28b99))
+
+### Performance Improvements
+
+* accelerate rules engine and fix matching and application bugs ([a3f6e91](https://github.com/budgie-at/budgie/commit/a3f6e9154323512dc72b389a556223b91c4046c4))
+
+
+## [6.193.3](https://github.com/budgie-at/budgie/compare/v6.193.2...v6.193.3) (2026-11-26)
+
+**Note:** Version bump only for package @budgie/rules
+
+
+
+
+
+## [6.193.2](https://github.com/budgie-at/budgie/compare/v6.193.1...v6.193.2) (2026-11-25)
+
+### Bug Fixes
+
+* undo regressions from the mobile performance pass ([#2284](https://github.com/budgie-at/budgie/issues/2284)) ([616664d](https://github.com/budgie-at/budgie/commit/616664d446bd75fa6b93b75135d68fda96f85808))
+
+
+## [6.193.1](https://github.com/budgie-at/budgie/compare/v6.193.0...v6.193.1) (2026-11-24)
+
+### Bug Fixes
+
+* sync i18n catalogs, avoid no-op rule touches, and trim recurring allocations ([6c6fb15](https://github.com/budgie-at/budgie/commit/6c6fb154d470ce92a94f5f8f1abca9f0b353307a))
+
+### Performance Improvements
+
+* accelerate mobile app across SQL, startup, services, and UI ([086a782](https://github.com/budgie-at/budgie/commit/086a7827a0f90335fe1dda4e653f5e033c64e032))
+
+
 # [6.193.0](https://github.com/budgie-at/budgie/compare/v6.192.2...v6.193.0) (2026-11-21)
 
 **Note:** Version bump only for package @budgie/rules

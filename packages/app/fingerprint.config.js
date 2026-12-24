@@ -6,18 +6,64 @@ const autolinkingCli = require.resolve('expo-modules-autolinking/bin/expo-module
     paths: [require.resolve('expo/package.json')]
 });
 
+const realProjectRoot = realpathSync(__dirname);
+const compareLexicographically = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+const toPosixRelative = targetPath => {
+    try {
+        return path.relative(realProjectRoot, realpathSync(targetPath)).split(path.sep).join('/');
+    } catch {
+        return path.relative(realProjectRoot, targetPath).split(path.sep).join('/');
+    }
+};
+const relativizeConfigPaths = value => {
+    if (typeof value === 'string') {
+        return path.isAbsolute(value) ? toPosixRelative(value) : value;
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(relativizeConfigPaths);
+    }
+
+    if (value !== null && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, relativizeConfigPaths(entry)]));
+    }
+
+    return value;
+};
+
 // HINT: @expo/fingerprint 0.21.x throws on gradle plugins without a sourceDir and silently drops every expo android autolinking source.
-const androidModuleSources = JSON.parse(
+const rawAndroidAutolinkingConfig = JSON.parse(
     execFileSync('node', [autolinkingCli, 'resolve', '-p', 'android', '--json'], { cwd: __dirname, encoding: 'utf8' })
-).modules.flatMap(autolinkedModule =>
-    [...(autolinkedModule.projects ?? []), ...(autolinkedModule.plugins ?? [])]
-        .filter(nativeSource => nativeSource.sourceDir)
-        .map(nativeSource => ({
-            type: 'dir',
-            filePath: path.relative(__dirname, realpathSync(nativeSource.sourceDir)),
-            reasons: ['expoAutolinkingAndroidNativeSource']
-        }))
 );
+const normalizedAndroidAutolinkingConfig = relativizeConfigPaths({
+    ...rawAndroidAutolinkingConfig,
+    modules: [...(rawAndroidAutolinkingConfig.modules ?? [])]
+        .sort((left, right) => compareLexicographically(left.packageName, right.packageName))
+        .map(autolinkedModule => ({
+            ...autolinkedModule,
+            projects: [...(autolinkedModule.projects ?? [])].sort((left, right) => compareLexicographically(left.name, right.name)),
+            ...(Array.isArray(autolinkedModule.plugins) && {
+                plugins: [...autolinkedModule.plugins].sort((left, right) => compareLexicographically(left.id ?? '', right.id ?? ''))
+            })
+        }))
+});
+const androidModuleSources = [
+    ...(rawAndroidAutolinkingConfig.modules ?? []).flatMap(autolinkedModule =>
+        [...(autolinkedModule.projects ?? []), ...(autolinkedModule.plugins ?? [])]
+            .filter(nativeSource => nativeSource.sourceDir)
+            .map(nativeSource => ({
+                type: 'dir',
+                filePath: toPosixRelative(nativeSource.sourceDir),
+                reasons: ['expoAutolinkingAndroidNativeSource']
+            }))
+    ),
+    {
+        type: 'contents',
+        id: 'expoAutolinkingAndroidConfig',
+        contents: JSON.stringify(normalizedAndroidAutolinkingConfig),
+        reasons: ['expoAutolinkingAndroidNativeSource']
+    }
+];
 
 /** @type {import('@expo/fingerprint').Config} */
 const config = {

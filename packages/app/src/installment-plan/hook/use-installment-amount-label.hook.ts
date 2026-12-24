@@ -13,13 +13,14 @@ export const useInstallmentAmountLabel = () => {
     const formatWholeAmount = useFormatDigits(decimalPlaces);
     const formatFractionalAmount = useFormatDigits(Math.max(decimalPlaces, DEFAULT_DECIMAL_PLACES));
 
-    return (microAmount: number, instrumentSymbol: string, isFractional = microAmount % convertToMicroUnits(1) !== 0) => {
+    return (microAmount: number, instrumentSymbol: string, isFractional?: boolean) => {
         if (isAmountProtected) {
             return PROTECTED_AMOUNT_PLACEHOLDER;
         }
 
         const amount = convertFromMicroUnits(microAmount);
+        const shouldUseFractional = isFractional ?? microAmount % convertToMicroUnits(1) !== 0;
 
-        return isFractional ? formatFractionalAmount(amount, instrumentSymbol) : formatWholeAmount(amount, instrumentSymbol);
+        return shouldUseFractional ? formatFractionalAmount(amount, instrumentSymbol) : formatWholeAmount(amount, instrumentSymbol);
     };
 };

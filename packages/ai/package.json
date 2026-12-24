@@ -1,6 +1,6 @@
 {
     "name": "@budgie/ai",
-    "version": "6.193.0",
+    "version": "6.209.0",
     "private": true,
     "description": "AI services for transaction categorization, embedding suggestions, and voice extraction",
     "sideEffects": false,
@@ -14,16 +14,23 @@
     "main": "./dist/esm/index.js",
     "types": "./dist/esm/index.d.ts",
     "scripts": {
-        "build": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.json",
+        "build": "effect-tsgo tsrs -p tsconfig.json",
         "build:watch": "pnpm build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "lint": "oxlint --type-aware src",
-        "ts": "node ../../scripts/typecheck.cjs --noEmit -p tsconfig.json",
-        "ts:native": "node ../../scripts/typecheck.cjs --native --noEmit -p tsconfig.json"
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",
-        "@rnw-community/shared": "^3.0.5",
-        "effect": "4.1.2"
+        "@rnw-community/shared": "^3.5.1",
+        "effect": "4.2.1"
+    },
+    "devDependencies": {
+        "@budgie-at/test-kit": "workspace:*",
+        "@effect/vitest": "4.2.1",
+        "@types/node": "26.6.12",
+        "typescript": "npm:@typescript/typescript6@6.0.2",
+        "vitest": "5.1.2"
     }
 }

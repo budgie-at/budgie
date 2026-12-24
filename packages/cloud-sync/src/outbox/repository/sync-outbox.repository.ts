@@ -1,16 +1,22 @@
 import {
     MOVED_TO_TOMBSTONE_SQL,
     MOVED_TO_TOMBSTONE_PARAMETERS,
+    HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     Db,
     SyncRecordTypeEnum,
     SyncOutboxEntityTable,
+    SyncOutboxOperationEnum,
+    SYNC_MOVED_FROM_MARKER_PREFIX,
     SYNC_MOVED_TO_MARKER_PREFIX
 } from '@budgie/contracts';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, or, sql } from 'drizzle-orm';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 
@@ -30,7 +36,8 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     definition => {
                         const { tableName } = definition.parent;
                         const unrecordedCondition = isUnrecordedOnly
-                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id)`
+                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id)
+                                AND NOT EXISTS (SELECT 1 FROM sync_pending WHERE sync_pending.sync_zone = ${tableName}.sync_zone AND sync_pending.sync_id = ${tableName}.sync_id)`
                             : '';
 
                         return Db.query(db =>
@@ -89,7 +96,20 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
             findPending: (limit: number, sendableZones: readonly string[]) =>
                 Db.query(db =>
                     db.query.SyncOutboxEntityTable.findMany({
-                        where: { syncZone: { in: [...sendableZones] } },
+                        where: {
+                            syncZone: { in: [...sendableZones] },
+                            RAW: table =>
+                                sql`(${table.operation} <> ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
+                                    SELECT 1 FROM sync_outbox destination, json_each(destination.changed_columns) marker
+                                    WHERE destination.sync_zone IN (${PERSONAL_SYNC_ZONE}, ${HOUSEHOLD_SYNC_ZONE})
+                                        AND destination.sync_id = ${table.syncId}
+                                        AND marker.value = ${SYNC_MOVED_FROM_MARKER_PREFIX} || ${table.syncZone}
+                                )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
+                                    SELECT 1 FROM sync_pending held
+                                    WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
+                                        AND json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL
+                                ))`
+                        },
                         orderBy: { id: 'asc' },
                         limit
                     })
@@ -106,6 +126,34 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                             )
                         )
                 ),
+            acknowledgeBatch: Effect.fn('SyncOutboxRepository.acknowledgeBatch')(function* (
+                items: readonly { readonly syncZone: string; readonly syncId: string; readonly syncRevision: number }[]
+            ) {
+                if (!isNotEmptyArray(items)) {
+                    return;
+                }
+
+                yield* Effect.forEach(
+                    Arr.chunksOf(items, 200),
+                    chunk =>
+                        Db.query(db =>
+                            db
+                                .delete(SyncOutboxEntityTable)
+                                .where(
+                                    or(
+                                        ...chunk.map(({ syncZone, syncId, syncRevision }) =>
+                                            and(
+                                                eq(SyncOutboxEntityTable.syncZone, syncZone),
+                                                eq(SyncOutboxEntityTable.syncId, syncId),
+                                                eq(SyncOutboxEntityTable.syncRevision, syncRevision)
+                                            )
+                                        )
+                                    )
+                                )
+                        ),
+                    { discard: true }
+                );
+            }),
             enqueueAll: (syncZone: string) => enqueueRows(syncZone, false),
             enqueueUnrecorded: (syncZone: string) => enqueueRows(syncZone, true),
             countPending: Db.query(db => db.select({ total: count() }).from(SyncOutboxEntityTable)).pipe(Effect.map(([row]) => row.total))

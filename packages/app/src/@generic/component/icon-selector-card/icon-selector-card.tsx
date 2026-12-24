@@ -27,6 +27,7 @@ export const IconSelectorCard = ({ isSelected, icon, label, onSelect }: Props) =
             accessibilityLabel={getIconChoiceLabel(icon, label, t)}
             accessibilityState={accessibilityState}
             pressFeedback={HapticPressFeedbackEnum.SELECTION}
+            pressedScale={1}
             className="aspect-square flex-1 items-center justify-center rounded-3xl bg-surface-disc active:opacity-70"
             onPress={handleSelect}
         >

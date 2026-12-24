@@ -1,7 +1,5 @@
 import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
-import { MOTION_FADE_IN } from '../../../@generic/constant/motion.constant';
 import { useToday } from '../../../@generic/hook/use-today.hook';
 import { buildRecurringCalendarDays } from '../../utils/build-recurring-calendar-days.util';
 import { RecurringCalendarDay } from '../recurring-calendar-day/recurring-calendar-day';
@@ -22,6 +20,15 @@ interface Props {
     readonly onChangeMonth: (year: number, month: number) => void;
 }
 
+const REFERENCE_SUNDAY_YEAR = 2024;
+const REFERENCE_SUNDAY_DAY = 7;
+const NOON_HOUR = 12;
+const WEEKDAY_COUNT = 7;
+const WEEKDAY_DATES: readonly Date[] = Array.from(
+    { length: WEEKDAY_COUNT },
+    (_, index) => new Date(REFERENCE_SUNDAY_YEAR, 0, REFERENCE_SUNDAY_DAY + index, NOON_HOUR)
+);
+
 export const RecurringCalendarGrid = (props: Props) => {
     const { isLoading, entriesByDay, forecastedEntriesByDay, selectedDay, onSelectDay, displayMonth, displayYear, onChangeMonth } = props;
     const today = useToday();
@@ -31,16 +38,16 @@ export const RecurringCalendarGrid = (props: Props) => {
 
     return (
         <RecurringCalendarNavigation displayMonth={displayMonth} displayYear={displayYear} onChangeMonth={onChangeMonth}>
-            <Animated.View key={`${displayYear}-${displayMonth}`} entering={MOTION_FADE_IN}>
+            <View>
                 <View className="flex-row">
-                    {days.slice(0, 7).map(day => (
-                        <RecurringCalendarWeekday key={day.number} date={day.date} />
+                    {WEEKDAY_DATES.map(date => (
+                        <RecurringCalendarWeekday key={date.getDay()} date={date} />
                     ))}
                 </View>
                 <View className="flex-row flex-wrap content-start">
-                    {days.map(day => (
+                    {days.map((day, slot) => (
                         <RecurringCalendarDay
-                            key={day.date.getTime()}
+                            key={`cell-${slot}`}
                             day={day}
                             onSelectDay={onSelectDay}
                             isLoading={isLoading}
@@ -49,7 +56,7 @@ export const RecurringCalendarGrid = (props: Props) => {
                         />
                     ))}
                 </View>
-            </Animated.View>
+            </View>
             <RecurringCalendarLegend hasRecordedEntries={hasRecordedEntries} hasExpectedEntries={hasExpectedEntries} />
         </RecurringCalendarNavigation>
     );

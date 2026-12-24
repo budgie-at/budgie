@@ -1,9 +1,12 @@
 import { YieldGroupEnum } from '@budgie/market';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { use } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { resolveSmallAmountDecimalPlaces } from '../../../i18n/utils/resolve-small-amount-decimal-places.util';
+import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { useFormatYieldFigureAmount } from '../../hook/use-format-yield-figure-amount.hook';
 import { useYieldSummary } from '../../hook/use-yield-summary.hook';
@@ -18,7 +21,8 @@ interface Props {
 
 export const YieldBreakdownRunRate = ({ runRate }: Props) => {
     const { t } = useLingui();
-    const formatAmount = useFormatYieldFigureAmount();
+    const { symbol } = useAtomValue(defaultInstrumentAtom);
+    const formatAmount = useFormatYieldFigureAmount(symbol, resolveSmallAmountDecimalPlaces(runRate.value));
     const summary = useYieldSummary();
     const { screenKey } = use(YieldScreenContext);
 

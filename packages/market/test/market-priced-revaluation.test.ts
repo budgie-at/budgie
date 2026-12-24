@@ -79,6 +79,33 @@ describe('market-priced entry queries', () => {
             expect(updated).toMatchObject({ baseInstrumentId: euro.id, baseExchangeRate: null, baseAmount: 7 * PRECISION });
             expect(yield* repository.findOldestMarketPricedEntryDate(coin.id)).toBe('2026-03-10');
             expect(yield* repository.findMarketPricedInstrumentIds).toStrictEqual([coin.id]);
+
+            const batchEntries = yield* Effect.forEach(
+                Array.from({ length: 205 }, (_, index) => index),
+                index => seedPendingIncome(cryptoAccount.id, `2026-04-${String((index % 28) + 1).padStart(2, '0')}T12:00:00.000Z`)
+            );
+
+            yield* repository.updateEntryBaseValuations([]);
+            yield* repository.updateEntryBaseValuations(
+                batchEntries.map(({ entry }, index) => ({
+                    id: entry.id,
+                    baseInstrumentId: euro.id,
+                    baseExchangeRate: index % 2 === 0 ? 1.5 : null,
+                    baseAmount: (index + 1) * PRECISION
+                }))
+            );
+
+            const batchPage = yield* repository.findMarketPricedEntriesInRange({
+                instrumentId: coin.id,
+                fromDate: '2026-04-01',
+                toDate: '2026-04-30',
+                afterId: 0,
+                limit: 300
+            });
+
+            expect(batchPage).toHaveLength(205);
+            expect(batchPage[0]).toMatchObject({ baseInstrumentId: euro.id, baseExchangeRate: 1.5, baseAmount: PRECISION });
+            expect(batchPage[204]).toMatchObject({ baseInstrumentId: euro.id, baseExchangeRate: 1.5, baseAmount: 205 * PRECISION });
         }).pipe(Effect.provide(TestLayer))
     );
 });

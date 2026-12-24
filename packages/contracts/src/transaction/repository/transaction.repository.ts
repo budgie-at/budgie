@@ -1,9 +1,30 @@
+import * as Arr from 'effect/Array';
 import * as DateTime from 'effect/DateTime';
 
 import { SyncRecordTypeEnum } from '../../cloud-sync/enum/sync-record-type.enum';
 /* eslint-disable max-lines -- Transaction repository is the kitchen sink for tx queries + filter builders + bank-sync helpers */
-import { SQL, and, count, eq, gte, inArray, isNotNull, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/sqlite-core';
+import {
+    SQL,
+    and,
+    asc,
+    count,
+    eq,
+    exists,
+    gt,
+    gte,
+    inArray,
+    isNotNull,
+    isNull,
+    like,
+    lte,
+    max,
+    ne,
+    not,
+    notExists,
+    or,
+    sql
+} from 'drizzle-orm';
+import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -16,9 +37,13 @@ import { ExternalSourceEnum } from '../../account/enum/external-source.enum';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { AccountExternalIdEntityTable } from '../../account/table/account-external-id-entity.table';
 import { PERSONAL_SYNC_ZONE } from '../../cloud-sync/constant/personal-sync-zone.constant';
+import { SyncRecordEntityTable } from '../../cloud-sync/table/sync-record-entity.table';
+import { SECURITY_INSTRUMENT_TYPES } from '../../instrument/constant/security-instrument-types.constant';
+import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { TransactionEntryAssociationEnum } from '../../transaction-entry/enum/transaction-entry-association.enum';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
+import { buildLiveTradeLegCondition } from '../../transaction-entry/utils/build-archivable-entry-condition.util';
 import { TransactionAssociationEnum } from '../enum/transaction-association.enum';
 import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionUpdatedByEnum } from '../enum/transaction-updated-by.enum';
@@ -33,11 +58,49 @@ import type { PotentialExpenseDuplicateInputInterface } from '../interface/poten
 
 export class TransactionRepository extends Context.Service<TransactionRepository>()('@budgie/contracts/TransactionRepository', {
     make: Effect.sync(() => {
+        const queryBuilder = new QueryBuilder();
+
+        const buildTradeTransactionIds = (accountIds: readonly number[]) => {
+            const trade = alias(TransactionEntityTable, 'trade');
+            const touchedLeg = alias(TransactionEntryEntityTable, 'trade_touched_leg');
+            const securityLeg = alias(TransactionEntryEntityTable, 'trade_security_leg');
+            const securityAccount = alias(AccountEntityTable, 'trade_security_account');
+
+            return queryBuilder
+                .selectDistinct({ id: trade.id })
+                .from(trade)
+                .innerJoin(touchedLeg, eq(touchedLeg.transactionId, trade.id))
+                .innerJoin(securityLeg, eq(securityLeg.transactionId, trade.id))
+                .innerJoin(securityAccount, eq(securityAccount.id, securityLeg.accountId))
+                .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, securityAccount.instrumentId))
+                .where(
+                    and(
+                        eq(trade.type, TransactionTypeEnum.TRANSFER),
+                        inArray(touchedLeg.accountId, [...accountIds]),
+                        isNull(securityLeg.originalTransactionId),
+                        inArray(InstrumentEntityTable.type, SECURITY_INSTRUMENT_TYPES),
+                        notExists(
+                            queryBuilder
+                                .select({ syncId: SyncRecordEntityTable.syncId })
+                                .from(SyncRecordEntityTable)
+                                .where(
+                                    and(
+                                        eq(SyncRecordEntityTable.syncZone, trade.syncZone),
+                                        eq(SyncRecordEntityTable.syncId, trade.syncId),
+                                        eq(SyncRecordEntityTable.recordType, SyncRecordTypeEnum.TRANSACTION_LEG)
+                                    )
+                                )
+                        )
+                    )
+                );
+        };
+
         const TransferCounterpartAccountTable = alias(AccountEntityTable, 'transfer_counterpart_account');
         const NOT_DELETED_ENTRY_RELATION_WHERE = { deletedAt: { isNull: true } } as const;
         const ENTRIES_WITH_MCC_CATEGORY_RELATIONS = {
             [TransactionAssociationEnum.ENTRIES]: {
                 where: transactionFilters.ledgerEntryFilter,
+                orderBy: { sequence: 'asc', id: 'asc' },
                 with: { [TransactionEntryAssociationEnum.MCC_CATEGORY]: true }
             }
         } as const;
@@ -168,7 +231,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                 .where(
                                     and(
                                         inArray(TransactionEntityTable.syncId, syncIds.slice(start, start + 500)),
-                                        isNull(TransactionEntityTable.deletedAt)
+                                        transactionFilters.buildVisibleTransactionCondition()
                                     )
                                 )
                         ))
@@ -178,11 +241,9 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 return rows;
             }),
             isForeignTransferLeg: (id: number) =>
-                Db.query(db =>
-                    db.$client.unsafe<{ readonly id: number }>(
-                        `SELECT t.id FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id WHERE t.id = ? AND r.record_type = ? LIMIT 1`,
-                        [id, SyncRecordTypeEnum.TRANSACTION_LEG]
-                    )
+                Db.unsafeRead<{ readonly id: number }>(
+                    `SELECT t.id FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id WHERE t.id = ? AND r.record_type = ? LIMIT 1`,
+                    [id, SyncRecordTypeEnum.TRANSACTION_LEG]
                 ).pipe(Effect.map(isNotEmptyArray)),
             bulkCreate,
             findClaimedPersonalSyncIds: Effect.fn('TransactionRepository.findClaimedPersonalSyncIds')(function* (
@@ -322,17 +383,26 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 );
             }),
 
-            findByIdsWithEntries: Effect.fn('TransactionRepository.findByIdsWithEntries')(function* (ids: number[]) {
+            findVisibleByIdsWithEntries: Effect.fn('TransactionRepository.findVisibleByIdsWithEntries')(function* (ids: readonly number[]) {
                 if (!isNotEmptyArray(ids)) {
                     return [];
                 }
 
-                return yield* Db.query(db =>
-                    db.query.TransactionEntityTable.findMany({
-                        where: { id: { in: ids } },
-                        with: ENTRIES_WITH_MCC_CATEGORY_RELATIONS
-                    })
+                const batches = yield* Effect.forEach(Arr.chunksOf(ids, 500), chunk =>
+                    Db.query(db =>
+                        db.query.TransactionEntityTable.findMany({
+                            where: {
+                                id: { in: chunk },
+                                deletedAt: { isNull: true },
+                                consolidationParentTransactionId: { isNull: true },
+                                type: { ne: TransactionTypeEnum.ADJUSTMENT }
+                            },
+                            with: ENTRIES_WITH_MCC_CATEGORY_RELATIONS
+                        })
+                    )
                 );
+
+                return batches.flat().filter(transaction => isNotEmptyArray(transaction.entries));
             }),
 
             getAllAfter: (cursorId: number | null, limit: number) =>
@@ -513,6 +583,30 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 );
             }),
 
+            findWithEntriesBySyncIds: (syncIds: readonly string[]) =>
+                Effect.map(
+                    Effect.forEach(Arr.chunksOf(syncIds, 500), chunk =>
+                        Db.query(db =>
+                            db.query.TransactionEntityTable.findMany({
+                                where: { syncId: { in: chunk } },
+                                with: { [TransactionAssociationEnum.ENTRIES]: true }
+                            })
+                        )
+                    ),
+                    Arr.flatten
+                ),
+
+            restoreByIds: Effect.fn('TransactionRepository.restoreByIds')(function* (transactionIds: readonly number[]) {
+                if (isNotEmptyArray(transactionIds)) {
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntityTable)
+                            .set({ deletedAt: null })
+                            .where(inArray(TransactionEntityTable.id, [...transactionIds]))
+                    );
+                }
+            }),
+
             archiveByIds: Effect.fn('TransactionRepository.archiveByIds')(function* (transactionIds: number[]) {
                 if (isNotEmptyArray(transactionIds)) {
                     yield* Db.query(db =>
@@ -525,9 +619,8 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             }),
 
             findMccCategorySuggestions: (mccCategoryId: number, limit: number) =>
-                Db.query(db =>
-                    db.$client.unsafe<{ categoryId: number; count: number }>(
-                        `WITH signals AS (
+                Db.unsafeRead<{ categoryId: number; count: number }>(
+                    `WITH signals AS (
                 SELECT me.category_id AS category_id
                 FROM merchant_embeddings me
                 INNER JOIN mcc_categories mcc ON mcc.full_description = me.mcc_description
@@ -547,8 +640,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             GROUP BY category_id
             ORDER BY COUNT(*) DESC
             LIMIT ?`,
-                        [mccCategoryId, mccCategoryId, limit]
-                    )
+                    [mccCategoryId, mccCategoryId, limit]
                 ),
 
             findDeletedExternalIdsByExternalSource: Effect.fn('TransactionRepository.findDeletedExternalIdsByExternalSource')(function* (
@@ -597,14 +689,18 @@ export class TransactionRepository extends Context.Service<TransactionRepository
 
             deleteById: (id: number) => Db.query(db => db.delete(TransactionEntityTable).where(eq(TransactionEntityTable.id, id))),
 
-            findAllWithMccCategoryOffset: (limit: number, offset: number) =>
+            findVisibleForRuleMatchingAfter: (cursorId: number | null, limit: number) =>
                 Db.query(db =>
                     db.query.TransactionEntityTable.findMany({
                         with: ENTRIES_WITH_MCC_CATEGORY_RELATIONS,
                         orderBy: (transaction, { desc }) => [desc(transaction.id)],
                         limit,
-                        offset,
-                        where: { deletedAt: { isNull: true } }
+                        where: {
+                            deletedAt: { isNull: true },
+                            consolidationParentTransactionId: { isNull: true },
+                            type: { ne: TransactionTypeEnum.ADJUSTMENT },
+                            ...(isDefined(cursorId) && { id: { lt: cursorId } })
+                        }
                     })
                 ),
 
@@ -623,6 +719,77 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 ),
 
             truncate: Db.query(db => db.delete(TransactionEntityTable)),
+
+            reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (accountIds: readonly number[]) {
+                const isTrade = inArray(TransactionEntityTable.id, buildTradeTransactionIds(accountIds));
+                const isTradeLeg = inArray(TransactionEntryEntityTable.transactionId, buildTradeTransactionIds(accountIds));
+                const hasLiveLeg = exists(
+                    queryBuilder
+                        .select({ id: TransactionEntryEntityTable.id })
+                        .from(TransactionEntryEntityTable)
+                        .where(
+                            and(
+                                eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id),
+                                transactionFilters.buildLedgerEntryCondition()
+                            )
+                        )
+                );
+
+                const legAccount = alias(AccountEntityTable, 'trade_leg_account');
+                const buildArchiveStamp = (hidingAccountDeletedAt: SQL) =>
+                    sql`MAX(${Math.floor(Date.now() / 1000)}, COALESCE((${hidingAccountDeletedAt}), 0))`;
+
+                yield* Db.query(db =>
+                    db
+                        .update(TransactionEntryEntityTable)
+                        .set({
+                            deletedAt: buildArchiveStamp(
+                                queryBuilder
+                                    .select({ deletedAt: legAccount.deletedAt })
+                                    .from(legAccount)
+                                    .where(eq(legAccount.id, TransactionEntryEntityTable.accountId))
+                                    .getSQL()
+                            )
+                        })
+                        .where(and(isTradeLeg, isNull(TransactionEntryEntityTable.deletedAt), not(buildLiveTradeLegCondition())))
+                );
+                yield* Db.query(db =>
+                    db
+                        .update(TransactionEntryEntityTable)
+                        .set({ deletedAt: null })
+                        .where(and(isTradeLeg, isNotNull(TransactionEntryEntityTable.deletedAt), buildLiveTradeLegCondition()))
+                );
+                yield* Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({
+                            deletedAt: buildArchiveStamp(
+                                queryBuilder
+                                    .select({ deletedAt: max(legAccount.deletedAt) })
+                                    .from(TransactionEntryEntityTable)
+                                    .innerJoin(legAccount, eq(legAccount.id, TransactionEntryEntityTable.accountId))
+                                    .where(eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                                    .getSQL()
+                            )
+                        })
+                        .where(and(isTrade, isNull(TransactionEntityTable.deletedAt), not(hasLiveLeg)))
+                );
+                yield* Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({ deletedAt: null })
+                        .where(and(isTrade, isNotNull(TransactionEntityTable.deletedAt), hasLiveLeg))
+                );
+
+                const tradeLegs = yield* Db.query(db =>
+                    db
+                        .selectDistinct({ accountId: TransactionEntryEntityTable.accountId })
+                        .from(TransactionEntryEntityTable)
+                        .where(isTradeLeg)
+                );
+
+                return tradeLegs.map(({ accountId }) => accountId);
+            }),
 
             restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
                 Db.query(db =>
@@ -653,6 +820,21 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         toAccountId: accountId,
                         operatedAt: { gte: since },
                         externalSource: { in: [...externalSources] }
+                    },
+                    { operatedAt: 'asc', id: 'asc' }
+                ),
+
+            findIncomesBySourcesSince: (
+                externalSources: readonly ExternalSourceEnum[],
+                since: Date,
+                transactionIds: readonly number[] | null
+            ) =>
+                findVisibleWithLedgerEntries(
+                    {
+                        type: TransactionTypeEnum.INCOME,
+                        operatedAt: { gte: since },
+                        externalSource: { in: [...externalSources] },
+                        ...(isDefined(transactionIds) && { id: { in: [...transactionIds] } })
                     },
                     { operatedAt: 'asc', id: 'asc' }
                 ),
@@ -733,6 +915,82 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                             )
                         )
                 );
+            }),
+
+            findCommentTitledCandidatesAfter: (externalSource: ExternalSourceEnum, titlePrefix: string, afterId: number, limit: number) =>
+                Db.query(db =>
+                    db
+                        .select({ id: TransactionEntityTable.id, comment: TransactionEntityTable.comment })
+                        .from(TransactionEntityTable)
+                        .where(
+                            and(
+                                isNull(TransactionEntityTable.deletedAt),
+                                eq(TransactionEntityTable.externalSource, externalSource),
+                                like(TransactionEntityTable.title, `${titlePrefix}%`),
+                                eq(TransactionEntityTable.title, TransactionEntityTable.comment),
+                                gt(TransactionEntityTable.id, afterId)
+                            )
+                        )
+                        .orderBy(asc(TransactionEntityTable.id))
+                        .limit(limit)
+                ),
+
+            retitleCommentTitled: (transactionId: number, comment: string, title: string) =>
+                Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({
+                            title,
+                            needsEmbedding: sql`CASE WHEN ${inArray(TransactionEntityTable.type, [TransactionTypeEnum.TRANSFER, TransactionTypeEnum.ADJUSTMENT])} THEN ${TransactionEntityTable.needsEmbedding} ELSE 1 END`
+                        })
+                        .where(
+                            and(
+                                eq(TransactionEntityTable.id, transactionId),
+                                eq(TransactionEntityTable.title, comment),
+                                eq(TransactionEntityTable.comment, comment)
+                            )
+                        )
+                ).pipe(Effect.asVoid),
+
+            retitleCommentTitledBatch: Effect.fn('TransactionRepository.retitleCommentTitledBatch')(function* (
+                updates: readonly { readonly id: number; readonly comment: string; readonly title: string }[]
+            ) {
+                if (!isNotEmptyArray(updates)) {
+                    return;
+                }
+
+                const batchSize = 100;
+
+                for (let index = 0; index < updates.length; index += batchSize) {
+                    const batch = updates.slice(index, index + batchSize);
+                    const whenTitle = sql.join(
+                        batch.map(update => sql`WHEN ${update.id} THEN ${update.title}`),
+                        sql` `
+                    );
+                    const whenComment = sql.join(
+                        batch.map(update => sql`WHEN ${update.id} THEN ${update.comment}`),
+                        sql` `
+                    );
+
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntityTable)
+                            .set({
+                                title: sql<string>`CASE ${TransactionEntityTable.id} ${whenTitle} END`,
+                                needsEmbedding: sql`CASE WHEN ${inArray(TransactionEntityTable.type, [TransactionTypeEnum.TRANSFER, TransactionTypeEnum.ADJUSTMENT])} THEN ${TransactionEntityTable.needsEmbedding} ELSE 1 END`
+                            })
+                            .where(
+                                and(
+                                    inArray(
+                                        TransactionEntityTable.id,
+                                        batch.map(update => update.id)
+                                    ),
+                                    eq(TransactionEntityTable.title, TransactionEntityTable.comment),
+                                    sql`${TransactionEntityTable.comment} = CASE ${TransactionEntityTable.id} ${whenComment} END`
+                                )
+                            )
+                    );
+                }
             }),
 
             countAllActive: Db.query(db =>

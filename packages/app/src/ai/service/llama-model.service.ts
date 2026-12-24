@@ -11,13 +11,13 @@ import { AiSubsystemStatusEnum } from '../enum/ai-subsystem-status.enum';
 import { AiSubsystemServiceInterface } from '../interface/ai-subsystem-service.interface';
 import { LlamaConfigInterface } from '../interface/llama-config.interface';
 import { LlamaSubsystemSnapshotInterface } from '../interface/llama-subsystem-snapshot.interface';
-import { GPU_LAYERS } from '../utils/ai-constants.util';
+import { CHAT_QUANTIZED_KV_CACHE, GPU_LAYERS } from '../utils/ai-constants.util';
 import { getRootErrorMessage } from '../utils/get-root-error-message.util';
 import { patchAtom } from '../utils/patch-atom.util';
 
 import type { AiModelDownloadService } from './ai-model-download.service';
 import type * as Context from 'effect/Context';
-import type { LlamaContext } from 'llama.rn';
+import type { ContextParams, LlamaContext } from 'llama.rn';
 
 export class LlamaModelService implements AiSubsystemServiceInterface {
     readonly contextLock = Semaphore.makeUnsafe(1);
@@ -35,15 +35,29 @@ export class LlamaModelService implements AiSubsystemServiceInterface {
         }
         patchAtom(this.snapshot, { status: AiSubsystemStatusEnum.INITIALIZING });
         const { initLlama } = yield* Effect.promise(() => import('llama.rn'));
-        this.context = yield* Effect.promise(() =>
-            initLlama({
-                model: modelPath,
-                n_ctx: this.config.contextSize,
-                n_gpu_layers: GPU_LAYERS,
-                embedding: this.config.embedding,
-                ...(isDefined(this.config.poolingType) && { pooling_type: this.config.poolingType })
-            })
-        );
+        const initContext = (cacheParams: Pick<ContextParams, 'cache_type_k' | 'cache_type_v' | 'flash_attn_type'>) =>
+            Effect.tryPromise({
+                try: () =>
+                    initLlama({
+                        model: modelPath,
+                        n_ctx: this.config.contextSize,
+                        n_gpu_layers: GPU_LAYERS,
+                        embedding: this.config.embedding,
+                        ...(isDefined(this.config.poolingType) && { pooling_type: this.config.poolingType }),
+                        ...cacheParams
+                    }),
+                catch: cause => NativeCallError.make({ cause })
+            });
+        this.context =
+            this.config.isKvCacheQuantized === true
+                ? yield* initContext(CHAT_QUANTIZED_KV_CACHE).pipe(
+                      Effect.catch(() =>
+                          Effect.logDebug('Quantized KV cache is not available, using the default f16 cache').pipe(
+                              Effect.andThen(initContext({}))
+                          )
+                      )
+                  )
+                : yield* initContext({});
         patchAtom(this.snapshot, { status: AiSubsystemStatusEnum.READY, errorMessage: null });
     }).pipe(
         Effect.catchCause(cause =>

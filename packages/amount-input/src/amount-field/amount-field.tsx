@@ -19,12 +19,16 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         alignSelf: 'stretch',
         overflow: 'hidden'
+    },
+    endRow: {
+        justifyContent: 'flex-end'
     }
 });
 
 export const AmountField = ({
     fontSize: baseFontSize,
     minimumFontScale = DEFAULT_MINIMUM_FONT_SCALE,
+    align = 'start',
     children,
     ...viewProps
 }: AmountFieldPropsInterface) => {
@@ -36,11 +40,12 @@ export const AmountField = ({
 
     const handleLayout = (event: LayoutChangeEvent) => void setAvailableWidth(event.nativeEvent.layout.width);
 
-    const contextValue = { fontSize, baseFontSize, contentOpacity, dispatchPartWidth };
+    const contextValue = { fontSize, baseFontSize, contentOpacity, align, dispatchPartWidth };
+    const rowStyle = [styles.row, align === 'end' && styles.endRow];
 
     return (
         <View {...viewProps}>
-            <View style={styles.row} onLayout={handleLayout}>
+            <View style={rowStyle} onLayout={handleLayout}>
                 <AmountFieldContext.Provider value={contextValue}>{children}</AmountFieldContext.Provider>
             </View>
         </View>

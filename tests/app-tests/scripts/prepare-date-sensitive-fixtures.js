@@ -25,7 +25,7 @@ const sqlite3 = (() => {
     }
 })();
 
-const runSqlite = (databasePath, sql) => execFileSync(sqlite3, [databasePath, sql], { stdio: 'inherit' });
+const runSqlite = (databasePath, sql) => execFileSync(sqlite3, [databasePath, `PRAGMA synchronous = OFF;\n${sql}`], { stdio: 'inherit' });
 
 const querySqlite = (databasePath, sql) => execFileSync(sqlite3, [databasePath, sql], { encoding: 'utf8' }).trim();
 
@@ -1193,6 +1193,30 @@ const generateMatchingRulesFixture = () => {
     );
 };
 
+const generateCategoryTagSuggestionsFixture = () => {
+    const targetPath = path.join(outputDirectoryPath, '55-category-tag-suggestions.db');
+    const entertainmentCategoryId = 24;
+    const subscriptionTagId = 2;
+    const singleUseTagId = 1;
+    const emptyAccountId = 4;
+
+    copyFixture(path.join(fixturesDirectoryPath, '25.db'), targetPath);
+    runSqlite(
+        targetPath,
+        `
+        BEGIN;
+        UPDATE settings SET is_ai_enabled = 1, default_account_id = ${emptyAccountId};
+        UPDATE accounts SET title = 'Everyday', title_search = 'everyday' WHERE id = ${emptyAccountId};
+        UPDATE transaction_entries
+        SET category_id = ${entertainmentCategoryId}, category_source = 'USER', type = 'CREDIT', amount = ABS(amount)
+        WHERE transaction_id IN (5, 6, 7, 8);
+        INSERT INTO transaction_tags (transaction_id, tag_id, is_primary)
+        VALUES (5, ${subscriptionTagId}, 1), (6, ${subscriptionTagId}, 1), (7, ${singleUseTagId}, 1);
+        COMMIT;
+        `
+    );
+};
+
 const generateEditFormLayoutFixture = () => {
     const sourcePath = path.join(fixturesDirectoryPath, '25.db');
     const targetPath = path.join(outputDirectoryPath, '46-edit-form-layout.db');
@@ -1824,6 +1848,7 @@ generateRefundConsolidationFixture();
 generateLongPressActionsFixture();
 generateMatchingRulesFixture();
 generateEditFormLayoutFixture();
+generateCategoryTagSuggestionsFixture();
 generateDebtSettlementFixture();
 generateCategorizeInboxFixture();
 generateReceiptScanFixture();
