@@ -5,7 +5,7 @@ import * as Effect from 'effect/Effect';
 
 import { ModalStore } from '../src/@generic/store/modal.store';
 
-vi.mock('expo-router', () => ({ router: { push: vi.fn(), canDismiss: () => false, canGoBack: () => false, back: vi.fn() } }));
+vi.mock('expo-router', () => ({ router: { push: vi.fn() } }));
 
 describe('ModalStore', () => {
     it.effect('hands out one opener per route', () =>

@@ -71,7 +71,7 @@
     },
     "packages/app": {
       "name": "@budgie-at/app",
-      "version": "6.209.2",
+      "version": "6.209.3",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/amount-input": "workspace:*",

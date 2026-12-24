@@ -31,19 +31,12 @@ export class ModalStore {
         router.push(route);
     }
 
-    resolve<TRoute extends ModalRoute>(route: TRoute, result: ModalResult<TRoute> | null, skipBack = false) {
+    resolve<TRoute extends ModalRoute>(route: TRoute, result: ModalResult<TRoute> | null, onClose: () => void) {
         if (!isDefined(this.entries[route])) {
             return;
         }
 
-        if (!skipBack) {
-            if (router.canDismiss()) {
-                router.dismiss(1);
-            } else if (router.canGoBack()) {
-                router.back();
-            }
-        }
-
+        onClose();
         this.settle(route, result);
     }
 

@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.3](https://github.com/budgie-at/budgie/compare/v6.209.2...v6.209.3) (2026-12-24)
+
+### Bug Fixes
+
+* **app:** keep the newer screen when a sheet closes late ([#2466](https://github.com/budgie-at/budgie/issues/2466)) ([b1e7fdb](https://github.com/budgie-at/budgie/commit/b1e7fdbc315ff71fba36a1249a3b15168be2b20c)), closes [#2450](https://github.com/budgie-at/budgie/issues/2450)
+
+
 ## [6.209.2](https://github.com/budgie-at/budgie/compare/v6.209.1...v6.209.2) (2026-12-24)
 
 ### Bug Fixes
