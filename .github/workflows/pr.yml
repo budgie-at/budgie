@@ -24,6 +24,7 @@ jobs:
         outputs:
             mobile: ${{ steps.gate.outputs.mobile }}
             e2e-scripts: ${{ steps.gate.outputs.e2e-scripts }}
+            ios-farm-lane: ${{ steps.gate.outputs.ios-farm-lane }}
         steps:
             - name: Compute mobile-impact gate
               id: gate
@@ -75,6 +76,7 @@ jobs:
 
                       core.setOutput('mobile', mobile ? 'true' : 'false');
                       core.setOutput('e2e-scripts', e2eScripts ? 'true' : 'false');
+                      core.setOutput('ios-farm-lane', context.runNumber % 2 === 0 ? '' : '-2');
 
     code-quality:
         name: Code quality checks
@@ -292,7 +294,7 @@ jobs:
             packages: write
             actions: read
         concurrency:
-            group: ios-simulator-farm
+            group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
             queue: max
             cancel-in-progress: false
         uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@8f7ddfa8f1e53b59118844ebd264c08cc2c84c2f # v5.0.0
@@ -340,7 +342,8 @@ jobs:
             e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
             e2e-workers: '6'
             e2e-retries: '1'
-            e2e-timeout-minutes: 60
+            e2e-timeout-minutes: 100
+            e2e-capacity-wait-minutes: 25
             # The public gateway, not the LAN address: only one Linux host shares the farm's LAN,
             # and the tunnel costs nothing measurable (10 flows: 4m12s public, 4m03s-4m25s LAN).
             simlock-url: https://simlock.vitaliiyehorov.dev

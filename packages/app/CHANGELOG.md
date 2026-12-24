@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.1](https://github.com/budgie-at/budgie/compare/v6.209.0...v6.209.1) (2026-12-24)
+
+### Bug Fixes
+
+* stop Android from going blank and speed up e2e runs ([#2461](https://github.com/budgie-at/budgie/issues/2461)) ([ce5a420](https://github.com/budgie-at/budgie/commit/ce5a4200aacfc92f415b969d9a0ae8f3b32a1200)), closes [#2450](https://github.com/budgie-at/budgie/issues/2450)
+
+
 # [6.209.0](https://github.com/budgie-at/budgie/compare/v6.208.5...v6.209.0) (2026-12-24)
 
 ### Features
