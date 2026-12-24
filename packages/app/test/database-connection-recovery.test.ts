@@ -104,6 +104,7 @@ const encodedPreviousState = JSON.stringify(previousState);
 const importedState: CloudSyncStateInterface = {
     ...previousState,
     stateSerialization: null,
+    sharedStateSerialization: null,
     resolvedLineageId: null,
     restorePhase: CloudSyncRestorePhaseEnum.PENDING
 };

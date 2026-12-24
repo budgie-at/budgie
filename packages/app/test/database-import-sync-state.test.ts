@@ -123,6 +123,7 @@ describe('database import sync state', () => {
                         ? {
                               ...previous,
                               stateSerialization: null,
+                              sharedStateSerialization: null,
                               resolvedLineageId: null,
                               restorePhase: CloudSyncRestorePhaseEnum.PENDING
                           }
