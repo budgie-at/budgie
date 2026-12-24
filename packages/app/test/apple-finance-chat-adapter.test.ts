@@ -17,7 +17,6 @@ import { vi } from 'vitest';
 import { AppleAvailabilityStatusEnum } from '../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { AppleErrorCodeEnum } from '../modules/apple-foundation-models/src/apple-error-code.enum';
 import { AppleEventTypeEnum } from '../modules/apple-foundation-models/src/apple-event-type.enum';
-import { AppleHistoryRoleEnum } from '../modules/apple-foundation-models/src/apple-history-role.enum';
 import { AppleUnavailableReasonEnum } from '../modules/apple-foundation-models/src/apple-unavailable-reason.enum';
 import { AppleFoundationModelsAvailabilityService } from '../src/ai/service/apple-foundation-models-availability.service';
 import { AppleFinanceChatAdapter } from '../src/finance-chat/service/apple-finance-chat-adapter.service';
@@ -112,7 +111,7 @@ describe('AppleFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('sends the request to the native module with history roles, schema text, caps and stream flag', () =>
+    it.effect('sends the request to the native module with schema text, caps and stream flag', () =>
         Effect.gen(function* () {
             fakeApple.configure();
             hoisted.appState.currentState = 'active';
@@ -126,10 +125,7 @@ describe('AppleFinanceChatAdapter', () => {
             expect(foreground).toMatchObject({
                 instructions: 'You are a finance assistant.',
                 prompt: 'How much did I spend this month?',
-                history: [
-                    { role: AppleHistoryRoleEnum.USER, content: 'first question' },
-                    { role: AppleHistoryRoleEnum.ASSISTANT, content: 'first answer' }
-                ],
+                history: [],
                 maxToolRounds: 3,
                 maximumResponseTokens: APPLE_FOUNDATION_FINANCE_CHAT_PROFILE.answerReserveTokens,
                 stream: true

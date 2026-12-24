@@ -691,8 +691,8 @@ msgid "<0>Quick undo:</0> Linked the wrong transfer? Open the transaction and ta
 msgstr "<0>Annulation rapide :</0> Vous avez associé le mauvais virement ? Ouvrez la transaction et touchez Dissocier la dette à tout moment."
 
 #: src/app/[lang]/legal/license/page.tsx
-msgid "<0>Qwen3</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
-msgstr "<0>Qwen3</0> Licence Apache 2.0 - Modèle de langage préentraîné utilisé pour les tâches textuelles sur l'appareil"
+msgid "<0>Qwen3.5</0> Apache License 2.0 - Pretrained language model used for on-device text tasks"
+msgstr "<0>Qwen3.5</0> Licence Apache 2.0 - Modèle de langage préentraîné utilisé pour les tâches textuelles sur l'appareil"
 
 #: src/app/[lang]/legal/license/page.tsx
 msgid "<0>React Native & Expo</0> MIT License - Cross-platform mobile application framework"

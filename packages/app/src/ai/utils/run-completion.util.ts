@@ -5,10 +5,10 @@ import { isDefined } from '@rnw-community/shared';
 
 import { DEFAULT_MAX_TOKENS, GENERATION_CONFIG, STOP_TOKENS } from './ai-constants.util';
 
-import type { LlamaContext } from 'llama.rn';
+import type { LlamaChatContext } from '../interface/llama-chat-context.type';
 
 export const runCompletion = Effect.fn('runCompletion')(function* (
-    context: LlamaContext,
+    context: Pick<LlamaChatContext, 'completion'>,
     systemPrompt: string,
     userMessage: string,
     options?: GenerateOptionsInterface
@@ -17,9 +17,10 @@ export const runCompletion = Effect.fn('runCompletion')(function* (
         try: () =>
             context.completion({
                 messages: [
-                    { role: 'system', content: `${systemPrompt}\n/no_think` },
+                    { role: 'system', content: systemPrompt },
                     { role: 'user', content: userMessage }
                 ],
+                enable_thinking: false,
                 n_predict: options?.maxNewTokens ?? DEFAULT_MAX_TOKENS,
                 stop: STOP_TOKENS,
                 ...GENERATION_CONFIG,

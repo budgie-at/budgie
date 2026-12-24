@@ -9,6 +9,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useCloseOwnRoute } from '../@generic/hook/use-close-own-route.hook';
 import { useModalRouteState } from '../@generic/hook/use-modal-route-state/use-modal-route-state.hook';
 import { useModalRoute } from '../@generic/hook/use-modal-route/use-modal-route.hook';
 import { useMorphingSheetResult } from '../@generic/hook/use-morphing-sheet-result.hook';
@@ -44,10 +45,11 @@ const convertTransactionToTransfer = (
 // eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export default function ConvertToTransferModal() {
     const { t } = useLingui();
-    const { resolve: resolveConvertToTransfer } = useModalRoute('/convert-to-transfer');
+    useModalRoute('/convert-to-transfer');
     const currentParams = useConvertToTransferModalParams();
     useModalRouteState(currentParams);
     const { isLoading, run } = useSingleFlight();
+    const closeOwnRoute = useCloseOwnRoute();
 
     const transactionId = currentParams?.transactionId ?? 0;
     const transactionType = currentParams?.transactionType ?? TransactionTypeEnum.EXPENSE;
@@ -78,21 +80,9 @@ export default function ConvertToTransferModal() {
     });
 
     const handleConverted = (shouldSkipPostConvertNavigation: boolean) => {
-        if (shouldSkipPostConvertNavigation) {
-            resolveConvertToTransfer(true);
-
-            return;
+        if (closeOwnRoute(shouldSkipPostConvertNavigation ? 1 : 2) && !shouldSkipPostConvertNavigation) {
+            router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
         }
-
-        resolveConvertToTransfer(true, true);
-        if (router.canDismiss()) {
-            router.dismiss();
-        }
-        if (router.canGoBack()) {
-            router.back();
-        }
-
-        router.push({ pathname: '/transactions/[id]/transfer', params: { id: String(transactionId) } });
     };
 
     const { handleCommit, handleDismissed } = useMorphingSheetResult<boolean>(handleConverted);

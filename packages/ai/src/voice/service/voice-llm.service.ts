@@ -68,7 +68,7 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
         const EXTRACTED_ITEM_SCHEMA = Schema.Struct({
             description: Schema.String,
-            amount: Schema.Finite,
+            amount: Schema.Finite.check(Schema.isGreaterThan(0)),
             currency: Schema.String.pipe(Schema.NullOr, Schema.optional)
         });
 
@@ -324,6 +324,8 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             if (isDefined(codeBlockMatch)) {
                 cleaned = codeBlockMatch[1].trim();
             }
+
+            cleaned = cleaned.slice(Math.max(0, cleaned.search(/[[{]/u)));
 
             if (!cleaned.startsWith('[') && cleaned.includes('{')) {
                 cleaned = `[${cleaned}`;

@@ -9,6 +9,7 @@ import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceBalanceQuery } from '../../query/service/finance-balance-query.service';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
+import { buildAssetTotals } from '../utils/build-asset-totals.util';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 
 import { FinanceToolContextService } from './finance-tool-context.service';
@@ -35,9 +36,10 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
             Schema.Struct({}),
             Effect.fn('NetWorthAndRunwayTool.run')(function* () {
                 const context = yield* toolContextService.load();
-                const [netWorth, runway] = yield* Effect.all(
+                const [netWorth, accounts, runway] = yield* Effect.all(
                     [
                         balanceQuery.netWorth(context.instrumentId),
+                        balanceQuery.accounts(context.instrumentId),
                         balanceQuery.runway(context.instrumentId, context.isRunwayCryptoIncluded)
                     ],
                     { concurrency: 'unbounded' }
@@ -60,8 +62,11 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'net_worth', value: context.formatAmount(netWorth) },
+                        ...buildAssetTotals(accounts, context),
                         { key: 'liquid', value: context.formatAmount(computation.liquid) },
-                        ...(hasEnoughHistory ? historyFields : [])
+                        ...(hasEnoughHistory
+                            ? historyFields
+                            : [{ key: 'runway_months', value: 'unknown, there is not enough history yet to calculate it' }])
                     ],
                     rows: [],
                     resolvedPeriod: null,

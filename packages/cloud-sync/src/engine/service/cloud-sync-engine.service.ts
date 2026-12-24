@@ -183,9 +183,11 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 isEngineRunning: true,
                 isAwaitingMeta: decision === CloudSyncLineageDecisionEnum.WRITE_META,
                 isReconciling,
+                isHouseholdReconciling: isReconciling && state.zones.has(HOUSEHOLD_SYNC_ZONE),
                 blocked: null,
                 isInitialFetchComplete: isDefined(startedFrom)
             });
+            yield* applyService.findPausedZones.pipe(Effect.flatMap(state.trackPausedZones));
 
             if (decision === CloudSyncLineageDecisionEnum.WRITE_META) {
                 yield* pushSideRecord(CLOUD_SYNC_RECORDS.metaRecordType, CLOUD_SYNC_RECORDS.metaRecordName, {
@@ -274,6 +276,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
             yield* identityRepository.adoptLineageId(zoneLineageId.value);
             yield* stateStore.update({
                 stateSerialization: null,
+                sharedStateSerialization: null,
                 resolvedLineageId: zoneLineageId.value,
                 restorePhase: CloudSyncRestorePhaseEnum.NONE
             });
