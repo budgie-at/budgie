@@ -104,6 +104,8 @@ const seedNestedDescendant = (existingTransferId: number, targetAccountId: numbe
             { accountId: targetAccountId, amount: 8 * PRECISION, mccCategoryId: transferMccId }
         );
 
+        yield* testSeedService.updateTransaction(childIncome.id, { externalSource: ExternalSourceEnum.CSV });
+        yield* testSeedService.updateTransaction(grandchildIncome.id, { externalSource: ExternalSourceEnum.CSV });
         yield* parentConsolidationSource(childIncome.id, existingTransferId);
         yield* parentConsolidationSource(grandchildIncome.id, childIncome.id);
 
@@ -168,6 +170,7 @@ layer(TestLayer)('consolidation/existing-transfer-income-duplicate', it => {
                 { accountId: targetAccount.id, amount: 7 * PRECISION, mccCategoryId: transferMccId }
             );
 
+            yield* testSeedService.updateTransaction(absorbedIncome.id, { externalSource: ExternalSourceEnum.CSV });
             yield* parentConsolidationSource(absorbedIncome.id, existingTransfer.id);
             yield* testSeedService.rejectedGroup([absorbedIncome.id, duplicateIncome.id]);
 

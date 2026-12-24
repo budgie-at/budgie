@@ -1,0 +1,296 @@
+import {
+    AccountTypeEnum,
+    convertFromMicroUnits,
+    ExternalSourceEnum,
+    PRECISION,
+    TransactionConsolidationTypeEnum,
+    TransactionEntityTable,
+    TransactionEntryTypeEnum
+} from '@budgie/contracts';
+import { TransactionService } from '@budgie/ledger';
+import { expect, layer } from '@effect/vitest';
+import { eq } from 'drizzle-orm';
+import * as Effect from 'effect/Effect';
+
+import { isDefined } from '@rnw-community/shared';
+
+import { expectConsolidationParent, fetchLedgerBalances } from '../harness/consolidation-revert-audit';
+import { IBAN_BRIDGE_TRANSFER_MCC, parentConsolidationSource } from '../harness/iban-bridge-topology';
+import { runConsolidation } from '../harness/run-consolidation';
+import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestLayer } from '../harness/test-context';
+
+const AMOUNT = 10 * PRECISION;
+const OPERATED_AT = new Date('2026-05-20T10:00:00');
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+
+const after = (milliseconds: number) => new Date(OPERATED_AT.getTime() + milliseconds);
+
+const seedAccounts = () =>
+    Effect.gen(function* () {
+        const mccCategoryId = (yield* testQueryService.findMccByCode(IBAN_BRIDGE_TRANSFER_MCC)).id;
+        const { fromAccount, toAccount } = yield* testSeedService.accountPair();
+        const side = (accountId: number) => ({ accountId, amount: AMOUNT, mccCategoryId });
+        const expense = (externalId: string, milliseconds: number) =>
+            testSeedService.bankPairExpense({ externalId, operatedAt: after(milliseconds) }, side(fromAccount.id));
+        const income = (externalId: string | null, milliseconds: number) =>
+            testSeedService.bankPairIncome({ externalId, operatedAt: after(milliseconds) }, side(toAccount.id));
+        const balances = fetchLedgerBalances([fromAccount.id, toAccount.id]).pipe(Effect.map(rows => rows.map(([, amount]) => amount)));
+
+        return { balances, expense, fromAccount, income, toAccount };
+    });
+
+const seedPairAndSecondIncome = (gap: number) =>
+    Effect.gen(function* () {
+        const seeded = yield* seedAccounts();
+        yield* seeded.expense('out-0', 0);
+        yield* seeded.income('in-0', SECOND);
+        const second = yield* seeded.income('in-1', gap);
+        yield* runConsolidation();
+        yield* runConsolidation();
+
+        return { ...seeded, second };
+    });
+
+const fetchPairs = () => testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR);
+
+const fetchParentId = (transactionId: number) =>
+    testQueryService.fetchTransactionById(transactionId).pipe(Effect.map(transaction => transaction.consolidationParentTransactionId));
+
+const seedDirectTransfer = (
+    fromAccountId: number,
+    toAccountId: number,
+    consolidationType: TransactionConsolidationTypeEnum | null = null
+) =>
+    testSeedService.directTransfer({
+        consolidationType,
+        exchangeRate: 1,
+        operatedAt: OPERATED_AT,
+        sourceAccountId: fromAccountId,
+        sourceAmount: AMOUNT,
+        sourceEntryExchangeRate: 1,
+        targetAccountId: toAccountId,
+        targetAmount: AMOUNT,
+        toIban: null
+    });
+
+layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
+    it.effect.each([
+        { name: '2 seconds', gap: 2 * SECOND },
+        { name: '60 minutes', gap: 60 * MINUTE }
+    ])('keeps a second real income $name after the merged one', ({ gap }) =>
+        Effect.gen(function* () {
+            const { balances, second } = yield* seedPairAndSecondIncome(gap);
+
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+            expect(yield* fetchParentId(second.id)).toBeNull();
+        })
+    );
+
+    it.effect('pairs the late second expense with the second income', () =>
+        Effect.gen(function* () {
+            const { balances, expense, second } = yield* seedPairAndSecondIncome(60 * MINUTE);
+
+            const lateExpense = yield* expense('out-1', 60 * MINUTE);
+            yield* rebuildStoredBalances;
+            yield* runConsolidation();
+
+            const canonicalId = yield* fetchParentId(second.id);
+            expect(isDefined(canonicalId)).toBe(true);
+            yield* expectConsolidationParent(lateExpense.id, Number(canonicalId));
+            expect(yield* fetchPairs()).toHaveLength(2);
+            expect(yield* balances).toEqual([-2 * AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('changes no balance after one of two equal pairs is unmerged', () =>
+        Effect.gen(function* () {
+            const transactionService = yield* TransactionService;
+            const { balances, expense, income } = yield* seedAccounts();
+            yield* expense('out-0', 0);
+            yield* income('in-0', SECOND);
+            yield* expense('out-1', 2 * SECOND);
+            yield* income('in-1', 3 * SECOND);
+            yield* runConsolidation();
+            const [pair] = yield* fetchPairs();
+            yield* transactionService.revertConsolidationByUser(pair.id);
+            const unmerged = yield* balances;
+
+            yield* runConsolidation();
+            yield* runConsolidation();
+
+            expect(unmerged).toEqual([-2 * AMOUNT, 2 * AMOUNT]);
+            expect(yield* balances).toEqual(unmerged);
+        })
+    );
+
+    it.effect('keeps a payment from someone else that matches a recent own transfer', () =>
+        Effect.gen(function* () {
+            const { balances, expense, income } = yield* seedAccounts();
+            yield* expense('out-0', 0);
+            yield* income('in-0', SECOND);
+            yield* runConsolidation();
+
+            const payment = yield* income('from-someone-else', 30 * MINUTE);
+            yield* testSeedService.updateTransaction(payment.id, { title: 'From Alice' });
+            yield* rebuildStoredBalances;
+            yield* runConsolidation();
+
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+            expect(yield* fetchParentId(payment.id)).toBeNull();
+        })
+    );
+
+    it.effect.each([
+        { name: 'manual', externalSource: null },
+        { name: 'CSV', externalSource: ExternalSourceEnum.CSV }
+    ])('absorbs one bank income into a $name transfer and keeps the next one', ({ externalSource }) =>
+        Effect.gen(function* () {
+            const { balances, fromAccount, income, toAccount } = yield* seedAccounts();
+            const transfer = yield* seedDirectTransfer(fromAccount.id, toAccount.id);
+            yield* testSeedService.updateTransaction(transfer.id, { externalSource });
+            const duplicate = yield* income('in-0', SECOND);
+            const second = yield* income('in-1', 60 * MINUTE);
+
+            yield* runConsolidation();
+            yield* runConsolidation();
+
+            expect(isDefined(yield* fetchParentId(duplicate.id))).toBe(true);
+            expect(yield* fetchParentId(second.id)).toBeNull();
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect.each([
+        { name: 'a pair whose income came from a CSV import', externalSource: ExternalSourceEnum.CSV, isConverted: false },
+        { name: 'a pair whose income came from a manual entry', externalSource: null, isConverted: false },
+        { name: 'a converted transfer that took a CSV income', externalSource: ExternalSourceEnum.CSV, isConverted: true }
+    ])('absorbs a bank income into $name', ({ externalSource, isConverted }) =>
+        Effect.gen(function* () {
+            const { balances, expense, fromAccount, income, toAccount } = yield* seedAccounts();
+            const outgoing = yield* isConverted ? seedDirectTransfer(fromAccount.id, toAccount.id) : expense('out-0', 0);
+            yield* testSeedService.updateTransaction(outgoing.id, { externalSource: ExternalSourceEnum.MONOBANK });
+            const imported = yield* income('imported-income', SECOND);
+            yield* testSeedService.updateTransaction(imported.id, { externalSource });
+            yield* runConsolidation();
+            expect(yield* fetchPairs()).toHaveLength(1);
+
+            const bankIncome = yield* income('bank-income', 60 * MINUTE);
+            yield* rebuildStoredBalances;
+            yield* runConsolidation();
+
+            expect(isDefined(yield* fetchParentId(bankIncome.id))).toBe(true);
+            expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
+        })
+    );
+
+    it.effect('retargets a transfer off its archived destination with one bank income and keeps the next one', () =>
+        Effect.gen(function* () {
+            const { fromAccount, income, toAccount } = yield* seedAccounts();
+            const archived = yield* testSeedService.account({ title: 'Archived', type: AccountTypeEnum.BANK_SYNC, isActive: false });
+            const transfer = yield* seedDirectTransfer(fromAccount.id, archived.id);
+            yield* testSeedService.updateTransaction(transfer.id, { externalSource: ExternalSourceEnum.MONOBANK });
+            yield* income('in-0', SECOND);
+            const second = yield* income('in-1', MINUTE);
+
+            yield* runConsolidation();
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(second.id)).toBeNull();
+            expect((yield* fetchLedgerBalances([fromAccount.id, toAccount.id])).map(([, amount]) => amount)).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('keeps a second income after the bank changes the amount of the merged one', () =>
+        Effect.gen(function* () {
+            const transactionService = yield* TransactionService;
+            const { expense, income, toAccount } = yield* seedAccounts();
+            yield* expense('out-0', 0);
+            const first = yield* income('in-0', SECOND);
+            yield* runConsolidation();
+            const settledAmount = convertFromMicroUnits(AMOUNT) + 0.05;
+            yield* transactionService.bulkUpdateImported([
+                {
+                    ...first,
+                    amount: settledAmount,
+                    tagIds: [],
+                    entries: [
+                        {
+                            accountId: toAccount.id,
+                            amount: settledAmount,
+                            type: TransactionEntryTypeEnum.DEBIT,
+                            externalId: 'in-0',
+                            categoryId: null,
+                            mccCategoryId: null,
+                            exchangeRate: 1,
+                            toIban: null
+                        }
+                    ]
+                }
+            ]);
+
+            const second = yield* income('in-1', MINUTE);
+            yield* rebuildStoredBalances;
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(second.id)).toBeNull();
+        })
+    );
+
+    it.effect('keeps a second income while the merged one has not arrived from cloud sync', () =>
+        Effect.gen(function* () {
+            const { expense, income } = yield* seedAccounts();
+            yield* expense('out-0', 0);
+            const first = yield* income('in-0', SECOND);
+            yield* runConsolidation();
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ consolidationParentTransactionId: null })
+                .where(eq(TransactionEntityTable.id, first.id));
+
+            const second = yield* income('in-1', MINUTE);
+            yield* rebuildStoredBalances;
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(second.id)).toBeNull();
+        })
+    );
+
+    it.effect.each([
+        { name: 'empty', externalId: '' },
+        { name: 'missing', externalId: null }
+    ])('keeps a second CSV income when transaction ids are $name', ({ externalId }) =>
+        Effect.gen(function* () {
+            const { balances, expense, income } = yield* seedAccounts();
+            yield* expense('out-0', 0);
+            const first = yield* income(externalId, SECOND);
+            const second = yield* income(externalId, MINUTE);
+            yield* testSeedService.updateTransaction(first.id, { externalSource: ExternalSourceEnum.CSV });
+            yield* testSeedService.updateTransaction(second.id, { externalSource: ExternalSourceEnum.CSV });
+
+            yield* runConsolidation();
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(second.id)).toBeNull();
+            expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect('keeps a second income next to an older merged transfer to an archived account', () =>
+        Effect.gen(function* () {
+            const { fromAccount, income } = yield* seedAccounts();
+            const archived = yield* testSeedService.account({ title: 'Archived', type: AccountTypeEnum.BANK_SYNC, isActive: false });
+            const transfer = yield* seedDirectTransfer(fromAccount.id, archived.id, TransactionConsolidationTypeEnum.TRANSFER_PAIR);
+            yield* testSeedService.updateTransaction(transfer.id, { externalSource: ExternalSourceEnum.MONOBANK });
+            const merged = yield* income('in-0', SECOND);
+            yield* parentConsolidationSource(merged.id, transfer.id);
+            const second = yield* income('in-1', MINUTE);
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(second.id)).toBeNull();
+        })
+    );
+});
