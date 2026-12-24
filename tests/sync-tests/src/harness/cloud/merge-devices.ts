@@ -68,7 +68,7 @@ export const openDevice = (database: DB, other: DB, cloud: FakeCloudTransport, d
         onDevice(
             database,
             Effect.flatMap(SyncApplyService, service => service.apply(structuredClone(batch)))
-        );
+        ).pipe(Effect.tap(assertStoredBalancesMatchLedger(database)));
     const pick = ({ records, deletions }: SyncApplyBatchInterface, labels: readonly string[], isPicked = true) =>
         Effect.map(Effect.forEach(labels, syncIdOf), names => ({
             records: [...records]
