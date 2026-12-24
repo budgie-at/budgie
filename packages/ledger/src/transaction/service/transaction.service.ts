@@ -242,7 +242,10 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 ]),
             moveExternalEntryToAccount: Effect.fn('TransactionService.moveExternalEntryToAccount')(
                 function* (transactionId: number, externalId: string, accountId: number, isIncome: boolean) {
-                    const existingEntry = yield* transactionEntryRepository.findByTransactionIdAndExternalId(transactionId, externalId);
+                    const existingEntry = yield* transactionEntryRepository.findNonTransferByTransactionIdAndExternalId(
+                        transactionId,
+                        externalId
+                    );
                     if (!isDefined(existingEntry) || existingEntry.accountId === accountId) {
                         return false;
                     }
