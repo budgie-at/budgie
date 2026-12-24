@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.2](https://github.com/budgie-at/budgie/compare/v6.209.1...v6.209.2) (2026-12-24)
+
+### Bug Fixes
+
+* **cloud-sync:** finish a restore per zone while another is paused ([#2446](https://github.com/budgie-at/budgie/issues/2446)) ([2fd12cd](https://github.com/budgie-at/budgie/commit/2fd12cd8502f73ea3f4110c1b1c94f5d51d0e98a))
+
+
 # [6.209.0](https://github.com/budgie-at/budgie/compare/v6.208.5...v6.209.0) (2026-12-24)
 
 **Note:** Version bump only for package @budgie/cloud-sync

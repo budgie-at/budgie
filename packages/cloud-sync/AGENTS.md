@@ -37,13 +37,13 @@ Tables, entities, zone constants, identity helpers and the plain repositories th
 
 ## Synced schema version
 
-Any change that adds or changes a synced record type, column or enum value bumps `SYNC_RECORD_SCHEMA_VERSION` in the same PR and adds an entry under the new number to `test/sync-schema.snapshot.json`, never editing an existing entry; `test/sync-schema-version.test.ts` compares the decoders with the current entry. To add the entry, copy the previous one under the new number and apply the differences the failing test prints. The test cannot see the payload markers written outside the decoders (`movedTo`, `movedFrom`, `ownerId`, `privateOwnerName`); renaming or adding one needs the same bump. Older builds then pause the zone with "update required" instead of dropping records or stripping values.
+Any change that adds or changes a synced record type, column or enum value bumps `SYNC_RECORD_SCHEMA_VERSION` in the same PR and adds an entry under the new number to `test/sync-schema.snapshot.json`, never editing an existing entry; `test/sync-schema-version.test.ts` compares the decoders with the current entry. To add the entry, copy the previous one under the new number and apply the differences the failing test prints. The test cannot see the payload markers written outside the decoders (`movedTo`, `movedFrom`, `ownerId`, `privateOwnerName`); renaming or adding one needs the same bump. Older builds then pause the zone with "update required" instead of dropping records or stripping values. A paused zone stays on hold until the next engine start, even if the newer record goes away sooner: that start replays the held records before anything is uploaded or reconciled.
 
 ## Engine services
 
 `CloudSyncService` is the public entry point. It owns scheduling (`start`, foreground, periodic fetch, local-write drain) and exposes the handlers of the services below, which share one `CloudSyncSessionState`:
 
-- `CloudSyncSessionState`: the single owner of mutable engine state (session `Ref`, zones, pushed/held/failed/quota keys, lock) and its publication to the host.
+- `CloudSyncSessionState`: the single owner of mutable engine state (session `Ref`, zones, pushed/held/failed/quota keys, paused zones, lock) and its publication to the host.
 - `CloudSyncDrainService`: outbox drain into the transport, side records (meta, device heartbeat), `stopEngineUnlocked`, and `triggerSyncNow` (mapping `ACCOUNT_UNAVAILABLE` to `PAUSED_SIGNED_OUT`, `QUOTA_EXCEEDED` to `isQuotaExceeded`, and other non-transient `syncNow` failures under `CloudSyncStageEnum.SYNC`).
 - `CloudSyncHouseholdService`: household join, discovery, share events, end/leave/stop and the shared engine.
 - `CloudSyncEngineService`: engine start/stop, lineage decision and conflict resolution, reconfigure, account and zone events.

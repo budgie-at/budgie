@@ -70,8 +70,14 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     ? householdMembershipService.keepPersonalCopy()
                     : householdMembershipService.dropHouseholdData();
                 yield* stateStore.update({ sharedStateSerialization: null, householdOwnerDisplayName: null });
-                yield* patch({ isSharedEngineRunning: false, isSharedReconciling: false });
+                yield* patch({ isSharedEngineRunning: false });
+
+                if ((yield* Ref.get(state.session)).isHouseholdReconciling) {
+                    yield* state.finishReconciliation({ isHouseholdReconciling: false });
+                }
+
                 yield* refreshZones();
+                state.pausedLabels.delete(HOUSEHOLD_SYNC_ZONE);
                 yield* host.publishJoin(HouseholdJoinStatusEnum.NONE, null);
                 yield* host.bumpHouseholdRefresh;
 
@@ -131,10 +137,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                                 : Effect.fail(error)
                         )
                     );
-                yield* patch({
-                    isSharedEngineRunning: true,
-                    isSharedReconciling: isRestoring && (yield* Ref.get(state.session)).isReconciling
-                });
+                yield* patch({ isSharedEngineRunning: true });
                 yield* drainUnlocked();
                 yield* triggerSyncNow(ICloudSyncScope.SHARED);
             });
