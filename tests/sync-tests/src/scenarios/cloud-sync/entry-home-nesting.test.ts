@@ -44,6 +44,11 @@ const income =
     (externalId: string, seconds: number): Step =>
     device =>
         device.bank(externalId, { mcc: '4829', seconds });
+const importedIncome: Step = device =>
+    Effect.andThen(
+        income('tx-income-2', 10)(device),
+        device.run(`UPDATE transactions SET external_source = '${ExternalSourceEnum.CSV}' WHERE external_id = 'tx-income-2'`)
+    );
 const consolidate: Step = device => device.consolidate;
 const pair: Step = device => device.insertMerge('pair', 'tx-expense', 'tx-income');
 
@@ -80,7 +85,7 @@ const nestings: readonly NestingCaseInterface[] = [
         name: 'three levels, in-place inside two generated ones',
         isLeafKeptByDeletion: true,
         rows: [capture('capture-1'), bank],
-        merges: [consolidate, income('tx-income', 5), pair, income('tx-income-2', 10), consolidate],
+        merges: [consolidate, income('tx-income', 5), pair, importedIncome, consolidate],
         links: [
             'capture-1 > tx-expense',
             'merged > TRANSFER_PAIR',
@@ -95,7 +100,7 @@ const nestings: readonly NestingCaseInterface[] = [
         name: 'a generated merge in a generated one',
         isLeafKeptByDeletion: true,
         rows: [bank, income('tx-income', 5)],
-        merges: [consolidate, income('tx-income-2', 10), consolidate],
+        merges: [consolidate, importedIncome, consolidate],
         links: [
             'EXPENSE tx-expense > TRANSFER_PAIR',
             'tx-expense > TRANSFER_PAIR',
@@ -186,7 +191,7 @@ describe('cloud-sync/nested merges', () => {
                 const { phone, tablet, exchanged } = yield* startWith(device => [bank(device), income('tx-income', 5)(device)]);
 
                 yield* tablet.deleteAccount(account);
-                yield* runAll(phone, [consolidate, income('tx-income-2', 10), consolidate]);
+                yield* runAll(phone, [consolidate, importedIncome, consolidate]);
                 yield* phone.expectCount("transactions WHERE consolidation_type = 'TRANSFER_PAIR' AND deleted_at IS NULL", 2);
                 yield* tablet.push;
                 yield* phone.pull();
