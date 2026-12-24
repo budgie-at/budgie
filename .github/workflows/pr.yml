@@ -78,7 +78,7 @@ jobs:
 
     code-quality:
         name: Code quality checks
-        # The monorepo typecheck + type-aware oxlint + build need more than the
+        # The monorepo typecheck + type-aware lint + build need more than the
         # 4 GiB 2x4 shape.
         runs-on: [self-hosted, linux-portable-4x8]
         timeout-minutes: 60

@@ -11,9 +11,6 @@ module.exports = {
 
         if (lintFiles.length > 0) {
             commands.push(`bun lint --no-script --type-aware --deny-warnings --fix ${lintFiles.join(' ')}`);
-            commands.push(
-                `effect-tsgo --tsrs-lint oxlint --config .oxlintrc.effect.json --type-aware --deny-warnings --fix ${lintFiles.join(' ')}`
-            );
         }
 
         if (formatFiles.length > 0) {

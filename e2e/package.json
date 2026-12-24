@@ -6,7 +6,7 @@
         "simlock:install": "command -v jq >/dev/null || { echo 'simlock:install needs jq' >&2; exit 1; } && curl -fsSLo node_modules/.fetch-e2e-simlock.sh https://raw.githubusercontent.com/rnw-community/mobile-ci/8f7ddfa8f1e53b59118844ebd264c08cc2c84c2f/scripts/fetch-e2e-simlock.sh && bash node_modules/.fetch-e2e-simlock.sh 8f7ddfa8f1e53b59118844ebd264c08cc2c84c2f .",
         "test:android": "E2E_PLATFORM=android e2e run --target android",
         "test:ios": "e2e run --target ios",
-        "ts": "tsc --noEmit"
+        "ts": "bun check --no-script -p ."
     },
     "overrides": {
         "agent-device": "$agent-device"
@@ -15,7 +15,6 @@
         "@e2e-dev/mobile": "0.12.5",
         "@types/node": "^22.10.0",
         "agent-device": "0.21.43",
-        "e2e": "0.22.0",
-        "typescript": "~5.9.3"
+        "e2e": "0.22.0"
     }
 }
