@@ -52,7 +52,7 @@ test('38 onboarding first run', { tags: ['onboarding'] }, async ({ budgie }) => 
             await b.expectNoId(ctx, option);
         }
         await b.scrollTo(ctx, 'OnboardingBalanceRow.1.Amount', 'up');
-        await b.fillId(ctx, 'OnboardingBalanceRow.1.Amount', '1234567');
+        await b.fillFocusedId(ctx, 'OnboardingBalanceRow.1.Amount', '1234567');
         if (b.isIos(ctx)) {
             await b.expectId(ctx, 'OnboardingBalances.KeyboardSaveButton', 3_000);
             await b.expectText(ctx, 'Next', 3_000);
@@ -68,7 +68,7 @@ test('38 onboarding first run', { tags: ['onboarding'] }, async ({ budgie }) => 
         await b.expectId(ctx, 'OnboardingKey.PhoneLockOption', 3_000);
         await b.tapId(ctx, 'OnboardingKey.PhoneLockOption');
         await b.expectId(ctx, 'OnboardingBalances.SaveButton', 3_000);
-        await b.fillId(ctx, 'OnboardingBalanceRow.1.Amount', '125');
+        await b.fillFocusedId(ctx, 'OnboardingBalanceRow.1.Amount', '125');
         if (b.isIos(ctx)) {
             await b.tapId(ctx, 'OnboardingBalances.KeyboardSaveButton');
             await b.expectText(ctx, 'Done', 3_000);
