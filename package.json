@@ -24,7 +24,7 @@
         "i18n:sync": "bun run --filter @budgie-at/app --filter @budgie-at/landing i18n:sync",
         "postinstall": "bun ./scripts/after-install.cjs",
         "lint": "bun run lint:repo && bun run lint:effect",
-        "lint:effect": "git ls-files '*tsconfig.json' '*tsconfig.effect.json' ':!e2e' ':!packages/landing/tsconfig.json' ':!tsconfig.json' | xargs -P 4 -I{} effect-tsgo tsrs --noEmit --composite false --incremental false -p {}",
+        "lint:effect": "p=$(git ls-files '*tsconfig.json' '*tsconfig.effect.json' ':!e2e' ':!packages/landing/tsconfig.json' ':!tsconfig.json') && [ -n \"$p\" ] && echo \"$p\" | xargs -P 4 -I{} effect-tsgo tsrs --noEmit --composite false --incremental false -p {}",
         "lint:fix": "bun run lint:repo --fix",
         "lint:repo": "bun lint --no-script --type-aware --deny-warnings packages/app/src packages/landing packages/ai/src packages/budget/src packages/market/src packages/ledger/src packages/rules/src packages/recurring/src packages/categorization/src packages/import-export/src packages/sync/src packages/cloud-sync/src packages/consolidation/src packages/amount-input/src packages/contracts/src packages/finance-chat/src packages/*/test tests/budget-tests/src tests/consolidation-tests/src tests/sync-tests/src tests/test-kit/src lint-rules",
         "media:capture": "bash tests/app-tests/scripts/capture-store-screenshots.sh --config .github/landing-media.config.json --output packages/app/fastlane/screenshots/landing-raw",
