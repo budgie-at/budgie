@@ -5,7 +5,7 @@ import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 
 import { FINANCE_CHAT_CHARACTERS_PER_TOKEN } from '../../src/engine/constant/finance-chat-limit.constant';
-import { QWEN_1_7B_FINANCE_CHAT_PROFILE } from '../../src/engine/constant/finance-chat-profile.constant';
+import { BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '../../src/engine/constant/finance-chat-profile.constant';
 import { FinanceChatEventEnum } from '../../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatModel } from '../../src/engine/service/finance-chat-model.service';
 import { FinanceChatService } from '../../src/engine/service/finance-chat.service';
@@ -45,7 +45,7 @@ export const ASK_INPUT: FinanceChatAskInterface = {
 export const VALID_CALL: ToolCallInterface = { name: 'SPENDING_SUMMARY', argumentsJson: VALID_SPENDING_ARGUMENTS };
 
 export const withProfile = (overrides: Partial<FinanceChatProfileInterface>): FinanceChatProfileInterface => ({
-    ...QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    ...BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     ...overrides
 });
 
@@ -55,14 +55,9 @@ const toolStarted = (tool: string): FinanceChatModelEvent => ({ type: FinanceCha
 
 export const answerDone = (text: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text });
 
-export const makeTurn = (
-    index: number,
-    sources: readonly FinanceChatSourceInterface[] = [],
-    answer = `a${index}`
-): FinanceChatTurnInterface => ({
+export const makeTurn = (index: number, answer = `a${index}`): FinanceChatTurnInterface => ({
     question: `q${index}`,
-    answer,
-    sources
+    answer
 });
 
 export const makeSource = (
@@ -76,7 +71,7 @@ export const makeSource = (
     resolvedNames
 });
 
-export const makeScriptedModel = (respond: RespondType, initialProfile: FinanceChatProfileInterface = QWEN_1_7B_FINANCE_CHAT_PROFILE) => {
+export const makeScriptedModel = (respond: RespondType, initialProfile: FinanceChatProfileInterface = BUDGIE_LITE_FINANCE_CHAT_PROFILE) => {
     const requests: FinanceChatRequestInterface[] = [];
     const state = { profile: initialProfile };
     const model: FinanceChatModelInterface = {

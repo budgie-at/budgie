@@ -4,10 +4,12 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
+import { File } from 'expo-file-system';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { NetworkTypeEnum } from '../src/@generic/enum/network-type.enum';
 import { NetworkService } from '../src/@generic/service/network.service';
+import { AI_MODEL_FILES } from '../src/ai/constant/ai-model-files.constant';
 import { aiModelDownloadSnapshotAtom } from '../src/ai/constant/ai-snapshot-atoms.constant';
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
@@ -188,6 +190,60 @@ describe('AiModelDownloadService lazy initialization', () => {
             const callsAfterInit = mockState.networkCurrentCalls;
             yield* service.setWifiOnly(false);
             expect(mockState.networkCurrentCalls).toBe(callsAfterInit);
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('removes the previous chat model and never resumes its partial download as the current model', () =>
+        Effect.gen(function* () {
+            const retiredUri = 'documents/Qwen3-1.7B-Q4_K_M.gguf';
+            const oldResume = '{"resumeData":"old","bytesWritten":900,"totalBytes":1107409472,"reportedTotalBytes":1107409472}';
+            const contents = `{"hold":"PAUSED","resumes":{"${AiSubsystemNameEnum.CHAT}":${oldResume}}}`;
+            mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });
+            mockState.files.set(retiredUri, { contents: '', size: 1_000 });
+            const service = yield* AiModelDownloadService;
+
+            yield* service.start(new Set([AiSubsystemNameEnum.CHAT]));
+
+            expect(mockState.files.has(retiredUri)).toBe(false);
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).models[AiSubsystemNameEnum.CHAT]).toEqual({
+                bytesWritten: 0,
+                totalBytes: AI_MODEL_FILES[AiSubsystemNameEnum.CHAT].estimatedBytes,
+                isComplete: false
+            });
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('keeps a paused download of another model, whatever size its server reported', () =>
+        Effect.gen(function* () {
+            const totalBytes = 1_000;
+            const resume = `{"resumeData":"data","bytesWritten":900,"totalBytes":${totalBytes},"reportedTotalBytes":${totalBytes}}`;
+            const contents = `{"hold":"PAUSED","resumes":{"${AiSubsystemNameEnum.STT}":${resume}}}`;
+            mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });
+            const service = yield* AiModelDownloadService;
+
+            yield* service.start(new Set([AiSubsystemNameEnum.STT]));
+
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).models[AiSubsystemNameEnum.STT]).toEqual({
+                bytesWritten: 900,
+                totalBytes,
+                isComplete: false
+            });
+        }).pipe(Effect.provide(downloadLayer))
+    );
+
+    it.effect('stays paused when a previous model cannot be removed', () =>
+        Effect.gen(function* () {
+            const contents = '{"hold":"PAUSED","resumes":{}}';
+            mockState.files.set('documents/ai-model-download.json', { contents, size: contents.length });
+            mockState.files.set('documents/Qwen3-1.7B-Q4_K_M.gguf', { contents: '', size: 1_000 });
+            vi.spyOn(File.prototype, 'delete').mockImplementationOnce(() => {
+                throw new Error('locked');
+            });
+            const service = yield* AiModelDownloadService;
+
+            yield* service.start(new Set([AiSubsystemNameEnum.CHAT]));
+
+            expect(appAtomRegistry.get(aiModelDownloadSnapshotAtom).status).toBe(AiModelDownloadStatusEnum.PAUSED);
         }).pipe(Effect.provide(downloadLayer))
     );
 });

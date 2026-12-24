@@ -11,7 +11,8 @@ export const FINANCE_TOOL_DESCRIPTION = {
         'Show how a budget is doing: limit, spent, left, how much can be spent per day and days left. Use it for how much is left to spend, how much can be spent per day and budget progress.',
     [FinanceChatToolEnum.RECURRING_CHARGES]:
         'List all active subscriptions and recurring bills with their monthly total. Use it for which subscriptions or bills the user has and what they cost, not to find payments to one named shop.',
-    [FinanceChatToolEnum.ACCOUNT_BALANCES]: 'Show the balance of each account and the total net worth.',
+    [FinanceChatToolEnum.ACCOUNT_BALANCES]:
+        'Show the balance of each account, the total net worth and how much of it is in crypto, stocks, savings, bank and cash. Use it for how much money the user has in any of these.',
     [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]:
         'Show net worth and how many months the money lasts at the current spending. Use it for how long the money will last, runway and savings.'
 } as const satisfies Record<FinanceChatToolEnum, string>;

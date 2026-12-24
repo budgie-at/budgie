@@ -1,7 +1,7 @@
 import { vi } from 'bun:test';
 
 import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
-import { FinanceChatEventEnum, FinanceChatToolEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
+import { FinanceChatEventEnum, FinanceChatToolEnum, BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -43,7 +43,7 @@ const notReadyChatLayer = chatLayerOf(() => AiNotReadyError.make({ subsystem: Ai
 
 const TOOL_CALL_ARGUMENTS = '{"period":"THIS_MONTH"}';
 
-const REQUEST = buildFinanceChatRequest(QWEN_1_7B_FINANCE_CHAT_PROFILE, { type: 'object', properties: {}, additionalProperties: false });
+const REQUEST = buildFinanceChatRequest(BUDGIE_LITE_FINANCE_CHAT_PROFILE, { type: 'object', properties: {}, additionalProperties: false });
 
 const toolCallStep = (id?: string): FakeCompletionStepInterface => ({
     result: {
@@ -97,7 +97,7 @@ describe('LlamaFinanceChatAdapter', () => {
             const adapter = yield* LlamaFinanceChatAdapter.pipe(Effect.provide(layer));
             const profile = yield* adapter.profile.pipe(Effect.provide(layer));
 
-            expect(profile).toEqual(QWEN_1_7B_FINANCE_CHAT_PROFILE);
+            expect(profile).toEqual(BUDGIE_LITE_FINANCE_CHAT_PROFILE);
             expect(profile.contextTokens).toBe(CHAT_CONTEXT_SIZE);
         })
     );
@@ -120,10 +120,10 @@ describe('LlamaFinanceChatAdapter', () => {
                 enable_thinking: false,
                 reasoning_format: 'none',
                 tool_choice: 'auto',
-                n_predict: QWEN_1_7B_FINANCE_CHAT_PROFILE.answerReserveTokens
+                n_predict: BUDGIE_LITE_FINANCE_CHAT_PROFILE.answerReserveTokens
             });
-            expect(params.messages?.map(message => message.role)).toEqual(['system', 'user', 'assistant', 'user']);
-            expect(params.messages?.[0]).toEqual({ role: 'system', content: `${REQUEST.instructions}\n/no_think` });
+            expect(params.messages?.map(message => message.role)).toEqual(['system', 'user']);
+            expect(params.messages?.[0]).toEqual({ role: 'system', content: REQUEST.instructions });
             expect(params.tools).toEqual([
                 {
                     type: 'function',
@@ -295,7 +295,7 @@ describe('LlamaFinanceChatAdapter', () => {
         Effect.gen(function* () {
             const { fake, collect } = runRespond(
                 [answerStep('never')],
-                CHAT_CONTEXT_SIZE - QWEN_1_7B_FINANCE_CHAT_PROFILE.answerReserveTokens + 1
+                CHAT_CONTEXT_SIZE - BUDGIE_LITE_FINANCE_CHAT_PROFILE.answerReserveTokens + 1
             );
 
             const error = yield* Effect.flip(collect);

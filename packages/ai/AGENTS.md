@@ -4,7 +4,7 @@ Pure TypeScript AI package — no React dependencies. Provides translation and v
 
 ## Architecture
 
-- **Chat model**: Qwen3 1.7B Q4_K_M — translation, extraction, categorization
+- **Chat model**: Qwen3.5 2B Q4_K_M — translation, extraction, categorization
 - **Embeddings** moved to `packages/categorization` (`EmbeddingService`, `EmbeddingSuggestionService`); this package no longer owns them
 - **Finance chat** moved to `packages/finance-chat` (`@budgie/finance-chat`)
 
