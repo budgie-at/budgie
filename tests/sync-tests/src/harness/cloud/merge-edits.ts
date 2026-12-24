@@ -1,4 +1,4 @@
-import { TestSeedService } from '@budgie-at/test-kit';
+import { assertStoredBalancesMatchLedger, TestSeedService } from '@budgie-at/test-kit';
 import { P2pTransferTitleResolver, RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
 import { CategorySourceEnum, convertFromMicroUnits, Db, ExternalSourceEnum, PRECISION, TransactionRepository } from '@budgie/contracts';
 import { AccountArchiveService, CategoryService, LedgerWorkload, TransactionService, TransferConsolidationService } from '@budgie/ledger';
@@ -98,8 +98,10 @@ export const editsOf = (database: DB) => {
         queryRows<{ readonly id: number }>(database, `SELECT id FROM ${from}`).pipe(Effect.map(([row]) => row.id));
     const accountId = (externalId = 'mono-from') => idOf(`accounts WHERE external_id = '${externalId}'`);
     const at = (seconds: number) => new Date(OPERATED_AT.getTime() + seconds * 1000);
+    const withServices = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof mergeServices> | Db>) =>
+        effect.pipe(Effect.provide(mergeServices), Effect.provideService(Db, database));
     const onServices = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof mergeServices> | Db>) =>
-        effect.pipe(Effect.provide(mergeServices), Effect.provideService(Db, database), Effect.andThen(refresh));
+        withServices(effect).pipe(Effect.andThen(assertStoredBalancesMatchLedger(database)));
     const undoById = (id: number) => onServices(Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(id)));
 
     return {
@@ -132,7 +134,7 @@ export const editsOf = (database: DB) => {
             }),
         consolidate: onServices(Effect.flatMap(TransferConsolidationService, service => service.consolidate(null))),
         merge: Effect.flatMap(syncIdsOf(database, 'transactions'), syncIds => reapplyAutomation(database, syncIds)).pipe(
-            Effect.andThen(refresh)
+            Effect.andThen(assertStoredBalancesMatchLedger(database))
         ),
         undo: Effect.flatMap(queryRows<{ readonly id: number }>(database, `SELECT id FROM ${LIVE_MERGES}`), merges =>
             Effect.forEach(merges, ({ id }) => undoById(id))
@@ -246,6 +248,10 @@ export const editsOf = (database: DB) => {
         removeNamed: (name: string) =>
             Effect.flatMap(idOf(`transactions WHERE COALESCE(external_id, title) = '${name}'`), id =>
                 onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
+            ),
+        removeMergedSourceWithoutId: (title: string) =>
+            Effect.flatMap(idOf(`transactions WHERE title = '${title}' AND consolidation_parent_transaction_id IS NOT NULL`), id =>
+                withServices(Effect.flatMap(TransactionService, service => service.deleteById(id))).pipe(Effect.andThen(refresh))
             ),
         comment: (externalId: string) => run(`UPDATE transactions SET comment = 'lunch' WHERE external_id = ?`, externalId),
         editAmount: (externalId: string, amount = EDITED_AMOUNT) =>
