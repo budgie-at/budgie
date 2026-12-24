@@ -4,7 +4,18 @@ import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budg
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { onShareDevice, prepareDevice, pullZones, shareAndUpload, shareDevices, startHousehold, testDb, uploadDevice } from '../../harness';
+import {
+    onShareDevice,
+    prepareDevice,
+    pullZones,
+    shareAccount,
+    shareAndUpload,
+    shareDevices,
+    startHousehold,
+    testDb,
+    uploadDevice
+} from '../../harness';
+import { pullWithAutomation } from '../../harness/cloud/automation-harness';
 import { FakeCloudTransport } from '../../harness/cloud/fake-cloud-transport';
 import { AMOUNT, EDITED_AMOUNT, editsOf, entriesOf, readsOf } from '../../harness/cloud/merge-edits';
 import { editRecord, openRecord } from '../../harness/cloud/merge-records';
@@ -66,6 +77,7 @@ const zoneOrders = [
     [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
 ] as const;
 const deliveries = [{}, { chunkSize: 1 }, { chunkSize: 1, order: 'reverse' }, { chunkSize: 1, order: 'shuffled' }] as const;
+const orders = zoneOrders.flatMap(zones => deliveries.map(delivery => ({ zones, delivery })));
 const sharedSets = [['mono-from'], ['mono-to'], ['mono-from', 'mono-to']] as const;
 const rows = ['automatic', 'hand-made', 'refund'].flatMap(merge =>
     sharedSets.flatMap(shared => zoneOrders.flatMap(zones => deliveries.map(delivery => ({ merge, shared, zones, delivery }))))
@@ -130,6 +142,14 @@ const unshareOnPhone = (accountId: number) =>
     onShareDevice(
         testDb,
         Effect.flatMap(HouseholdShareService, service => service.unshareAccount(accountId))
+    );
+
+const unshareOn = (database: typeof testDb, name: string) =>
+    Effect.flatMap(editsOf(database).accountId(name), id =>
+        onShareDevice(
+            database,
+            Effect.flatMap(HouseholdShareService, service => service.unshareAccount(id))
+        )
     );
 
 describe('cloud-sync/un-sharing accounts of a merge', () => {
@@ -313,7 +333,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
             })
         );
 
-        it.effect.each(zoneOrders.flatMap(zones => deliveries.map(delivery => ({ zones, delivery }))))(
+        it.effect.each(orders)(
             'keeps a shared expense with a private refund on a late device and on a new one: %j',
             ({ zones, delivery }) =>
                 Effect.gen(function* () {
@@ -456,6 +476,77 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 })
         );
 
+        it.effect.each(orders)('leaves a refunded expense alone while its shared half waits: %j', ({ zones, delivery }) =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet, exchange, pullTablet } = yield* startShared('refund', [], zones, delivery);
+
+                yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-from'));
+                yield* phone.remove('rf-refund-0');
+                yield* exchange;
+                yield* phone.expectState({ balances: [-5 * AMOUNT], pending: 0, outbox: [], hollow: 0 });
+                yield* expectSame(phone, tablet);
+                yield* prepareDevice(deviceB, SyncZoneRoleEnum.OWNER);
+                yield* pullTablet;
+                yield* expectSame(phone, tablet);
+            })
+        );
+
+        it.effect.each(['none', 'automatic', 'refund'])(
+            'uploads an un-share made before the end of the share arrived, when the cloud checks for conflicts: %s',
+            merge =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds, phone, tablet, exchange } = yield* startShared(merge, [], zoneOrders[0], {});
+                    const before = yield* phone.state;
+
+                    clouds.personal.isStrict = true;
+                    clouds.household.isStrict = true;
+                    yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-from'));
+                    yield* pullZones(deviceB, clouds.household, 'tablet', [HOUSEHOLD_SYNC_ZONE]);
+                    yield* unshareOn(deviceB, 'mono-from');
+                    yield* pullZones(deviceB, clouds.personal, 'tablet', [PERSONAL_SYNC_ZONE]);
+                    yield* exchange;
+                    yield* phone.expectState(before);
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
+        it.effect.each(orders)('brings a transfer back with its account when it saw only half of the share: %j', ({ zones, delivery }) =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet, exchange } = yield* startShared('none', [], zones, delivery);
+
+                yield* topUp(phone);
+                yield* phone.refresh;
+                yield* exchange;
+                const before = yield* phone.state;
+
+                yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-to'));
+                yield* pullZones(deviceB, clouds.household, 'tablet', [HOUSEHOLD_SYNC_ZONE], delivery);
+                yield* unshareOn(testDb, 'mono-to');
+                yield* exchange;
+                yield* phone.expectState(before);
+                yield* expectSame(phone, tablet);
+            })
+        );
+
+        it.effect.each(orders)('leaves no empty transaction when a merge meets a share on another device: %j', ({ zones, delivery }) =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet } = yield* startShared('none', [], zones, delivery);
+                const { balances } = yield* phone.state;
+                const sync = (database: typeof testDb, deviceId: string) =>
+                    Effect.andThen(
+                        Effect.forEach(zones, zone => pullWithAutomation(database, clouds[zone], deviceId, delivery)),
+                        uploadDevice(database, clouds)
+                    );
+
+                yield* phone.consolidate;
+                yield* shareAccount(deviceB, yield* editsOf(deviceB).accountId('mono-to'));
+                yield* uploadDevice(testDb, clouds);
+                yield* Effect.forEach([1, 2, 3], () => Effect.andThen(sync(deviceB, 'tablet'), sync(testDb, 'phone')));
+                yield* phone.expectState({ balances, pending: 0, outbox: [], hollow: 0 });
+                yield* expectSame(phone, tablet);
+            })
+        );
+
         it.effect('applies a deletion that meets an un-share on another device', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, phone, tablet, exchange } = yield* startShared(
@@ -464,13 +555,8 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                     zoneOrders[0],
                     {}
                 );
-                const accountId = yield* editsOf(deviceB).accountId('mono-to');
-
                 yield* phone.remove('tx-income');
-                yield* onShareDevice(
-                    deviceB,
-                    Effect.flatMap(HouseholdShareService, service => service.unshareAccount(accountId))
-                );
+                yield* unshareOn(deviceB, 'mono-to');
                 yield* uploadDevice(deviceB, clouds);
                 yield* exchange;
                 yield* phone.expectState({ balances: [-AMOUNT], pending: 0, outbox: [] });
