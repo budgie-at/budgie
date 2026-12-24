@@ -383,10 +383,5 @@
         }
     ],
     "settle-seconds": 6,
-    "status-bar-override": true,
-    "build-env": "APP_VARIANT=e2e\nEXPO_PUBLIC_AI_DISABLE=true\nEXPO_PUBLIC_LOGGING_DISABLE=true\n",
-    "install-command": "pnpm install --frozen-lockfile",
-    "rct-use-prebuilt-rncore": true,
-    "rct-use-rn-dep": true,
-    "screenshots-download-dir": "fastlane/screenshots/landing-raw"
+    "status-bar-override": true
 }
