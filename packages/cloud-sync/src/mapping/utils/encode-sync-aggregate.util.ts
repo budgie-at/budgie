@@ -1,4 +1,4 @@
-import { PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import * as Result from 'effect/Result';
 
@@ -15,7 +15,6 @@ import { SyncIdentityUnresolvedError } from '../error/sync-identity-unresolved.e
 import { SyncRecordTooLargeError } from '../error/sync-record-too-large.error';
 
 import { deriveTransactionLinkId } from './derive-transaction-link-id.util';
-import { resolveHomeZone } from './resolve-home-zone.util';
 
 import type { SyncAggregateInterface } from '../interface/sync-aggregate.interface';
 import type { SyncColumnDescriptorInterface } from '../interface/sync-column-descriptor.interface';
@@ -200,7 +199,7 @@ const planSplitParts = (
     const { parent, children } = aggregate;
     const definition = SYNC_RECORD_DEFINITIONS[aggregate.recordType];
     const entryZones = [...new Set(zonedEntries.map(({ zone }) => zone))].sort();
-    const homeZone = resolveHomeZone(entryZones, resolveParentZone(parent));
+    const homeZone = entryZones.includes(PERSONAL_SYNC_ZONE) ? PERSONAL_SYNC_ZONE : resolveParentZone(parent);
     const legZones = entryZones.filter(zone => zone !== homeZone);
     const linkId = deriveTransactionLinkId(parentSyncId);
     const entriesIn = (zone: string): readonly SyncRowInputType[] =>
@@ -255,7 +254,7 @@ const planSyncRecordParts = (
         }
         const zonedEntries = yield* zoneEntries(aggregate, resolver);
         const entryZones = new Set(zonedEntries.map(({ zone }) => zone));
-        if (entryZones.size <= 1) {
+        if (entryZones.size <= 1 && !(parentZone === PERSONAL_SYNC_ZONE && entryZones.has(HOUSEHOLD_SYNC_ZONE))) {
             return [buildWholePart(aggregate, parentSyncId, [...entryZones][0] ?? parentZone)];
         }
 

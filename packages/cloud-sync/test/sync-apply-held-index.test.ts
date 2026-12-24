@@ -19,6 +19,7 @@ import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.ser
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
 import { SyncEntryApplyService } from '../src/apply/service/sync-entry-apply.service';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
+import { SyncZoneMoveService } from '../src/apply/service/sync-zone-move.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
@@ -120,6 +121,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
         releaseSavepoint: Effect.succeed([]),
         rollbackSavepoint: Effect.succeed([]),
         findFamilyRecords: linkId => Effect.succeed(options.familyRecords?.(linkId) ?? []),
+        findTransactionsOfEntries: () => Effect.succeed([]),
         findPendingWaitingFor: missingSyncIds => Effect.succeed(options.waitingFor?.(missingSyncIds) ?? []),
         addPending: input =>
             Effect.sync(() => {
@@ -145,8 +147,10 @@ const makeApplyHarness = (options: HarnessOptions) => {
     const derivedMatcherLayer = Layer.mock(SyncDerivedMatcherService, {
         mergeRecurringSeries: () => Effect.succeed([])
     });
+    const zoneMoveLayer = Layer.mock(SyncZoneMoveService, {
+        redirectMovedUnit: unit => Effect.succeed(unit)
+    });
     const unitServiceLayer = Layer.mock(SyncApplyUnitService, {
-        redirectMovedUnit: unit => Effect.succeed(unit),
         applyUnit: unit =>
             Effect.sync(() => {
                 appliedAttempts.push(`${unit.decoded.zone}|${unit.decoded.recordName}`);
@@ -156,7 +160,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
     });
 
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer])
+        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer, zoneMoveLayer])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(

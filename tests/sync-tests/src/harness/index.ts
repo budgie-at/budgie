@@ -174,7 +174,16 @@ export {
     discoverHouseholdEntry,
     seedGroceriesJoint
 } from './cloud/household-tests-shared';
-export { countRows, onShareDevice, prepareHousehold, pullZones, queryRows, reconcileDevice, uploadDevice } from './cloud/share-harness';
+export {
+    countRows,
+    onShareDevice,
+    prepareDevice,
+    prepareHousehold,
+    pullZones,
+    queryRows,
+    reconcileDevice,
+    uploadDevice
+} from './cloud/share-harness';
 export {
     HOUSEHOLD_CLOUD_ZONE,
     MEMBER_ACCOUNT,

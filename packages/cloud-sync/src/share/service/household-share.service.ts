@@ -20,7 +20,6 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
-import { resolveHomeZone } from '../../mapping/utils/resolve-home-zone.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareStateEnum } from '../enum/household-share-state.enum';
 import { HouseholdShareRepository } from '../repository/household-share.repository';
@@ -194,7 +193,8 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 if (isDefined(first)) {
                     const transactionTags = tags.filter(tag => tag.transactionId === transactionId);
                     const oldHome = first.transactionZone;
-                    const newHome = resolveHomeZone([...new Set(transactionEntries.map(entry => entry.accountZone))].sort(), oldHome);
+                    const newHome =
+                        transactionEntries.find(({ accountZone }) => accountZone === PERSONAL_SYNC_ZONE)?.accountZone ?? first.accountZone;
                     const misplacedEntries = transactionEntries.filter(entry => entry.entryZone !== entry.accountZone);
                     const recategorized = transactionEntries.filter(
                         entry => isDefined(entry.categoryId) && isDefined(entry.categoryZone) && entry.categoryZone !== entry.accountZone
@@ -231,6 +231,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
                     if (oldHome !== newHome) {
                         yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, first.transactionSyncId, oldHome, newHome);
+                        yield* outboxRepository.enqueueSourcesOf(transactionId);
                     } else if (isEntryChanged || isRejectedGroupMisaligned) {
                         yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, newHome, first.transactionSyncId, [
                             ...(isEntryChanged ? ['transaction_entries'] : []),
