@@ -1,4 +1,4 @@
-import { PERSONAL_SYNC_ZONE, SyncRecordRepository, logAndContinue } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordRepository, logAndContinue } from '@budgie/contracts';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -9,7 +9,6 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
-import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { listClearedSyncFields } from '../../mapping/utils/list-cleared-sync-fields.util';
 import { HouseholdShareService } from '../../share/service/household-share.service';
@@ -43,7 +42,6 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         const host = yield* CloudSyncHost;
         const getInstallId = yield* CloudSyncInstallId;
         const uploadService = yield* SyncUploadService;
-        const applyService = yield* SyncApplyService;
         const recordRepository = yield* SyncRecordRepository;
         const householdShareService = yield* HouseholdShareService;
         const state = yield* CloudSyncSessionState;
@@ -69,7 +67,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 isSharedEngineRunning: false,
                 isAwaitingMeta: false,
                 isReconciling: false,
-                isSharedReconciling: false,
+                isHouseholdReconciling: false,
                 isFetching: false
             });
         });
@@ -200,18 +198,20 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             const current = yield* Ref.get(state.session);
             const isPrivateReady = current.isEngineRunning && !current.isAwaitingMeta && !current.isReconciling;
 
-            const isSharedReady = current.isSharedEngineRunning && !current.isSharedReconciling;
-
-            if (!isPrivateReady && !isSharedReady) {
+            if (!isPrivateReady && !current.isSharedEngineRunning) {
                 return;
             }
 
             const canSendTo = (label: string): boolean =>
-                state.scopeOf(label) === ICloudSyncScope.SHARED ? isSharedReady : isPrivateReady;
-            const pausedZones = new Set((yield* applyService.findPausedZones).map(({ syncZone }) => syncZone));
-            yield* householdShareService.reconcile();
+                (state.scopeOf(label) === ICloudSyncScope.SHARED ? current.isSharedEngineRunning : isPrivateReady) &&
+                !(current.isHouseholdReconciling && label === HOUSEHOLD_SYNC_ZONE) &&
+                !state.pausedLabels.has(label);
 
-            const sendableZones = [...state.zones.keys()].filter(label => !pausedZones.has(label) && canSendTo(label));
+            if (!current.isReconciling && !current.isHouseholdReconciling) {
+                yield* householdShareService.reconcile();
+            }
+
+            const sendableZones = [...state.zones.keys()].filter(canSendTo);
             const skippedKeys = new Set([...state.pushed.keys(), ...state.failedKeys]);
             const privateOwnerName = yield* Ref.get(state.privateOwnerName);
             const batch = isEmptyArray(sendableZones)
