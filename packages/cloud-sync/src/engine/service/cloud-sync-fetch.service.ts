@@ -70,15 +70,11 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             }
         });
 
-        const applyAwaited = Effect.fnUntraced(function* (fetchedScope: ICloudSyncScope) {
-            const results = yield* applyService.applyAwaited(
-                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].filter(zone => state.scopeOf(zone) === fetchedScope)
+        const applyAwaited = (fetchedScope: ICloudSyncScope) =>
+            applyService.applyAwaited(
+                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].filter(zone => state.scopeOf(zone) === fetchedScope),
+                automate
             );
-
-            for (const result of results) {
-                yield* automate(result);
-            }
-        });
 
         const reconcileZone = Effect.fnUntraced(function* (syncZone: string, inventoryScope: ICloudSyncScope, zoneName: string) {
             const inventory = yield* transport.fetchZoneInventory(inventoryScope, zoneName).pipe(Effect.option);

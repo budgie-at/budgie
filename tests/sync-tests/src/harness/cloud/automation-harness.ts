@@ -71,10 +71,9 @@ export const pullWithAutomation = (
                 applied += 1;
             }
 
-            for (const settled of yield* applyService.applyAwaited([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE])) {
-                yield* automationService.afterApply(settled);
-                yield* afterBatch;
-            }
+            yield* applyService.applyAwaited([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE], result =>
+                Effect.asVoid(Effect.andThen(automationService.afterApply(result), afterBatch))
+            );
 
             return applied;
         })

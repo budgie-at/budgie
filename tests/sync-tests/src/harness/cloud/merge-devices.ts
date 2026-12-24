@@ -1,5 +1,6 @@
 import { assertStoredBalancesMatchLedger, resetTestDb } from '@budgie-at/test-kit';
 import { SyncApplyService } from '@budgie/cloud-sync';
+import { PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -103,6 +104,11 @@ export const openDevice = (database: DB, other: DB, cloud: FakeCloudTransport, d
             database,
             Effect.flatMap(SyncApplyService, service => Effect.forEach(cloud.pull(deviceId), batch => service.apply(batch, true)))
         ),
+        finishPull: (onPage: Effect.Effect<void, unknown, Db>) =>
+            onDevice(
+                database,
+                Effect.flatMap(SyncApplyService, service => service.applyAwaited([PERSONAL_SYNC_ZONE], () => onPage))
+            ),
         sync: (delivery: FakeCloudDeliveryOptionsInterface = {}) =>
             pullWithAutomation(database, cloud, deviceId, delivery, assertStoredBalancesMatchLedger(database)),
         pullOnly: (...labels: readonly string[]) => Effect.suspend(() => pullPicked(labels, true)),

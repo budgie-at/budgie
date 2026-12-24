@@ -406,8 +406,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             return yield* drainResolvable({ result, isCapped: true }, true);
         });
 
-        const applyAwaited = Effect.fn('SyncApplyService.applyAwaited')(function* (syncZones: readonly string[]) {
-            const results: SyncApplyResultInterface[] = [];
+        const applyAwaited = Effect.fn('SyncApplyService.applyAwaited')(function* <E, R>(
+            syncZones: readonly string[],
+            onApplied: (result: SyncApplyResultInterface) => Effect.Effect<void, E, R>
+        ) {
             const lastId = yield* repository.findLastPendingId;
             let afterId = 0;
             let rows = yield* repository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
@@ -416,12 +418,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const applied = yield* applyWaiting(rows, false);
                 const result = yield* drainResolvable(applied, false);
 
-                results.push(result);
+                yield* onApplied(result);
                 afterId = rows[rows.length - 1].id;
                 rows = yield* repository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
             }
-
-            return results;
         });
 
         return {

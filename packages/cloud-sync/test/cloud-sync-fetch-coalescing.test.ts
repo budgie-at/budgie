@@ -111,8 +111,6 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
         applyAwaited: syncZones =>
             Effect.sync(() => {
                 awaitedZones.push(syncZones);
-
-                return [];
             }),
         enqueueOwnerTransfers: retries =>
             Effect.sync(() => {

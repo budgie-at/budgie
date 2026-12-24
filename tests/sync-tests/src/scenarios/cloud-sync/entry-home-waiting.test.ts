@@ -459,8 +459,15 @@ describe('cloud-sync/merges waiting for their sources', () => {
                 yield* Effect.forEach(Array.from({ length: BEYOND_ONE_TRANSACTION }), (_value, index) => phone.bank(`tx-expense-${index}`));
                 yield* phone.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE title = 'Old')`);
                 yield* phone.push;
-                yield* tablet.pull();
-                yield* tablet.expectCount('sync_pending', 0);
+                yield* tablet.pullUnfinished;
+                const waitingAfterPages: number[] = [];
+
+                yield* tablet.finishPull(
+                    Effect.map(tablet.column<number>('SELECT COUNT(*) AS value FROM sync_pending'), counts => {
+                        waitingAfterPages.push(...counts);
+                    })
+                );
+                expect(waitingAfterPages).toEqual([10, 0]);
                 yield* tablet.expectCount('transaction_entries WHERE category_id IS NULL', BEYOND_ONE_TRANSACTION);
                 yield* tablet.matchesLedger;
             })
