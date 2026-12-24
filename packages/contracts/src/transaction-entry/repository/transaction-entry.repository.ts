@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, isNull, notExists, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -14,6 +14,7 @@ import { CategoryEntityTable } from '../../category/table/category-entity.table'
 import { deriveSeedSyncId } from '../../cloud-sync/utils/derive-seed-sync-id.util';
 import { DebtEventSourceEnum } from '../../debt-event/enum/debt-event-source.enum';
 import { DebtEventEntityTable } from '../../debt-event/table/debt-event-entity.table';
+import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { CategorySourceEnum } from '../enum/category-source.enum';
 import { TransactionEntryEntityTable } from '../table/transaction-entry-entity.table';
@@ -180,30 +181,27 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     Db.query(db => db.insert(TransactionEntryEntityTable).values([input]).returning()).pipe(
                         Effect.map(([transactionEntry]) => transactionEntry)
                     ),
-                findByTransactionIdAndExternalId: (transactionId: number, externalId: string) =>
+                findNonTransferByTransactionIdAndExternalId: (transactionId: number, externalId: string) =>
                     Db.query(db =>
                         db.query.TransactionEntryEntityTable.findFirst({
                             where: {
                                 externalId,
                                 OR: [{ transactionId }, { originalTransactionId: transactionId }],
-                                deletedAt: { isNull: true }
+                                deletedAt: { isNull: true },
+                                RAW: notExists(
+                                    queryBuilder
+                                        .select({ id: TransactionEntityTable.id })
+                                        .from(TransactionEntityTable)
+                                        .where(
+                                            and(
+                                                eq(TransactionEntityTable.id, transactionId),
+                                                eq(TransactionEntityTable.type, TransactionTypeEnum.TRANSFER)
+                                            )
+                                        )
+                                )
                             }
                         })
                     ),
-                updateByExternalIdAndAccountId: (externalId: string, accountId: number, input: TransactionEntryUpdateInputInterface) =>
-                    Db.query(db =>
-                        db
-                            .update(TransactionEntryEntityTable)
-                            .set(input)
-                            .where(
-                                and(
-                                    eq(TransactionEntryEntityTable.externalId, externalId),
-                                    eq(TransactionEntryEntityTable.accountId, accountId),
-                                    isNull(TransactionEntryEntityTable.deletedAt)
-                                )
-                            )
-                            .returning()
-                    ).pipe(Effect.map(transactionEntries => transactionEntries.at(0))),
                 assignDebtPaymentCategory: (seedKey: string, debtType: AccountDebtTypeEnum) => {
                     const seedSyncId = deriveSeedSyncId(seedKey);
                     const zoneCategoryId = sql<number>`(SELECT ${CategoryEntityTable.id} FROM ${CategoryEntityTable} WHERE ${CategoryEntityTable.syncZone} = ${TransactionEntryEntityTable.syncZone} AND ${CategoryEntityTable.syncId} = ${seedSyncId} AND ${CategoryEntityTable.deletedAt} IS NULL)`;

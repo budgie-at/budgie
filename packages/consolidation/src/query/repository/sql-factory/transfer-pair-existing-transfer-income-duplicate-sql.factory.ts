@@ -92,6 +92,8 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND source_account.id != target_account.id
                     AND income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
+                    AND (target_entry.external_id IS NULL OR NULLIF(income_tx.external_id, '') IN (target_entry.external_id, existing_transfer.external_id)
+                        OR existing_transfer.external_source IS NOT income_tx.external_source)
                     AND NOT EXISTS (
                         WITH RECURSIVE transfer_members(id) AS (VALUES (existing_transfer.id) UNION SELECT moved.original_transaction_id FROM transfer_members
                             CROSS JOIN transaction_entries moved INDEXED BY transaction_entries_refund_tx_idx ON
@@ -102,7 +104,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                             AND member_entry.type = '${TransactionEntryTypeEnum.DEBIT}' AND member_entry.account_id = income_entry.account_id
                         CROSS JOIN transactions member ON member.id = member_entry.original_transaction_id
                         WHERE member.external_source = income_tx.external_source AND (member.external_id IS NOT income_tx.external_id OR COALESCE(member.external_id, '') = '')
-                            AND (member.type = '${TransactionTypeEnum.INCOME}' OR member.from_account_id IN (SELECT id FROM accounts WHERE external_id = '${UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID}'))
+                            AND (member.type = '${TransactionTypeEnum.INCOME}' OR (member_entry.external_id IS NOT NULL AND member_entry.external_id IS NOT NULLIF(income_tx.external_id, '')) OR member.from_account_id IN (SELECT id FROM accounts WHERE external_id = '${UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID}'))
                     )
                 UNION ALL
                 SELECT
