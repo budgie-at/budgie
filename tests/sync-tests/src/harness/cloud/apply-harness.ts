@@ -69,7 +69,9 @@ export const applyPulledBatches = (
     Effect.gen(function* () {
         const applyService = yield* SyncApplyService;
 
-        return yield* Effect.forEach(cloud.pull(deviceId, options), batch => applyService.apply(narrow(batch)));
+        const results = yield* Effect.forEach(cloud.pull(deviceId, options), batch => applyService.apply(narrow(batch), true));
+
+        return [...results, ...(yield* applyService.settle([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]))];
     });
 
 const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>

@@ -205,6 +205,11 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                                 AND record_type = '${SYNC_DELETED_RECORD_TYPE}'))`,
                     [syncId, namedBy.zone, namedBy.recordName]
                 ).pipe(Effect.map(isNotEmptyArray)),
+            isDeletedInCloud: (syncId: string, zone: string) =>
+                Db.unsafeRead<{ readonly found: number }>(
+                    `SELECT 1 AS found FROM sync_record WHERE sync_zone = ? AND sync_id = ? AND record_type = '${SYNC_DELETED_RECORD_TYPE}'`,
+                    [zone, syncId]
+                ).pipe(Effect.map(isNotEmptyArray)),
             expand: (ids: readonly number[]) =>
                 Db.unsafeRead<{ readonly id: number }>(
                     `WITH touched AS (SELECT value AS id FROM json_each(?))

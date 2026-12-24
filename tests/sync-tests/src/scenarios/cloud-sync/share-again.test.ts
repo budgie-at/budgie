@@ -40,7 +40,9 @@ const appLayer = Layer.mergeAll(AccountService.layer, BudgetService.layer, Categ
 const deliveries: readonly { readonly name: string; readonly isRenamed: boolean; readonly delivery: FakeCloudDeliveryOptionsInterface }[] =
     [
         { name: 'after a rename', isRenamed: true, delivery: {} },
-        { name: 'in a reversed delivery', isRenamed: false, delivery: { order: 'reverse' } }
+        { name: 'in a reversed delivery', isRenamed: false, delivery: { order: 'reverse' } },
+        { name: 'after a rename, in an earlier batch', isRenamed: true, delivery: { chunkSize: 1 } },
+        { name: 'in a reversed delivery, in an earlier batch', isRenamed: false, delivery: { chunkSize: 1, order: 'reverse' } }
     ];
 
 const onOwner = <A, E>(effect: Effect.Effect<A, E, Db | AccountService | BudgetService | CategoryService>) =>

@@ -3,6 +3,7 @@ import {
     HOUSEHOLD_SYNC_ZONE,
     InstrumentEntityTable,
     PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_RECORD_TYPE,
     SyncOutboxEntityTable,
     SyncPendingEntityTable,
     SyncRecordTypeEnum
@@ -43,6 +44,21 @@ const IS_MISSING_ROW_PRESENT = [
 ]
     .map(([tableName, query]) => `(sync_pending.missing_record_type = '${tableName}' AND EXISTS (${query}))`)
     .join(' OR ');
+
+const isMissingRowDeleted = (syncZones: readonly string[]) =>
+    sql`${SyncPendingEntityTable.syncZone} IN (SELECT value FROM json_each(${JSON.stringify(syncZones)}))
+        AND EXISTS (SELECT 1 FROM sync_record x WHERE x.sync_zone = ${SyncPendingEntityTable.syncZone}
+            AND x.sync_id = ${SyncPendingEntityTable.missingSyncId} AND x.record_type = ${SYNC_DELETED_RECORD_TYPE})`;
+
+const findPendingPage = (condition: SQL | undefined, limit = Number.MAX_SAFE_INTEGER, afterId = 0, lastId = Number.MAX_SAFE_INTEGER) =>
+    Db.query(db =>
+        db
+            .select()
+            .from(SyncPendingEntityTable)
+            .where(and(between(SyncPendingEntityTable.id, afterId + 1, lastId), condition))
+            .orderBy(SyncPendingEntityTable.id)
+            .limit(limit)
+    );
 
 const removePendingByCondition = (condition: SQL | undefined) => Db.query(db => db.delete(SyncPendingEntityTable).where(condition));
 
@@ -232,38 +248,21 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
         findPendingByKeys: (keys: Parameters<typeof isPendingKey>[0]) =>
             Db.query(db => db.select().from(SyncPendingEntityTable).where(isPendingKey(keys))),
         findPendingWaitingFor: (missingSyncIds: readonly string[], limit: number) =>
-            Db.query(db =>
-                db
-                    .select()
-                    .from(SyncPendingEntityTable)
-                    .where(
-                        and(
-                            sql`${SyncPendingEntityTable.missingSyncId} IN (SELECT value FROM json_each(${JSON.stringify(missingSyncIds)}))`,
-                            ne(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)
-                        )
-                    )
-                    .orderBy(SyncPendingEntityTable.id)
-                    .limit(limit)
+            findPendingPage(
+                and(
+                    sql`${SyncPendingEntityTable.missingSyncId} IN (SELECT value FROM json_each(${JSON.stringify(missingSyncIds)}))`,
+                    ne(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)
+                ),
+                limit
             ),
-        findSchemaPaused: Db.query(db =>
-            db
-                .select()
-                .from(SyncPendingEntityTable)
-                .where(eq(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE))
-                .orderBy(SyncPendingEntityTable.id)
-        ),
+        findSchemaPaused: findPendingPage(eq(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)),
         findLastPendingId: Db.unsafeRead<{ readonly id: number | null }>('SELECT MAX(id) AS id FROM sync_pending').pipe(
             Effect.map(rows => rows[0].id ?? 0)
         ),
         findResolvablePending: (afterId: number, lastId: number, limit: number) =>
-            Db.query(db =>
-                db
-                    .select()
-                    .from(SyncPendingEntityTable)
-                    .where(and(between(SyncPendingEntityTable.id, afterId + 1, lastId), sql.raw(`(${IS_MISSING_ROW_PRESENT})`)))
-                    .orderBy(SyncPendingEntityTable.id)
-                    .limit(limit)
-            ),
+            findPendingPage(sql.raw(`(${IS_MISSING_ROW_PRESENT})`), limit, afterId, lastId),
+        findPendingOnDeleted: (syncZones: readonly string[], afterId: number, lastId: number, limit: number) =>
+            findPendingPage(isMissingRowDeleted(syncZones), limit, afterId, lastId),
         findTransactionsOfEntries: (entrySyncIds: readonly string[]) =>
             Db.unsafeRead<{ readonly syncId: string }>(
                 `SELECT DISTINCT t.sync_id AS syncId FROM json_each(?) ids INNER JOIN transaction_entries e ON e.${SYNC_ANY_ZONE_SQL} AND e.sync_id = ids.value

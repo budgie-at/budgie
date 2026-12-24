@@ -347,6 +347,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     const independent: SyncApplyUnitInterface[] = [];
                     const arrivals = new Set<string>();
                     const applyQueue: SyncApplyQueueInterface = {
+                        isFetching: tracker.isFetching,
                         isArriving: name => arriving.has(name),
                         heldFor: names => held.findWaitingFor(names),
                         findWaitingMerge: isLastPass ? name => findWaitingMerge(name, held) : () => Effect.succeed(null)

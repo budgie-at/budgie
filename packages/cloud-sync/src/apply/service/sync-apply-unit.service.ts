@@ -200,10 +200,13 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             unit: SyncApplyUnitInterface,
             incoming: SyncApplyUnitInterface['decoded'],
             outbox: SyncOutboxEntityInterface | undefined,
-            { isArriving, heldFor }: SyncApplyQueueInterface
+            queue: SyncApplyQueueInterface
         ) {
             const { parent } = SYNC_RECORD_DEFINITIONS[incoming.recordType];
-            const { missing, resolutions, decoded, isDeletion, omittedColumns } = yield* referenceService.resolve(incoming, isArriving);
+            const { missing, resolutions, decoded, isDeletion, omittedColumns, isAwaited } = yield* referenceService.resolve(
+                incoming,
+                queue
+            );
             const [parentRow] = decoded.rows;
             const existing = yield* repository.findRow(parent.tableName, decoded.zone, decoded.recordName);
             const source =
@@ -221,14 +224,14 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 isKeepable &&
                 isDefined(existing) &&
                 missing?.kind === SyncReferenceKindEnum.SYNC_ID &&
-                (yield* isGoneHere(missing, decoded, isArriving));
+                (yield* isGoneHere(missing, decoded, name => isAwaited || queue.isArriving(name)));
             const isMergeLost =
                 isMergeMissing &&
                 isDefined(existing) &&
                 (source?.isUndone === 1 || isDeletedHere || (yield* mergeRepository.isDeletionPending(missing.key)));
             const claim =
                 !isDefined(existing) && !isDefined(missing) && mergeService.isGenerated(decoded)
-                    ? yield* mergeService.check(decoded, resolutions, heldFor)
+                    ? yield* mergeService.check(decoded, resolutions, queue.heldFor)
                     : { isRefused: false, unconfirmed: null };
 
             return {

@@ -70,6 +70,16 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             }
         });
 
+        const settleZones = Effect.fnUntraced(function* (fetchedScope: ICloudSyncScope) {
+            const settled = yield* applyService.settle(
+                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].filter(zone => state.scopeOf(zone) === fetchedScope)
+            );
+
+            for (const result of settled) {
+                yield* automate(result);
+            }
+        });
+
         const reconcileZone = Effect.fnUntraced(function* (syncZone: string, inventoryScope: ICloudSyncScope, zoneName: string) {
             const inventory = yield* transport.fetchZoneInventory(inventoryScope, zoneName).pipe(Effect.option);
 
@@ -204,7 +214,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     }
                 }
 
-                const result = yield* applyService.apply({ records, deletions });
+                const result = yield* applyService.apply({ records, deletions }, true);
 
                 yield* state.trackPausedZones(result.pausedZones);
 
@@ -237,6 +247,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
                 if (event.scope === ICloudSyncScope.SHARED) {
                     if (!isBatchFailed) {
+                        yield* settleZones(event.scope);
                         yield* flushOwnerTransferRetries();
 
                         if ((yield* Ref.get(state.session)).isHouseholdReconciling) {
@@ -259,6 +270,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     return;
                 }
 
+                yield* settleZones(event.scope).pipe(Effect.onError(() => patch({ isFetching: false })));
                 yield* flushOwnerTransferRetries().pipe(Effect.onError(() => patch({ isFetching: false })));
 
                 if (isDefined(deferredSerialization)) {

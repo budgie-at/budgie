@@ -1,7 +1,7 @@
 import { TestSeedService, assertStoredBalancesMatchLedger, resetTestDb } from '@budgie-at/test-kit';
 import { SyncAutomationEmbeddingBoost, SyncAutomationService, SyncAutomationYieldTagRepair, SyncApplyService } from '@budgie/cloud-sync';
 import { P2pTransferTitleResolver } from '@budgie/consolidation';
-import { Db, ExternalSourceEnum } from '@budgie/contracts';
+import { Db, ExternalSourceEnum, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 import { LedgerWorkload } from '@budgie/ledger';
 import { RecurringService } from '@budgie/recurring';
 import { YieldTagRepairService, transferConsolidationBankFlowLayer } from '@budgie/sync';
@@ -66,9 +66,14 @@ export const pullWithAutomation = (
             let applied = 0;
 
             for (const batch of cloud.pull(deviceId, options)) {
-                yield* automationService.afterApply(yield* applyService.apply(batch));
+                yield* automationService.afterApply(yield* applyService.apply(batch, true));
                 yield* afterBatch;
                 applied += 1;
+            }
+
+            for (const settled of yield* applyService.settle([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE])) {
+                yield* automationService.afterApply(settled);
+                yield* afterBatch;
             }
 
             return applied;
