@@ -3,6 +3,36 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.5](https://github.com/budgie-at/budgie/compare/v6.209.4...v6.209.5) (2026-12-24)
+
+### Bug Fixes
+
+* start the household sync from the beginning after a restore or iCloud reset ([#2474](https://github.com/budgie-at/budgie/issues/2474)) ([bb72d97](https://github.com/budgie-at/budgie/commit/bb72d972f0c592adcc1fe1f0457f161701eaa307))
+
+
+## [6.209.4](https://github.com/budgie-at/budgie/compare/v6.209.3...v6.209.4) (2026-12-24)
+
+**Note:** Version bump only for package @budgie-at/app
+
+
+
+
+
+## [6.209.3](https://github.com/budgie-at/budgie/compare/v6.209.2...v6.209.3) (2026-12-24)
+
+### Bug Fixes
+
+* **app:** keep the newer screen when a sheet closes late ([#2466](https://github.com/budgie-at/budgie/issues/2466)) ([b1e7fdb](https://github.com/budgie-at/budgie/commit/b1e7fdbc315ff71fba36a1249a3b15168be2b20c)), closes [#2450](https://github.com/budgie-at/budgie/issues/2450)
+
+
+## [6.209.2](https://github.com/budgie-at/budgie/compare/v6.209.1...v6.209.2) (2026-12-24)
+
+**Note:** Version bump only for package @budgie-at/app
+
+
+
+
+
 ## [6.209.1](https://github.com/budgie-at/budgie/compare/v6.209.0...v6.209.1) (2026-12-24)
 
 ### Bug Fixes

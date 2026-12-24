@@ -3,6 +3,34 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.5](https://github.com/budgie-at/budgie/compare/v6.209.4...v6.209.5) (2026-12-24)
+
+### Bug Fixes
+
+* start the household sync from the beginning after a restore or iCloud reset ([#2474](https://github.com/budgie-at/budgie/issues/2474)) ([bb72d97](https://github.com/budgie-at/budgie/commit/bb72d972f0c592adcc1fe1f0457f161701eaa307))
+
+
+## [6.209.4](https://github.com/budgie-at/budgie/compare/v6.209.3...v6.209.4) (2026-12-24)
+
+### Bug Fixes
+
+* **consolidation:** keep a second real income next to a merged transfer ([#2434](https://github.com/budgie-at/budgie/issues/2434)) ([d86f115](https://github.com/budgie-at/budgie/commit/d86f1154cb8878142d983b92287d93af506ade35))
+
+
+## [6.209.3](https://github.com/budgie-at/budgie/compare/v6.209.2...v6.209.3) (2026-12-24)
+
+### Bug Fixes
+
+* **app:** keep the newer screen when a sheet closes late ([#2466](https://github.com/budgie-at/budgie/issues/2466)) ([b1e7fdb](https://github.com/budgie-at/budgie/commit/b1e7fdbc315ff71fba36a1249a3b15168be2b20c)), closes [#2450](https://github.com/budgie-at/budgie/issues/2450)
+
+
+## [6.209.2](https://github.com/budgie-at/budgie/compare/v6.209.1...v6.209.2) (2026-12-24)
+
+### Bug Fixes
+
+* **cloud-sync:** finish a restore per zone while another is paused ([#2446](https://github.com/budgie-at/budgie/issues/2446)) ([2fd12cd](https://github.com/budgie-at/budgie/commit/2fd12cd8502f73ea3f4110c1b1c94f5d51d0e98a))
+
+
 ## [6.209.1](https://github.com/budgie-at/budgie/compare/v6.209.0...v6.209.1) (2026-12-24)
 
 ### Bug Fixes

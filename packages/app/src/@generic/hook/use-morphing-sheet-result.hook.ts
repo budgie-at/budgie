@@ -1,10 +1,12 @@
-import { router } from 'expo-router';
 import { useRef } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useCloseOwnRoute } from './use-close-own-route.hook';
+
 export const useMorphingSheetResult = <TResult>(resolve: (result: TResult) => void) => {
     const resolveCommittedRef = useRef<(() => void) | null>(null);
+    const closeOwnRoute = useCloseOwnRoute();
 
     const handleCommit = (result: TResult) => {
         if (isDefined(resolveCommittedRef.current)) {
@@ -23,7 +25,7 @@ export const useMorphingSheetResult = <TResult>(resolve: (result: TResult) => vo
             return;
         }
 
-        router.back();
+        closeOwnRoute();
     };
 
     return { handleCommit, handleDismissed };

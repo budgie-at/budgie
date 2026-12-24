@@ -276,6 +276,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
             yield* identityRepository.adoptLineageId(zoneLineageId.value);
             yield* stateStore.update({
                 stateSerialization: null,
+                sharedStateSerialization: null,
                 resolvedLineageId: zoneLineageId.value,
                 restorePhase: CloudSyncRestorePhaseEnum.NONE
             });
