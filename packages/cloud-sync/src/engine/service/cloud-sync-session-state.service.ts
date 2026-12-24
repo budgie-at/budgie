@@ -20,6 +20,7 @@ import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
 import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
@@ -27,6 +28,7 @@ import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 
 import type { SyncOwnerTransferRetryInterface } from '../../apply/interface/sync-owner-transfer-retry.interface';
+import type { SyncPausedZoneInterface } from '../../apply/interface/sync-paused-zone.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
@@ -44,7 +46,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             isSharedEngineRunning: false,
             isAwaitingMeta: false,
             isReconciling: false,
-            isSharedReconciling: false,
+            isHouseholdReconciling: false,
             isQuotaExceeded: false,
             isFetching: false,
             blocked: null,
@@ -65,6 +67,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const heldKeys = new Set<string>();
         const failedKeys = new Set<string>();
         const quotaKeys = new Set<string>();
+        const pausedLabels = new Set<string>();
 
         const publishOwnerNameForRole = Effect.fnUntraced(function* (role: SyncZoneRoleEnum | undefined) {
             const storedOwnerName = role === SyncZoneRoleEnum.PARTICIPANT ? (yield* stateStore.read).householdOwnerDisplayName : null;
@@ -123,6 +126,14 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                         }
                     })
             ),
+            finishReconciliation: (finished: Partial<Pick<CloudSyncSessionInterface, 'isReconciling' | 'isHouseholdReconciling'>>) =>
+                Ref.updateAndGet(session, current => ({ ...current, ...finished })).pipe(
+                    Effect.flatMap(({ isReconciling, isHouseholdReconciling }) =>
+                        isReconciling || isHouseholdReconciling
+                            ? Effect.void
+                            : stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE })
+                    )
+                ),
             locked: lock.withPermits(1),
             lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
                 lock.withPermits(1)(Effect.tapCause(effect, () => Ref.set(isBatchFailed, true))),
@@ -135,6 +146,15 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             heldKeys,
             failedKeys,
             quotaKeys,
+            pausedLabels,
+            trackPausedZones: Effect.fnUntraced(function* (pausedZones: readonly SyncPausedZoneInterface[]) {
+                pausedZones.forEach(({ syncZone }) => pausedLabels.add(syncZone));
+                yield* Ref.update(session, current => {
+                    const unblocked = current.blocked === CloudSyncStatusEnum.UPDATE_REQUIRED ? null : current.blocked;
+
+                    return { ...current, blocked: pausedLabels.size > 0 ? CloudSyncStatusEnum.UPDATE_REQUIRED : unblocked };
+                });
+            }),
             publish,
             scopeOf: (label: string): ICloudSyncScope =>
                 zones.get(label)?.databaseScope === SyncDatabaseScopeEnum.SHARED ? ICloudSyncScope.SHARED : ICloudSyncScope.PRIVATE,
@@ -190,6 +210,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 heldKeys.clear();
                 failedKeys.clear();
                 quotaKeys.clear();
+                pausedLabels.clear();
             },
             refreshZones: Effect.fnUntraced(function* () {
                 yield* zoneRegistryRepository.upsert({
