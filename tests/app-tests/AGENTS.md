@@ -39,9 +39,9 @@ them (`scripts/setup-ios-e2e-fixtures.sh`, `scripts/prepare-date-sensitive-fixtu
 
 `setup-ios-e2e-fixtures.sh` is the one source of truth for what lands in the app's
 `Documents/E2EFixtures`: the e2e suite runs it on the runner (its `APP_DATA_CONTAINER`
-override points it at a local directory) and unpacks the result into the leased
-simulator's container once per lease. Every test starts from `budgie.start({ fixture })`,
-which makes one staged `NN.db` the live database.
+override points it at a local directory) and unpacks the importable files into the
+leased device's container once per lease. The databases stay on the runner: every test
+starts from `budgie.start({ fixture })`, which sends its one `NN.db` as the live database.
 
 ## File Picker Rules
 

@@ -99,6 +99,29 @@ describe('extractFinanceToolCalls', () => {
         ]);
     });
 
+    it('treats an answer that is only a tool name as a call to that tool', () => {
+        const accountBalancesCall = [{ name: FinanceChatToolEnum.ACCOUNT_BALANCES, argumentsJson: '{}' }];
+
+        expect(extractFinanceToolCalls('ACCOUNT_BALANCES', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
+        expect(extractFinanceToolCalls('<Account Balances>', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
+        expect(extractFinanceToolCalls('ACCOUNT_BALANCES()', ALLOWED_TOOLS)).toEqual(accountBalancesCall);
+        expect(extractFinanceToolCalls('Account balances: €5', ALLOWED_TOOLS)).toEqual([]);
+        expect(extractFinanceToolCalls('Use ACCOUNT_BALANCES to see it.', ALLOWED_TOOLS)).toEqual([]);
+    });
+
+    it('reads the arguments written after a tool name', () => {
+        expect(extractFinanceToolCalls('SPENDING_SUMMARY({"period":"THIS_MONTH"})', ALLOWED_TOOLS)).toEqual([
+            { name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{"period":"THIS_MONTH"}' }
+        ]);
+    });
+
+    it('reads a call object written after a tool name and leaves prose with braces alone', () => {
+        expect(
+            extractFinanceToolCalls('SPENDING_SUMMARY {"name":"SPENDING_SUMMARY","arguments":{"period":"THIS_MONTH"}}', ALLOWED_TOOLS)
+        ).toEqual([{ name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{"period":"THIS_MONTH"}' }]);
+        expect(extractFinanceToolCalls('Account balances: {Main} has €5.', ALLOWED_TOOLS)).toEqual([]);
+    });
+
     it('ignores JSON objects inside <think> blocks', () => {
         expect(extractFinanceToolCalls('<think>Maybe {"name": "ACCOUNT_BALANCES"}</think>No tool needed here.', ALLOWED_TOOLS)).toEqual([]);
     });

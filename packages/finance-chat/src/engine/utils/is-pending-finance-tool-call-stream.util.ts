@@ -3,21 +3,12 @@ import { isNotEmptyString } from '@rnw-community/shared';
 import { isRawFinanceToolCallOutput } from './is-raw-finance-tool-call-output.util';
 import { stripFinanceChatThinking } from './strip-finance-chat-thinking.util';
 
-const TOOL_CALL_TAG_PREFIX = '<tool_call>';
-const THINK_TAG_PREFIX = '<think>';
 const FENCE_PREFIX = '```';
-const TAG_START_PATTERN = /^<(?:tool_call|think)/iu;
 const JSON_TOOL_CALL_OBJECT_PATTERN = /\{\s*"(?:name|arguments|parameters|function|tool_call)"/iu;
 
 const startsWithPendingMarkup = (trimmed: string): boolean => {
-    const lower = trimmed.toLowerCase();
-
-    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    if (trimmed.startsWith('{') || trimmed.startsWith('[') || trimmed.startsWith('<')) {
         return true;
-    }
-
-    if (trimmed.startsWith('<')) {
-        return TOOL_CALL_TAG_PREFIX.startsWith(lower) || THINK_TAG_PREFIX.startsWith(lower) || TAG_START_PATTERN.test(trimmed);
     }
 
     if (trimmed.startsWith('`')) {

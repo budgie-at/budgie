@@ -1,5 +1,5 @@
 import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
-import { FinanceChatEventEnum, QWEN_1_7B_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
+import { FinanceChatEventEnum, BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -58,7 +58,7 @@ export class FinanceChatModelRouter extends Context.Service<FinanceChatModelRout
                     return Stream.concat(
                         Stream.succeed<FinanceChatModelEvent>({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET }),
                         llamaAdapter
-                            .respond({ ...request, profile: QWEN_1_7B_FINANCE_CHAT_PROFILE }, executeTool)
+                            .respond({ ...request, profile: BUDGIE_LITE_FINANCE_CHAT_PROFILE }, executeTool)
                             .pipe(Stream.catchTags({ ChatModelUnavailableError: () => Stream.fail(error) }))
                     );
                 })

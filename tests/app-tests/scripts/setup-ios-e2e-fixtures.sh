@@ -61,7 +61,7 @@ node "$PREPARE_DYNAMIC_FIXTURES_SCRIPT" "$DYNAMIC_FIXTURES_DIR"
 extend_fiat_rates_through() {
     DATABASE_PATH="$1"
 
-    sqlite3 -bail "$DATABASE_PATH" "
+    sqlite3 -bail "$DATABASE_PATH" "PRAGMA synchronous = OFF;
 WITH RECURSIVE latest AS (
     SELECT rates.source_instrument_id, rates.target_instrument_id, MAX(rates.rate_date) AS rate_date
     FROM historical_exchange_rates AS rates
@@ -88,7 +88,7 @@ SELECT source_instrument_id, target_instrument_id, rate_date, rate FROM days;
 mark_unsupported_fiat_instruments() {
     DATABASE_PATH="$1"
 
-    sqlite3 -bail "$DATABASE_PATH" "
+    sqlite3 -bail "$DATABASE_PATH" "PRAGMA synchronous = OFF;
 INSERT OR IGNORE INTO instrument_market_data_jobs (created_at, updated_at, instrument_id, quote_instrument_id, from_date, to_date, status)
 SELECT unixepoch(), unixepoch(), held.id, euro.id, '$TODAY_DATE', '$TODAY_DATE', 'UNSUPPORTED'
 FROM instruments AS held
@@ -118,7 +118,7 @@ install_database_fixture() {
     fi
 
     cp "$SOURCE_FIXTURE_PATH" "$NORMALIZED_FIXTURE_PATH"
-    sqlite3 "$NORMALIZED_FIXTURE_PATH" 'UPDATE settings SET is_screenshot_protection_enabled = 0;'
+    sqlite3 "$NORMALIZED_FIXTURE_PATH" 'PRAGMA synchronous = OFF; UPDATE settings SET is_screenshot_protection_enabled = 0;'
     extend_fiat_rates_through "$NORMALIZED_FIXTURE_PATH"
     mark_unsupported_fiat_instruments "$NORMALIZED_FIXTURE_PATH"
     install_fixture_file "$NORMALIZED_FIXTURE_PATH" "$TARGET_FIXTURE_NAME"

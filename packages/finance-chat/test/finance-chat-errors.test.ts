@@ -87,9 +87,9 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
             const events = yield* runAsk(scripted, [], { ...ASK_INPUT, history: [1, 2, 3, 4].map(index => makeTurn(index)) });
 
             expect(events.map(event => ('text' in event ? event.text : null))).toEqual(['Draft from the first attempt', '', 'ok']);
-            expect(scripted.requests.map(request => request.history.map(message => message.content))).toEqual([
-                ['q1', 'a1', 'q2', 'a2', 'q3', 'a3', 'q4', 'a4'],
-                ['q3', 'a3', 'q4', 'a4']
+            expect(scripted.requests.map(request => request.question.match(/q\d/gu))).toEqual([
+                ['q1', 'q2', 'q3', 'q4'],
+                ['q3', 'q4']
             ]);
         })
     );
