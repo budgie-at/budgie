@@ -27,8 +27,18 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                 !isDefined(transaction.deletedAt) &&
                 isNotEmptyArray(transaction.entries);
 
+            const hasSameReceivedAmount = (
+                sourceEntries: TransactionWithEntriesEntityInterface['entries'],
+                transferEntries: TransactionWithEntriesEntityInterface['entries']
+            ): boolean =>
+                sourceEntries.some(({ accountId, amount }) =>
+                    transferEntries.some(
+                        entry => entry.type === TransactionEntryTypeEnum.DEBIT && entry.accountId === accountId && entry.amount === amount
+                    )
+                );
+
             const isRuleConvertedExpenseWithOwnIncome = (
-                { entries, externalId, toAccountId, updatedBy }: TransactionWithEntriesEntityInterface,
+                { entries, externalId, updatedBy }: TransactionWithEntriesEntityInterface,
                 sources: TransactionWithEntriesEntityInterface[]
             ): boolean => {
                 const bankEntries = entries.filter(entry => entry.externalId === externalId);
@@ -38,7 +48,7 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     isNotEmptyString(externalId) &&
                     isNotEmptyArray(bankEntries) &&
                     bankEntries.every(entry => entry.type === TransactionEntryTypeEnum.CREDIT) &&
-                    sources.every(source => source.type === TransactionTypeEnum.INCOME && source.toAccountId === toAccountId)
+                    sources.every(source => source.type === TransactionTypeEnum.INCOME && hasSameReceivedAmount(source.entries, entries))
                 );
             };
 

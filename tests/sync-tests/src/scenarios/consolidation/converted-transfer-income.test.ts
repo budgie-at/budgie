@@ -259,17 +259,20 @@ describe('consolidation/converted-transfer-income', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('keeps an income on another card next to an expense a rule converted to a hidden account', () =>
+    it.effect.each([
+        { name: 'another card', isSendingCard: false, expected: AMOUNT },
+        { name: 'the sending card', isSendingCard: true, expected: 0 }
+    ])('keeps an income on $name next to an expense a rule converted to a hidden account', ({ expected, isSendingCard }) =>
         Effect.gen(function* () {
-            const { mccCategoryId, other } = yield* seedConverted('expense', CONVERSIONS[1]);
+            const { bank, mccCategoryId, other } = yield* seedConverted('expense', CONVERSIONS[1]);
             yield* testDb.update(AccountEntityTable).set({ isActive: false }).where(eq(AccountEntityTable.id, other.id));
-            const card = yield* seed.bankSyncAccount('Other card', ExternalSourceEnum.MONOBANK, null);
+            const card = isSendingCard ? bank : yield* seed.bankSyncAccount('Other card', ExternalSourceEnum.MONOBANK, null);
             const income = yield* makeBankRow(card.id, mccCategoryId)('income', 'unrelated', 1, {});
 
             yield* consolidate;
 
             expect(yield* parentIdOf(income.id)).toBeNull();
-            expect(yield* fetchAccountBalance(card.id)).toBe(AMOUNT);
+            expect(yield* fetchAccountBalance(card.id)).toBe(expected);
             expect(yield* fetchAccountBalance(other.id)).toBe(AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -287,6 +290,24 @@ describe('consolidation/converted-transfer-income', () => {
             expect(candidate.duplicateTransactionId).toBe(income.id);
             expect(yield* repairExecutor.consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
             expect(yield* fetchAccountBalance(cash.id)).toBe(-AMOUNT);
+        }).pipe(Effect.provide([ConsolidationCandidateRepository.layer, ConsolidationRepairExecutorService.layer, TestLayer]))
+    );
+
+    it.effect('keeps an income whose amount changed after the merge run had already matched it', () =>
+        Effect.gen(function* () {
+            const { mccCategoryId, other } = yield* seedConverted('expense', CONVERSIONS[1]);
+            const income = yield* makeBankRow(other.id, mccCategoryId)('income', 'matching', 1, {});
+            const [candidate] = yield* (yield* ConsolidationCandidateRepository).findExistingTransferIncomeDuplicateCandidates(null);
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ amount: 2 * AMOUNT })
+                .where(eq(TransactionEntryEntityTable.transactionId, income.id));
+
+            const repairExecutor = yield* ConsolidationRepairExecutorService;
+
+            expect(yield* repairExecutor.consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
+            yield* consolidate;
+            expect(yield* fetchAccountBalance(other.id)).toBe(3 * AMOUNT);
         }).pipe(Effect.provide([ConsolidationCandidateRepository.layer, ConsolidationRepairExecutorService.layer, TestLayer]))
     );
 
