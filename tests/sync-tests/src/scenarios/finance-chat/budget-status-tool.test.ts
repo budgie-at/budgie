@@ -24,7 +24,15 @@ describe('BUDGET_STATUS tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(toFieldRecord(result.summary)).toMatchObject({ budget: 'Test budget', limit: '€1,000.00', spent: '€170.00' });
+            const summary = toFieldRecord(result.summary);
+
+            expect(summary).toMatchObject({
+                budget: 'Test budget',
+                limit: '€1,000.00',
+                spent: '€170.00',
+                can_spend_per_day: '€51.13'
+            });
+            expect(summary).not.toHaveProperty('pace');
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-30');
             expect(result.resolvedNames).toEqual(['Test budget']);
             expect(result.rows).toEqual([]);

@@ -13,7 +13,7 @@ export const AI_MODEL_FILES: Readonly<Record<AiSubsystemNameEnum, AiModelFileInt
         filename: EMBEDDING_MODEL_FILENAME,
         estimatedBytes: 333_590_944
     },
-    [AiSubsystemNameEnum.CHAT]: { url: CHAT_MODEL_URL, directory: null, filename: CHAT_MODEL_FILENAME, estimatedBytes: 1_107_409_472 },
+    [AiSubsystemNameEnum.CHAT]: { url: CHAT_MODEL_URL, directory: null, filename: CHAT_MODEL_FILENAME, estimatedBytes: 1_280_835_840 },
     [AiSubsystemNameEnum.STT]: {
         url: WHISPER_MODEL_URL,
         directory: WHISPER_MODEL_DIRECTORY,

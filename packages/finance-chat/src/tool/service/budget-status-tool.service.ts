@@ -1,4 +1,4 @@
-import { getInclusiveEnd } from '@budgie/budget';
+import { BudgetPaceStatusEnum, getInclusiveEnd } from '@budgie/budget';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -77,8 +77,10 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                         { key: 'spent', value: format(overall.spent) },
                         { key: 'upcoming', value: format(overall.upcoming) },
                         { key: 'left', value: format(overall.free) },
-                        { key: 'safe_per_day', value: format(overall.safePerDay) },
-                        { key: 'status', value: overall.status.toLowerCase() },
+                        { key: 'can_spend_per_day', value: format(overall.safePerDay) },
+                        ...(overall.status === BudgetPaceStatusEnum.TOO_EARLY
+                            ? []
+                            : [{ key: 'pace', value: overall.status.toLowerCase() }]),
                         { key: 'days_left', value: String(projection.daysLeft) },
                         ...(isDefined(overall.projectedOver) ? [{ key: 'projected_over', value: format(overall.projectedOver) }] : [])
                     ],

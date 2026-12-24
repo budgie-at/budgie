@@ -7,7 +7,6 @@ import {
     estimateFinanceChatTokens,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
-    FinanceChatRoleEnum,
     FinanceToolArgumentsError,
     UnsupportedLanguageError
 } from '@budgie/finance-chat';
@@ -26,7 +25,6 @@ import { AppleFoundationModelsModule } from '../../../modules/apple-foundation-m
 import { AppleAvailabilityStatusEnum } from '../../../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { AppleErrorCodeEnum } from '../../../modules/apple-foundation-models/src/apple-error-code.enum';
 import { AppleEventTypeEnum } from '../../../modules/apple-foundation-models/src/apple-event-type.enum';
-import { AppleHistoryRoleEnum } from '../../../modules/apple-foundation-models/src/apple-history-role.enum';
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { APPLE_UNAVAILABLE_REASON_MAP } from '../../ai/constant/apple-unavailable-reason-map.constant';
 import { AppleRateLimitedError } from '../../ai/error/apple-rate-limited.error';
@@ -50,11 +48,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
         const nativeModule = AppleFoundationModelsModule;
         const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
         const textReset: FinanceChatModelEvent = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET };
-
-        const toHistoryRole = {
-            [FinanceChatRoleEnum.USER]: AppleHistoryRoleEnum.USER,
-            [FinanceChatRoleEnum.ASSISTANT]: AppleHistoryRoleEnum.ASSISTANT
-        } as const satisfies Record<FinanceChatRoleEnum, AppleHistoryRoleEnum>;
 
         const nativeFailures = {
             [AppleErrorCodeEnum.CONTEXT_EXCEEDED]: () => ChatContextExceededError.make(),
@@ -84,7 +77,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             return {
                 requestId,
                 instructions: request.instructions,
-                history: request.history.map(message => ({ role: toHistoryRole[message.role], content: message.content })),
+                history: [],
                 prompt: request.question,
                 tools,
                 maxToolRounds: FINANCE_CHAT_MAX_TOOL_CALLS,

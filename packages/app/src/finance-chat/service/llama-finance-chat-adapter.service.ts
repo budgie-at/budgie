@@ -6,11 +6,10 @@ import {
     extractFinanceToolCalls,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
-    FinanceChatRoleEnum,
     FinanceToolArgumentsError,
     isPendingFinanceToolCallStream,
     isRawFinanceToolCallOutput,
-    QWEN_1_7B_FINANCE_CHAT_PROFILE,
+    BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     runFinanceToolCalls,
     stripFinanceChatThinking
 } from '@budgie/finance-chat';
@@ -44,10 +43,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
     make: Effect.gen(function* () {
         const chatService = yield* ChatService;
         const contextFullPattern = /context is full/iu;
-        const toLlamaRole = {
-            [FinanceChatRoleEnum.USER]: 'user',
-            [FinanceChatRoleEnum.ASSISTANT]: 'assistant'
-        } as const satisfies Record<FinanceChatRoleEnum, string>;
 
         const toToolDefinitions = (tools: readonly FinanceChatToolSpecInterface[]) =>
             tools.map(tool => ({
@@ -56,8 +51,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             }));
 
         const buildInitialMessages = (request: FinanceChatRequestInterface): readonly LlamaFinanceMessage[] => [
-            { role: 'system', content: `${request.instructions}\n/no_think` },
-            ...request.history.map(message => ({ role: toLlamaRole[message.role], content: message.content })),
+            { role: 'system', content: request.instructions },
             { role: 'user', content: request.question }
         ];
 
@@ -229,7 +223,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             });
 
         return {
-            profile: Effect.succeed(QWEN_1_7B_FINANCE_CHAT_PROFILE),
+            profile: Effect.succeed(BUDGIE_LITE_FINANCE_CHAT_PROFILE),
 
             respond: (request: FinanceChatRequestInterface, executeTool: LlamaConversationInterface['executeTool']) =>
                 Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(queue =>
