@@ -284,6 +284,29 @@ describe('cloud-sync/share-budgets', () => {
             })
         );
 
+        it.effect('keeps one limit when a private category repeats a household one', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, budget } = yield* startBudgetShare;
+                const seed = new TestSeedService(testDb);
+                const { id: categoryId } = yield* seed.category('Custom');
+
+                yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId, limitAmount: 20_000_000 });
+                yield* uploadDevice(testDb, clouds);
+                yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId, limitAmount: 25_000_000 });
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member'));
+
+                for (const database of [testDb, deviceB]) {
+                    expect(yield* queryRows(database, `SELECT limit_amount FROM budget_category_limits ORDER BY 1`)).toEqual([
+                        { limit_amount: 25_000_000 },
+                        { limit_amount: 30_000_000 }
+                    ]);
+                    expect(yield* countRows(database, `sync_pending`)).toBe(0);
+                    expect(yield* countRows(database, `sync_outbox`)).toBe(0);
+                }
+            })
+        );
+
         it.effect('moves the budget back to the personal set on unshare and removes it from the member', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, budget } = yield* startBudgetShare;
