@@ -178,6 +178,15 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-to'),
         expected: ['Top up household 7 Custom 7 Custom']
     },
+    'editor save of a half-shared transfer': {
+        ...topUp,
+        moveBefore: share('mono-from'),
+        edit: tablet => tablet.save('top-up', { comment: 'Fuel' }, 60),
+        otherEdit: phone => phone.editAmount('top-up'),
+        move: share('mono-to'),
+        read: `SELECT t.comment || ' ' || e.type || ' ' || (e.amount / 1000000) AS value FROM transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id ORDER BY 1`,
+        expected: ['Fuel CREDIT 7', 'Fuel DEBIT 7']
+    },
     'source of a half-shared transfer': {
         ...topUp,
         moveBefore: share('mono-from'),

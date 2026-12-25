@@ -500,7 +500,6 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 const { deviceB, clouds, phone, tablet, exchange } = yield* startShared('none', [], zones, delivery);
 
                 yield* phone.topUp;
-                yield* phone.refresh;
                 yield* exchange;
                 const before = yield* phone.state;
 

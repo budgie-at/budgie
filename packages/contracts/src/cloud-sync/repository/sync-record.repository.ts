@@ -155,11 +155,7 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                         `UPDATE sync_record AS home SET payload = json_set(home.payload, '$.encryptedFields.${SYNC_DELETED_HALF_FIELD}', half.payload)
                     FROM sync_record half
                     WHERE half.sync_zone = ?1 AND half.sync_id = ?2 AND half.record_type = '${SyncRecordTypeEnum.TRANSACTION_LEG}'
-                        AND (home.sync_zone, home.sync_id) IN (
-                            SELECT t.sync_zone, t.sync_id FROM json_each(json_extract(half.payload, '$.encryptedFields.entries')) entry
-                            INNER JOIN transaction_entries e ON e.sync_zone = ?1 AND e.sync_id = json_extract(entry.value, '$.syncId')
-                            INNER JOIN transactions t ON t.id = e.transaction_id)
-                        AND json_extract(home.payload, '$.encryptedFields.linkId') = ?2`,
+                        AND home.record_type = '${SyncRecordTypeEnum.TRANSACTION}' AND home.payload LIKE '%"linkId":"' || ?2 || '"%'`,
                         [syncZone, linkId]
                     )
                 )

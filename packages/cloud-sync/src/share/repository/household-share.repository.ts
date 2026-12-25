@@ -245,8 +245,6 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     `SELECT id, sync_id AS syncId, sync_zone AS syncZone, tag_id AS tagId FROM budgets WHERE id = ?`,
                     [budgetId]
                 ).pipe(Effect.map(rows => rows.at(0) ?? null)),
-            setBudgetTag: (budgetId: number, tagId: number | null) =>
-                execute(['budgets'], `UPDATE budgets SET tag_id = ? WHERE id = ?`, [tagId, budgetId]),
             findBudgetCategoryReferences: (budgetId: number) =>
                 select<{
                     readonly tableName: string;
@@ -259,15 +257,11 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     UNION ALL SELECT 'budget_sinking_funds', id, category_id, recurring_series_id FROM budget_sinking_funds WHERE budget_id = ?`,
                     [budgetId, budgetId, budgetId]
                 ),
-            setBudgetChildCategory: (tableName: string, id: number, categoryId: number | null) =>
-                execute([tableName], `UPDATE OR IGNORE "${tableName}" SET category_id = ? WHERE id = ?`, [categoryId, id]),
             findRecurringSeries: (seriesId: number) =>
                 select<HouseholdRowIdentityInterface & { readonly categoryId: number | null }>(
                     `SELECT id, sync_id AS syncId, sync_zone AS syncZone, category_id AS categoryId FROM recurring_series WHERE id = ?`,
                     [seriesId]
                 ).pipe(Effect.map(rows => rows.at(0) ?? null)),
-            setSeriesCategory: (seriesId: number, categoryId: number | null) =>
-                execute(['recurring_series'], `UPDATE recurring_series SET category_id = ? WHERE id = ?`, [categoryId, seriesId]),
             findPrivateSideOwnerName: (syncZone: string, syncId: string) =>
                 select<{ readonly ownerName: string | null }>(
                     `SELECT json_extract(payload, '$.encryptedFields.privateOwnerName') AS ownerName FROM sync_record
