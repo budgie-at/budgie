@@ -9,7 +9,7 @@ How to build an E2E app and run the e2e suite (`e2e/`) against it on the simlock
 gh run download <run-id> -n ios-e2e-app-e2e -D /tmp/app && tar -xzf /tmp/app/ios-e2e-app-e2e.tar.gz -C /tmp/app
 #    (local build on a Mac: see "Building locally" below)
 
-# 1. The e2e project's dependencies (its own npm project, not a pnpm workspace)
+# 1. The e2e project's dependencies (its own npm project, not a Bun workspace)
 cd e2e && npm ci
 
 # 2. Run one test file, or the whole suite, against simulators leased from the farm
