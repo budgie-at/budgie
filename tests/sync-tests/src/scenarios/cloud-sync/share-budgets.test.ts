@@ -37,6 +37,8 @@ import {
     expectLedgers,
     expectNoRejections,
     pullHousehold,
+    pullZones,
+    readOutboxRows,
     startHousehold
 } from '../../harness';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
@@ -339,6 +341,23 @@ describe('cloud-sync/share-budgets', () => {
                         )
                     ).toEqual([{ title: 'Eating out' }, { title: 'Groceries' }]);
                 }
+            })
+        );
+
+        it.effect('uploads nothing when a shared budget arrived before its built-in category', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startBudgetShare;
+
+                yield* pullZones(deviceB, clouds.household, 'member', [HOUSEHOLD_SYNC_ZONE], { chunkSize: 1, order: 'reverse' });
+                yield* reconcileDevice(deviceB);
+
+                expect(yield* readOutboxRows(deviceB)).toEqual([]);
+                expect(
+                    yield* queryRows(
+                        deviceB,
+                        `SELECT c.sync_zone FROM budget_category_limits l INNER JOIN categories c ON c.id = l.category_id`
+                    )
+                ).toEqual([{ sync_zone: HOUSEHOLD_SYNC_ZONE }]);
             })
         );
 
