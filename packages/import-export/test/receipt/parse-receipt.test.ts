@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { convertToMicroUnits, CurrencyEnum } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
 
 import { parseReceipt, toMerchantTitle } from '../../src/receipt/utils/parse-receipt.util';
 

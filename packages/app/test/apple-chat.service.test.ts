@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AiInvokeError } from '@budgie/ai';
 import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -5,7 +7,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import { AppleAvailabilityStatusEnum } from '../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { AppleErrorCodeEnum } from '../modules/apple-foundation-models/src/apple-error-code.enum';

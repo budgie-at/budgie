@@ -1,6 +1,7 @@
+import { expect } from 'bun:test';
+
 import { AccountBalanceRepository } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -93,7 +94,7 @@ export const snapshotSourceState = (transactionIds: number[]) =>
 export const expectSourceStateRestored = (snapshots: SourceStateSnapshotInterface[]) =>
     Effect.gen(function* () {
         for (const snapshot of snapshots) {
-            expect(yield* buildSourceStateSnapshot(snapshot.transactionId)).toEqual(snapshot);
+            expect(yield* buildSourceStateSnapshot(snapshot.transactionId)).toEqual<SourceStateSnapshotInterface>(snapshot);
         }
     });
 

@@ -1,0 +1,7 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"]
+    },
+    "exclude": ["dist", "node_modules", "scripts", "babel.config.js", "metro.config.js", "test"]
+}

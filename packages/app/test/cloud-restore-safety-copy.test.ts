@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { CloudSyncSafetyCopy } from '@budgie/cloud-sync';
 import { P2pTransferTitleResolver } from '@budgie/consolidation';
 import { LedgerWorkload, TransferConsolidationBankFlow } from '@budgie/ledger';
@@ -8,7 +10,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as TestClock from 'effect/testing/TestClock';
-import { beforeEach, vi } from 'vitest';
 
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { RESTORE_SAFETY_COPY_LIFETIME_MILLISECONDS } from '../src/cloud-backup/constant/restore-safety-copy-lifetime.constant';

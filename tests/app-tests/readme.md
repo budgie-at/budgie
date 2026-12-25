@@ -22,9 +22,9 @@ own stills, driven by `.github/landing-media.config.json` (the same
 mobile-ci schema as the store config, iPhone 17 Pro Max only).
 
 ```bash
-SIMLOCK_URL=... SIMLOCK_TOKEN=... pnpm media:capture --app <Base.app>   # any host; e2e/ needs `npm ci`
-pnpm media:compose
-pnpm media:manifest
+SIMLOCK_URL=... SIMLOCK_TOKEN=... bun run media:capture --app <Base.app>   # any host; e2e/ needs `npm ci`
+bun run media:compose
+bun run media:manifest
 ```
 
 `media:capture` runs `capture-store-screenshots.sh` against that config, which

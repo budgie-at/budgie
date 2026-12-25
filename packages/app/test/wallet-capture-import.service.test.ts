@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AccountRepository, DEFAULT_SETTINGS, SettingsRepository, TransactionRepository } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { TransferConsolidationDrainerService } from '@budgie/sync';
@@ -5,7 +7,6 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
-import { vi } from 'vitest';
 
 import { WalletCaptureReactivityKeyEnum } from '../src/wallet-capture/enum/wallet-capture-reactivity-key.enum';
 import { WalletCaptureImportService } from '../src/wallet-capture/service/wallet-capture-import.service';

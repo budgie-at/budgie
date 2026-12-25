@@ -8,7 +8,7 @@ import { makeFinanceToolDefinition } from '../../src/engine/utils/make-finance-t
 import type { FinanceToolResultInterface } from '../../src/engine/interface/finance-tool-result.interface';
 import type { Db, DbError } from '@budgie/contracts';
 
-export const SPENDING_PARAMETERS = Schema.Struct({
+const SPENDING_PARAMETERS = Schema.Struct({
     period: FinancePeriodSchema,
     groupBy: Schema.Literals(['CATEGORY', 'MERCHANT'])
 });

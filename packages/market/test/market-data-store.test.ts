@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import {
     AccountTypeEnum,
     CurrencyEnum,
@@ -14,7 +16,6 @@ import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { HistoricalExchangeRateRepository } from '../src/historical-exchange-rate/repository/historical-exchange-rate.repository';
 import { MARKET_DATA_JOB_MAX_ATTEMPTS } from '../src/market-data/constant/market-data-job-retry.constant';

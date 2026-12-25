@@ -1,6 +1,7 @@
+import { vi } from 'bun:test';
+
 import { BudgetLimitSourceEnum, BudgetPeriodEnum, BudgetRolloverModeEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
 
 import { BUDGET_SAVE_BLOCKER_LABEL } from '../src/budget/constant/budget-save-blocker-label.constant';
 import { resolveBudgetSaveBlocker } from '../src/budget/utils/resolve-budget-save-blocker.util';

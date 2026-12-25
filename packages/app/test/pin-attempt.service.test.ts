@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { PinAttemptService } from '../src/auth/service/pin-attempt.service';
 

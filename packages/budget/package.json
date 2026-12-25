@@ -15,11 +15,11 @@
     "types": "./dist/esm/index.d.ts",
     "scripts": {
         "build": "effect-tsgo tsrs -p tsconfig.json",
-        "build:watch": "pnpm build --watch",
+        "build:watch": "bun run build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "test": "vitest run",
-        "test:watch": "vitest",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
+        "test": "TZ=Europe/Vienna CI=false bun test --parallel=4",
+        "test:watch": "TZ=Europe/Vienna bun test --isolate --watch",
+        "ts": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",
@@ -31,7 +31,6 @@
     "devDependencies": {
         "@effect/vitest": "4.2.1",
         "@types/node": "26.6.12",
-        "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vitest": "5.1.2"
+        "typescript": "npm:@typescript/typescript6@6.0.2"
     }
 }

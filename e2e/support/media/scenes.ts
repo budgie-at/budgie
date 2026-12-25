@@ -361,7 +361,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
         run: async ctx => {
             await open(ctx, 'budgie://analytics', 'AnalyticsPage.Tab.Tags');
             await b.tapId(ctx, 'AnalyticsPage.Tab.Tags');
-            await scrollDown(ctx, b.byId(ctx.screen, 'TagStatisticsCard.Untagged'));
+            await scrollDown(ctx, b.byId(ctx.screen, 'TagStatisticsCard.Untagged'), true);
             await b.sleep(600);
             await b.tapId(ctx, 'TagStatisticsCard.Untagged');
             await b.expectId(ctx, 'CategorizeInboxPage.ShowListButton', 10_000);

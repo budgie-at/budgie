@@ -5,12 +5,12 @@ Bank integration package for synchronizing accounts and transactions from extern
 ## Commands
 
 ```bash
-pnpm build                    # Build package
-pnpm ts                       # Native TypeScript 7 check
-pnpm lint                     # Oxlint (incl. local `lint-rules/` plugin)
+bun run build                    # Build package
+bun run ts                       # Native TypeScript 7 check
+bun run lint                     # Oxlint (incl. local `lint-rules/` plugin)
 ```
 
-Integration verification lives in `tests/sync-tests/` and runs from the repository root with `pnpm --filter @budgie-at/sync-tests test`.
+Integration verification lives in `tests/sync-tests/` and runs from the repository root with `bun run --filter @budgie-at/sync-tests test`.
 
 ## Structure
 
@@ -347,11 +347,11 @@ Per root rule 27 this package hosts no unit tests. Coverage lives in
 stubbed network:
 
 ```bash
-pnpm --filter @budgie-at/sync-tests test
+bun run --filter @budgie-at/sync-tests test
 ```
 
 > `tests/*-tests` resolve `@budgie/*` through the workspace symlink to **`dist/esm`**,
-> not `src`. Run `pnpm --filter @budgie/sync build` after editing this package
+> not `src`. Run `bun run --filter @budgie/sync build` after editing this package
 > or the suite silently measures the previous build. Sourcemaps make stale `dist`
 > stack traces look like source runs.
 
@@ -367,14 +367,14 @@ Fixtures come from `buildMonobank` in the harness.
 
 ## Dependencies
 
-| Package                  | Purpose                                                  |
-| ------------------------ | -------------------------------------------------------- |
-| `date-fns`               | Date manipulation                                        |
-| `xlsx`                   | Privatbank statement parsing                             |
-| `papaparse`              | Wise CSV statement parsing                               |
-| `@rnw-community/shared`  | Type guards                                              |
-| `effect`                 | Effects, `effect/http` transport, Schema, tagged errors  |
-| `@noble/hashes`          | Binance HMAC signing                                     |
+| Package                 | Purpose                                                 |
+| ----------------------- | ------------------------------------------------------- |
+| `date-fns`              | Date manipulation                                       |
+| `xlsx`                  | Privatbank statement parsing                            |
+| `papaparse`             | Wise CSV statement parsing                              |
+| `@rnw-community/shared` | Type guards                                             |
+| `effect`                | Effects, `effect/http` transport, Schema, tagged errors |
+| `@noble/hashes`         | Binance HMAC signing                                    |
 
 ## Export Configuration
 

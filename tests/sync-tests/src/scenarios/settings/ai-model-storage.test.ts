@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, vi } from 'bun:test';
+
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { aiModelStorageAtom } from '@app/ai/constant/ai-model-storage-atom.constant';
 import { chatModelSnapshotAtom, embeddingModelSnapshotAtom, sttSnapshotAtom } from '@app/ai/constant/ai-snapshot-atoms.constant';
@@ -14,7 +16,6 @@ import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
-import { afterEach, beforeEach, vi } from 'vitest';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
@@ -48,8 +49,13 @@ class InMemoryFile {
     }
 }
 
+// HINT: The stub is constructed with `new`, so it needs a `function` that returns the instance.
+const createInMemoryFile = function createInMemoryFile(...path: string[]): InMemoryFile {
+    return new InMemoryFile(...path);
+};
+
 beforeEach(() => {
-    expoFileSystemStub.File.mockImplementation(InMemoryFile);
+    expoFileSystemStub.File.mockImplementation(createInMemoryFile);
     native.deleteFile.mockReset();
     native.readFile.mockReset();
     files.clear();

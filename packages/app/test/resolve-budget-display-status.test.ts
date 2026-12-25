@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { BudgetPaceStatusEnum } from '@budgie/budget';
 import { BudgetLimitSourceEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
 
 import { resolveBudgetDisplayStatus } from '../src/budget/utils/resolve-budget-display-status.util';
 

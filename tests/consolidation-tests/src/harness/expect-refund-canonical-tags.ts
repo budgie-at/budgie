@@ -1,6 +1,7 @@
+import { expect } from 'bun:test';
+
 import { TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { testQueryService } from './test-context';
 

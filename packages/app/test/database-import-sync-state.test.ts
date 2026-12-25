@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { CloudSyncRestorePhaseEnum, CloudSyncStateStore } from '@budgie/cloud-sync';
 import { Db } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -5,7 +7,6 @@ import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
-import { beforeEach, vi } from 'vitest';
 
 import { emptyFn } from '@rnw-community/shared';
 

@@ -15,9 +15,9 @@
     "types": "./dist/esm/index.d.ts",
     "scripts": {
         "build": "effect-tsgo tsrs -p tsconfig.json",
-        "build:watch": "pnpm build --watch",
+        "build:watch": "bun run build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
+        "ts": "bun check --no-script -p tsconfig.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",

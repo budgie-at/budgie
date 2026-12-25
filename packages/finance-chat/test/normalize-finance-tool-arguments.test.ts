@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { SpendingKindEnum } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
 
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';

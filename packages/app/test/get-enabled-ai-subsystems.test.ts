@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { AiLanguageModelEnum } from '@budgie/contracts';
-import { describe, expect, it } from 'vitest';
 
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
 import { getEnabledAiSubsystems } from '../src/ai/utils/get-enabled-ai-subsystems.util';

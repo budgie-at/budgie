@@ -1,4 +1,5 @@
 {
+    "installCommand": "bunx bun@1.5.0 install --frozen-lockfile",
     "buildCommand": "",
     "outputDirectory": ".",
     "rewrites": [{ "source": "/(.*)", "destination": "/" }]

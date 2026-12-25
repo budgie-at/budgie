@@ -61,7 +61,7 @@ jobs:
           skip-llama-postinstall: 'true'
 
       - name: Sync Lingui catalogs
-        run: pnpm i18n:sync
+        run: bun run i18n:sync
 
       - name: Commit Lingui catalog changes
         run: |
@@ -94,7 +94,7 @@ jobs:
       # lerna publish commits the version bump, tags, and pushes both itself
       # (git push --follow-tags --atomic), so no separate push step is needed.
       - name: Publish a release
-        run: pnpm release
+        run: bun run release
 
       - name: Verify the release reached origin
         run: |
@@ -139,14 +139,14 @@ jobs:
           key: ${{ steps.setup.outputs.cache-key }}
 
       - name: Build internal workspace packages
-        run: pnpm exec turbo build --filter='@budgie/*'
+        run: bunx --no-install turbo build --filter='@budgie/*'
 
       - name: Assert AI is enabled
         run: bash .github/scripts/assert-ai-enabled.sh
 
       - name: Export JavaScript bundles
         working-directory: packages/app
-        run: pnpm exec expo export --output-dir dist --dump-assetmap --platform ios --platform android
+        run: bunx --no-install expo export --output-dir dist --dump-assetmap --platform ios --platform android
 
       - name: Resolve runtime versions
         id: runtime

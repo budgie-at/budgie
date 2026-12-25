@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { NativeCallError } from '@app/@generic/error/native-call.error';
 import { chatModelSnapshotAtom, embeddingModelSnapshotAtom, sttSnapshotAtom } from '@app/ai/constant/ai-snapshot-atoms.constant';
@@ -13,7 +15,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
-import { beforeEach, vi } from 'vitest';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
@@ -35,7 +36,7 @@ const native = {
 
 beforeEach(() => {
     native.context.release.mockReset().mockResolvedValue(void 0);
-    native.context.stopCompletion.mockReset().mockResolvedValue(void 0);
+    native.context.stopCompletion.mockReset().mockImplementation(() => Promise.resolve());
     native.context.completion.mockReset().mockResolvedValue({ text: 'done', interrupted: false });
     native.context.embedding.mockReset().mockResolvedValue({ embedding: [1] });
     native.initialize.mockReset().mockResolvedValue(native.context);
@@ -95,7 +96,7 @@ layer(aiModelDownloadStub)('AI native ownership', it => {
             const chat = yield* ChatService.make;
             yield* chat.model.start;
             const cause = new Error('stop failed');
-            native.context.stopCompletion.mockRejectedValueOnce(cause);
+            native.context.stopCompletion.mockImplementationOnce(() => Promise.reject(cause));
             expect(yield* Effect.flip(chat.interrupt)).toEqual(NativeCallError.make({ cause }));
             yield* chat.model.stop;
         })

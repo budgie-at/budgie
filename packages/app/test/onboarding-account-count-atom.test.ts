@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { vi } from 'vitest';
 
 const queryState = vi.hoisted(() => ({
     accountCountCalls: 0,

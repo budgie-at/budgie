@@ -1,36 +1,19 @@
 {
-  "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo.json",
-    "allowJs": true,
-    "jsx": "react-native",
-    "lib": [
-      "DOM",
-      "ESNext"
-    ],
-    "module": "preserve",
-    "moduleDetection": "force",
-    "moduleResolution": "bundler",
-    "customConditions": [
-      "react-native",
-      "react-native-legacy-deep-imports"
-    ],
-    "paths": {
-      "whisper.rn": ["./node_modules/whisper.rn/lib/typescript/index.d.ts"]
-    }
-  },
-  "exclude": [
-    "dist",
-    "node_modules",
-    "scripts",
-    "babel.config.js",
-    "metro.config.js"
-  ],
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts",
-    "uniwind-types.d.ts"
-  ]
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo.json",
+        "allowJs": true,
+        "jsx": "react-native",
+        "types": ["node", "bun"],
+        "lib": ["DOM", "ESNext"],
+        "module": "preserve",
+        "moduleDetection": "force",
+        "moduleResolution": "bundler",
+        "customConditions": ["react-native", "react-native-legacy-deep-imports"],
+        "paths": {
+            "whisper.rn": ["./node_modules/whisper.rn/lib/typescript/index.d.ts"]
+        }
+    },
+    "exclude": ["dist", "node_modules", "scripts", "babel.config.js", "metro.config.js"],
+    "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "uniwind-types.d.ts"]
 }

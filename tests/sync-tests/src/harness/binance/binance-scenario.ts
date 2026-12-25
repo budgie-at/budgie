@@ -1,3 +1,5 @@
+import { expect } from 'bun:test';
+
 import {
     BankIntegrationEntityTable,
     ExternalSourceEnum,
@@ -14,7 +16,6 @@ import { BinanceSyncService } from '@budgie/sync';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
-import { expect } from 'vitest';
 
 import { testDb } from '../scenario/test-db';
 import { seed } from '../seed/seed';

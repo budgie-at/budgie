@@ -5,7 +5,7 @@
         "moduleResolution": "bundler",
         "noEmit": true,
         "allowJs": true,
-        "types": ["node"],
+        "types": ["node", "bun"],
         "paths": {
             "@app/*": ["../../packages/app/src/*"]
         }

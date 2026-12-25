@@ -1,8 +1,9 @@
+import { expect } from 'bun:test';
+
 import { TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import { TransferConsolidationService } from '@budgie/ledger';
 import { AtmCashMoveService } from '@budgie/sync';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { testQueryService } from '../db/test-query-service';
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { isDepositPayoutTitle } from '../src/account/utils/is-deposit-payout-title.util';
 

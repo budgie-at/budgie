@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import { emptyFn } from '@rnw-community/shared';
 
