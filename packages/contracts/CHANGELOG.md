@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.9](https://github.com/budgie-at/budgie/compare/v6.209.8...v6.209.9) (2026-12-25)
+
+### Bug Fixes
+
+* **cloud-sync:** keep money right when merges and undos cross between devices ([#2441](https://github.com/budgie-at/budgie/issues/2441)) ([8b4a51c](https://github.com/budgie-at/budgie/commit/8b4a51c5a2d3632c5212b7c9b3daada9bfff731b)), closes [#2432](https://github.com/budgie-at/budgie/issues/2432)
+
+
 ## [6.209.8](https://github.com/budgie-at/budgie/compare/v6.209.7...v6.209.8) (2026-12-25)
 
 **Note:** Version bump only for package @budgie/contracts
