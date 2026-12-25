@@ -313,7 +313,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 if (isDefined(series.categoryId)) {
                     const categoryId = yield* ensureLabeled('categories', series.categoryId, to, memo);
 
-                    yield* repository.setSeriesCategory(series.id, categoryId);
+                    yield* repository.setLabel('recurring_series', 'category_id', series.id, categoryId);
                 }
 
                 yield* repository.setZone('recurring_series', [series.id], to);
@@ -340,14 +340,14 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                     if (isDefined(budget.tagId)) {
                         const tagId = yield* ensureLabeled('tags', budget.tagId, to, memo);
 
-                        yield* repository.setBudgetTag(budget.id, tagId);
+                        yield* repository.setLabel('budgets', 'tag_id', budget.id, tagId);
                     }
 
                     for (const reference of yield* repository.findBudgetCategoryReferences(budget.id)) {
                         if (isDefined(reference.categoryId)) {
                             const categoryId = yield* ensureLabeled('categories', reference.categoryId, to, memo);
 
-                            yield* repository.setBudgetChildCategory(reference.tableName, reference.id, categoryId);
+                            yield* repository.setLabel(reference.tableName, 'category_id', reference.id, categoryId);
                         }
 
                         if (isDefined(reference.seriesId)) {
@@ -369,6 +369,24 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const findSharedAccountIds = repository.findAccountIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
         const findSharedBudgetIds = repository.findBudgetIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
 
+        const alignLabels = Effect.fnUntraced(function* () {
+            const memo: LabeledMemoType = new Map();
+
+            for (const seriesId of yield* repository.findPersonalSeriesInHousehold) {
+                yield* applyStateRepository.withoutTriggers(moveSeries(seriesId, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, memo));
+            }
+
+            for (const tableName of ['categories', 'tags'] as const) {
+                for (const { referencingTable, column, id, labelId } of yield* repository.findPersonalLabelsInHousehold(tableName)) {
+                    yield* applyStateRepository.withoutTriggers(
+                        Effect.flatMap(ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo), householdLabelId =>
+                            repository.setLabel(referencingTable, column, id, householdLabelId)
+                        )
+                    );
+                }
+            }
+        });
+
         const alignZones = Effect.fn('HouseholdShareService.alignZones')(function* () {
             const transactionIds = yield* repository.findMisalignedTransactionIds;
 
@@ -376,6 +394,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 yield* alignTransactionIds(transactionIds, new Map());
             }
 
+            yield* alignLabels();
             yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 

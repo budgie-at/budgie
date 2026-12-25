@@ -8,8 +8,15 @@ import {
     BudgetEntityTable,
     BudgetKindEnum,
     BudgetPeriodEnum,
+    BudgetSinkingFundEntityTable,
     Db,
     InstrumentEntityTable,
+    RecurringSeriesEntityTable,
+    RecurringSeriesKindEnum,
+    RecurringSeriesStatusEnum,
+    RecurringSeriesUserStateEnum,
+    RuleActionEntityTable,
+    RuleActionTypeEnum,
     SyncRecordTypeEnum,
     SyncResetRepository,
     SyncZoneRoleEnum
@@ -30,8 +37,11 @@ import {
     expectLedgers,
     expectNoRejections,
     pullHousehold,
+    pullZones,
+    readOutboxRows,
     startHousehold
 } from '../../harness';
+import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { DB } from '@budgie/contracts';
 
@@ -205,6 +215,172 @@ describe('cloud-sync/share-budgets', () => {
                         Effect.flatMap(HouseholdShareService, service => service.findSharedBudgetIds)
                     )
                 ).toEqual([budget.id]);
+            })
+        );
+
+        it.effect('gives the member private categories, tags and series added to a budget and a rule after the share', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, budget } = yield* seedBudgetFixture;
+                const rule = yield* seedTitleRule('Coffee', { type: RuleActionTypeEnum.CONVERT_TO_TRANSFER, accountId: joint.id });
+
+                yield* shareEverything(testDb, joint.id, budget.id);
+                yield* uploadDevice(testDb, clouds);
+
+                const seed = new TestSeedService(testDb);
+                const { id: categoryId } = yield* seed.category('Custom');
+                const { id: tagId } = yield* seed.tag('private');
+                const [series] = yield* testDb
+                    .insert(RecurringSeriesEntityTable)
+                    .values({
+                        merchantKey: 'insurance',
+                        kind: RecurringSeriesKindEnum.EXPENSE,
+                        periodDays: 30,
+                        amount: 1_000_000,
+                        status: RecurringSeriesStatusEnum.ACTIVE,
+                        userState: RecurringSeriesUserStateEnum.CONFIRMED,
+                        title: 'Insurance',
+                        categoryId,
+                        lastSeenAt: OPERATED_AT
+                    })
+                    .returning();
+
+                yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId, limitAmount: 20_000_000 });
+                yield* testDb.insert(BudgetSinkingFundEntityTable).values({
+                    budgetId: budget.id,
+                    name: 'Insurance',
+                    categoryId,
+                    targetAmount: 12_000_000,
+                    dueAt: NEXT_PERIOD_START,
+                    recurringSeriesId: series.id
+                });
+                yield* testDb.insert(RuleActionEntityTable).values([
+                    { ruleId: rule.id, type: RuleActionTypeEnum.SET_CATEGORY, categoryId },
+                    { ruleId: rule.id, type: RuleActionTypeEnum.ADD_TAG, tagId }
+                ]);
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member'));
+
+                const added = `SELECT c.title || ' ' || c.sync_zone || ' ' || l.limit_amount AS label
+                        FROM budget_category_limits l INNER JOIN categories c ON c.id = l.category_id
+                    UNION ALL SELECT f.name || ' ' || c.title || ' ' || s.title || ' ' || s.sync_zone FROM budget_sinking_funds f
+                        INNER JOIN categories c ON c.id = f.category_id INNER JOIN recurring_series s ON s.id = f.recurring_series_id
+                    UNION ALL SELECT a.type || ' ' || COALESCE(c.title, g.title) || ' ' || COALESCE(c.sync_zone, g.sync_zone) FROM rule_actions a
+                        LEFT JOIN categories c ON c.id = a.category_id LEFT JOIN tags g ON g.id = a.tag_id WHERE a.account_id IS NULL
+                    ORDER BY 1`;
+
+                for (const database of [testDb, deviceB]) {
+                    expect(yield* queryRows(database, added)).toEqual(
+                        [
+                            'ADD_TAG private household',
+                            'Custom household 20000000',
+                            'Groceries household 30000000',
+                            'Insurance Custom Insurance household',
+                            'SET_CATEGORY Custom household'
+                        ].map(label => ({ label }))
+                    );
+                    expect(yield* countRows(database, `sync_pending`)).toBe(0);
+                    expect(yield* countRows(database, `sync_outbox`)).toBe(0);
+                    yield* expectLedgers(database);
+                }
+            })
+        );
+
+        it.effect('keeps one limit when a private category repeats a household one', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, budget } = yield* startBudgetShare;
+                const seed = new TestSeedService(testDb);
+                const { id: categoryId } = yield* seed.category('Custom');
+
+                yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId, limitAmount: 20_000_000 });
+                yield* uploadDevice(testDb, clouds);
+                yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId, limitAmount: 25_000_000 });
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member'));
+
+                for (const database of [testDb, deviceB]) {
+                    expect(yield* queryRows(database, `SELECT limit_amount FROM budget_category_limits ORDER BY 1`)).toEqual([
+                        { limit_amount: 25_000_000 },
+                        { limit_amount: 30_000_000 }
+                    ]);
+                    expect(yield* countRows(database, `sync_pending`)).toBe(0);
+                    expect(yield* countRows(database, `sync_outbox`)).toBe(0);
+                }
+            })
+        );
+
+        it.effect('keeps a new category title when a member adds a limit with the same built-in category', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, budget } = yield* startBudgetShare;
+                const addLimit = (database: DB, budgetId: number) =>
+                    database.$client.unsafe(
+                        `INSERT INTO budget_category_limits (sync_id, budget_id, category_id, limit_amount)
+                        VALUES ('limit', ?, ?, 20000000)`,
+                        [budgetId, GROCERIES_ID + 1]
+                    );
+
+                yield* pullHousehold(deviceB, clouds, 'member');
+                yield* addLimit(testDb, budget.id);
+                yield* reconcileDevice(testDb);
+                yield* testDb.$client.unsafe(
+                    `UPDATE categories SET title = 'Eating out' WHERE sync_zone = ? AND sync_id = (SELECT sync_id FROM categories WHERE id = ?)`,
+                    [HOUSEHOLD_SYNC_ZONE, GROCERIES_ID + 1]
+                );
+                yield* uploadDevice(testDb, clouds);
+                yield* addLimit(deviceB, (yield* queryRows<{ readonly id: number }>(deviceB, `SELECT id FROM budgets`))[0].id);
+                yield* reconcileDevice(deviceB);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member'));
+                yield* uploadDevice(deviceB, clouds);
+                expectNoRejections(yield* pullHousehold(testDb, clouds, 'owner'));
+
+                for (const database of [testDb, deviceB]) {
+                    expect(
+                        yield* queryRows(
+                            database,
+                            `SELECT c.title AS title FROM budget_category_limits l INNER JOIN categories c ON c.id = l.category_id ORDER BY 1`
+                        )
+                    ).toEqual([{ title: 'Eating out' }, { title: 'Groceries' }]);
+                }
+            })
+        );
+
+        it.effect('uploads nothing when a shared budget arrived before its built-in category', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startBudgetShare;
+
+                yield* pullZones(deviceB, clouds.household, 'member', [HOUSEHOLD_SYNC_ZONE], { chunkSize: 1, order: 'reverse' });
+                yield* reconcileDevice(deviceB);
+
+                expect(yield* readOutboxRows(deviceB)).toEqual([]);
+                expect(
+                    yield* queryRows(
+                        deviceB,
+                        `SELECT c.sync_zone FROM budget_category_limits l INNER JOIN categories c ON c.id = l.category_id`
+                    )
+                ).toEqual([{ sync_zone: HOUSEHOLD_SYNC_ZONE }]);
+            })
+        );
+
+        it.effect('does not share a series again when only the series of an unshared budget has arrived', () =>
+            Effect.gen(function* () {
+                const { clouds } = yield* startBudgetShare;
+
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO recurring_series (sync_id, sync_zone, merchant_key, kind, period_days, amount, status, user_state, title, last_seen_at)
+                    VALUES ('series', ?, 'insurance', 'EXPENSE', 30, 1000000, 'ACTIVE', 'CONFIRMED', 'Insurance', 0)`,
+                    [HOUSEHOLD_SYNC_ZONE]
+                );
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO budget_sinking_funds (sync_id, budget_id, category_id, name, target_amount, due_at, recurring_series_id)
+                    SELECT 'fund', l.budget_id, l.category_id, 'Insurance', 12000000, 0, s.id FROM budget_category_limits l, recurring_series s`
+                );
+                yield* uploadDevice(testDb, clouds);
+                yield* testDb.$client.unsafe(`UPDATE recurring_series SET sync_zone = ?`, [PERSONAL_SYNC_ZONE]);
+                yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
+                yield* testDb.$client.unsafe(`UPDATE budgets SET name = 'Edited offline'`);
+                yield* uploadDevice(testDb, clouds);
+
+                expect(yield* queryRows(testDb, `SELECT sync_zone FROM recurring_series`)).toEqual([{ sync_zone: PERSONAL_SYNC_ZONE }]);
             })
         );
 

@@ -132,10 +132,14 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             return { units, incomplete };
         });
 
-        const inSavepoint = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+        const inSavepoint = <E, R>(effect: Effect.Effect<SyncUnitOutcomeInterface, E, R>) =>
             repository.savepoint.pipe(
                 Effect.andThen(Effect.result(effect)),
-                Effect.tap(result => (Result.isSuccess(result) ? repository.releaseSavepoint : repository.rollbackSavepoint))
+                Effect.tap(result =>
+                    Result.isSuccess(result) && !isDefined(result.success.missing)
+                        ? repository.releaseSavepoint
+                        : repository.rollbackSavepoint
+                )
             );
 
         const persistApplied = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {

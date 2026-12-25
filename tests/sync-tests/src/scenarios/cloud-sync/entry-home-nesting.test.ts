@@ -5,7 +5,7 @@ import * as Effect from 'effect/Effect';
 
 import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
 import { startWith } from '../../harness/cloud/merge-devices';
-import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
+import { AMOUNT, EDITED_AMOUNT, nestInNewMerge } from '../../harness/cloud/merge-edits';
 
 import type { editsOf, readsOf } from '../../harness/cloud/merge-edits';
 
@@ -51,13 +51,6 @@ const importedIncome: Step = device =>
     );
 const consolidate: Step = device => device.consolidate;
 const runAll = (device: Edits, steps: readonly Step[]) => Effect.forEach(steps, step => step(device), { discard: true });
-const nestInNewMerge: Step = device =>
-    runAll(device, [
-        () =>
-            device.run(`UPDATE transactions SET external_id = 'legacy' WHERE deleted_at IS NULL AND consolidation_type = 'TRANSFER_PAIR'`),
-        consolidate,
-        () => device.run(`UPDATE transactions SET external_id = NULL WHERE external_id = 'legacy'`)
-    ]);
 const pair: Step = device => device.insertMerge('pair', 'tx-expense', 'tx-income');
 
 const captureChains = [undefined, 'capture-1'].map((externalId): NestingCaseInterface => ({

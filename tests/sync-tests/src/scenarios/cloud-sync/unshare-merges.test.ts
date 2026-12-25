@@ -48,23 +48,6 @@ const refundPair = (phone: Edits) =>
         yield* phone.refresh;
     });
 
-const topUp = (phone: Edits) =>
-    Effect.gen(function* () {
-        yield* phone.seed.directTransfer({
-            exchangeRate: 1,
-            operatedAt: new Date('2026-10-01T10:00:00Z'),
-            sourceAccountId: yield* phone.accountId(),
-            sourceAmount: AMOUNT,
-            sourceEntryExchangeRate: 1,
-            targetAccountId: yield* phone.accountId('mono-to'),
-            targetAmount: AMOUNT,
-            toIban: null,
-            title: 'Top up'
-        });
-        yield* phone.run(`UPDATE transactions SET external_id = 'top-up' WHERE title = 'Top up'`);
-        yield* phone.refresh;
-    });
-
 const merges: Readonly<Record<string, (phone: Edits) => Effect.Effect<unknown, unknown, Db>>> = {
     empty: () => Effect.void,
     none: bankPair,
@@ -261,7 +244,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 const { deviceB, phone, tablet, exchange } = yield* startShared('none', [shared], zones, delivery);
 
                 yield* phone.seed.category('Custom');
-                yield* topUp(phone);
+                yield* phone.topUp;
                 yield* phone.absorb('tx-expense', 'top-up', 'MANUAL_EXPENSE_DUPLICATE');
                 yield* exchange;
                 expect(yield* tablet.state).toEqual(yield* phone.state);
@@ -417,7 +400,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 Effect.gen(function* () {
                     const { deviceB, clouds, phone, tablet, exchange } = yield* startShared('none', [], zones, delivery);
 
-                    yield* topUp(phone);
+                    yield* phone.topUp;
                     yield* exchange;
                     yield* shareAndUpload(testDb, clouds, yield* phone.accountId(shared));
                     yield* exchange;
@@ -516,8 +499,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
             Effect.gen(function* () {
                 const { deviceB, clouds, phone, tablet, exchange } = yield* startShared('none', [], zones, delivery);
 
-                yield* topUp(phone);
-                yield* phone.refresh;
+                yield* phone.topUp;
                 yield* exchange;
                 const before = yield* phone.state;
 
