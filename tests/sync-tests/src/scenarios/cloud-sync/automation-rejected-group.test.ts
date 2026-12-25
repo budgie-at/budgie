@@ -14,6 +14,7 @@ import {
     pushDevice,
     reapplyAutomation,
     reapplyOnBoth,
+    refreshAllBalances,
     refreshAndSettle,
     seedP2pFiatTransferFixture,
     seedP2pPair,
@@ -86,7 +87,7 @@ const expectSeparated = (database: DB) =>
         ).toEqual([{ count: 2 }]);
     });
 
-const seedPairOnBoth = Effect.gen(function* () {
+const seedPair = Effect.gen(function* () {
     const { deviceB, cloud } = yield* bootstrapDevices(seed => seed.accountPair());
     const seedA = new TestSeedService(testDb);
     const [{ id: transferMccId }] = yield* testDb.$client.unsafe<{ readonly id: number }>(
@@ -106,9 +107,16 @@ const seedPairOnBoth = Effect.gen(function* () {
     );
     yield* pushDevice(testDb, cloud);
     yield* pullDevice(deviceB, cloud, 'device-b');
-    yield* reapplyAutomation(testDb, yield* syncIdsOf(testDb, 'transactions'));
 
     return { deviceB, cloud };
+});
+
+const seedPairOnBoth = Effect.gen(function* () {
+    const devices = yield* seedPair;
+
+    yield* reapplyAutomation(testDb, yield* syncIdsOf(testDb, 'transactions'));
+
+    return devices;
 });
 
 const separateOnA = Effect.gen(function* () {
@@ -297,9 +305,14 @@ describe('cloud-sync/automation-rejected-group', () => {
             })
         );
 
-        it.effect.each([1, 2, 3])('keeps a split bank expense when its merge is separated, in batches of %i', chunkSize =>
+        it.effect.each(
+            [1, 2, 3, 10].flatMap(chunkSize => (['upload', 'reverse', 'shuffled'] as const).map(order => ({ chunkSize, order })))
+        )('keeps both parts of a split bank expense when its merge is separated: %j', ({ chunkSize, order }) =>
             Effect.gen(function* () {
                 const { deviceB, cloud } = yield* mergeOnBothThenSeparateOnA;
+                const [{ syncId: accountSyncId }] = yield* testDb.$client.unsafe<{ readonly syncId: string }>(
+                    `SELECT sync_id AS syncId FROM accounts WHERE external_id = 'mono-from'`
+                );
 
                 yield* testDb.$client.unsafe(
                     `UPDATE transaction_entries SET amount = 6000000, base_amount = 6000000 WHERE external_id = 'tx-expense'`
@@ -310,14 +323,35 @@ describe('cloud-sync/automation-rejected-group', () => {
                     FROM transaction_entries WHERE external_id = 'tx-expense'`
                 );
                 yield* pushDevice(testDb, cloud);
-                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize });
+                yield* pullWithAutomation(deviceB, cloud, 'device-b', { chunkSize, order });
                 yield* refreshAndSettle(deviceB, cloud);
 
                 for (const database of [testDb, deviceB]) {
                     expect(
-                        yield* database.$client.unsafe(`SELECT COUNT(*) AS count FROM transaction_entries WHERE external_id = 'tx-expense'`)
-                    ).toEqual([{ count: 1 }]);
+                        yield* database.$client.unsafe(
+                            `SELECT entry.amount AS amount FROM transaction_entries entry
+                            INNER JOIN accounts ON accounts.id = entry.account_id
+                            WHERE accounts.sync_id = ? AND entry.deleted_at IS NULL ORDER BY entry.amount`,
+                            [accountSyncId]
+                        )
+                    ).toEqual([{ amount: 4_000_000 }, { amount: 6_000_000 }]);
+                    expect(yield* ledgerTotalOf(database, accountSyncId)).toBe(-AMOUNT);
                 }
+            })
+        );
+
+        it.effect('does not bring back a merged entry the user deleted', () =>
+            Effect.gen(function* () {
+                const { deviceB, cloud } = yield* seedPair;
+
+                yield* reapplyAutomation(deviceB, yield* syncIdsOf(deviceB, 'transactions'));
+                yield* deviceB.$client.unsafe(`DELETE FROM transaction_entries WHERE external_id = 'tx-expense'`);
+                yield* testDb.$client.unsafe(`UPDATE transaction_entries SET amount = 7000000 WHERE external_id = 'tx-expense'`);
+                yield* refreshAllBalances(testDb);
+                yield* pushDevice(testDb, cloud);
+                yield* pullDevice(deviceB, cloud, 'device-b');
+
+                expect(yield* deviceB.$client.unsafe(`SELECT id FROM transaction_entries WHERE external_id = 'tx-expense'`)).toEqual([]);
             })
         );
 

@@ -1,22 +1,17 @@
-import { SyncRecordRepository, TransactionEntryBaseValuationRepository } from '@budgie/contracts';
+import { TransactionEntryBaseValuationRepository } from '@budgie/contracts';
 import { getTableColumns } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import * as Result from 'effect/Result';
-import * as Schema from 'effect/Schema';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isNumber, isString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNumber } from '@rnw-community/shared';
 
 import { SYNC_NATURAL_KEY_PROPERTIES } from '../../mapping/constant/sync-natural-key-properties.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
-import { decodeSyncRecord } from '../../mapping/utils/decode-sync-record.util';
-import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
 import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_CHILD_NATURAL_KEYS } from '../constant/sync-child-natural-keys.constant';
 import { SYNC_INSERT_PLACEHOLDERS } from '../constant/sync-insert-placeholders.constant';
-import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
 import { SYNC_SEARCH_TITLE_TABLES, SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { diffSyncCells } from '../utils/diff-sync-cells.util';
@@ -28,7 +23,6 @@ import { readSyncReferenceId } from '../utils/read-sync-reference-id.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 import { toServerCells } from '../utils/to-server-cells.util';
 
-import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { SyncTableDescriptorInterface } from '../../mapping/interface/sync-table-descriptor.interface';
@@ -40,14 +34,12 @@ import type { SyncCellType } from '../type/sync-cell.type';
 import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
-const TRANSACTIONS_TABLE = 'transactions';
-
 export class SyncChildApplyService extends Context.Service<SyncChildApplyService>()('@budgie/cloud-sync/SyncChildApplyService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
-        const recordRepository = yield* SyncRecordRepository;
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
+        const transactionsTable = 'transactions';
         const baseValuationProperties = ['baseInstrumentId', 'baseExchangeRate', 'baseAmount'];
         const tableColumnsCache = new WeakMap<SQLiteTable, ReturnType<typeof getTableColumns>>();
 
@@ -120,9 +112,13 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         });
 
         const findSplitHomeLocalId = Effect.fnUntraced(function* (linkId: string) {
+            if (!(yield* repository.hasSplitLeg(linkId))) {
+                return null;
+            }
+
             for (const record of yield* repository.findFamilyRecords(linkId)) {
                 const localId =
-                    record.syncId === linkId ? null : yield* repository.findLocalId(TRANSACTIONS_TABLE, record.syncZone, record.syncId);
+                    record.syncId === linkId ? null : yield* repository.findLocalId(transactionsTable, record.syncZone, record.syncId);
 
                 if (isDefined(localId)) {
                     return localId;
@@ -151,60 +147,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 unitIds.get(getSyncRowKey(reference.tableName, reference.key)) ??
                 (yield* repository.findLocalId(reference.tableName, zone, reference.key));
 
-            return localId ?? (reference.tableName === TRANSACTIONS_TABLE ? yield* findSplitHomeLocalId(reference.key) : null);
-        });
-
-        const toBaseCells = Effect.fn('SyncChildApplyService.toBaseCells')(function* (
-            descriptor: SyncTableDescriptorInterface,
-            row: SyncRowInterface,
-            unitIds: ReadonlyMap<string, number>
-        ) {
-            const cells: Record<string, SyncCellType> = {};
-            const tableColumns = getCachedTableColumns(descriptor.table);
-
-            for (const column of descriptor.columns) {
-                if (isDefined(column.reference)) {
-                    const reference = row.references.find(candidate => candidate.column === column.property);
-                    const localId = isDefined(reference) ? yield* resolveReference(reference, row.syncZone, unitIds) : null;
-
-                    if (isDefined(localId) || !isDefined(reference)) {
-                        cells[column.property] = localId;
-                    }
-                } else if (column.property in row.values) {
-                    cells[column.property] = normalizeSyncCell(row.values[column.property]);
-                } else if (!column.isNullable) {
-                    cells[column.property] = normalizeSyncCell(tableColumns[column.property]?.default);
-                }
-            }
-
-            return cells;
-        });
-
-        const insertRow = Effect.fn('SyncChildApplyService.insertRow')(function* (
-            row: SyncRowInterface,
-            resolutions: SyncResolutionsType,
-            unitIds: Map<string, number>
-        ) {
-            const descriptor = SYNC_TABLE_DESCRIPTORS[row.tableName];
-            const columns = buildSyncInsertColumns(descriptor, row, resolutions, unitIds);
-            const movedChild = isDefined(descriptor.parentLink) ? yield* repository.findRow(row.tableName, row.syncZone, row.syncId) : null;
-
-            if (isDefined(movedChild)) {
-                yield* repository.updateRow(row.tableName, movedChild.localRowId, columns);
-                unitIds.set(getSyncRowKey(row.tableName, row.syncId), movedChild.localRowId);
-
-                return movedChild.localRowId;
-            }
-
-            const localId = yield* repository.insertRow(row.tableName, columns);
-
-            unitIds.set(getSyncRowKey(row.tableName, row.syncId), localId);
-
-            if (SYNC_SEARCH_TITLE_TABLES.has(row.tableName)) {
-                yield* repository.refreshSearchTitle(row.tableName, localId);
-            }
-
-            return localId;
+            return localId ?? (reference.tableName === transactionsTable ? yield* findSplitHomeLocalId(reference.key) : null);
         });
 
         const collectWantedReferences = (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) => {
@@ -308,6 +251,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             );
             const splitHomeCache = new Map<string, number | null>();
             const resolutions = new Map<SyncRowInterface, ReadonlyMap<string, number>>();
+            let missingTransaction: SyncRowReferenceInterface | null = null;
 
             const resolveOne = Effect.fnUntraced(function* (reference: SyncRowReferenceInterface, zone: string) {
                 if (reference.kind === SyncReferenceKindEnum.NATURAL_KEY) {
@@ -335,7 +279,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     syncFallbackIdByTable.get(reference.tableName)?.get(reference.key) ??
                     null;
 
-                if (isDefined(directId) || reference.tableName !== TRANSACTIONS_TABLE) {
+                if (isDefined(directId) || reference.tableName !== transactionsTable) {
                     return directId;
                 }
 
@@ -359,63 +303,115 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     if (!isInUnit) {
                         const localId = yield* resolveOne(reference, row.syncZone);
 
-                        if (!isDefined(localId)) {
+                        if (isDefined(localId)) {
+                            rowResolutions.set(reference.column, localId);
+                        } else if (reference.kind === SyncReferenceKindEnum.SYNC_ID && reference.tableName === transactionsTable) {
+                            missingTransaction ??= reference.column === 'originalTransactionId' ? null : reference;
+                        } else {
                             return { missing: reference, resolutions } satisfies SyncPreResolutionInterface;
                         }
-
-                        rowResolutions.set(reference.column, localId);
                     }
                 }
 
                 resolutions.set(row, rowResolutions);
             }
 
-            return { missing: null, resolutions } satisfies SyncPreResolutionInterface;
+            return { missing: missingTransaction, resolutions } satisfies SyncPreResolutionInterface;
         });
 
-        const decodeStoredRecord = (payload: string) =>
-            Schema.decodeEffect(SYNC_JSON_UNKNOWN_SCHEMA)(payload).pipe(Effect.andThen(decodeSyncRecord));
+        const toBaseCells = Effect.fn('SyncChildApplyService.toBaseCells')(function* (
+            descriptor: SyncTableDescriptorInterface,
+            row: SyncRowInterface,
+            unitIds: ReadonlyMap<string, number>
+        ) {
+            const cells: Record<string, SyncCellType> = {};
+            const tableColumns = getCachedTableColumns(descriptor.table);
 
-        const loadBaseRows = Effect.fn('SyncChildApplyService.loadBaseRows')(function* (unit: SyncApplyUnitInterface) {
-            const storedRecords = yield* recordRepository.findByKeys(
-                unit.sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
-            );
-            const storedByKey = new Map(storedRecords.map(record => [`${record.syncZone}|${record.syncId}`, record]));
-            const baseRecords: DecodedSyncRecordInterface[] = [];
+            for (const column of descriptor.columns) {
+                if (isDefined(column.reference)) {
+                    const reference = row.references.find(candidate => candidate.column === column.property);
+                    const localId = isDefined(reference) ? yield* resolveReference(reference, row.syncZone, unitIds) : null;
 
-            for (const source of unit.sources) {
-                const stored = storedByKey.get(`${source.decoded.zone}|${source.decoded.recordName}`);
-
-                if (isDefined(stored) && isString(stored.payload)) {
-                    const baseRecord = yield* Effect.result(decodeStoredRecord(stored.payload));
-
-                    if (Result.isSuccess(baseRecord)) {
-                        baseRecords.push(baseRecord.success);
+                    if (isDefined(localId) || !isDefined(reference)) {
+                        cells[column.property] = localId;
                     }
+                } else if (column.property in row.values) {
+                    cells[column.property] = normalizeSyncCell(row.values[column.property]);
+                } else if (!column.isNullable) {
+                    cells[column.property] = normalizeSyncCell(tableColumns[column.property]?.default);
                 }
             }
 
-            const joinedBaseRecords = baseRecords.length === unit.sources.length ? joinSplitTransactions(baseRecords).joined : baseRecords;
+            return cells;
+        });
 
-            return new Map<string, SyncRowInterface>(
-                joinedBaseRecords.flatMap(({ rows }) => rows).map(row => [getSyncRowKey(row.tableName, row.syncId), row])
+        const insertRow = Effect.fn('SyncChildApplyService.insertRow')(function* (
+            row: SyncRowInterface,
+            resolutions: SyncResolutionsType,
+            unitIds: Map<string, number>
+        ) {
+            const descriptor = SYNC_TABLE_DESCRIPTORS[row.tableName];
+            const columns = buildSyncInsertColumns(descriptor, row, resolutions, unitIds);
+            const movedChild = isDefined(descriptor.parentLink) ? yield* repository.findRow(row.tableName, row.syncZone, row.syncId) : null;
+
+            if (isDefined(movedChild)) {
+                yield* repository.updateRow(row.tableName, movedChild.localRowId, columns);
+                unitIds.set(getSyncRowKey(row.tableName, row.syncId), movedChild.localRowId);
+
+                return movedChild.localRowId;
+            }
+
+            const localId = yield* repository.insertRow(row.tableName, columns);
+
+            unitIds.set(getSyncRowKey(row.tableName, row.syncId), localId);
+
+            if (SYNC_SEARCH_TITLE_TABLES.has(row.tableName)) {
+                yield* repository.refreshSearchTitle(row.tableName, localId);
+            }
+
+            return localId;
+        });
+
+        const findAdoptedLocal = Effect.fnUntraced(function* (
+            { tableName, syncZone, syncId }: SyncRowInterface,
+            serverCells: Readonly<Record<string, SyncCellType>>,
+            candidates: readonly SyncLocalRowInterface[]
+        ) {
+            const naturalKeys = SYNC_CHILD_NATURAL_KEYS[tableName] ?? [];
+
+            if (isEmptyArray(naturalKeys)) {
+                return null;
+            }
+
+            const sameRow = yield* repository.findRow(tableName, syncZone, syncId);
+
+            if (isDefined(sameRow)) {
+                return null;
+            }
+
+            const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
+
+            return (
+                candidates.find(candidate =>
+                    naturalKeys.every(property => toLocalCells(descriptor, candidate)[property] === serverCells[property])
+                ) ?? null
             );
         });
 
-        const syncChildTable = Effect.fn('SyncChildApplyService.syncChildTable')(function* (
-            unit: SyncApplyUnitInterface,
+        const syncRows = Effect.fn('SyncChildApplyService.syncRows')(function* (
             tableName: string,
-            parentLocalId: number,
+            serverRows: readonly SyncRowInterface[],
+            localRows: readonly SyncLocalRowInterface[],
             context: ChildSyncContextInterface
         ) {
             const { resolutions, unitIds, baseRows, isGated, isParentTimingUnchanged } = context;
-            const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
-            const parentProperty = descriptor.parentLink?.property ?? '';
-            const serverRows = unit.decoded.rows.filter(row => row.tableName === tableName);
-            const localRows = yield* repository.findChildren(tableName, getSyncColumnName(descriptor, parentProperty), parentLocalId);
+            const tableDescriptor = SYNC_TABLE_DESCRIPTORS[tableName];
+            const columns = tableDescriptor.columns.filter(
+                ({ property }) => tableName !== entriesTable || property !== 'originalTransactionId'
+            );
+            const descriptor = { ...tableDescriptor, columns };
             const guardBaseValuation = yield* buildBaseValuationGuard(tableName, localRows, isParentTimingUnchanged);
             const authorship = SYNC_AUTHORSHIP_COLUMNS[tableName] ?? null;
-            const naturalKeys = SYNC_CHILD_NATURAL_KEYS[tableName] ?? [];
             const serverIdentities = new Set(serverRows.map(row => `${row.syncZone}|${row.syncId}`));
             const localByIdentity = new Map(localRows.map(localRow => [identityOf(localRow), localRow]));
             const matchedLocalIds = new Set<number>();
@@ -425,15 +421,15 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             for (const serverRow of serverRows) {
                 const serverCells = toServerCells(descriptor, serverRow, resolutions, unitIds);
                 const exactLocal = localByIdentity.get(`${serverRow.syncZone}|${serverRow.syncId}`);
-                const adoptedLocal =
-                    isDefined(exactLocal) || isEmptyArray(naturalKeys)
-                        ? null
-                        : (localRows.find(
-                              candidate =>
-                                  !matchedLocalIds.has(candidate.localRowId) &&
-                                  !serverIdentities.has(identityOf(candidate)) &&
-                                  naturalKeys.every(property => toLocalCells(descriptor, candidate)[property] === serverCells[property])
-                          ) ?? null);
+                const adoptedLocal = isDefined(exactLocal)
+                    ? null
+                    : yield* findAdoptedLocal(
+                          serverRow,
+                          serverCells,
+                          localRows.filter(
+                              candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
+                          )
+                      );
                 const localRow = exactLocal ?? adoptedLocal;
                 const baseRow = baseRows.get(getSyncRowKey(tableName, serverRow.syncId));
 
@@ -504,10 +500,27 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             return { isWritten, keptColumns };
         });
 
-        return { resolveReference, preResolveRows, loadBaseRows, toBaseCells, insertRow, syncChildTable };
+        const syncChildTable = Effect.fn('SyncChildApplyService.syncChildTable')(function* (
+            unit: SyncApplyUnitInterface,
+            tableName: string,
+            parentLocalId: number,
+            context: ChildSyncContextInterface
+        ) {
+            const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
+            const localRows = yield* repository.findChildren(
+                tableName,
+                getSyncColumnName(descriptor, descriptor.parentLink?.property ?? ''),
+                parentLocalId
+            );
+            const serverRows = unit.decoded.rows.filter(row => row.tableName === tableName);
+
+            return yield* syncRows(tableName, serverRows, localRows, context);
+        });
+
+        return { resolveReference, preResolveRows, toBaseCells, insertRow, syncRows, syncChildTable };
     })
 }) {
     static readonly layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncRecordRepository.layer, TransactionEntryBaseValuationRepository.layer])
+        Layer.provide([SyncApplyRepository.layer, TransactionEntryBaseValuationRepository.layer])
     );
 }

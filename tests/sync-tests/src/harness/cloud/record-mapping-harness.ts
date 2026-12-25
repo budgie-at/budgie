@@ -501,12 +501,16 @@ export const seedTransferRefundAndConsolidation = (database: DB, fixture: Effect
 
         yield* database
             .update(TransactionEntryEntityTable)
-            .set({ originalTransactionId: refunded.expense.id })
+            .set({ transactionId: refunded.expense.id, originalTransactionId: refund.id })
             .where(eq(TransactionEntryEntityTable.transactionId, refund.id));
         yield* database
             .update(TransactionEntityTable)
-            .set({ consolidationParentTransactionId: refunded.expense.id, consolidationType: TransactionConsolidationTypeEnum.REFUND })
+            .set({ consolidationParentTransactionId: refunded.expense.id })
             .where(eq(TransactionEntityTable.id, refund.id));
+        yield* database
+            .update(TransactionEntityTable)
+            .set({ consolidationType: TransactionConsolidationTypeEnum.REFUND })
+            .where(eq(TransactionEntityTable.id, refunded.expense.id));
 
         const pair = yield* seed.amountTransferPair(40_000_000, mccCategory.id);
         const canonical = yield* seed.directTransfer({
@@ -524,8 +528,12 @@ export const seedTransferRefundAndConsolidation = (database: DB, fixture: Effect
 
         for (const child of [pair.expense, pair.income]) {
             yield* database
+                .update(TransactionEntryEntityTable)
+                .set({ transactionId: canonical.id, originalTransactionId: child.id })
+                .where(eq(TransactionEntryEntityTable.transactionId, child.id));
+            yield* database
                 .update(TransactionEntityTable)
-                .set({ consolidationParentTransactionId: canonical.id, consolidationType: TransactionConsolidationTypeEnum.TRANSFER_PAIR })
+                .set({ consolidationParentTransactionId: canonical.id })
                 .where(eq(TransactionEntityTable.id, child.id));
         }
 

@@ -467,6 +467,7 @@ export { deriveSyncId } from './cloud-sync/utils/derive-sync-id.util';
 export { deriveBankTransactionSyncId } from './cloud-sync/utils/derive-bank-transaction-sync-id.util';
 export { deriveConsolidationSyncId } from './cloud-sync/utils/derive-consolidation-sync-id.util';
 
+export { SYNC_DELETED_RECORD_TYPE } from './cloud-sync/constant/sync-deleted-record-type.constant';
 export { SyncRecordEntityTable } from './cloud-sync/table/sync-record-entity.table';
 export { SyncOutboxEntityTable } from './cloud-sync/table/sync-outbox-entity.table';
 export { SyncPendingEntityTable } from './cloud-sync/table/sync-pending-entity.table';

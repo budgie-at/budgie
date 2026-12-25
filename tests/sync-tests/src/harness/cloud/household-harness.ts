@@ -20,10 +20,10 @@ import * as Effect from 'effect/Effect';
 
 import { testDb } from '../scenario/test-db';
 
-import { pullDevice, refreshAllBalances, uploadDevice } from './apply-harness';
+import { pullDevice, refreshAllBalances } from './apply-harness';
 import { OPERATED_AT } from './cloud-fixtures';
 import { FakeCloudTransport } from './fake-cloud-transport';
-import { onShareDevice } from './share-harness';
+import { onShareDevice, uploadDevice } from './share-harness';
 
 import type { ICloudShareAcceptedEvent, ICloudShareParticipant, ICloudZoneChangeEvent } from '@budgie/cloud-sync';
 import type { DB } from '@budgie/contracts';

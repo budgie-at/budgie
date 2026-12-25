@@ -1,53 +1,61 @@
 import {
+    PERSONAL_SYNC_ZONE,
     SyncOutboxOperationEnum,
-    SyncRecordRepository,
     SyncRecordTypeEnum,
+    SYNC_MOVED_FROM_MARKER_PREFIX,
     TransactionTypeEnum,
     YieldKindEnum,
     normalizeYieldFields
 } from '@budgie/contracts';
-import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
-import { SYNC_SEARCH_TITLE_TABLES, SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
+import { SYNC_SEARCH_TITLE_TABLES } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { diffSyncCells } from '../utils/diff-sync-cells.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
 import { mergeSyncRow } from '../utils/merge-sync-row.util';
-import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
-import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 import { toServerCells } from '../utils/to-server-cells.util';
 
 import { SyncChildApplyService } from './sync-child-apply.service';
+import { SyncEntryApplyService } from './sync-entry-apply.service';
+import { SyncMergeService } from './sync-merge.service';
+import { SyncReferenceService } from './sync-reference.service';
+import { SyncZoneMoveService } from './sync-zone-move.service';
 
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { SyncTableDescriptorInterface } from '../../mapping/interface/sync-table-descriptor.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
+import type { SyncApplyQueueInterface } from '../interface/sync-apply-queue.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
+import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
+import type { SyncOutboxEntityInterface } from '@budgie/contracts';
 
 export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>()('@budgie/cloud-sync/SyncApplyUnitService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
-        const recordRepository = yield* SyncRecordRepository;
         const childApplyService = yield* SyncChildApplyService;
-
-        const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
-        const columnListSchema = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
+        const entryApplyService = yield* SyncEntryApplyService;
+        const referenceService = yield* SyncReferenceService;
+        const mergeRepository = yield* SyncMergeRepository;
+        const mergeService = yield* SyncMergeService;
+        const zoneMoveService = yield* SyncZoneMoveService;
+        const entriesTable = 'transaction_entries';
 
         const yieldKindProperty = 'yieldKind';
         const yieldSourceProperty = 'yieldSourceAccountId';
@@ -118,10 +126,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
 
         const refundMarkerProperty = 'refundAutoPairDisabled';
 
-        const findLeftMergeId = (
-            { consolidationParentTransactionId: mergeId }: Readonly<Record<string, SyncCellType>>,
-            merged: Readonly<Record<string, SyncCellType>>
-        ): number | null => (isNumber(mergeId) && merged['consolidationParentTransactionId'] !== mergeId ? mergeId : null);
+        const mergeParentProperty = 'consolidationParentTransactionId';
 
         const raiseRefundMarker = (
             recordType: SyncRecordTypeEnum,
@@ -150,113 +155,22 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             return isNotEmptyArray(markerColumns) ? markerColumns : null;
         };
 
-        const readChangedColumns = (changedColumns: string): readonly string[] =>
-            Option.getOrElse(Schema.decodeOption(columnListSchema)(changedColumns), () => []);
-
-        const redirectToZone = Effect.fnUntraced(function* (item: SyncApplyItemInterface, zone: string) {
-            const envelope = Option.getOrElse(Schema.decodeOption(jsonRecord)(item.envelopeJson), () => ({}));
-            const envelopeJson = yield* stringifySyncJson({ ...envelope, zone });
-
-            return {
-                ...item,
-                decoded: { ...item.decoded, zone, rows: item.decoded.rows.map(row => ({ ...row, syncZone: zone })) },
-                envelopeJson
-            } satisfies SyncApplyItemInterface;
-        });
-
-        const preResolve = (rows: readonly SyncRowInterface[], unitKeys: ReadonlySet<string>) =>
-            childApplyService.preResolveRows(rows, unitKeys);
-
-        const rezoneMovedRow = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
-            const { decoded, movedFrom } = unit;
-
-            if (!isNotEmptyString(movedFrom)) {
-                return;
-            }
-
-            const parentTable = SYNC_RECORD_DEFINITIONS[decoded.recordType].parent.tableName;
-            const existing = yield* repository.findRow(parentTable, decoded.zone, decoded.recordName);
-            const source = isDefined(existing) ? null : yield* repository.findRow(parentTable, movedFrom, decoded.recordName);
-
-            if (!isDefined(source)) {
-                return;
-            }
-
-            yield* repository.updateRow(parentTable, source.localRowId, { sync_zone: decoded.zone });
-
-            for (const tableName of new Set(
-                SYNC_RECORD_DEFINITIONS[decoded.recordType].children.map(child => child.descriptor.tableName)
-            )) {
-                const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
-                const incomingIds = new Set(decoded.rows.filter(row => row.tableName === tableName).map(row => row.syncId));
-                const localRows = yield* repository.findChildren(
-                    tableName,
-                    getSyncColumnName(descriptor, descriptor.parentLink?.property ?? ''),
-                    source.localRowId
-                );
-
-                for (const localRow of localRows.filter(
-                    candidate => SYNC_ADD_ONLY_CHILD_TABLES.has(tableName) || incomingIds.has(String(candidate['sync_id']))
-                )) {
-                    yield* repository.updateRow(tableName, localRow.localRowId, { sync_zone: decoded.zone });
-                }
-            }
-        });
-
         const absorbStandaloneLegs = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
             const accountIds: number[] = [];
-            const legs = isDefined(unit.decoded.linkId)
-                ? Arr.filter(unit.sources, ({ decoded }) => decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG)
-                : [];
+            const isLeg = ({ decoded }: SyncApplyItemInterface) => decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG;
+            const legs = isDefined(unit.decoded.linkId) ? unit.sources.filter(isLeg) : [];
 
             for (const source of legs) {
                 const standalone = yield* repository.findRow('transactions', source.decoded.zone, source.decoded.recordName);
 
                 if (isDefined(standalone)) {
-                    const entryAccountIds = yield* repository.findEntryAccountIds(standalone.localRowId);
+                    accountIds.push(...(yield* mergeRepository.findAccountIds([standalone.localRowId])));
 
-                    accountIds.push(...entryAccountIds);
                     yield* repository.deleteRow('transactions', standalone.localRowId);
                 }
             }
 
             return accountIds;
-        });
-
-        const redirectMovedUnit = Effect.fn('SyncApplyUnitService.redirectMovedUnit')(function* (unit: SyncApplyUnitInterface) {
-            const [source] = unit.sources;
-            const { decoded } = unit;
-
-            if (
-                isNotEmptyString(unit.movedTo) ||
-                isNotEmptyString(unit.movedFrom) ||
-                unit.sources.length !== 1 ||
-                decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG ||
-                isDefined(decoded.linkId)
-            ) {
-                return unit;
-            }
-
-            const parentTable = SYNC_RECORD_DEFINITIONS[decoded.recordType].parent.tableName;
-
-            const existingParent = yield* repository.findRow(parentTable, decoded.zone, decoded.recordName);
-
-            if (isDefined(existingParent)) {
-                return unit;
-            }
-
-            const stored = yield* recordRepository.find(decoded.zone, decoded.recordName);
-            const movedTo = readStoredMovedTo(stored?.payload ?? null);
-
-            const movedParent = isNotEmptyString(movedTo) ? yield* repository.findRow(parentTable, movedTo, decoded.recordName) : null;
-
-            if (!isNotEmptyString(movedTo) || !isDefined(movedParent)) {
-                return unit;
-            }
-
-            const redirected = yield* redirectToZone(source, movedTo);
-
-            return { ...unit, incoming: [redirected], sources: [redirected], decoded: redirected.decoded } satisfies SyncApplyUnitInterface;
         });
 
         const clearForeignInsertedSource = Effect.fnUntraced(function* (
@@ -276,164 +190,312 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             }
         });
 
-        const applyUnit = Effect.fn('SyncApplyUnitService.applyUnit')(function* (unit: SyncApplyUnitInterface) {
-            const decoded = normalizeIncomingYield(unit.decoded);
-            const definition = SYNC_RECORD_DEFINITIONS[decoded.recordType];
-            const parentTable = definition.parent.tableName;
-            const parentDescriptor = definition.parent;
+        const isGoneHere = (
+            { column, key, isAwaited = false }: SyncRowReferenceInterface,
+            decoded: SyncApplyUnitInterface['decoded'],
+            isArriving: SyncApplyQueueInterface['isArriving']
+        ) =>
+            isAwaited || (column !== mergeParentProperty && isArriving(key))
+                ? Effect.succeed(false)
+                : mergeRepository.isDeletedHere(key, decoded);
+
+        const admit = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            incoming: SyncApplyUnitInterface['decoded'],
+            outbox: SyncOutboxEntityInterface | undefined,
+            queue: SyncApplyQueueInterface
+        ) {
+            const { parent } = SYNC_RECORD_DEFINITIONS[incoming.recordType];
+            const { missing, resolutions, decoded, isDeletion, omittedColumns } = yield* referenceService.resolve(incoming, queue);
+            const [parentRow] = decoded.rows;
+            const existing = yield* repository.findRow(parent.tableName, decoded.zone, decoded.recordName);
+            const source =
+                isDefined(existing) && isDefined(outbox) && decoded.recordType === SyncRecordTypeEnum.TRANSACTION
+                    ? yield* mergeRepository.findSource(
+                          existing.localRowId,
+                          [existing.localRowId, resolutions.get(parentRow)?.get(mergeParentProperty)].filter(isDefined)
+                      )
+                    : null;
+            const isMergeMissing = missing?.column === mergeParentProperty;
+            const isKeepable =
+                isDefined(outbox) ||
+                (missing?.tableName === 'accounts' && decoded.zone === PERSONAL_SYNC_ZONE && !isDefined(decoded.linkId));
+            const isDeletedHere =
+                isKeepable &&
+                isDefined(existing) &&
+                missing?.kind === SyncReferenceKindEnum.SYNC_ID &&
+                (yield* isGoneHere(missing, decoded, queue.isArriving));
+            const isMergeLost =
+                isMergeMissing &&
+                isDefined(existing) &&
+                (source?.isUndone === 1 || isDeletedHere || (yield* mergeRepository.isDeletionPending(missing.key)));
+            const claim =
+                !isDefined(existing) && !isDefined(missing) && mergeService.isGenerated(decoded)
+                    ? yield* mergeService.check(decoded, resolutions, queue.heldFor)
+                    : { isRefused: false, unconfirmed: null };
+
+            return {
+                decoded,
+                isDeletion,
+                omittedColumns,
+                missing: isMergeLost ? null : (missing ?? claim.unconfirmed),
+                outbox,
+                resolutions,
+                source,
+                isMergeLost,
+                isLocalKept: isDeletedHere && !isMergeMissing,
+                isMergeNamed: isDefined(entryApplyService.findMergeName(unit.decoded.rows)),
+                isRefused: claim.isRefused
+            };
+        });
+
+        const updateExisting = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            localParent: SyncLocalRowInterface,
+            unitIds: Map<string, number>,
+            { outbox, resolutions, source, isDeletion, isMergeLost, isMergeNamed }: Effect.Success<ReturnType<typeof admit>>
+        ) {
+            const { decoded } = unit;
+            const { parent: parentDescriptor, children } = SYNC_RECORD_DEFINITIONS[decoded.recordType];
+            const parentTable = parentDescriptor.tableName;
             const [parentRow] = decoded.rows;
             const parentKey = getSyncRowKey(parentTable, parentRow.syncId);
+            const parentLocalId = localParent.localRowId;
+            const changedColumns = isDefined(outbox) ? readChangedColumns(outbox.changedColumns) : [];
+            const { baseRows, baseEntries, isUploaded } = yield* entryApplyService.loadBase(unit);
+            const localCells = toLocalCells(parentDescriptor, localParent);
+            const baseParent = baseRows.get(parentKey);
+            const baseCells = isDefined(baseParent) ? yield* childApplyService.toBaseCells(parentDescriptor, baseParent, unitIds) : null;
+            const changedProperties = new Set(
+                parentDescriptor.columns
+                    .filter(column => changedColumns.includes(getSyncColumnName(parentDescriptor, column.property)))
+                    .map(column => column.property)
+            );
+
+            unitIds.set(parentKey, parentLocalId);
+
+            const accountIds =
+                decoded.recordType === SyncRecordTypeEnum.TRANSACTION ? yield* mergeRepository.findAccountIds([parentLocalId]) : [];
+            const incomingParentCells = toServerCells(parentDescriptor, parentRow, resolutions, unitIds);
+            const serverParentCells = yield* keepLocalYieldCells(decoded.recordType, incomingParentCells, localCells, decoded.zone);
+            const result = mergeSyncRow({
+                local: localCells,
+                base: baseCells,
+                server: serverParentCells,
+                localChanged: changedProperties,
+                authorship: SYNC_AUTHORSHIP_COLUMNS[parentTable] ?? null
+            });
+            const normalizedCells = normalizeMergedYield(decoded.recordType, result.merged);
+            const markedCells = raiseRefundMarker(decoded.recordType, localCells, normalizedCells);
+            const merge =
+                decoded.recordType === SyncRecordTypeEnum.TRANSACTION
+                    ? yield* mergeService.resolve(parentLocalId, markedCells, {
+                          base: baseCells,
+                          local: localCells,
+                          server: serverParentCells,
+                          isLocalChanged: changedProperties.has(mergeParentProperty),
+                          isMergeLost,
+                          isMergeNamed,
+                          source
+                      })
+                    : { cells: markedCells, isParentKept: false, leftMergeIds: [] };
+            const updates = diffSyncCells(parentDescriptor, merge.cells, localCells);
+            const kept = [
+                ...Object.keys(serverParentCells).filter(property => merge.cells[property] !== (serverParentCells[property] ?? null)),
+                ...[...changedProperties].filter(property => !(property in serverParentCells))
+            ]
+                .filter(property => property !== mergeParentProperty)
+                .concat(merge.isParentKept ? [mergeParentProperty] : [])
+                .map(property => getSyncColumnName(parentDescriptor, property));
+            const leftMergeIds = [...merge.leftMergeIds];
+            const touchedRows: Array<readonly [string, string]> = [[parentTable, parentRow.syncId]];
+            let isWritten = isNotEmptyArray(Object.keys(updates));
+
+            if (isWritten) {
+                yield* repository.updateRow(parentTable, parentLocalId, updates);
+                yield* SYNC_SEARCH_TITLE_TABLES.has(parentTable) ? repository.refreshSearchTitle(parentTable, parentLocalId) : Effect.void;
+            }
+
+            for (const tableName of new Set(children.map(child => child.descriptor.tableName))) {
+                const context = {
+                    resolutions,
+                    unitIds,
+                    baseRows,
+                    baseEntries,
+                    isUploaded,
+                    isGated: isDefined(outbox) && !isDeletion && changedColumns.includes(tableName),
+                    isMoved: true,
+                    isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt']
+                };
+                const childResult =
+                    tableName === entriesTable
+                        ? yield* entryApplyService.sync(unit, parentLocalId, false, context)
+                        : {
+                              ...(yield* childApplyService.syncChildTable(unit, tableName, parentLocalId, context)),
+                              leftMergeIds: [],
+                              accountIds: []
+                          };
+
+                kept.push(...childResult.keptColumns);
+                leftMergeIds.push(...childResult.leftMergeIds);
+                accountIds.push(...childResult.accountIds);
+                isWritten ||= childResult.isWritten;
+
+                if (childResult.isWritten) {
+                    touchedRows.push(
+                        ...decoded.rows.filter(row => row.tableName === tableName).map(row => [tableName, row.syncId] as const)
+                    );
+                }
+            }
+
+            if (isDefined(outbox) && decoded.recordType === SyncRecordTypeEnum.TRANSACTION) {
+                yield* mergeRepository.alignAccounts(parentLocalId);
+            }
+
+            const keptColumns = resolveKeptColumns(
+                isDefined(outbox),
+                kept,
+                merge.cells[refundMarkerProperty] === 1 && serverParentCells[refundMarkerProperty] !== 1,
+                parentDescriptor
+            );
+
+            return { isWritten, keptColumns, accountIds, touchedRows, leftMergeIds };
+        });
+
+        const insertUnit = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            unitIds: Map<string, number>,
+            { resolutions, isRefused }: Effect.Success<ReturnType<typeof admit>>
+        ) {
+            const { decoded } = unit;
+            const [parentRow] = decoded.rows;
+            const isTransaction = decoded.recordType === SyncRecordTypeEnum.TRANSACTION;
+
+            for (const row of decoded.rows.filter(candidate => !isTransaction || candidate.tableName !== entriesTable)) {
+                yield* childApplyService.insertRow(row, resolutions, unitIds);
+            }
+
+            const insertedId = unitIds.get(getSyncRowKey(SYNC_RECORD_DEFINITIONS[decoded.recordType].parent.tableName, parentRow.syncId));
+            const leftMergeIds: number[] = [];
+            const accountIds: number[] = [];
+
+            if (isTransaction && isDefined(insertedId)) {
+                const entries = yield* entryApplyService.sync(unit, insertedId, true, {
+                    resolutions,
+                    unitIds,
+                    baseRows: new Map(),
+                    baseEntries: null,
+                    isUploaded: false,
+                    isGated: false,
+                    isMoved: true,
+                    isParentTimingUnchanged: false
+                });
+
+                leftMergeIds.push(...entries.leftMergeIds, ...(isRefused ? [insertedId] : []));
+                accountIds.push(...entries.accountIds);
+            }
+
+            yield* clearForeignInsertedSource(decoded, insertedId, resolutions.get(parentRow)?.get(yieldSourceProperty));
+
+            return {
+                isWritten: true,
+                keptColumns: null,
+                accountIds,
+                touchedRows: decoded.rows.map(row => [row.tableName, row.syncId] as const),
+                leftMergeIds
+            };
+        });
+
+        const applyUnit = Effect.fn('SyncApplyUnitService.applyUnit')(function* (
+            unit: SyncApplyUnitInterface,
+            queue: SyncApplyQueueInterface
+        ) {
+            const incoming = yield* entryApplyService.adopt(normalizeIncomingYield(unit.decoded), queue.findWaitingMerge);
+            const parentTable = SYNC_RECORD_DEFINITIONS[incoming.recordType].parent.tableName;
             const done: SyncUnitOutcomeInterface = {
                 missing: null,
+                isLocalKept: false,
                 isWritten: false,
                 touchedRows: [],
                 accountIds: [],
                 keptColumns: null,
-                leftMergeId: null
+                leftMergeIds: [],
+                localId: null
             };
-            const held = (missing: SyncRowReferenceInterface): SyncUnitOutcomeInterface => ({ ...done, missing });
+
+            const outbox = yield* repository.findOutbox(incoming.zone, incoming.recordName);
 
             if (isNotEmptyString(unit.movedTo)) {
-                const target = yield* repository.findRow(parentTable, unit.movedTo, decoded.recordName);
+                const target = yield* repository.findRow(parentTable, unit.movedTo, incoming.recordName);
+                const missing = { column: '', tableName: parentTable, kind: SyncReferenceKindEnum.SYNC_ID, key: incoming.recordName };
+                const isMovedBack = readChangedColumns(outbox?.changedColumns ?? '[]').includes(
+                    `${SYNC_MOVED_FROM_MARKER_PREFIX}${unit.movedTo}`
+                );
 
-                return isDefined(target)
-                    ? done
-                    : held({ column: '', tableName: parentTable, kind: SyncReferenceKindEnum.SYNC_ID, key: decoded.recordName });
+                return isDefined(target) || isMovedBack ? done : { ...done, missing };
             }
-
-            const outbox = yield* repository.findOutbox(decoded.zone, decoded.recordName);
 
             if (outbox?.operation === SyncOutboxOperationEnum.DELETE) {
-                return done;
+                return { ...done, ...(yield* entryApplyService.returnCopies(incoming)) };
             }
 
-            const unitKeys = new Set(decoded.rows.map(row => getSyncRowKey(row.tableName, row.syncId)));
-            const { missing, resolutions } = yield* preResolve(decoded.rows, unitKeys);
+            const admission = yield* admit(unit, incoming, outbox, queue);
+            const { decoded } = admission;
+            const [parentRow] = decoded.rows;
 
-            if (isDefined(missing)) {
-                return held(missing);
+            if (admission.isLocalKept) {
+                yield* referenceService.keepComment(unit);
+
+                return { ...done, isLocalKept: true };
             }
 
-            yield* rezoneMovedRow(unit);
+            if (isDefined(admission.missing)) {
+                return { ...done, missing: admission.missing };
+            }
+
+            yield* zoneMoveService.rezoneMovedRow(unit);
 
             const localParent = yield* repository.findRow(parentTable, decoded.zone, decoded.recordName);
             const unitIds = new Map<string, number>();
-            const accountIds: number[] = [...(yield* absorbStandaloneLegs(unit))];
-            const touchedRows: Array<readonly [string, string]> = [];
-            let isWritten = false;
-            let keptColumns: string[] | null = null;
-            let leftMergeId: number | null = null;
+            const absorbedAccountIds = yield* absorbStandaloneLegs(unit);
+            const applied = { ...unit, decoded };
+            const written = isDefined(localParent)
+                ? yield* updateExisting(applied, localParent, unitIds, admission)
+                : yield* insertUnit(applied, unitIds, admission);
+            const localParentId = unitIds.get(getSyncRowKey(parentTable, parentRow.syncId));
+            const isTransaction = decoded.recordType === SyncRecordTypeEnum.TRANSACTION;
 
-            if (isDefined(localParent)) {
-                const parentLocalId = localParent.localRowId;
-                const changedColumns = isDefined(outbox) ? readChangedColumns(outbox.changedColumns) : [];
-                const baseRows = yield* childApplyService.loadBaseRows(unit);
-                const localCells = toLocalCells(parentDescriptor, localParent);
-                const baseParent = baseRows.get(parentKey);
-                const baseCells = isDefined(baseParent)
-                    ? yield* childApplyService.toBaseCells(parentDescriptor, baseParent, unitIds)
-                    : null;
-                const changedProperties = new Set(
-                    parentDescriptor.columns
-                        .filter(column => changedColumns.includes(getSyncColumnName(parentDescriptor, column.property)))
-                        .map(column => column.property)
-                );
-
-                unitIds.set(parentKey, parentLocalId);
-
-                if (decoded.recordType === SyncRecordTypeEnum.TRANSACTION) {
-                    const entryAccountIds = yield* repository.findEntryAccountIds(parentLocalId);
-
-                    accountIds.push(...entryAccountIds);
-                }
-
-                const incomingParentCells = toServerCells(parentDescriptor, parentRow, resolutions, unitIds);
-                const serverParentCells = yield* keepLocalYieldCells(decoded.recordType, incomingParentCells, localCells, decoded.zone);
-                const result = mergeSyncRow({
-                    local: localCells,
-                    base: baseCells,
-                    server: serverParentCells,
-                    localChanged: changedProperties,
-                    authorship: SYNC_AUTHORSHIP_COLUMNS[parentTable] ?? null
-                });
-                const normalizedCells = normalizeMergedYield(decoded.recordType, result.merged);
-                const mergedCells = raiseRefundMarker(decoded.recordType, localCells, normalizedCells);
-                const updates = diffSyncCells(parentDescriptor, mergedCells, localCells);
-                const kept = [
-                    ...Object.keys(serverParentCells).filter(property => mergedCells[property] !== (serverParentCells[property] ?? null)),
-                    ...[...changedProperties].filter(property => !(property in serverParentCells))
-                ].map(property => getSyncColumnName(parentDescriptor, property));
-
-                if (isNotEmptyArray(Object.keys(updates))) {
-                    yield* repository.updateRow(parentTable, parentLocalId, updates);
-                    yield* SYNC_SEARCH_TITLE_TABLES.has(parentTable)
-                        ? repository.refreshSearchTitle(parentTable, parentLocalId)
-                        : Effect.void;
-                    isWritten = true;
-                }
-
-                leftMergeId = findLeftMergeId(localCells, mergedCells);
-                touchedRows.push([parentTable, parentRow.syncId]);
-
-                for (const tableName of new Set(definition.children.map(child => child.descriptor.tableName))) {
-                    const childResult = yield* childApplyService.syncChildTable(unit, tableName, parentLocalId, {
-                        resolutions,
-                        unitIds,
-                        baseRows,
-                        isGated: isDefined(outbox) && changedColumns.includes(tableName),
-                        isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt']
-                    });
-
-                    kept.push(...childResult.keptColumns);
-                    isWritten ||= childResult.isWritten;
-
-                    if (childResult.isWritten) {
-                        touchedRows.push(
-                            ...decoded.rows.filter(row => row.tableName === tableName).map(row => [tableName, row.syncId] as const)
-                        );
-                    }
-                }
-
-                keptColumns = resolveKeptColumns(
-                    isDefined(outbox),
-                    kept,
-                    mergedCells[refundMarkerProperty] === 1 && serverParentCells[refundMarkerProperty] !== 1,
-                    parentDescriptor
-                );
-            } else {
-                for (const row of decoded.rows) {
-                    yield* childApplyService.insertRow(row, resolutions, unitIds);
-                    touchedRows.push([row.tableName, row.syncId]);
-                }
-
-                yield* clearForeignInsertedSource(decoded, unitIds.get(parentKey), resolutions.get(parentRow)?.get(yieldSourceProperty));
-
-                isWritten = true;
-            }
-
-            const localParentId = unitIds.get(parentKey);
-
-            if (isDefined(localParentId)) {
-                if (decoded.recordType === SyncRecordTypeEnum.TRANSACTION) {
-                    const entryAccountIds = yield* repository.findEntryAccountIds(localParentId);
-
-                    accountIds.push(...entryAccountIds);
-                } else if (decoded.recordType === SyncRecordTypeEnum.ACCOUNT) {
-                    accountIds.push(localParentId);
-                }
-            }
-
-            if (decoded.recordType === SyncRecordTypeEnum.DEBT_EVENT) {
-                accountIds.push(...[resolutions.get(parentRow)?.get('debtAccountId')].filter(isDefined));
-            }
-
-            return { missing: null, isWritten, touchedRows, accountIds, keptColumns, leftMergeId } satisfies SyncUnitOutcomeInterface;
+            return {
+                ...done,
+                ...written,
+                keptColumns: isNotEmptyArray(admission.omittedColumns)
+                    ? [...new Set([...(written.keptColumns ?? []), ...admission.omittedColumns])]
+                    : written.keptColumns,
+                localId: isTransaction ? (localParentId ?? null) : null,
+                accountIds: [
+                    ...absorbedAccountIds,
+                    ...written.accountIds,
+                    ...(isDefined(localParentId) && isTransaction ? yield* mergeRepository.findAccountIds([localParentId]) : []),
+                    ...(decoded.recordType === SyncRecordTypeEnum.ACCOUNT ? [localParentId] : []),
+                    ...(decoded.recordType === SyncRecordTypeEnum.DEBT_EVENT
+                        ? [admission.resolutions.get(parentRow)?.get('debtAccountId')]
+                        : [])
+                ].filter(isDefined)
+            } satisfies SyncUnitOutcomeInterface;
         });
 
-        return { applyUnit, redirectMovedUnit };
+        return { applyUnit };
     })
 }) {
     static readonly layer = Layer.effect(SyncApplyUnitService, SyncApplyUnitService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncRecordRepository.layer, SyncChildApplyService.layer])
+        Layer.provide([
+            SyncApplyRepository.layer,
+            SyncMergeRepository.layer,
+            SyncChildApplyService.layer,
+            SyncEntryApplyService.layer,
+            SyncReferenceService.layer,
+            SyncZoneMoveService.layer,
+            SyncMergeService.layer
+        ])
     );
 }

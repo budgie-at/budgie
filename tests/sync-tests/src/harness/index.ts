@@ -127,7 +127,7 @@ export { FakeCloudTransport } from './cloud/fake-cloud-transport';
 export { TestSeedService, makeBinanceKline, makeTestDbLayer, resetTestDb, assertStoredBalancesMatchLedger } from '@budgie-at/test-kit';
 export { Db } from '@budgie/contracts';
 
-export { deviceLayer, onDevice, pullDevice, pushDevice, readOutboxRows, refreshAllBalances, uploadDevice } from './cloud/apply-harness';
+export { deviceLayer, onDevice, pullDevice, pushDevice, readOutboxRows, refreshAllBalances } from './cloud/apply-harness';
 export {
     DEVICE_A,
     DEVICE_B,
@@ -174,7 +174,16 @@ export {
     discoverHouseholdEntry,
     seedGroceriesJoint
 } from './cloud/household-tests-shared';
-export { countRows, onShareDevice, prepareHousehold, pullZones, queryRows, reconcileDevice } from './cloud/share-harness';
+export {
+    countRows,
+    onShareDevice,
+    prepareDevice,
+    prepareHousehold,
+    pullZones,
+    queryRows,
+    reconcileDevice,
+    uploadDevice
+} from './cloud/share-harness';
 export {
     HOUSEHOLD_CLOUD_ZONE,
     MEMBER_ACCOUNT,

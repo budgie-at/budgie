@@ -1,11 +1,13 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
-import { PERSONAL_SYNC_ZONE, SyncRecordRepository, SyncRecordTypeEnum, TransactionEntryBaseValuationRepository } from '@budgie/contracts';
+import { PERSONAL_SYNC_ZONE, SyncRecordRepository, SyncRecordTypeEnum } from '@budgie/contracts';
 import { expect, it, vi } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncMergeRepository } from '../src/apply/repository/sync-merge.repository';
 import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
+import { SyncEntryApplyService } from '../src/apply/service/sync-entry-apply.service';
 import { readStoredMovedTo } from '../src/apply/utils/read-stored-moved-to.util';
 import * as stringifySyncJsonModule from '../src/apply/utils/stringify-sync-json.util';
 import { toSyncApplyItem } from '../src/apply/utils/to-sync-apply-item.util';
@@ -20,7 +22,7 @@ it.effect('readStoredMovedTo skips JSON parsing when movedTo marker is absent an
     })
 );
 
-it.effect('loadBaseRows decodes stored records without invoking stringifySyncJson', () => {
+it.effect('loadBase decodes stored records without invoking stringifySyncJson', () => {
     const stringifySpy = vi.spyOn(stringifySyncJsonModule, 'stringifySyncJson');
     const storedPayload = JSON.stringify({
         recordType: SyncRecordTypeEnum.TAG,
@@ -30,10 +32,12 @@ it.effect('loadBaseRows decodes stored records without invoking stringifySyncJso
         encryptedFields: { title: 'Travel' }
     });
 
-    const layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
+    const layer = Layer.effect(SyncEntryApplyService, SyncEntryApplyService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
                 Layer.mock(SyncApplyRepository, {}),
+                Layer.mock(SyncMergeRepository, {}),
+                Layer.mock(SyncChildApplyService, {}),
                 Layer.mock(SyncRecordRepository, {
                     findByKeys: () =>
                         Effect.succeed([
@@ -48,8 +52,7 @@ it.effect('loadBaseRows decodes stored records without invoking stringifySyncJso
                                 updatedAt: new Date(0)
                             }
                         ])
-                }),
-                Layer.mock(TransactionEntryBaseValuationRepository, {})
+                })
             )
         ),
         Layer.provideMerge(makeTestDbLayer(null))
@@ -69,8 +72,8 @@ it.effect('loadBaseRows decodes stored records without invoking stringifySyncJso
 
         stringifySpy.mockClear();
 
-        const childApplyService = yield* SyncChildApplyService;
-        const baseRows = yield* childApplyService.loadBaseRows({
+        const entryApplyService = yield* SyncEntryApplyService;
+        const { baseRows } = yield* entryApplyService.loadBase({
             incoming: [incomingItem],
             sources: [incomingItem],
             decoded: incomingItem.decoded,

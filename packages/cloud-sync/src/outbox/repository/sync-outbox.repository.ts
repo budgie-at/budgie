@@ -3,6 +3,7 @@ import {
     MOVED_TO_TOMBSTONE_PARAMETERS,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_RECORD_TYPE,
     Db,
     SyncRecordTypeEnum,
     SyncOutboxEntityTable,
@@ -18,6 +19,7 @@ import * as Layer from 'effect/Layer';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../../apply/constant/sync-awaited.constant';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 
 import type { SyncOutboxCreateEntityInterface } from '@budgie/contracts';
@@ -36,7 +38,7 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     definition => {
                         const { tableName } = definition.parent;
                         const unrecordedCondition = isUnrecordedOnly
-                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id)
+                            ? `AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_record.sync_zone = ${tableName}.sync_zone AND sync_record.sync_id = ${tableName}.sync_id AND sync_record.record_type <> '${SYNC_DELETED_RECORD_TYPE}')
                                 AND NOT EXISTS (SELECT 1 FROM sync_pending WHERE sync_pending.sync_zone = ${tableName}.sync_zone AND sync_pending.sync_id = ${tableName}.sync_id)`
                             : '';
 
@@ -86,6 +88,18 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                             }
                         })
                 ),
+            enqueueSourcesOf: (mergeId: number) =>
+                Db.mutation(
+                    { type: 'insert', tables: ['sync_outbox'] },
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, operation, changed_columns)
+                            SELECT 'Transaction', sync_zone, sync_id, 'SAVE', '[]' FROM transactions WHERE consolidation_parent_transaction_id = ?
+                            ON CONFLICT (sync_zone, sync_id) DO NOTHING`,
+                            [mergeId]
+                        )
+                    )
+                ),
             replaceChangedColumns: (syncZone: string, syncId: string, changedColumns: string) =>
                 Db.query(db =>
                     db
@@ -107,7 +121,8 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                 )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
                                     SELECT 1 FROM sync_pending held
                                     WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
-                                        AND json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL
+                                        AND (held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                            OR json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL)
                                 ))`
                         },
                         orderBy: { id: 'asc' },
@@ -154,6 +169,35 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     { discard: true }
                 );
             }),
+            uploadDeletionsOfAccount: (accountLocalId: number) =>
+                Db.mutation(
+                    { type: 'update', tables: ['sync_outbox'] },
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `UPDATE sync_outbox SET operation = 'DELETE', changed_columns = '[]', sync_revision = sync_revision + 1
+                            WHERE operation = 'SAVE' AND changed_columns LIKE '%"deleted_at"%' AND (sync_zone, sync_id) IN (
+                                SELECT sync_zone, sync_id FROM transactions
+                                WHERE (from_account_id = ?1 OR to_account_id = ?1) AND deleted_at IS NOT NULL
+                                    AND consolidation_parent_transaction_id IS NULL
+                                    AND NOT EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id = transactions.id)
+                                    AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id IN (from_account_id, to_account_id) AND a.is_external = 1))`,
+                            [accountLocalId]
+                        )
+                    )
+                ),
+            removeSavesOfLeftovers: Db.mutation(
+                { type: 'delete', tables: ['sync_outbox'] },
+                Db.query(db =>
+                    db.$client.unsafe(
+                        `DELETE FROM sync_outbox WHERE operation = 'SAVE' AND CASE record_type
+                            WHEN 'Transaction' THEN NOT EXISTS (SELECT 1 FROM transactions x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id)
+                                OR EXISTS (SELECT 1 FROM transactions x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id
+                                    AND x.deleted_at IS NULL AND x.consolidation_parent_transaction_id IS NULL
+                                    AND NOT EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id = x.id OR e.original_transaction_id = x.id))
+                            WHEN 'DebtEvent' THEN NOT EXISTS (SELECT 1 FROM debt_events x WHERE x.sync_zone = sync_outbox.sync_zone AND x.sync_id = sync_outbox.sync_id) END`
+                    )
+                )
+            ),
             enqueueAll: (syncZone: string) => enqueueRows(syncZone, false),
             enqueueUnrecorded: (syncZone: string) => enqueueRows(syncZone, true),
             countPending: Db.query(db => db.select({ total: count() }).from(SyncOutboxEntityTable)).pipe(Effect.map(([row]) => row.total))
