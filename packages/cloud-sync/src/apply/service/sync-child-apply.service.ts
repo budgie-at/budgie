@@ -416,33 +416,6 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const localByIdentity = new Map(localRows.map(localRow => [identityOf(localRow), localRow]));
             const matchedLocalIds = new Set<number>();
             const keptColumns: string[] = [];
-            const loadBaseCells = Effect.fnUntraced(function* (row: SyncRowInterface) {
-                const baseRow = baseRows.get(getSyncRowKey(tableName, row.syncId));
-
-                return isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-            });
-            const knownRow = serverRows.find(row => baseRows.has(getSyncRowKey(tableName, row.syncId)));
-            const knownLocalRow = isDefined(knownRow) ? localByIdentity.get(`${knownRow.syncZone}|${knownRow.syncId}`) : null;
-            const guessBaseCells = Effect.fnUntraced(function* (
-                local: Readonly<Record<string, SyncCellType>>,
-                server: Readonly<Record<string, SyncCellType>>
-            ) {
-                if (!isGated || tableName !== entriesTable || !isDefined(knownRow) || !isDefined(knownLocalRow)) {
-                    return null;
-                }
-
-                const base = (yield* loadBaseCells(knownRow)) ?? {};
-                const { keptLocal } = mergeSyncRow({
-                    local: toLocalCells(descriptor, knownLocalRow),
-                    base,
-                    server: toServerCells(descriptor, knownRow, resolutions, unitIds),
-                    localChanged: null,
-                    authorship
-                });
-                const editedProperties = keptLocal.filter(property => local[property] !== base[property]);
-
-                return { ...local, ...Object.fromEntries(editedProperties.map(property => [property, server[property] ?? null])) };
-            });
             let isWritten = false;
 
             for (const serverRow of serverRows) {
@@ -471,7 +444,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     }
 
                     const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = (yield* loadBaseCells(serverRow)) ?? (yield* guessBaseCells(localCells, serverCells));
+                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
                     const result = mergeSyncRow({
                         local: localCells,
                         base: baseCells,

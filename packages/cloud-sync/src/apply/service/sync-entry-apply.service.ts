@@ -1,9 +1,16 @@
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordRepository } from '@budgie/contracts';
+import {
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_HALF_FIELD,
+    SyncRecordRepository,
+    SyncRecordTypeEnum
+} from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
@@ -20,6 +27,7 @@ import { decideEntrySet } from '../utils/decide-entry-set.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
 import { isSameEntryContent } from '../utils/is-same-entry-content.util';
+import { readMovedField } from '../utils/read-moved-field.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 
@@ -44,16 +52,18 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const mergeParentProperty = 'consolidationParentTransactionId';
         const descriptor = SYNC_TABLE_DESCRIPTORS[entriesTable];
 
-        const decodeStoredRecords = Effect.fnUntraced(function* (keys: Parameters<typeof recordRepository.findByKeys>[0]) {
-            const stored = yield* recordRepository.findByKeys(keys);
-            const records = yield* Effect.forEach(
-                stored.filter(({ payload }) => !isNotEmptyString(readStoredMovedTo(payload))),
-                ({ payload }) =>
+        const decodePayloads = (payloads: readonly (string | null)[]) =>
+            Effect.forEach(
+                payloads.filter(payload => !isNotEmptyString(readStoredMovedTo(payload))),
+                payload =>
                     Effect.option(Schema.decodeEffect(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? '').pipe(Effect.andThen(decodeSyncRecord)))
-            );
+            ).pipe(Effect.map(Arr.getSomes));
 
-            return Arr.getSomes(records);
-        });
+        const decodeStoredRecords = (keys: Parameters<typeof recordRepository.findByKeys>[0]) =>
+            recordRepository.findByKeys(keys).pipe(Effect.flatMap(records => decodePayloads(records.map(({ payload }) => payload))));
+
+        const readDeletedHalf = (payload: string | null) =>
+            readMovedField(Option.getOrNull(Schema.decodeOption(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? '')), SYNC_DELETED_HALF_FIELD);
 
         const joinRows = (records: readonly DecodedSyncRecordInterface[]) => {
             const { joined, unmatched } = joinSplitTransactions(records);
@@ -323,13 +333,18 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 yield* settleUnlistedSources(rows, [], { recordName: name, zone });
             }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
-                const names = new Set(sources.map(source => source.decoded.recordName));
-                const stored = yield* decodeStoredRecords(
+                const records = yield* recordRepository.findByKeys(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
                 );
+                const payloads = records.map(({ payload }) => payload);
+                const names = new Set(records.map(({ syncId }) => syncId));
+                const stored = yield* decodePayloads(payloads);
                 const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
                 const halves = yield* decodeStoredRecords(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
-                const rows = joinRows([...stored, ...halves]);
+                const known = [...stored, ...halves];
+                const isWhole = known.some(({ recordType }) => recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
+                const deletedHalves = isWhole ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
+                const rows = joinRows([...known, ...deletedHalves]);
                 const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
 
                 return {

@@ -4,7 +4,7 @@ import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { expectLedgers, pullHousehold, shareAndUpload, shareDevices, startHousehold, testDb, uploadDevice } from '../../harness';
-import { AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { AMOUNT, editsOf, nestInNewMerge, readsOf } from '../../harness/cloud/merge-edits';
 
 type Phone = ReturnType<typeof editsOf> & ReturnType<typeof readsOf>;
 
@@ -25,7 +25,7 @@ const mergeNested = (phone: Phone) =>
         const [incomeId] = yield* phone.column<number>(`SELECT id AS value FROM transactions WHERE external_id = 'tx-income-2'`);
 
         yield* phone.seed.updateTransaction(incomeId, { externalSource: ExternalSourceEnum.CSV });
-        yield* phone.consolidate;
+        yield* nestInNewMerge(phone);
     });
 
 const rows = [

@@ -55,6 +55,8 @@ interface CaseInterface {
 
 const LUNCH = 'tx-expense';
 const CUSTOM = `UPDATE transaction_entries SET category_source = 'USER', category_id = (SELECT id FROM categories WHERE title = 'Custom')`;
+const moveEntry = (type: string, title: string) =>
+    `UPDATE transaction_entries SET account_id = (SELECT id FROM accounts WHERE title = '${title}') WHERE type = '${type}'`;
 const TRANSACTIONS = `SELECT CASE WHEN t.deleted_at IS NULL THEN '' ELSE 'deleted ' END || t.title || ' ' || t.sync_zone || COALESCE((
         SELECT group_concat(' ' || (e.amount / 1000000) || ' ' || COALESCE(c.title, '-'), '' ORDER BY e.amount) FROM transaction_entries e
         LEFT JOIN categories c ON c.id = e.category_id WHERE e.transaction_id = t.id), '') AS value FROM transactions t ORDER BY 1`;
@@ -182,8 +184,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         edit: tablet => tablet.edit(`UPDATE transaction_entries SET amount = ${EDITED_AMOUNT} WHERE type = 'CREDIT'`),
         move: share('mono-to'),
         expected: ['Top up household 7 - 10 -'],
-        balances: [-EDITED_AMOUNT, AMOUNT],
-        isKnownGap: ({ delivery }) => delivery.order === 'reverse'
+        balances: [-EDITED_AMOUNT, AMOUNT]
     },
     'other half than the other device edits': {
         ...topUp,
@@ -193,6 +194,37 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-to'),
         expected: ['Top up household 5 - 7 -'],
         balances: [-AMOUNT / 2, EDITED_AMOUNT]
+    },
+    'other account than the other device moves': {
+        ...topUp,
+        seed: phone =>
+            Effect.all([
+                phone.topUp,
+                phone.seed.account({ externalId: 'spare-a', title: 'Spare A' }),
+                phone.seed.account({ externalId: 'spare-b', title: 'Spare B' })
+            ]),
+        moveBefore: share('mono-from', 'spare-a', 'spare-b'),
+        edit: tablet => tablet.edit(moveEntry('DEBIT', 'Spare B')),
+        otherEdit: phone => phone.edit(moveEntry('CREDIT', 'Spare A')),
+        move: share('mono-to'),
+        read: `SELECT a.title || ' ' || e.type AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
+        expected: ['Spare A CREDIT', 'Spare B DEBIT'],
+        balances: [-AMOUNT, AMOUNT],
+        isKnownGap: ({ isUploadedFirst }) => isUploadedFirst
+    },
+    'other category than the other device sets': {
+        ...topUp,
+        seed: phone =>
+            Effect.andThen(phone.topUp, phone.run(`UPDATE transaction_entries SET category_id = ${GROCERIES_ID} WHERE type = 'CREDIT'`)),
+        moveBefore: share('mono-from'),
+        edit: run(`${CUSTOM} WHERE type = 'DEBIT'`),
+        otherEdit: run(
+            `UPDATE transaction_entries SET category_source = 'USER', category_id = (SELECT id FROM categories WHERE title = 'Dining') WHERE type = 'CREDIT'`
+        ),
+        move: share('mono-to'),
+        read: `SELECT e.type || ' ' || c.title || ' ' || e.category_source AS value FROM transaction_entries e INNER JOIN categories c ON c.id = e.category_id ORDER BY 1`,
+        expected: ['CREDIT Dining USER', 'DEBIT Custom USER'],
+        balances: [-AMOUNT, AMOUNT]
     },
     'category in two currencies': { ...twoCurrencies, move: share('mono-from', 'mono-to') },
     'category in two currencies, half shared': { ...twoCurrencies, moveBefore: share('mono-from'), move: share('mono-to') },
@@ -273,7 +305,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 clouds.personal.isStrict = true;
                 clouds.household.isStrict = true;
                 yield* new TestSeedService(testDb).accountPair();
-                yield* new TestSeedService(testDb).category('Custom');
+                yield* Effect.forEach(['Custom', 'Dining'], title => new TestSeedService(testDb).category(title));
                 yield* flow.seed(phone);
                 yield* exchange;
                 yield* isDefined(moveBefore) ? Effect.andThen(moveBefore(phone), exchange) : Effect.void;
