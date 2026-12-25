@@ -156,26 +156,8 @@ jobs:
               run: git diff --exit-code
 
     unit-tests:
-        name: Unit tests (${{ matrix.suite }})
+        name: Unit tests
         runs-on: [self-hosted, linux-portable-4x8]
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - suite: packages
-                      filters: --filter=!@budgie-at/sync-tests --filter=!@budgie-at/consolidation-tests
-                    - suite: sync 1/3
-                      filters: --filter=@budgie-at/sync-tests
-                      args: -- --shard=1/3 --parallel=2
-                    - suite: sync 2/3
-                      filters: --filter=@budgie-at/sync-tests
-                      args: -- --shard=2/3 --parallel=2
-                    - suite: sync 3/3
-                      filters: --filter=@budgie-at/sync-tests
-                      args: -- --shard=3/3 --parallel=2
-                    - suite: consolidation
-                      filters: --filter=@budgie-at/consolidation-tests
-                      args: -- --parallel=2
         timeout-minutes: 45
         permissions:
             contents: read
@@ -196,7 +178,7 @@ jobs:
                   skip-llama-postinstall: 'true'
 
             - name: Unit tests
-              run: bun run test --concurrency=2 ${{ matrix.filters }} ${{ matrix.args }}
+              run: bun run test --concurrency=2 --continue=dependencies-successful
 
     e2e-script-tests:
         if: needs.detect-mobile-impact.outputs.e2e-scripts == 'true'
@@ -265,7 +247,7 @@ jobs:
         permissions:
             contents: write
             pull-requests: write
-        uses: rnw-community/mobile-ci/.github/workflows/expo-ota-preview.yml@58f449527d70c8e77ec79c56faa0edce1fd84cbb # v5.0.2
+        uses: rnw-community/mobile-ci/.github/workflows/expo-ota-preview.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             app-dir: packages/app
             scheme: budgie
@@ -284,7 +266,7 @@ jobs:
         permissions:
             contents: read
             pull-requests: read
-        uses: rnw-community/mobile-ci/.github/workflows/expo-fingerprint-guard.yml@58f449527d70c8e77ec79c56faa0edce1fd84cbb # v5.0.2
+        uses: rnw-community/mobile-ci/.github/workflows/expo-fingerprint-guard.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             working-directory: packages/app
             platforms: ios,android
@@ -293,7 +275,7 @@ jobs:
             package-manager: bun
             # The base of an older pull request still has only the pnpm lockfile.
             install-command: if [ -f bun.lock ]; then bun install --frozen-lockfile; else npx --yes pnpm@12.16.1 install --frozen-lockfile; fi
-            runner-labels: '["self-hosted","linux-portable-4x8"]'
+            runner-labels: '["self-hosted","linux-portable-2x4"]'
             node-version: 22.22.2
 
     ios-e2e:
@@ -310,11 +292,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        concurrency:
-            group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
-            queue: max
-            cancel-in-progress: false
-        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@58f449527d70c8e77ec79c56faa0edce1fd84cbb # v5.0.2
+        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
@@ -357,8 +335,10 @@ jobs:
             # farm: no macOS test runner is used.
             e2e-dir: e2e
             e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
+            e2e-concurrency-group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
             e2e-workers: '6'
             e2e-retries: '1'
+            e2e-retry-engine-failures: true
             e2e-timeout-minutes: 100
             e2e-capacity-wait-minutes: 25
             # The public gateway, not the LAN address: only one Linux host shares the farm's LAN,
@@ -375,11 +355,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        concurrency:
-            group: android-emulator-farm
-            queue: max
-            cancel-in-progress: false
-        uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@58f449527d70c8e77ec79c56faa0edce1fd84cbb # v5.0.2
+        uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             turbo-version: 2.11.10
@@ -413,9 +389,11 @@ jobs:
                 extra.aiEnabled=false
                 extra.loggingEnabled=false
             e2e-dir: e2e
-            e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
+            e2e-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            e2e-concurrency-group: android-emulator-farm
             e2e-workers: '3'
             e2e-retries: '1'
+            e2e-retry-engine-failures: true
             e2e-timeout-minutes: 90
             e2e-capacity-wait-minutes: 30
             e2e-full-capacity-wait-minutes: 0

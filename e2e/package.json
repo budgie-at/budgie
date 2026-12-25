@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "simlock:install": "command -v jq >/dev/null || { echo 'simlock:install needs jq' >&2; exit 1; } && curl -fsSLo node_modules/.fetch-e2e-simlock.sh https://raw.githubusercontent.com/rnw-community/mobile-ci/58f449527d70c8e77ec79c56faa0edce1fd84cbb/scripts/fetch-e2e-simlock.sh && bash node_modules/.fetch-e2e-simlock.sh 58f449527d70c8e77ec79c56faa0edce1fd84cbb .",
+        "simlock:install": "command -v jq >/dev/null || { echo 'simlock:install needs jq' >&2; exit 1; } && curl -fsSLo node_modules/.fetch-e2e-simlock.sh https://raw.githubusercontent.com/rnw-community/mobile-ci/b5c87d443049d8da37f67dec08816b8bea95dfda/scripts/fetch-e2e-simlock.sh && bash node_modules/.fetch-e2e-simlock.sh b5c87d443049d8da37f67dec08816b8bea95dfda .",
         "test:android": "E2E_PLATFORM=android e2e run --target android",
         "test:ios": "e2e run --target ios",
         "ts": "bun check --no-script -p ."
