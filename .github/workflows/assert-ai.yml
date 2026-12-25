@@ -11,7 +11,7 @@ on:
                 default: ''
             runner-labels:
                 type: string
-                default: '["self-hosted","linux-portable-2x4"]'
+                default: '["ubuntu-latest"]'
 
 permissions:
     contents: read

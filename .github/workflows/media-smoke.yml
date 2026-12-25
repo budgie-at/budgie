@@ -44,7 +44,7 @@ jobs:
             actions: read
         uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            repack-runner-labels: '["ubuntu-latest"]'
             # A native build still runs on macOS when this commit's native key has no published base.
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
             targets: >-
@@ -78,7 +78,6 @@ jobs:
             # in the e2e-ios-e2e report artifact.
             e2e-dir: e2e
             e2e-command: npx e2e run --config media.config.ts --target ios
-            e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
             e2e-concurrency-group: ios-simulator-farm
             e2e-workers: '4'
             e2e-retries: '1'

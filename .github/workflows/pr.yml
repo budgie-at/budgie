@@ -16,7 +16,7 @@ permissions:
 jobs:
     detect-mobile-impact:
         name: Detect mobile impact
-        runs-on: [self-hosted, linux-portable-2x4]
+        runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
             contents: read
@@ -80,9 +80,7 @@ jobs:
 
     code-quality:
         name: Code quality checks
-        # The monorepo typecheck + type-aware lint + build need more than the
-        # 4 GiB 2x4 shape.
-        runs-on: [self-hosted, linux-portable-4x8]
+        runs-on: ubuntu-latest
         timeout-minutes: 60
         permissions:
             contents: read
@@ -157,7 +155,7 @@ jobs:
 
     unit-tests:
         name: Unit tests
-        runs-on: [self-hosted, linux-portable-4x8]
+        runs-on: ubuntu-latest
         timeout-minutes: 45
         permissions:
             contents: read
@@ -184,7 +182,7 @@ jobs:
         if: needs.detect-mobile-impact.outputs.e2e-scripts == 'true'
         needs: [detect-mobile-impact]
         name: E2E script self-tests
-        runs-on: [self-hosted, linux-portable-2x4]
+        runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:
             contents: read
@@ -254,7 +252,7 @@ jobs:
             platforms: ios,android
             package-manager: bun
             install-command: bun install --frozen-lockfile
-            runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
+            runner-labels: '["ubuntu-latest"]'
             build-command: bunx --no-install turbo build --filter='@budgie/*'
             release-tag-prefix: ota-pr${{ github.event.pull_request.number }}
             prune-keep: '100'
@@ -275,7 +273,7 @@ jobs:
             package-manager: bun
             # The base of an older pull request still has only the pnpm lockfile.
             install-command: if [ -f bun.lock ]; then bun install --frozen-lockfile; else npx --yes pnpm@12.16.1 install --frozen-lockfile; fi
-            runner-labels: '["self-hosted","linux-portable-2x4"]'
+            runner-labels: '["ubuntu-latest"]'
             node-version: 22.22.2
 
     ios-e2e:
@@ -294,7 +292,7 @@ jobs:
             actions: read
         uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            repack-runner-labels: '["ubuntu-latest"]'
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
             # Gate on the turbo graph as well as detect-mobile-impact's path
             # list: iOS E2E runs only when the app, its workspace
@@ -334,7 +332,6 @@ jobs:
             # The e2e suite (e2e/), run from Linux against the Mac Studio simlock
             # farm: no macOS test runner is used.
             e2e-dir: e2e
-            e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
             e2e-concurrency-group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
             e2e-workers: '6'
             e2e-retries: '1'
@@ -357,7 +354,8 @@ jobs:
             actions: read
         uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            repack-runner-labels: '["ubuntu-latest"]'
+            build-runner-labels: '["ubuntu-latest"]'
             turbo-version: 2.11.10
             target-packages: |
                 @budgie-at/app
@@ -389,7 +387,6 @@ jobs:
                 extra.aiEnabled=false
                 extra.loggingEnabled=false
             e2e-dir: e2e
-            e2e-runner-labels: '["self-hosted","linux-portable-2x4"]'
             e2e-concurrency-group: android-emulator-farm
             e2e-workers: '3'
             e2e-retries: '1'
@@ -404,7 +401,7 @@ jobs:
     store-screenshots-gallery:
         name: Store screenshots gallery
         if: github.event.pull_request.head.repo.full_name == github.repository
-        runs-on: [self-hosted, linux-portable-2x4]
+        runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:
             pull-requests: write
@@ -520,7 +517,7 @@ jobs:
         name: Lint workflows
         # Catches workflow files GitHub would reject at startup (e.g. a key
         # duplicated by two merged PRs) before they reach main.
-        runs-on: [self-hosted, linux-portable-2x4]
+        runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
             contents: read
@@ -536,20 +533,13 @@ jobs:
               shell: bash
               env:
                   ACTIONLINT_VERSION: 1.7.12
-                  # linux-portable is served by amd64 hosts and arm64 VMs, so pin both.
-                  ACTIONLINT_SHA256_AMD64: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
-                  ACTIONLINT_SHA256_ARM64: 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
+                  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
               run: |
                   set -euo pipefail
-                  case "$(uname -m)" in
-                    x86_64) arch=amd64; sha256="$ACTIONLINT_SHA256_AMD64" ;;
-                    aarch64 | arm64) arch=arm64; sha256="$ACTIONLINT_SHA256_ARM64" ;;
-                    *) echo "::error::No pinned actionlint build for architecture '$(uname -m)'."; exit 1 ;;
-                  esac
                   dir="$(mktemp -d)"
-                  archive="actionlint_${ACTIONLINT_VERSION}_linux_${arch}.tar.gz"
+                  archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
                   curl -fsSL --retry 3 -o "$dir/$archive" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
-                  echo "${sha256}  $dir/$archive" | sha256sum -c -
+                  echo "${ACTIONLINT_SHA256}  $dir/$archive" | sha256sum -c -
                   tar -xzf "$dir/$archive" -C "$dir" actionlint
                   "$dir/actionlint" -color
 
@@ -573,7 +563,7 @@ jobs:
             - ios-e2e
             - android-e2e
             - store-screenshots-gallery
-        runs-on: [self-hosted, linux-portable-2x4]
+        runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions: {}
         steps:

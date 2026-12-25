@@ -117,8 +117,8 @@ The `Native runtime fingerprint` check fails any PR that moves the app's Expo fi
 
 From mobile-ci **v3.0.0** a pull request never runs `pod install` or `xcodebuild`
 when a base binary exists for its native key. `pr.yml`'s e2e job, the
-`media-smoke` lane and `store-screenshots.yml` all plan first on the Linux pool
-`trf-linux-amd64-4x8`: they compute the native key, fetch the base published at
+`media-smoke` lane and `store-screenshots.yml` all plan first on Linux: they
+compute the native key, fetch the base published at
 `ghcr.io/budgie-at/budgie/e2e-base`, repack this commit's JavaScript into it, and
 hand the result to the e2e suite, which drives simulators leased from the Mac
 Studio simlock farm from a Linux runner. No Mac runner slot is claimed. A Mac build happens only for
@@ -127,7 +127,7 @@ a key nothing has published a base for.
 Android follows the same path: `pr.yml`'s `android-e2e` job repacks the
 published Android base (`arm64-v8a`, the ABI of the farm's emulators) and runs
 the same suite with `E2E_PLATFORM=android` against emulators leased from the
-same farm. A missing Android base is built by Gradle on the Linux pool, never on
+same farm. A missing Android base is built by Gradle on Linux, never on
 a Mac. Tests that drive an iOS-only surface carry `platforms: ['ios']`.
 
 Farm jobs queue so that overlapping runs do not split the farm into runs of one
@@ -165,6 +165,14 @@ pull request build natively again (or, worse, test the wrong binary):
   the only file the key hashes - there is no `.fingerprintignore`. Every entry in
   `ignorePaths` promises that path cannot change the native binary; when that
   promise breaks, dispatch the warm-up with `force-base: true`.
+
+### Pull request jobs run on GitHub-hosted runners
+
+Every Linux job of `pr.yml` and `media-smoke.yml` runs on `ubuntu-latest`: free for
+this public repository, 4 CPUs and 16 GB, and it never waits behind the other
+projects on the fleet. Keep a run on one side: the fleet's Linux runners store
+artifacts on their own machines, so a hosted job cannot download what a fleet
+Linux job uploaded. Mac jobs share GitHub's store and mix with hosted jobs.
 
 ## Structure
 
