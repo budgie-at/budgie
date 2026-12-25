@@ -29,6 +29,7 @@ import { IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL } from './sql-factory/transfe
 import { IBAN_BRIDGE_DUPLICATE_PAIR_CANDIDATES_SQL } from './sql-factory/transfer-pair-iban-bridge-duplicate-pair-sql.factory';
 import { IBAN_BRIDGE_END_LEG_CANDIDATES_SQL } from './sql-factory/transfer-pair-iban-bridge-end-leg-sql.factory';
 import { IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL } from './sql-factory/transfer-pair-iban-bridge-transfer-sql.factory';
+import { MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL } from './sql-factory/transfer-pair-manual-transfer-duplicate-sql.factory';
 
 import type { ConsolidationRunCapabilitiesRowInterface } from '../interface/consolidation-run-capabilities-row.interface';
 import type { FeeEntrySourceInterface } from '../interface/fee-entry-source.interface';
@@ -173,6 +174,11 @@ export class ConsolidationCandidateRepository extends Context.Service<Consolidat
                     findGated<ManualExpenseDuplicateCandidateInterface>(
                         capabilities => capabilities.hasManualExpenses,
                         () => MANUAL_EXPENSE_DUPLICATE_CANDIDATES_SQL(scope)
+                    ),
+                findManualTransferDuplicateCandidates: (scope: ConsolidationScanScopeInterface | null) =>
+                    findGated<ExistingTransferIncomeDuplicateCandidateInterface>(
+                        capabilities => capabilities.hasVisibleTransfers,
+                        () => MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL(scope)
                     ),
                 findApplePayCaptureDuplicateCandidates: (scope: ConsolidationScanScopeInterface | null) =>
                     findGated<ManualExpenseDuplicateCandidateInterface>(

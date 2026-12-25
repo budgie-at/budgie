@@ -11,6 +11,7 @@ import { ConsolidationRepairExecutorService } from '../../executor/service/conso
 import { buildIbanBridgeChainCanonicalInput } from '../../executor/utils/build-iban-bridge-chain-canonical-input.util';
 import { ConsolidationCandidateRepository } from '../../query/repository/consolidation-candidate.repository';
 import { RefundPairRepository } from '../../query/repository/refund-pair.repository';
+import { MANUAL_TRANSFER_DUPLICATE_BUCKET } from '../../shared/constant/manual-transfer-duplicate-bucket.constant';
 import { makeConsolidationFamilyStrategy } from '../utils/make-consolidation-family-strategy.util';
 
 import { P2pFiatTransferConsolidationFamilyService } from './p2p-fiat-transfer-consolidation-family.service';
@@ -89,10 +90,39 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 return TransactionConsolidationTypeEnum.TRANSFER_PAIR;
             };
 
-            const existingTransferIncomeDuplicateFamily = makeConsolidationFamilyStrategy({
-                findCandidates: scope => consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope),
+            const findExistingTransferDuplicates = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
+                const incomes = yield* consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(scope);
+                const manualDuplicates = yield* consolidationCandidateRepository.findManualTransferDuplicateCandidates(scope);
+                const bankPairs = isNotEmptyArray(manualDuplicates)
+                    ? yield* consolidationCandidateRepository.findTransferPairCandidates(scope)
+                    : [];
+                const runnableIncomes = isDefined(scope)
+                    ? incomes.filter(income =>
+                          scope.transactionIds.some(id => id === income.existingTransferId || id === income.duplicateTransactionId)
+                      )
+                    : incomes;
+                const transferIdsWithIncome = new Set(runnableIncomes.map(({ existingTransferId }) => existingTransferId));
+                const ownDuplicates = manualDuplicates.filter(candidate => {
+                    const isUnconfirmed = candidate.confidenceBucket === MANUAL_TRANSFER_DUPLICATE_BUCKET;
+                    const hasOwnBankPair = bankPairs.some(
+                        pair =>
+                            pair.expenseTransactionId === candidate.duplicateTransactionId &&
+                            (pair.incomeEntryAmount !== candidate.amount ||
+                                (pair.incomeEntryAccountId !== candidate.targetAccountId &&
+                                    (isUnconfirmed || pair.confidenceBucket === TransferPairAutoConfidenceBucketEnum.AUTO_IBAN_AMOUNT)))
+                    );
+
+                    return !hasOwnBankPair && !(isUnconfirmed && transferIdsWithIncome.has(candidate.existingTransferId));
+                });
+
+                return [...runnableIncomes, ...ownDuplicates].sort((left, right) => left.timeDiff - right.timeDiff);
+            });
+
+            const existingTransferDuplicateFamily = makeConsolidationFamilyStrategy({
+                findCandidates: findExistingTransferDuplicates,
                 consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateExistingTransferIncomeDuplicate(candidate),
-                getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId]
+                getSourceTransactionIds: candidate => [candidate.existingTransferId, candidate.duplicateTransactionId],
+                shouldRepeatAfterSuccessfulPass: true
             });
 
             const atmCashWithdrawalFamily = makeConsolidationFamilyStrategy({
@@ -245,7 +275,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         candidate.bridgeOriginTransactionId
                     ]
                 }),
-                existingTransferIncomeDuplicateFamily,
+                existingTransferDuplicateFamily,
                 p2pFiatTransferFamily,
                 makeConsolidationFamilyStrategy({
                     findCandidates: scope => consolidationCandidateRepository.findTransferPairCandidates(scope),
@@ -270,6 +300,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         }),
                     getSourceTransactionIds: getTransferPairSourceTransactionIds
                 }),
+                existingTransferDuplicateFamily,
                 makeConsolidationFamilyStrategy({
                     findCandidates: scope => refundPairRepository.findCandidates(scope),
                     consolidateCandidate: candidate => consolidationRepairExecutorService.consolidateRefund(candidate),
@@ -480,7 +511,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                     function* () {
                         const candidates = yield* findExistingTransferIncomeDuplicateRepairCandidates();
 
-                        return yield* existingTransferIncomeDuplicateFamily.processCandidateList(candidates);
+                        return yield* existingTransferDuplicateFamily.processCandidateList(candidates);
                     }
                 ),
                 countBridgeClaimRepairCandidates: Effect.fn('ConsolidationCoordinatorService.countBridgeClaimRepairCandidates')(
