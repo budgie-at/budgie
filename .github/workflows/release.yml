@@ -116,10 +116,9 @@ jobs:
         with:
           ref: ${{ needs.release.outputs.sha }}
           fetch-depth: 0
-          filter: blob:none
           sparse-checkout: .github
 
-      # Never forced: re-running an older release is rejected here, before its OTA goes out.
+      # Never forced, so production can't move back to an older release.
       - name: Fast-forward the production branch
         run: git push origin HEAD:refs/heads/production
 
@@ -137,12 +136,15 @@ jobs:
           SHA: ${{ needs.release.outputs.sha }}
         run: |
           for _ in $(seq 70); do
-            id="$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$SHA&environment=Production" --jq '.[0].id // empty' || true)"
-            state="$([ -z "$id" ] || gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state // empty' || true)"
+            id="$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$SHA&environment=Production" --jq '.[0].id // empty')" || id=''
+            state=''
+            if [ -n "$id" ]; then
+              state="$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state // empty')" || state=''
+            fi
             echo "deployment ${id:-not started}: ${state:-pending}"
             case "$state" in
               success) exit 0 ;;
-              error | failure) break ;;
+              error | failure | inactive) break ;;
             esac
             sleep 30
           done
@@ -156,7 +158,6 @@ jobs:
     timeout-minutes: 30
     env:
       APP_VARIANT: production
-      EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
     steps:
       - name: Verify x86-64 Hermes host
         run: test "$(uname -m)" = 'x86_64'
@@ -195,6 +196,13 @@ jobs:
           app-dir: packages/app
           platform: all
           eas-profile: production
+
+      # Re-running only this job skips the promote guard, so check again that no newer release is live.
+      - name: Require the current release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.release.outputs.sha }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq .object.sha)" = "$SHA"
 
       - name: Publish update
         uses: rnw-community/mobile-ci/actions/eas-update@58f449527d70c8e77ec79c56faa0edce1fd84cbb # v5.0.2

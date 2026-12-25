@@ -21,15 +21,19 @@ permissions:
 
 jobs:
   release-tag:
-    name: Require a release tag
+    name: Require a deployed release
     runs-on: [self-hosted, linux-portable-2x4]
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     steps:
-      - name: Build only a released version
+      - name: Require a release tag that reached production
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
-            echo "::error::Store builds run from a release tag: gh workflow run native-publish.yml --ref v<version>"
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/production...$GITHUB_SHA" --jq .status)" || status=''
+          if [[ "$GITHUB_REF" != refs/tags/v* || ! "$status" =~ ^(identical|behind)$ ]]; then
+            echo "::error::Store builds run from the tag of a release that passed its checks: gh workflow run native-publish.yml --ref v<version>"
             exit 1
           fi
 

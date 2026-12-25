@@ -1,13 +1,13 @@
 name: Landing IndexNow
 
 on:
-  # After each production deploy, only URLs changed since the previous release: a full submit per deploy made
-  # crawlers refetch every page right after the deploy emptied the ISR cache. Manual dispatch submits the full sitemap.
+  # After each production deploy, only URLs changed since the previous one: a full submit per deploy made crawlers
+  # refetch every page right after the deploy emptied the ISR cache. Manual dispatch submits the full sitemap.
   deployment_status:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  deployments: read
 
 concurrency:
   group: landing-indexnow
@@ -20,17 +20,19 @@ jobs:
     runs-on: [self-hosted, linux-portable-2x4]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: github.event_name == 'deployment_status'
-        with:
-          ref: ${{ github.event.deployment.sha }}
-          fetch-depth: 0
-          sparse-checkout: .github
       - name: Submit canonical URLs to IndexNow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.deployment.sha }}
         run: |
           url=https://budgie.at/api/indexnow
           if [ "${{ github.event_name }}" = "deployment_status" ]; then
-            url="$url?since=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd "$(git describe --tags --match 'v*' --abbrev=0 HEAD^)")T00:00:00Z"
+            previous="$(gh api graphql -f query='{ repository(owner: "budgie-at", name: "budgie") {
+              deployments(environments: ["Production"], first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
+                nodes { commitOid createdAt latestStatus { state } }
+              }
+            } }' --jq '[.data.repository.deployments.nodes[] | select(.latestStatus.state == "SUCCESS" and .commitOid != env.SHA)][0].createdAt')"
+            url="$url?since=${previous%T*}T00:00:00Z"
           fi
           echo "POST $url"
           for attempt in 1 2 3; do
