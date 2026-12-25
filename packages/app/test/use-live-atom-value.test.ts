@@ -1,9 +1,10 @@
+import { vi } from 'bun:test';
+
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as Atom from 'effect/reactivity/Atom';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
-import { vi } from 'vitest';
 
 import { emptyFn, isDefined } from '@rnw-community/shared';
 

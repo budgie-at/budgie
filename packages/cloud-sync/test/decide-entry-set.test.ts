@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { SyncEntrySetDecisionEnum } from '../src/apply/enum/sync-entry-set-decision.enum';
 import { decideEntrySet } from '../src/apply/utils/decide-entry-set.util';

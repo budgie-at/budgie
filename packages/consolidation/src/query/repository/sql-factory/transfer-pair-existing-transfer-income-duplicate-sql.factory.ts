@@ -103,7 +103,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                             AND member_entry.type = '${TransactionEntryTypeEnum.DEBIT}' AND member_entry.account_id = income_entry.account_id
                         CROSS JOIN transactions member ON member.id = member_entry.original_transaction_id AND member.deleted_at IS NULL
                         WHERE member.external_source = income_tx.external_source AND (member.external_id IS NOT income_tx.external_id OR COALESCE(member.external_id, '') = '')
-                            AND (member.type = '${TransactionTypeEnum.INCOME}' OR member.from_account_id IN (SELECT id FROM accounts WHERE external_id = '${UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID}'))
+                            AND (member.type = '${TransactionTypeEnum.INCOME}' OR (member_entry.external_id IS NOT NULL AND member_entry.external_id IS NOT NULLIF(income_tx.external_id, '')) OR member.from_account_id IN (SELECT id FROM accounts WHERE external_id = '${UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID}'))
                     )
                 UNION ALL
                 SELECT

@@ -1,3 +1,5 @@
+import { expect, vi } from 'bun:test';
+
 import {
     CategoryEntityTable,
     CategorySourceEnum,
@@ -19,7 +21,6 @@ import {
 import { RuleEngineService } from '@budgie/rules';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { expect, vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

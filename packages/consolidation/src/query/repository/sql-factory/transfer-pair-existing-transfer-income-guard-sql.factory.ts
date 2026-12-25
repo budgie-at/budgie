@@ -35,6 +35,8 @@ export const EXISTING_TRANSFER_INCOME_GUARD_SQL = `(
                             AND ${HAS_MANUAL_TRANSFER_SQL}
                         )
                     )
+                    AND (target_entry.external_id IS NULL OR NULLIF(income_tx.external_id, '') IN (target_entry.external_id, existing_transfer.external_id)
+                        OR existing_transfer.external_source IS NOT income_tx.external_source)
                     AND NOT EXISTS (
                         SELECT 1
                         FROM transaction_entries other_entry

@@ -1,9 +1,10 @@
+import { vi } from 'bun:test';
+
 import { TransferConsolidationService } from '@budgie/ledger';
 import { TransferConsolidationDrainerService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import { advanceScheduledDrain, RealDrainerTestClockLayer } from '../../harness';
 

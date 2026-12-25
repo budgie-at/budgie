@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { VoiceInputActionTypeEnum } from '../src/ai/enum/voice-input-action-type.enum';
 import { VoiceInputStateEnum } from '../src/ai/enum/voice-input-state.enum';

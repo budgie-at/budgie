@@ -1,6 +1,7 @@
+import { describe, expect, it } from 'bun:test';
+
 import { ExternalSourceEnum, TransactionEntryTypeEnum } from '@budgie/contracts';
 import { SyncProviderEnum, SyncTransactionTypeEnum, mapBankTransactionToCreateInput } from '@budgie/sync';
-import { describe, expect, it } from '@effect/vitest';
 
 import type { SyncTransactionInterface } from '@budgie/sync';
 

@@ -1,3 +1,5 @@
+import { expect } from 'bun:test';
+
 import {
     AccountTypeEnum,
     CurrencyEnum,
@@ -11,7 +13,6 @@ import {
 import { TransferConsolidationService } from '@budgie/ledger';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { getDefined, isDefined } from '@rnw-community/shared';
 

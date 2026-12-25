@@ -1,6 +1,5 @@
 {
-    "$schema": "./node_modules/oxlint/configuration_schema.json",
-    "extends": ["./node_modules/@effect/tsgo/oxlint-presets/strict.json"],
+    "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
     "plugins": ["typescript", "import", "promise", "node", "react", "oxc", "unicorn"],
     "jsPlugins": [
         {
@@ -81,45 +80,6 @@
         "unicorn/prefer-import-meta-properties": "off",
         "unicorn/prefer-top-level-await": "off",
         "budgie/no-component-render-callback": "error",
-        "effecttsgo/global-fetch": "error",
-        "effecttsgo/global-fetch-in-effect": "error",
-        "effecttsgo/layer-merge-all-with-dependencies": "error",
-        "effecttsgo/service-not-as-class": "error",
-        "effecttsgo/any-unknown-in-error-context": "error",
-        "effecttsgo/lazy-effect": "error",
-        "effecttsgo/unnecessary-effect-gen": "error",
-        "effecttsgo/schema-number": "error",
-        "effecttsgo/schema-class-missing-brand": "error",
-        "effecttsgo/crypto-random-uuid": "error",
-        "effecttsgo/crypto-random-uuid-in-effect": "error",
-        "effecttsgo/effect-do-notation": "error",
-        "effecttsgo/extends-native-error": "error",
-        "effecttsgo/global-console": "error",
-        "effecttsgo/global-console-in-effect": "error",
-        "effecttsgo/global-timers": "error",
-        "effecttsgo/global-timers-in-effect": "error",
-        "effecttsgo/map-map-error-to-map-both": "error",
-        "effecttsgo/missing-effect-service-dependency": "error",
-        "effecttsgo/new-promise": "error",
-        "effecttsgo/prefer-barrel-import": "error",
-        "effecttsgo/prefer-namespace-import": "error",
-        "effecttsgo/prefer-schema-tagged-error": "error",
-        "effecttsgo/prefer-schema-type-property": "error",
-        "effecttsgo/schema-union-of-literals": "error",
-        "effecttsgo/type-union-to-schema-union": "error",
-        "effecttsgo/unnecessary-arrow-block": "error",
-        "effecttsgo/unsafe-effect-type-assertion": "error",
-        "effecttsgo/provide-merge-all-to-array": "error",
-        "effecttsgo/nested-effect-gen-yield": "error",
-        "effecttsgo/global-random-in-effect": "error",
-        "effecttsgo/process-env-in-effect": "error",
-        "effecttsgo/effect-try-without-catch": "error",
-        "effecttsgo/global-json-in-effect": "error",
-        "effecttsgo/instance-of-schema": "error",
-        "effecttsgo/strict-effect-provide": "error",
-        "effecttsgo/new-schema-class": "error",
-        "effecttsgo/yield-in-call-argument": "error",
-        "effecttsgo/global-date-in-effect": "error",
         "import/no-mutable-exports": "error",
         "typescript/consistent-generic-constructors": "error",
         "typescript/consistent-indexed-object-style": "error",
@@ -138,6 +98,9 @@
         "unicorn/prefer-object-from-entries": "error",
         "unicorn/require-array-join-separator": "error",
         "unicorn/require-module-attributes": "error",
+        "unicorn/filename-case": ["error", { "case": "kebabCase" }],
+        "unicorn/no-magic-array-flat-depth": "error",
+        "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
         "react/button-has-type": "error",
         "react/jsx-boolean-value": "error",
         "react/jsx-fragments": "error",
@@ -168,7 +131,6 @@
         "unicorn/prefer-single-call": "off",
         "unicorn/no-immediate-mutation": "off",
         "typescript/no-unsafe-enum-assignment": "off",
-        "typescript/no-unsafe-class-instance-assignment": "off",
         "react/rules-of-hooks": "off",
         "typescript/prefer-nullish-coalescing": [
             "error",
@@ -184,9 +146,8 @@
                 "allow": ["**/*.css", "server-only"]
             }
         ],
-        "effecttsgo/promise-all-in-effect": "error",
-        "effecttsgo/promise-race-in-effect": "error",
-        "effecttsgo/for-loop-push-to-for-each": "error"
+        "typescript/no-non-null-asserted-nullish-coalescing": "error",
+        "unicorn/no-useless-error-capture-stack-trace": "error"
     },
     "overrides": [
         {
@@ -570,7 +531,7 @@
                         "allowDefaultCaseForExhaustiveSwitch": true
                     }
                 ],
-                "typescript/triple-slash-reference": "error",
+                "typescript/triple-slash-reference": ["error", { "path": "never", "types": "never", "lib": "always" }],
                 "typescript/unbound-method": "error",
                 "typescript/unified-signatures": "error",
                 "typescript/use-unknown-in-catch-callback-variable": "error",
@@ -960,10 +921,31 @@
                 "vitest/no-conditional-in-test": "off",
                 "vitest/require-mock-type-parameters": "off",
                 "vitest/expect-expect": "off",
-                "effecttsgo/strict-effect-provide": "off",
-                "effecttsgo/global-date-in-effect": "off",
-                "effecttsgo/yield-in-call-argument": "off",
-                "effecttsgo/any-unknown-in-error-context": "off"
+                "bun:test/consistent-test-it": ["error", { "fn": "it" }],
+                "bun:test/no-focused-tests": "error",
+                "bun:test/no-disabled-tests": "error",
+                "bun:test/no-identical-title": "error",
+                "bun:test/valid-expect": "error",
+                "bun:test/no-commented-out-tests": "error",
+                "bun:test/no-conditional-expect": "error",
+                "bun:test/no-conditional-tests": "error",
+                "bun:test/prefer-snapshot-hint": "error",
+                "bun:test/require-to-throw-message": "error",
+                "bun:test/valid-describe-callback": "error",
+                "bun:test/valid-expect-in-promise": "error",
+                "bun:test/valid-title": "error",
+                "bun:test/warn-todo": "error",
+                "typescript/no-floating-promises": [
+                    "error",
+                    { "allowForKnownSafeCalls": [{ "from": "package", "package": "bun:test", "name": "mock" }] }
+                ],
+                "no-restricted-properties": [
+                    "error",
+                    {
+                        "property": "only",
+                        "message": "Focused tests skip the rest of the suite, and the test scripts run with CI=false."
+                    }
+                ]
             }
         },
         {
@@ -1013,13 +995,7 @@
             ],
             "rules": {
                 "budgie/effect-no-imperative": "error",
-                "budgie/shared-guards": "error",
-                "effecttsgo/async-function": "error",
-                "effecttsgo/node-builtin-import": "error",
-                "effecttsgo/process-env": "error",
-                "effecttsgo/schema-sync": "error",
-                "effecttsgo/global-random": "error",
-                "effecttsgo/strict-boolean-expressions": "error"
+                "budgie/shared-guards": "error"
             }
         },
         {
@@ -1270,6 +1246,64 @@
             ],
             "rules": {
                 "max-statements": "off"
+            }
+        },
+        {
+            "files": ["packages/*/src/**/*.{ts,tsx}", "packages/app/*.ts"],
+            "rules": {
+                "no-restricted-globals": [
+                    "error",
+                    {
+                        "name": "Bun",
+                        "message": "Bun APIs do not exist in the app, the site or the published packages. Use them in tests and scripts only."
+                    }
+                ],
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "effect",
+                                "message": "Metro does not tree-shake: import Effect modules by subpath, e.g. import * as Effect from 'effect/Effect'"
+                            },
+                            { "name": "zod", "message": "Use Effect Schema (import * as Schema from 'effect/Schema')" },
+                            { "name": "ky", "message": "Use Effect HttpClient (effect/unstable/http)" },
+                            {
+                                "name": "drizzle-zod",
+                                "message": "Derive row types from Table.$inferSelect and validate with Effect Schema"
+                            }
+                        ],
+                        "patterns": [
+                            {
+                                "group": ["bun", "bun:*"],
+                                "message": "Bun APIs do not exist in the app, the site or the published packages. Use them in tests and scripts only."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["packages/*/src/**/*.{spec,test}.{ts,tsx}"],
+            "rules": {
+                "no-restricted-globals": "error",
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "effect",
+                                "message": "Metro does not tree-shake: import Effect modules by subpath, e.g. import * as Effect from 'effect/Effect'"
+                            },
+                            { "name": "zod", "message": "Use Effect Schema (import * as Schema from 'effect/Schema')" },
+                            { "name": "ky", "message": "Use Effect HttpClient (effect/unstable/http)" },
+                            {
+                                "name": "drizzle-zod",
+                                "message": "Derive row types from Table.$inferSelect and validate with Effect Schema"
+                            }
+                        ]
+                    }
+                ]
             }
         }
     ]

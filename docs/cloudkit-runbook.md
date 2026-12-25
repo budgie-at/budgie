@@ -6,20 +6,20 @@ Run this before closing #1789, #1795 and #1803, and against the **Production** s
 
 ## 0. Reference
 
-| Item | Value |
-| --- | --- |
-| Apple team | `3R8589YV24` |
-| Dev container | `iCloud.com.vitalyiegorov.budgie.dev` (`APP_VARIANT=development`) |
-| Preview container | `iCloud.com.vitalyiegorov.budgie.preview` |
-| Production container | `iCloud.com.vitalyiegorov.budgie` |
-| Personal zone | `Personal` in CloudKit, `personal` in SQLite (`PERSONAL_SYNC_ZONE`) |
-| Household zone | the zone passed to `ensureZone`/`createHouseholdShare`, one `CKShare` record `cloudkit.share` per zone |
-| Backup records | private database, default zone, record type `Backup` |
-| Sync records | `Account`, `BankIntegration`, `Budget`, `Category`, `DebtEvent`, `RecurringSeries`, `Rule`, `Tag`, `Transaction`, `TransactionLeg`, `SyncMeta`, `SyncDevice` |
-| Schema source | `packages/app/modules/icloud/schema/Development.ckdb` |
-| Estimated send batch | 100 records or 1.5 MB, whichever comes first |
-| Fetched event split | 200 records, 1000 deletions |
-| Environment | build signed with a development profile → Development; TestFlight/App Store → Production |
+| Item                 | Value                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Apple team           | `3R8589YV24`                                                                                                                                                 |
+| Dev container        | `iCloud.com.vitalyiegorov.budgie.dev` (`APP_VARIANT=development`)                                                                                            |
+| Preview container    | `iCloud.com.vitalyiegorov.budgie.preview`                                                                                                                    |
+| Production container | `iCloud.com.vitalyiegorov.budgie`                                                                                                                            |
+| Personal zone        | `Personal` in CloudKit, `personal` in SQLite (`PERSONAL_SYNC_ZONE`)                                                                                          |
+| Household zone       | the zone passed to `ensureZone`/`createHouseholdShare`, one `CKShare` record `cloudkit.share` per zone                                                       |
+| Backup records       | private database, default zone, record type `Backup`                                                                                                         |
+| Sync records         | `Account`, `BankIntegration`, `Budget`, `Category`, `DebtEvent`, `RecurringSeries`, `Rule`, `Tag`, `Transaction`, `TransactionLeg`, `SyncMeta`, `SyncDevice` |
+| Schema source        | `packages/app/modules/icloud/schema/Development.ckdb`                                                                                                        |
+| Estimated send batch | 100 records or 1.5 MB, whichever comes first                                                                                                                 |
+| Fetched event split  | 200 records, 1000 deletions                                                                                                                                  |
+| Environment          | build signed with a development profile → Development; TestFlight/App Store → Production                                                                     |
 
 Error codes come from `ICloudErrorCode` (`packages/cloud-sync/src/transport/enum/icloud-error-code.enum.ts`). Checks name the code the native layer must emit; the expected app behaviour is stated in terms of local data and CloudKit state, not in terms of a screen, because the same engine can run without a screen.
 
@@ -39,14 +39,14 @@ Expected: Settings → Apple ID shows the intended account on each device, and `
 
 ### 1.2 Signed dev build
 
-1. Build the dev variant on a Mac with the team's signing identity: `cd packages/app && pnpm prebuild:dev`, then `pnpm ios:device` (or build `ios/budgieDev.xcworkspace`, scheme `budgieDev`, bundle `com.vitalyiegorov.budgie.dev`, from Xcode with a development profile).
+1. Build the dev variant on a Mac with the team's signing identity: `cd packages/app && bun run prebuild:dev`, then `bun run ios:device` (or build `ios/budgieDev.xcworkspace`, scheme `budgieDev`, bundle `com.vitalyiegorov.budgie.dev`, from Xcode with a development profile).
 2. Install on A1, A2 and B1, launch, and complete onboarding on each.
-3. Enable logging for the run by starting Metro with `APP_VARIANT=development EXPO_PUBLIC_AI_DISABLE=true pnpm start --port 8082`; the `Effect.fn` spans and the typed cloud errors are the only place the native codes surface today.
+3. Enable logging for the run by starting Metro with `APP_VARIANT=development EXPO_PUBLIC_AI_DISABLE=true bun run start --port 8082`; the `Effect.fn` spans and the typed cloud errors are the only place the native codes surface today.
 4. Confirm the app shows Settings → Your data → **iCloud backup** with a switch, and **Restore from iCloud**. An E2E build shows neither.
 
 Expected: both rows are present, the backup switch is on by default, and Settings → Data tools → **Rebuild balances** exists for the money check.
 
-Traps: `pnpm ios:device` can serve an EAS-cached binary for a matching fingerprint ("Searching builds with matching fingerprint" in the log); if the build date is not this commit, build with `xcodebuild` instead. `expo prebuild` needs `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`.
+Traps: `bun run ios:device` can serve an EAS-cached binary for a matching fingerprint ("Searching builds with matching fingerprint" in the log); if the build date is not this commit, build with `xcodebuild` instead. `expo prebuild` needs `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`.
 
 ### 1.3 Deploy the schema to Development
 
@@ -96,7 +96,7 @@ At commit `932e037922`, a local SQLite test of a new manual expense produced `Tr
 
 The uploader also emits four markers outside the decoders. The schema lacked 17 encrypted STRING declarations for these markers. Both `movedFrom` and `movedTo` apply to Account, BankIntegration, Budget, DebtEvent, RecurringSeries, Rule and Transaction. Account and Budget also use `ownerId`, and TransactionLeg uses `privateOwnerName`. These declarations cover existing payloads and do not change the wire format.
 
-1. Run `pnpm --filter @budgie/cloud-sync test cloudkit-schema`. Export the live schema as in §1.4 and compare types and encryption as well as field names. Check the **Development environment of the production container** before deploying. A change to the `.dev` container or the repository alone cannot update Production.
+1. Run `bun run --filter @budgie/cloud-sync test cloudkit-schema`. Export the live schema as in §1.4 and compare types and encryption as well as field names. Check the **Development environment of the production container** before deploying. A change to the `.dev` container or the repository alone cannot update Production.
 2. Validate only the missing additions against that container, preserving existing fields, indexes and grants. Stop on any type or encryption conflict. Obtain approval before promoting to Production and verify a fresh export afterwards. Never reset a schema, delete a zone or erase local data to recover sync.
 3. On a physical iPhone and iPad using one test Apple Account and signed TestFlight or App Store builds, record both build numbers and OS versions. On fresh setup, create one synthetic expense on each device. Verify both expenses arrive exactly once on each device, including after retry and relaunch. Check backup and restore separately with disposable fixtures.
 4. For a failure, record only the operation stage (`CloudSyncStageEnum`: `START`, `SEND`, or `SYNC` for non-transient `syncNow()` failures other than `ACCOUNT_UNAVAILABLE` and `QUOTA_EXCEEDED`, which map to `PAUSED_SIGNED_OUT` and `isQuotaExceeded` respectively) and typed error code (`getAccountStatus` surfaces native account and network errors directly). Omit raw errors, record contents, identifiers and tokens.
@@ -270,10 +270,10 @@ Run on **every** device that took part, after sync settles:
 5. On a device that restored a backup, also take Settings → **Backup file** and run the replay from the repo root:
 
 ```bash
-pnpm verify:backup <path-to-.db>
+bun run verify:backup <path-to-.db>
 ```
 
-Expected: step 3 changes nothing — the rebuilt totals equal the totals before the rebuild, which is the app-visible proof that stored `account_balances` equal the ledger (`getLedgerBalances`). Step 4 shows identical totals and counts on both devices. `pnpm verify:backup` exits 0 with zero mismatched accounts; any output stays local and is never pasted into an issue.
+Expected: step 3 changes nothing — the rebuilt totals equal the totals before the rebuild, which is the app-visible proof that stored `account_balances` equal the ledger (`getLedgerBalances`). Step 4 shows identical totals and counts on both devices. `bun run verify:backup` exits 0 with zero mismatched accounts; any output stays local and is never pasted into an issue.
 
 A change in step 3, a mismatch in step 4, or a non-zero `verify:backup` fails the run: record `M1 FAIL`, keep the device state, and file the defect before re-running.
 
@@ -299,4 +299,4 @@ Rules for the record:
 
 - Never paste balances, account titles, device names or Apple ID addresses; use aliases, counts and the first 8 characters of a `sync_id` when an account must be identified.
 - Every phase epic closes only with a recorded run against the **Production** schema, taken on a build signed with a distribution profile.
-- Validation for the closing PR is unchanged: `pnpm format && pnpm ts && pnpm lint && pnpm deadcode && pnpm cpd`.
+- Validation for the closing PR is unchanged: `bun run format && bun run ts && bun run lint && bun run deadcode && bun run cpd`.

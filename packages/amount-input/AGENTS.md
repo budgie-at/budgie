@@ -7,7 +7,7 @@ can move to `rnw-community/rnw-community` as `@rnw-community/react-native-amount
 ## Package Commands
 
 ```bash
-pnpm test && pnpm build && pnpm ts && pnpm lint
+bun run test && bun run build && bun run ts && bun run lint
 ```
 
 ## Rules
@@ -57,7 +57,7 @@ Change when moving:
    `https://github.com/rnw-community/rnw-community.git` with `directory: packages/react-native-amount-input`; `version`
    → the rnw independent version; move to `packages/react-native-amount-input`.
 2. `utils/` → `util/` (Budgie's `budgie/utils-folder` lint forbids `util/`).
-3. Tests: Vitest → Jest. Replace `from 'vitest'` with `from '@jest/globals'`, delete `vitest.config.ts`, add
+3. Tests: `bun test` → Jest. Replace `from 'bun:test'` with `from '@jest/globals'`, delete `bunfig.toml`, add
    `jest.config.js`/`jest-setup.js` copied from `react-native-collapsible-header`, and add component specs with
    `@testing-library/react-native` (fit after layout events, focus/blur text, sign toggle a11y state) — Budgie rule 27
    forbids component rendering tests here.

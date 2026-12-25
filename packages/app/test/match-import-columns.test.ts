@@ -1,3 +1,5 @@
+import { it as bunIt } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -22,7 +24,7 @@ describe('matchImportColumns', () => {
         });
     });
 
-    it.each([
+    bunIt.each([
         ['Konto', 'Kategorie', 'Buchungsdatum', 'Betrag', 'Währung'],
         ['Cuenta', 'Categoría', 'Fecha', 'Importe', 'Moneda'],
         ['Compte', 'Catégorie', 'Date opération', 'Montant', 'Devise'],
@@ -126,7 +128,7 @@ describe('matchImportColumns sample inference', () => {
         })
     );
 
-    it.each(['Betrag', 'Amount', 'fromAmount', 'Quellbetrag'])('rejects unsafe name-matched amount values for %s', header => {
+    bunIt.each(['Betrag', 'Amount', 'fromAmount', 'Quellbetrag'])('rejects unsafe name-matched amount values for %s', header => {
         expect(matchImportColumns([header], { [header]: ['1.234,56', '12,50'] })).toMatchObject({ toAmount: '', fromAmount: '' });
     });
 
@@ -134,16 +136,16 @@ describe('matchImportColumns sample inference', () => {
         expect(matchImportColumns(['Amount'], { Amount: ['-42.10', '3200'] }).toAmount).toBe('Amount');
     });
 
-    it.each(['Amount', 'Value'])('rejects mixed safe and unsafe amounts in %s', header => {
+    bunIt.each(['Amount', 'Value'])('rejects mixed safe and unsafe amounts in %s', header => {
         expect(matchImportColumns([header], { [header]: ['12.50', '1.234,56'] }).toAmount).toBe('');
     });
 
-    it.each(['Amount', 'fromAmount'])('rejects name-matched amount columns with no values in %s', header => {
+    bunIt.each(['Amount', 'fromAmount'])('rejects name-matched amount columns with no values in %s', header => {
         expect(matchImportColumns([header], { [header]: [] })).toMatchObject({ toAmount: '', fromAmount: '' });
         expect(matchImportColumns([header])).toMatchObject({ toAmount: '', fromAmount: '' });
     });
 
-    it.each(['Date', 'Datum', 'When'])('requires every date in %s to use an importer format', header => {
+    bunIt.each(['Date', 'Datum', 'When'])('requires every date in %s to use an importer format', header => {
         expect(matchImportColumns([header], { [header]: ['02.11.2026'] }).operatedAt).toBe('');
         expect(matchImportColumns([header], { [header]: ['2026-11-02'] }).operatedAt).toBe(header);
         expect(matchImportColumns([header], { [header]: ['2026-11-02', '02.11.2026'] }).operatedAt).toBe('');
@@ -154,19 +156,19 @@ describe('matchImportColumns sample inference', () => {
         expect(matchImportColumns(['Amount'], { Amount: ['2026-11-02'] })).toMatchObject({ toAmount: '', operatedAt: 'Amount' });
     });
 
-    it.each(['2026-11-02', '11/25/2026 14:30:00'])('infers dates from %s', sample => {
+    bunIt.each(['2026-11-02', '11/25/2026 14:30:00'])('infers dates from %s', sample => {
         expect(matchImportColumns(['When'], { When: [sample] }).operatedAt).toBe('When');
     });
 
-    it.each(['-42.10', '3200', '5.4', '+12.50', '  -12.50  '])('infers amounts from %s', sample => {
+    bunIt.each(['-42.10', '3200', '5.4', '+12.50', '  -12.50  '])('infers amounts from %s', sample => {
         expect(matchImportColumns(['Value'], { Value: [sample] }).toAmount).toBe('Value');
     });
 
-    it.each(['+12,50', '1 234,56', '1\u00A0234,56', '1.234,56 €', '$1,234.56'])('does not infer unsafe amount %s', sample => {
+    bunIt.each(['+12,50', '1 234,56', '1\u00A0234,56', '1.234,56 €', '$1,234.56'])('does not infer unsafe amount %s', sample => {
         expect(matchImportColumns(['Value'], { Value: [sample] }).toAmount).toBe('');
     });
 
-    it.each(['02.11.2026', '02/11/2026', '11/25/2026', '2026-02-30', '11/25/2026 25:00:00'])(
+    bunIt.each(['02.11.2026', '02/11/2026', '11/25/2026', '2026-02-30', '11/25/2026 25:00:00'])(
         'does not infer unsupported date %s',
         sample => {
             expect(matchImportColumns(['When'], { When: [sample] }).operatedAt).toBe('');
@@ -207,13 +209,16 @@ describe('matchImportColumns sample inference', () => {
         expect(matchImportColumns(['First', 'Second'], { First: ['-10.00'], Second: ['-20.00'] }).toAmount).toBe('First');
     });
 
-    it.each(['XYZ', 'eur', 'EURO', '', '31.02.2026', '2026-13-01', '12/32/2026', 'not a value'])('rejects invalid samples %s', sample => {
-        expect(Object.values(matchImportColumns(['Unknown'], { Unknown: [sample] })).every(value => value === '')).toBe(true);
-    });
+    bunIt.each(['XYZ', 'eur', 'EURO', '', '31.02.2026', '2026-13-01', '12/32/2026', 'not a value'])(
+        'rejects invalid samples %s',
+        sample => {
+            expect(Object.values(matchImportColumns(['Unknown'], { Unknown: [sample] })).every(value => value === '')).toBe(true);
+        }
+    );
 });
 
 describe('informative mapped column names', () => {
-    it.each([
+    bunIt.each([
         ['Account', 'To account'],
         ['Currency', 'To currency'],
         ['Date', 'Date'],
@@ -226,7 +231,7 @@ describe('informative mapped column names', () => {
         expect(isImportColumnNameInformative(header, label)).toBe(false);
     });
 
-    it.each([
+    bunIt.each([
         ['Col A', 'To account'],
         ['operatedAt', 'Date'],
         ['Account', 'Category'],

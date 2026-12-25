@@ -3,6 +3,29 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.8](https://github.com/budgie-at/budgie/compare/v6.209.7...v6.209.8) (2026-12-25)
+
+**Note:** Version bump only for package @budgie-at/root
+
+
+
+
+
+## [6.209.7](https://github.com/budgie-at/budgie/compare/v6.209.6...v6.209.7) (2026-12-24)
+
+**Note:** Version bump only for package @budgie-at/root
+
+
+
+
+
+## [6.209.6](https://github.com/budgie-at/budgie/compare/v6.209.5...v6.209.6) (2026-12-24)
+
+### Bug Fixes
+
+* **consolidation:** keep the next real income next to a transfer converted from an income ([#2479](https://github.com/budgie-at/budgie/issues/2479)) ([415c386](https://github.com/budgie-at/budgie/commit/415c38645e5290591eb87dd7b4316ed2db8eb182)), closes [#2433](https://github.com/budgie-at/budgie/issues/2433)
+
+
 ## [6.209.5](https://github.com/budgie-at/budgie/compare/v6.209.4...v6.209.5) (2026-12-24)
 
 ### Bug Fixes

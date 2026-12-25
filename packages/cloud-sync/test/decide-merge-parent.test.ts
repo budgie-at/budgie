@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { SYNC_LOST_MERGE_ID } from '../src/apply/constant/sync-lost-merge-id.constant';
 import { decideMergeParent } from '../src/apply/utils/decide-merge-parent.util';

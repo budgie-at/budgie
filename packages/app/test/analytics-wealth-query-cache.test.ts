@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { DEFAULT_TRANSACTION_FILTER, LanguageEnum, TransactionTypeEnum } from '@budgie/contracts';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import { readTestAtom } from './fixture/create-test-atom-runtime';
 

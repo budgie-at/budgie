@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { Messages, setupI18n } from '@lingui/core';
-import { describe, expect, it } from 'vitest';
 
 import { messages as deMessages } from '../src/i18n/locales/de/messages';
 import { messages as enMessages } from '../src/i18n/locales/en/messages';

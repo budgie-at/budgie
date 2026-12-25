@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { applyExchangeRateConversion } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { vi } from 'vitest';
 
 const readLiveAtom = vi.hoisted(() => vi.fn());
 

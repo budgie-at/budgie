@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 
 import { emptyFn } from '@rnw-community/shared';
 
@@ -9,7 +9,7 @@ export const appStateStub = {
 
 export const expoConstantsStub = { expoConfig: { extra: { aiEnabled: true } } };
 
-export const expoFileSystemStub = { File: vi.fn<new (...path: string[]) => object>() };
+export const expoFileSystemStub = { File: vi.fn<(...path: string[]) => object>() };
 
 export const expoNotificationsStub = { scheduleNotificationAsync: vi.fn((_request: unknown) => Promise.resolve('')) };
 

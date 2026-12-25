@@ -1,4 +1,4 @@
-import { Db, TransactionEntryRepository, TransactionRepository, convertToMicroUnits } from '@budgie/contracts';
+import { Db, TransactionEntryRepository, TransactionRepository, TransactionTypeEnum, convertToMicroUnits } from '@budgie/contracts';
 import { EntryBaseValuationService } from '@budgie/market';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -29,6 +29,9 @@ export class ImportedTransactionEntryUpdateService extends Context.Service<Impor
             const transactionDepositSafetyService = yield* TransactionDepositSafetyService;
 
             const buildEntryKey = (accountId: number, externalId: string): string => `${accountId}:${externalId}`;
+
+            const getBankTransactionId = (entry: TransactionEntryEntityInterface): number =>
+                entry.originalTransactionId ?? entry.transactionId;
 
             const findExistingEntry = (
                 existingEntries: Map<string, TransactionEntryEntityInterface>,
@@ -75,8 +78,14 @@ export class ImportedTransactionEntryUpdateService extends Context.Service<Impor
                     { concurrency: 'unbounded' }
                 );
 
-                return accountEntries.flat().reduce((result, entry) => {
-                    if (isDefined(entry.externalId)) {
+                const entries = accountEntries.flat();
+                const transactions = yield* transactionRepository.findByIds([...new Set(entries.map(getBankTransactionId))]);
+                const transferIds = new Set(
+                    transactions.filter(transaction => transaction.type === TransactionTypeEnum.TRANSFER).map(transaction => transaction.id)
+                );
+
+                return entries.reduce((result, entry) => {
+                    if (isDefined(entry.externalId) && !transferIds.has(getBankTransactionId(entry))) {
                         const key = buildEntryKey(entry.accountId, entry.externalId);
 
                         if (!result.has(key)) {
@@ -113,17 +122,11 @@ export class ImportedTransactionEntryUpdateService extends Context.Service<Impor
                     return;
                 }
 
-                const updatedEntry = yield* transactionEntryRepository.updateByExternalIdAndAccountId(
-                    existingEntry.externalId,
-                    existingEntry.accountId,
-                    update
-                );
+                const updatedEntry = yield* transactionEntryRepository.updateById(existingEntry.id, update);
 
-                if (isDefined(updatedEntry)) {
-                    context.existingEntries.set(buildEntryKey(existingEntry.accountId, existingEntry.externalId), updatedEntry);
-                }
+                context.existingEntries.set(buildEntryKey(existingEntry.accountId, existingEntry.externalId), updatedEntry);
 
-                yield* transactionRepository.updateById(existingEntry.originalTransactionId ?? existingEntry.transactionId, {
+                yield* transactionRepository.updateById(getBankTransactionId(existingEntry), {
                     title: input.title,
                     comment: input.comment,
                     operatedAt: input.operatedAt
@@ -215,7 +218,10 @@ export class ImportedTransactionEntryUpdateService extends Context.Service<Impor
                             Pick<TransactionEntryCreateInputInterface, 'quotedInstrumentId' | 'quotedAmount' | 'quotedUnitPrice'>
                         >
                     ) {
-                        const existingEntry = yield* transactionEntryRepository.findByTransactionIdAndExternalId(transactionId, externalId);
+                        const existingEntry = yield* transactionEntryRepository.findNonTransferByTransactionIdAndExternalId(
+                            transactionId,
+                            externalId
+                        );
 
                         if (
                             !isDefined(existingEntry) ||

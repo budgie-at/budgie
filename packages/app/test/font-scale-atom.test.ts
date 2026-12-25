@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { afterEach, beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
-import { vi } from 'vitest';
 
 const dimensionsState = vi.hoisted(() => ({
     fontScale: 1,

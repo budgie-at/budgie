@@ -1,6 +1,7 @@
+import { expect } from 'bun:test';
+
 import { SyncModeEnum } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { fetchPersistedMonobankTransactions } from './fetch-persisted-monobank-transactions';
 import { fetchSyncById } from './fetch-sync-by-id';

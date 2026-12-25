@@ -3,6 +3,7 @@
     "compilerOptions": {
         "tsBuildInfoFile": "./node_modules/.cache/tsbuildinfo.json",
         "lib": ["ESNext"],
+        "types": ["node", "bun"],
         "verbatimModuleSyntax": true
     },
     "include": ["./src"],

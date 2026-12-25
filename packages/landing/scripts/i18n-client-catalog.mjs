@@ -1,7 +1,8 @@
-import { formatter } from '@lingui/format-po';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { formatter } from '@lingui/format-po';
 
 import { SUPPORTED_LOCALES } from '../src/i18n/supported-locales.constant.mjs';
 
@@ -29,7 +30,10 @@ const listSourceFiles = directory =>
 
 const resolveImport = (fromFile, specifier) => {
     const base = resolve(dirname(fromFile), specifier);
-    const candidates = [...MODULE_EXTENSIONS.map(extension => `${base}${extension}`), ...MODULE_EXTENSIONS.map(extension => join(base, `index${extension}`))];
+    const candidates = [
+        ...MODULE_EXTENSIONS.map(extension => `${base}${extension}`),
+        ...MODULE_EXTENSIONS.map(extension => join(base, `index${extension}`))
+    ];
 
     return candidates.find(candidate => existsSync(candidate) && statSync(candidate).isFile()) ?? null;
 };
@@ -70,7 +74,7 @@ const readCompiledCatalog = async locale => {
     const compiled = readFileSync(join(LOCALES_ROOT, locale, 'messages.ts'), 'utf8');
 
     if (!COMPILED_CATALOG_PATTERN.test(compiled)) {
-        throw new Error(`Unable to read compiled catalog for locale "${locale}". Run \`pnpm i18n:compile\` first.`);
+        throw new Error(`Unable to read compiled catalog for locale "${locale}". Run \`bun run i18n:compile\` first.`);
     }
 
     const source = compiled.replace(COMPILED_HEADER_PATTERN, 'export const').replace(COMPILED_FOOTER_PATTERN, ')');

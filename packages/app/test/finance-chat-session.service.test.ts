@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AiLanguageModelEnum, DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -5,7 +7,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
-import { vi } from 'vitest';
 
 import { Workload } from '../src/@generic/service/workload.service';
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';

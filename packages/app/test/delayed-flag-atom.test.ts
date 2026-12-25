@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
-import { vi } from 'vitest';
 
 import { delayedFlagAtom } from '../src/@generic/constant/delayed-flag-atom.constant';
 

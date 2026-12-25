@@ -1,5 +1,6 @@
+import { expect, it } from 'bun:test';
+
 import { TransactionTypeEnum, YieldKindEnum } from '@budgie/contracts';
-import { expect, it } from '@effect/vitest';
 
 import { canMarkPassiveIncome } from '../src/transaction/utils/can-mark-passive-income.util';
 

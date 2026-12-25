@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { ExternalSourceEnum } from '@budgie/contracts';
 import {
     BinanceSyncService,
@@ -8,7 +10,6 @@ import {
 } from '@budgie/sync';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import { seed, TestLayer } from '../../harness';
 

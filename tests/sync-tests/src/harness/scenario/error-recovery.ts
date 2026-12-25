@@ -1,7 +1,8 @@
-import { SyncEntityTable } from '@budgie/contracts';
+import { expect } from 'bun:test';
+
+import { SyncEntityTable, SyncStatusEnum } from '@budgie/contracts';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { testDb } from './test-db';
 
@@ -15,6 +16,6 @@ export const expectSyncFailedAndDisabled = (syncId: number, minimumErrorCount = 
 
         expect(finalSync.errorCount).toBeGreaterThanOrEqual(minimumErrorCount);
         expect(finalSync.enabled).toBe(false);
-        expect(finalSync.status).toBe('FAILED');
+        expect(finalSync.status).toBe(SyncStatusEnum.FAILED);
         expect(finalSync.lastError).not.toBeNull();
     });

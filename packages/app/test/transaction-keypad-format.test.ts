@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { formatKeypadAmount } from '../src/transaction/utils/format-keypad-amount.util';
 

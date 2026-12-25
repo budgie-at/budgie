@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { TransactionEntryTypeEnum } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
 
 import { buildTransferEntries } from '../../ledger/src/transaction/utils/build-transfer-entries.util';
 import { applyTransferDestinationAmount } from '../src/transaction/utils/apply-transfer-destination-amount.util';

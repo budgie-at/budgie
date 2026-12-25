@@ -4,9 +4,9 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "test": "vitest run",
-        "test:watch": "vitest",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
+        "test": "CI=false bun test --parallel=4 --timeout=20000",
+        "test:watch": "bun test --isolate --watch --timeout=20000",
+        "ts": "bun check --no-script -p tsconfig.json"
     },
     "dependencies": {
         "@budgie-at/test-kit": "workspace:*",
@@ -28,8 +28,7 @@
         "@liaugust/monobank-sdk": "^0.8.0",
         "@rnw-community/shared": "^3.5.1",
         "drizzle-orm": "1.0.0-rc.4",
-        "msw": "^3.0.3",
-        "vitest": "5.1.2"
+        "msw": "^3.0.13"
     },
     "devDependencies": {
         "@lingui/core": "6.13.0",

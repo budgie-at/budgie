@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { AiLanguageModelEnum } from '@budgie/contracts';
-import { describe, expect, it } from 'vitest';
 
 import { recommendAiLanguageModel } from '../src/ai/utils/recommend-ai-language-model.util';
 

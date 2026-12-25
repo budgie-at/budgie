@@ -1,0 +1,5 @@
+env = false
+
+[test]
+root = "test"
+preload = ["../../tests/test-kit/src/bun/test-shims.preload.ts", "./test/test-context.ts"]

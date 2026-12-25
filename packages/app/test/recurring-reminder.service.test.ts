@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import {
     DEFAULT_SETTINGS,
     InstrumentRepository,
@@ -14,7 +16,6 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Notifications from 'expo-notifications';
-import { beforeEach, vi } from 'vitest';
 
 import { RecurringReminderService } from '../src/recurring/service/recurring-reminder.service';
 import { DEFAULT_INSTRUMENT } from '../src/settings/constants/default-instrument.constant';
