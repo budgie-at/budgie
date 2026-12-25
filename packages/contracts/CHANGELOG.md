@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.11](https://github.com/budgie-at/budgie/compare/v6.209.10...v6.209.11) (2026-12-25)
+
+### Bug Fixes
+
+* **consolidation:** count a manual transfer once when the bank delivers it ([#2453](https://github.com/budgie-at/budgie/issues/2453)) ([fbdffba](https://github.com/budgie-at/budgie/commit/fbdffbad07156818a1dcd9254e37b0964dd6d1a8)), closes [#2432](https://github.com/budgie-at/budgie/issues/2432) [#2438](https://github.com/budgie-at/budgie/issues/2438)
+
+
 ## [6.209.9](https://github.com/budgie-at/budgie/compare/v6.209.8...v6.209.9) (2026-12-25)
 
 ### Bug Fixes
