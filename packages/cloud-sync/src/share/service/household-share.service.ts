@@ -60,8 +60,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             });
 
         const enqueueMove = (recordType: SyncRecordTypeEnum, syncId: string, from: string, to: string) =>
-            outboxRepository.copyToZone(syncId, from, to).pipe(
-                Effect.andThen(enqueueSave(recordType, to, syncId, [`${SYNC_MOVED_FROM_MARKER_PREFIX}${from}`])),
+            enqueueSave(recordType, to, syncId, [`${SYNC_MOVED_FROM_MARKER_PREFIX}${from}`]).pipe(
                 Effect.andThen(
                     outboxRepository.enqueue({
                         recordType,
@@ -379,11 +378,11 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
             for (const tableName of ['categories', 'tags'] as const) {
                 for (const { referencingTable, column, id, labelId } of yield* repository.findPersonalLabelsInHousehold(tableName)) {
-                    const householdLabelId = yield* applyStateRepository.withoutTriggers(
-                        ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo)
+                    yield* applyStateRepository.withoutTriggers(
+                        Effect.flatMap(ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo), householdLabelId =>
+                            repository.setLabel(referencingTable, column, id, householdLabelId)
+                        )
                     );
-
-                    yield* repository.setLabel(referencingTable, column, id, householdLabelId);
                 }
             }
         });

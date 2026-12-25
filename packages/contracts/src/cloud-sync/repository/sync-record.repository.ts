@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -105,15 +105,7 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                 { discard: true }
             );
         }),
-        invalidateAll: Db.query(db =>
-            db
-                .delete(SyncRecordEntityTable)
-                .where(and(isNull(SyncRecordEntityTable.systemFields), isNotNull(SyncRecordEntityTable.payload)))
-        ).pipe(
-            Effect.andThen(
-                Db.query(db => db.update(SyncRecordEntityTable).set({ systemFields: null, payload: null, updatedAt: new Date(0) }))
-            )
-        ),
+        invalidateAll: Db.query(db => db.update(SyncRecordEntityTable).set({ systemFields: null, payload: null, updatedAt: new Date(0) })),
         findUnconfirmed: Db.unsafeRead<Pick<SyncRecordEntityInterface, 'syncZone' | 'syncId' | 'recordType'>>(
             `SELECT sync_zone AS syncZone, sync_id AS syncId, record_type AS recordType FROM sync_record
                     WHERE updated_at = 0

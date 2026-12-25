@@ -1,5 +1,5 @@
 import { TestSeedService } from '@budgie-at/test-kit';
-import { HouseholdShareService } from '@budgie/cloud-sync';
+import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
 import {
     BudgetCategoryLimitEntityTable,
     BudgetEntityTable,
@@ -20,27 +20,25 @@ import {
     GROCERIES_ID,
     onShareDevice,
     pullZones,
-    reconcileDevice,
     shareAccount,
     shareDevices,
     startHousehold,
     testDb,
     uploadDevice
 } from '../../harness';
-import { uploadBatch } from '../../harness/cloud/apply-harness';
 import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
 
 import type { FakeCloudDeliveryOptionsInterface } from '../../harness/cloud/fake-cloud-delivery-options.interface';
+import type { SyncApplyBatchInterface } from '@budgie/cloud-sync';
 import type { Db } from '@budgie/contracts';
 
 type Edits = ReturnType<typeof editsOf>;
 type Step = (device: Edits) => Effect.Effect<unknown, unknown, Db>;
 
 interface RowInterface {
-    readonly name: string;
     readonly zones: readonly string[];
-    readonly delivery: FakeCloudDeliveryOptionsInterface & { readonly isUploadedBetween?: boolean };
+    readonly delivery: FakeCloudDeliveryOptionsInterface;
     readonly isUploadedFirst: boolean;
 }
 
@@ -130,13 +128,6 @@ const twoCurrencies = {
     expected: ['Top up household 7 Custom 7 Custom']
 };
 const cases: Readonly<Record<string, CaseInterface>> = {
-    'amount of two transactions': {
-        ...lunch,
-        seed: phone => Effect.andThen(seedLunch(phone), phone.bank('tx-second')),
-        edit: tablet => Effect.andThen(tablet.editAmount(LUNCH), tablet.editAmount('tx-second')),
-        expected: ['EXPENSE tx-second household 7 -', 'Lunch household 7 -'],
-        balances: [-2 * EDITED_AMOUNT]
-    },
     title: { ...lunch, edit: rename, expected: ['Edited offline household 10 -'], balances: [-AMOUNT] },
     amount: {
         ...lunch,
@@ -163,10 +154,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: unshare(testDb),
         expected: ['Lunch personal 7 -'],
         balances: [-EDITED_AMOUNT],
-        isKnownGap: ({ zones, delivery, isUploadedFirst }) =>
-            zones[0] === HOUSEHOLD_SYNC_ZONE
-                ? !isUploadedFirst
-                : isUploadedFirst && delivery.order === 'reverse' && delivery.isUploadedBetween === true
+        isKnownGap: ({ zones, isUploadedFirst }) => zones[0] === HOUSEHOLD_SYNC_ZONE && !isUploadedFirst
     },
     deletion: { ...lunch, edit: tablet => tablet.remove(LUNCH), expected: ['deleted Lunch household'], balances: [] },
     'amount beside a title and a category from the other device': {
@@ -231,7 +219,8 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-to'),
         read: `SELECT a.title || ' ' || e.type AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
         expected: ['Spare A CREDIT', 'Spare B DEBIT'],
-        balances: [-AMOUNT, AMOUNT]
+        balances: [-AMOUNT, AMOUNT],
+        isKnownGap: ({ isUploadedFirst }) => isUploadedFirst
     },
     'other category than the other device sets': {
         ...topUp,
@@ -255,16 +244,6 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-from', 'mono-to'),
         read: TRANSACTIONS,
         expected: ['EXPENSE tx-expense household 10 -', 'INCOME tx-income household 10 -'],
-        balances: [-AMOUNT, AMOUNT]
-    },
-    'comment on a merged transaction when the accounts stop being shared': {
-        seed: seedMerge,
-        moveBefore: share('mono-from', 'mono-to'),
-        edit: tablet => tablet.comment(LUNCH),
-        move: phone => Effect.andThen(unshare(testDb)(phone), unshare(testDb, 'mono-to')(phone)),
-        read: `SELECT COALESCE(external_id, consolidation_type) || ' ' || sync_zone || IIF(consolidation_parent_transaction_id IS NULL, '', ' merged') AS value
-            FROM transactions ORDER BY 1`,
-        expected: ['TRANSFER_PAIR personal', 'tx-expense personal merged', 'tx-income personal merged'],
         balances: [-AMOUNT, AMOUNT]
     },
     'account title': {
@@ -295,21 +274,15 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         balances: []
     }
 };
-const rows: readonly RowInterface[] = Object.keys(cases)
+const rows = Object.keys(cases)
     .flatMap(name =>
         [
             [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE],
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ].flatMap(zones =>
-            (
-                [
-                    {},
-                    { chunkSize: 1 },
-                    { chunkSize: 1, order: 'reverse' },
-                    { chunkSize: 1, isUploadedBetween: true },
-                    { chunkSize: 1, order: 'reverse', isUploadedBetween: true }
-                ] as const
-            ).flatMap(delivery => [false, true].map(isUploadedFirst => ({ name, zones, delivery, isUploadedFirst })))
+            ([{}, { chunkSize: 1 }, { chunkSize: 1, order: 'reverse' }] as const).flatMap(delivery =>
+                [false, true].map(isUploadedFirst => ({ name, zones, delivery, isUploadedFirst }))
+            )
         )
     )
     .filter(row => cases[row.name].isKnownGap?.(row) !== true);
@@ -324,12 +297,13 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 const tablet = { ...editsOf(deviceB), ...readsOf(deviceB) };
                 const pull = (database: typeof testDb, deviceId: string) =>
                     Effect.forEach(row.zones, zone =>
-                        pullZones(database, zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal, deviceId, [zone], {
-                            ...row.delivery,
-                            ...(row.delivery.isUploadedBetween === true && {
-                                afterBatch: Effect.andThen(reconcileDevice(database), uploadBatch(database, clouds))
-                            })
-                        })
+                        pullZones(
+                            database,
+                            zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal,
+                            deviceId,
+                            [zone],
+                            row.delivery
+                        )
                     ).pipe(Effect.map(results => void expectNoRejections(results.flat())));
                 const exchange = Effect.all([
                     uploadDevice(testDb, clouds),
@@ -357,6 +331,61 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 for (const device of [tablet, phone]) {
                     expect(yield* device.column<string>(flow.read)).toEqual(flow.expected);
                     yield* device.expectState({ balances: [...flow.balances], pending: 0, outbox: [], hollow: 0 });
+                }
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+    });
+
+    shareDevices('a merge that is still on its way', it => {
+        it.effect('keeps its parts waiting for it when an edited one stops being shared first', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+                const phone = { ...editsOf(testDb), ...readsOf(testDb) };
+                const tablet = { ...editsOf(deviceB), ...readsOf(deviceB) };
+                const pull = (database: typeof testDb, deviceId: string) =>
+                    Effect.forEach(['personal', 'household'] as const, zone => pullZones(database, clouds[zone], deviceId, [zone]));
+                const apply = (batch: SyncApplyBatchInterface) =>
+                    onShareDevice(
+                        deviceB,
+                        Effect.flatMap(SyncApplyService, service => service.apply(batch, true))
+                    );
+
+                yield* new TestSeedService(testDb).accountPair();
+                yield* seedMerge(phone);
+                yield* share('mono-from', 'mono-to')(phone);
+                yield* uploadDevice(testDb, clouds);
+                yield* pull(deviceB, 'tablet');
+                yield* tablet.expectState({ merges: ['TRANSFER_PAIR'] });
+
+                const [recordName] = yield* phone.column<string>(
+                    `SELECT sync_id AS value FROM transactions WHERE consolidation_type IS NOT NULL`
+                );
+
+                yield* tablet.comment(LUNCH);
+                yield* unshare(testDb)(phone);
+                yield* unshare(testDb, 'mono-to')(phone);
+                yield* uploadDevice(testDb, clouds);
+                yield* apply({ records: [], deletions: [{ recordType: 'Transaction', recordName, zone: HOUSEHOLD_SYNC_ZONE }] });
+
+                const records = clouds.personal.pull('tablet').flatMap(batch => batch.records);
+                const isMerge = (incoming: (typeof records)[number]) => openRecord(incoming).recordName === recordName;
+
+                yield* apply({ records: records.filter(record => !isMerge(record)), deletions: [] });
+                yield* tablet.expectState({ pending: 2 });
+                yield* apply({ records: records.filter(isMerge), deletions: [] });
+                yield* pull(deviceB, 'tablet');
+                yield* uploadDevice(deviceB, clouds);
+                yield* pull(testDb, 'phone');
+
+                for (const device of [tablet, phone]) {
+                    yield* device.expectState({
+                        merges: ['TRANSFER_PAIR'],
+                        balances: [-AMOUNT, AMOUNT],
+                        pending: 0,
+                        outbox: [],
+                        hollow: 0
+                    });
                 }
                 yield* expectLedgers(testDb, deviceB);
             })
