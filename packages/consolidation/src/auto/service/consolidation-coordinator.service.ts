@@ -342,7 +342,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 );
                 yield* YIELD_TO_UI;
 
-                return existingTransferIncomeDuplicateCandidates;
+                return yield* consolidationRepairExecutorService.keepMergeableIncomeDuplicates(existingTransferIncomeDuplicateCandidates);
             });
 
             const findFeeRepairs = Effect.fnUntraced(function* () {
@@ -521,6 +521,11 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         return yield* existingTransferDuplicateFamily.processCandidateList(candidates);
                     }
                 ),
+                mergeLeftoverIncomes: Effect.fn('ConsolidationCoordinatorService.mergeLeftoverIncomes')(function* () {
+                    const pairs = yield* consolidationCandidateRepository.findLeftoverIncomePairs;
+
+                    return yield* existingTransferDuplicateFamily.processCandidateList(pairs);
+                }),
                 countBridgeClaimRepairCandidates: Effect.fn('ConsolidationCoordinatorService.countBridgeClaimRepairCandidates')(
                     function* () {
                         return (yield* findBridgeClaimedRepairCandidates()).length;

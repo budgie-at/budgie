@@ -1,5 +1,5 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
-import { Db, ExternalSourceEnum, PRECISION, TransactionReceiptRepository } from '@budgie/contracts';
+import { Db, ExternalSourceEnum, PRECISION, TransactionReceiptRepository, TransactionUpdatedByEnum } from '@budgie/contracts';
 import { describe, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -52,6 +52,15 @@ const identicalTransfers = startWith(device => [
     device.bank('income-2', { mcc: '4829', seconds: 2 }),
     device.bank('out-2', { mcc: '4829', seconds: 3 })
 ]);
+
+const twoTransfersOneIncome = startWith(device => [
+    ...[0, 180].map(seconds =>
+        Effect.andThen(device.bank(`transfer-${seconds}`, { mcc: '4829', seconds }), device.convertExpense(`transfer-${seconds}`))
+    ),
+    device.bank('income-1', { mcc: '4829', seconds: 60 })
+]);
+
+const EDIT_CLOSEST = `UPDATE transactions SET updated_by = '${TransactionUpdatedByEnum.USER}' WHERE external_id = 'transfer-0'`;
 
 const refundOnOtherAccount = startWith(device => [
     device.bank('rf-expense', { amount: 50 * AMOUNT }),
@@ -113,6 +122,37 @@ const scanReceipt = ({ accountId, seed, database, refresh }: Effect.Success<type
     });
 
 const cases: readonly MergeCaseInterface[] = [
+    {
+        name: '#2482 counts an income once when each device merges it into another transfer',
+        start: twoTransfersOneIncome,
+        steps: ({ phone, tablet, settled }, delivery) => [
+            tablet.merge,
+            phone.edit(EDIT_CLOSEST),
+            phone.consolidate,
+            phone.expectState({ links: ['income-1 > TRANSFER_PAIR', 'transfer-180 > TRANSFER_PAIR'] }),
+            tablet.push,
+            phone.sync(delivery),
+            phone.push,
+            tablet.sync(delivery),
+            settled({ balances: [-2 * AMOUNT, 2 * AMOUNT] })
+        ]
+    },
+    {
+        name: '#2482 keeps an income separate after the user takes it out of the next transfer',
+        start: twoTransfersOneIncome,
+        steps: ({ phone, tablet, both, settle, settled }, delivery) => [
+            phone.edit(EDIT_CLOSEST),
+            phone.push,
+            tablet.sync(delivery),
+            phone.consolidate,
+            settle,
+            tablet.expectState({ links: ['income-1 > TRANSFER_PAIR', 'transfer-180 > TRANSFER_PAIR'] }),
+            tablet.undo,
+            settle,
+            both(device => device.consolidate),
+            settled(separate([-2 * AMOUNT, 3 * AMOUNT]))
+        ]
+    },
     {
         name: '#2416 keeps an undone refund separate when the other device pushes its merge first',
         start: refundMerged,
