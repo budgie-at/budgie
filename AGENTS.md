@@ -123,7 +123,8 @@ or two devices. The queue is `e2e-concurrency-group`, which holds the farm for t
 suite job only; a `concurrency` group on the calling job would also hold it while
 the app is planned and repacked. iOS has two queues, picked by the parity of
 the run number (`ios-farm-lane`), because the farm usually has room for a second
-iOS suite; `media-smoke` and `store-screenshots` share the first one. Android
+iOS suite; `media-smoke` and `store-screenshots` share the first one
+(`store-screenshots` still queues its whole call; one call never sets both). Android
 has one queue, because other users of the farm rarely leave room for a second
 Android suite. Check the farm's free devices (`simlock --gateway stats`) before
 adding a queue or raising `e2e-workers`.

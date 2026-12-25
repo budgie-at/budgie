@@ -167,7 +167,7 @@ jobs:
                   skip-llama-postinstall: 'true'
 
             - name: Unit tests
-              run: bun run test --concurrency=2
+              run: bun run test --concurrency=2 --continue=dependencies-successful
 
     e2e-script-tests:
         if: needs.detect-mobile-impact.outputs.e2e-scripts == 'true'
