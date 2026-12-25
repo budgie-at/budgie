@@ -33,4 +33,4 @@ Every effectful line is Effect. No Promise/async logic, `try`/`throw`, `new Prom
 
 ## Before finishing
 
-`pnpm ts && pnpm lint`; check no `async`, `await`, `try`, `throw`, `new Promise`, `Effect.runPromise`/`runSync` in services.
+`bun run ts && bun run lint`; check no `async`, `await`, `try`, `throw`, `new Promise`, `Effect.runPromise`/`runSync` in services.
