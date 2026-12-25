@@ -1,3 +1,4 @@
+import { SyncRecordTypeEnum } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 
@@ -31,6 +32,8 @@ const EnvelopeSchema = Schema.Struct({
     schemaVersion: Schema.Finite,
     encryptedFields: Schema.Record(Schema.String, Schema.Unknown)
 });
+
+const TRANSACTION_TYPES = new Set<string>([SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.TRANSACTION_LEG]);
 
 const ROW_VALUE_DECODERS: Readonly<Record<SyncColumnKindEnum, (value: unknown) => SyncRowValueType | null>> = {
     [SyncColumnKindEnum.TIMESTAMP]: value => (isNumber(value) ? new Date(value) : null),
@@ -86,6 +89,14 @@ const decodeRow = (
     return { tableName: descriptor.tableName, ...identity, values, references };
 };
 
+const findContentType = ({ recordType, recordName, encryptedFields }: typeof EnvelopeSchema.Type): string => {
+    if (!TRANSACTION_TYPES.has(recordType)) {
+        return recordType;
+    }
+
+    return encryptedFields['linkId'] === recordName ? SyncRecordTypeEnum.TRANSACTION_LEG : SyncRecordTypeEnum.TRANSACTION;
+};
+
 const buildParentReference = (parentLink: SyncParentLinkInterface | null, parentSyncId: string): SyncRowReferenceInterface | null =>
     isDefined(parentLink)
         ? { column: parentLink.property, tableName: parentLink.tableName, kind: SyncReferenceKindEnum.SYNC_ID, key: parentSyncId }
@@ -130,7 +141,7 @@ export const decodeSyncRecord = Effect.fnUntraced(function* (input: unknown) {
         });
     }
 
-    const decoder = SYNC_RECORD_DECODERS.get(recordType);
+    const decoder = SYNC_RECORD_DECODERS.get(findContentType(envelope));
 
     if (!isDefined(decoder)) {
         return yield* SyncRecordInvalidError.make({ recordType, recordName, reason: 'Unknown record type' });

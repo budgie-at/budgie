@@ -1,4 +1,4 @@
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import * as Result from 'effect/Result';
 
@@ -158,6 +158,8 @@ const resolveParentZone = (parent: SyncRowInputType): string => {
 
     return isNotEmptyString(parentZone) ? parentZone : PERSONAL_SYNC_ZONE;
 };
+const isHalf = (parent: SyncRowInputType): boolean =>
+    parent['type'] === TransactionTypeEnum.TRANSFER && isDefined(parent['fromAccountId']) !== isDefined(parent['toAccountId']);
 const buildWholePart = (aggregate: SyncAggregateInterface, parentSyncId: string, zone: string): SyncRecordPartInterface => ({
     definition: SYNC_RECORD_DEFINITIONS[aggregate.recordType],
     recordName: parentSyncId,
@@ -254,7 +256,7 @@ const planSyncRecordParts = (
         }
         const zonedEntries = yield* zoneEntries(aggregate, resolver);
         const entryZones = new Set(zonedEntries.map(({ zone }) => zone));
-        if (entryZones.size <= 1 && !(parentZone === PERSONAL_SYNC_ZONE && entryZones.has(HOUSEHOLD_SYNC_ZONE))) {
+        if (entryZones.size <= 1 && !(parentZone === PERSONAL_SYNC_ZONE && (entryZones.has(HOUSEHOLD_SYNC_ZONE) || isHalf(parent)))) {
             return [buildWholePart(aggregate, parentSyncId, [...entryZones][0] ?? parentZone)];
         }
 

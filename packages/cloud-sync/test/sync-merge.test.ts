@@ -6,6 +6,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncLeavingAccountRepository } from '../src/apply/repository/sync-leaving-account.repository';
 import { SyncMergeRepository } from '../src/apply/repository/sync-merge.repository';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
@@ -20,6 +21,7 @@ it.effect('undoes an outer merge before its inner merge, whichever was left firs
             CategoryRepository.layer,
             SyncApplyRepository.layer,
             SyncApplyStateRepository.layer,
+            SyncLeavingAccountRepository.layer,
             SyncMergeRepository.layer,
             SyncOutboxRepository.layer,
             Layer.mock(UnconsolidationService, {

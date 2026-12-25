@@ -1,5 +1,7 @@
 import * as Schema from 'effect/Schema';
 
+import { isRecord } from '@rnw-community/shared';
+
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { SyncApplyBatchInterface, SyncIncomingDeletionInterface, SyncIncomingRecordInterface } from '@budgie/cloud-sync';
 
@@ -29,10 +31,17 @@ export class FakeCloudTransport {
     upload(records: readonly unknown[]): readonly string[] {
         return records.map(record => {
             const envelope = cloneJson(record);
-            const { zone, recordName, recordType } = decodeEnvelope(envelope);
+            const { zone, recordName, recordType: sentType } = decodeEnvelope(envelope);
+            const recordType = this.typeOf(zone, recordName) ?? sentType;
 
             this.version += 1;
-            this.changes.set(`${zone}|${recordName}`, { version: this.version, zone, recordName, recordType, record: envelope });
+            this.changes.set(`${zone}|${recordName}`, {
+                version: this.version,
+                zone,
+                recordName,
+                recordType,
+                record: isRecord(envelope) ? { ...envelope, recordType } : envelope
+            });
 
             return this.systemFieldsFor(this.version);
         });
@@ -53,7 +62,9 @@ export class FakeCloudTransport {
         this.changes.set(`${zone}|${recordName}`, { ...change, version: this.version, record });
     }
 
-    remove(recordType: string, zone: string, recordName: string): void {
+    remove(sentType: string, zone: string, recordName: string): void {
+        const recordType = this.typeOf(zone, recordName) ?? sentType;
+
         this.version += 1;
         this.changes.set(`${zone}|${recordName}`, { version: this.version, zone, recordName, recordType, record: null });
     }
@@ -129,6 +140,12 @@ export class FakeCloudTransport {
         this.cursors.set(deviceId, this.version);
 
         return options.isDuplicated === true ? [...batches, ...batches] : batches;
+    }
+
+    private typeOf(zone: string, recordName: string): string | null {
+        const change = this.changes.get(`${zone}|${recordName}`);
+
+        return change === undefined || change.record === null ? null : change.recordType;
     }
 
     private isVisible(zone: string, accountId: string | undefined): boolean {

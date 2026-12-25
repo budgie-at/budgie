@@ -291,7 +291,7 @@ it.effect('re-checks NATURAL_KEY held items when another unit progresses', () =>
 });
 
 it.effect('wakes held split home transaction when its leg enters queue from waiting via linkId index', () => {
-    const legPayload = makeTransactionLegPayload('leg-1', 'link-1');
+    const legPayload = makeTransactionLegPayload('link-1', 'link-1');
     const appliedLegs = new Set<string>();
     const harness = makeApplyHarness({
         waitingFor: missingSyncIds =>
@@ -300,7 +300,7 @@ it.effect('wakes held split home transaction when its leg enters queue from wait
                       {
                           id: 1,
                           syncZone: 'Household',
-                          syncId: 'leg-1',
+                          syncId: 'link-1',
                           recordType: SyncRecordTypeEnum.TRANSACTION_LEG,
                           missingRecordType: 'accounts',
                           missingSyncId: 'acc-1',
@@ -311,11 +311,11 @@ it.effect('wakes held split home transaction when its leg enters queue from wait
                   ]
                 : [],
         familyRecords: linkId =>
-            linkId === 'link-1' && appliedLegs.has('leg-1')
+            linkId === 'link-1' && appliedLegs.has('link-1')
                 ? [
                       {
                           syncZone: 'Household',
-                          syncId: 'leg-1',
+                          syncId: 'link-1',
                           recordType: SyncRecordTypeEnum.TRANSACTION_LEG,
                           payload: legPayload,
                           systemFields: null,
@@ -325,7 +325,7 @@ it.effect('wakes held split home transaction when its leg enters queue from wait
                 : [],
         applyUnit: unit => {
             if (unit.decoded.recordName === 'acc-1') {
-                appliedLegs.add('leg-1');
+                appliedLegs.add('link-1');
             }
 
             return DONE_OUTCOME;

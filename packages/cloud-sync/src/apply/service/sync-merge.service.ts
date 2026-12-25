@@ -19,6 +19,7 @@ import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SYNC_LOST_MERGE_ID } from '../constant/sync-lost-merge-id.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account.repository';
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { decideMergeParent } from '../utils/decide-merge-parent.util';
 
@@ -31,6 +32,7 @@ import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 export class SyncMergeService extends Context.Service<SyncMergeService>()('@budgie/cloud-sync/SyncMergeService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncMergeRepository;
+        const leavingAccountRepository = yield* SyncLeavingAccountRepository;
         const applyRepository = yield* SyncApplyRepository;
         const categoryRepository = yield* CategoryRepository;
         const outboxRepository = yield* SyncOutboxRepository;
@@ -172,10 +174,24 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
         return {
             releaseCascades: Effect.fn('SyncMergeService.releaseCascades')(function* (tableName: string, localId: number, syncId: string) {
-                const isReturning = tableName === 'accounts' && (yield* repository.isOwnShared(localId));
+                const isReturning = tableName === 'accounts' && (yield* leavingAccountRepository.isOwnShared(localId));
                 const release = releaseRows(tableName, localId, syncId, isReturning);
 
-                return yield* isReturning ? release : applyStateRepository.withTriggers(release);
+                if (isReturning) {
+                    return yield* release;
+                }
+
+                const halves = tableName === 'accounts' ? yield* leavingAccountRepository.findPrivateHalves(localId) : [];
+                const halfIds = halves.filter(({ isCounted }) => isCounted === 0).map(({ id }) => id);
+                const countedIds = halves.filter(({ isCounted }) => isCounted === 1).map(({ id }) => id);
+                const released = yield* applyStateRepository.withTriggers(
+                    Effect.tap(release, () => leavingAccountRepository.removeTransactions(countedIds))
+                );
+
+                yield* leavingAccountRepository.removeAccountFrom(halfIds, localId);
+                yield* Effect.flatMap(repository.findStates(halfIds), enqueueSaves);
+
+                return released;
             }),
             forgetMovedFromAccount: Effect.fn('SyncMergeService.forgetMovedFromAccount')(function* (
                 accountId: number,
@@ -266,7 +282,9 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 yield* unconsolidationService.returnEntries(id);
                 yield* repository.deleteCopiesOf(id);
 
-                const isShared = (yield* Effect.forEach(accountIds, accountId => repository.isOwnShared(accountId))).includes(true);
+                const isShared = (yield* Effect.forEach(accountIds, accountId => leavingAccountRepository.isOwnShared(accountId))).includes(
+                    true
+                );
                 const outerStates = zone === HOUSEHOLD_SYNC_ZONE && isShared ? yield* repository.findStates(outerIds) : [];
 
                 if (outerStates.some(({ syncZone }) => syncZone === PERSONAL_SYNC_ZONE)) {
@@ -314,6 +332,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             SyncApplyRepository.layer,
             SyncApplyStateRepository.layer,
             SyncMergeRepository.layer,
+            SyncLeavingAccountRepository.layer,
             SyncOutboxRepository.layer,
             UnconsolidationService.layer
         ])

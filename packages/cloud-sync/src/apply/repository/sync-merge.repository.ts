@@ -1,13 +1,4 @@
-import {
-    AccountEntityTable,
-    buildHouseholdOwnershipSql,
-    Db,
-    HOUSEHOLD_SYNC_ZONE,
-    PERSONAL_SYNC_ZONE,
-    SYNC_DELETED_RECORD_TYPE,
-    SyncRecordTypeEnum
-} from '@budgie/contracts';
-import { and, eq } from 'drizzle-orm';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -40,6 +31,8 @@ const CLOUD_ENTRIES = `SELECT json_extract(copy.value, '$.syncId'), json_extract
     FROM sync_record home, json_each(COALESCE(json_extract(home.payload, '$.encryptedFields.entries'), '[]')) copy
     WHERE ((home.sync_zone = r.sync_zone AND home.sync_id = r.sync_id)
         OR (home.${SYNC_ANY_ZONE_SQL} AND home.sync_id = json_extract(r.payload, '$.encryptedFields.linkId')))`;
+const IS_JOINED_AGAIN = `(json_extract(r.payload, '$.encryptedFields.legCount') = 0 AND EXISTS (SELECT 1 FROM transaction_entries e
+    INNER JOIN accounts a ON a.id = e.account_id WHERE e.transaction_id = t.id AND a.sync_zone = '${HOUSEHOLD_SYNC_ZONE}'))`;
 const IS_KNOWN_HERE = `json_extract(copy.value, '$.deletedAt') IS NULL AND (json_extract(copy.value, '$.originalTransactionSyncId') IS NULL
     OR EXISTS (SELECT 1 FROM transactions o WHERE o.sync_id = json_extract(copy.value, '$.originalTransactionSyncId')
         AND (o.deleted_at IS NOT NULL OR o.consolidation_parent_transaction_id = t.id)))`;
@@ -76,19 +69,6 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 ),
             findMovedFromAccount: (accountLocalId: number, accountSyncId: string) =>
                 Db.unsafeRead<SyncMovedTransactionInterface>(SYNC_MOVED_TRANSACTIONS_SQL, [accountLocalId, accountSyncId]),
-            isOwnShared: (accountLocalId: number) =>
-                Db.query(db =>
-                    db
-                        .select({ id: AccountEntityTable.id })
-                        .from(AccountEntityTable)
-                        .where(
-                            and(
-                                eq(AccountEntityTable.id, accountLocalId),
-                                eq(AccountEntityTable.syncZone, HOUSEHOLD_SYNC_ZONE),
-                                buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)
-                            )
-                        )
-                ).pipe(Effect.map(isNotEmptyArray)),
             holdUntilReturned: (tableName: string, missingSyncId: string, ids: readonly number[]) =>
                 Db.mutation(
                     { type: 'insert', tables: ['sync_pending'] },
@@ -290,7 +270,7 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         AND CASE WHEN t.consolidation_parent_transaction_id IS NULL
                             AND json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IS NOT NULL
                         THEN json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') NOT IN (${SYNC_WAITING_MERGES_SQL})
-                        ELSE EXISTS (${LOCAL_ENTRIES} EXCEPT ${CLOUD_ENTRIES}) OR EXISTS (${CLOUD_ENTRIES} AND ${IS_KNOWN_HERE} EXCEPT ${LOCAL_ENTRIES}) END`,
+                        ELSE ${IS_JOINED_AGAIN} OR EXISTS (${LOCAL_ENTRIES} EXCEPT ${CLOUD_ENTRIES}) OR EXISTS (${CLOUD_ENTRIES} AND ${IS_KNOWN_HERE} EXCEPT ${LOCAL_ENTRIES}) END`,
                     [JSON.stringify(ids)]
                 )
         };

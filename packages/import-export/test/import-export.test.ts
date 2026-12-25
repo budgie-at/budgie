@@ -1,5 +1,15 @@
 import { assertStoredBalancesMatchLedger } from '@budgie-at/test-kit';
-import { AccountRepository, CategoryRepository, Db, TransactionRepository, TransactionTypeEnum } from '@budgie/contracts';
+import {
+    AccountRepository,
+    CategoryRepository,
+    Db,
+    PRECISION,
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
+    TransactionEntryTypeEnum,
+    TransactionRepository,
+    TransactionTypeEnum
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -64,6 +74,38 @@ describe('import-export', () => {
             );
             expect(yield* snapshotTransactions).toEqual(imported);
             yield* assertStoredBalancesMatchLedger(yield* Db);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.live.each([
+        { side: 'fromAccountId', type: TransactionEntryTypeEnum.CREDIT, balance: -2 },
+        { side: 'toAccountId', type: TransactionEntryTypeEnum.DEBIT, balance: 2 }
+    ] as const)('keeps the balance of a transfer that lost its other side: $side', ({ side, type, balance }) =>
+        Effect.gen(function* () {
+            const database = yield* Db;
+            const importerService = yield* ImporterService;
+            const exporterService = yield* ExporterService;
+            const transactionRepository = yield* TransactionRepository;
+            const preset = IMPORT_PRESETS[ImportPresetEnum.Budgie];
+            const balances = database.$client.unsafe<{ readonly amount: number }>('SELECT amount FROM account_balances');
+
+            yield* importerService.replaceAll(preset, budgieCsv.split('\n').slice(0, 2).join('\n'));
+            const [
+                {
+                    entries: [{ accountId }]
+                }
+            ] = yield* transactionRepository.getAllAfter(null, 1);
+
+            yield* database
+                .update(TransactionEntityTable)
+                .set({ type: TransactionTypeEnum.TRANSFER, fromAccountId: null, toAccountId: null, [side]: accountId });
+            yield* database.update(TransactionEntryEntityTable).set({ type, amount: 2 * PRECISION });
+
+            const { rowErrors } = yield* importerService.replaceAll(preset, yield* exporterService.exportToCsv());
+
+            expect(rowErrors).toEqual([]);
+            expect(yield* balances).toEqual([{ amount: balance * PRECISION }]);
+            yield* assertStoredBalancesMatchLedger(database);
         }).pipe(Effect.provide(TestLayer))
     );
 
