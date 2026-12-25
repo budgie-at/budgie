@@ -37,6 +37,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
         const unconsolidationService = yield* UnconsolidationService;
         const applyStateRepository = yield* SyncApplyStateRepository;
 
+        const accountColumns = ['transaction_entries', 'from_account_id', 'to_account_id', 'type', 'exchange_rate'];
         const parentColumn = 'consolidation_parent_transaction_id';
         const inPlaceTypes = new Set<unknown>([
             TransactionConsolidationTypeEnum.REFUND,
@@ -113,9 +114,9 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             );
             yield* applyRepository.removePendingBatch(ended);
 
-            yield* repository.forgetChange(parentColumn, sources);
-            yield* repository.forgetChange(
-                'transaction_entries',
+            yield* repository.forgetChanges([parentColumn], sources);
+            yield* repository.forgetChanges(
+                ['transaction_entries'],
                 sources.filter(({ isEdited }) => isEdited === 0)
             );
 
@@ -175,6 +176,16 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 const release = releaseRows(tableName, localId, syncId, isReturning);
 
                 return yield* isReturning ? release : applyStateRepository.withTriggers(release);
+            }),
+            forgetMovedFromAccount: Effect.fn('SyncMergeService.forgetMovedFromAccount')(function* (
+                accountId: number,
+                accountSyncId: string
+            ) {
+                const moved = yield* repository.findMovedFromAccount(accountId, accountSyncId);
+
+                yield* repository.forgetChanges(accountColumns, moved);
+
+                return moved;
             }),
             isGenerated: ({ recordType, rows: [{ values }] }: DecodedSyncRecordInterface): boolean =>
                 recordType === SyncRecordTypeEnum.TRANSACTION &&
@@ -251,7 +262,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 const outerIds = (yield* repository.withOuterMerges([id])).map(row => row.id).filter(outerId => outerId !== id);
                 const sources = yield* repository.findSourceIds([id]);
 
-                yield* repository.forgetChange(parentColumn, sources);
+                yield* repository.forgetChanges([parentColumn], sources);
                 yield* unconsolidationService.returnEntries(id);
                 yield* repository.deleteCopiesOf(id);
 
@@ -283,7 +294,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 yield* repository.restoreTypes(ids);
                 const danglingIds = yield* repository.clearDanglingParents(ids);
 
-                yield* repository.forgetChange(parentColumn, danglingIds);
+                yield* repository.forgetChanges([parentColumn], danglingIds);
                 yield* repository.moveHome(ids);
 
                 const after = yield* repository.findAccountIds(ids);

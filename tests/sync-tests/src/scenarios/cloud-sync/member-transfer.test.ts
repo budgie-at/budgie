@@ -1,5 +1,5 @@
 import { TestSeedService, assertStoredBalancesMatchLedger, makeTestDbLayer } from '@budgie-at/test-kit';
-import { TransactionConsolidationTypeEnum, TransactionTypeEnum, deriveConsolidationSyncId } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, TransactionConsolidationTypeEnum, TransactionTypeEnum, deriveConsolidationSyncId } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -25,8 +25,11 @@ import {
     visibleTransactions,
     withMemberHousehold,
     countRows,
-    queryRows
+    pullZones,
+    queryRows,
+    uploadDevice
 } from '../../harness';
+import { editsOf, readsOf } from '../../harness/cloud/merge-edits';
 
 import type { MemberCloudsInterface } from '../../harness';
 import type { DB } from '@budgie/contracts';
@@ -400,6 +403,45 @@ describe('cloud-sync/member-transfer', () => {
                     yield* expectCleanLedgers(bobDatabase);
                 })
             )
+        );
+
+        it.effect.each(['none', 'comment', 'amount'])(
+            'leaves nothing waiting when a member deletes the account of a transfer edited here: %s',
+            edit =>
+                withMemberHousehold(PRIVATE_BOTH_CARDS, ({ bobDatabase, clouds, aliceAccount, bobAccount }) =>
+                    Effect.gen(function* () {
+                        const alice = { ...editsOf(testDb), ...readsOf(testDb) };
+                        const bob = { ...editsOf(bobDatabase), ...readsOf(bobDatabase) };
+                        const [target] = yield* queryRows<{ readonly id: number }>(
+                            testDb,
+                            `SELECT id FROM accounts WHERE title = 'Bob card'`
+                        );
+
+                        yield* alice.seed.directTransfer({
+                            exchangeRate: 1,
+                            operatedAt: EXPENSE_AT,
+                            sourceAccountId: aliceAccount.id,
+                            sourceAmount: TRANSFER_AMOUNT,
+                            sourceEntryExchangeRate: 1,
+                            targetAccountId: target.id,
+                            targetAmount: TRANSFER_AMOUNT,
+                            toIban: null,
+                            title: 'Top up'
+                        });
+                        yield* alice.run(`UPDATE transactions SET external_id = 'top-up'`);
+                        yield* alice.refresh;
+                        yield* settleMembers(bobDatabase, clouds, false);
+                        yield* edit === 'comment' ? alice.comment('top-up') : Effect.void;
+                        yield* edit === 'amount' ? alice.save('top-up', { amounts: [7, 7] }, 60) : Effect.void;
+                        yield* bob.run(`UPDATE accounts SET external_id = 'bob' WHERE id = ${bobAccount.id}`);
+                        yield* bob.deleteAccount('bob');
+                        yield* uploadDevice(bobDatabase, clouds.bob);
+                        yield* pullZones(testDb, clouds.alice.household, 'alice-device', [HOUSEHOLD_SYNC_ZONE]);
+                        yield* settleMembers(bobDatabase, clouds, false);
+                        yield* alice.expectState({ pending: 0, outbox: [], hollow: 0, entriesOfDeleted: 0 });
+                        yield* expectCleanLedgers(bobDatabase);
+                    })
+                )
         );
     });
 });

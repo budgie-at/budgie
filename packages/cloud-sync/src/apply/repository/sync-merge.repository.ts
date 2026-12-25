@@ -16,11 +16,13 @@ import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
 import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
+import { SYNC_MOVED_TRANSACTIONS_SQL } from '../constant/sync-moved-transactions-sql.constant';
 import { SYNC_WAITING_MERGES_SQL } from '../constant/sync-waiting-merges-sql.constant';
 
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncMergeSourceInterface } from '../interface/sync-merge-source.interface';
 import type { SyncMergeStateInterface } from '../interface/sync-merge-state.interface';
+import type { SyncMovedTransactionInterface } from '../interface/sync-moved-transaction.interface';
 
 const IN_IDS = 'IN (SELECT value FROM json_each(?))';
 const ONLY_ACCOUNT = `SELECT CASE WHEN COUNT(DISTINCT e.account_id) = 1 THEN MIN(e.account_id) END FROM transaction_entries e
@@ -72,6 +74,8 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                             OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
                     [accountLocalId]
                 ),
+            findMovedFromAccount: (accountLocalId: number, accountSyncId: string) =>
+                Db.unsafeRead<SyncMovedTransactionInterface>(SYNC_MOVED_TRANSACTIONS_SQL, [accountLocalId, accountSyncId]),
             isOwnShared: (accountLocalId: number) =>
                 Db.query(db =>
                     db
@@ -141,18 +145,14 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         AND missing_sync_id ${IN_IDS}`,
                     [JSON.stringify(names)]
                 ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
-            forgetChange: (
-                column: 'consolidation_parent_transaction_id' | 'transaction_entries',
-                transactions: readonly { readonly id: number }[]
-            ) =>
+            forgetChanges: (columns: readonly string[], transactions: readonly { readonly id: number }[]) =>
                 Db.mutation(
                     { type: 'update', tables: ['sync_outbox'] },
                     Db.query(db =>
                         db.$client.unsafe(
-                            `UPDATE sync_outbox SET changed_columns = (SELECT json_group_array(value) FROM json_each(changed_columns)
-                                WHERE value <> ?)
-                            WHERE (sync_zone, sync_id) IN (SELECT t.sync_zone, t.sync_id FROM transactions t WHERE t.id ${IN_IDS})`,
-                            [column, JSON.stringify(transactions.map(({ id }) => id))]
+                            `UPDATE sync_outbox SET changed_columns = (SELECT json_group_array(value) FROM json_each(changed_columns) WHERE value NOT IN (
+                                SELECT value FROM json_each(?))) WHERE (sync_zone, sync_id) IN (SELECT sync_zone, sync_id FROM transactions WHERE id ${IN_IDS})`,
+                            [JSON.stringify(columns), JSON.stringify(transactions.map(({ id }) => id))]
                         )
                     )
                 ),
