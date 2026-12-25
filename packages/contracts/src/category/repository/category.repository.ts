@@ -102,6 +102,12 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                         )
                         .limit(1)
                 ).pipe(Effect.map(categories => categories.at(0))),
+            findCopyId: (id: number) =>
+                Db.unsafeRead<{ readonly id: number }>(
+                    `SELECT copy.id FROM categories source INNER JOIN categories copy ON copy.sync_zone <> source.sync_zone AND (copy.sync_id = source.sync_id
+                        OR (copy.title = source.title AND copy.created_at = source.created_at)) WHERE source.id = ?`,
+                    [id]
+                ).pipe(Effect.map(rows => (rows.length === 1 ? rows[0].id : null))),
             deleteLearnedById,
             deleteById: Effect.fn('CategoryRepository.deleteById')(
                 function* (id: number) {

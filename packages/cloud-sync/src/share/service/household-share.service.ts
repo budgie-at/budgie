@@ -372,6 +372,10 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const alignLabels = Effect.fnUntraced(function* () {
             const memo: LabeledMemoType = new Map();
 
+            for (const { tableName, id } of yield* repository.findUnsentDeletedRows) {
+                yield* applyStateRepository.withoutTriggers(repository.removeRow(tableName, id));
+            }
+
             for (const seriesId of yield* repository.findNewPersonalSeries) {
                 yield* applyStateRepository.withoutTriggers(moveSeries(seriesId, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, memo));
             }

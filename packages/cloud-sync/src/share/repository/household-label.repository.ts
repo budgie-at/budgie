@@ -10,8 +10,7 @@ const LABEL_OWNERS: Readonly<Record<string, readonly [string, string]>> = {
     budget_category_limits: ['budgets', 'budget_id'],
     budget_sinking_funds: ['budgets', 'budget_id'],
     budget_limit_changes: ['budgets', 'budget_id'],
-    rule_actions: ['rules', 'rule_id'],
-    recurring_series: ['recurring_series', 'id']
+    rule_actions: ['rules', 'rule_id']
 };
 
 const joinNewLabel = (owner: string, changed: string, label: string) =>
@@ -71,9 +70,32 @@ export const makeHouseholdLabelQueries = () => {
             `SELECT DISTINCT s.id AS id FROM budgets b INNER JOIN budget_sinking_funds f ON f.budget_id = b.id
                 INNER JOIN recurring_series s ON s.id = f.recurring_series_id
                 ${joinNewLabel('b', 'budget_sinking_funds', 's')}
-                WHERE b.sync_zone = ? AND s.sync_zone = ?`,
+                LEFT JOIN categories c ON c.id = s.category_id
+                WHERE b.sync_zone = ?1 AND s.sync_zone = ?2
+                    AND (c.id IS NULL OR (c.id = f.category_id AND instr(synced.payload, c.sync_id) = 0)
+                        OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND known.sync_id = c.sync_id))
+                    AND NOT EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
+                        AND merged.merchant_key = s.merchant_key AND merged.period_days = s.period_days
+                        AND instr(synced.payload, merged.sync_id) > 0)`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+        findUnsentDeletedRows: select<{ readonly tableName: string; readonly id: number }>(
+            [
+                ['budget_category_limits', 'category_id', 'categories'],
+                ['budget_sinking_funds', 'category_id', 'categories'],
+                ['budget_sinking_funds', 'recurring_series_id', 'recurring_series']
+            ]
+                .map(
+                    ([tableName, column, labelTable]) =>
+                        `SELECT '${tableName}' AS tableName, r.id AS id FROM "${tableName}" r INNER JOIN "${labelTable}" l ON l.id = r.${column}
+                            INNER JOIN budgets b ON b.id = r.budget_id
+                            INNER JOIN sync_record synced ON synced.sync_zone = b.sync_zone AND synced.sync_id = b.sync_id
+                            WHERE r.deleted_at IS NOT NULL AND b.sync_zone = ?1 AND l.sync_zone = ?2 AND instr(synced.payload, r.sync_id) = 0`
+                )
+                .join(' UNION '),
+            [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
+        ),
+        removeRow: (tableName: string, id: number) => execute([tableName], `DELETE FROM "${tableName}" WHERE id = ?`, [id]),
         setLabel: (referencingTable: string, column: string, id: number, labelId: number) =>
             execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
         findIdByIdentity: (tableName: string, zone: string, syncId: string) =>

@@ -1,14 +1,6 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
-import {
-    BudgetCategoryLimitEntityTable,
-    BudgetEntityTable,
-    BudgetKindEnum,
-    BudgetPeriodEnum,
-    HOUSEHOLD_SYNC_ZONE,
-    PERSONAL_SYNC_ZONE,
-    SyncZoneRoleEnum
-} from '@budgie/contracts';
+import { BudgetCategoryLimitEntityTable, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -28,6 +20,7 @@ import {
 } from '../../harness';
 import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
+import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
 
 import type { FakeCloudDeliveryOptionsInterface } from '../../harness/cloud/fake-cloud-delivery-options.interface';
 import type { SyncApplyBatchInterface } from '@budgie/cloud-sync';
@@ -91,19 +84,7 @@ const seedMerge: Step = phone =>
     ]);
 const seedBudget: Step = () =>
     Effect.gen(function* () {
-        const [budget] = yield* testDb
-            .insert(BudgetEntityTable)
-            .values({
-                name: 'Family',
-                kind: BudgetKindEnum.MAIN,
-                period: BudgetPeriodEnum.MONTHLY,
-                periodStartDay: 1,
-                useLastDayOfMonth: false,
-                overallLimit: 100,
-                otherLimit: 10,
-                instrumentId: 1
-            })
-            .returning();
+        const budget = yield* seedFamilyBudget;
 
         yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId: GROCERIES_ID, limitAmount: 30 });
     });
