@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { BudgetPeriodCloseService } from '@budgie/budget';
 import { ExternalSourceEnum, SyncRepository } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransferConsolidationService } from '@budgie/ledger';
@@ -11,7 +13,6 @@ import * as Fiber from 'effect/Fiber';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { emptyFn } from '@rnw-community/shared';
 

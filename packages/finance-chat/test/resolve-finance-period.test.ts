@@ -1,4 +1,5 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
+
 import { format } from 'date-fns/format';
 
 import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';

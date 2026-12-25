@@ -4,7 +4,8 @@ import {
     TransactionConsolidationRepository,
     TransactionConsolidationTypeEnum,
     TransactionEntryRepository,
-    TransactionRepository
+    TransactionRepository,
+    TransactionTypeEnum
 } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -187,7 +188,7 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                 isDefined(existingTransaction.importFingerprint) && existingTransaction.importFingerprint !== importFingerprint;
             const isConsolidated = isDefined(consolidationType) || isDefined(consolidationParentTransactionId);
 
-            return isBankChange && !isConsolidated
+            return isBankChange && !isConsolidated && existingTransaction.type !== TransactionTypeEnum.TRANSFER
                 ? ImportedTransactionRefreshModeEnum.APPLY_BANK_CHANGE
                 : ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES;
         };

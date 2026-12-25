@@ -1,6 +1,7 @@
+import { expect } from 'bun:test';
+
 import { describe, it } from '@effect/vitest';
 import * as Schema from 'effect/Schema';
-import { expect } from 'vitest';
 
 import { PRECISION } from '../src/@generic/constant/precision.constant';
 import { convertFromMicroUnits } from '../src/@generic/utils/convert-from-micro-units.util';

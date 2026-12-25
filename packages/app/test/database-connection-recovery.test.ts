@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { CloudSyncRestorePhaseEnum, CloudSyncStateStore } from '@budgie/cloud-sync';
 import { SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -5,7 +7,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
-import { beforeEach, vi } from 'vitest';
 
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../src/@generic/drizzle/service/database-connection.service';

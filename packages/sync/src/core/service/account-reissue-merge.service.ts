@@ -258,8 +258,11 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
                 return { copyIds: [], matches: [] };
             }
 
-            const legs = yield* transactionRepository.findUnconsolidatedTransferLegs(archivedAccountId, externalSource);
             const transactions = yield* transactionRepository.findByAccountIdsWithEntries([liveAccountId, archivedAccountId]);
+            const bankIds = new Map(transactions.map(transaction => [transaction.id, transaction.externalId]));
+            const legs = (yield* transactionRepository.findUnconsolidatedTransferLegs(archivedAccountId, externalSource)).map(leg =>
+                bankIds.get(leg.transactionId) === leg.entryExternalId ? { ...leg, entryExternalId: null } : leg
+            );
             const candidates = transactions.flatMap(transaction => {
                 const isIncome = transaction.type === TransactionTypeEnum.INCOME;
                 const entryType = isIncome ? TransactionEntryTypeEnum.DEBIT : TransactionEntryTypeEnum.CREDIT;

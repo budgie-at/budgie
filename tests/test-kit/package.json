@@ -8,15 +8,10 @@
             "types": "./src/index.ts",
             "import": "./src/index.ts",
             "default": "./src/index.ts"
-        },
-        "./vitest": {
-            "types": "./src/vitest/create-test-inline-shim-plugin.ts",
-            "import": "./src/vitest/create-test-inline-shim-plugin.ts",
-            "default": "./src/vitest/create-test-inline-shim-plugin.ts"
         }
     },
     "scripts": {
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
+        "ts": "bun check --no-script -p tsconfig.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",

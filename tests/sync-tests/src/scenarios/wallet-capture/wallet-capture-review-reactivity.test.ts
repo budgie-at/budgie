@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { Workload } from '@app/@generic/service/workload.service';
 import { AppDataSyncService } from '@app/sync/service/app-data-sync.service';
 import { WalletCaptureReactivityKeyEnum } from '@app/wallet-capture/enum/wallet-capture-reactivity-key.enum';
@@ -9,7 +11,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Queue from 'effect/Queue';
 import * as Reactivity from 'effect/reactivity/Reactivity';
-import { vi } from 'vitest';
 
 import { TestLayer, walletCaptureNativeStub } from '../../harness/wallet-capture';
 import { WALLET_CAPTURE_MISSING_ACCOUNT_ID, walletCaptureBuild } from '../../harness/wallet-capture/wallet-capture-import.harness';

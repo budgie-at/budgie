@@ -213,7 +213,7 @@ function writeFallbackEnglishReleaseNotes(bullets: string[]): void {
 function checkReleaseNotesFreshness(): void {
     if (!existsSync(stateFilePath)) {
         console.log(
-            'Store release notes have never been generated in this branch. Run "pnpm store:notes" from packages/app and commit the result.'
+            'Store release notes have never been generated in this branch. Run "bun run store:notes" from packages/app and commit the result.'
         );
 
         return;
@@ -238,7 +238,7 @@ function checkReleaseNotesFreshness(): void {
         }
     } catch (error) {
         console.log(
-            `Store release notes state is unusable; regenerate with "pnpm store:notes" from packages/app. (${getErrorMessage(error)})`
+            `Store release notes state is unusable; regenerate with "bun run store:notes" from packages/app. (${getErrorMessage(error)})`
         );
     }
 }

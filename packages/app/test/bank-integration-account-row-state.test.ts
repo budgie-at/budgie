@@ -1,5 +1,4 @@
-import { expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
+import { expect, it, vi } from 'bun:test';
 
 import { DEFAULT_INSTRUMENT } from '../src/settings/constants/default-instrument.constant';
 import { useBankIntegrationAccountRowState } from '../src/sync/hook/use-bank-integration-account-row-state.hook';

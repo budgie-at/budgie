@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import {
     AccountBalanceEntityTable,
     InstrumentMarketDataJobEntityTable,
@@ -12,7 +14,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
 import { Workload } from '../src/@generic/service/workload.service';

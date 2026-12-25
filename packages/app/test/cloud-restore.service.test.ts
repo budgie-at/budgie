@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
@@ -5,7 +7,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
-import { vi } from 'vitest';
 
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { CloudRestoreService } from '../src/cloud-backup/service/cloud-restore.service';

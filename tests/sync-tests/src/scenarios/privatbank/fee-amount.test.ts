@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { privatbankTransactionMapper } from '@budgie/sync';
-import { describe, expect, it } from '@effect/vitest';
 
 const DATE = new Date('2026-01-13T09:42:53.000Z');
 

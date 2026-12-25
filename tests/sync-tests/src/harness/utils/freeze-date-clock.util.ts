@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'bun:test';
 
 export const freezeDateClock = (now: Date) => {
     beforeEach(() => {

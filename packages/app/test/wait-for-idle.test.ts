@@ -1,8 +1,9 @@
+import { vi } from 'bun:test';
+
 import { afterEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { waitForIdle } from '../src/@generic/utils/wait-for-idle.util';
 

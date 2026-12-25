@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { CloudSyncTransportError, ICloudErrorCode, ICloudAccountStatusEnum } from '@budgie/cloud-sync';
 import { Db, DEFAULT_SETTINGS, SettingsRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -5,7 +7,6 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as TestClock from 'effect/testing/TestClock';
-import { beforeEach, vi } from 'vitest';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';

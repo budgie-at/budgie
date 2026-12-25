@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { TransferConsolidationDrainerService } from '@budgie/sync';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
 

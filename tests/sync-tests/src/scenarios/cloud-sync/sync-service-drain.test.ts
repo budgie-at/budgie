@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
 import { householdReadyAtom } from '@app/household/constant/household-ready-atom.constant';
@@ -25,7 +27,6 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

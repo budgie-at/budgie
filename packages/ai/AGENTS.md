@@ -19,11 +19,11 @@ Pure TypeScript AI package — no React dependencies. Provides translation and v
 ## Commands
 
 ```bash
-pnpm build    # Native TypeScript 7 compilation
-pnpm clear    # Remove dist/ (needed after deleting source files)
-pnpm ts       # Type check src and test without emit
-pnpm lint     # Oxlint (incl. local `lint-rules/` plugin)
-pnpm test     # Vitest (@effect/vitest) from test/
+bun run build    # Native TypeScript 7 compilation
+bun run clear    # Remove dist/ (needed after deleting source files)
+bun run ts       # Type check src and test without emit
+bun run lint     # Oxlint (incl. local `lint-rules/` plugin)
+bun run test     # bun test (@effect/vitest) from test/
 ```
 
 ## File Organization

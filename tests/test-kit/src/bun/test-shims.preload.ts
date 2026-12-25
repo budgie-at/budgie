@@ -1,17 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
-import { resolve } from 'node:path';
+import { afterAll, beforeEach, vi } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { TestInlineShimPluginInterface } from './interface/test-inline-shim-plugin.interface';
+import { plugin } from 'bun';
 
-const VIRTUAL_PREFIX = '\0virtual:';
-
-const SCENARIO_LOCAL_MIN_WORKERS = 4;
-
-const SCENARIO_LOCAL_MAX_WORKERS = 8;
-
-const SCENARIO_CI_MAX_WORKERS = 2;
+const SHIM_NAMESPACE = 'test-shim';
 
 const VIRTUAL_SHIMS: Record<string, string> = {
     'expo-secure-store': `export const getItem = () => null;`,
@@ -21,7 +16,12 @@ const VIRTUAL_SHIMS: Record<string, string> = {
         export const setEntityCatalogAsync = async () => undefined;
         export const addAppIntentListener = () => ({ remove: () => undefined });
     `,
-    expo: `export const requireNativeModule = () => ({}); export const requireOptionalNativeModule = () => null; export const NativeModule = class {};`,
+    expo: `
+        export const UnavailabilityError = undefined;
+        export const requireNativeModule = () => ({});
+        export const requireOptionalNativeModule = () => null;
+        export const NativeModule = class {};
+    `,
     'expo-file-system': `
         export const File = class { constructor() {} };
         export const Directory = class { constructor() { this.uri = 'file:///tmp/sqlite/'; } };
@@ -132,69 +132,45 @@ const APP_WIDGET_MODULE_PATTERN = /\/widget\/[a-z-]+\.widget$/u;
 
 const APP_WIDGET_SHIM_ID = 'app-widget';
 
-const APP_WIDGET_SHIM = `export default { updateSnapshot: () => undefined, updateTimeline: () => undefined, reload: () => undefined };`;
+VIRTUAL_SHIMS[APP_WIDGET_SHIM_ID] =
+    `export default { updateSnapshot: () => undefined, updateTimeline: () => undefined, reload: () => undefined };`;
 
-export const createTestInlineShimPlugin = (): TestInlineShimPluginInterface => ({
+const SHIMMED_MODULE_PATTERN = new RegExp(
+    `^(?:${Object.keys(VIRTUAL_SHIMS)
+        .map(moduleName => moduleName.replaceAll('.', String.raw`\.`))
+        .join('|')})$`,
+    'u'
+);
+
+// HINT: Shims apply to every importer, because installed Expo packages import `react-native`, whose Flow sources cannot load here.
+plugin({
     name: 'inline-shim',
-    enforce: 'pre',
-    resolveId: id => {
-        if (Object.hasOwn(VIRTUAL_SHIMS, id)) {
-            return `${VIRTUAL_PREFIX}${id}`;
-        }
-
-        if (APP_WIDGET_MODULE_PATTERN.test(id)) {
-            return `${VIRTUAL_PREFIX}${APP_WIDGET_SHIM_ID}`;
-        }
-
-        return null;
-    },
-    load: id => {
-        if (id.startsWith(VIRTUAL_PREFIX)) {
-            const key = id.slice(VIRTUAL_PREFIX.length);
-
-            if (key === APP_WIDGET_SHIM_ID) {
-                return APP_WIDGET_SHIM;
-            }
-
-            return VIRTUAL_SHIMS[key] ?? null;
-        }
-
-        if (id.endsWith('.sql')) {
-            return `export default () => ${JSON.stringify(readFileSync(id, 'utf8').split('--> statement-breakpoint'))};`;
-        }
-
-        return null;
+    setup: build => {
+        build.onResolve({ filter: SHIMMED_MODULE_PATTERN }, ({ path }) => ({ path, namespace: SHIM_NAMESPACE }));
+        build.onResolve({ filter: APP_WIDGET_MODULE_PATTERN }, () => ({ path: APP_WIDGET_SHIM_ID, namespace: SHIM_NAMESPACE }));
+        build.onResolve({ filter: /^react-native-toast-message$/u }, () => ({
+            path: fileURLToPath(import.meta.resolve('./toast-message.shim.ts'))
+        }));
+        build.onLoad({ filter: /.*/u, namespace: SHIM_NAMESPACE }, ({ path }) => ({ contents: VIRTUAL_SHIMS[path] ?? '', loader: 'js' }));
+        build.onLoad({ filter: /\.sql$/u }, ({ path }) => ({
+            exports: { default: () => readFileSync(path, 'utf8').split('--> statement-breakpoint') },
+            loader: 'object'
+        }));
     }
 });
 
-export const createTestVitestConfig = (rootDir: string, setupFile: string) => {
-    const here = (relative: string) => resolve(rootDir, relative);
+// HINT: `--isolate` runs this preload once per test file, so every file gets a fresh directory inside the run's original one.
+process.env['BUDGIE_TEST_TMPDIR_ROOT'] ??= tmpdir();
+const temporaryRootPath = process.env['BUDGIE_TEST_TMPDIR_ROOT'];
+const temporaryDirectoryPath = mkdtempSync(join(temporaryRootPath, 'budgie-tests-'));
+process.env['TMPDIR'] = temporaryDirectoryPath;
 
-    return {
-        plugins: [createTestInlineShimPlugin()],
-        resolve: {
-            alias: [
-                { find: /^@app\/(.*)$/u, replacement: here('../../packages/app/src/$1') },
-                { find: /^react-native-toast-message$/u, replacement: fileURLToPath(import.meta.resolve('./toast-message.shim.ts')) }
-            ]
-        },
-        test: {
-            server: { deps: { inline: [/@effect\/sql-sqlite-react-native/u] } },
-            environment: 'node',
-            globalSetup: [resolve(import.meta.dirname, 'test-temporary-directory.global-setup.ts')],
-            setupFiles: [here(setupFile)],
-            isolate: false,
-            clearMocks: true,
-            restoreMocks: true,
-            include: ['src/scenarios/**/*.test.ts'],
-            pool: 'forks',
-            maxWorkers: 4,
-            testTimeout: 20_000
-        }
-    };
-};
+afterAll(() => {
+    rmSync(temporaryDirectoryPath, { recursive: true, force: true });
+    process.env['TMPDIR'] = temporaryRootPath;
+});
 
-export const scenarioMaxWorkers =
-    process.env['CI'] === 'true'
-        ? SCENARIO_CI_MAX_WORKERS
-        : Math.min(SCENARIO_LOCAL_MAX_WORKERS, Math.max(SCENARIO_LOCAL_MIN_WORKERS, Math.floor(availableParallelism() / 2)));
+beforeEach(() => {
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
+});

@@ -1,3 +1,5 @@
+import { beforeEach, vi } from 'bun:test';
+
 import { Db, DEFAULT_SETTINGS, makeEffectSqliteClientDatabase, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
@@ -15,7 +17,6 @@ import * as SqlClient from 'effect/sql/SqlClient';
 import * as SqlConnection from 'effect/sql/SqlConnection';
 import * as Statement from 'effect/sql/Statement';
 import * as Stream from 'effect/Stream';
-import { beforeEach, vi } from 'vitest';
 
 import { toastOnFailure } from '../src/@generic/utils/toast-on-failure.util';
 import { DatabaseExportService } from '../src/export/service/database-export.service';

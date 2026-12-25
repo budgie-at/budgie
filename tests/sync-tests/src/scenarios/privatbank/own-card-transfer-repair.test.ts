@@ -84,10 +84,10 @@ const softDeleteTransaction = (transactionId: number, deletedAt: Date = new Date
             .where(eq(TransactionEntryEntityTable.transactionId, transactionId));
     });
 
-const seedOwnCardCounterpartExpense = (accountId: number) =>
+const seedOwnCardCounterpartExpense = (accountId: number, externalId = 'privatbank-own-card-expense') =>
     Effect.gen(function* () {
         const expense = yield* seed.bankPairExpense(
-            { externalId: 'privatbank-own-card-expense', operatedAt: OWN_CARD_OPERATED_AT },
+            { externalId, operatedAt: OWN_CARD_OPERATED_AT },
             { accountId, amount: OWN_CARD_AMOUNT }
         );
 
@@ -965,6 +965,26 @@ describe('privatbank/own-card-transfer-repair', () => {
             expect(yield* fetchLiveExpensesFromAccount(archivedCard.id)).toHaveLength(keptExpenseCount);
             expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-OWN_CARD_AMOUNT * (keptExpenseCount + 1));
             expect(yield* fetchAccountBalance(liveCard.id)).toBe(OWN_CARD_AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('drops the copy of a converted expense that a duplicate card holds under a newer bank ID', () =>
+        Effect.gen(function* () {
+            const liveCard = yield* seedPrivatbankCard('1234');
+            const archivedCard = yield* seedPrivatbankCard('4321');
+            const converted = yield* seedOwnCardCounterpartExpense(archivedCard.id);
+            yield* (yield* TransactionTransferService).convertExpenseToTransfer({
+                id: converted.id,
+                accountId: liveCard.id,
+                customExchangeRate: 1,
+                feeEntries: []
+            });
+            yield* (yield* AccountArchiveService).archiveById(archivedCard.id);
+            yield* seedOwnCardCounterpartExpense((yield* seedPrivatbankCard('4321')).id, 'privatbank-new-id');
+            yield* (yield* SyncRepairService).removeDuplicates();
+
+            expect(yield* fetchLiveExpensesFromAccount(archivedCard.id)).toHaveLength(0);
+            expect(yield* fetchAccountBalance(archivedCard.id)).toBe(-OWN_CARD_AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 

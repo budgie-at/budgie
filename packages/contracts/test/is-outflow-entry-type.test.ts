@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { TransactionEntryTypeEnum } from '../src/transaction-entry/enum/transaction-entry-type.enum';
 import { isOutflowEntryType } from '../src/transaction-entry/utils/is-outflow-entry-type.util';

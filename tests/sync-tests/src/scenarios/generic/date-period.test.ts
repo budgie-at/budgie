@@ -1,7 +1,8 @@
+import { afterEach, describe, expect, it, vi } from 'bun:test';
+
 import { getDateFilterByPeriod } from '@app/@generic/utils/date/get-date-filter-by-period.util';
 import { getPeriodByDateRange } from '@app/@generic/utils/date/get-period-by-date-range.util';
 import { DatePeriodEnum } from '@budgie/contracts';
-import { afterEach, describe, expect, it, vi } from '@effect/vitest';
 
 const at = (iso: string) => new Date(iso);
 

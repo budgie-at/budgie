@@ -1,3 +1,5 @@
+import { beforeEach } from 'bun:test';
+
 import { buildTestDb, makeTestPlatformLayer, resetTestDb, TestSeedService } from '@budgie-at/test-kit';
 import { Db, InstrumentRepository, PRECISION, SettingsEntityTable, TransactionEntryBaseValuationRepository } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
@@ -5,7 +7,6 @@ import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
-import { beforeEach } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

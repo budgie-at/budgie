@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'bun:test';
+
 import { AiLanguageModelEnum, AiModelUnavailableReasonEnum } from '@budgie/contracts';
-import { describe, expect, it } from 'vitest';
 
 import { AiModelDownloadStatusEnum } from '../src/ai/enum/ai-model-download-status.enum';
 import { AiSubsystemStatusEnum } from '../src/ai/enum/ai-subsystem-status.enum';

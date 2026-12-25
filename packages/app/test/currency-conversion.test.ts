@@ -1,7 +1,8 @@
+import { vi } from 'bun:test';
+
 import { convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 import { isStateUpdater } from '../src/@generic/type-guard/is-state-updater.type-guard';
 

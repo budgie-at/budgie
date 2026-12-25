@@ -1,6 +1,7 @@
+import { vi } from 'bun:test';
+
 import { SyncHistoryDepthEnum } from '@budgie/sync';
 import { expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
 
 import { CreateMonobankAccountActionTypeEnum } from '../src/sync/enum/create-monobank-account-action-type.enum';
 import { SetupStepEnum } from '../src/sync/enum/setup-step.enum';

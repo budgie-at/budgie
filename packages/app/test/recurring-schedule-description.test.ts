@@ -1,6 +1,6 @@
+import { expect, it, vi } from 'bun:test';
+
 import { RecurringCadenceUnitEnum } from '@budgie/contracts';
-import { expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
 
 import { useRecurringScheduleDescription } from '../src/recurring/hook/use-recurring-schedule-description.hook';
 

@@ -1,5 +1,6 @@
+import { expect } from 'bun:test';
+
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { runConsolidation } from './run-consolidation';
 

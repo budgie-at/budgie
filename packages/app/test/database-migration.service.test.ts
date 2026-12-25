@@ -1,3 +1,4 @@
+import { beforeEach, vi } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -15,7 +16,6 @@ import * as SqlClient from 'effect/sql/SqlClient';
 import { SqlError, classifySqliteError } from 'effect/sql/SqlError';
 import * as Statement from 'effect/sql/Statement';
 import * as Stream from 'effect/Stream';
-import { beforeEach, vi } from 'vitest';
 
 import { isDefined, isNotEmptyArray, isNumber, isString } from '@rnw-community/shared';
 

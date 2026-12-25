@@ -1,9 +1,10 @@
+import { vi } from 'bun:test';
+
 import { InzhurManualPurchaseService } from '@budgie/sync';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { inzhurDismissedTopUpsAtom } from '../src/inzhur/constant/inzhur-dismissed-top-ups-atom.constant';

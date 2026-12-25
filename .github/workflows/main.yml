@@ -61,7 +61,7 @@ jobs:
           skip-llama-postinstall: 'true'
 
       - name: Sync Lingui catalogs
-        run: pnpm i18n:sync
+        run: bun run i18n:sync
 
       - name: Commit Lingui catalog changes
         run: |
@@ -94,7 +94,7 @@ jobs:
       # lerna publish commits the version bump, tags, and pushes both itself
       # (git push --follow-tags --atomic), so no separate push step is needed.
       - name: Publish a release
-        run: pnpm release
+        run: bun run release
 
       - name: Verify the release reached origin
         run: |
@@ -139,25 +139,25 @@ jobs:
           key: ${{ steps.setup.outputs.cache-key }}
 
       - name: Build internal workspace packages
-        run: pnpm exec turbo build --filter='@budgie/*'
+        run: bunx --no-install turbo build --filter='@budgie/*'
 
       - name: Assert AI is enabled
         run: bash .github/scripts/assert-ai-enabled.sh
 
       - name: Export JavaScript bundles
         working-directory: packages/app
-        run: pnpm exec expo export --output-dir dist --dump-assetmap --platform ios --platform android
+        run: bunx --no-install expo export --output-dir dist --dump-assetmap --platform ios --platform android
 
       - name: Resolve runtime versions
         id: runtime
-        uses: rnw-community/mobile-ci/actions/ota-runtime-version@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/actions/ota-runtime-version@2585be596fc9d83dd249453881e0c2a3340ec3b4 # v5.0.1
         with:
           app-dir: packages/app
           platform: all
           eas-profile: production
 
       - name: Publish update
-        uses: rnw-community/mobile-ci/actions/eas-update@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/actions/eas-update@2585be596fc9d83dd249453881e0c2a3340ec3b4 # v5.0.1
         with:
           app-dir: packages/app
           channel: production

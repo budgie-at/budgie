@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { TransactionTypeEnum } from '../src/transaction/enum/transaction-type.enum';
 import { YieldKindEnum } from '../src/transaction/enum/yield-kind.enum';

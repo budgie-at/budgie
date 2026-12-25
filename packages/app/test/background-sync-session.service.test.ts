@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { CloudSyncStatusEnum, SyncOutboxRepository } from '@budgie/cloud-sync';
 import { SyncRepository } from '@budgie/contracts';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
@@ -6,7 +8,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -66,8 +67,10 @@ vi.mock('../modules/background-sync', () => ({ BackgroundSyncModule: nativeState
 vi.mock('react-native', () => ({ AppState: nativeState.appState, Platform: nativeState.platform }));
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 
+const initialPendingSyncs: SyncEntityInterface[] = [];
+
 const state = {
-    pendingSyncs: [] as SyncEntityInterface[],
+    pendingSyncs: initialPendingSyncs,
     pendingCloudUploads: 0,
     interruptBackgroundCalls: 0
 };

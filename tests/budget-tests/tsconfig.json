@@ -5,10 +5,10 @@
         "moduleResolution": "bundler",
         "noEmit": true,
         "allowJs": true,
-        "types": ["node"],
+        "types": ["node", "bun"],
         "paths": {
             "@app/*": ["../../packages/app/src/*"]
         }
     },
-    "include": ["src/**/*.ts", "vitest.config.ts", "../test-kit/src/vitest/sql-module.d.ts"]
+    "include": ["src/**/*.ts", "../test-kit/src/bun/sql-module.d.ts"]
 }

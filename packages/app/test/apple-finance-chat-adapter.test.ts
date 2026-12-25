@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
@@ -12,7 +14,6 @@ import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
-import { vi } from 'vitest';
 
 import { AppleAvailabilityStatusEnum } from '../modules/apple-foundation-models/src/apple-availability-status.enum';
 import { AppleErrorCodeEnum } from '../modules/apple-foundation-models/src/apple-error-code.enum';

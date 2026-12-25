@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { parseAmountText } from '../../amount-input/src/utils/parse-amount-text/parse-amount-text.util';
 import { normalizeAmountDecimalSeparators } from '../src/@generic/utils/normalize-amount-decimal-separators.util';
