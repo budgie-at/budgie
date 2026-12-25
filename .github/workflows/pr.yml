@@ -129,7 +129,7 @@ jobs:
               run: |
                   gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --paginate --jq '.[].commit.message | split("\n")[0]' > "$RUNNER_TEMP/titles"
                   failed=0
-                  while read -r title; do
+                  while IFS= read -r title; do
                     bunx --bun --no-install commitlint <<< "$title" || failed=1
                   done < "$RUNNER_TEMP/titles"
                   exit "$failed"
