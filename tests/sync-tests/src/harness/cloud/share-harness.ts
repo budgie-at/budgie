@@ -28,7 +28,7 @@ export const onShareDevice = <A, E>(
     effect: Effect.Effect<A, E, Db | SyncApplyService | SyncUploadService | HouseholdShareService | SyncZoneRegistryRepository>
 ) => effect.pipe(Effect.provide(shareLayer), Effect.provideService(Db, database));
 
-const joinHousehold = (database: DB, role: SyncZoneRoleEnum, ownerName: string) =>
+export const joinHousehold = (database: DB, role: SyncZoneRoleEnum, ownerName: string) =>
     onShareDevice(
         database,
         Effect.gen(function* () {
