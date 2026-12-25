@@ -369,6 +369,22 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const findSharedAccountIds = repository.findAccountIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
         const findSharedBudgetIds = repository.findBudgetIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
 
+        const alignLabels = Effect.fnUntraced(function* () {
+            const memo: LabeledMemoType = new Map();
+
+            for (const seriesId of yield* repository.findPersonalSeriesInHousehold) {
+                yield* applyStateRepository.withoutTriggers(moveSeries(seriesId, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, memo));
+            }
+
+            for (const tableName of ['categories', 'tags'] as const) {
+                for (const { referencingTable, column, id, labelId } of yield* repository.findPersonalLabelsInHousehold(tableName)) {
+                    const householdLabelId = yield* ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo);
+
+                    yield* repository.setLabel(referencingTable, column, id, householdLabelId);
+                }
+            }
+        });
+
         const alignZones = Effect.fn('HouseholdShareService.alignZones')(function* () {
             const transactionIds = yield* repository.findMisalignedTransactionIds;
 
@@ -376,6 +392,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 yield* alignTransactionIds(transactionIds, new Map());
             }
 
+            yield* alignLabels();
             yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 

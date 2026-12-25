@@ -348,3 +348,10 @@ export const editsOf = (database: DB) => {
         )
     };
 };
+
+export const nestInNewMerge = ({ run, consolidate }: Pick<ReturnType<typeof editsOf>, 'run' | 'consolidate'>) =>
+    Effect.all([
+        run(`UPDATE transactions SET external_id = 'legacy' WHERE deleted_at IS NULL AND consolidation_type = 'TRANSFER_PAIR'`),
+        consolidate,
+        run(`UPDATE transactions SET external_id = NULL WHERE external_id = 'legacy'`)
+    ]);

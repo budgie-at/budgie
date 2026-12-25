@@ -8,8 +8,15 @@ import {
     BudgetEntityTable,
     BudgetKindEnum,
     BudgetPeriodEnum,
+    BudgetSinkingFundEntityTable,
     Db,
     InstrumentEntityTable,
+    RecurringSeriesEntityTable,
+    RecurringSeriesKindEnum,
+    RecurringSeriesStatusEnum,
+    RecurringSeriesUserStateEnum,
+    RuleActionEntityTable,
+    RuleActionTypeEnum,
     SyncRecordTypeEnum,
     SyncResetRepository,
     SyncZoneRoleEnum
@@ -32,6 +39,7 @@ import {
     pullHousehold,
     startHousehold
 } from '../../harness';
+import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { DB } from '@budgie/contracts';
 
@@ -205,6 +213,74 @@ describe('cloud-sync/share-budgets', () => {
                         Effect.flatMap(HouseholdShareService, service => service.findSharedBudgetIds)
                     )
                 ).toEqual([budget.id]);
+            })
+        );
+
+        it.effect('gives the member private categories, tags and series added to a budget and a rule after the share', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { joint, budget } = yield* seedBudgetFixture;
+                const rule = yield* seedTitleRule('Coffee', { type: RuleActionTypeEnum.CONVERT_TO_TRANSFER, accountId: joint.id });
+
+                yield* shareEverything(testDb, joint.id, budget.id);
+                yield* uploadDevice(testDb, clouds);
+
+                const seed = new TestSeedService(testDb);
+                const { id: categoryId } = yield* seed.category('Custom');
+                const { id: tagId } = yield* seed.tag('private');
+                const [series] = yield* testDb
+                    .insert(RecurringSeriesEntityTable)
+                    .values({
+                        merchantKey: 'insurance',
+                        kind: RecurringSeriesKindEnum.EXPENSE,
+                        periodDays: 30,
+                        amount: 1_000_000,
+                        status: RecurringSeriesStatusEnum.ACTIVE,
+                        userState: RecurringSeriesUserStateEnum.CONFIRMED,
+                        title: 'Insurance',
+                        categoryId,
+                        lastSeenAt: OPERATED_AT
+                    })
+                    .returning();
+
+                yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId, limitAmount: 20_000_000 });
+                yield* testDb.insert(BudgetSinkingFundEntityTable).values({
+                    budgetId: budget.id,
+                    name: 'Insurance',
+                    categoryId,
+                    targetAmount: 12_000_000,
+                    dueAt: NEXT_PERIOD_START,
+                    recurringSeriesId: series.id
+                });
+                yield* testDb.insert(RuleActionEntityTable).values([
+                    { ruleId: rule.id, type: RuleActionTypeEnum.SET_CATEGORY, categoryId },
+                    { ruleId: rule.id, type: RuleActionTypeEnum.ADD_TAG, tagId }
+                ]);
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member'));
+
+                const added = `SELECT c.title || ' ' || c.sync_zone || ' ' || l.limit_amount AS label
+                        FROM budget_category_limits l INNER JOIN categories c ON c.id = l.category_id
+                    UNION ALL SELECT f.name || ' ' || c.title || ' ' || s.title || ' ' || s.sync_zone FROM budget_sinking_funds f
+                        INNER JOIN categories c ON c.id = f.category_id INNER JOIN recurring_series s ON s.id = f.recurring_series_id
+                    UNION ALL SELECT a.type || ' ' || COALESCE(c.title, g.title) || ' ' || COALESCE(c.sync_zone, g.sync_zone) FROM rule_actions a
+                        LEFT JOIN categories c ON c.id = a.category_id LEFT JOIN tags g ON g.id = a.tag_id WHERE a.account_id IS NULL
+                    ORDER BY 1`;
+
+                for (const database of [testDb, deviceB]) {
+                    expect(yield* queryRows(database, added)).toEqual(
+                        [
+                            'ADD_TAG private household',
+                            'Custom household 20000000',
+                            'Groceries household 30000000',
+                            'Insurance Custom Insurance household',
+                            'SET_CATEGORY Custom household'
+                        ].map(label => ({ label }))
+                    );
+                    expect(yield* countRows(database, `sync_pending`)).toBe(0);
+                    expect(yield* countRows(database, `sync_outbox`)).toBe(0);
+                    yield* expectLedgers(database);
+                }
             })
         );
 
