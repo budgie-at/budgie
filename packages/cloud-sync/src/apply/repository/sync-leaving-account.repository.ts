@@ -4,7 +4,9 @@ import {
     Db,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
-    SyncRecordTypeEnum
+    SYNC_DELETED_RECORD_TYPE,
+    SyncRecordTypeEnum,
+    TransactionTypeEnum
 } from '@budgie/contracts';
 import { and, eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
@@ -41,21 +43,37 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                                 )
                             )
                     ).pipe(Effect.map(isNotEmptyArray)),
-                findPrivateHalves: (accountLocalId: number) =>
-                    Db.unsafeRead<{ readonly id: number; readonly isCounted: number }>(
-                        `SELECT t.id, MIN(EXISTS (SELECT 1 FROM transactions twin INNER JOIN transaction_entries copy ON ${isEntryOf('copy', 'twin')}
-                                WHERE twin.id <> t.id AND twin.deleted_at IS NULL AND copy.account_id = own.account_id
-                                    AND COALESCE(twin.consolidation_parent_transaction_id, twin.id) = COALESCE(t.consolidation_parent_transaction_id, t.id)
-                                    AND (twin.sync_id < t.sync_id OR NOT ${namesAccount('twin')}))) AS isCounted
-                        FROM transactions t INNER JOIN accounts a ON a.id = ?1 AND a.sync_zone = '${HOUSEHOLD_SYNC_ZONE}'
-                        INNER JOIN transaction_entries own ON ${isEntryOf('own', 't')} AND own.account_id <> ?1
-                        WHERE ${namesAccount('t')} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND t.deleted_at IS NULL GROUP BY t.id`,
+                hasLeftTransfer: (accountSyncId: string, transactionSyncId: string, isDeletion: boolean) =>
+                    Db.unsafeRead<{ readonly found: number }>(
+                        `SELECT 1 AS found FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = ?1
+                            AND record_type = '${SYNC_DELETED_RECORD_TYPE}' AND NOT EXISTS (SELECT 1 FROM accounts WHERE sync_id = ?1)
+                            AND (?3 OR EXISTS (SELECT 1 FROM transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND sync_id = ?2
+                                AND type = '${TransactionTypeEnum.TRANSFER}' AND (from_account_id IS NULL) <> (to_account_id IS NULL)))`,
+                        [accountSyncId, transactionSyncId, Number(isDeletion)]
+                    ).pipe(Effect.map(isNotEmptyArray)),
+                findMergeFamilies: (accountLocalId: number) =>
+                    Db.unsafeRead<{ readonly id: number; readonly rootId: number }>(
+                        `WITH RECURSIVE family(id, rootId) AS (
+                            SELECT id, id FROM transactions WHERE consolidation_type IS NOT NULL AND consolidation_parent_transaction_id IS NULL
+                            UNION ALL SELECT s.id, rootId FROM family INNER JOIN transactions s ON s.consolidation_parent_transaction_id = family.id)
+                        SELECT id, rootId FROM family
+                        WHERE rootId IN (SELECT rootId FROM family INNER JOIN transactions t ON t.id = family.id WHERE ${namesAccount('t')})`,
                         [accountLocalId]
                     ),
-                removeTransactions: (transactionIds: readonly number[]) =>
-                    write('transactions', 'delete', 'DELETE FROM transactions WHERE id IN (SELECT value FROM json_each(?1))', [
-                        JSON.stringify(transactionIds)
-                    ]),
+                findPrivateHalves: (accountLocalId: number, families: readonly { readonly id: number; readonly rootId: number }[]) =>
+                    Db.unsafeRead<{ readonly id: number; readonly isCounted: number }>(
+                        `WITH family AS MATERIALIZED (
+                            SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.rootId') AS rootId FROM json_each(?2))
+                        SELECT t.id, MIN(EXISTS (SELECT 1 FROM family mine INNER JOIN family other ON other.rootId = mine.rootId AND other.id <> mine.id
+                                INNER JOIN transactions twin ON twin.id = other.id AND twin.deleted_at IS NULL
+                                INNER JOIN transaction_entries copy ON ${isEntryOf('copy', 'twin')} AND copy.account_id = own.account_id
+                                WHERE mine.id = t.id AND (twin.sync_id < t.sync_id OR NOT ${namesAccount('twin')}))) AS isCounted
+                        FROM transactions t INNER JOIN accounts a ON a.id = ?1 AND a.sync_zone = '${HOUSEHOLD_SYNC_ZONE}'
+                        LEFT JOIN transaction_entries own ON ${isEntryOf('own', 't')} AND own.account_id <> ?1
+                        WHERE ${namesAccount('t')} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND (own.id IS NOT NULL OR t.deleted_at IS NOT NULL)
+                        GROUP BY t.id`,
+                        [accountLocalId, JSON.stringify(families)]
+                    ),
                 removeAccountFrom: (transactionIds: readonly number[], accountLocalId: number) =>
                     Effect.andThen(
                         write(

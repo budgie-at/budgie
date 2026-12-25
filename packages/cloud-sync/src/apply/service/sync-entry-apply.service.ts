@@ -420,9 +420,16 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 context: ChildSyncContextInterface
             ) {
                 const serverRows = decoded.rows.filter(row => row.tableName === entriesTable);
-                const ownRows = findOwnEntries(serverRows);
-                const ownIds = new Set(ownRows);
                 const localRows = yield* mergeRepository.findOwnedEntries(parentLocalId);
+                const knownIds = new Set([
+                    ...(context.baseEntries ?? []).map(({ syncId }) => syncId),
+                    ...localRows.map(row => row['sync_id'])
+                ]);
+                const isReturned = (row: SyncRowInterface): boolean =>
+                    decoded.legCount === 0 && isDefined(decoded.linkId) && row.syncZone !== decoded.zone && !knownIds.has(row.syncId);
+                const everyOwnRow = findOwnEntries(serverRows);
+                const ownRows = everyOwnRow.filter(row => !isReturned(row));
+                const ownIds = new Set(everyOwnRow);
                 const isElsewhere = isEmptyArray(ownRows) && isDefined(findMergeName(decoded.rows));
                 yield* settleUnlistedSources([...context.baseRows.values()], serverRows, decoded);
 
@@ -432,6 +439,11 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                           ...context,
                           isGated: context.isGated || (isDefined(context.baseEntries) && isHeld(localRows))
                       });
+                const returned = yield* childApplyService.syncRows(entriesTable, everyOwnRow.filter(isReturned), [], {
+                    ...context,
+                    isGated: false,
+                    baseRows: new Map()
+                });
                 const copied = yield* syncCopies(
                     serverRows.filter(row => !ownIds.has(row)),
                     { id: parentLocalId, name: decoded.recordName, isNew },
@@ -440,7 +452,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
                 return {
                     ...copied,
-                    isWritten: own.isWritten || copied.isWritten,
+                    isWritten: own.isWritten || returned.isWritten || copied.isWritten,
                     keptColumns: [...own.keptColumns, ...copied.keptColumns]
                 };
             })

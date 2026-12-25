@@ -1,0 +1,21 @@
+import { SyncRecordTypeEnum } from '@budgie/contracts';
+import * as Option from 'effect/Option';
+import * as Schema from 'effect/Schema';
+
+import { buildCloudSyncKey } from '../../engine/utils/build-cloud-sync-key.util';
+
+import type { SyncRecordInterface } from '../../mapping/interface/sync-record.interface';
+import type { SyncPendingMetadataInterface } from '../interface/sync-pending-metadata.interface';
+
+const decodeCreatedAsTransaction = Schema.decodeUnknownOption(
+    Schema.fromJsonString(Schema.Struct({ recordType: Schema.Literal(SyncRecordTypeEnum.TRANSACTION) }))
+);
+
+export const keepCreatedType = (
+    record: SyncRecordInterface,
+    { storedByKey }: Pick<SyncPendingMetadataInterface, 'storedByKey'>
+): SyncRecordInterface => {
+    const stored = storedByKey.get(buildCloudSyncKey(record.zone, record.recordName));
+
+    return Option.isSome(decodeCreatedAsTransaction(stored?.payload)) ? { ...record, recordType: SyncRecordTypeEnum.TRANSACTION } : record;
+};

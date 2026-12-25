@@ -36,7 +36,8 @@ const directions = [
     { payer: 'member', isIncoming: true }
 ] as const;
 const rows = directions.flatMap(direction => orders.map(order => ({ ...direction, ...order })));
-const endings = ['un-shared', 'un-shared before the upload', 'deleted'] as const;
+const endings = ['un-shared', 'deleted', 'pPTt', 'PpTt', 'TtPp', 'TpPt', 'PTpt'] as const;
+const deletions = [true, false].flatMap(isDeletedFirst => [true, false].map(isFromBank => ({ isDeletedFirst, isFromBank })));
 const extremes = orders.filter(({ delivery }) => delivery === ORDERS[0] || delivery === ORDERS[2]);
 const briefRows = rows.filter(({ delivery }) => extremes.some(order => order.delivery === delivery));
 const households = (['owner', 'member'] as const).flatMap(payer => extremes.map(order => ({ payer, ...order })));
@@ -56,8 +57,11 @@ const start = ({ payer, zones, delivery, hasUserName = true }: HouseholdInterfac
         const isOwnerPaying = payer === 'owner';
         const role = isOwnerPaying ? SyncZoneRoleEnum.OWNER : SyncZoneRoleEnum.PARTICIPANT;
         const otherRole = isOwnerPaying ? SyncZoneRoleEnum.PARTICIPANT : SyncZoneRoleEnum.OWNER;
-        const payerClouds = { personal: new FakeCloudTransport(), household };
-        const otherClouds = { personal: new FakeCloudTransport(), household };
+        const payerClouds = { personal: new FakeCloudTransport(), household, userName: 'Payer Person' };
+        const otherClouds = { personal: new FakeCloudTransport(), household, userName: 'Other Person' };
+        [household, payerClouds.personal, otherClouds.personal].forEach(cloud => {
+            cloud.isStrict = true;
+        });
         const devices = [
             { name: 'phone', database: testDb, clouds: payerClouds },
             { name: 'tablet', database: tabletDb, clouds: payerClouds },
@@ -68,9 +72,9 @@ const start = ({ payer, zones, delivery, hasUserName = true }: HouseholdInterfac
                 prepareDevice(database, ownRole),
                 database.$client.unsafe(`UPDATE settings SET cloud_user_record_name = NULLIF(?, '')`, [hasUserName ? userName : ''])
             );
-        const pull = (database: DB, clouds: typeof payerClouds, name: string) =>
+        const pull = (database: DB, clouds: typeof payerClouds, name: string, pulledZones: readonly string[] = zones) =>
             Effect.gen(function* () {
-                const results = yield* Effect.forEach(zones, zone =>
+                const results = yield* Effect.forEach(pulledZones, zone =>
                     pullZones(
                         database,
                         zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal,
@@ -89,14 +93,28 @@ const start = ({ payer, zones, delivery, hasUserName = true }: HouseholdInterfac
                 );
                 yield* assertStoredBalancesMatchLedger(database);
             });
-        const exchange = Effect.forEach(
-            [1, 2, 3, 4],
-            () =>
-                Effect.forEach(devices, ({ name, database, clouds }) =>
-                    Effect.andThen(uploadDevice(database, clouds), pull(database, clouds, name))
-                ),
-            { discard: true }
-        );
+        const exchangeBetween = (members: typeof devices) =>
+            Effect.forEach(
+                [1, 2, 3, 4],
+                () =>
+                    Effect.forEach(members, ({ name, database, clouds }) =>
+                        Effect.andThen(uploadDevice(database, clouds), pull(database, clouds, name))
+                    ),
+                { discard: true }
+            );
+        const exchange = exchangeBetween(devices);
+        const runSteps = (steps: string, pulledZones: readonly string[] = zones) =>
+            Effect.forEach(
+                steps,
+                step => {
+                    const [device] = devices.filter(({ name }) => name.startsWith(step.toLowerCase()));
+
+                    return step === step.toLowerCase()
+                        ? Effect.asVoid(uploadDevice(device.database, device.clouds))
+                        : pull(device.database, device.clouds, device.name, pulledZones);
+                },
+                { discard: true }
+            );
         const balancesOf = (database: DB) =>
             queryRows<{ readonly title: string; readonly amount: number }>(
                 database,
@@ -153,6 +171,10 @@ const start = ({ payer, zones, delivery, hasUserName = true }: HouseholdInterfac
 
         return {
             exchange,
+            exchangePayer: exchangeBetween(devices.slice(0, 2)),
+            sendOther: uploadDevice(memberDb, otherClouds),
+            runSteps,
+            sharedRecords: () => household.inventory(HOUSEHOLD_SYNC_ZONE),
             openFresh,
             balancesOf,
             expectDevice,
@@ -267,6 +289,138 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             })
         );
 
+        it.effect.each(briefRows)('restores a joined half that the other person deletes before seeing the join: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, exchangePayer, expectFamily, unshare, share, sendOther, own, other } = yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* exchange;
+                yield* share;
+                yield* sendOther;
+                yield* exchangePayer;
+                yield* editsOf(memberDb).removeNamed('');
+                yield* sendOther;
+                yield* exchange;
+                yield* expectFamily({ ...own, ...other }, other);
+            })
+        );
+
+        it.effect.each(briefRows)('shares nothing again when one device hears of the un-share late: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectFamily, unshare, sendOther, runSteps, sharedRecords, own, other } = yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* sendOther;
+
+                const shared = sharedRecords();
+
+                yield* runSteps('Pp');
+                yield* runSteps('T', [PERSONAL_SYNC_ZONE]);
+                yield* runSteps('t');
+                expect(sharedRecords()).toEqual(shared);
+                yield* exchange;
+                yield* expectFamily(own, other);
+            })
+        );
+
+        it.effect.each(briefRows)('keeps the other half when the payer deletes theirs before the account is shared again: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* exchange;
+                yield* editsOf(testDb).removeNamed('Pocket money');
+                yield* share;
+                yield* sendOther;
+                yield* runSteps('Pp');
+                yield* exchange;
+                yield* expectFamily({ [PRIVATE]: -1, ...other }, other);
+            })
+        );
+
+        it.effect.each(briefRows)('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* exchange;
+                yield* testDb.$client.unsafe(
+                    `UPDATE transaction_entries SET amount = ? WHERE transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`,
+                    [3 * PRECISION]
+                );
+                yield* editsOf(testDb).refresh;
+                yield* share;
+                yield* sendOther;
+                yield* runSteps('Pp');
+                yield* exchange;
+                yield* expectFamily({ [PRIVATE]: row.isIncoming ? 2 : -4, ...other }, other);
+            })
+        );
+
+        it.effect.each(briefRows)('keeps the half of a transfer merged with a bank row of the other account: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectPayer, unshare, own } = yield* startWithTransfer(row);
+                const phone = editsOf(testDb);
+                const bank = row.isIncoming ? 'bankPairExpense' : 'bankPairIncome';
+
+                const [{ id: mccCategoryId }] = yield* queryRows<{ readonly id: number }>(
+                    memberDb,
+                    `SELECT id FROM mcc_categories WHERE mcc = '4829'`
+                );
+
+                yield* editsOf(memberDb).seed[bank](
+                    { externalId: 'other-bank', operatedAt: OPERATED_AT },
+                    { accountId: yield* editsOf(memberDb).accountId('mono-to'), amount: 2 * PRECISION, mccCategoryId }
+                );
+                yield* editsOf(memberDb).refresh;
+                yield* exchange;
+                yield* phone.merge;
+                yield* phone.refresh;
+                expect((yield* readsOf(testDb).state).merges).toHaveLength(1);
+                yield* exchange;
+                yield* unshare;
+                yield* exchange;
+                yield* expectPayer(own);
+            })
+        );
+
+        it.effect.each(briefRows.flatMap(row => deletions.map(deletion => ({ ...row, ...deletion }))))(
+            'keeps a transfer deleted when the payer deletes it while the account is un-shared: %j',
+            ({ isDeletedFirst, isFromBank, ...row }) =>
+                Effect.gen(function* () {
+                    const { exchange, expectDevice, expectPayer, unshare, sendOther, runSteps, other } = yield* startWithTransfer(row);
+
+                    yield* isFromBank
+                        ? testDb.$client.unsafe(`UPDATE transactions SET external_id = 'bank-transfer' WHERE ${LIVE_TRANSFER}`)
+                        : Effect.void;
+                    yield* exchange;
+                    yield* editsOf(testDb).removeNamed(isFromBank ? 'bank-transfer' : 'Pocket money');
+                    yield* unshare;
+                    yield* isDeletedFirst ? Effect.andThen(runSteps('p'), sendOther) : Effect.andThen(sendOther, runSteps('Pp'));
+                    yield* exchange;
+                    yield* expectPayer({ [PRIVATE]: -1 }, 0);
+                    yield* expectDevice(memberDb, other, 1);
+                })
+        );
+
+        it.effect.each(briefRows)('keeps an edit that another own device made before it saw the un-share: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectPayer, unshare, sendOther, runSteps, own } = yield* startWithTransfer(row);
+
+                yield* tabletDb.$client.unsafe(`UPDATE transactions SET comment = 'From the tablet' WHERE ${LIVE_TRANSFER}`);
+                yield* unshare;
+                yield* sendOther;
+                yield* runSteps('Ptp');
+                yield* exchange;
+                yield* expectPayer(own);
+                yield* Effect.forEach([testDb, tabletDb, freshDb], database =>
+                    Effect.map(queryRows(database, `SELECT comment FROM transactions WHERE ${LIVE_TRANSFER}`), found => {
+                        expect(found).toEqual([{ comment: 'From the tablet' }]);
+                    })
+                );
+            })
+        );
+
         it.effect.each(briefRows)('leaves the half alone in merges and rules, and lets it be deleted: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectPayer, unshare, own } = yield* startWithTransfer(row);
@@ -295,14 +449,13 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             'keeps the money of merges with the other account: %j',
             ({ ending, ...household }) =>
                 Effect.gen(function* () {
-                    const { exchange, expectPayer, unshare } = yield* start(household);
+                    const { exchange, expectPayer, unshare, sendOther, runSteps } = yield* start(household);
                     const phone = editsOf(testDb);
                     const mergeWith = (expense: string, other: string) =>
                         phone.insertMerge(`merge-${expense}`, expense, other).pipe(Effect.andThen(phone.refresh));
 
                     yield* transfer(testDb, false);
                     yield* phone.bank('tx-expense-3', { seconds: 4, amount: 2 * PRECISION, mcc: '4829' });
-                    yield* phone.consolidate;
                     yield* Effect.forEach(['tx-expense-1', 'tx-expense-2'], (name, index) =>
                         phone.bank(name, { seconds: index, amount: PRECISION })
                     );
@@ -310,9 +463,10 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                         editsOf(memberDb).bank(name, { seconds: index, amount: PRECISION })
                     );
                     yield* exchange;
+                    yield* phone.consolidate;
                     yield* mergeWith('tx-expense-1', 'tx-income-1');
                     yield* mergeWith('tx-expense-2', 'tx-income-2');
-                    yield* ending === 'un-shared before the upload' ? Effect.void : exchange;
+                    yield* ending === 'un-shared' || ending === 'deleted' ? exchange : Effect.void;
                     const [{ amount }] = yield* queryRows<{ readonly amount: number }>(
                         testDb,
                         `SELECT b.amount FROM account_balances b INNER JOIN accounts a ON a.id = b.account_id WHERE a.title = ?`,
@@ -321,6 +475,8 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
 
                     expect((yield* readsOf(testDb).state).merges).toHaveLength(3);
                     yield* ending === 'deleted' ? editsOf(memberDb).deleteAccount('mono-to') : unshare;
+                    yield* sendOther;
+                    yield* ending === 'un-shared' || ending === 'deleted' ? Effect.void : runSteps(ending);
                     yield* exchange;
                     yield* expectPayer({ [PRIVATE]: amount / PRECISION }, 0);
                 })

@@ -1,4 +1,11 @@
-import { Db, SyncOutboxOperationEnum, SyncRecordTypeEnum, SyncApplyStateRepository, SyncRecordRepository } from '@budgie/contracts';
+import {
+    Db,
+    PERSONAL_SYNC_ZONE,
+    SyncOutboxOperationEnum,
+    SyncRecordTypeEnum,
+    SyncApplyStateRepository,
+    SyncRecordRepository
+} from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -267,8 +274,12 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     definition.recordType === SyncRecordTypeEnum.TRANSACTION_LEG ? 'transactions' : definition.parent.tableName;
                 const row = yield* repository.findRow(tableName, zone, recordName);
 
-                if (!isDefined(row) && definition.recordType === SyncRecordTypeEnum.TRANSACTION_LEG) {
-                    tracker.ownerTransferRetries.push({ linkId: recordName, zone });
+                if (!isDefined(row)) {
+                    const stored = yield* recordRepository.find(zone, recordName);
+
+                    if ([recordType, stored?.recordType].includes(SyncRecordTypeEnum.TRANSACTION_LEG)) {
+                        tracker.ownerTransferRetries.push({ linkId: recordName, zone });
+                    }
                 }
 
                 if (tableName === 'transactions') {
@@ -328,7 +339,11 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 yield* applyDeletion(deletion, pausedZones, tracker);
             }
 
-            yield* passService.process(waiting, tracker);
+            const legs = yield* passService.loadLegsWithout(
+                batch.deletions.filter(({ zone }) => zone === PERSONAL_SYNC_ZONE).map(({ recordName }) => recordName)
+            );
+
+            yield* passService.process([...waiting, ...legs], tracker);
         });
 
         const applyOnce = Effect.fn('SyncApplyService.applyOnce')(

@@ -15,7 +15,12 @@ interface StoredChangeInterface {
 
 const SHUFFLE_MULTIPLIER = 7919;
 
-const EnvelopeSchema = Schema.Struct({ zone: Schema.String, recordName: Schema.String, recordType: Schema.String });
+const EnvelopeSchema = Schema.Struct({
+    zone: Schema.String,
+    recordName: Schema.String,
+    recordType: Schema.String,
+    encryptedFields: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown))
+});
 const decodeEnvelope = Schema.decodeUnknownSync(EnvelopeSchema);
 const cloneJson = (value: unknown): unknown => structuredClone(value);
 
@@ -31,8 +36,12 @@ export class FakeCloudTransport {
     upload(records: readonly unknown[]): readonly string[] {
         return records.map(record => {
             const envelope = cloneJson(record);
-            const { zone, recordName, recordType: sentType } = decodeEnvelope(envelope);
+            const { zone, recordName, recordType: sentType, encryptedFields = {} } = decodeEnvelope(envelope);
             const recordType = this.typeOf(zone, recordName) ?? sentType;
+
+            if (recordType === 'Transaction' && 'privateOwnerName' in encryptedFields) {
+                throw new Error(`Transaction ${recordName} has no field privateOwnerName`);
+            }
 
             this.version += 1;
             this.changes.set(`${zone}|${recordName}`, {
@@ -122,6 +131,10 @@ export class FakeCloudTransport {
         return !this.isStrict || change === undefined || change.record === null || systemFields === this.systemFieldsFor(change.version)
             ? null
             : { record: cloneJson(change.record), systemFields: this.systemFieldsFor(change.version) };
+    }
+
+    isGone(zone: string, recordName: string, systemFields: string | null): boolean {
+        return this.isStrict && systemFields !== null && this.changes.get(`${zone}|${recordName}`)?.record === null;
     }
 
     pull(deviceId: string, options: FakeCloudDeliveryOptionsInterface = {}): readonly SyncApplyBatchInterface[] {

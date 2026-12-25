@@ -76,7 +76,7 @@ export const applyPulledBatches = (
         return results;
     });
 
-const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
+const uploadBatch = (database: DB, clouds: ShareCloudsInterface, unknownItems: Set<string>) =>
     onDevice(
         database,
         Effect.gen(function* () {
@@ -87,7 +87,12 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
                 readonly syncId: string;
             }>(`SELECT record_type AS recordType, sync_zone AS syncZone, sync_id AS syncId FROM sync_outbox`);
             const recordTypes = new Map(outbox.map(row => [`${row.syncZone}|${row.syncId}`, row.recordType]));
-            const batch = yield* uploadService.pending(10_000, new Set(), [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE], null);
+            const batch = yield* uploadService.pending(
+                10_000,
+                unknownItems,
+                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE],
+                clouds.userName ?? null
+            );
 
             if (batch.rejections.length > 0) {
                 return yield* Effect.die(`upload rejected: ${encodeJson(batch.rejections)}`);
@@ -103,16 +108,18 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
                 const stored = yield* recordRepository.findByKeys(
                     records.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName }))
                 );
+                const sent = records.map(({ zone, recordName }) => ({
+                    zone,
+                    recordName,
+                    systemFields: stored.find(row => row.syncZone === zone && row.syncId === recordName)?.systemFields ?? null
+                }));
 
-                return records
-                    .map(({ zone, recordName }) =>
-                        cloudFor(zone).findStale(
-                            zone,
-                            recordName,
-                            stored.find(row => row.syncZone === zone && row.syncId === recordName)?.systemFields ?? null
-                        )
-                    )
-                    .filter(isDefined);
+                return {
+                    isUnknown: sent.some(({ zone, recordName, systemFields }) => cloudFor(zone).isGone(zone, recordName, systemFields)),
+                    conflicts: sent
+                        .map(({ zone, recordName, systemFields }) => cloudFor(zone).findStale(zone, recordName, systemFields))
+                        .filter(isDefined)
+                };
             });
 
             const uploadSave = (save: (typeof batch.saves)[number]) => {
@@ -132,9 +139,11 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
             };
 
             for (const save of batch.saves) {
-                const conflicts = yield* findConflicts(save.records);
+                const { isUnknown, conflicts } = yield* findConflicts(save.records);
 
-                if (isNotEmptyArray(conflicts)) {
+                if (isUnknown) {
+                    unknownItems.add(`${save.syncZone}|${save.syncId}`);
+                } else if (isNotEmptyArray(conflicts)) {
                     yield* Effect.forEach(conflicts, conflict => applyService.resolveConflict(conflict), { discard: true });
                 } else {
                     acknowledgements.push(uploadSave(save));
@@ -171,7 +180,8 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface) =>
     );
 
 export const drainOutbox = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
-    const first = yield* uploadBatch(database, clouds);
+    const unknownItems = new Set<string>();
+    const first = yield* uploadBatch(database, clouds, unknownItems);
     const saves = [...first.saves];
     const deletions = [...first.deletions];
     let batch = first;
@@ -180,7 +190,7 @@ export const drainOutbox = Effect.fnUntraced(function* (database: DB, clouds: Sh
     while (batch.saves.length + batch.deletions.length > 0) {
         rounds += 1;
         expect(rounds, 'the uploads never stop').toBeLessThan(100);
-        batch = yield* uploadBatch(database, clouds);
+        batch = yield* uploadBatch(database, clouds, unknownItems);
         saves.push(...batch.saves);
         deletions.push(...batch.deletions);
     }

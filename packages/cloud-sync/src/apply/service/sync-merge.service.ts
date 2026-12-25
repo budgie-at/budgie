@@ -181,13 +181,17 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                     return yield* release;
                 }
 
-                const halves = tableName === 'accounts' ? yield* leavingAccountRepository.findPrivateHalves(localId) : [];
+                if (tableName !== 'accounts') {
+                    return yield* applyStateRepository.withTriggers(release);
+                }
+
+                const families = yield* leavingAccountRepository.findMergeFamilies(localId);
+                const released = yield* applyStateRepository.withTriggers(release);
+                const halves = yield* leavingAccountRepository.findPrivateHalves(localId, families);
                 const halfIds = halves.filter(({ isCounted }) => isCounted === 0).map(({ id }) => id);
                 const countedIds = halves.filter(({ isCounted }) => isCounted === 1).map(({ id }) => id);
-                const released = yield* applyStateRepository.withTriggers(
-                    Effect.tap(release, () => leavingAccountRepository.removeTransactions(countedIds))
-                );
 
+                yield* applyStateRepository.withTriggers(Effect.forEach(countedIds, id => applyRepository.deleteRow('transactions', id)));
                 yield* leavingAccountRepository.removeAccountFrom(halfIds, localId);
                 yield* Effect.flatMap(repository.findStates(halfIds), enqueueSaves);
 

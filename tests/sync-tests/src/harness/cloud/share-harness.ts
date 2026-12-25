@@ -54,6 +54,7 @@ const joinHousehold = (database: DB, role: SyncZoneRoleEnum, ownerName: string) 
 export interface ShareCloudsInterface {
     readonly personal: FakeCloudTransport;
     readonly household: FakeCloudTransport;
+    readonly userName?: string;
 }
 
 const isInZones = (record: unknown, zones: readonly string[]): boolean =>

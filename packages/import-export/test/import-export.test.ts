@@ -79,8 +79,9 @@ describe('import-export', () => {
 
     it.live.each([
         { side: 'fromAccountId', type: TransactionEntryTypeEnum.CREDIT, balance: -2 },
+        { side: 'fromAccountId', type: TransactionEntryTypeEnum.FEE, balance: -2 },
         { side: 'toAccountId', type: TransactionEntryTypeEnum.DEBIT, balance: 2 }
-    ] as const)('keeps the balance of a transfer that lost its other side: $side', ({ side, type, balance }) =>
+    ] as const)('keeps the balance of a transfer that lost its other side: $side, $type', ({ side, type, balance }) =>
         Effect.gen(function* () {
             const database = yield* Db;
             const importerService = yield* ImporterService;

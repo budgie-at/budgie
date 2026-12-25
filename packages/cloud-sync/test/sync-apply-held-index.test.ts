@@ -11,6 +11,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncLeavingAccountRepository } from '../src/apply/repository/sync-leaving-account.repository';
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
 import { SyncApplyPassService } from '../src/apply/service/sync-apply-pass.service';
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
@@ -160,7 +161,14 @@ const makeApplyHarness = (options: HarnessOptions) => {
     });
 
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer, zoneMoveLayer])
+        Layer.provide([
+            applyRepoLayer,
+            Layer.mock(SyncLeavingAccountRepository, {}),
+            outboxLayer,
+            recordRepoLayer,
+            unitServiceLayer,
+            zoneMoveLayer
+        ])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
