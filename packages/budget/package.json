@@ -1,6 +1,5 @@
 {
     "name": "@budgie/budget",
-    "version": "6.209.11",
     "private": true,
     "description": "Budget domain services",
     "sideEffects": false,

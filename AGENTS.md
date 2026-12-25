@@ -101,12 +101,13 @@ Attach screenshots and videos with the GitHub CLI's `--attach` flag (gh ≥ 2.99
 
 Merging to `main` ships nothing: no version bump, no tag, no GitHub Release, no OTA and no landing deploy. Users get changes only from a GitHub Release (`.github/workflows/release.yml`).
 
-1. **Only the owner releases.** The owner runs the Release workflow by hand (`gh workflow run release.yml`). release-please then opens or updates the `chore: release v<version>` PR from the Conventional Commits since the last tag. Agents never run the workflow, merge that PR or create a `v*` tag unasked.
+1. **Only the owner releases.** The owner runs the Release workflow by hand (`gh workflow run release.yml`). release-please then opens or updates the `chore: release v<version>` PR from the Conventional Commits since the last tag. Nothing else updates that PR: if `main` moved, run the workflow again before merging it. Agents never run the workflow, merge that PR or create a `v*` tag unasked.
 2. **Merging that PR releases it.** The workflow tags `v<version>`, publishes the GitHub Release and checks that commit (lint, types, dead code, build, unit tests, AI enabled). Only when every check passes does it fast-forward the `production` branch, which Vercel deploys as the landing site, and publish the OTA to the `production` channel.
-3. **The version comes from the commits.** `feat` bumps the minor version, `fix`, `perf` and `revert` the patch, `!` or `BREAKING CHANGE:` the major. With only other types merged there is nothing to release; a `Release-As: x.y.z` commit footer forces a version. Never hand-edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in the root and app `package.json`.
+3. **The version comes from the commits.** `feat` bumps the minor version, `fix`, `perf` and `revert` the patch, `!` or `BREAKING CHANGE:` the major. With only other types merged there is nothing to release; a `Release-As: x.y.z` commit footer forces a version. Never hand-edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in the root, app and landing `package.json`. The other packages have no version.
 4. **A check or deploy failed?** Use "Re-run failed jobs": a new run finds no pending release and deploys nothing. If the commit itself is broken, merge a fix and release again. Re-running an older release stops at the fast-forward, so it can never replace a newer one.
 5. **Release before you merge a native change.** An OTA reaches only store builds with the same native fingerprint, so JavaScript merged after a native change waits for the next store build.
-6. **Rollback:** Vercel Instant Rollback for the landing site, and republish the previous update group in EAS for the app. Then release a fix.
+6. **Store builds come only from a release tag:** `gh workflow run native-publish.yml --ref v<version>`. Between releases `main` still carries the last released version, so a build from `main` could reuse it for unreleased code.
+7. **Rollback:** Vercel Instant Rollback for the landing site, and republish the previous update group in EAS for the app. Then release a fix.
 
 ### Native Runtime Fingerprint
 

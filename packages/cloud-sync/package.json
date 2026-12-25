@@ -1,6 +1,5 @@
 {
     "name": "@budgie/cloud-sync",
-    "version": "6.209.11",
     "private": true,
     "description": "Cloud sync package: record mapping, upload, apply, household sharing and the sync engine",
     "sideEffects": false,

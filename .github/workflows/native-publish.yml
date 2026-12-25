@@ -20,7 +20,21 @@ permissions:
   contents: read
 
 jobs:
+  release-tag:
+    name: Require a release tag
+    runs-on: [self-hosted, linux-portable-2x4]
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Build only a released version
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "::error::Store builds run from a release tag: gh workflow run native-publish.yml --ref v<version>"
+            exit 1
+          fi
+
   assert-ai:
+    needs: release-tag
     permissions:
       contents: read
     uses: ./.github/workflows/assert-ai.yml

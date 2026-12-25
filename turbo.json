@@ -21,7 +21,6 @@
         },
         "@budgie-at/landing#build": {
             "dependsOn": ["^build"],
-            "inputs": ["$TURBO_DEFAULT$", "!CHANGELOG.md"],
             "env": ["ADMIN_SECRET", "INDEXNOW_KEY"],
             "outputs": [".next/**", "!.next/cache/**"]
         },

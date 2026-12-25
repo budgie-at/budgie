@@ -1,6 +1,5 @@
 {
     "name": "@budgie/ledger",
-    "version": "6.209.11",
     "private": true,
     "description": "Ledger domain services: transactions, transfers, imports and account balances",
     "sideEffects": false,

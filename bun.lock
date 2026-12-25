@@ -32,7 +32,6 @@
     },
     "packages/ai": {
       "name": "@budgie/ai",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
@@ -47,7 +46,6 @@
     },
     "packages/amount-input": {
       "name": "@budgie/amount-input",
-      "version": "6.209.8",
       "dependencies": {
         "@rnw-community/shared": "^3.5.1",
         "react-compiler-runtime": "^1.0.0",
@@ -190,7 +188,6 @@
     },
     "packages/budget": {
       "name": "@budgie/budget",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
@@ -206,7 +203,6 @@
     },
     "packages/categorization": {
       "name": "@budgie/categorization",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/contracts": "workspace:^",
@@ -226,7 +222,6 @@
     },
     "packages/cloud-sync": {
       "name": "@budgie/cloud-sync",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/categorization": "workspace:*",
@@ -250,7 +245,6 @@
     },
     "packages/consolidation": {
       "name": "@budgie/consolidation",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
@@ -259,7 +253,6 @@
     },
     "packages/contracts": {
       "name": "@budgie/contracts",
-      "version": "6.209.11",
       "dependencies": {
         "@noble/hashes": "^2.5.1",
         "@rnw-community/shared": "^3.5.1",
@@ -273,7 +266,6 @@
     },
     "packages/finance-chat": {
       "name": "@budgie/finance-chat",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/budget": "workspace:*",
         "@budgie/contracts": "workspace:^",
@@ -291,7 +283,6 @@
     },
     "packages/import-export": {
       "name": "@budgie/import-export",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@budgie/ledger": "workspace:*",
@@ -309,7 +300,7 @@
     },
     "packages/landing": {
       "name": "@budgie-at/landing",
-      "version": "6.209.8",
+      "version": "6.209.11",
       "dependencies": {
         "@lingui/core": "6.13.0",
         "@lingui/react": "6.13.0",
@@ -340,7 +331,6 @@
     },
     "packages/ledger": {
       "name": "@budgie/ledger",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/consolidation": "workspace:*",
         "@budgie/contracts": "workspace:^",
@@ -358,7 +348,6 @@
     },
     "packages/market": {
       "name": "@budgie/market",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
@@ -375,7 +364,6 @@
     },
     "packages/recurring": {
       "name": "@budgie/recurring",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
@@ -393,7 +381,6 @@
     },
     "packages/rules": {
       "name": "@budgie/rules",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@budgie/ledger": "workspace:*",
@@ -411,7 +398,6 @@
     },
     "packages/sync": {
       "name": "@budgie/sync",
-      "version": "6.209.11",
       "dependencies": {
         "@budgie/consolidation": "workspace:*",
         "@budgie/contracts": "workspace:^",
