@@ -12,7 +12,7 @@ import { testDb } from '../scenario/test-db';
 
 export const seedTitleRule = (
     title: string,
-    action: Pick<typeof RuleActionEntityTable.$inferInsert, 'type' | 'categoryId' | 'accountId'>
+    action: Pick<typeof RuleActionEntityTable.$inferInsert, 'type' | 'categoryId' | 'tagId' | 'accountId'>
 ) =>
     Effect.gen(function* () {
         const [rule] = yield* testDb
