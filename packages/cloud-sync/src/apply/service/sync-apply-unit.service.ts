@@ -44,6 +44,7 @@ import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interf
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
+import type { SyncOutboxEntityInterface } from '@budgie/contracts';
 
 export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>()('@budgie/cloud-sync/SyncApplyUnitService', {
     make: Effect.gen(function* () {
@@ -190,22 +191,23 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
         });
 
         const isGoneHere = (
-            { column, key, isAwaited = false }: SyncRowReferenceInterface,
+            { column, key, kind, isAwaited = false }: SyncRowReferenceInterface,
             decoded: SyncApplyUnitInterface['decoded'],
             isArriving: SyncApplyQueueInterface['isArriving'],
             isMoved: boolean
         ) =>
-            isMoved || isAwaited || (column !== mergeParentProperty && isArriving(key))
+            isMoved || isAwaited || kind !== SyncReferenceKindEnum.SYNC_ID || (column !== mergeParentProperty && isArriving(key))
                 ? Effect.succeed(false)
                 : mergeRepository.isDeletedHere(key, decoded);
 
         const admit = Effect.fnUntraced(function* (
             unit: SyncApplyUnitInterface,
             incoming: SyncApplyUnitInterface['decoded'],
-            isMoved: boolean,
+            queued: SyncOutboxEntityInterface | undefined,
             queue: SyncApplyQueueInterface
         ) {
-            const outbox = yield* repository.findOutbox(incoming.zone, incoming.recordName);
+            const isMoved = yield* zoneMoveService.rezoneMovedRow(unit);
+            const outbox = isMoved ? yield* repository.findOutbox(incoming.zone, incoming.recordName) : queued;
             const { parent } = SYNC_RECORD_DEFINITIONS[incoming.recordType];
             const { missing, resolutions, decoded, isDeletion, omittedColumns } = yield* referenceService.resolve(incoming, queue);
             const [parentRow] = decoded.rows;
@@ -222,10 +224,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 isDefined(outbox) ||
                 (missing?.tableName === 'accounts' && decoded.zone === PERSONAL_SYNC_ZONE && !isDefined(decoded.linkId));
             const isDeletedHere =
-                isKeepable &&
-                isDefined(existing) &&
-                missing?.kind === SyncReferenceKindEnum.SYNC_ID &&
-                (yield* isGoneHere(missing, decoded, queue.isArriving, isMoved));
+                isKeepable && isDefined(existing) && isDefined(missing) && (yield* isGoneHere(missing, decoded, queue.isArriving, isMoved));
             const isMergeLost =
                 isMergeMissing &&
                 isDefined(existing) &&
@@ -440,8 +439,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 return { ...done, ...(yield* entryApplyService.returnCopies(incoming)) };
             }
 
-            const isMoved = yield* zoneMoveService.rezoneMovedRow(unit);
-            const admission = yield* admit(unit, incoming, isMoved, queue);
+            const admission = yield* admit(unit, incoming, queued, queue);
             const { decoded } = admission;
             const [parentRow] = decoded.rows;
 
