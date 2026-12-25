@@ -51,7 +51,7 @@ Before starting any of the work areas below, read the corresponding doc first.
 | Blog articles, feature pages, pillar hubs, legal pages, sitemap entries, `generateMetadata`, JSON-LD helpers, anything SEO-related     | `docs/seo-pages.md`             |
 | `<Trans>` / `t` / `msg`, `generateMetadata` i18n strings, catalog `.po`/`.ts` files, RSC i18n setup, dispatching translation subagents | `docs/lingui-rsc.md`            |
 | `FeatureStory` page copy, callout `y`/`x` anchors, i18n sync/rebase for a story PR, locale QA before merging a story page              | `docs/feature-story-i18n-qa.md` |
-| IndexNow key file, GSC/Bing sitemap submission, merge-to-main URL submission, API/root `.txt` proxy bypass rules                       | `docs/indexnow.md`              |
+| IndexNow key file, GSC/Bing sitemap submission, release URL submission,       API/root `.txt` proxy bypass rules                       | `docs/indexnow.md`              |
 | Product screenshots, `public/media/**`, `<AppShot>`, the generated media manifest, `media:manifest`/`media:check`                      | `tests/app-tests/readme.md`     |
 
 ---

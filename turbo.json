@@ -2,10 +2,6 @@
     "$schema": "https://turborepo.com/schema.json",
     "globalDependencies": ["tsconfig*.json", ".env*"],
     "tasks": {
-        "release": {
-            "dependsOn": ["^release"],
-            "outputs": ["dist/**", "build/**"]
-        },
         "ts": {
             "dependsOn": ["^build"],
             "outputs": []
@@ -25,7 +21,6 @@
         },
         "@budgie-at/landing#build": {
             "dependsOn": ["^build"],
-            "inputs": ["$TURBO_DEFAULT$", "!CHANGELOG.md"],
             "env": ["ADMIN_SECRET", "INDEXNOW_KEY"],
             "outputs": [".next/**", "!.next/cache/**"]
         },

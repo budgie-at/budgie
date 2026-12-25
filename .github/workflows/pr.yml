@@ -123,6 +123,17 @@ jobs:
                   PR_TITLE: ${{ steps.current-pr.outputs.title }}
               run: printf '%s\n' "$PR_TITLE" | bunx --bun --no-install commitlint
 
+            - name: Lint the commit titles
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --paginate --jq '.[].commit.message | split("\n")[0]' > "$RUNNER_TEMP/titles"
+                  failed=0
+                  while IFS= read -r title; do
+                    bunx --bun --no-install commitlint <<< "$title" || failed=1
+                  done < "$RUNNER_TEMP/titles"
+                  exit "$failed"
+
             - name: Formatting checks
               run: bun run format:check
 

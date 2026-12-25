@@ -20,7 +20,25 @@ permissions:
   contents: read
 
 jobs:
+  release-tag:
+    name: Require the current release
+    runs-on: [self-hosted, linux-portable-2x4]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require the tag of the release in production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          production="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq .object.sha)" || production=''
+          if [[ "$GITHUB_REF" != refs/tags/v* || "$production" != "$GITHUB_SHA" ]]; then
+            echo "::error::Store builds run from the tag of the release that is in production: gh workflow run native-publish.yml --ref v<version>"
+            exit 1
+          fi
+
   assert-ai:
+    needs: release-tag
     permissions:
       contents: read
     uses: ./.github/workflows/assert-ai.yml

@@ -1,6 +1,5 @@
 {
     "name": "@budgie/amount-input",
-    "version": "6.209.8",
     "private": true,
     "description": "Auto-fitting amount input and display with a sign toggle for React Native",
     "keywords": [

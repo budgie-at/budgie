@@ -1,6 +1,5 @@
 {
     "name": "@budgie/sync",
-    "version": "6.209.11",
     "private": true,
     "description": "Bank synchronization package with multi-bank support",
     "sideEffects": false,

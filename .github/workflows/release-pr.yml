@@ -1,0 +1,26 @@
+# Opens or updates the release PR. It never tags or deploys; merging that PR does, through release.yml (AGENTS.md, "Releases").
+name: Release PR
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    name: Open or update the release PR
+    runs-on: [self-hosted, linux-portable-2x4]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          skip-github-release: true

@@ -54,6 +54,7 @@
         "@rnw-community/react-native-screen-chrome": "^3.5.6",
         "@rnw-community/shared": "^3.5.1",
         "@vnaidin/react-native-cryptocurrency-icons": "0.0.37",
+        "buffer": "5.7.1",
         "class-variance-authority": "^0.7.1",
         "cn": "0.5.2",
         "date-fns": "^4.4.0",

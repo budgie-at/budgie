@@ -15,6 +15,7 @@
         "husky",
         "@expo/fingerprint",
         "react-compiler-runtime",
+        "buffer",
         "expo-pdf-text-extract",
         "babel-plugin-react-compiler",
         "eas-build-cache-provider",

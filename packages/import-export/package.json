@@ -1,6 +1,5 @@
 {
     "name": "@budgie/import-export",
-    "version": "6.209.11",
     "private": true,
     "description": "CSV import and export of transactions",
     "sideEffects": false,
