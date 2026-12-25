@@ -64,7 +64,7 @@ export const makeHouseholdLabelQueries = () => {
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
         setLabel: (referencingTable: string, column: string, id: number, labelId: number) =>
-            execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
+            execute([referencingTable], `UPDATE OR REPLACE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
         findIdByIdentity: (tableName: string, zone: string, syncId: string) =>
             select<{ readonly id: number }>(`SELECT id FROM "${tableName}" WHERE sync_zone = ? AND sync_id = ? LIMIT 1`, [
                 zone,
