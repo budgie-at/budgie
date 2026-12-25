@@ -20,12 +20,14 @@ import {
     GROCERIES_ID,
     onShareDevice,
     pullZones,
+    reconcileDevice,
     shareAccount,
     shareDevices,
     startHousehold,
     testDb,
     uploadDevice
 } from '../../harness';
+import { uploadBatch } from '../../harness/cloud/apply-harness';
 import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
 
@@ -37,7 +39,7 @@ type Step = (device: Edits) => Effect.Effect<unknown, unknown, Db>;
 
 interface RowInterface {
     readonly zones: readonly string[];
-    readonly delivery: FakeCloudDeliveryOptionsInterface;
+    readonly delivery: FakeCloudDeliveryOptionsInterface & { readonly isUploadedBetween?: boolean };
     readonly isUploadedFirst: boolean;
 }
 
@@ -71,9 +73,9 @@ const share =
     phone =>
         Effect.forEach(accounts, name => Effect.flatMap(phone.accountId(name), id => shareAccount(testDb, id)));
 const unshare =
-    (database: typeof testDb): Step =>
+    (database: typeof testDb, account?: string): Step =>
     device =>
-        Effect.flatMap(device.accountId(), id =>
+        Effect.flatMap(device.accountId(account), id =>
             onShareDevice(
                 database,
                 Effect.flatMap(HouseholdShareService, service => service.unshareAccount(id))
@@ -127,6 +129,13 @@ const twoCurrencies = {
     expected: ['Top up household 7 Custom 7 Custom']
 };
 const cases: Readonly<Record<string, CaseInterface>> = {
+    'amount of two transactions': {
+        ...lunch,
+        seed: phone => Effect.andThen(seedLunch(phone), phone.bank('tx-second')),
+        edit: tablet => Effect.andThen(tablet.editAmount(LUNCH), tablet.editAmount('tx-second')),
+        expected: ['EXPENSE tx-second household 7 -', 'Lunch household 7 -'],
+        balances: [-2 * EDITED_AMOUNT]
+    },
     title: { ...lunch, edit: rename, expected: ['Edited offline household 10 -'], balances: [-AMOUNT] },
     amount: {
         ...lunch,
@@ -153,7 +162,10 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: unshare(testDb),
         expected: ['Lunch personal 7 -'],
         balances: [-EDITED_AMOUNT],
-        isKnownGap: ({ zones, isUploadedFirst }) => zones[0] === HOUSEHOLD_SYNC_ZONE && !isUploadedFirst
+        isKnownGap: ({ zones, delivery, isUploadedFirst }) =>
+            zones[0] === HOUSEHOLD_SYNC_ZONE
+                ? !isUploadedFirst
+                : isUploadedFirst && delivery.order === 'reverse' && delivery.isUploadedBetween === true
     },
     deletion: { ...lunch, edit: tablet => tablet.remove(LUNCH), expected: ['deleted Lunch household'], balances: [] },
     'amount beside a title and a category from the other device': {
@@ -218,8 +230,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-to'),
         read: `SELECT a.title || ' ' || e.type AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
         expected: ['Spare A CREDIT', 'Spare B DEBIT'],
-        balances: [-AMOUNT, AMOUNT],
-        isKnownGap: ({ isUploadedFirst }) => isUploadedFirst
+        balances: [-AMOUNT, AMOUNT]
     },
     'other category than the other device sets': {
         ...topUp,
@@ -243,6 +254,16 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-from', 'mono-to'),
         read: TRANSACTIONS,
         expected: ['EXPENSE tx-expense household 10 -', 'INCOME tx-income household 10 -'],
+        balances: [-AMOUNT, AMOUNT]
+    },
+    'comment on a merged transaction when the accounts stop being shared': {
+        seed: seedMerge,
+        moveBefore: share('mono-from', 'mono-to'),
+        edit: tablet => tablet.comment(LUNCH),
+        move: phone => Effect.andThen(unshare(testDb)(phone), unshare(testDb, 'mono-to')(phone)),
+        read: `SELECT COALESCE(external_id, consolidation_type) || ' ' || sync_zone || IIF(consolidation_parent_transaction_id IS NULL, '', ' merged') AS value
+            FROM transactions ORDER BY 1`,
+        expected: ['TRANSFER_PAIR personal', 'tx-expense personal merged', 'tx-income personal merged'],
         balances: [-AMOUNT, AMOUNT]
     },
     'account title': {
@@ -279,9 +300,15 @@ const rows = Object.keys(cases)
             [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE],
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ].flatMap(zones =>
-            ([{}, { chunkSize: 1 }, { chunkSize: 1, order: 'reverse' }] as const).flatMap(delivery =>
-                [false, true].map(isUploadedFirst => ({ name, zones, delivery, isUploadedFirst }))
-            )
+            (
+                [
+                    {},
+                    { chunkSize: 1 },
+                    { chunkSize: 1, order: 'reverse' },
+                    { chunkSize: 1, isUploadedBetween: true },
+                    { chunkSize: 1, order: 'reverse', isUploadedBetween: true }
+                ] as const
+            ).flatMap(delivery => [false, true].map(isUploadedFirst => ({ name, zones, delivery, isUploadedFirst })))
         )
     )
     .filter(row => cases[row.name].isKnownGap?.(row) !== true);
@@ -296,13 +323,12 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 const tablet = { ...editsOf(deviceB), ...readsOf(deviceB) };
                 const pull = (database: typeof testDb, deviceId: string) =>
                     Effect.forEach(row.zones, zone =>
-                        pullZones(
-                            database,
-                            zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal,
-                            deviceId,
-                            [zone],
-                            row.delivery
-                        )
+                        pullZones(database, zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal, deviceId, [zone], {
+                            ...row.delivery,
+                            ...(row.delivery.isUploadedBetween === true && {
+                                afterBatch: Effect.andThen(reconcileDevice(database), uploadBatch(database, clouds))
+                            })
+                        })
                     ).pipe(Effect.map(results => void expectNoRejections(results.flat())));
                 const exchange = Effect.all([
                     uploadDevice(testDb, clouds),

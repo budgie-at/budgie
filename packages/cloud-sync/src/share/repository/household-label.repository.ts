@@ -61,6 +61,7 @@ export const makeHouseholdLabelQueries = () => {
             `SELECT DISTINCT s.id AS id FROM budgets b INNER JOIN budget_sinking_funds f ON f.budget_id = b.id
                 INNER JOIN recurring_series s ON s.id = f.recurring_series_id
                 INNER JOIN sync_outbox o ON o.sync_zone = b.sync_zone AND o.sync_id = b.sync_id AND o.operation = 'SAVE'
+                    AND instr(o.changed_columns, 'budget_sinking_funds') > 0
                 WHERE b.sync_zone = ? AND s.sync_zone = ?`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ).pipe(Effect.map(rows => rows.map(({ id }) => id))),

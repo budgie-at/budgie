@@ -60,7 +60,8 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             });
 
         const enqueueMove = (recordType: SyncRecordTypeEnum, syncId: string, from: string, to: string) =>
-            enqueueSave(recordType, to, syncId, [`${SYNC_MOVED_FROM_MARKER_PREFIX}${from}`]).pipe(
+            outboxRepository.copyToZone(syncId, from, to).pipe(
+                Effect.andThen(enqueueSave(recordType, to, syncId, [`${SYNC_MOVED_FROM_MARKER_PREFIX}${from}`])),
                 Effect.andThen(
                     outboxRepository.enqueue({
                         recordType,

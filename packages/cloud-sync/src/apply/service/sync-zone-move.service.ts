@@ -1,7 +1,6 @@
 import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
-    SYNC_MOVED_FROM_MARKER_PREFIX,
     SyncOutboxOperationEnum,
     SyncRecordRepository,
     SyncRecordTypeEnum
@@ -16,7 +15,6 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
-import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
@@ -61,33 +59,10 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 return false;
             }
 
-            const queued = yield* repository.findOutbox(movedFrom, decoded.recordName);
-            const stored = yield* recordRepository.find(movedFrom, decoded.recordName);
+            yield* outboxRepository.copyToZone(decoded.recordName, movedFrom, decoded.zone);
 
-            if (isDefined(stored?.payload) && !isNotEmptyString(readStoredMovedTo(stored.payload))) {
-                const { recordType, payload, schemaVersion } = stored;
-
-                yield* recordRepository.upsert({
-                    syncZone: decoded.zone,
-                    syncId: decoded.recordName,
-                    recordType,
-                    systemFields: null,
-                    payload,
-                    schemaVersion
-                });
-            }
-
-            if (queued?.operation === SyncOutboxOperationEnum.SAVE) {
+            if ((yield* repository.findOutbox(movedFrom, decoded.recordName))?.operation === SyncOutboxOperationEnum.SAVE) {
                 yield* repository.removeOutbox(movedFrom, decoded.recordName);
-                yield* outboxRepository.enqueue({
-                    recordType: decoded.recordType,
-                    syncZone: decoded.zone,
-                    syncId: decoded.recordName,
-                    operation: queued.operation,
-                    changedColumns: yield* stringifySyncJson(
-                        readChangedColumns(queued.changedColumns).filter(column => !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX))
-                    )
-                });
             }
 
             if (!isNotEmptyString(unit.movedFrom) && isDefined(decoded.rows[0].values['deletedAt'])) {
