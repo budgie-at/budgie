@@ -119,8 +119,9 @@ same farm. A missing Android base is built by Gradle on the Linux pool, never on
 a Mac. Tests that drive an iOS-only surface carry `platforms: ['ios']`.
 
 Farm jobs queue so that overlapping runs do not split the farm into runs of one
-or two devices. The concurrency group sits on the whole reusable-workflow call,
-so it is held during the plan too. iOS has two queues, picked by the parity of
+or two devices. The queue is `e2e-concurrency-group`, which holds the farm for the
+suite job only; a `concurrency` group on the calling job would also hold it while
+the app is planned and repacked. iOS has two queues, picked by the parity of
 the run number (`ios-farm-lane`), because the farm usually has room for a second
 iOS suite; `media-smoke` and `store-screenshots` share the first one. Android
 has one queue, because other users of the farm rarely leave room for a second
