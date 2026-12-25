@@ -233,7 +233,8 @@ export class Budgie {
     constructor(readonly ctx: Ctx) {}
 
     async lease(): Promise<string> {
-        this.#lease ??= await leaseIdForUdid(this.api, this.ctx.device.unstable_raw.deviceId);
+        const { deviceId, session } = this.ctx.device.unstable_raw;
+        this.#lease ??= await leaseIdForUdid(this.api, deviceId, session);
         return this.#lease;
     }
 
