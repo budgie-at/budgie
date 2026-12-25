@@ -24,7 +24,6 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
     const id = (testId: string) => b.byId(screen, testId);
     const plotValue = () => id('PassiveIncome.Plot').inputValue();
     const expandHeader = async () => {
-        await b.scrollTo(ctx, 'PassiveIncome.Footnote', 'up');
         const page = await id('PassiveIncome.Page').boundingBox();
         assert.ok(page);
         const x = page.x + 10;
