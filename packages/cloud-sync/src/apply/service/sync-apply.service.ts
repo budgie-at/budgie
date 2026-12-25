@@ -229,6 +229,19 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 }
             }
         });
+
+        const applyMovedAgain = Effect.fnUntraced(function* (accountId: number, accountSyncId: string, tracker: SyncApplyTracker) {
+            const moved = yield* mergeService.forgetMovedFromAccount(accountId, accountSyncId);
+
+            if (isEmptyArray(moved)) {
+                return;
+            }
+
+            const items = yield* passService.decodeStored(moved);
+
+            yield* passService.process(items, tracker);
+        });
+
         const applyDeletion = Effect.fnUntraced(function* (
             deletion: SyncIncomingDeletionInterface,
             pausedZones: ReadonlySet<string>,
@@ -267,10 +280,16 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         tracker.addTransactionIds(sourceIds);
                     }
 
+                    const applyMoved = tableName === 'accounts' ? applyMovedAgain(row.localRowId, recordName, tracker) : Effect.void;
+
+                    yield* applyMoved;
+
                     const released = yield* mergeService.releaseCascades(tableName, row.localRowId, recordName);
 
                     tracker.addAccountIds(released.accountIds);
                     tracker.addTransactionIds(released.transactionIds);
+                    yield* applyMoved;
+
                     tracker.addAccountIds([row['debt_account_id']].filter(isNumber));
                     yield* repository.deleteRow(tableName, row.localRowId);
                     tracker.addDeleted(recordType, recordName);

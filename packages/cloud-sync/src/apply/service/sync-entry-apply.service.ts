@@ -154,7 +154,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
                         yield* isNotEmptyArray(kept) ? mergeRepository.queueEntries(sourceId) : Effect.void;
                     } else {
-                        yield* mergeRepository.forgetChange(entriesTable, [{ id: sourceId }]);
+                        yield* mergeRepository.forgetChanges([entriesTable], [{ id: sourceId }]);
                     }
                 }
             }
@@ -250,7 +250,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
         const relink = Effect.fnUntraced(function* (sourceId: number, mergeId: number) {
             yield* repository.updateRow('transactions', sourceId, { consolidation_parent_transaction_id: mergeId });
-            yield* mergeRepository.forgetChange('consolidation_parent_transaction_id', [{ id: sourceId }]);
+            yield* mergeRepository.forgetChanges(['consolidation_parent_transaction_id'], [{ id: sourceId }]);
         });
 
         const syncCopies = Effect.fnUntraced(function* (

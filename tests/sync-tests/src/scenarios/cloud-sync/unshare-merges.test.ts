@@ -85,14 +85,21 @@ const rows = ['automatic', 'hand-made', 'refund'].flatMap(merge =>
     sharedSets.flatMap(shared => zoneOrders.flatMap(zones => deliveries.map(delivery => ({ merge, shared, zones, delivery }))))
 );
 
+const sharedInOrder = zoneOrders.flatMap(zones =>
+    deliveries
+        .slice(0, 2)
+        .flatMap(delivery => sharedSets.flatMap(shared => shared.map(accountName => ({ zones, delivery, shared, accountName }))))
+);
+
 const startShared = (
     merge: string,
     shared: readonly string[],
     [first, second]: (typeof zoneOrders)[number],
-    delivery: (typeof deliveries)[number]
+    delivery: (typeof deliveries)[number],
+    role = SyncZoneRoleEnum.OWNER
 ) =>
     Effect.gen(function* () {
-        const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+        const { deviceB, clouds } = yield* startHousehold(role);
         const phone = { ...editsOf(testDb), ...readsOf(testDb) };
         const tablet = readsOf(deviceB);
         const pull = (database: typeof testDb, deviceId: string) =>
@@ -125,7 +132,26 @@ const startShared = (
             { discard: true }
         );
 
-        return { deviceB, clouds, phone, tablet, exchange, exchangeWithMember, accountIds, pullTablet: pull(deviceB, 'fresh') };
+        const syncFromTablet = Effect.all([uploadDevice(deviceB, clouds), pull(testDb, 'phone'), exchange], { discard: true });
+        const replaceOnTablet = (name: string) =>
+            Effect.gen(function* () {
+                yield* editsOf(deviceB).reissue(name, 'mono-new');
+                yield* editsOf(deviceB).deleteAccount(name);
+                yield* syncFromTablet;
+            });
+
+        return {
+            deviceB,
+            clouds,
+            phone,
+            tablet,
+            exchange,
+            exchangeWithMember,
+            accountIds,
+            replaceOnTablet,
+            syncFromTablet,
+            pullTablet: pull(deviceB, 'fresh')
+        };
     });
 
 const addMemberCard = (member: Edits) =>
@@ -547,6 +573,140 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 yield* phone.expectState({ balances, pending: 0, outbox: [], hollow: 0 });
                 yield* expectSame(phone, tablet);
             })
+        );
+
+        it.effect.each(
+            orders.flatMap(row =>
+                [['mono-to'], ['mono-from', 'mono-to']].flatMap(shared => shared.map(replaced => ({ ...row, shared, replaced })))
+            )
+        )(
+            'moves a transfer edited here when another device replaces and deletes its shared account: %j',
+            ({ zones, delivery, shared, replaced }) =>
+                Effect.gen(function* () {
+                    const { clouds, phone, tablet, exchange, replaceOnTablet } = yield* startShared('empty', [], zones, delivery);
+
+                    yield* topUp(phone);
+                    yield* phone.openAccount('mono-new');
+                    yield* exchange;
+                    yield* Effect.forEach([...shared, 'mono-new'], name =>
+                        Effect.flatMap(phone.accountId(name), id => shareAndUpload(testDb, clouds, id))
+                    );
+                    yield* exchange;
+                    yield* phone.save('top-up', { amounts: [7, 7] }, 60);
+                    yield* replaceOnTablet(replaced);
+                    yield* phone.expectState({ balances: [-AMOUNT, AMOUNT], pending: 0, outbox: [], hollow: 0, entriesOfDeleted: 0 });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
+        it.effect.each(deliveries.slice(0, 2))(
+            'keeps a refund edited here when another device un-shares the account of its expense: %j',
+            delivery =>
+                Effect.gen(function* () {
+                    const [zones] = zoneOrders;
+                    const { deviceB, phone, tablet, syncFromTablet } = yield* startShared(
+                        'refund',
+                        ['mono-from', 'mono-to'],
+                        zones,
+                        delivery
+                    );
+
+                    yield* phone.editAmount('rf-refund-0');
+                    yield* unshareOn(deviceB, 'mono-from');
+                    yield* syncFromTablet;
+                    yield* phone.expectState({
+                        balances: [-5 * AMOUNT, EDITED_AMOUNT],
+                        merges: ['REFUND'],
+                        pending: 0,
+                        outbox: [],
+                        hollow: 0
+                    });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
+        it.effect.each([
+            ...zoneOrders.flatMap(zones =>
+                ['automatic', 'refund'].flatMap(merge =>
+                    sharedSets[2].map(accountName => ({
+                        role: SyncZoneRoleEnum.OWNER,
+                        zones,
+                        delivery: deliveries[0],
+                        merge,
+                        shared: sharedSets[2],
+                        accountName,
+                        edited: 'all amounts'
+                    }))
+                )
+            ),
+            ...[SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT].flatMap(role =>
+                sharedInOrder.map(row => ({ ...row, role, merge: 'automatic', edited: 'one part' }))
+            )
+        ])('keeps a merge split here when another device replaces and deletes its shared account: %j', row =>
+            Effect.gen(function* () {
+                const { role, zones, delivery, merge, shared, accountName, edited } = row;
+                const { clouds, phone, tablet, exchange, replaceOnTablet } = yield* startShared(merge, shared, zones, delivery, role);
+                const ofReplaced = `account_id = (SELECT id FROM accounts WHERE external_id = '${accountName}')
+                    ${edited === 'one part' ? 'AND original_transaction_id IS NOT NULL' : ''}`;
+
+                yield* phone.openAccount('mono-new');
+                yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-new'));
+                yield* exchange;
+                const { balances, merges: made } = yield* phone.state;
+
+                yield* phone.run(
+                    `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, original_transaction_id, amount, exchange_rate)
+                    SELECT 'half-' || id, sync_zone, type, account_id, transaction_id, original_transaction_id, amount / 2, exchange_rate
+                    FROM transaction_entries WHERE ${ofReplaced}`
+                );
+                yield* phone.edit(`UPDATE transaction_entries SET amount = amount / 2 WHERE ${ofReplaced} AND sync_id NOT LIKE 'half-%'`);
+                yield* replaceOnTablet(accountName);
+                yield* phone.expectState({ balances, merges: made, outbox: [], hollow: 0, ...(shared.length === 2 && { pending: 0 }) });
+                yield* tablet.expectState({ ...(yield* phone.state), pending: 0 });
+            })
+        );
+
+        it.effect.each(sharedInOrder)(
+            'keeps a merged transfer commented here when another device un-shares its account: %j',
+            ({ zones, delivery, shared, accountName }) =>
+                Effect.gen(function* () {
+                    const { deviceB, phone, tablet, exchange, syncFromTablet } = yield* startShared('none', shared, zones, delivery);
+
+                    yield* topUp(phone);
+                    yield* phone.absorb('tx-expense', 'top-up', 'MANUAL_EXPENSE_DUPLICATE');
+                    yield* exchange;
+                    yield* phone.comment('top-up');
+                    yield* unshareOn(deviceB, accountName);
+                    yield* syncFromTablet;
+                    yield* phone.expectState({ links: ['top-up > tx-expense'], pending: 0, outbox: [], hollow: 0 });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
+        it.effect.each(orders)(
+            'keeps an expense edited here when the shared account of its refund is replaced: %j',
+            ({ zones, delivery }) =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds, phone, tablet, exchange, syncFromTablet } = yield* startShared(
+                        'refund',
+                        ['mono-to'],
+                        zones,
+                        delivery
+                    );
+                    const other = editsOf(deviceB);
+
+                    yield* phone.openAccount('mono-new');
+                    yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-new'));
+                    yield* exchange;
+                    yield* phone.editAmount('rf-expense', 4 * AMOUNT);
+                    yield* other.reissue('mono-to', 'mono-new');
+                    yield* other.seed.category('Custom');
+                    yield* other.edit(`UPDATE transaction_entries SET ${CUSTOM} WHERE ${entriesOf('rf-refund-0')}`);
+                    yield* other.deleteAccount('mono-to');
+                    yield* syncFromTablet;
+                    yield* phone.expectState({ balances: [-4 * AMOUNT, AMOUNT], merges: ['REFUND'], pending: 0, outbox: [], hollow: 0 });
+                    yield* expectSame(phone, tablet);
+                })
         );
 
         it.effect('applies a deletion that meets an un-share on another device', () =>

@@ -328,6 +328,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         });
 
         return {
+            decodeStored,
             loadWaitingFor: (names: readonly string[], tracker: SyncApplyTracker) => loadWaiting(new Set(names), new Set(), tracker),
             process: Effect.fn('SyncApplyPassService.process')(function* (
                 fresh: readonly SyncApplyItemInterface[],
