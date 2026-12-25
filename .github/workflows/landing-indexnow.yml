@@ -23,15 +23,15 @@ jobs:
       - name: Submit canonical URLs to IndexNow
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.deployment.sha }}
+          CREATED_AT: ${{ github.event.deployment.created_at }}
         run: |
           url=https://budgie.at/api/indexnow
           if [ "${{ github.event_name }}" = "deployment_status" ]; then
             previous="$(gh api graphql -f query='{ repository(owner: "budgie-at", name: "budgie") {
               deployments(environments: ["Production"], first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
-                nodes { commitOid createdAt latestStatus { state } }
+                nodes { createdAt latestStatus { state } }
               }
-            } }' --jq '[.data.repository.deployments.nodes[] | select(.latestStatus.state == "SUCCESS" and .commitOid != env.SHA)][0].createdAt')"
+            } }' --jq '[.data.repository.deployments.nodes[] | select(.latestStatus.state == "SUCCESS" and .createdAt < env.CREATED_AT)][0].createdAt')"
             url="$url?since=${previous%T*}T00:00:00Z"
           fi
           echo "POST $url"

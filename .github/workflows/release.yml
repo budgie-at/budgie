@@ -15,10 +15,6 @@ concurrency:
   queue: max
   cancel-in-progress: false
 
-env:
-  TURBO_TEAM: vitalyiegorov
-  TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-
 jobs:
   release:
     name: Release PR and tag
@@ -170,8 +166,6 @@ jobs:
 
       - id: setup
         uses: ./.github/actions/setup
-        with:
-          node-version: 22.x
 
       - name: Save package manager cache
         if: steps.setup.outputs.cache-hit != 'true'
