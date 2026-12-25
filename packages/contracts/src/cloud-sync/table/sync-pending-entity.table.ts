@@ -1,6 +1,7 @@
 import { index, int, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 import { CURRENT_TIMESTAMP } from '../../@generic/constant/current-timestamp.constant';
+import { systemFieldsColumn } from '../utils/system-fields-column.util';
 
 export const SyncPendingEntityTable = sqliteTable(
     'sync_pending',
@@ -11,7 +12,7 @@ export const SyncPendingEntityTable = sqliteTable(
         recordType: text('record_type').notNull(),
         missingRecordType: text('missing_record_type').notNull(),
         missingSyncId: text('missing_sync_id').notNull(),
-        systemFields: text('system_fields'),
+        systemFields: systemFieldsColumn('system_fields'),
         payload: text('payload').notNull(),
         createdAt: int('created_at', { mode: 'timestamp' }).notNull().default(CURRENT_TIMESTAMP)
     },

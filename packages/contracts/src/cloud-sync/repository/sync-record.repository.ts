@@ -8,15 +8,18 @@ import * as Layer from 'effect/Layer';
 import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
+import { ARCHIVED_SYSTEM_FIELDS_PREFIX } from '../constant/archived-system-fields-prefix.constant';
 import { SYNC_DELETED_RECORD_TYPE } from '../constant/sync-deleted-record-type.constant';
 import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
 import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
+import { packSystemFields } from '../utils/pack-system-fields.util';
 
 import type { SyncRecordCreateEntityInterface } from '../entity/sync-record-create-entity.interface';
 import type { SyncRecordEntityInterface } from '../entity/sync-record-entity.interface';
 
 const KEY_QUERY_CHUNK_SIZE = 300;
 const UPSERT_CHUNK_SIZE = 100;
+const PACK_CHUNK_SIZE = 10;
 
 const isKeyIn = (keys: readonly { readonly syncZone: string; readonly syncId: string }[]) =>
     sql`(${SyncRecordEntityTable.syncZone}, ${SyncRecordEntityTable.syncId}) IN (
@@ -105,6 +108,34 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
             );
         }),
         invalidateAll: Db.query(db => db.update(SyncRecordEntityTable).set({ systemFields: null, payload: null, updatedAt: new Date(0) })),
+        packStoredChunk: Effect.fn('SyncRecordRepository.packStoredChunk')(function* (afterRowId: number) {
+            const rows = yield* Db.unsafeRead<{ readonly rowId: number; readonly systemFields: string }>(
+                `SELECT rowid AS rowId, system_fields AS systemFields FROM sync_record
+                WHERE rowid > ? AND system_fields GLOB '${ARCHIVED_SYSTEM_FIELDS_PREFIX}*' ORDER BY rowid LIMIT ${PACK_CHUNK_SIZE}`,
+                [afterRowId]
+            );
+
+            if (!isNotEmptyArray(rows)) {
+                return null;
+            }
+
+            yield* Db.transaction(
+                Effect.forEach(
+                    rows,
+                    ({ rowId, systemFields }) =>
+                        Db.query(db =>
+                            db.$client.unsafe('UPDATE sync_record SET system_fields = ? WHERE rowid = ? AND system_fields = ?', [
+                                packSystemFields(systemFields),
+                                rowId,
+                                systemFields
+                            ])
+                        ),
+                    { discard: true }
+                )
+            );
+
+            return rows[rows.length - 1].rowId;
+        }),
         findUnconfirmed: Db.unsafeRead<Pick<SyncRecordEntityInterface, 'syncZone' | 'syncId' | 'recordType'>>(
             `SELECT sync_zone AS syncZone, sync_id AS syncId, record_type AS recordType FROM sync_record
                     WHERE updated_at = 0

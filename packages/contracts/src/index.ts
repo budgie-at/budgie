@@ -463,6 +463,7 @@ export { SyncOutboxOperationEnum } from './cloud-sync/enum/sync-outbox-operation
 export { SyncDatabaseScopeEnum } from './cloud-sync/enum/sync-database-scope.enum';
 export { SyncZoneRoleEnum } from './cloud-sync/enum/sync-zone-role.enum';
 
+export { unpackSystemFields } from './cloud-sync/utils/unpack-system-fields.util';
 export { generateSyncId } from './cloud-sync/utils/generate-sync-id.util';
 export { deriveSyncId } from './cloud-sync/utils/derive-sync-id.util';
 export { deriveBankTransactionSyncId } from './cloud-sync/utils/derive-bank-transaction-sync-id.util';
