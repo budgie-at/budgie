@@ -1,8 +1,7 @@
-# Opens the release PR on a manual run; once that PR merges, tags it, checks it and deploys it (AGENTS.md, "Releases").
+# Once the release PR from release-pr.yml merges, tags it, checks it and deploys it (AGENTS.md, "Releases").
 name: Release
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
@@ -17,7 +16,7 @@ concurrency:
 
 jobs:
   release:
-    name: Release PR and tag
+    name: Tag and GitHub Release
     runs-on: [self-hosted, linux-portable-2x4]
     timeout-minutes: 10
     permissions:
@@ -28,12 +27,11 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       sha: ${{ steps.release.outputs.sha }}
     steps:
-      - name: Open the release PR or tag the merged one
+      - name: Tag the merged release PR
         id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
-          skip-github-pull-request: ${{ github.event_name != 'workflow_dispatch' }}
-          skip-github-release: ${{ github.event_name == 'workflow_dispatch' }}
+          skip-github-pull-request: true
 
   code-quality:
     name: Code quality checks

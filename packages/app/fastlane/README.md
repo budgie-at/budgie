@@ -267,7 +267,7 @@ screenshot variant and the PNG slot sizes.
 
 Release notes are generated locally, never in CI, and the committed files are
 the source of truth. Run `bun run store:notes` from `packages/app` before
-starting the Release workflow, then commit `metadata/ios/**/release_notes.txt`,
+starting the Release PR workflow, then commit `metadata/ios/**/release_notes.txt`,
 `metadata/android/**/changelogs/default.txt`, and
 `metadata/release-notes-state.json`.
 
