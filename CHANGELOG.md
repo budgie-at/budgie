@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.10](https://github.com/budgie-at/budgie/compare/v6.209.9...v6.209.10) (2026-12-25)
+
+### Bug Fixes
+
+* **consolidation:** absorb the matching income into an expense converted by a rule ([#2484](https://github.com/budgie-at/budgie/issues/2484)) ([4f22bfa](https://github.com/budgie-at/budgie/commit/4f22bfaa0e470e905738725ad3214f884970b759)), closes [#2476](https://github.com/budgie-at/budgie/issues/2476)
+
+
 ## [6.209.9](https://github.com/budgie-at/budgie/compare/v6.209.8...v6.209.9) (2026-12-25)
 
 ### Bug Fixes

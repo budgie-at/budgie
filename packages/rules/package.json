@@ -1,6 +1,6 @@
 {
     "name": "@budgie/rules",
-    "version": "6.209.9",
+    "version": "6.209.10",
     "private": true,
     "description": "Rules engine domain services",
     "sideEffects": false,

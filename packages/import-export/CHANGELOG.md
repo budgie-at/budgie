@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.10](https://github.com/budgie-at/budgie/compare/v6.209.9...v6.209.10) (2026-12-25)
+
+**Note:** Version bump only for package @budgie/import-export
+
+
+
+
+
 ## [6.209.9](https://github.com/budgie-at/budgie/compare/v6.209.8...v6.209.9) (2026-12-25)
 
 **Note:** Version bump only for package @budgie/import-export
