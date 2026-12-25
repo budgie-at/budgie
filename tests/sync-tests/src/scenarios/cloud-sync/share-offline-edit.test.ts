@@ -97,6 +97,12 @@ const topUp = {
     expected: ['Top up household 7 - 7 -'],
     balances: [-EDITED_AMOUNT, EDITED_AMOUNT]
 };
+const replaceAccount =
+    (...shared: readonly string[]): Step =>
+    phone =>
+        Effect.andThen(phone.reissue('mono-from', 'mono-new'), phone.deleteAccount('mono-from')).pipe(
+            Effect.andThen(share(...shared)(phone))
+        );
 const twoCurrencies = {
     ...topUp,
     seed: (phone: Edits) =>
@@ -215,6 +221,22 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-to'),
         read: `SELECT e.type || ' ' || c.title || ' ' || e.category_source AS value FROM transaction_entries e INNER JOIN categories c ON c.id = e.category_id ORDER BY 1`,
         expected: ['CREDIT Dining USER', 'DEBIT Custom USER'],
+        balances: [-AMOUNT, AMOUNT]
+    },
+    'transaction whose split parts stayed on a deleted account': {
+        ...lunch,
+        seed: phone => Effect.andThen(phone.openAccount('mono-new'), seedLunch(phone)),
+        edit: tablet => tablet.split(LUNCH, [6, 4]),
+        move: replaceAccount('mono-new'),
+        expected: ['Lunch household 10 -'],
+        balances: [-AMOUNT]
+    },
+    'transfer whose edited half stayed on a deleted account': {
+        ...topUp,
+        seed: phone => Effect.andThen(phone.openAccount('mono-new'), phone.topUp),
+        edit: tablet => tablet.save('top-up', { amounts: [7, 7] }, 60),
+        move: replaceAccount('mono-new', 'mono-to'),
+        expected: ['Top up household 10 - 10 -'],
         balances: [-AMOUNT, AMOUNT]
     },
     'category in two currencies': { ...twoCurrencies, move: share('mono-from', 'mono-to') },

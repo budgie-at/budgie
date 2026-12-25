@@ -567,7 +567,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 Effect.gen(function* () {
                     const { clouds, phone, tablet, exchange, replaceOnTablet } = yield* startShared('empty', [], zones, delivery);
 
-                    yield* topUp(phone);
+                    yield* phone.topUp;
                     yield* phone.openAccount('mono-new');
                     yield* exchange;
                     yield* Effect.forEach([...shared, 'mono-new'], name =>
@@ -654,7 +654,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 Effect.gen(function* () {
                     const { deviceB, phone, tablet, exchange, syncFromTablet } = yield* startShared('none', shared, zones, delivery);
 
-                    yield* topUp(phone);
+                    yield* phone.topUp;
                     yield* phone.absorb('tx-expense', 'top-up', 'MANUAL_EXPENSE_DUPLICATE');
                     yield* exchange;
                     yield* phone.comment('top-up');

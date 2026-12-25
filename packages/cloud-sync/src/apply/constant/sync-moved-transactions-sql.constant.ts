@@ -21,5 +21,6 @@ export const SYNC_MOVED_TRANSACTIONS_SQL = `WITH stranded AS (
             WHERE f.${SYNC_ANY_ZONE_SQL} AND json_extract(f.payload, '$.encryptedFields.movedTo') IS NULL
                 AND f.sync_id IN (r.sync_id, json_extract(r.payload, '$.encryptedFields.linkId'),
                     json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId'))
-                AND (p.id IS NOT NULL OR instr(json_extract(f.payload, '$.encryptedFields.entries',
-                    '$.encryptedFields.fromAccountSyncId', '$.encryptedFields.toAccountSyncId'), ?2) > 0))`;
+                AND (p.id IS NOT NULL OR f.sync_zone IS NOT json_extract(r.payload, '$.encryptedFields.movedFrom')
+                    AND instr(json_extract(f.payload, '$.encryptedFields.entries',
+                        '$.encryptedFields.fromAccountSyncId', '$.encryptedFields.toAccountSyncId'), ?2) > 0))`;
