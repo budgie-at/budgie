@@ -51,17 +51,21 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 ({ payload }) =>
                     Effect.option(Schema.decodeEffect(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? '').pipe(Effect.andThen(decodeSyncRecord)))
             );
-            const { joined, unmatched } = joinSplitTransactions(Arr.getSomes(records));
 
-            return [...joined, ...unmatched].flatMap(({ rows }) => rows);
+            return Arr.getSomes(records);
         });
 
+        const joinRows = (records: readonly DecodedSyncRecordInterface[]) => {
+            const { joined, unmatched } = joinSplitTransactions(records);
+
+            return [...joined, ...unmatched].flatMap(({ rows }) => rows);
+        };
+
+        const keysOf = (...names: readonly string[]) =>
+            [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => names.map(syncId => ({ syncZone, syncId })));
+
         const loadStoredTransaction = (name: string) =>
-            decodeStoredRecords(
-                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone =>
-                    [name, deriveTransactionLinkId(name)].map(syncId => ({ syncZone, syncId }))
-                )
-            );
+            decodeStoredRecords(keysOf(name, deriveTransactionLinkId(name))).pipe(Effect.map(joinRows));
 
         const findCopies = (rows: readonly SyncRowInterface[], sourceName: string): SyncRowInterface[] => {
             const copies = rows.filter(
@@ -319,10 +323,13 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 yield* settleUnlistedSources(rows, [], { recordName: name, zone });
             }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
-                const rows = yield* decodeStoredRecords(
+                const names = new Set(sources.map(source => source.decoded.recordName));
+                const stored = yield* decodeStoredRecords(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
                 );
-
+                const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
+                const halves = yield* decodeStoredRecords(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
+                const rows = joinRows([...stored, ...halves]);
                 const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
 
                 return {

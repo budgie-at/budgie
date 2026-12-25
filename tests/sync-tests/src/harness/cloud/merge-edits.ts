@@ -121,6 +121,20 @@ export const editsOf = (database: DB) => {
                     : seed.bankPairExpense(transaction, { accountId: yield* accountId(), amount, mccCategoryId });
                 yield* refresh;
             }),
+        topUp: Effect.gen(function* () {
+            yield* seed.directTransfer({
+                exchangeRate: 1,
+                operatedAt: new Date('2026-10-01T10:00:00Z'),
+                sourceAccountId: yield* accountId(),
+                sourceAmount: AMOUNT,
+                sourceEntryExchangeRate: 1,
+                targetAccountId: yield* accountId('mono-to'),
+                targetAmount: AMOUNT,
+                toIban: null,
+                title: 'Top up'
+            });
+            yield* edit(`UPDATE transactions SET external_id = 'top-up' WHERE title = 'Top up'`);
+        }),
         capture: (seconds: number) =>
             Effect.gen(function* () {
                 yield* seed.manualExpense({

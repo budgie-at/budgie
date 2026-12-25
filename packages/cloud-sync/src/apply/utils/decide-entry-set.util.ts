@@ -36,7 +36,7 @@ const decideKnownBase = (
         !isCategory(property) && !isBankCategory(property) && !(isSingle && isSameCurrency && isAccount(property));
     const isServerSet = isSameEntryContent(local, base, isRest) && !isSameEntryContent(server, base, isRest);
     const [isMovedHere, isMovedThere] = [local, server].map(rows => !isSameEntryContent(rows, base, isAccount));
-    const isMergeable = isSameIds && (isSameCurrency || !(isMovedHere || isMovedThere));
+    const isMergeable = isSameIds && (isSameCurrency || isSameEntryContent(local, server, isAccount));
     const changedSet = isServerSet ? SERVER : LOCAL;
     const decision = isMergeable ? MERGE : changedSet;
 
