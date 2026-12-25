@@ -115,7 +115,10 @@ const scheduleDeferredStartupTasks = Effect.gen(function* () {
     );
     yield* workload.schedule(
         'database-maintenance-compact',
-        Effect.andThen(Effect.sleep(MAINTENANCE_DELAY_MS), workload.run(withDatabaseMaintenanceService(service => service.compact()))).pipe(
+        Effect.sleep(MAINTENANCE_DELAY_MS).pipe(
+            Effect.andThen(withDatabaseMaintenanceService(service => service.packSyncRecords()).pipe(Effect.catch(Effect.logError))),
+            Effect.andThen(workload.awaitBackgroundAllowed),
+            Effect.andThen(workload.run(withDatabaseMaintenanceService(service => service.compact()))),
             logAndContinue
         ),
         { replace: true }

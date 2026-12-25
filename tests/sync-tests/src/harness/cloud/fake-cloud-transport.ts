@@ -96,7 +96,7 @@ export class FakeCloudTransport {
     }
 
     systemFieldsFor(version: number): string {
-        return `system-fields-${version}`;
+        return btoa(`bplist00system-fields-${version}`);
     }
 
     latestSystemFields(zone: string, recordName: string): string | null {
