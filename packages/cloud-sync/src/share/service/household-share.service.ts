@@ -313,7 +313,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 if (isDefined(series.categoryId)) {
                     const categoryId = yield* ensureLabeled('categories', series.categoryId, to, memo);
 
-                    yield* repository.setSeriesCategory(series.id, categoryId);
+                    yield* repository.setLabel('recurring_series', 'category_id', series.id, categoryId);
                 }
 
                 yield* repository.setZone('recurring_series', [series.id], to);
@@ -340,14 +340,14 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                     if (isDefined(budget.tagId)) {
                         const tagId = yield* ensureLabeled('tags', budget.tagId, to, memo);
 
-                        yield* repository.setBudgetTag(budget.id, tagId);
+                        yield* repository.setLabel('budgets', 'tag_id', budget.id, tagId);
                     }
 
                     for (const reference of yield* repository.findBudgetCategoryReferences(budget.id)) {
                         if (isDefined(reference.categoryId)) {
                             const categoryId = yield* ensureLabeled('categories', reference.categoryId, to, memo);
 
-                            yield* repository.setBudgetChildCategory(reference.tableName, reference.id, categoryId);
+                            yield* repository.setLabel(reference.tableName, 'category_id', reference.id, categoryId);
                         }
 
                         if (isDefined(reference.seriesId)) {
@@ -378,7 +378,9 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
             for (const tableName of ['categories', 'tags'] as const) {
                 for (const { referencingTable, column, id, labelId } of yield* repository.findPersonalLabelsInHousehold(tableName)) {
-                    const householdLabelId = yield* ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo);
+                    const householdLabelId = yield* applyStateRepository.withoutTriggers(
+                        ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo)
+                    );
 
                     yield* repository.setLabel(referencingTable, column, id, householdLabelId);
                 }

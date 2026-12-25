@@ -59,23 +59,28 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     Effect.option(Schema.decodeEffect(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? '').pipe(Effect.andThen(decodeSyncRecord)))
             ).pipe(Effect.map(Arr.getSomes));
 
-        const decodeStoredRecords = (keys: Parameters<typeof recordRepository.findByKeys>[0]) =>
-            recordRepository.findByKeys(keys).pipe(Effect.flatMap(records => decodePayloads(records.map(({ payload }) => payload))));
-
         const readDeletedHalf = (payload: string | null) =>
             readMovedField(Option.getOrNull(Schema.decodeOption(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? '')), SYNC_DELETED_HALF_FIELD);
-
-        const joinRows = (records: readonly DecodedSyncRecordInterface[]) => {
-            const { joined, unmatched } = joinSplitTransactions(records);
-
-            return [...joined, ...unmatched].flatMap(({ rows }) => rows);
-        };
 
         const keysOf = (...names: readonly string[]) =>
             [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => names.map(syncId => ({ syncZone, syncId })));
 
-        const loadStoredTransaction = (name: string) =>
-            decodeStoredRecords(keysOf(name, deriveTransactionLinkId(name))).pipe(Effect.map(joinRows));
+        const loadStoredRows = Effect.fnUntraced(function* (keys: Parameters<typeof recordRepository.findByKeys>[0]) {
+            const records = yield* recordRepository.findByKeys(keys);
+            const payloads = records.map(({ payload }) => payload);
+            const names = new Set(records.map(({ syncId }) => syncId));
+            const stored = yield* decodePayloads(payloads);
+            const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
+            const halves = yield* recordRepository.findByKeys(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
+            const known = [...stored, ...(yield* decodePayloads(halves.map(({ payload }) => payload)))];
+            const isWhole = isEmptyArray(linkIds) || known.some(({ recordType }) => recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
+            const deletedHalves = isWhole ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
+            const { joined, unmatched } = joinSplitTransactions([...known, ...deletedHalves]);
+
+            return [...joined, ...unmatched].flatMap(({ rows }) => rows);
+        });
+
+        const loadStoredTransaction = (name: string) => loadStoredRows(keysOf(name, deriveTransactionLinkId(name)));
 
         const findCopies = (rows: readonly SyncRowInterface[], sourceName: string): SyncRowInterface[] => {
             const copies = rows.filter(
@@ -333,18 +338,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 yield* settleUnlistedSources(rows, [], { recordName: name, zone });
             }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
-                const records = yield* recordRepository.findByKeys(
+                const rows = yield* loadStoredRows(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
                 );
-                const payloads = records.map(({ payload }) => payload);
-                const names = new Set(records.map(({ syncId }) => syncId));
-                const stored = yield* decodePayloads(payloads);
-                const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
-                const halves = yield* decodeStoredRecords(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
-                const known = [...stored, ...halves];
-                const isWhole = known.some(({ recordType }) => recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
-                const deletedHalves = isWhole ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
-                const rows = joinRows([...known, ...deletedHalves]);
                 const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
 
                 return {
