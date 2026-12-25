@@ -281,7 +281,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@1dae0e1e97fe3531dd6ee4b9885ced66745ce6c2 # e2e-queue proof
+        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@f0f16bf62117db4e1b653898a91853f339600ffe # e2e-queue proof
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
@@ -344,7 +344,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@1dae0e1e97fe3531dd6ee4b9885ced66745ce6c2 # e2e-queue proof
+        uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@f0f16bf62117db4e1b653898a91853f339600ffe # e2e-queue proof
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             turbo-version: 2.11.10
