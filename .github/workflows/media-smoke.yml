@@ -42,7 +42,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@21b26c4efb291c760a1cb1de1cc8eb0ff73e29eb # e2e-queue proof
+        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@1dae0e1e97fe3531dd6ee4b9885ced66745ce6c2 # e2e-queue proof
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             # A native build still runs on macOS when this commit's native key has no published base.
