@@ -358,6 +358,7 @@ describe('cloud-sync/share-budgets', () => {
                 yield* uploadDevice(testDb, clouds);
                 yield* testDb.$client.unsafe(`UPDATE recurring_series SET sync_zone = ?`, [PERSONAL_SYNC_ZONE]);
                 yield* testDb.$client.unsafe(`DELETE FROM sync_outbox`);
+                yield* testDb.$client.unsafe(`UPDATE budgets SET name = 'Edited offline'`);
                 yield* uploadDevice(testDb, clouds);
 
                 expect(yield* queryRows(testDb, `SELECT sync_zone FROM recurring_series`)).toEqual([{ sync_zone: PERSONAL_SYNC_ZONE }]);
