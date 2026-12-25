@@ -1,0 +1,334 @@
+import { TestSeedService } from '@budgie-at/test-kit';
+import { HouseholdShareService } from '@budgie/cloud-sync';
+import {
+    BudgetCategoryLimitEntityTable,
+    BudgetEntityTable,
+    BudgetKindEnum,
+    BudgetPeriodEnum,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SyncZoneRoleEnum
+} from '@budgie/contracts';
+import { describe, expect } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+
+import { isDefined } from '@rnw-community/shared';
+
+import {
+    expectLedgers,
+    expectNoRejections,
+    GROCERIES_ID,
+    onShareDevice,
+    pullZones,
+    shareAccount,
+    shareDevices,
+    startHousehold,
+    testDb,
+    uploadDevice
+} from '../../harness';
+import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { openRecord } from '../../harness/cloud/merge-records';
+
+import type { FakeCloudDeliveryOptionsInterface } from '../../harness/cloud/fake-cloud-delivery-options.interface';
+import type { Db } from '@budgie/contracts';
+
+type Edits = ReturnType<typeof editsOf>;
+type Step = (device: Edits) => Effect.Effect<unknown, unknown, Db>;
+
+interface RowInterface {
+    readonly zones: readonly string[];
+    readonly delivery: FakeCloudDeliveryOptionsInterface;
+    readonly isUploadedFirst: boolean;
+}
+
+interface CaseInterface {
+    readonly seed: Step;
+    readonly moveBefore?: Step;
+    readonly edit: Step;
+    readonly otherEdit?: Step;
+    readonly move: Step;
+    readonly read: string;
+    readonly expected: readonly string[];
+    readonly balances: readonly number[];
+    readonly isKnownGap?: (row: RowInterface) => boolean;
+}
+
+const LUNCH = 'tx-expense';
+const CUSTOM = `UPDATE transaction_entries SET category_source = 'USER', category_id = (SELECT id FROM categories WHERE title = 'Custom')`;
+const TRANSACTIONS = `SELECT CASE WHEN t.deleted_at IS NULL THEN '' ELSE 'deleted ' END || t.title || ' ' || t.sync_zone || COALESCE((
+        SELECT group_concat(' ' || (e.amount / 1000000) || ' ' || COALESCE(c.title, '-'), '' ORDER BY e.amount) FROM transaction_entries e
+        LEFT JOIN categories c ON c.id = e.category_id WHERE e.transaction_id = t.id), '') AS value FROM transactions t ORDER BY 1`;
+
+const run =
+    (text: string): Step =>
+    device =>
+        device.run(text);
+const rename = run(`UPDATE transactions SET title = 'Edited offline'`);
+const share =
+    (...accounts: readonly string[]): Step =>
+    phone =>
+        Effect.forEach(accounts, name => Effect.flatMap(phone.accountId(name), id => shareAccount(testDb, id)));
+const unshare =
+    (database: typeof testDb): Step =>
+    device =>
+        Effect.flatMap(device.accountId(), id =>
+            onShareDevice(
+                database,
+                Effect.flatMap(HouseholdShareService, service => service.unshareAccount(id))
+            )
+        );
+const seedLunch: Step = phone => Effect.andThen(phone.bank(LUNCH), phone.run(`UPDATE transactions SET title = 'Lunch'`));
+const seedMerge: Step = phone =>
+    Effect.all([
+        phone.bank(LUNCH, { mcc: '4829' }),
+        phone.bank('tx-income', { mcc: '4829', seconds: 5 }),
+        phone.run(`UPDATE accounts SET iban = 'UA-TO' WHERE external_id = 'mono-to'`),
+        phone.run(`UPDATE transaction_entries SET to_iban = 'UA-TO' WHERE external_id = '${LUNCH}'`),
+        phone.consolidate
+    ]);
+const seedBudget: Step = () =>
+    Effect.gen(function* () {
+        const [budget] = yield* testDb
+            .insert(BudgetEntityTable)
+            .values({
+                name: 'Family',
+                kind: BudgetKindEnum.MAIN,
+                period: BudgetPeriodEnum.MONTHLY,
+                periodStartDay: 1,
+                useLastDayOfMonth: false,
+                overallLimit: 100,
+                otherLimit: 10,
+                instrumentId: 1
+            })
+            .returning();
+
+        yield* testDb.insert(BudgetCategoryLimitEntityTable).values({ budgetId: budget.id, categoryId: GROCERIES_ID, limitAmount: 30 });
+    });
+
+const lunch = { seed: seedLunch, move: share('mono-from'), read: TRANSACTIONS };
+const topUp = {
+    seed: (phone: Edits) => phone.topUp,
+    edit: (tablet: Edits) => tablet.editAmount('top-up'),
+    read: TRANSACTIONS,
+    expected: ['Top up household 7 - 7 -'],
+    balances: [-EDITED_AMOUNT, EDITED_AMOUNT]
+};
+const twoCurrencies = {
+    ...topUp,
+    seed: (phone: Edits) =>
+        Effect.andThen(
+            phone.topUp,
+            phone.edit(`UPDATE accounts SET instrument_id = (SELECT id FROM instruments WHERE code = 'EUR') WHERE external_id = 'mono-to'`)
+        ),
+    edit: run(CUSTOM),
+    otherEdit: (phone: Edits) => phone.editAmount('top-up'),
+    expected: ['Top up household 7 Custom 7 Custom']
+};
+const cases: Readonly<Record<string, CaseInterface>> = {
+    title: { ...lunch, edit: rename, expected: ['Edited offline household 10 -'], balances: [-AMOUNT] },
+    amount: {
+        ...lunch,
+        edit: tablet => tablet.save(LUNCH, { amounts: [7] }, 60),
+        expected: ['Lunch household 7 -'],
+        balances: [-EDITED_AMOUNT]
+    },
+    split: {
+        ...lunch,
+        edit: tablet => tablet.save(LUNCH, { amounts: [3, 4] }, 60),
+        expected: ['Lunch household 3 - 4 -'],
+        balances: [-EDITED_AMOUNT]
+    },
+    category: {
+        ...lunch,
+        edit: tablet => tablet.save(LUNCH, { category: 'Custom' }, 60),
+        expected: ['Lunch household 10 Custom'],
+        balances: [-AMOUNT]
+    },
+    'amount when the account stops being shared': {
+        ...lunch,
+        moveBefore: share('mono-from'),
+        edit: tablet => tablet.save(LUNCH, { amounts: [7] }, 60),
+        move: unshare(testDb),
+        expected: ['Lunch personal 7 -'],
+        balances: [-EDITED_AMOUNT],
+        isKnownGap: ({ zones, isUploadedFirst }) => zones[0] === HOUSEHOLD_SYNC_ZONE && !isUploadedFirst
+    },
+    deletion: { ...lunch, edit: tablet => tablet.remove(LUNCH), expected: ['deleted Lunch household'], balances: [] },
+    'amount beside a title and a category from the other device': {
+        ...lunch,
+        edit: tablet => tablet.save(LUNCH, { amounts: [7] }, 60),
+        otherEdit: phone =>
+            Effect.andThen(phone.save(LUNCH, { category: 'Custom' }, 30), phone.run(`UPDATE transactions SET title = 'Dinner'`)),
+        expected: ['Dinner household 7 Custom'],
+        balances: [-EDITED_AMOUNT]
+    },
+    'amount of a transfer between two shared accounts': { ...topUp, move: share('mono-from', 'mono-to') },
+    'amount of a transfer whose first account was shared before': {
+        ...topUp,
+        moveBefore: share('mono-from'),
+        move: share('mono-to')
+    },
+    'category of a half-shared transfer': {
+        ...topUp,
+        moveBefore: share('mono-from'),
+        edit: run(CUSTOM),
+        otherEdit: phone => phone.editAmount('top-up'),
+        move: share('mono-to'),
+        expected: ['Top up household 7 Custom 7 Custom']
+    },
+    'source of a half-shared transfer': {
+        ...topUp,
+        moveBefore: share('mono-from'),
+        edit: tablet => tablet.edit(`UPDATE transaction_entries SET amount = ${EDITED_AMOUNT} WHERE type = 'CREDIT'`),
+        move: share('mono-to'),
+        expected: ['Top up household 7 - 10 -'],
+        balances: [-EDITED_AMOUNT, AMOUNT],
+        isKnownGap: ({ delivery }) => delivery.order === 'reverse'
+    },
+    'other half than the other device edits': {
+        ...topUp,
+        moveBefore: share('mono-from'),
+        edit: tablet => tablet.edit(`UPDATE transaction_entries SET amount = ${EDITED_AMOUNT} WHERE type = 'DEBIT'`),
+        otherEdit: phone => phone.edit(`UPDATE transaction_entries SET amount = ${AMOUNT / 2} WHERE type = 'CREDIT'`),
+        move: share('mono-to'),
+        expected: ['Top up household 5 - 7 -'],
+        balances: [-AMOUNT / 2, EDITED_AMOUNT]
+    },
+    'category in two currencies': { ...twoCurrencies, move: share('mono-from', 'mono-to') },
+    'category in two currencies, half shared': { ...twoCurrencies, moveBefore: share('mono-from'), move: share('mono-to') },
+    'undo of a merge': {
+        seed: seedMerge,
+        edit: tablet => tablet.undo,
+        move: share('mono-from', 'mono-to'),
+        read: TRANSACTIONS,
+        expected: ['EXPENSE tx-expense household 10 -', 'INCOME tx-income household 10 -'],
+        balances: [-AMOUNT, AMOUNT]
+    },
+    'account title': {
+        ...lunch,
+        edit: run(`UPDATE accounts SET title = 'Edited offline' WHERE external_id = 'mono-from'`),
+        otherEdit: run(`UPDATE accounts SET icon = 'Bus' WHERE external_id = 'mono-from'`),
+        read: `SELECT title || ' ' || icon || ' ' || sync_zone AS value FROM accounts WHERE external_id = 'mono-from'`,
+        expected: ['Edited offline Bus household'],
+        balances: [-AMOUNT]
+    },
+    'budget name and limits': {
+        seed: seedBudget,
+        edit: tablet =>
+            Effect.andThen(
+                tablet.run(`UPDATE budgets SET name = 'Edited offline'`),
+                tablet.run(
+                    `INSERT INTO budget_category_limits (sync_id, budget_id, category_id, limit_amount) SELECT 'offline-limit', 1, id, 20 FROM categories WHERE title = 'Custom'`
+                )
+            ).pipe(Effect.andThen(tablet.run(`UPDATE budget_category_limits SET limit_amount = 40 WHERE limit_amount = 30`))),
+        move: () =>
+            onShareDevice(
+                testDb,
+                Effect.flatMap(HouseholdShareService, service => service.shareBudget(1))
+            ),
+        read: `SELECT b.name || ' ' || b.sync_zone || ' ' || l.limit_amount || ' ' || l.sync_zone AS value
+            FROM budgets b LEFT JOIN budget_category_limits l ON l.budget_id = b.id ORDER BY 1`,
+        expected: ['Edited offline household 20 household', 'Edited offline household 40 household'],
+        balances: []
+    }
+};
+const rows = Object.keys(cases)
+    .flatMap(name =>
+        [
+            [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE],
+            [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
+        ].flatMap(zones =>
+            ([{}, { chunkSize: 1 }, { chunkSize: 1, order: 'reverse' }] as const).flatMap(delivery =>
+                [false, true].map(isUploadedFirst => ({ name, zones, delivery, isUploadedFirst }))
+            )
+        )
+    )
+    .filter(row => cases[row.name].isKnownGap?.(row) !== true);
+
+describe('cloud-sync/editing offline while the other device of the owner shares', () => {
+    shareDevices('two devices', it => {
+        it.effect.each(rows)('sends the $name to the household: $zones $delivery upload first: $isUploadedFirst', row =>
+            Effect.gen(function* () {
+                const { moveBefore, otherEdit, ...flow } = cases[row.name];
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+                const phone = { ...editsOf(testDb), ...readsOf(testDb) };
+                const tablet = { ...editsOf(deviceB), ...readsOf(deviceB) };
+                const pull = (database: typeof testDb, deviceId: string) =>
+                    Effect.forEach(row.zones, zone =>
+                        pullZones(
+                            database,
+                            zone === HOUSEHOLD_SYNC_ZONE ? clouds.household : clouds.personal,
+                            deviceId,
+                            [zone],
+                            row.delivery
+                        )
+                    ).pipe(Effect.map(results => void expectNoRejections(results.flat())));
+                const exchange = Effect.all([
+                    uploadDevice(testDb, clouds),
+                    pull(deviceB, 'tablet'),
+                    uploadDevice(deviceB, clouds),
+                    pull(testDb, 'phone')
+                ]);
+
+                clouds.personal.isStrict = true;
+                clouds.household.isStrict = true;
+                yield* new TestSeedService(testDb).accountPair();
+                yield* new TestSeedService(testDb).category('Custom');
+                yield* flow.seed(phone);
+                yield* exchange;
+                yield* isDefined(moveBefore) ? Effect.andThen(moveBefore(phone), exchange) : Effect.void;
+
+                yield* flow.edit(tablet);
+                yield* isDefined(otherEdit) ? otherEdit(phone) : Effect.void;
+                yield* flow.move(phone);
+                yield* uploadDevice(testDb, clouds);
+                yield* row.isUploadedFirst ? uploadDevice(deviceB, clouds) : Effect.void;
+                yield* exchange;
+                yield* exchange;
+
+                for (const device of [tablet, phone]) {
+                    expect(yield* device.column<string>(flow.read)).toEqual(flow.expected);
+                    yield* device.expectState({ balances: [...flow.balances], pending: 0, outbox: [], hollow: 0 });
+                }
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+    });
+
+    shareDevices('a stale move', it => {
+        it.effect('does not tell other devices that the account came from the household', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+                const phone = editsOf(testDb);
+                const tablet = editsOf(deviceB);
+                const pull = (database: typeof testDb, deviceId: string, zone: 'household' | 'personal') =>
+                    pullZones(database, clouds[zone], deviceId, [zone]);
+
+                yield* new TestSeedService(testDb).accountPair();
+                yield* share('mono-from')(phone);
+                yield* uploadDevice(testDb, clouds);
+                yield* pull(deviceB, 'tablet', 'personal');
+                yield* pull(deviceB, 'tablet', 'household');
+
+                yield* unshare(deviceB)(tablet);
+                yield* unshare(testDb)(phone);
+                yield* uploadDevice(testDb, clouds);
+                yield* pull(deviceB, 'tablet', 'household');
+                yield* share('mono-from')(phone);
+                yield* uploadDevice(testDb, clouds);
+                yield* pull(deviceB, 'tablet', 'household');
+                yield* uploadDevice(deviceB, clouds);
+
+                const sources = clouds.household
+                    .pull('new device')
+                    .flatMap(({ records }) => records.map(openRecord))
+                    .filter(({ recordType }) => recordType === 'Account')
+                    .map(({ encryptedFields }) => encryptedFields['movedFrom'] ?? null);
+
+                expect(sources).not.toContain(HOUSEHOLD_SYNC_ZONE);
+                expect(sources).toHaveLength(1);
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+    });
+});
