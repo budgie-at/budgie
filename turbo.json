@@ -2,10 +2,6 @@
     "$schema": "https://turborepo.com/schema.json",
     "globalDependencies": ["tsconfig*.json", ".env*"],
     "tasks": {
-        "release": {
-            "dependsOn": ["^release"],
-            "outputs": ["dist/**", "build/**"]
-        },
         "ts": {
             "dependsOn": ["^build"],
             "outputs": []

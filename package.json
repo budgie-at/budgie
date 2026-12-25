@@ -1,6 +1,6 @@
 {
     "name": "@budgie-at/root",
-    "version": "1.18.1",
+    "version": "6.209.11",
     "private": true,
     "description": "suudokuuu platform",
     "license": "SEE LICENSE IN LICENSE",
@@ -30,12 +30,10 @@
         "media:capture": "bash tests/app-tests/scripts/capture-store-screenshots.sh --config .github/landing-media.config.json --output packages/app/fastlane/screenshots/landing-raw",
         "media:compose": "bash packages/app/fastlane/screenshots/design/compose-web-media.sh",
         "media:manifest": "bun run --filter @budgie-at/landing media:manifest",
-        "release": "lerna publish --yes --conventional-commits --create-release=github -m \"chore: release %s [skip ci]\"",
         "test": "turbo run test",
         "test:lint": "bun test ./lint-rules/rules",
         "ts": "turbo run ts",
-        "verify:backup": "sh -c 'set -e; test -f \"$1\"; mkdir -p \"$HOME/.cache\" && export BUDGIE_BACKUP_DB=\"$(realpath \"$1\")\" TMPDIR=\"$HOME/.cache\"; cd tests/sync-tests; CI=false bun test --isolate --timeout=20000 ./src/scenarios/database/backup-replay.test.ts' verify-backup",
-        "version": "bun install --lockfile-only --ignore-scripts --registry https://registry.npmjs.org && git add bun.lock"
+        "verify:backup": "sh -c 'set -e; test -f \"$1\"; mkdir -p \"$HOME/.cache\" && export BUDGIE_BACKUP_DB=\"$(realpath \"$1\")\" TMPDIR=\"$HOME/.cache\"; cd tests/sync-tests; CI=false bun test --isolate --timeout=20000 ./src/scenarios/database/backup-replay.test.ts' verify-backup"
     },
     "overrides": {
         "@lingui/core": "6.13.0",
@@ -69,7 +67,7 @@
     "devDependencies": {
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
-        "@commitlint/config-lerna-scopes": "21.3.0",
+        "@commitlint/config-workspace-scopes": "21.3.0",
         "@effect/tsgo": "0.79.0",
         "@lingui/cli": "6.13.0",
         "@react-native/eslint-plugin": "0.88.2",
@@ -85,7 +83,6 @@
         "husky": "9.1.7",
         "jscpd": "5.4.2",
         "knip": "6.57.0",
-        "lerna": "10.1.3",
         "lint-staged": "17.7.1",
         "rimraf": "6.1.6",
         "sort-package-json": "4.2.1",

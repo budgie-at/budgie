@@ -1,0 +1,208 @@
+# Opens the release PR on a manual run; once that PR merges, tags it, checks it and deploys it (AGENTS.md, "Releases").
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  queue: max
+  cancel-in-progress: false
+
+env:
+  TURBO_TEAM: vitalyiegorov
+  TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  release:
+    name: Release PR and tag
+    runs-on: [self-hosted, linux-portable-2x4]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Open the release PR or tag the merged one
+        id: release
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+        with:
+          token: ${{ github.token }}
+          skip-github-pull-request: ${{ github.event_name != 'workflow_dispatch' }}
+
+  code-quality:
+    name: Code quality checks
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    runs-on: [self-hosted, linux-portable-4x8]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.release.outputs.sha }}
+
+      - uses: ./.github/actions/setup
+        with:
+          skip-llama-postinstall: 'true'
+
+      - name: Lingui catalogs are up to date
+        run: bun run i18n:check
+
+      - name: Assert AI is enabled
+        env:
+          APP_VARIANT: production
+        run: bash .github/scripts/assert-ai-enabled.sh
+
+      - name: Formatting checks
+        run: bun run format:check
+
+      - name: Typescript checks
+        run: bun run ts
+
+      - name: Lint checks
+        run: bun run lint && bun run test:lint
+
+      - name: Deadcode detection
+        run: bun run deadcode
+
+      - name: Copy/Paste detection
+        run: bun run cpd
+
+      - name: Build
+        run: bun run build
+
+  unit-tests:
+    name: Unit tests
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    runs-on: [self-hosted, linux-portable-4x8]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.release.outputs.sha }}
+
+      - uses: ./.github/actions/setup
+        with:
+          skip-llama-postinstall: 'true'
+
+      - name: Unit tests
+        run: bun run test --concurrency=2
+
+  promote:
+    name: Promote to production
+    needs: [release, code-quality, unit-tests]
+    runs-on: [self-hosted, linux-portable-2x4]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github
+
+      # Never forced: re-running an older release is rejected here, before its OTA goes out.
+      - name: Fast-forward the production branch
+        run: git push origin HEAD:refs/heads/production
+
+  landing:
+    name: Landing deploy
+    needs: [release, promote]
+    runs-on: [self-hosted, linux-portable-2x4]
+    timeout-minutes: 40
+    permissions:
+      deployments: read
+    steps:
+      - name: Wait for Vercel to deploy the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          for _ in $(seq 70); do
+            id="$(gh api "repos/$GITHUB_REPOSITORY/deployments?sha=$SHA&environment=Production" --jq '.[0].id // empty' || true)"
+            state="$([ -z "$id" ] || gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state // empty' || true)"
+            echo "deployment ${id:-not started}: ${state:-pending}"
+            case "$state" in
+              success) exit 0 ;;
+              error | failure) break ;;
+            esac
+            sleep 30
+          done
+          echo "::error::Vercel did not deploy $SHA to production. Check that the budgie-landing project tracks the production branch, then redeploy that commit."
+          exit 1
+
+  eas-update:
+    name: EAS Update
+    needs: [release, promote]
+    runs-on: [self-hosted, trf-linux-amd64-4x8]
+    timeout-minutes: 30
+    env:
+      APP_VARIANT: production
+      EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+    steps:
+      - name: Verify x86-64 Hermes host
+        run: test "$(uname -m)" = 'x86_64'
+
+      - name: Checkout the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.release.outputs.sha }}
+
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          node-version: 22.x
+
+      - name: Save package manager cache
+        if: steps.setup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          path: ${{ steps.setup.outputs.path }}
+          key: ${{ steps.setup.outputs.cache-key }}
+
+      - name: Build internal workspace packages
+        run: bunx --no-install turbo build --filter='@budgie/*'
+
+      - name: Export JavaScript bundles
+        working-directory: packages/app
+        run: bunx --no-install expo export --output-dir dist --dump-assetmap --platform ios --platform android
+
+      - name: Resolve runtime versions
+        id: runtime
+        uses: rnw-community/mobile-ci/actions/ota-runtime-version@58f449527d70c8e77ec79c56faa0edce1fd84cbb # v5.0.2
+        with:
+          app-dir: packages/app
+          platform: all
+          eas-profile: production
+
+      - name: Publish update
+        uses: rnw-community/mobile-ci/actions/eas-update@58f449527d70c8e77ec79c56faa0edce1fd84cbb # v5.0.2
+        with:
+          app-dir: packages/app
+          channel: production
+          eas-profile: production
+          auto-create-channel: 'false'
+          input-dir: dist
+          platform: all
+          ios-runtime-version: ${{ steps.runtime.outputs.ios-runtime-version }}
+          android-runtime-version: ${{ steps.runtime.outputs.android-runtime-version }}
+          expo-token: ${{ secrets.EXPO_TOKEN }}

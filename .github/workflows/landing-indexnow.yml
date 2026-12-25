@@ -1,8 +1,8 @@
 name: Landing IndexNow
 
 on:
-  # After each production deploy, changed URLs only: a full submit per deploy made crawlers refetch
-  # every page right after the deploy emptied the ISR cache. Manual dispatch submits the full sitemap.
+  # After each production deploy, only URLs changed since the previous release: a full submit per deploy made
+  # crawlers refetch every page right after the deploy emptied the ISR cache. Manual dispatch submits the full sitemap.
   deployment_status:
   workflow_dispatch:
 
@@ -24,13 +24,13 @@ jobs:
         if: github.event_name == 'deployment_status'
         with:
           ref: ${{ github.event.deployment.sha }}
-          fetch-depth: 2
+          fetch-depth: 0
           sparse-checkout: .github
       - name: Submit canonical URLs to IndexNow
         run: |
           url=https://budgie.at/api/indexnow
           if [ "${{ github.event_name }}" = "deployment_status" ]; then
-            url="$url?since=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd HEAD^)T00:00:00Z"
+            url="$url?since=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd "$(git describe --tags --match 'v*' --abbrev=0 HEAD^)")T00:00:00Z"
           fi
           echo "POST $url"
           for attempt in 1 2 3; do

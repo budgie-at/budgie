@@ -13,7 +13,7 @@
 
 <p align="center">
     <a href="LICENSE"><img alt="License: O'SAASY" src="https://img.shields.io/badge/license-O'SAASY-blue"></a>
-    <a href="https://github.com/budgie-at/budgie/actions/workflows/main.yml"><img alt="Deploy production workflow status" src="https://github.com/budgie-at/budgie/actions/workflows/main.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/budgie-at/budgie/actions/workflows/release.yml"><img alt="Release workflow status" src="https://github.com/budgie-at/budgie/actions/workflows/release.yml/badge.svg?branch=main"></a>
     <img alt="Platform: iOS" src="https://img.shields.io/badge/platform-iOS-lightgrey">
     <a href="https://www.budgie.at"><img alt="Website: budgie.at" src="https://img.shields.io/badge/web-budgie.at-green"></a>
 </p>
@@ -86,7 +86,7 @@ Screenshots show fixture data.
 | i18n           | Lingui 6.13                                                                                                           |
 | On-device AI   | `llama.rn` (embeddings, language model, Whisper)                                                                      |
 | Landing site   | Next.js 16, React 19, Tailwind CSS 4                                                                                  |
-| Tooling        | Bun 1.5, Turborepo, Lerna, TypeScript 6 API, `tsrs` from `@effect/tsgo`, Oxlint with Effect rules, Oxfmt, Knip, jscpd |
+| Tooling        | Bun 1.5, Turborepo, TypeScript 6 API, `tsrs` from `@effect/tsgo`, Oxlint with Effect rules, Oxfmt, Knip, jscpd        |
 | Tests          | `bun test` and `@effect/vitest`; end-to-end tests on iOS simulators                                                   |
 
 ## Repository layout

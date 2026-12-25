@@ -97,6 +97,17 @@ Use the repo package scopes without the npm namespace prefix:
 
 Attach screenshots and videos with the GitHub CLI's `--attach` flag (gh ≥ 2.99): `gh pr create`, `gh pr edit` and `gh pr comment` all accept repeatable `--attach './before.png#Alt text'` uploads. Reference the local path in the body (`![Before](./before.png)`) and `gh` swaps it for the uploaded URL; unreferenced attachments are appended. Do not push media to `media/*` or `pr-assets/*` branches or commit it to the repo, and never upload real user data (account names, balances) — fixtures only.
 
+### Releases
+
+Merging to `main` ships nothing: no version bump, no tag, no GitHub Release, no OTA and no landing deploy. Users get changes only from a GitHub Release (`.github/workflows/release.yml`).
+
+1. **Only the owner releases.** The owner runs the Release workflow by hand (`gh workflow run release.yml`). release-please then opens or updates the `chore: release v<version>` PR from the Conventional Commits since the last tag. Agents never run the workflow, merge that PR or create a `v*` tag unasked.
+2. **Merging that PR releases it.** The workflow tags `v<version>`, publishes the GitHub Release and checks that commit (lint, types, dead code, build, unit tests, AI enabled). Only when every check passes does it fast-forward the `production` branch, which Vercel deploys as the landing site, and publish the OTA to the `production` channel.
+3. **The version comes from the commits.** `feat` bumps the minor version, `fix`, `perf` and `revert` the patch, `!` or `BREAKING CHANGE:` the major. With only other types merged there is nothing to release; a `Release-As: x.y.z` commit footer forces a version. Never hand-edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in the root and app `package.json`.
+4. **A check or deploy failed?** Use "Re-run failed jobs": a new run finds no pending release and deploys nothing. If the commit itself is broken, merge a fix and release again. Re-running an older release stops at the fast-forward, so it can never replace a newer one.
+5. **Release before you merge a native change.** An OTA reaches only store builds with the same native fingerprint, so JavaScript merged after a native change waits for the next store build.
+6. **Rollback:** Vercel Instant Rollback for the landing site, and republish the previous update group in EAS for the app. Then release a fix.
+
 ### Native Runtime Fingerprint
 
 The `Native runtime fingerprint` check fails any PR that moves the app's Expo fingerprint (`runtimeVersion: { policy: 'fingerprint' }`), because OTA updates published after such a PR merges target a runtime no shipped binary has: a fingerprint change requires a store build via `native-publish.yml` before OTA resumes, and the `native-change-acknowledged` label is how you acknowledge that and let the PR through.
@@ -619,7 +630,7 @@ export class RefundService extends Context.Service<RefundService>()('@budgie/app
 | **contracts** | Drizzle ORM, Effect, `makeLoggerLayer`                                                                                                                                                                                                                                                                                                                                         |
 | **landing**   | Next.js 16, React 19, Tailwind CSS 4, Lingui 6.13                                                                                                                                                                                                                                                                                                                              |
 | **sync**      | Effect (`effect/http`, Schema), date-fns                                                                                                                                                                                                                                                                                                                                       |
-| **Build**     | Bun 1.5.0 (install, scripts, tests, format, type check, lint), Node >= 22.22.2 (Expo, Metro, Next), Lerna 10.1.3, TurboRepo 2.11.17, tsrs from `@effect/tsgo` 0.79 (`effect-tsgo tsrs`) + TypeScript 6 API, `bun lint` + local `lint-rules/` JS plugin (no ESLint, no Oxlint); `effect-tsgo tsrs` reports the Effect rules |
+| **Build**     | Bun 1.5.0 (install, scripts, tests, format, type check, lint), Node >= 22.22.2 (Expo, Metro, Next), TurboRepo 2.11.17, tsrs from `@effect/tsgo` 0.79 (`effect-tsgo tsrs`) + TypeScript 6 API, `bun lint` + local `lint-rules/` JS plugin (no ESLint, no Oxlint); `effect-tsgo tsrs` reports the Effect rules |
 
 ## Workflow
 
