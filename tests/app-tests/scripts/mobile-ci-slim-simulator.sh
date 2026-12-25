@@ -1,7 +1,7 @@
 #!/bin/bash
-# Source mobile-ci's shared simslim helper at the pinned ref (v5.0.1), cached per ref.
+# Source mobile-ci's shared simslim helper at the pinned ref (v5.0.2), cached per ref.
 
-MOBILE_CI_REF="${MOBILE_CI_REF:-2585be596fc9d83dd249453881e0c2a3340ec3b4}"
+MOBILE_CI_REF="${MOBILE_CI_REF:-58f449527d70c8e77ec79c56faa0edce1fd84cbb}"
 SIMSLIM_PROFILE_REF="${SIMSLIM_PROFILE_REF:-$MOBILE_CI_REF}"
 export SIMSLIM_PROFILE_REF
 
