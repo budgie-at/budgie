@@ -5,15 +5,20 @@ import { HOUSEHOLD_LABEL_REFERENCES } from '../constant/household-label-referenc
 
 import type { HouseholdLabeledRowInterface } from '../interface/household-labeled-row.interface';
 
-const BUDGET_ZONE_SQL = '(SELECT sync_zone FROM budgets WHERE id = r.budget_id)';
-const OWNER_ZONE_SQL: Readonly<Record<string, string>> = {
-    budgets: 'r.sync_zone',
-    budget_category_limits: BUDGET_ZONE_SQL,
-    budget_sinking_funds: BUDGET_ZONE_SQL,
-    budget_limit_changes: BUDGET_ZONE_SQL,
-    rule_actions: '(SELECT sync_zone FROM rules WHERE id = r.rule_id)',
-    recurring_series: 'r.sync_zone'
+const LABEL_OWNERS: Readonly<Record<string, readonly [string, string]>> = {
+    budgets: ['budgets', 'id'],
+    budget_category_limits: ['budgets', 'budget_id'],
+    budget_sinking_funds: ['budgets', 'budget_id'],
+    budget_limit_changes: ['budgets', 'budget_id'],
+    rule_actions: ['rules', 'rule_id'],
+    recurring_series: ['recurring_series', 'id']
 };
+
+const joinNewLabel = (owner: string, changed: string, label: string) =>
+    `INNER JOIN sync_outbox unsent ON unsent.sync_zone = ${owner}.sync_zone AND unsent.sync_id = ${owner}.sync_id
+        AND unsent.operation = 'SAVE' AND instr(unsent.changed_columns, '"${changed}"') > 0
+    INNER JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id
+        AND instr(synced.payload, ${label}.sync_id) = 0`;
 
 export const makeHouseholdLabelQueries = () => {
     const select = <T extends object>(sqlText: string, params: readonly (string | number)[] = []) => Db.unsafeRead<T>(sqlText, [...params]);
@@ -47,26 +52,30 @@ export const makeHouseholdLabelQueries = () => {
                     ]),
                 { discard: true }
             ),
-        findPersonalLabelsInHousehold: (tableName: string) =>
+        findNewPersonalLabels: (tableName: string) =>
             Effect.forEach(
-                (HOUSEHOLD_LABEL_REFERENCES[tableName] ?? []).filter(([referencingTable]) => referencingTable in OWNER_ZONE_SQL),
-                ([referencingTable, column]) =>
-                    select<{ readonly id: number; readonly labelId: number }>(
+                (HOUSEHOLD_LABEL_REFERENCES[tableName] ?? []).filter(([referencingTable]) => referencingTable in LABEL_OWNERS),
+                ([referencingTable, column]) => {
+                    const [ownerTable, ownerColumn] = LABEL_OWNERS[referencingTable];
+
+                    return select<{ readonly id: number; readonly labelId: number }>(
                         `SELECT r.id AS id, r.${column} AS labelId FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
-                            WHERE ${OWNER_ZONE_SQL[referencingTable]} = ? AND l.sync_zone = ?`,
+                            INNER JOIN "${ownerTable}" o ON o.id = r.${ownerColumn}
+                            ${joinNewLabel('o', ownerColumn === 'id' ? column : referencingTable, 'l')}
+                            WHERE o.sync_zone = ? AND l.sync_zone = ?`,
                         [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
-                    ).pipe(Effect.map(rows => rows.map(row => ({ ...row, referencingTable, column }))))
+                    ).pipe(Effect.map(rows => rows.map(row => ({ ...row, referencingTable, column }))));
+                }
             ).pipe(Effect.map(parts => parts.flat())),
-        findPersonalSeriesInHousehold: select<{ readonly id: number }>(
+        findNewPersonalSeries: select<{ readonly id: number }>(
             `SELECT DISTINCT s.id AS id FROM budgets b INNER JOIN budget_sinking_funds f ON f.budget_id = b.id
                 INNER JOIN recurring_series s ON s.id = f.recurring_series_id
-                INNER JOIN sync_outbox o ON o.sync_zone = b.sync_zone AND o.sync_id = b.sync_id AND o.operation = 'SAVE'
-                    AND instr(o.changed_columns, 'budget_sinking_funds') > 0
+                ${joinNewLabel('b', 'budget_sinking_funds', 's')}
                 WHERE b.sync_zone = ? AND s.sync_zone = ?`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
         setLabel: (referencingTable: string, column: string, id: number, labelId: number) =>
-            execute([referencingTable], `UPDATE OR REPLACE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
+            execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
         findIdByIdentity: (tableName: string, zone: string, syncId: string) =>
             select<{ readonly id: number }>(`SELECT id FROM "${tableName}" WHERE sync_zone = ? AND sync_id = ? LIMIT 1`, [
                 zone,
