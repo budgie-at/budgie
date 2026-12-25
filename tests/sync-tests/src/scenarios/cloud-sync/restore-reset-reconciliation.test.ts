@@ -1,6 +1,6 @@
 import { TestSeedService, assertStoredBalancesMatchLedger, buildTestDb, makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
 import { syncAccountBalanceRefresherLayer, SyncApplyService, SyncRestoreReconciliationService } from '@budgie/cloud-sync';
-import { Db, PERSONAL_SYNC_ZONE, SyncResetRepository } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncResetRepository, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -13,9 +13,12 @@ import {
     pullDevice,
     pushDevice,
     readOutboxRows,
+    queryRows,
+    shareAccount,
     refreshAllBalances,
     OPERATED_AT
 } from '../../harness';
+import { joinHousehold } from '../../harness/cloud/share-harness';
 
 import type { DB, DbError } from '@budgie/contracts';
 
@@ -206,6 +209,28 @@ describe('cloud-sync/restore-reset reconciliation', () => {
 
                 expect(results).toEqual([]);
                 expect(yield* restored.$client.unsafe(`SELECT 1 FROM sync_record WHERE record_type = 'Deleted'`)).toEqual([]);
+            })
+        );
+
+        it.effect('keeps an account whose share was not uploaded before the backup', () =>
+            Effect.gen(function* () {
+                const { restored, cloud } = yield* setupBackup;
+
+                yield* joinHousehold(restored, SyncZoneRoleEnum.OWNER, '__defaultOwner__');
+                yield* shareAccount(restored, (yield* queryRows<{ readonly id: number }>(restored, 'SELECT id FROM accounts'))[0].id);
+                yield* reconcileWithoutFetch(restored, cloud.inventory(PERSONAL_SYNC_ZONE));
+                yield* onRestoredDevice(
+                    restored,
+                    Effect.flatMap(SyncRestoreReconciliationService, service => service.complete(HOUSEHOLD_SYNC_ZONE, new Set()))
+                );
+
+                expect(yield* readTitles(restored)).toEqual(['Cafe', 'Lunch']);
+                expect((yield* readOutbox(restored)).map(({ recordType }) => recordType).sort()).toEqual([
+                    'Account',
+                    'Transaction',
+                    'Transaction'
+                ]);
+                yield* assertStoredBalancesMatchLedger(restored);
             })
         );
 

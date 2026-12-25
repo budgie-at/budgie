@@ -38,6 +38,7 @@ type Edits = ReturnType<typeof editsOf>;
 type Step = (device: Edits) => Effect.Effect<unknown, unknown, Db>;
 
 interface RowInterface {
+    readonly name: string;
     readonly zones: readonly string[];
     readonly delivery: FakeCloudDeliveryOptionsInterface & { readonly isUploadedBetween?: boolean };
     readonly isUploadedFirst: boolean;
@@ -294,7 +295,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         balances: []
     }
 };
-const rows = Object.keys(cases)
+const rows: readonly RowInterface[] = Object.keys(cases)
     .flatMap(name =>
         [
             [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE],

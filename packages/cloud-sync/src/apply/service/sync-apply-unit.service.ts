@@ -203,7 +203,6 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             unit: SyncApplyUnitInterface,
             incoming: SyncApplyUnitInterface['decoded'],
             outbox: SyncOutboxEntityInterface | undefined,
-            isMoved: boolean,
             queue: SyncApplyQueueInterface
         ) {
             const { parent } = SYNC_RECORD_DEFINITIONS[incoming.recordType];
@@ -222,7 +221,6 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 isDefined(outbox) ||
                 (missing?.tableName === 'accounts' && decoded.zone === PERSONAL_SYNC_ZONE && !isDefined(decoded.linkId));
             const isDeletedHere =
-                !isMoved &&
                 isKeepable &&
                 isDefined(existing) &&
                 missing?.kind === SyncReferenceKindEnum.SYNC_ID &&
@@ -443,11 +441,11 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
 
             const isMoved = yield* zoneMoveService.rezoneMovedRow(unit);
             const outbox = isMoved ? yield* repository.findOutbox(incoming.zone, incoming.recordName) : queued;
-            const admission = yield* admit(unit, incoming, outbox, isMoved, queue);
+            const admission = yield* admit(unit, incoming, outbox, queue);
             const { decoded } = admission;
             const [parentRow] = decoded.rows;
 
-            if (admission.isLocalKept) {
+            if (admission.isLocalKept && !isMoved) {
                 yield* referenceService.keepComment(unit);
 
                 return { ...done, isLocalKept: true };
