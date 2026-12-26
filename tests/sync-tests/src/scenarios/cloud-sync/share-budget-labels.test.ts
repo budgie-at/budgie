@@ -369,6 +369,28 @@ describe('cloud-sync/share-budget-labels', () => {
             })
         );
 
+        it.effect('keeps the history of a removed limit when the other device renames the budget before it downloads', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+
+                clouds.personal.isStrict = true;
+                yield* seedBudget;
+                yield* syncBoth(deviceB, clouds);
+                yield* new TestSeedService(testDb).category('Later');
+                yield* run(testDb, [addLimit('old', 'Later'), addLimitChange, `UPDATE budget_category_limits SET deleted_at = 1`]);
+                yield* run(deviceB, [`UPDATE budgets SET name = 'Renamed'`]);
+                yield* uploadDevice(testDb, clouds);
+                yield* Effect.exit(uploadDevice(deviceB, clouds));
+                yield* pullAll(deviceB, clouds, 'tablet');
+                yield* syncBoth(deviceB, clouds);
+
+                for (const database of [testDb, deviceB]) {
+                    expect(yield* readValues(database, CHANGES)).toEqual(['Later']);
+                    expect(yield* readValues(database, 'SELECT name AS value FROM budgets')).toEqual(['Renamed']);
+                }
+            })
+        );
+
         it.effect('keeps both limits when two private categories look the same as the shared one', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
