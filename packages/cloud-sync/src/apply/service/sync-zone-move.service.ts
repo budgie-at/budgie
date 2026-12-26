@@ -77,6 +77,12 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 });
             }
 
+            const [{ references }] = decoded.rows;
+            const isMergedOnNewAccount =
+                references.some(({ column }) => column === 'consolidationParentTransactionId') &&
+                !isDefined(source['consolidation_parent_transaction_id']) &&
+                references.some(({ tableName, key }) => tableName === 'accounts' && stored?.payload?.includes(key) === false);
+
             if (queued?.operation === SyncOutboxOperationEnum.SAVE) {
                 yield* repository.removeOutbox(movedFrom, decoded.recordName);
                 yield* outboxRepository.enqueue({
@@ -85,7 +91,11 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                     syncId: decoded.recordName,
                     operation: queued.operation,
                     changedColumns: yield* stringifySyncJson(
-                        readChangedColumns(queued.changedColumns).filter(column => !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX))
+                        readChangedColumns(queued.changedColumns).filter(
+                            column =>
+                                !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
+                                !(isMergedOnNewAccount && column === 'transaction_entries')
+                        )
                     )
                 });
             }

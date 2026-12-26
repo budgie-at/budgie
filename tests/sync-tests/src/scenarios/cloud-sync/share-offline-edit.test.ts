@@ -74,14 +74,14 @@ const unshare =
             )
         );
 const seedLunch: Step = phone => Effect.andThen(phone.bank(LUNCH), phone.run(`UPDATE transactions SET title = 'Lunch'`));
-const seedMerge: Step = phone =>
+const seedPair: Step = phone =>
     Effect.all([
         phone.bank(LUNCH, { mcc: '4829' }),
         phone.bank('tx-income', { mcc: '4829', seconds: 5 }),
         phone.run(`UPDATE accounts SET iban = 'UA-TO' WHERE external_id = 'mono-to'`),
-        phone.run(`UPDATE transaction_entries SET to_iban = 'UA-TO' WHERE external_id = '${LUNCH}'`),
-        phone.consolidate
+        phone.run(`UPDATE transaction_entries SET to_iban = 'UA-TO' WHERE external_id = '${LUNCH}'`)
     ]);
+const seedMerge: Step = phone => Effect.andThen(seedPair(phone), phone.consolidate);
 const seedBudget: Step = () =>
     Effect.gen(function* () {
         const budget = yield* seedFamilyBudget;
@@ -103,6 +103,17 @@ const replaceAccount =
         Effect.andThen(phone.reissue('mono-from', 'mono-new'), phone.deleteAccount('mono-from')).pipe(
             Effect.andThen(share(...shared)(phone))
         );
+const splitBeforeMerge = (before: readonly string[], after: readonly string[]) => ({
+    seed: (phone: Edits) => Effect.andThen(phone.openAccount('mono-new'), seedPair(phone)),
+    moveBefore: share(...before),
+    edit: (tablet: Edits) => tablet.save(LUNCH, { amounts: [3, 4] }, 60),
+    move: (phone: Edits) => Effect.andThen(phone.consolidate, replaceAccount(...after)(phone)),
+    read: `SELECT t.external_id || ' ' || p.consolidation_type AS value FROM transactions t
+        INNER JOIN transactions p ON p.id = t.consolidation_parent_transaction_id ORDER BY 1`,
+    expected: [`${LUNCH} TRANSFER_PAIR`, 'tx-income TRANSFER_PAIR'],
+    balances: [-AMOUNT, AMOUNT]
+});
+const isUploadFirst = ({ isUploadedFirst }: RowInterface) => isUploadedFirst;
 const twoCurrencies = {
     ...topUp,
     seed: (phone: Edits) =>
@@ -207,7 +218,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         read: `SELECT a.title || ' ' || e.type AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
         expected: ['Spare A CREDIT', 'Spare B DEBIT'],
         balances: [-AMOUNT, AMOUNT],
-        isKnownGap: ({ isUploadedFirst }) => isUploadedFirst
+        isKnownGap: isUploadFirst
     },
     'other category than the other device sets': {
         ...topUp,
@@ -238,6 +249,32 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: replaceAccount('mono-new', 'mono-to'),
         expected: ['Top up household 10 - 10 -'],
         balances: [-AMOUNT, AMOUNT]
+    },
+    'split before a merge, none shared': {
+        ...splitBeforeMerge([], []),
+        isKnownGap: ({ delivery, isUploadedFirst }) => isUploadedFirst || (delivery.chunkSize === 1 && !isDefined(delivery.order))
+    },
+    'split before a merge, new shared': splitBeforeMerge([], ['mono-new']),
+    'split before a merge, old shared': { ...splitBeforeMerge(['mono-from'], []), isKnownGap: isUploadFirst },
+    'split before a merge, both old shared': { ...splitBeforeMerge(['mono-from', 'mono-to'], []), isKnownGap: isUploadFirst },
+    'split before a merge, old + new shared': { ...splitBeforeMerge(['mono-from'], ['mono-new']), isKnownGap: isUploadFirst },
+    'split before a merge, only shared': {
+        ...splitBeforeMerge([], []),
+        move: phone => Effect.andThen(phone.consolidate, share('mono-from', 'mono-to')(phone)),
+        read: `SELECT e.type || ' ' || (e.amount / 1000000) AS value FROM transaction_entries e
+            INNER JOIN transactions t ON t.id = e.original_transaction_id WHERE t.external_id = '${LUNCH}' ORDER BY 1`,
+        expected: ['CREDIT 3', 'CREDIT 4']
+    },
+    'title before a merge, old shared': {
+        ...splitBeforeMerge(['mono-from'], []),
+        edit: tablet =>
+            Effect.andThen(
+                tablet.save(LUNCH, { amounts: [3, 4] }, 60),
+                tablet.run(`UPDATE transactions SET title = 'Edited offline' WHERE external_id = '${LUNCH}'`)
+            ),
+        read: `SELECT title AS value FROM transactions WHERE external_id = '${LUNCH}'`,
+        expected: ['Edited offline'],
+        isKnownGap: ({ zones, isUploadedFirst }) => zones[0] === HOUSEHOLD_SYNC_ZONE || isUploadedFirst
     },
     'category in two currencies': { ...twoCurrencies, move: share('mono-from', 'mono-to') },
     'category in two currencies, half shared': { ...twoCurrencies, moveBefore: share('mono-from'), move: share('mono-to') },
