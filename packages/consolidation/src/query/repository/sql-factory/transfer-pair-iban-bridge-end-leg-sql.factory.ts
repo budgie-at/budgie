@@ -10,6 +10,7 @@ import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canoni
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
 import { buildCalibratedTransferExclusionSql } from '../../utils/build-calibrated-transfer-exclusion-sql.util';
+import { buildHasMergedMemberSql } from '../../utils/build-has-merged-member-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
@@ -17,6 +18,15 @@ const BRIDGE_ENTRY_CONDITION_SQL = `bridge_entry.transaction_id = canonical_tx.i
                             AND bridge_entry.deleted_at IS NULL
                             AND bridge_entry.original_transaction_id IS NOT NULL
                             AND bridge_entry.account_id NOT IN (canonical_tx.from_account_id, canonical_tx.to_account_id)`;
+
+const CLAIMED_LEG_CONDITION_SQL = `NOT (member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL)
+                            AND EXISTS (
+                                SELECT 1
+                                FROM transaction_entries claimed_entry
+                                WHERE claimed_entry.original_transaction_id = member.id
+                                    AND claimed_entry.deleted_at IS NULL
+                                    AND claimed_entry.account_id = invented_entry.account_id
+                            )`;
 
 export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
             WITH invented_legs AS (
@@ -71,17 +81,12 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     AND canonical_tx.deleted_at IS NULL
                     AND canonical_tx.consolidation_parent_transaction_id IS NULL
                     AND canonical_tx.updated_by IS NULL
-                    AND canonical_tx.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}'
+                    AND canonical_tx.consolidation_type IN (
+                        '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}', '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER}'
+                    )
                     ${operatedAtScopeSql('canonical_tx.operated_at', TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS)}
                     AND EXISTS (SELECT 1 FROM transaction_entries bridge_entry WHERE ${BRIDGE_ENTRY_CONDITION_SQL})
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM transaction_entries claimed_entry
-                        WHERE claimed_entry.transaction_id = canonical_tx.id
-                            AND claimed_entry.deleted_at IS NULL
-                            AND claimed_entry.original_transaction_id IS NOT NULL
-                            AND claimed_entry.account_id = invented_entry.account_id
-                    )
+                    AND NOT ${buildHasMergedMemberSql('canonical_tx.id', CLAIMED_LEG_CONDITION_SQL)}
             ),
             candidate_rows AS (
                 SELECT

@@ -10,9 +10,12 @@ import {
 } from '@budgie/contracts';
 
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
+import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';
 import { MANUAL_TRANSFER_DUPLICATE_BUCKET } from '../../../shared/constant/manual-transfer-duplicate-bucket.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
+import { buildHasMergedMemberSql } from '../../utils/build-has-merged-member-sql.util';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
+import { buildIsHandEnteredTransferSql } from '../../utils/build-is-hand-entered-transfer-sql.util';
 import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
@@ -33,6 +36,8 @@ const buildPrimaryLegSql = (alias: string, transactionAlias: string, type: Trans
 const buildIsFeeSql = (alias: string): string =>
     `(${alias}.type = '${TransactionEntryTypeEnum.FEE}' OR ${alias}.category_source = '${CategorySourceEnum.FEE}')`;
 
+const BRIDGE_TYPES_SQL = `'${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}', '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER}'`;
+
 const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
                         WHEN existing_transfer.consolidation_type IS NULL
                         THEN CASE
@@ -40,9 +45,11 @@ const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
                                 AND (source_account.instrument_id = target_account.instrument_id OR target_account.type != '${AccountTypeEnum.BANK_SYNC}')
                             THEN '${TransactionTypeEnum.EXPENSE}'
                         END
+                        WHEN existing_transfer.consolidation_type IN (${BRIDGE_TYPES_SQL})
+                        THEN CASE WHEN NOT ${buildHasMergedMemberSql('existing_transfer.id', buildIsHandEnteredTransferSql('member'))} THEN '${TransactionTypeEnum.TRANSFER}' END
                         ELSE (
                             SELECT CASE
-                                WHEN SUM(member.type = '${TransactionTypeEnum.TRANSFER}' AND member.external_source IS NULL AND member.consolidation_type IS NULL) = 1
+                                WHEN SUM(${buildIsHandEnteredTransferSql('member')}) = 1
                                     AND SUM(member.type = '${TransactionTypeEnum.INCOME}') = COUNT(*) - 1
                                 THEN '${TransactionTypeEnum.EXPENSE}'
                                 WHEN MIN(member.type != '${TransactionTypeEnum.TRANSFER}' AND ${buildIsBankRowSql('member')}) = 1
@@ -89,13 +96,26 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transaction_entries duplicate_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
                     ${buildPrimaryLegSql('duplicate_entry', 'duplicate_tx', TransactionEntryTypeEnum.CREDIT)}
                     AND duplicate_entry.account_id = source_entry.account_id
-                    AND duplicate_entry.amount = source_entry.amount
+                    AND (
+                        duplicate_entry.amount = source_entry.amount
+                        OR (
+                            existing_transfer.consolidation_type IN (${BRIDGE_TYPES_SQL})
+                            AND ABS(duplicate_entry.amount - source_entry.amount) * 1.0 / source_entry.amount <= ${IBAN_BRIDGE_CHAIN_FX_TOLERANCE}
+                            AND EXISTS (
+                                SELECT 1
+                                FROM transaction_entries duplicate_target_entry
+                                WHERE ${buildPrimaryLegSql('duplicate_target_entry', 'duplicate_tx', TransactionEntryTypeEnum.DEBIT)}
+                                    AND duplicate_target_entry.account_id = target_entry.account_id
+                                    AND duplicate_target_entry.amount = target_entry.amount
+                            )
+                        )
+                    )
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
                     AND (existing_transfer.updated_by IS NULL OR existing_transfer.consolidation_type IS NULL)
                     AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') IN (
-                        '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}'
+                        '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}', ${BRIDGE_TYPES_SQL}
                     )
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND duplicate_tx.id != existing_transfer.id

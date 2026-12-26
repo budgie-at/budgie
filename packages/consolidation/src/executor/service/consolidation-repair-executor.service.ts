@@ -70,7 +70,7 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
             ): transaction is T =>
                 isDefined(transaction) && transaction.consolidationType === consolidationType && isLiveEditableRoot(transaction);
 
-            const isUntouchedIbanBridgeCanonical = (transaction: TransactionEntityInterface | undefined): boolean =>
+            const isUntouchedIbanBridgeCanonical = <T extends TransactionEntityInterface>(transaction: T | undefined): transaction is T =>
                 isDefined(transaction) &&
                 transaction.type === TransactionTypeEnum.TRANSFER &&
                 isLiveEditableRoot(transaction) &&
@@ -251,7 +251,7 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                     function* (candidate: IbanBridgeEndLegCandidateInterface) {
                         const canonical = yield* transactionRepository.getByIdWithEntries(candidate.canonicalTransactionId);
 
-                        if (!isLiveEditableOfType(canonical, TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER)) {
+                        if (!isUntouchedIbanBridgeCanonical(canonical)) {
                             return false;
                         }
 

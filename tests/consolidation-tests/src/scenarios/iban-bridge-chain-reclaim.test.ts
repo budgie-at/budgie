@@ -8,9 +8,9 @@ import {
     seedChainReclaimFixture,
     seedNestedChainReclaimFixture
 } from '../harness/chain-reclaim-fixture';
-import { expectConsolidationParent, expectSourcesRestored, fetchMovedSourceIds } from '../harness/consolidation-revert-audit';
+import { expectConsolidationParent, fetchMovedSourceIds } from '../harness/consolidation-revert-audit';
 import { expectConsolidationResult } from '../harness/expect-consolidation-result';
-import { IBAN_BRIDGE_EUR_AMOUNT } from '../harness/iban-bridge-topology';
+import { fetchBridgeCanonicalId, IBAN_BRIDGE_EUR_AMOUNT } from '../harness/iban-bridge-topology';
 import { runConsolidation } from '../harness/run-consolidation';
 import { testQueryService, TestLayer } from '../harness/test-context';
 
@@ -44,13 +44,14 @@ layer(TestLayer)('consolidation/iban-bridge-chain-reclaim', it => {
         })
     );
 
-    it.effect('does not reclaim or duplicate bridge legs when the direct transfer is source-less', () =>
+    it.effect('merges the bridge legs and a hand-entered direct transfer into one bridge canonical', () =>
         Effect.gen(function* () {
             const { bridgeIncome, bridgeExpense, directTransfer } = yield* seedChainReclaimFixture({ consolidationType: null });
 
-            yield* expectConsolidationResult({ found: 0, consolidated: 0 });
-            expect((yield* testQueryService.fetchTransactionById(directTransfer.id)).consolidationType).toBeNull();
-            yield* expectSourcesRestored([bridgeIncome.id, bridgeExpense.id]);
+            yield* expectConsolidationResult({ found: 2, consolidated: 2 });
+
+            const canonicalId = yield* fetchBridgeCanonicalId;
+            yield* Effect.forEach([bridgeIncome, bridgeExpense, directTransfer], ({ id }) => expectConsolidationParent(id, canonicalId));
         })
     );
 

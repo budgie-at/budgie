@@ -355,12 +355,14 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                         return;
                     }
 
+                    const isHandEntered = !isDefined(existingTransfer.consolidationType) && !isDefined(existingTransfer.externalSource);
+
                     yield* createCanonicalTransferWithFeesAndMove(
                         {
                             title: isNotEmptyString(existingTransfer.title)
                                 ? existingTransfer.title
                                 : (candidate.duplicateTransactionTitle ?? ''),
-                            operatedAt: Math.floor(existingTransfer.operatedAt.getTime() / 1000),
+                            operatedAt: Math.floor((isHandEntered ? duplicates[0] : existingTransfer).operatedAt.getTime() / 1000),
                             fromAccountId: candidate.sourceAccountId,
                             toAccountId: candidate.targetAccountId,
                             fromAmount: candidate.sourceAmount,

@@ -239,7 +239,7 @@ describe('consolidation/iban-bridge-chain-transfer', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('does not reclaim late bridge legs into a source-less hand-created transfer', () =>
+    it.effect('merges late bridge legs and a hand-created transfer into one bridge canonical', () =>
         Effect.gen(function* () {
             const transferConsolidationService = yield* TransferConsolidationService;
             const { bridgeExpense, bridgeIncome, directTransfer } = yield* seedBridgeReclaimFixture(null);
@@ -247,11 +247,12 @@ describe('consolidation/iban-bridge-chain-transfer', () => {
 
             const result = yield* transferConsolidationService.consolidate(scope);
 
-            expect(result.found).toBe(0);
-            expect(result.consolidated).toBe(0);
-            expect((yield* testQueryService.findTransactionById(directTransfer.id)).consolidationType).toBeNull();
-            expect((yield* testQueryService.findTransactionById(bridgeIncome.id)).consolidationParentTransactionId).toBeNull();
-            expect((yield* testQueryService.findTransactionById(bridgeExpense.id)).consolidationParentTransactionId).toBeNull();
+            expect(result.found).toBe(2);
+            expect(result.consolidated).toBe(2);
+            const parentIds = yield* Effect.forEach([directTransfer, bridgeIncome, bridgeExpense], ({ id }) =>
+                Effect.map(testQueryService.findTransactionById(id), transaction => transaction.consolidationParentTransactionId)
+            );
+            expect(parentIds).toEqual([expect.any(Number), parentIds[0], parentIds[0]]);
         }).pipe(Effect.provide(TestLayer))
     );
 

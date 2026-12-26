@@ -4,6 +4,7 @@ import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canoni
 import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
+import { buildIsHandEnteredTransferSql } from '../../utils/build-is-hand-entered-transfer-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
@@ -90,6 +91,7 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                     WHERE direct_tx.type = '${TransactionTypeEnum.TRANSFER}'
                         AND direct_tx.deleted_at IS NULL
                         AND direct_tx.consolidation_parent_transaction_id IS NULL
+                        AND NOT ${buildIsHandEnteredTransferSql('direct_tx')}
                         AND direct_tx.from_account_id = bridge_candidates.sourceAccountId
                         AND direct_tx.to_account_id = bridge_candidates.targetAccountId
                         AND direct_tx.operated_at BETWEEN bridge_candidates.operatedAt - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}

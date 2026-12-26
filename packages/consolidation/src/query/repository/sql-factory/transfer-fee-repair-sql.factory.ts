@@ -2,8 +2,22 @@ import { CategorySourceEnum, TransactionConsolidationTypeEnum, TransactionEntryT
 
 import { isDefined } from '@rnw-community/shared';
 
+import { buildIsHandEnteredTransferSql } from '../../utils/build-is-hand-entered-transfer-sql.util';
+
 const buildIsFeeSql = (alias: string): string =>
     `(${alias}.type = '${TransactionEntryTypeEnum.FEE}' OR ${alias}.category_source = '${CategorySourceEnum.FEE}')`;
+
+const buildIsNestedTypedFeeSql = (alias: string): string => `COALESCE((
+                    SELECT MIN(${buildIsHandEnteredTransferSql('nested_member')})
+                    FROM transaction_entries nested_fee INDEXED BY transaction_entries_refund_tx_idx
+                    INNER JOIN transactions nested_member ON nested_member.id = nested_fee.original_transaction_id
+                    WHERE nested_fee.transaction_id = ${alias}.original_transaction_id
+                        AND nested_fee.original_transaction_id IS NOT NULL
+                        AND nested_fee.account_id = ${alias}.account_id
+                        AND nested_fee.deleted_at IS NULL
+                        AND nested_fee.amount > 0
+                        AND ${buildIsFeeSql('nested_fee')}
+                ), 0)`;
 
 const buildMovedTransferFeesCteSql = (canonicalTransactionId: number | null): string => `moved_fees AS (
         SELECT
@@ -18,9 +32,7 @@ const buildMovedTransferFeesCteSql = (canonicalTransactionId: number | null): st
             moved_entry.base_exchange_rate AS baseExchangeRate,
             moved_entry.base_amount AS baseAmount,
             moved_entry.id AS entryId,
-            member.type = '${TransactionTypeEnum.TRANSFER}'
-                AND member.external_source IS NULL
-                AND member.consolidation_type IS NULL
+            (${buildIsHandEnteredTransferSql('member')} OR ${buildIsNestedTypedFeeSql('moved_entry')})
                 AND EXISTS (
                     SELECT 1
                     FROM transaction_entries bank_fee INDEXED BY transaction_entries_transaction_idx
@@ -32,6 +44,7 @@ const buildMovedTransferFeesCteSql = (canonicalTransactionId: number | null): st
                         AND bank_fee.deleted_at IS NULL
                         AND bank_fee.amount > 0
                         AND ${buildIsFeeSql('bank_fee')}
+                        AND NOT ${buildIsNestedTypedFeeSql('bank_fee')}
                 ) AS isReplaced
         FROM transactions canonical
         INNER JOIN transaction_entries moved_entry ON
