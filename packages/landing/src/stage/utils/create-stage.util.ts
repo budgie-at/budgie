@@ -96,7 +96,7 @@ export const createStage = async (options: StageOptionsInterface): Promise<Stage
         return (
             group.visible &&
             Math.abs(moment.progress - Math.round(moment.progress / StageSceneEnum.HOME) * StageSceneEnum.HOME) < 0.35 &&
-            Math.hypot((moment.aim.x - spot.x) * moment.aspect, moment.aim.y - spot.y) < LAMP_REACH
+            Math.hypot((moment.aim.x - spot.x) * moment.aspect, (moment.aim.y - spot.y) * moment.bleed) < LAMP_REACH
         );
     };
 

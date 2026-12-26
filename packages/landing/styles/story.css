@@ -74,6 +74,20 @@ html:has(.story):has(.site-header.dark) {
         background: linear-gradient(transparent, rgb(5 5 9 / 0.62) var(--over), rgb(5 5 9 / 0.28) 78%, transparent);
     }
 
+    .site-header.dark:not(.site-header-menu-open)::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+        height: 11rem;
+        visibility: visible;
+        pointer-events: none;
+        background: linear-gradient(#28152a, rgb(40 21 42 / 0.74) 25%, rgb(40 21 42 / 0.26) 62%, transparent);
+        animation: story-top-fade linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 8lvh;
+    }
+
     html:has(.site-header-story:not(.dark)) :is(.story-tools, .story-copy, .story-label) {
         visibility: hidden;
     }
@@ -163,7 +177,6 @@ html:has(.story):has(.site-header.dark) {
 }
 
 .story-close {
-    --story-gold: #ffc56b;
     position: relative;
     isolation: isolate;
     display: flex;
@@ -841,6 +854,12 @@ html:has(.story):has(.site-header.dark) {
 @keyframes story-top {
     from {
         background-color: #28152a;
+    }
+}
+
+@keyframes story-top-fade {
+    to {
+        opacity: 0;
     }
 }
 

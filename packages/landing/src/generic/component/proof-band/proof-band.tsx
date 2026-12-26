@@ -17,7 +17,7 @@ export const ProofBand = ({ locale }: Props) => (
                 <img alt="" decoding="async" loading="lazy" src="/stage/vault-wide.avif" />
             </picture>
 
-            <h2 className="max-w-2xl text-2xl md:text-4xl font-bold tracking-tight text-balance">
+            <h2 className="font-bold text-balance">
                 <Trans>Why offline‑first and source‑available matter</Trans>
             </h2>
 
