@@ -1,16 +1,16 @@
 import {
-    AccountEntityInterface,
     AccountRepository,
-    CategoryEntityInterface,
     CategoryRepository,
-    InstrumentEntityInterface,
     InstrumentRepository,
     MccCategoryRepository,
+    TransactionEntryEntityInterface,
+    TransactionEntryTypeEnum,
     TransactionRepository,
     TransactionTypeEnum,
     TransactionWithEntriesEntityInterface,
     YIELD_TO_UI,
-    convertFromMicroUnits
+    convertFromMicroUnits,
+    isOutflowEntryType
 } from '@budgie/contracts';
 import { format } from 'date-fns/format';
 import * as Context from 'effect/Context';
@@ -49,76 +49,60 @@ export class ExporterService extends Context.Service<ExporterService>()('@budgie
         const toMap = <T extends { readonly id: number }>(items: readonly T[]): Map<number, T> =>
             new Map(items.map(item => [item.id, item]));
 
-        const getAccount = (lookup: ExportLookupInterface, accountId: number | null): AccountEntityInterface | null =>
-            isDefined(accountId) ? (lookup.accounts.get(accountId) ?? null) : null;
-
-        const mapTransferTransaction = (
+        const mapEntry = (
             transaction: TransactionWithEntriesEntityInterface,
+            entry: TransactionEntryEntityInterface,
             lookup: ExportLookupInterface
         ): ExportRowInterface => {
-            const entry = transaction.entries.at(0);
-
-            const fromAccount = getAccount(lookup, transaction.fromAccountId);
-            const toAccount = getAccount(lookup, transaction.toAccountId);
-            const fromInstrument = isDefined(fromAccount?.instrumentId) ? lookup.instruments.get(fromAccount.instrumentId) : null;
-            const toInstrument = isDefined(toAccount?.instrumentId) ? lookup.instruments.get(toAccount.instrumentId) : null;
-            const category = isDefined(entry?.categoryId) ? lookup.categories.get(entry.categoryId) : null;
-
-            const fromEntry = transaction.entries.find(transactionEntry => transactionEntry.accountId === transaction.fromAccountId);
-            const toEntry = transaction.entries.find(transactionEntry => transactionEntry.accountId === transaction.toAccountId);
+            const account = lookup.accounts.get(entry.accountId);
+            const instrument = isDefined(account) ? lookup.instruments.get(account.instrumentId) : null;
+            const category = isDefined(entry.categoryId) ? lookup.categories.get(entry.categoryId) : null;
+            const mccCategory = isDefined(entry.mccCategoryId) ? lookup.mccCategories.get(entry.mccCategoryId) : null;
+            const signedAmount = isOutflowEntryType(entry.type) ? -entry.amount : entry.amount;
 
             return {
                 title: transaction.title,
-                externalId: transaction.externalId ?? '',
-                fromAccount: toAccount?.title ?? '',
-                fromAmount: isDefined(toEntry) ? String(convertFromMicroUnits(toEntry.amount)) : '',
-                fromCurrency: toInstrument?.code ?? '',
-                toAccount: fromAccount?.title ?? '',
-                toAmount: isDefined(fromEntry) ? String(convertFromMicroUnits(fromEntry.amount)) : '',
-                toCurrency: fromInstrument?.code ?? '',
+                externalId: entry.externalId ?? '',
+                toAccount: account?.title ?? '',
+                toAmount: convertFromMicroUnits(signedAmount).toFixed(6),
+                toCurrency: instrument?.code ?? '',
+                fromAccount: '',
+                fromAmount: '',
+                fromCurrency: '',
                 category: category?.title ?? '',
                 operatedAt: format(transaction.operatedAt, 'MM/dd/yyyy HH:mm:ss'),
                 comment: transaction.comment,
-                mcc: ''
+                mcc: mccCategory?.mcc ?? ''
             };
         };
 
-        // eslint-disable-next-line @typescript-eslint/max-params
-        const createExportRow = (
-            transaction: TransactionWithEntriesEntityInterface,
-            account: AccountEntityInterface | null | undefined,
-            instrument: InstrumentEntityInterface | null | undefined,
-            category: CategoryEntityInterface | null | undefined,
-            amount: number
-        ): ExportRowInterface => ({
-            title: transaction.title,
-            externalId: transaction.externalId ?? '',
-            toAccount: account?.title ?? '',
-            toAmount: String(convertFromMicroUnits(amount)),
-            toCurrency: instrument?.code ?? '',
-            fromAccount: '',
-            fromAmount: '',
-            fromCurrency: '',
-            category: category?.title ?? '',
-            operatedAt: format(transaction.operatedAt, 'MM/dd/yyyy HH:mm:ss'),
-            comment: transaction.comment,
-            mcc: ''
-        });
-
-        const mapIncomeExpenseTransaction = (
+        const mapTransaction = (
             transaction: TransactionWithEntriesEntityInterface,
             lookup: ExportLookupInterface
         ): ExportRowInterface[] => {
-            const toAccount = getAccount(lookup, transaction.toAccountId);
-            const toInstrument = isDefined(toAccount?.instrumentId) ? lookup.instruments.get(toAccount.instrumentId) : null;
+            const outgoing = transaction.entries.find(entry => entry.type === TransactionEntryTypeEnum.CREDIT);
+            const incoming = transaction.entries.find(entry => entry.type === TransactionEntryTypeEnum.DEBIT);
 
-            return transaction.entries.map(entry => {
-                const category = isDefined(entry.categoryId) ? lookup.categories.get(entry.categoryId) : null;
-                const signedAmount = transaction.type === TransactionTypeEnum.EXPENSE ? -entry.amount : entry.amount;
-                const mcc = isDefined(entry.mccCategoryId) ? (lookup.mccCategories.get(entry.mccCategoryId)?.mcc ?? '') : '';
+            if (transaction.type !== TransactionTypeEnum.TRANSFER || !isDefined(outgoing) || !isDefined(incoming)) {
+                return transaction.entries.map(entry => mapEntry(transaction, entry, lookup));
+            }
 
-                return { ...createExportRow(transaction, toAccount, toInstrument, category, signedAmount), mcc };
-            });
+            const incomingRow = mapEntry(transaction, incoming, lookup);
+
+            return [
+                {
+                    ...mapEntry(transaction, outgoing, lookup),
+                    externalId: transaction.externalId ?? '',
+                    toAmount: convertFromMicroUnits(outgoing.amount).toFixed(6),
+                    fromAccount: incomingRow.toAccount,
+                    fromAmount: incomingRow.toAmount,
+                    fromCurrency: incomingRow.toCurrency,
+                    mcc: ''
+                },
+                ...transaction.entries
+                    .filter(entry => entry !== outgoing && entry !== incoming)
+                    .map(entry => mapEntry(transaction, entry, lookup))
+            ];
         };
 
         const processTransactionsInBatches = Effect.fn('ExporterService.processTransactionsInBatches')(function* (
@@ -129,11 +113,7 @@ export class ExporterService extends Context.Service<ExporterService>()('@budgie
 
             while (isNotEmptyArray(transactions)) {
                 for (const transaction of transactions) {
-                    if (transaction.type === TransactionTypeEnum.TRANSFER) {
-                        rows.push(mapTransferTransaction(transaction, lookup));
-                    } else if (isDefined(transaction.toAccountId)) {
-                        rows.push(...mapIncomeExpenseTransaction(transaction, lookup));
-                    }
+                    rows.push(...mapTransaction(transaction, lookup));
                 }
 
                 yield* YIELD_TO_UI;

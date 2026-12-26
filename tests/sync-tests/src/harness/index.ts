@@ -12,6 +12,7 @@ export { runRefundScenario } from './seed/run-refund-scenario';
 export { seedAmountTransferPair } from './seed/seed-amount-transfer-pair';
 export { buildTransferInput } from './seed/build-transfer-input';
 export { makeStubFileBankSyncService } from './file-sync/make-stub-file-bank-sync-service';
+export { consolidateTransfers } from './consolidation/consolidate-transfers';
 export { expectAtmCashWithdrawalConsolidation } from './consolidation/expect-atm-cash-withdrawal-consolidation';
 export { expectFileImportConsolidationEnqueued } from './consolidation/expect-file-import-consolidation-enqueued';
 export { seedBankSyncAccount } from './consolidation/seed-bank-sync-account';
