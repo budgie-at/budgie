@@ -80,6 +80,12 @@ const unshare =
             )
         );
 const seedLunch: Step = phone => Effect.andThen(phone.bank(LUNCH), phone.run(`UPDATE transactions SET title = 'Lunch'`));
+const importLunch: Step = device =>
+    Effect.all([
+        device.bank(LUNCH),
+        device.run(`UPDATE sync_outbox SET sync_id = 'lunch' WHERE sync_id = (SELECT sync_id FROM transactions)`),
+        device.run(`UPDATE transactions SET sync_id = 'lunch'`)
+    ]);
 const seedPair: Step = phone =>
     Effect.all([
         phone.bank(LUNCH, { mcc: '4829' }),
@@ -351,6 +357,15 @@ const cases: Readonly<Record<string, CaseInterface>> = {
             INNER JOIN transaction_tags l ON l.transaction_id = t.id INNER JOIN tags g ON g.id = l.tag_id`,
         expected: ['Edited offline New'],
         balances: [-AMOUNT]
+    },
+    'import of the same transaction': {
+        ...lunch,
+        seed: () => Effect.void,
+        edit: tablet => Effect.andThen(importLunch(tablet), tablet.save(LUNCH, { category: 'Custom' }, 60)),
+        otherEdit: phone =>
+            Effect.all([importLunch(phone), phone.save(LUNCH, { amounts: [3, 4] }, 30), phone.run(`UPDATE transactions SET title = 'Lunch'`)]),
+        expected: ['Lunch household 3 - 4 -'],
+        balances: [-EDITED_AMOUNT]
     },
     'undo of a merge': {
         seed: seedMerge,

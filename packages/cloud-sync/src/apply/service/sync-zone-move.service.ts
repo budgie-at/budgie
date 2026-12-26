@@ -87,7 +87,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const isAccountChanged = accountColumns.some(column => changedColumns.includes(column));
             const isMoneyOvertaken = added.some(({ tableName }) => tableName === 'accounts') || (isMergedElsewhere && isAccountChanged);
 
-            if (queued?.operation === SyncOutboxOperationEnum.SAVE) {
+            if (queued?.operation === SyncOutboxOperationEnum.SAVE && isDefined(stored?.payload)) {
                 yield* repository.removeOutbox(movedFrom, decoded.recordName);
                 yield* outboxRepository.enqueue({
                     recordType: decoded.recordType,
