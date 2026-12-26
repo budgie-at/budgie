@@ -39,9 +39,5 @@ export const loadStage = async (
 
     signal.throwIfAborted();
 
-    const stage = createStage({ ...options, lamp, land, pictures });
-
-    await stage.warmUp();
-
-    return stage;
+    return createStage({ ...options, lamp, land, pictures });
 };

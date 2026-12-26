@@ -8,5 +8,4 @@ export interface StageInterface {
     readonly resize: (pixelRatio: number) => void;
     readonly rub: (strength: number) => void;
     readonly seek: (progress: number, instant: boolean) => void;
-    readonly warmUp: () => Promise<void>;
 }

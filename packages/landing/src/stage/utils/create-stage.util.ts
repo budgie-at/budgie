@@ -19,26 +19,23 @@ import { StageMoment } from './stage-moment.util';
 import type { StageOptionsInterface } from '../interface/stage-options.interface';
 import type { StagePartsInterface } from '../interface/stage-parts.interface';
 import type { StageInterface } from '../interface/stage.interface';
+import type { Object3D } from 'three';
 
 const FIELD_OF_VIEW = 32;
 const LAMP_REACH = 0.5;
 const LIGHT_BLEND = { from: 0.1, to: 0.9 };
 
-export const createStage = ({ canvas, coins, lamp, land, pictures, signal }: StageOptionsInterface): StageInterface => {
+export const createStage = async (options: StageOptionsInterface): Promise<StageInterface> => {
+    const { canvas, signal } = options;
     const renderer = new WebGLRenderer({ antialias: true, canvas, powerPreference: 'high-performance' });
     const scene = new Scene();
     const lights = createLights();
-    const parts: StagePartsInterface = {
-        camera: new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 60),
-        coins: createCoins(coins, new Uint8Array(land), lights.uniforms),
-        lamp: createLamp(lamp, lights.uniforms),
-        lights,
-        phone: createPhone(pictures, lights.uniforms),
-        pour: createPour(lights.uniforms),
-        set: createSet(lights.uniforms)
+    const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 60);
+    const enter = async (...objects: readonly Object3D[]) => {
+        scene.add(...objects);
+        await renderer.compileAsync(scene, camera);
+        signal.throwIfAborted();
     };
-    const moment = new StageMoment(lights.uniforms.uPointer.value);
-    const spot = new Vector3();
 
     signal.addEventListener('abort', () => {
         scene.traverse(object => {
@@ -50,7 +47,27 @@ export const createStage = ({ canvas, coins, lamp, land, pictures, signal }: Sta
         renderer.setDrawingBufferSize(1, 1, 1);
     });
     renderer.outputColorSpace = LinearSRGBColorSpace;
-    scene.add(...parts.set.meshes, parts.lamp.group, parts.lamp.coin, parts.coins.mesh, parts.pour.mesh, parts.phone.group);
+
+    const coins = createCoins(options.coins, new Uint8Array(options.land), lights.uniforms);
+
+    await enter(coins.mesh);
+
+    const lamp = createLamp(options.lamp, lights.uniforms);
+
+    await enter(lamp.group, lamp.coin);
+
+    const phone = createPhone(options.pictures, lights.uniforms);
+
+    await enter(phone.group);
+
+    const pour = createPour(lights.uniforms);
+    const set = createSet(lights.uniforms);
+
+    await enter(pour.mesh, ...set.meshes);
+
+    const parts: StagePartsInterface = { camera, coins, lamp, lights, phone, pour, set };
+    const moment = new StageMoment(lights.uniforms.uPointer.value);
+    const spot = new Vector3();
 
     const draw = (seconds: number, delta: number) => {
         moment.advance(seconds, delta);
@@ -90,15 +107,11 @@ export const createStage = ({ canvas, coins, lamp, land, pictures, signal }: Sta
         renderer.setDrawingBufferSize(clientWidth, clientHeight, ratio);
     };
 
-    const warmUp = async () => {
-        await renderer.compileAsync(scene, parts.camera);
-        signal.throwIfAborted();
-        Object.keys(STAGE_SHOTS).forEach((_, index) => {
-            moment.seek(index + 0.5, true);
-            draw(0, 0);
-        });
-        moment.rewind();
-    };
+    Object.keys(STAGE_SHOTS).forEach((_, index) => {
+        moment.seek(index + 0.5, true);
+        draw(0, 0);
+    });
+    moment.rewind();
 
     return {
         isOnLamp,
@@ -109,7 +122,6 @@ export const createStage = ({ canvas, coins, lamp, land, pictures, signal }: Sta
         point: (x, y, strength) => void moment.aim.set(x, y, strength),
         resize,
         rub: strength => void moment.rub(strength),
-        seek: (progress, instant) => void moment.seek(progress, instant),
-        warmUp
+        seek: (progress, instant) => void moment.seek(progress, instant)
     };
 };
