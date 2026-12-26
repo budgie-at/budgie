@@ -1,5 +1,6 @@
 import {
     CategorySourceEnum,
+    TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
@@ -12,6 +13,7 @@ import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-gro
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
 import { buildCalibratedTransferExclusionSql } from '../../utils/build-calibrated-transfer-exclusion-sql.util';
 import { buildHasMergedMemberSql } from '../../utils/build-has-merged-member-sql.util';
+import { buildHasSourceExpenseSql } from '../../utils/build-has-source-expense-sql.util';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { buildIsHandEnteredTransferSql } from '../../utils/build-is-hand-entered-transfer-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
@@ -39,7 +41,13 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     invented_entry.account_id as accountId,
                     invented_entry.type as entryType,
                     invented_entry.amount as amount,
-                    ${buildHasMergedMemberSql('canonical_tx.id', buildIsHandEnteredTransferSql('member'))} as hasManualTransfer,
+                    (
+                        ${buildHasMergedMemberSql('canonical_tx.id', buildIsHandEnteredTransferSql('member'))}
+                        OR (
+                            canonical_tx.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER}'
+                            AND NOT ${buildHasSourceExpenseSql('canonical_tx')}
+                        )
+                    ) as hasManualTransfer,
                     CASE invented_entry.type
                         WHEN '${TransactionEntryTypeEnum.CREDIT}' THEN '${TransactionTypeEnum.EXPENSE}'
                         ELSE '${TransactionTypeEnum.INCOME}'

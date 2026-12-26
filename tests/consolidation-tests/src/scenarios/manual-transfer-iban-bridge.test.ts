@@ -1,4 +1,5 @@
 import {
+    AccountEntityTable,
     CategorySourceEnum,
     ExternalSourceEnum,
     PRECISION,
@@ -20,8 +21,12 @@ import {
     IBAN_BRIDGE_OPERATED_AT,
     IBAN_BRIDGE_UAH_AMOUNT,
     IBAN_BRIDGE_UAH_TO_EUR_RATE,
+    expectIbanBridgeBalances,
     parentConsolidationSource,
-    seedIbanBridgeSourceExpense
+    seedIbanBridgeLegs,
+    seedIbanBridgeSourceExpense,
+    seedIbanBridgeTargetIncome,
+    seedIbanBridgeTopology
 } from '../harness/iban-bridge-topology';
 import {
     consolidateNewRow,
@@ -96,8 +101,41 @@ layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
         })
     );
 
-    it.effect.each(BRIDGE_CASES.filter(({ addressee }) => addressee === 'target'))(
-        'never counts more than the separate rows when the user separates every merge of $order, typed $minutesOff minutes off',
+    it.effect('merges a manual transfer whose typed amounts are slightly off into a bridge of one currency', () =>
+        Effect.gen(function* () {
+            const { bridgeAccount, sourceAccount, targetAccount, transferMccId } = yield* seedIbanBridgeTopology;
+            yield* testDb
+                .update(AccountEntityTable)
+                .set({ instrumentId: targetAccount.instrumentId })
+                .where(eq(AccountEntityTable.id, sourceAccount.id));
+            const { bridgeIncome } = yield* seedIbanBridgeLegs(bridgeAccount.id, transferMccId);
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ exchangeRate: 1 })
+                .where(eq(TransactionEntryEntityTable.transactionId, bridgeIncome.id));
+            yield* testSeedService.directTransfer({
+                exchangeRate: 1,
+                operatedAt: IBAN_BRIDGE_OPERATED_AT,
+                sourceAccountId: sourceAccount.id,
+                sourceAmount: IBAN_BRIDGE_UAH_AMOUNT * 0.995,
+                sourceEntryExchangeRate: 1,
+                targetAccountId: targetAccount.id,
+                targetAmount: IBAN_BRIDGE_UAH_AMOUNT * 0.995,
+                toIban: null
+            });
+
+            yield* runConsolidation();
+
+            yield* expectIbanBridgeBalances(
+                [sourceAccount.id, bridgeAccount.id, targetAccount.id],
+                -IBAN_BRIDGE_UAH_AMOUNT,
+                IBAN_BRIDGE_UAH_AMOUNT
+            );
+        })
+    );
+
+    it.effect.each(BRIDGE_CASES)(
+        'counts between one and all separate rows when the user separates every merge of $order over the $addressee IBAN, typed $minutesOff minutes off',
         ({ addressee, minutesOff, order }) =>
             Effect.gen(function* () {
                 const transactionService = yield* TransactionService;
@@ -114,7 +152,9 @@ layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
 
                         expect(bridge).toBe(0);
                         expect(source).toBeGreaterThanOrEqual(separateSource);
+                        expect(source).toBeLessThanOrEqual(Math.max(separateSource, -IBAN_BRIDGE_EUR_AMOUNT));
                         expect(target).toBeLessThanOrEqual(separateTarget);
+                        expect(target).toBeGreaterThanOrEqual(Math.min(separateTarget, IBAN_BRIDGE_UAH_AMOUNT));
                     })
                 );
             })
@@ -216,5 +256,21 @@ layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
 
                 expect(yield* fetchLedgerBalances([sourceAccount.id])).toEqual([[sourceAccount.id, -2 * IBAN_BRIDGE_EUR_AMOUNT]]);
             })
+    );
+
+    it.effect('keeps an income typed by hand next to a chain that an older version made from the manual transfer', () =>
+        Effect.gen(function* () {
+            const { bridgeExpense, bridgeIncome, directTransfer, targetAccount, transferMccId } = yield* seedChainReclaimFixture({
+                consolidationType: TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER
+            });
+            yield* Effect.forEach([bridgeExpense, bridgeIncome], ({ id }) => parentConsolidationSource(id, directTransfer.id));
+            yield* updateTransaction(directTransfer.id, { externalSource: null });
+            const { id } = yield* seedIbanBridgeTargetIncome(targetAccount.id, transferMccId);
+            yield* updateTransaction(id, withoutBank);
+
+            yield* runConsolidation();
+
+            expect(yield* fetchLedgerBalances([targetAccount.id])).toEqual([[targetAccount.id, 2 * IBAN_BRIDGE_UAH_AMOUNT]]);
+        })
     );
 });

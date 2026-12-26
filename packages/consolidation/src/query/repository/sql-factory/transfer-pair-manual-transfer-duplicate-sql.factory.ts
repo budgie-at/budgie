@@ -15,6 +15,7 @@ import { IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL } from '../../../shared/constant/ib
 import { MANUAL_TRANSFER_DUPLICATE_BUCKET } from '../../../shared/constant/manual-transfer-duplicate-bucket.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { buildHasMergedMemberSql } from '../../utils/build-has-merged-member-sql.util';
+import { buildHasSourceExpenseSql } from '../../utils/build-has-source-expense-sql.util';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { buildIsHandEnteredTransferSql } from '../../utils/build-is-hand-entered-transfer-sql.util';
 import { buildIsUnknownIbanSql } from '../../utils/build-is-unknown-iban-sql.util';
@@ -37,11 +38,6 @@ const buildPrimaryLegSql = (alias: string, transactionAlias: string, type: Trans
 const buildIsFeeSql = (alias: string): string =>
     `(${alias}.type = '${TransactionEntryTypeEnum.FEE}' OR ${alias}.category_source = '${CategorySourceEnum.FEE}')`;
 
-const HAS_SOURCE_EXPENSE_SQL = buildHasMergedMemberSql(
-    'existing_transfer.id',
-    `member.type = '${TransactionTypeEnum.EXPENSE}' AND member.from_account_id = existing_transfer.from_account_id`
-);
-
 const isWithinBridgeToleranceSql = (amount: string, bridgeAmount: string): string =>
     `ABS(${amount} - ${bridgeAmount}) * 1.0 / ${bridgeAmount} <= ${IBAN_BRIDGE_CHAIN_FX_TOLERANCE}`;
 
@@ -55,7 +51,7 @@ const ACCEPTED_DUPLICATE_TYPE_SQL = `CASE
                         WHEN existing_transfer.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
                         THEN CASE
                             WHEN NOT ${buildHasMergedMemberSql('existing_transfer.id', buildIsHandEnteredTransferSql('member'))}
-                                AND (existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}' OR ${HAS_SOURCE_EXPENSE_SQL})
+                                AND (existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}' OR ${buildHasSourceExpenseSql('existing_transfer')})
                             THEN '${TransactionTypeEnum.TRANSFER}'
                         END
                         ELSE (
@@ -158,6 +154,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                                 AND other_entry.account_id = target_entry.account_id
                                 AND (
                                     other_entry.amount IN (source_entry.amount, target_entry.amount)
+                                    OR (other_entry.id = duplicate_target_entry.id AND existing_transfer.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL}))
                                     OR source_account.instrument_id != target_account.instrument_id
                                 )
                             )
