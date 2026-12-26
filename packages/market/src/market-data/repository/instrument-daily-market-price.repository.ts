@@ -1,5 +1,5 @@
 import { Db, InstrumentDailyMarketPriceEntityTable } from '@budgie/contracts';
-import { and, count, desc, eq, getTableColumns, isNull, lte, max, min, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, inArray, isNull, lt, lte, max, min, or, sql } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -113,6 +113,58 @@ export class InstrumentDailyMarketPriceRepository extends Context.Service<Instru
                             orderBy: { priceDate: 'asc' }
                         })
                     ),
+                findInDateRangeByInstrumentIds: (
+                    instrumentIds: readonly number[],
+                    quoteInstrumentIds: readonly number[],
+                    fromDate: string,
+                    toDate: string
+                ) => {
+                    if (isEmptyArray(instrumentIds) || isEmptyArray(quoteInstrumentIds)) {
+                        return Effect.succeed([]);
+                    }
+
+                    const instrumentPlaceholders = instrumentIds.map(() => '?').join(', ');
+                    const quotePlaceholders = quoteInstrumentIds.map(() => '?').join(', ');
+
+                    return Db.unsafeRead<{
+                        readonly instrumentId: number;
+                        readonly quoteInstrumentId: number;
+                        readonly priceDate: string;
+                        readonly price: number;
+                    }>(
+                        `SELECT instrument_id AS instrumentId, quote_instrument_id AS quoteInstrumentId, price_date AS priceDate, price FROM instrument_daily_market_prices WHERE instrument_id IN (${instrumentPlaceholders}) AND quote_instrument_id IN (${quotePlaceholders}) AND deleted_at IS NULL AND price_date >= ? AND price_date <= ? ORDER BY instrument_id ASC, quote_instrument_id ASC, price_date ASC`,
+                        [...instrumentIds, ...quoteInstrumentIds, fromDate, toDate]
+                    );
+                },
+                findLatestBeforeByInstrumentIds: (
+                    instrumentIds: readonly number[],
+                    quoteInstrumentIds: readonly number[],
+                    beforeDate: string
+                ) =>
+                    isEmptyArray(instrumentIds) || isEmptyArray(quoteInstrumentIds)
+                        ? Effect.succeed([])
+                        : Db.query(db =>
+                              db
+                                  .select({
+                                      instrumentId: InstrumentDailyMarketPriceEntityTable.instrumentId,
+                                      quoteInstrumentId: InstrumentDailyMarketPriceEntityTable.quoteInstrumentId,
+                                      priceDate: sql<string>`MAX(${InstrumentDailyMarketPriceEntityTable.priceDate})`,
+                                      price: InstrumentDailyMarketPriceEntityTable.price
+                                  })
+                                  .from(InstrumentDailyMarketPriceEntityTable)
+                                  .where(
+                                      and(
+                                          inArray(InstrumentDailyMarketPriceEntityTable.instrumentId, [...instrumentIds]),
+                                          inArray(InstrumentDailyMarketPriceEntityTable.quoteInstrumentId, [...quoteInstrumentIds]),
+                                          isNull(InstrumentDailyMarketPriceEntityTable.deletedAt),
+                                          lt(InstrumentDailyMarketPriceEntityTable.priceDate, beforeDate)
+                                      )
+                                  )
+                                  .groupBy(
+                                      InstrumentDailyMarketPriceEntityTable.instrumentId,
+                                      InstrumentDailyMarketPriceEntityTable.quoteInstrumentId
+                                  )
+                          ),
                 findRecent: (instrumentId: number, quoteInstrumentId: number, limit: number) =>
                     Db.query(db =>
                         db.query.InstrumentDailyMarketPriceEntityTable.findMany({

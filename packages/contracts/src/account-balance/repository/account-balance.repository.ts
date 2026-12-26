@@ -60,7 +60,11 @@ const netWorthAccountsWhereSql = and(
 
 const ledgerOriginalTransaction = alias(TransactionEntityTable, 'ledger_original_transaction');
 
-const ledgerDaySql = sql<string>`date(COALESCE(${ledgerOriginalTransaction.operatedAt}, ${TransactionEntityTable.operatedAt}), 'unixepoch')`;
+const ledgerOperatedAtSql = sql`COALESCE(${ledgerOriginalTransaction.operatedAt}, ${TransactionEntityTable.operatedAt})`;
+
+const ledgerDaySql = sql<string>`date(${ledgerOperatedAtSql}, 'unixepoch')`;
+
+const ledgerEpochDaySql = sql<number>`CASE WHEN ${ledgerOperatedAtSql} >= 0 THEN ${ledgerOperatedAtSql} / 86400 ELSE (${ledgerOperatedAtSql} - 86399) / 86400 END`;
 
 const buildLedgerEntriesWhere = (accountIds: readonly number[]) =>
     and(
@@ -119,15 +123,14 @@ const getAccountBalanceWithTransactionsSql = (accountIdReference = sql.raw('acco
     return sql<number>`COALESCE((${setupBalanceSql}), COALESCE((${latestAccountBalanceSql}), 0) + ${ledgerSumSql})`;
 };
 
-const buildInstrumentRatesCte = (db: DB, defaultInstrumentId: number) => {
+const buildInstrumentRatesCte = (
+    db: DB,
+    defaultInstrumentId: number,
+    accountWhereCondition: SQL | undefined = isNull(AccountEntityTable.deletedAt)
+) => {
     const distinctInstruments = db
         .$with('distinct_account_instruments')
-        .as(
-            db
-                .selectDistinct({ instrumentId: AccountEntityTable.instrumentId })
-                .from(AccountEntityTable)
-                .where(isNull(AccountEntityTable.deletedAt))
-        );
+        .as(db.selectDistinct({ instrumentId: AccountEntityTable.instrumentId }).from(AccountEntityTable).where(accountWhereCondition));
     const instrumentRates = db.$with('account_instrument_rates').as(
         db
             .select({
@@ -143,7 +146,7 @@ const buildInstrumentRatesCte = (db: DB, defaultInstrumentId: number) => {
     return { distinctInstruments, instrumentRates };
 };
 
-const buildResolvedAccountBalancesCte = (db: DB) => {
+const buildResolvedAccountBalancesCte = (db: DB, accountWhereCondition: SQL | undefined = isNull(AccountEntityTable.deletedAt)) => {
     const deltaEntriesSql = sql<number>`SELECT ${getTransactionsSumSql()} FROM ${TransactionEntryEntityTable} CROSS JOIN ${TransactionEntityTable} ON ${TransactionEntityTable.id} = ${TransactionEntryEntityTable.transactionId} WHERE ${TransactionEntryEntityTable.accountId} = ${AccountEntityTable.id} AND ${TransactionEntryEntityTable.deletedAt} IS NULL AND ${transactionFilters.buildVisibleTransactionCondition()} AND ${transactionFilters.buildRefundAwareLedgerEntryCondition()} AND ${TransactionEntryEntityTable.createdAt} > COALESCE(${AccountBalanceEntityTable.updatedAt}, -1)`;
     const ledgerSumSql = sql<number>`CASE WHEN ${inArray(AccountEntityTable.type, BANK_AUTHORITATIVE_ACCOUNT_TYPES)} THEN 0 ELSE COALESCE((${deltaEntriesSql}), 0) END`;
     const setupBalanceSql = sql<
@@ -161,7 +164,7 @@ const buildResolvedAccountBalancesCte = (db: DB) => {
             .from(AccountEntityTable)
             .leftJoin(AccountBalanceEntityTable, eq(AccountBalanceEntityTable.accountId, AccountEntityTable.id))
             .leftJoin(SyncEntityTable, and(eq(SyncEntityTable.accountId, AccountEntityTable.id), isNull(SyncEntityTable.deletedAt)))
-            .where(isNull(AccountEntityTable.deletedAt))
+            .where(accountWhereCondition)
     );
 };
 
@@ -334,7 +337,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                 db
                     .select({
                         accountId: TransactionEntryEntityTable.accountId,
-                        day: ledgerDaySql,
+                        epochDay: ledgerEpochDaySql.mapWith(Number),
                         amount: getTransactionsSumSql().mapWith(Number)
                     })
                     .from(TransactionEntryEntityTable)
@@ -344,8 +347,8 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         eq(ledgerOriginalTransaction.id, TransactionEntryEntityTable.originalTransactionId)
                     )
                     .where(buildLedgerEntriesWhere(accountIds))
-                    .groupBy(TransactionEntryEntityTable.accountId, ledgerDaySql)
-                    .orderBy(asc(ledgerDaySql))
+                    .groupBy(TransactionEntryEntityTable.accountId, ledgerEpochDaySql)
+                    .orderBy(asc(TransactionEntryEntityTable.accountId), asc(ledgerEpochDaySql))
             ),
         getLedgerUnitEntries: (accountIds: readonly number[]) =>
             Db.query(db =>
@@ -390,8 +393,8 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
         },
         getNetWorthAccountBalances: (defaultInstrumentId: number) =>
             Db.query(db => {
-                const { distinctInstruments, instrumentRates } = buildInstrumentRatesCte(db, defaultInstrumentId);
-                const resolvedBalances = buildResolvedAccountBalancesCte(db);
+                const { distinctInstruments, instrumentRates } = buildInstrumentRatesCte(db, defaultInstrumentId, netWorthAccountsWhereSql);
+                const resolvedBalances = buildResolvedAccountBalancesCte(db, netWorthAccountsWhereSql);
 
                 return db
                     .with(distinctInstruments, instrumentRates, resolvedBalances)

@@ -4,7 +4,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { USDT_INSTRUMENT_CODE } from '../../@generic/constant/usdt-instrument-code.constant';
 import { dayToEpochDay } from '../../@generic/utils/day-to-epoch-day.util';
@@ -22,6 +22,8 @@ import type { LatestPriceInterface } from '../interface/latest-price.interface';
 import type { PricePointInterface } from '../interface/price-point.interface';
 import type { PriceSampleInterface } from '../interface/price-sample.interface';
 import type { PriceSeriesInterface } from '../interface/price-series.interface';
+import type { SyncPriceSeriesInterface } from '../interface/sync-price-series.interface';
+import type { SyncRangeRatesInterface } from '../interface/sync-range-rates.interface';
 import type { PriceLookupType } from '../type/price-lookup.type';
 import type { PricedInstrumentType } from '../type/priced-instrument.type';
 
@@ -35,9 +37,12 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         const MAX_DAY_RANGE_CACHE = 16;
         const FAR_ESTIMATE_DAYS = 30;
         const NO_SAMPLES: readonly PriceSampleInterface[] = [];
+        const NO_EPOCHS: readonly number[] = [];
         const IDENTITY_RATE: PriceLookupType = () => Effect.succeed(1);
         const MISSING_RATE: PriceLookupType = () => Effect.succeed(null);
+        const SYNC_MISSING_RATE = () => null;
         const BASE_PRICE: LatestPriceInterface = { price: 1, isEstimated: false };
+        const IDENTITY_POINT: PricePointInterface = { price: 1, isEstimated: false, isFarEstimated: false, sourceDay: null };
         const ALWAYS_DATED: PriceSeriesInterface['hasDatedRate'] = () => Effect.succeed(true);
         const NO_BRIDGE_DAY: PriceSeriesInterface['lastBridgeDay'] = () => Effect.succeed(null);
         const dayRangeCache = new Map<string, readonly string[]>();
@@ -55,16 +60,11 @@ export class DailyValuationService extends Context.Service<DailyValuationService
             }
 
             const startEpochDay = dayToEpochDay(fromDay);
-            const endEpochDay = dayToEpochDay(toDay);
-            const length = endEpochDay - startEpochDay + 1;
+            const length = dayToEpochDay(toDay) - startEpochDay + 1;
             const days = isPositiveNumber(length) ? Array.from({ length }, (_, index) => epochDayToDay(startEpochDay + index)) : [];
 
             if (dayRangeCache.size >= MAX_DAY_RANGE_CACHE) {
-                const oldestKey = dayRangeCache.keys().next().value;
-
-                if (isDefined(oldestKey)) {
-                    dayRangeCache.delete(oldestKey);
-                }
+                dayRangeCache.delete(dayRangeCache.keys().next().value ?? '');
             }
 
             dayRangeCache.set(cacheKey, days);
@@ -73,11 +73,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
         };
 
         const memoize = (lookup: PriceLookupType) =>
-            Effect.map(Cache.make({ capacity: Number.MAX_SAFE_INTEGER, lookup }), cache => {
-                const memoized: PriceLookupType = day => Cache.get(cache, day);
-
-                return memoized;
-            });
+            Effect.map(Cache.make({ capacity: Number.MAX_SAFE_INTEGER, lookup }), cache => (day: string) => Cache.get(cache, day));
 
         const buildSeries = Effect.fnUntraced(function* (
             samples: readonly PriceSampleInterface[],
@@ -85,7 +81,7 @@ export class DailyValuationService extends Context.Service<DailyValuationService
             lookups: Pick<PriceSeriesInterface, 'quoteToBase' | 'bridgePrice' | 'fallbackPrice'>,
             hasDatedRate: PriceSeriesInterface['hasDatedRate'] = ALWAYS_DATED
         ) {
-            const series: PriceSeriesInterface = {
+            return {
                 ...rule,
                 days: samples.map(sample => sample.day),
                 prices: samples.map(sample => sample.price),
@@ -95,8 +91,6 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 hasDatedRate,
                 lastBridgeDay: NO_BRIDGE_DAY
             };
-
-            return series;
         });
 
         const loadMarketSamples = Effect.fnUntraced(function* (
@@ -112,6 +106,54 @@ export class DailyValuationService extends Context.Service<DailyValuationService
             return isDefined(earlier) && earlier.priceDate < fromDay
                 ? [{ day: earlier.priceDate, price: earlier.price }, ...samples]
                 : samples;
+        });
+
+        const preloadMarketSampleState = Effect.fnUntraced(function* (
+            preloadInstruments: readonly PricedInstrumentType[] | null,
+            syncRates: SyncRangeRatesInterface | null,
+            baseInstrumentId: number,
+            window: { readonly fromDay: string; readonly toDay: string }
+        ) {
+            const pairSet = new Set<string>();
+            const samplesByPair = new Map<string, PriceSampleInterface[]>();
+            if (!isDefined(preloadInstruments) || !isDefined(syncRates)) {
+                return { pairSet, samplesByPair };
+            }
+            const hryvniaId = syncRates.instrumentByCode(CurrencyEnum.UAH)?.id ?? null;
+            const marketIds = new Set<number>();
+            const quoteIds = new Set<number>();
+            for (const instrument of preloadInstruments) {
+                if (instrument.id !== baseInstrumentId && instrument.type !== InstrumentTypeEnum.FIAT) {
+                    const quoteId =
+                        instrument.type === InstrumentTypeEnum.FUND
+                            ? hryvniaId
+                            : (syncRates.instrumentById(instrument.id)?.quoteInstrumentId ?? baseInstrumentId);
+                    if (isDefined(quoteId)) {
+                        marketIds.add(instrument.id);
+                        quoteIds.add(quoteId);
+                        pairSet.add(`${instrument.id}:${quoteId}`);
+                    }
+                }
+            }
+            if (marketIds.size === 0 || quoteIds.size === 0) {
+                return { pairSet, samplesByPair };
+            }
+            const [inRangeRows, beforeRows] = yield* Effect.all(
+                [
+                    dailyPriceRepository.findInDateRangeByInstrumentIds([...marketIds], [...quoteIds], window.fromDay, window.toDay),
+                    dailyPriceRepository.findLatestBeforeByInstrumentIds([...marketIds], [...quoteIds], window.fromDay)
+                ],
+                { concurrency: 'unbounded' }
+            );
+            for (const row of [...beforeRows, ...inRangeRows]) {
+                const key = `${row.instrumentId}:${row.quoteInstrumentId}`;
+                const list = samplesByPair.get(key) ?? [];
+
+                list.push({ day: row.priceDate, price: row.price });
+                samplesByPair.set(key, list);
+            }
+
+            return { pairSet, samplesByPair };
         });
 
         const findLatestRate = Effect.fnUntraced(function* (instrumentId: number, baseInstrumentId: number) {
@@ -130,8 +172,64 @@ export class DailyValuationService extends Context.Service<DailyValuationService
             return isDefined(inverse) && isPositiveNumber(inverse.rate) ? 1 / inverse.rate : null;
         });
 
-        const findQuoteInstrumentId = (instrumentId: number, baseInstrumentId: number) =>
-            Effect.map(instrumentRepository.findById(instrumentId), instrument => instrument?.quoteInstrumentId ?? baseInstrumentId);
+        const buildDirectPoint = (price: number, sourceDay: string | null): PricePointInterface => ({
+            price,
+            isEstimated: false,
+            isFarEstimated: false,
+            sourceDay
+        });
+
+        const resolveSamplePoint = (series: PriceSeriesInterface, index: number, quoteRate: number | null) => {
+            const samplePrice = series.prices[index];
+
+            return isDefined(samplePrice) && isDefined(quoteRate)
+                ? buildDirectPoint(samplePrice * quoteRate, series.days[index] ?? null)
+                : null;
+        };
+
+        const buildFallbackPoint = (
+            series: PriceSeriesInterface,
+            nearestGap: number,
+            bridgedPrice: number | null,
+            fallbackPrice: number | null
+        ): PricePointInterface =>
+            isDefined(bridgedPrice)
+                ? buildDirectPoint(bridgedPrice, null)
+                : {
+                      price: fallbackPrice,
+                      isEstimated: series.isEstimable,
+                      isFarEstimated: series.isEstimable && nearestGap > FAR_ESTIMATE_DAYS,
+                      sourceDay: null
+                  };
+
+        const resolvePointSync = (
+            series: PriceSeriesInterface,
+            sync: SyncPriceSeriesInterface,
+            day: string,
+            dayEpoch: number
+        ): PricePointInterface => {
+            if (sync.isIdentity) {
+                return IDENTITY_POINT;
+            }
+
+            const beforeIndex = findLastIndexOnOrBefore(series.days, day);
+            const beforeEpoch = sync.dayEpochs[beforeIndex];
+            const afterEpoch = sync.dayEpochs[beforeIndex + 1];
+            const beforeGap = isDefined(beforeEpoch) ? dayEpoch - beforeEpoch : Number.POSITIVE_INFINITY;
+            const afterGap = isDefined(afterEpoch) ? afterEpoch - dayEpoch : Number.POSITIVE_INFINITY;
+            const nearestGap = Math.min(beforeGap, afterGap);
+            const index = series.isNearest && afterGap < beforeGap ? beforeIndex + 1 : beforeIndex;
+            const quoteRate = (series.isNearest ? nearestGap : beforeGap) <= series.carryDays ? sync.quoteToBase(day) : null;
+            const samplePoint = resolveSamplePoint(series, index, quoteRate);
+
+            if (isDefined(samplePoint)) {
+                return samplePoint;
+            }
+
+            const bridgedPrice = sync.bridgePrice(day);
+
+            return buildFallbackPoint(series, nearestGap, bridgedPrice, isDefined(bridgedPrice) ? null : sync.fallbackPrice(day));
+        };
 
         const resolvePoint = Effect.fnUntraced(function* (series: PriceSeriesInterface, day: string) {
             const beforeIndex = findLastIndexOnOrBefore(series.days, day);
@@ -140,48 +238,36 @@ export class DailyValuationService extends Context.Service<DailyValuationService
             const beforeGap = isDefined(beforeDay) ? gapInDays(day, beforeDay) : Number.POSITIVE_INFINITY;
             const afterGap = isDefined(afterDay) ? gapInDays(afterDay, day) : Number.POSITIVE_INFINITY;
             const nearestGap = Math.min(beforeGap, afterGap);
-            const pricedGap = series.isNearest ? nearestGap : beforeGap;
             const index = series.isNearest && afterGap < beforeGap ? beforeIndex + 1 : beforeIndex;
-            const quoteRate = pricedGap <= series.carryDays ? yield* series.quoteToBase(day) : null;
-            const samplePrice = series.prices[index];
+            const quoteRate = (series.isNearest ? nearestGap : beforeGap) <= series.carryDays ? yield* series.quoteToBase(day) : null;
+            const samplePoint = resolveSamplePoint(series, index, quoteRate);
 
-            if (isDefined(samplePrice) && isDefined(quoteRate)) {
-                const priced: PricePointInterface = {
-                    price: samplePrice * quoteRate,
-                    isEstimated: false,
-                    isFarEstimated: false,
-                    sourceDay: series.days[index] ?? null
-                };
-
-                return priced;
+            if (isDefined(samplePoint)) {
+                return samplePoint;
             }
 
             const bridgedPrice = yield* series.bridgePrice(day);
 
-            if (isDefined(bridgedPrice)) {
-                const bridged: PricePointInterface = { price: bridgedPrice, isEstimated: false, isFarEstimated: false, sourceDay: null };
-
-                return bridged;
-            }
-
-            const fallback: PricePointInterface = {
-                price: yield* series.fallbackPrice(day),
-                isEstimated: series.isEstimable,
-                isFarEstimated: series.isEstimable && nearestGap > FAR_ESTIMATE_DAYS,
-                sourceDay: null
-            };
-
-            return fallback;
+            return buildFallbackPoint(series, nearestGap, bridgedPrice, isDefined(bridgedPrice) ? null : yield* series.fallbackPrice(day));
         });
 
         const makeSeriesLoader = Effect.fn('DailyValuationService.makeSeriesLoader')(function* (
             baseInstrumentId: number,
             fromDay: string,
-            toDay: string
+            toDay: string,
+            preloadInstruments?: readonly PricedInstrumentType[]
         ) {
             const seriesFromDay = shiftDay(fromDay, -FUND_PRICE_CARRY_DAYS);
             const navToDay = shiftDay(toDay, FUND_PRICE_CARRY_DAYS);
-            const rates = yield* entryBaseValuationService.makeRangeRates(seriesFromDay, navToDay);
+            const navWindow = { fromDay: seriesFromDay, toDay: navToDay };
+            const marketWindow = { fromDay: seriesFromDay, toDay };
+            const rates = yield* entryBaseValuationService.makeRangeRates(
+                seriesFromDay,
+                navToDay,
+                isDefined(preloadInstruments) ? [baseInstrumentId, ...preloadInstruments.map(instrument => instrument.id)] : NO_EPOCHS
+            );
+            const syncRates = rates.sync ?? null;
+            const marketSampleState = yield* preloadMarketSampleState(preloadInstruments ?? null, syncRates, baseInstrumentId, navWindow);
             const instrumentById = yield* Cache.make({
                 capacity: Number.MAX_SAFE_INTEGER,
                 lookup: (id: number) => instrumentRepository.findById(id)
@@ -190,126 +276,219 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 capacity: Number.MAX_SAFE_INTEGER,
                 lookup: (code: string) => instrumentRepository.findByCode(code)
             });
+            const getInstrumentById = (id: number) =>
+                isDefined(syncRates) && syncRates.isPreloaded(id)
+                    ? Effect.succeed(syncRates.instrumentById(id))
+                    : Cache.get(instrumentById, id);
+            const getInstrumentByCode = (code: string) => {
+                const cached = syncRates?.instrumentByCode(code);
+
+                return isDefined(cached) ? Effect.succeed(cached) : Cache.get(instrumentByCode, code);
+            };
+            const loadSamples = (instrumentId: number, quoteInstrumentId: number, maxDay: string) => {
+                const key = `${instrumentId}:${quoteInstrumentId}`;
+                if (!marketSampleState.pairSet.has(key)) {
+                    return loadMarketSamples(instrumentId, quoteInstrumentId, seriesFromDay, maxDay);
+                }
+                const samples = marketSampleState.samplesByPair.get(key) ?? NO_SAMPLES;
+
+                return Effect.succeed(maxDay < navToDay ? samples.filter(sample => sample.day <= maxDay) : samples);
+            };
             const rateOnDay =
                 (instrumentId: number): PriceLookupType =>
                 day =>
                     instrumentId === baseInstrumentId ? Effect.succeed(1) : rates.rate(instrumentId, baseInstrumentId, day);
-            const hasDatedRateOf =
-                (instrumentId: number): PriceSeriesInterface['hasDatedRate'] =>
-                day =>
-                    Effect.map(rates.datedRate(instrumentId, baseInstrumentId, day), isDefined);
-
-            const loadFundSeries = Effect.fnUntraced(function* (fundInstrumentId: number) {
-                const hryvnia = yield* Cache.get(instrumentByCode, CurrencyEnum.UAH);
-                const rule = { carryDays: FUND_PRICE_CARRY_DAYS, isNearest: true, isEstimable: true, isPegged: false };
-                const fallbackPrice = rateOnDay(fundInstrumentId);
-
-                if (!isDefined(hryvnia)) {
-                    return yield* buildSeries(NO_SAMPLES, rule, { quoteToBase: MISSING_RATE, bridgePrice: MISSING_RATE, fallbackPrice });
+            const attachSync = (
+                series: PriceSeriesInterface,
+                ready: SyncRangeRatesInterface | null,
+                window: { readonly fromDay: string; readonly toDay: string },
+                config: {
+                    readonly quoteId: number | null;
+                    readonly fallbackId: number | null;
+                    readonly bridgeId?: number | null;
+                    readonly sampleDatedId?: number | null;
+                    readonly fallbackDatedId?: number | null;
+                    readonly isIdentity?: boolean;
+                }
+            ): PriceSeriesInterface => {
+                if (!isDefined(ready)) {
+                    return series;
                 }
 
-                const navSamples = yield* loadMarketSamples(fundInstrumentId, hryvnia.id, seriesFromDay, navToDay);
+                const {
+                    quoteId,
+                    fallbackId,
+                    bridgeId = null,
+                    sampleDatedId = quoteId,
+                    fallbackDatedId = sampleDatedId,
+                    isIdentity = false
+                } = config;
+                const rateFn = (id: number | null) => {
+                    if (!isDefined(id)) {
+                        return SYNC_MISSING_RATE;
+                    }
 
-                return yield* buildSeries(
+                    return id === baseInstrumentId ? () => 1 : (day: string) => ready.rate(id, baseInstrumentId, day);
+                };
+                const vecFn = (id: number | null) =>
+                    isDefined(id) ? (days: readonly string[]) => ready.resolveRates(id, baseInstrumentId, days) : SYNC_MISSING_RATE;
+                const datedIdFor = (isSample: boolean) => (isSample ? sampleDatedId : fallbackDatedId);
+                const needsDated = (id: number | null): id is number => isDefined(id) && id !== baseInstrumentId;
+
+                return {
+                    ...series,
+                    sync: {
+                        ...window,
+                        isIdentity,
+                        dayEpochs: isIdentity || isEmptyArray(series.days) ? NO_EPOCHS : series.days.map(dayToEpochDay),
+                        quoteToBase: rateFn(quoteId),
+                        bridgePrice: isDefined(bridgeId)
+                            ? day => ready.usdtBridgedRate(bridgeId, baseInstrumentId, day)
+                            : SYNC_MISSING_RATE,
+                        fallbackPrice: rateFn(fallbackId),
+                        hasDatedRate: (day, sourceDay) => {
+                            const targetId = datedIdFor(isDefined(sourceDay));
+
+                            return !needsDated(targetId) || isDefined(ready.datedRate(targetId, baseInstrumentId, day));
+                        },
+                        resolveQuoteToBase: vecFn(quoteId),
+                        resolveBridgePrice: isDefined(bridgeId)
+                            ? (days, startEpochDay) => ready.resolveUsdtBridgedRates(bridgeId, baseInstrumentId, days, startEpochDay)
+                            : SYNC_MISSING_RATE,
+                        resolveFallbackPrice: vecFn(fallbackId),
+                        resolveHasDatedRate: (days, isSampleBased) => {
+                            const targetId = datedIdFor(isSampleBased);
+
+                            return needsDated(targetId) ? ready.resolveDatedMask(targetId, baseInstrumentId, days) : null;
+                        }
+                    }
+                };
+            };
+            const hasDatedRateOf =
+                (id: number): PriceSeriesInterface['hasDatedRate'] =>
+                day =>
+                    Effect.map(rates.datedRate(id, baseInstrumentId, day), isDefined);
+
+            const loadFundSeries = Effect.fnUntraced(function* (fundInstrumentId: number) {
+                const hryvnia = yield* getInstrumentByCode(CurrencyEnum.UAH);
+                const navSamples = isDefined(hryvnia) ? yield* loadSamples(fundInstrumentId, hryvnia.id, navToDay) : NO_SAMPLES;
+                const series = yield* buildSeries(
                     navSamples,
-                    rule,
-                    { quoteToBase: rateOnDay(hryvnia.id), bridgePrice: MISSING_RATE, fallbackPrice },
-                    hasDatedRateOf(hryvnia.id)
+                    { carryDays: FUND_PRICE_CARRY_DAYS, isNearest: true, isEstimable: true, isPegged: false },
+                    {
+                        quoteToBase: isDefined(hryvnia) ? rateOnDay(hryvnia.id) : MISSING_RATE,
+                        bridgePrice: MISSING_RATE,
+                        fallbackPrice: rateOnDay(fundInstrumentId)
+                    },
+                    isDefined(hryvnia) ? hasDatedRateOf(hryvnia.id) : ALWAYS_DATED
                 );
+                const ready = isDefined(syncRates) && syncRates.isPreloaded(fundInstrumentId) ? syncRates : null;
+
+                return attachSync(series, ready, navWindow, { quoteId: hryvnia?.id ?? null, fallbackId: fundInstrumentId });
             });
 
             const loadMarketSeries = Effect.fnUntraced(function* (instrument: PricedInstrumentType) {
-                const explicitQuoteInstrumentId = (yield* Cache.get(instrumentById, instrument.id))?.quoteInstrumentId;
+                const explicitQuoteInstrumentId = (yield* getInstrumentById(instrument.id))?.quoteInstrumentId;
                 const quoteInstrumentId = explicitQuoteInstrumentId ?? baseInstrumentId;
-                const samples = yield* loadMarketSamples(instrument.id, quoteInstrumentId, seriesFromDay, toDay);
+                const samples = yield* loadSamples(instrument.id, quoteInstrumentId, toDay);
                 const isStablecoin = STABLECOIN_CODES.has(instrument.code);
-                const dollar = isStablecoin ? yield* Cache.get(instrumentByCode, CurrencyEnum.USD) : null;
-                const stablecoinRate = isDefined(dollar) ? rateOnDay(dollar.id) : MISSING_RATE;
+                const dollar = isStablecoin ? yield* getInstrumentByCode(CurrencyEnum.USD) : null;
+                const fallbackId = isStablecoin ? (dollar?.id ?? null) : instrument.id;
                 const isKlinesBridged = instrument.type === InstrumentTypeEnum.CRYPTO && !isDefined(explicitQuoteInstrumentId);
-                const bridgePrice: PriceLookupType = day => rates.usdtBridgedRate(instrument.id, baseInstrumentId, day);
-                const tether = isKlinesBridged ? yield* Cache.get(instrumentByCode, USDT_INSTRUMENT_CODE) : null;
-                const hasDatedRate: PriceSeriesInterface['hasDatedRate'] = (day, sourceDay) =>
-                    hasDatedRateOf(isDefined(sourceDay) || !isDefined(tether) ? quoteInstrumentId : tether.id)(day, sourceDay);
-
+                const tether = isKlinesBridged ? yield* getInstrumentByCode(USDT_INSTRUMENT_CODE) : null;
+                const ready =
+                    isDefined(syncRates) && syncRates.isPreloaded(instrument.id) && syncRates.isPreloaded(quoteInstrumentId)
+                        ? syncRates
+                        : null;
                 const series = yield* buildSeries(
                     samples,
                     { carryDays: CRYPTO_PRICE_CARRY_DAYS, isNearest: false, isEstimable: true, isPegged: isStablecoin },
                     {
                         quoteToBase: rateOnDay(quoteInstrumentId),
-                        bridgePrice: isKlinesBridged ? bridgePrice : MISSING_RATE,
-                        fallbackPrice: isStablecoin ? stablecoinRate : rateOnDay(instrument.id)
+                        bridgePrice: isKlinesBridged ? day => rates.usdtBridgedRate(instrument.id, baseInstrumentId, day) : MISSING_RATE,
+                        fallbackPrice: isDefined(fallbackId) ? rateOnDay(fallbackId) : MISSING_RATE
                     },
-                    hasDatedRate
+                    (day, sourceDay) =>
+                        hasDatedRateOf(isDefined(sourceDay) || !isDefined(tether) ? quoteInstrumentId : tether.id)(day, sourceDay)
                 );
-                const bridged: PriceSeriesInterface = isDefined(tether)
-                    ? { ...series, lastBridgeDay: day => rates.rateDayOnOrBefore(instrument.id, tether.id, day) }
-                    : series;
+                const enriched = attachSync(series, ready, marketWindow, {
+                    quoteId: quoteInstrumentId,
+                    fallbackId,
+                    bridgeId: isKlinesBridged ? instrument.id : null,
+                    fallbackDatedId: tether?.id ?? quoteInstrumentId
+                });
 
-                return bridged;
+                return isDefined(tether)
+                    ? {
+                          ...enriched,
+                          lastBridgeDay: day =>
+                              isDefined(ready) && day >= seriesFromDay && day <= navToDay
+                                  ? Effect.succeed(ready.rateDayOnOrBefore(instrument.id, tether.id, day))
+                                  : rates.rateDayOnOrBefore(instrument.id, tether.id, day)
+                      }
+                    : enriched;
+            });
+
+            const loadFiatSeries = Effect.fnUntraced(function* (instrumentId: number) {
+                const ready = isDefined(syncRates) && syncRates.isPreloaded(instrumentId) ? syncRates : null;
+                const series = yield* buildSeries(
+                    NO_SAMPLES,
+                    { carryDays: 0, isNearest: false, isEstimable: false, isPegged: false },
+                    { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrumentId) },
+                    hasDatedRateOf(instrumentId)
+                );
+
+                return attachSync(series, ready, navWindow, {
+                    quoteId: baseInstrumentId,
+                    fallbackId: instrumentId,
+                    sampleDatedId: instrumentId,
+                    isIdentity: instrumentId === baseInstrumentId
+                });
             });
 
             const loadRaw = (instrument: PricedInstrumentType) => {
                 if (instrument.id === baseInstrumentId || instrument.type === InstrumentTypeEnum.FIAT) {
-                    return buildSeries(
-                        NO_SAMPLES,
-                        { carryDays: 0, isNearest: false, isEstimable: false, isPegged: false },
-                        { quoteToBase: IDENTITY_RATE, bridgePrice: MISSING_RATE, fallbackPrice: rateOnDay(instrument.id) },
-                        hasDatedRateOf(instrument.id)
-                    );
+                    return loadFiatSeries(instrument.id);
                 }
 
                 return instrument.type === InstrumentTypeEnum.FUND ? loadFundSeries(instrument.id) : loadMarketSeries(instrument);
             };
-            const seriesByInstrument = yield* Cache.make({
-                capacity: Number.MAX_SAFE_INTEGER,
-                lookup: loadRaw
-            });
+            const seriesByInstrument = yield* Cache.make({ capacity: Number.MAX_SAFE_INTEGER, lookup: loadRaw });
             const load = (instrument: PricedInstrumentType) => Cache.get(seriesByInstrument, instrument);
             const loadUnbridged = (instrument: PricedInstrumentType) =>
                 Effect.map(load(instrument), (series): PriceSeriesInterface => ({
                     ...series,
                     bridgePrice: MISSING_RATE,
-                    lastBridgeDay: NO_BRIDGE_DAY
+                    lastBridgeDay: NO_BRIDGE_DAY,
+                    ...(isDefined(series.sync) && {
+                        sync: { ...series.sync, bridgePrice: SYNC_MISSING_RATE, resolveBridgePrice: SYNC_MISSING_RATE }
+                    })
                 }));
 
-            return {
-                rateOnDay,
-                hasDatedRate: hasDatedRateOf,
-                load,
-                loadUnbridged
-            };
+            return { syncRates: rates.sync, rateOnDay, hasDatedRate: hasDatedRateOf, load, loadUnbridged };
         });
 
         const findLatestFundPrice = Effect.fnUntraced(function* (fundInstrumentId: number, baseInstrumentId: number) {
             const hryvnia = yield* instrumentRepository.findByCode(CurrencyEnum.UAH);
             const nav = isDefined(hryvnia) ? yield* dailyPriceRepository.findLatest(fundInstrumentId, hryvnia.id) : null;
             const rate = isDefined(hryvnia) ? yield* findLatestRate(hryvnia.id, baseInstrumentId) : null;
-            const latest: LatestPriceInterface = {
-                price: isDefined(nav) && isDefined(rate) ? nav.price * rate : null,
-                isEstimated: false
-            };
 
-            return latest;
+            return { price: isDefined(nav) && isDefined(rate) ? nav.price * rate : null, isEstimated: false };
         });
 
         const findLatestMarketPrice = Effect.fnUntraced(function* (instrumentId: number, baseInstrumentId: number) {
-            const quoteInstrumentId = yield* findQuoteInstrumentId(instrumentId, baseInstrumentId);
+            const instrument = yield* instrumentRepository.findById(instrumentId);
+            const quoteInstrumentId = instrument?.quoteInstrumentId ?? baseInstrumentId;
             const quoteRate = yield* findLatestRate(quoteInstrumentId, baseInstrumentId);
             const rate = yield* findLatestRate(instrumentId, quoteInstrumentId);
 
             if (isDefined(rate) && isDefined(quoteRate)) {
-                const priced: LatestPriceInterface = { price: rate * quoteRate, isEstimated: false };
-
-                return priced;
+                return { price: rate * quoteRate, isEstimated: false };
             }
 
             const latest = yield* dailyPriceRepository.findLatest(instrumentId, quoteInstrumentId);
-            const estimated: LatestPriceInterface = {
-                price: isDefined(latest) && isDefined(quoteRate) ? latest.price * quoteRate : null,
-                isEstimated: true
-            };
 
-            return estimated;
+            return { price: isDefined(latest) && isDefined(quoteRate) ? latest.price * quoteRate : null, isEstimated: true };
         });
 
         return {
@@ -327,10 +506,9 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                     }
                 }
 
-                const days = buildDayRange(fromDay, toDay);
                 const daily: DailyUnitsInterface[] = [];
 
-                for (const day of days) {
+                for (const day of buildDayRange(fromDay, toDay)) {
                     units += deltas.get(day) ?? 0;
                     daily.push({ day, units });
                 }
@@ -340,9 +518,17 @@ export class DailyValuationService extends Context.Service<DailyValuationService
 
             resolve: Effect.fn('DailyValuationService.resolve')(resolvePoint),
 
-            resolveDays: Effect.fn('DailyValuationService.resolveDays')((series: PriceSeriesInterface, days: readonly string[]) =>
-                Effect.forEach(days, day => resolvePoint(series, day))
-            ),
+            resolvePointSync,
+
+            resolveDays: Effect.fn('DailyValuationService.resolveDays')(function* (series: PriceSeriesInterface, days: readonly string[]) {
+                const { sync } = series;
+
+                if (isDefined(sync) && days.every(day => day >= sync.fromDay && day <= sync.toDay)) {
+                    return days.map(day => resolvePointSync(series, sync, day, dayToEpochDay(day)));
+                }
+
+                return yield* Effect.forEach(days, day => resolvePoint(series, day));
+            }),
 
             makeSeriesLoader,
 
@@ -366,19 +552,12 @@ export class DailyValuationService extends Context.Service<DailyValuationService
                 }
 
                 if (instrument.type === InstrumentTypeEnum.FIAT) {
-                    const fiat: LatestPriceInterface = {
-                        price: yield* findLatestRate(instrument.id, baseInstrumentId),
-                        isEstimated: false
-                    };
-
-                    return fiat;
+                    return { price: yield* findLatestRate(instrument.id, baseInstrumentId), isEstimated: false };
                 }
 
-                if (instrument.type === InstrumentTypeEnum.FUND) {
-                    return yield* findLatestFundPrice(instrument.id, baseInstrumentId);
-                }
-
-                return yield* findLatestMarketPrice(instrument.id, baseInstrumentId);
+                return instrument.type === InstrumentTypeEnum.FUND
+                    ? yield* findLatestFundPrice(instrument.id, baseInstrumentId)
+                    : yield* findLatestMarketPrice(instrument.id, baseInstrumentId);
             })
         };
     })

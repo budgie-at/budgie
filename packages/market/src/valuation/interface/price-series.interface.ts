@@ -1,8 +1,10 @@
 import type { PriceLookupType } from '../type/price-lookup.type';
+import type { SyncPriceSeriesInterface } from './sync-price-series.interface';
 import type { Db, DbError } from '@budgie/contracts';
 import type * as Effect from 'effect/Effect';
 
 export interface PriceSeriesInterface {
+    readonly sync?: SyncPriceSeriesInterface;
     readonly days: readonly string[];
     readonly prices: readonly number[];
     readonly carryDays: number;

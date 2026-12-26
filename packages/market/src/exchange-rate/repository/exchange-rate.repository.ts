@@ -6,10 +6,12 @@ import {
     InstrumentTypeEnum,
     getExchangeRateWithHistoricalFallbackSql
 } from '@budgie/contracts';
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isEmptyArray } from '@rnw-community/shared';
 
 import { buildUpsertSet } from '../../@generic/utils/build-upsert-set.util';
 import { bulkUpsert } from '../../@generic/utils/bulk-upsert.util';
@@ -40,6 +42,24 @@ export class ExchangeRateRepository extends Context.Service<ExchangeRateReposito
                         where: { baseInstrumentId, quoteInstrumentId }
                     })
                 ),
+            findByInstrumentIds: (instrumentIds: readonly number[]) =>
+                isEmptyArray(instrumentIds)
+                    ? Effect.succeed([])
+                    : Db.query(db =>
+                          db
+                              .select({
+                                  baseInstrumentId: ExchangeRateEntityTable.baseInstrumentId,
+                                  quoteInstrumentId: ExchangeRateEntityTable.quoteInstrumentId,
+                                  rate: ExchangeRateEntityTable.rate
+                              })
+                              .from(ExchangeRateEntityTable)
+                              .where(
+                                  and(
+                                      inArray(ExchangeRateEntityTable.baseInstrumentId, [...instrumentIds]),
+                                      inArray(ExchangeRateEntityTable.quoteInstrumentId, [...instrumentIds])
+                                  )
+                              )
+                      ),
             findAllPairs: Db.query(db =>
                 db
                     .select({
