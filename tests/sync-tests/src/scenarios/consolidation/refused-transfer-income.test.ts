@@ -95,14 +95,19 @@ const separateByUser = Effect.fnUntraced(function* (incomeId: number) {
     yield* (yield* TransactionService).revertConsolidationByUser((yield* parentIdOf(incomeId)) ?? 0);
 });
 
-const markExternal = (accountId: number) =>
-    Effect.flatMap(AccountArchiveService, service => service.markExternalById(accountId)).pipe(
+const onArchiveService = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    effect.pipe(
         Effect.provide(
             AccountArchiveService.layer.pipe(
-                Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))
+                Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: task => task })))
             )
         )
     );
+
+const markExternal = (accountId: number) =>
+    onArchiveService(Effect.flatMap(AccountArchiveService, service => service.markExternalById(accountId)));
+
+const archive = (accountId: number) => onArchiveService(Effect.flatMap(AccountArchiveService, service => service.archiveById(accountId)));
 
 const seedAccounts = Effect.gen(function* () {
     const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
@@ -532,6 +537,20 @@ describe('consolidation/refused-transfer-income', () => {
             yield* change(own.id, card.id);
             const other = yield* income(balance === 3 * AMOUNT ? emptyId : 'other', 1);
             yield* consolidateAndExpectUnmerged([next.id, other.id], savings.id, balance);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'external', close: markExternal },
+        { name: 'archived', close: archive }
+    ])('keeps an income from the IBAN of an account that is now $name', ({ close }) =>
+        Effect.gen(function* () {
+            const { income, next, savings } = yield* seedRefusedAndNext;
+            const wallet = yield* seed.account({ title: 'Wallet' });
+            yield* testDb.update(AccountEntityTable).set({ iban: WALLET_IBAN }).where(eq(AccountEntityTable.id, wallet.id));
+            yield* close(wallet.id);
+            const other = yield* income('other', 1, WALLET_IBAN);
+            yield* consolidateAndExpectUnmerged([next.id, other.id], savings.id, 3 * AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 
