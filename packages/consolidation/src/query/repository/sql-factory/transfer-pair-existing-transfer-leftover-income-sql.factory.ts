@@ -7,6 +7,8 @@ import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL } from './transfer-pair-existing-transfer-exact-income-sql.factory';
 import { IS_REFUND_INCOME_SQL } from './transfer-pair-existing-transfer-income-guard-sql.factory';
 
+const IMPORT_DURATION_LIMIT_SECONDS = 10;
+
 const IS_UNTOUCHED_BANK_TRANSFER_INCOME_SQL = `${buildIsBankRowSql('income_tx')}
                     AND income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
                     AND NOT ${IS_REFUND_INCOME_SQL}
@@ -16,6 +18,7 @@ const IS_UNTOUCHED_BANK_TRANSFER_INCOME_SQL = `${buildIsBankRowSql('income_tx')}
                     )
                     AND (income_entry.category_id IS NULL OR income_entry.category_source IN ('${CategorySourceEnum.AI}', '${CategorySourceEnum.MCC_DEFAULT}'))
                     AND income_tx.updated_by IS NULL
+                    AND ABS(income_entry.created_at - income_tx.created_at) <= ${IMPORT_DURATION_LIMIT_SECONDS}
                     AND income_tx.refund_auto_pair_disabled = 0
                     AND income_tx.yield_kind IS NULL
                     AND NOT EXISTS (SELECT 1 FROM transaction_rejected_groups WHERE transaction_id IN (income_tx.id, existing_transfer.id))

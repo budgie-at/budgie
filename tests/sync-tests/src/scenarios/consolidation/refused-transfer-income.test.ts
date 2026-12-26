@@ -190,7 +190,57 @@ const categorizeByAi = Effect.fnUntraced(function* (id: number) {
 
 const findCategoryId = Effect.map(testDb.select().from(CategoryEntityTable).limit(1), ([category]) => category.id);
 
+const returnFromExternalAccount = Effect.fnUntraced(function* (id: number, { savings }: SeededAccounts, hoursSinceImport: number) {
+    const wallet = yield* seed.account({ title: 'Former wallet' });
+    const { createdAt, externalId, operatedAt } = yield* testQueryService.findTransactionById(id);
+    const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
+    yield* convertIncomeByUser(id, wallet.id);
+    yield* testDb
+        .update(TransactionEntityTable)
+        .set({ createdAt: new Date(createdAt.getTime() - hoursSinceImport * 60 * MINUTE) })
+        .where(eq(TransactionEntityTable.id, id));
+    yield* markExternal(wallet.id);
+    yield* (yield* TransactionService).bulkUpdateImported([
+        {
+            type: TransactionTypeEnum.INCOME,
+            title: 'Bank income',
+            comment: '',
+            externalId,
+            updatedBy: null,
+            amount: 0,
+            operatedAt,
+            fromAccountId: null,
+            toAccountId: savings.id,
+            exchangeRate: 1,
+            externalSource: ExternalSourceEnum.MONOBANK,
+            tagIds: [],
+            entries: [
+                {
+                    accountId: savings.id,
+                    type: TransactionEntryTypeEnum.DEBIT,
+                    amount: convertFromMicroUnits(AMOUNT),
+                    categoryId: null,
+                    mccCategoryId,
+                    externalId,
+                    exchangeRate: 1,
+                    toIban: null
+                }
+            ]
+        }
+    ]);
+    const [{ entries, type }] = yield* (yield* TransactionRepository).findByIds([id]);
+    expect([type, entries.map(entry => entry.mccCategoryId)]).toEqual([TransactionTypeEnum.INCOME, [mccCategoryId]]);
+});
+
 const INCOME_CHANGES = [
+    {
+        name: 'converted by the user from an account that is now external, and sent again by the bank',
+        change: (id: number, seeded: SeededAccounts) => returnFromExternalAccount(id, seeded, 1)
+    },
+    {
+        name: 'converted from an account that a device with a slow clock marked as external, and sent again by the bank',
+        change: (id: number, seeded: SeededAccounts) => returnFromExternalAccount(id, seeded, -1)
+    },
     { name: 'edited by the user', change: (id: number) => setAmountByUser(id, AMOUNT) },
     {
         name: 'categorized in the inbox',
