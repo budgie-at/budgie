@@ -17,6 +17,7 @@ import { isDefined, isNotEmptyArray, isString } from '@rnw-community/shared';
 
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { SyncAutomationService } from '../../automation/service/sync-automation.service';
+import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudAccountChangeType } from '../../transport/enum/icloud-account-change-type.enum';
@@ -190,9 +191,14 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
             yield* applyService.findPausedZones.pipe(Effect.flatMap(state.trackPausedZones));
 
             if (decision === CloudSyncLineageDecisionEnum.WRITE_META) {
-                yield* pushSideRecord(CLOUD_SYNC_RECORDS.metaRecordType, CLOUD_SYNC_RECORDS.metaRecordName, {
-                    lineageId: yield* identityRepository.ensureLineageId()
-                });
+                yield* pushSideRecord(
+                    CLOUD_SYNC_RECORDS.metaRecordType,
+                    CLOUD_SYNC_RECORDS.metaRecordName,
+                    {
+                        lineageId: yield* identityRepository.ensureLineageId()
+                    },
+                    SYNC_RECORD_SCHEMA_VERSION
+                );
             } else {
                 yield* drainUnlocked();
             }

@@ -9,7 +9,6 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
-import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { listClearedSyncFields } from '../../mapping/utils/list-cleared-sync-fields.util';
 import { HouseholdShareService } from '../../share/service/household-share.service';
 import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
@@ -17,6 +16,7 @@ import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { SyncUploadService } from '../../upload/service/sync-upload.service';
 import { CloudSyncDeviceRecordSchema } from '../constant/cloud-sync-device-record-schema.constant';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
+import { SYNC_DEVICE_VERSION } from '../constant/sync-device-version.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
 import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
@@ -155,13 +155,14 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         const pushSideRecord = Effect.fnUntraced(function* (
             recordType: string,
             recordName: string,
-            encryptedFields: Readonly<Record<string, string | number>>
+            encryptedFields: Readonly<Record<string, string | number>>,
+            schemaVersion: number
         ) {
             const envelope: CloudSyncEnvelopeInterface = {
                 recordType,
                 recordName,
                 zone: PERSONAL_SYNC_ZONE,
-                schemaVersion: SYNC_RECORD_SCHEMA_VERSION,
+                schemaVersion,
                 encryptedFields
             };
             const stored = yield* recordRepository.find(envelope.zone, recordName);
@@ -183,14 +184,19 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             });
 
             if (
-                now - lastSyncedAt >= heartbeatIntervalMilliseconds &&
+                (stored?.schemaVersion !== SYNC_DEVICE_VERSION || now - lastSyncedAt >= heartbeatIntervalMilliseconds) &&
                 !state.sidePending.has(buildCloudSyncKey(PERSONAL_SYNC_ZONE, installId))
             ) {
-                yield* pushSideRecord(CLOUD_SYNC_RECORDS.deviceRecordType, installId, {
+                yield* pushSideRecord(
+                    CLOUD_SYNC_RECORDS.deviceRecordType,
                     installId,
-                    lastSyncedAt: now,
-                    deviceName: host.deviceName
-                });
+                    {
+                        installId,
+                        lastSyncedAt: now,
+                        deviceName: host.deviceName
+                    },
+                    SYNC_DEVICE_VERSION
+                );
             }
         });
 

@@ -6411,6 +6411,10 @@ msgstr "Is not"
 msgid "It encrypts everything in Budgie. Pick one you'll remember but others won't guess."
 msgstr "It encrypts everything in Budgie. Pick one you'll remember but others won't guess."
 
+#: src/cloud-sync/component/cloud-sync-outdated-device-row/cloud-sync-outdated-device-row.tsx
+msgid "It has an older version. Until you update it, transfer fees and balances may keep changing."
+msgstr "It has an older version. Until you update it, transfer fees and balances may keep changing."
+
 #: src/auth/components/forgot-pin-sheet/forgot-pin-sheet.tsx
 msgid "It's the only key to your file. There's no account and no copy on a server, so there's nothing to reset it from."
 msgstr "It's the only key to your file. There's no account and no copy on a server, so there's nothing to reset it from."
@@ -11865,6 +11869,10 @@ msgstr "Upcoming this period"
 #: src/account/component/institution-connection-row/institution-connection-row.tsx
 msgid "Update access key"
 msgstr "Update access key"
+
+#: src/cloud-sync/component/cloud-sync-outdated-device-row/cloud-sync-outdated-device-row.tsx
+msgid "Update Budgie on your other device"
+msgstr "Update Budgie on your other device"
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Update Budgie to keep syncing"
