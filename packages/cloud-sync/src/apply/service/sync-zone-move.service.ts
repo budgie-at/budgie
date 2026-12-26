@@ -33,6 +33,8 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const outboxRepository = yield* SyncOutboxRepository;
         const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
 
+        const mergeParentColumn = 'consolidation_parent_transaction_id';
+
         const redirectToZone = Effect.fnUntraced(function* (item: SyncApplyItemInterface, zone: string) {
             const envelope = Option.getOrElse(Schema.decodeOption(jsonRecord)(item.envelopeJson), () => ({}));
             const envelopeJson = yield* stringifySyncJson({ ...envelope, zone });
@@ -78,9 +80,8 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             }
 
             const [{ references }] = decoded.rows;
-            const isMergedOnNewAccount =
-                references.some(({ column }) => column === 'consolidationParentTransactionId') &&
-                !isDefined(source['consolidation_parent_transaction_id']) &&
+            const isMergeOvertaken =
+                references.some(({ column }) => column === 'consolidationParentTransactionId') !== isDefined(source[mergeParentColumn]) &&
                 references.some(({ tableName, key }) => tableName === 'accounts' && stored?.payload?.includes(key) === false);
 
             if (queued?.operation === SyncOutboxOperationEnum.SAVE) {
@@ -94,7 +95,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                         readChangedColumns(queued.changedColumns).filter(
                             column =>
                                 !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
-                                !(isMergedOnNewAccount && column === 'transaction_entries')
+                                !(isMergeOvertaken && ['transaction_entries', mergeParentColumn].includes(column))
                         )
                     )
                 });

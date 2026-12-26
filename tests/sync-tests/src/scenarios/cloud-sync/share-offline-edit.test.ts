@@ -45,7 +45,7 @@ interface CaseInterface {
     readonly expected: readonly string[];
     readonly balances: readonly number[];
     readonly isKnownGap?: (row: RowInterface) => boolean;
-    readonly countWaitingOnTablet?: (row: RowInterface) => number;
+    readonly countWaiting?: (row: RowInterface, isOnTablet: boolean) => number;
 }
 
 const LUNCH = 'tx-expense';
@@ -271,7 +271,17 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         seed: phone => Effect.andThen(phone.openAccount('mono-new'), seedMerge(phone)),
         edit: () => Effect.void,
         move: replaceAccount(),
-        countWaitingOnTablet: ({ zones, delivery }) => (zones[0] === HOUSEHOLD_SYNC_ZONE && !isDefined(delivery.order) ? 1 : 0)
+        countWaiting: ({ zones, delivery }, isOnTablet) =>
+            isOnTablet && zones[0] === HOUSEHOLD_SYNC_ZONE && !isDefined(delivery.order) ? 1 : 0
+    },
+    'merge of a moved expense': {
+        ...splitBeforeMerge(['mono-from'], []),
+        edit: tablet => tablet.consolidate,
+        move: phone => phone.move(LUNCH, 'mono-new'),
+        read: `SELECT t.external_id || ' ' || a.external_id AS value FROM transaction_entries e
+            INNER JOIN transactions t ON t.id = e.transaction_id INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
+        expected: [`${LUNCH} mono-new`, 'tx-income mono-to'],
+        countWaiting: ({ isUploadedFirst }, isOnTablet) => (isUploadedFirst && !isOnTablet ? 1 : 0)
     },
     'title before a merge, old shared': {
         ...splitBeforeMerge(['mono-from'], []),
@@ -380,7 +390,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                     expect(yield* device.column<string>(flow.read)).toEqual(flow.expected);
                     yield* device.expectState({
                         balances: [...flow.balances],
-                        pending: device === tablet ? (flow.countWaitingOnTablet?.(row) ?? 0) : 0,
+                        pending: flow.countWaiting?.(row, device === tablet) ?? 0,
                         outbox: [],
                         hollow: 0
                     });
