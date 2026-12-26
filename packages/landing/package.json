@@ -32,7 +32,8 @@
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "reicon-react": "^1.2.7",
-        "server-only": "^0.0.1"
+        "server-only": "^0.0.1",
+        "three": "0.188.0"
     },
     "devDependencies": {
         "@lingui/format-po": "6.13.0",
@@ -40,6 +41,7 @@
         "@lingui/swc-plugin": "6.8.0",
         "@tailwindcss/postcss": "^4.3.5",
         "@types/negotiator": "^0.6.5",
+        "@types/three": "0.188.0",
         "babel-plugin-react-compiler": "^1.0.0",
         "postcss": "^8.5.35",
         "tailwindcss": "^4.3.5"

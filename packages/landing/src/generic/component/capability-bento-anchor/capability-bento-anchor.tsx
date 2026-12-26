@@ -15,7 +15,7 @@ interface Props {
 }
 
 export const CapabilityBentoAnchor = ({ href, title, slug, scene, locale, alt, children }: Props) => (
-    <Link className="bento-cell bento-cell-anchor" href={href}>
+    <Link className="bento-cell bento-cell-anchor dark" href={href}>
         <div className="bento-cell-copy">
             <h3 className="bento-cell-title bento-cell-title-anchor">{title}</h3>
             <p className="bento-cell-body">{children}</p>

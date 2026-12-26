@@ -1,11 +1,13 @@
 'use client';
 
 import { Trans, useLingui } from '@lingui/react/macro';
+import { cn } from 'cn';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'reicon-react';
 
-import { emptyFn, isDefined } from '@rnw-community/shared';
+import { emptyFn, isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { Button } from '../../../ui/button';
 import { StoreBadgeSizeEnum } from '../../enum/store-badge-size.enum';
@@ -28,6 +30,8 @@ export const Header = ({ lang }: Props) => {
     const { t } = useLingui();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const headerRef = useRef<HTMLElement>(null);
+    const hasStory = usePathname() === `/${lang}`;
+    const [isPastStory, setIsPastStory] = useState(false);
 
     useEffect(() => {
         const header = headerRef.current;
@@ -37,22 +41,38 @@ export const Header = ({ lang }: Props) => {
         }
 
         const handleScroll = (): void => {
+            setIsPastStory(
+                hasStory &&
+                    [...document.querySelectorAll('.story-after')].some(after => {
+                        const { height, top } = after.getBoundingClientRect();
+
+                        return isPositiveNumber(height) && top < header.offsetHeight / 2;
+                    })
+            );
             header.toggleAttribute('data-scrolled', window.scrollY > HEADER_SCROLL_THRESHOLD);
         };
 
+        const sizes = new ResizeObserver(handleScroll);
+
         window.addEventListener('scroll', handleScroll, { passive: true });
-        handleScroll();
+        sizes.observe(document.documentElement);
 
         return (): void => {
             window.removeEventListener('scroll', handleScroll);
+            sizes.disconnect();
         };
-    }, []);
+    }, [hasStory]);
 
     const handleMenuToggle = () => void setMobileMenuOpen(prev => !prev);
     const handleMobileMenuClose = () => void setMobileMenuOpen(false);
 
     const { handleScrollToTestimonials, handleScrollToFaq } = useSmoothScroll();
-    const headerClassName = mobileMenuOpen ? '@container site-header site-header-menu-open' : '@container site-header';
+    const headerClassName = cn(
+        '@container site-header text-foreground' as const,
+        mobileMenuOpen && 'site-header-menu-open',
+        hasStory && 'site-header-story',
+        hasStory && !isPastStory && 'dark'
+    );
 
     return (
         <header className={headerClassName} ref={headerRef}>
@@ -95,7 +115,7 @@ export const Header = ({ lang }: Props) => {
                     <LanguageSwitcher onSelect={handleMobileMenuClose} />
                     <ThemeSwitcher />
 
-                    <StoreButtons className="hidden gap-2 @3xl:flex" size={StoreBadgeSizeEnum.COMPACT} />
+                    <StoreButtons className="site-header-stores hidden gap-2 @3xl:flex" size={StoreBadgeSizeEnum.COMPACT} />
 
                     <Button aria-expanded={mobileMenuOpen} className="@6xl:hidden" onClick={handleMenuToggle} size="icon" variant="ghost">
                         {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}

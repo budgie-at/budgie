@@ -1,5 +1,3 @@
-import { Trans } from '@lingui/react/macro';
-
 import { ComparisonTableBody } from './comparison-table-body';
 import { ComparisonTableHeader } from './comparison-table-header';
 
@@ -11,9 +9,5 @@ export const ComparisonTable = () => (
                 <ComparisonTableBody />
             </table>
         </div>
-
-        <p className="mt-6 text-sm text-muted-foreground">
-            <Trans>Cloud Apps include YNAB, Emma, Snoop, and similar services that store your data in their cloud.</Trans>
-        </p>
     </div>
 );

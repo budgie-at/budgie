@@ -44,7 +44,7 @@ export const BlogSection = ({ locale }: Props) => {
                     </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 md:gap-6">
+                <div className="card-row gap-4 md:grid-cols-2 lg:grid-cols-3 md:gap-6">
                     {recentArticles.map(article => (
                         <BlogCard article={article} key={article.slug} locale={locale} />
                     ))}
