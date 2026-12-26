@@ -18,8 +18,10 @@ const AMOUNT = convertToMicroUnits(10);
 const OPERATED_AT = new Date('2026-05-20T10:00:00Z');
 
 const reimport = Effect.gen(function* () {
-    const csv = yield* (yield* ExporterService).exportToCsv();
-    const { rowErrors, transactions } = yield* (yield* ImporterService).replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], csv);
+    const exporterService = yield* ExporterService;
+    const importerService = yield* ImporterService;
+    const budgiePreset = IMPORT_PRESETS[ImportPresetEnum.Budgie];
+    const { rowErrors, transactions } = yield* importerService.replaceAll(budgiePreset, yield* exporterService.exportToCsv());
 
     expect(rowErrors).toEqual([]);
     expect(transactions.filter(transaction => transaction.type === TransactionTypeEnum.TRANSFER)).toHaveLength(1);
@@ -27,6 +29,13 @@ const reimport = Effect.gen(function* () {
     const [savings] = yield* Db.query(db => db.select().from(AccountEntityTable).where(eq(AccountEntityTable.title, 'savings USD')));
 
     return savings;
+});
+
+const balanceAfterReimport = Effect.gen(function* () {
+    const { id } = yield* reimport;
+    yield* consolidateTransfers;
+
+    return yield* fetchAccountBalance(id);
 });
 
 const at = (seconds: number) => new Date(OPERATED_AT.getTime() + seconds * 1000);
@@ -52,10 +61,7 @@ describe('import/csv-reimport-income', () => {
             yield* consolidateTransfers;
             expect(yield* fetchAccountBalance(savings.id)).toBe(2 * AMOUNT);
 
-            const imported = yield* reimport;
-            yield* consolidateTransfers;
-
-            expect(yield* fetchAccountBalance(imported.id)).toBe(2 * AMOUNT);
+            expect(yield* balanceAfterReimport).toBe(2 * AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -83,10 +89,7 @@ describe('import/csv-reimport-income', () => {
                 db.update(TransactionEntityTable).set({ externalId: 'out' }).where(eq(TransactionEntityTable.id, transfer.id)).returning()
             );
 
-            const imported = yield* reimport;
-            yield* consolidateTransfers;
-
-            expect(yield* fetchAccountBalance(imported.id)).toBe(2 * AMOUNT);
+            expect(yield* balanceAfterReimport).toBe(2 * AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 

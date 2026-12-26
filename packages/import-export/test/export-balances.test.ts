@@ -41,16 +41,23 @@ const seedAccounts = Effect.gen(function* () {
     return { card, savings, seed };
 });
 
-const seedTransfer = Effect.gen(function* () {
+const seedCardExpense = Effect.gen(function* () {
+    const { card, seed } = yield* seedAccounts;
+    yield* seed.bankPairExpense({ externalId: 'out', operatedAt: OPERATED_AT }, { accountId: card.id, amount: convertToMicroUnits(30) });
+
+    return { card, seed };
+});
+
+const seedTransfer = Effect.fnUntraced(function* (sourceAmount: number, targetAmount: number) {
     const { card, savings, seed } = yield* seedAccounts;
     const transfer = yield* seed.directTransfer({
         exchangeRate: 1,
         operatedAt: OPERATED_AT,
         sourceAccountId: card.id,
-        sourceAmount: convertToMicroUnits(10),
+        sourceAmount: convertToMicroUnits(sourceAmount),
         sourceEntryExchangeRate: 1,
         targetAccountId: savings.id,
-        targetAmount: convertToMicroUnits(10),
+        targetAmount: convertToMicroUnits(targetAmount),
         toIban: null
     });
 
@@ -60,11 +67,7 @@ const seedTransfer = Effect.gen(function* () {
 describe('import-export/export-balances', () => {
     it.live('keeps bank expenses and incomes, which only have one account', () =>
         Effect.gen(function* () {
-            const { card, seed } = yield* seedAccounts;
-            yield* seed.bankPairExpense(
-                { externalId: 'out', operatedAt: OPERATED_AT },
-                { accountId: card.id, amount: convertToMicroUnits(30) }
-            );
+            const { card, seed } = yield* seedCardExpense;
             yield* seed.bankPairIncome(
                 { externalId: 'in', operatedAt: OPERATED_AT },
                 { accountId: card.id, amount: convertToMicroUnits(100) }
@@ -76,11 +79,7 @@ describe('import-export/export-balances', () => {
 
     it.live('keeps the expenses of an archived account', () =>
         Effect.gen(function* () {
-            const { card, seed } = yield* seedAccounts;
-            yield* seed.bankPairExpense(
-                { externalId: 'out', operatedAt: OPERATED_AT },
-                { accountId: card.id, amount: convertToMicroUnits(30) }
-            );
+            const { card } = yield* seedCardExpense;
             yield* runSql(`UPDATE accounts SET deleted_at = 1 WHERE id = ${card.id}`);
 
             expect(yield* roundTrip).toEqual({ balances: { card: -30 }, types: ['EXPENSE'] });
@@ -102,7 +101,7 @@ describe('import-export/export-balances', () => {
 
     it.live('keeps the fee of a transfer', () =>
         Effect.gen(function* () {
-            const { card, seed, transfer } = yield* seedTransfer;
+            const { card, seed, transfer } = yield* seedTransfer(10, 10);
             yield* seed.feeEntry(transfer.id, 'fee', { accountId: card.id, amount: convertToMicroUnits(1) });
 
             expect(yield* roundTrip).toEqual({ balances: { card: -11, savings: 10 }, types: ['EXPENSE', 'TRANSFER'] });
@@ -111,17 +110,7 @@ describe('import-export/export-balances', () => {
 
     it.live('keeps amounts with three decimals', () =>
         Effect.gen(function* () {
-            const { card, savings, seed } = yield* seedAccounts;
-            yield* seed.directTransfer({
-                exchangeRate: 1,
-                operatedAt: OPERATED_AT,
-                sourceAccountId: card.id,
-                sourceAmount: convertToMicroUnits(1.234),
-                sourceEntryExchangeRate: 1,
-                targetAccountId: savings.id,
-                targetAmount: convertToMicroUnits(0.125),
-                toIban: null
-            });
+            yield* seedTransfer(1.234, 0.125);
 
             expect(yield* roundTrip).toEqual({ balances: { card: -1.234, savings: 0.125 }, types: ['TRANSFER'] });
         }).pipe(Effect.provide(TestLayer))
@@ -129,7 +118,7 @@ describe('import-export/export-balances', () => {
 
     it.live('keeps a transfer that has only one side left', () =>
         Effect.gen(function* () {
-            const { savings } = yield* seedTransfer;
+            const { savings } = yield* seedTransfer(10, 10);
             yield* runSql(`UPDATE transaction_entries SET deleted_at = 1 WHERE account_id = ${savings.id}`);
 
             expect(yield* roundTrip).toEqual({ balances: { card: -10 }, types: ['EXPENSE'] });
