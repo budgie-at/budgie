@@ -674,24 +674,25 @@ describe('consolidation/refused-transfer-income', () => {
 
     it.effect('merges a bank transfer income, not one from an account that is now external, past an edited manual transfer', () =>
         Effect.gen(function* () {
-            const { income, manualTransfer, plainIncome, savings, transfer } = yield* seedAccounts;
+            const { income, manualTransfer, savings, transfer } = yield* seedAccounts;
             const wallet = yield* seed.account({ title: 'Wallet' });
-            const refused = yield* manualTransfer(0);
+            const bankExpense = yield* manualTransfer(0);
             yield* consolidate();
-            yield* stampByUser((yield* parentIdOf(refused.id)) ?? 0);
-            const fromWallet = yield* plainIncome('from-wallet', 1);
+            yield* stampByUser((yield* parentIdOf(bankExpense.id)) ?? 0);
+            yield* stampByUser((yield* transfer('refused', 0)).id);
+            const fromWallet = yield* income('from-wallet', 1);
             yield* convertIncomeByUser(fromWallet.id, wallet.id);
             yield* markExternal(wallet.id);
             const next = yield* transfer('next', 3);
             yield* consolidate();
             expect(yield* parentIdOf(fromWallet.id)).toBeNull();
-            expect(yield* fetchAccountBalance(savings.id)).toBe(3 * AMOUNT);
+            expect(yield* fetchAccountBalance(savings.id)).toBe(4 * AMOUNT);
 
             yield* testDb.delete(TransactionEntityTable).where(eq(TransactionEntityTable.id, fromWallet.id));
             const matching = yield* income('matching', 1);
             yield* consolidate();
             yield* expectMerged(matching.id, next.id);
-            expect(yield* readUpdatedBalance(savings.id)).toBe(2 * AMOUNT);
+            expect(yield* readUpdatedBalance(savings.id)).toBe(3 * AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 
