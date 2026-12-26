@@ -73,7 +73,11 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     .map(record => [`${record.syncZone}|${record.syncId}`, record] as const)
                     .filter(([key]) => !incomingKeys.has(key))
             );
-            const counterparts = yield* decodeStored([...latestByKey.values()]);
+            const incomingIds = new Set(incoming.flatMap(({ decoded }) => decoded.rows.map(({ syncId }) => syncId)));
+            const counterparts = (yield* decodeStored([...latestByKey.values()])).map(item => ({
+                ...item,
+                decoded: { ...item.decoded, rows: item.decoded.rows.filter(({ syncId }) => !incomingIds.has(syncId)) }
+            }));
 
             return [...incoming, ...counterparts];
         });

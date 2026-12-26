@@ -691,6 +691,27 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 })
         );
 
+        it.effect.each(orders)(
+            'keeps the money when one account of a transfer is un-shared and the other one replaced: %j',
+            ({ zones, delivery }) =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds, phone, tablet, exchange, replaceOnTablet } = yield* startShared(
+                        'automatic',
+                        ['mono-to'],
+                        zones,
+                        delivery
+                    );
+
+                    yield* phone.openAccount('mono-new');
+                    yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-new'));
+                    yield* exchange;
+                    yield* unshareOn(deviceB, 'mono-to');
+                    yield* replaceOnTablet('mono-from');
+                    yield* phone.expectState({ balances: [-AMOUNT, AMOUNT], outbox: [], hollow: 0 });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
         it.effect('applies a deletion that meets an un-share on another device', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, phone, tablet, exchange } = yield* startShared(
