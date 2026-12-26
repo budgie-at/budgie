@@ -62,6 +62,15 @@ const twoTransfersOneIncome = startWith(device => [
 
 const EDIT_CLOSEST = `UPDATE transactions SET updated_by = '${TransactionUpdatedByEnum.USER}' WHERE external_id = 'transfer-0'`;
 
+const savedOwnIncome = startWith(device => [
+    device.openAccount('wallet'),
+    device.bank('income-own', { mcc: '4829' }),
+    device.convertIncomeAndSaveInForm('income-own', 'wallet'),
+    device.bank('transfer-180', { mcc: '4829', seconds: 180 }),
+    device.convertExpense('transfer-180'),
+    device.bank('income-1', { mcc: '4829', seconds: 60 })
+]);
+
 const refundOnOtherAccount = startWith(device => [
     device.bank('rf-expense', { amount: 50 * AMOUNT }),
     device.bank('income', { seconds: HOUR, amount: 50 * AMOUNT }),
@@ -151,6 +160,21 @@ const cases: readonly MergeCaseInterface[] = [
             settle,
             both(device => device.consolidate),
             settled(separate([-2 * AMOUNT, 3 * AMOUNT]))
+        ]
+    },
+    {
+        name: '#2482 brings back an income merged next to a converted income saved in the form, once the user separates it',
+        start: savedOwnIncome,
+        steps: ({ phone, tablet, both, settle, settled }) => [
+            phone.consolidate,
+            settle,
+            tablet.expectBalances([-AMOUNT, -AMOUNT, 2 * AMOUNT]),
+            tablet.undo,
+            tablet.consolidate,
+            tablet.expectBalances([-AMOUNT, -AMOUNT, 3 * AMOUNT]),
+            settle,
+            both(device => device.consolidate),
+            settled(separate([-AMOUNT, -AMOUNT, 3 * AMOUNT]))
         ]
     },
     {

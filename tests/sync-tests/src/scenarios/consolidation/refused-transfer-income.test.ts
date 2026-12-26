@@ -554,6 +554,29 @@ describe('consolidation/refused-transfer-income', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('brings back an income merged next to a converted income saved in the form, once the user separates it', () =>
+        Effect.gen(function* () {
+            const { income, savings, transfer } = yield* seedAccounts;
+            const wallet = yield* seed.account({ title: 'Wallet' });
+            const own = yield* income('own', 0);
+            yield* convertIncomeByUser(own.id, wallet.id);
+            const [{ entries }] = yield* (yield* TransactionRepository).findByIds([own.id]);
+            yield* (yield* TransactionService).updateById(own.id, {
+                entries: entries.map(entry => ({ ...entry, amount: convertFromMicroUnits(entry.amount), externalId: null })),
+                tagIds: []
+            });
+            const next = yield* transfer('next', 3);
+            const other = yield* income('other', 1);
+            yield* consolidate();
+            yield* expectMerged(other.id, next.id);
+            expect(yield* fetchAccountBalance(savings.id)).toBe(2 * AMOUNT);
+
+            yield* separateByUser(other.id);
+            yield* consolidateAndExpectUnmerged([next.id, other.id], savings.id, 3 * AMOUNT);
+            yield* consolidateAndExpectUnmerged([next.id, other.id], savings.id, 3 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('keeps the income when the user separated the next transfer from an income that is now on another day', () =>
         Effect.gen(function* () {
             const { income, savings, transfer } = yield* seedAccounts;

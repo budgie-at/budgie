@@ -140,6 +140,28 @@ export const editsOf = (database: DB) => {
 
                 yield* onServices(Effect.flatMap(TransactionTransferService, service => service.convertExpenseToTransfer(input)));
             }),
+        convertIncomeAndSaveInForm: (externalId: string, from: string) =>
+            Effect.gen(function* () {
+                const id = yield* idOf(`transactions WHERE external_id = '${externalId}'`);
+                const accountFromId = yield* accountId(from);
+
+                yield* onServices(
+                    Effect.gen(function* () {
+                        yield* (yield* TransactionTransferService).convertIncomeToTransfer({
+                            id,
+                            accountId: accountFromId,
+                            customExchangeRate: 0,
+                            feeEntries: []
+                        });
+                        const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
+
+                        yield* (yield* TransactionService).updateById(id, {
+                            tagIds: [],
+                            entries: entries.map(entry => ({ ...entry, amount: convertFromMicroUnits(entry.amount), externalId: null }))
+                        });
+                    })
+                );
+            }),
         capture: (seconds: number) =>
             Effect.gen(function* () {
                 yield* seed.manualExpense({
