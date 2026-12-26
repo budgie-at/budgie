@@ -54,12 +54,13 @@ describe('import/csv-reimport-income', () => {
     it.effect('keeps a second real income after an export and a re-import', () =>
         Effect.gen(function* () {
             const { mccCategoryId, savings } = yield* seedMergedTransfer;
-            yield* seedBankPair.income(
+            const second = yield* seedBankPair.income(
                 { externalId: 'second', operatedAt: at(3600) },
                 { accountId: savings.id, amount: AMOUNT, mccCategoryId }
             );
             yield* consolidateTransfers;
             expect(yield* fetchAccountBalance(savings.id)).toBe(2 * AMOUNT);
+            expect((yield* testQueryService.findTransactionById(second.id)).consolidationParentTransactionId).toBeNull();
 
             expect(yield* balanceAfterReimport).toBe(2 * AMOUNT);
         }).pipe(Effect.provide(TestLayer))
