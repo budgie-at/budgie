@@ -15,15 +15,15 @@ import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
 const BANK_OPERATED_AT_SQL = `CASE
-                    WHEN ${buildHasMergedMemberSql('existing_transfer.id', buildIsHandEnteredTransferSql('member'))}
+                    WHEN ${buildHasMergedMemberSql('merged_tx.id', buildIsHandEnteredTransferSql('member'))}
                     THEN (
                         SELECT MIN(bank_member.operated_at)
                         FROM transactions bank_member
-                        WHERE bank_member.consolidation_parent_transaction_id = existing_transfer.id
+                        WHERE bank_member.consolidation_parent_transaction_id = merged_tx.id
                             AND bank_member.deleted_at IS NULL
                             AND NOT ${buildIsHandEnteredTransferSql('bank_member')}
                     )
-                    ELSE existing_transfer.operated_at
+                    ELSE merged_tx.operated_at
                 END`;
 
 export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
@@ -53,7 +53,7 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                     bridge_income_tx.title as bridgeIncomeTransactionTitle,
                     bridge_expense_tx.id as bridgeExpenseTransactionId,
                     bridge_expense_tx.title as bridgeExpenseTransactionTitle,
-                    ${BANK_OPERATED_AT_SQL} as operatedAt,
+                    existing_transfer.bankOperatedAt as operatedAt,
                     source_account.id as sourceAccountId,
                     bridge_account.id as bridgeAccountId,
                     target_account.id as targetAccountId,
@@ -62,15 +62,15 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                     bridge_income_entry.amount as bridgeAmount,
                     existing_target_entry.amount as targetAmount,
                     MAX(
-                        ABS(bridge_income_tx.operated_at - ${BANK_OPERATED_AT_SQL}),
-                        ABS(bridge_expense_tx.operated_at - ${BANK_OPERATED_AT_SQL})
+                        ABS(bridge_income_tx.operated_at - existing_transfer.bankOperatedAt),
+                        ABS(bridge_expense_tx.operated_at - existing_transfer.bankOperatedAt)
                     ) as timeDiff,
                     ROW_NUMBER() OVER (
                         PARTITION BY existing_transfer.id
                         ORDER BY
                             MAX(
-                                ABS(bridge_income_tx.operated_at - ${BANK_OPERATED_AT_SQL}),
-                                ABS(bridge_expense_tx.operated_at - ${BANK_OPERATED_AT_SQL})
+                                ABS(bridge_income_tx.operated_at - existing_transfer.bankOperatedAt),
+                                ABS(bridge_expense_tx.operated_at - existing_transfer.bankOperatedAt)
                             ),
                             bridge_income_tx.id,
                             bridge_expense_tx.id
@@ -79,8 +79,8 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                         PARTITION BY bridge_income_tx.id
                         ORDER BY
                             MAX(
-                                ABS(bridge_income_tx.operated_at - ${BANK_OPERATED_AT_SQL}),
-                                ABS(bridge_expense_tx.operated_at - ${BANK_OPERATED_AT_SQL})
+                                ABS(bridge_income_tx.operated_at - existing_transfer.bankOperatedAt),
+                                ABS(bridge_expense_tx.operated_at - existing_transfer.bankOperatedAt)
                             ),
                             existing_transfer.id,
                             bridge_expense_tx.id
@@ -89,13 +89,13 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                         PARTITION BY bridge_expense_tx.id
                         ORDER BY
                             MAX(
-                                ABS(bridge_income_tx.operated_at - ${BANK_OPERATED_AT_SQL}),
-                                ABS(bridge_expense_tx.operated_at - ${BANK_OPERATED_AT_SQL})
+                                ABS(bridge_income_tx.operated_at - existing_transfer.bankOperatedAt),
+                                ABS(bridge_expense_tx.operated_at - existing_transfer.bankOperatedAt)
                             ),
                             existing_transfer.id,
                             bridge_income_tx.id
                     ) as bridgeExpenseRank
-                FROM transactions existing_transfer
+                FROM (SELECT merged_tx.*, ${BANK_OPERATED_AT_SQL} as bankOperatedAt FROM transactions merged_tx) existing_transfer
                 INNER JOIN accounts source_account ON
                     source_account.id = existing_transfer.from_account_id
                     AND source_account.deleted_at IS NULL
@@ -128,8 +128,8 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                     bridge_income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND bridge_income_tx.deleted_at IS NULL
                     AND bridge_income_tx.consolidation_parent_transaction_id IS NULL
-                    AND bridge_income_tx.operated_at BETWEEN ${BANK_OPERATED_AT_SQL} - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
-                        AND ${BANK_OPERATED_AT_SQL} + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
+                    AND bridge_income_tx.operated_at BETWEEN existing_transfer.bankOperatedAt - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
+                        AND existing_transfer.bankOperatedAt + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('bridge_income_tx.operated_at')}
                 INNER JOIN transaction_entries bridge_income_entry ON
                     bridge_income_entry.transaction_id = bridge_income_tx.id
@@ -151,8 +151,8 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                     bridge_expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND bridge_expense_tx.deleted_at IS NULL
                     AND bridge_expense_tx.consolidation_parent_transaction_id IS NULL
-                    AND bridge_expense_tx.operated_at BETWEEN ${BANK_OPERATED_AT_SQL} - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
-                        AND ${BANK_OPERATED_AT_SQL} + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
+                    AND bridge_expense_tx.operated_at BETWEEN existing_transfer.bankOperatedAt - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
+                        AND existing_transfer.bankOperatedAt + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('bridge_expense_tx.operated_at')}
                 INNER JOIN transaction_entries bridge_expense_entry ON
                     bridge_expense_entry.transaction_id = bridge_expense_tx.id

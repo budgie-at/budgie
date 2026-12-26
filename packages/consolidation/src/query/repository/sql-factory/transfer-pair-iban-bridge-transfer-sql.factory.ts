@@ -2,7 +2,6 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql,
     buildNotSeparatedFromMembersSql
 } from '@budgie/contracts';
 
@@ -90,17 +89,14 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
             filtered_candidates AS (
                 SELECT *
                 FROM bridge_candidates
-                WHERE ${buildNotRejectedMembersSql(['bridge_candidates.expenseTransactionId', 'bridge_candidates.incomeTransactionId'])}
+                WHERE ${buildNotSeparatedFromMembersSql('bridge_candidates.expenseTransactionId', 'bridge_candidates.incomeTransactionId')}
                 AND NOT EXISTS (
                     SELECT 1
                     FROM transactions direct_tx
                     WHERE direct_tx.type = '${TransactionTypeEnum.TRANSFER}'
                         AND direct_tx.deleted_at IS NULL
                         AND direct_tx.consolidation_parent_transaction_id IS NULL
-                        AND NOT (
-                            ${buildIsHandEnteredTransferSql('direct_tx')}
-                            AND ${buildNotSeparatedFromMembersSql('direct_tx.id', 'bridge_candidates.expenseTransactionId')}
-                        )
+                        AND NOT ${buildIsHandEnteredTransferSql('direct_tx')}
                         AND direct_tx.from_account_id = bridge_candidates.sourceAccountId
                         AND direct_tx.to_account_id = bridge_candidates.targetAccountId
                         AND direct_tx.operated_at BETWEEN bridge_candidates.operatedAt - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}

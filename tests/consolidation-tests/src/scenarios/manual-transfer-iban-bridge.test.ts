@@ -96,18 +96,28 @@ layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
         })
     );
 
-    it.effect('keeps the balance after the user separates the manual transfer from the bridge', () =>
-        Effect.gen(function* () {
-            const transactionService = yield* TransactionService;
-            const { arrive, balances } = yield* seedBridgeRows('target', 0);
-            yield* arrive(['transfer', 'bridgeLegs']);
-            const [merged] = yield* fetchVisibleTransactions;
-            yield* transactionService.revertConsolidationByUser(merged.id);
+    it.effect.each(BRIDGE_CASES.filter(({ addressee }) => addressee === 'target'))(
+        'never counts more than the separate rows when the user separates every merge of $order, typed $minutesOff minutes off',
+        ({ addressee, minutesOff, order }) =>
+            Effect.gen(function* () {
+                const transactionService = yield* TransactionService;
+                const { arrive, balances } = yield* seedBridgeRows(addressee, minutesOff);
 
-            yield* consolidateNewRow;
+                yield* Effect.forEach([...order.map(row => [row]), [], []], rows =>
+                    Effect.gen(function* () {
+                        yield* arrive(rows);
+                        const merges = (yield* fetchVisibleTransactions).filter(({ consolidationType }) => isDefined(consolidationType));
+                        yield* Effect.forEach(merges, ({ id }) => transactionService.revertConsolidationByUser(id));
+                        const [separateSource, , separateTarget] = yield* balances;
+                        yield* consolidateNewRow;
+                        const [source, bridge, target] = yield* balances;
 
-            expect(yield* balances).toEqual([-IBAN_BRIDGE_EUR_AMOUNT - PRECISION, 0, IBAN_BRIDGE_UAH_AMOUNT]);
-        })
+                        expect(bridge).toBe(0);
+                        expect(source).toBeGreaterThanOrEqual(separateSource);
+                        expect(target).toBeLessThanOrEqual(separateTarget);
+                    })
+                );
+            })
     );
 
     it.effect('keeps a manual transfer of the same amount with a different received amount visible', () =>
