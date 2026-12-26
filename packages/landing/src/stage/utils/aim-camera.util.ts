@@ -18,7 +18,7 @@ const FOCUS = { tall: 0.95, wide: 1.15 };
 const target = new Vector3();
 
 export const aimCamera = ({ camera, lights, set }: StagePartsInterface, moment: StageMoment) => {
-    const { aspect, from, isTall, pointer, rooms, to } = moment;
+    const { aspect, bleed, from, isTall, pointer, rooms, to } = moment;
     const blend = MathUtils.smootherstep(moment.local, AIM_BLEND.from, AIM_BLEND.to);
     const near = STAGE_SHOTS[from];
     const far = STAGE_SHOTS[to];
@@ -49,11 +49,12 @@ export const aimCamera = ({ camera, lights, set }: StagePartsInterface, moment: 
         target.z + Math.cos(azimuth) * Math.cos(elevation) * distance
     );
     camera.lookAt(target);
-    moment.corner.set(target.x + (1 - shiftX) * distance * half * aspect, target.y - (1 + shiftY) * distance * half);
+    moment.corner.set(target.x + (1 - shiftX) * distance * half * aspect, target.y - (bleed + shiftY) * distance * half);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[5] /= bleed;
     camera.projectionMatrix.elements[8] = -shiftX;
-    camera.projectionMatrix.elements[9] = -shiftY;
+    camera.projectionMatrix.elements[9] = -shiftY / bleed;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     lights.uniforms.uFogRange.value.set(
         distance + mix(shot => shot.fog.near) - FOG_OFFSET.near,

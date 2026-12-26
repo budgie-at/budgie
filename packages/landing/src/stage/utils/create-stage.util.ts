@@ -10,6 +10,7 @@ import { createLights } from './create-lights.util';
 import { createPhone } from './create-phone.util';
 import { createPour } from './create-pour.util';
 import { createSet } from './create-set.util';
+import { measureWindow } from './measure-window.util';
 import { placeKeepsake } from './place-keepsake.util';
 import { poseCoins } from './pose-coins.util';
 import { poseLamp } from './pose-lamp.util';
@@ -101,9 +102,11 @@ export const createStage = async (options: StageOptionsInterface): Promise<Stage
 
     const resize = (ratio: number) => {
         const { clientHeight, clientWidth } = canvas;
+        const height = measureWindow(canvas);
 
-        moment.aspect = clientWidth / Math.max(clientHeight, 1);
-        parts.set.backdropUniforms.uAspect.value = moment.aspect;
+        moment.aspect = clientWidth / height;
+        moment.bleed = clientHeight / height;
+        parts.set.backdropUniforms.uFrame.value.set(moment.aspect, moment.bleed);
         renderer.setDrawingBufferSize(clientWidth, clientHeight, ratio);
     };
 

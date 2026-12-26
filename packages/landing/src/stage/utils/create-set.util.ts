@@ -1,4 +1,4 @@
-import { CircleGeometry, GLSL3, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { CircleGeometry, GLSL3, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector2, Vector3 } from 'three';
 
 import { StageSceneEnum } from '../enum/stage-scene.enum';
 import { BACKDROP_FRAGMENT, BACKDROP_VERTEX } from '../shader/backdrop.shader';
@@ -19,7 +19,7 @@ const GLOBE_WINDOW = { edge: 0.4, full: 0.08 };
 const PLINTH_WINDOW = { enter: 0.6, full: 0.2, hold: 0.12, gone: 0.5 };
 
 export const createSet = (lights: StageLightsInterface) => {
-    const backdropUniforms = { ...lights, uAspect: { value: 1 }, uFocus: { value: new Vector3() }, uSmoke: { value: 0 } };
+    const backdropUniforms = { ...lights, uFrame: { value: new Vector2(1, 1) }, uFocus: { value: new Vector3() }, uSmoke: { value: 0 } };
     const globeUniforms = { ...lights, uSolid: { value: 0 } };
     const plinthUniforms = { ...lights, uSolid: { value: 0 } };
     const backdrop = new Mesh(

@@ -4,6 +4,7 @@ import { StageSceneEnum } from '../enum/stage-scene.enum';
 
 import { listenStory } from './listen-story.util';
 import { measureStory } from './measure-story.util';
+import { measureWindow } from './measure-window.util';
 
 import type { StoryRoomInterface } from '../interface/story-room.interface';
 import type { StorySessionInterface } from '../interface/story-session.interface';
@@ -40,18 +41,20 @@ const placeLabel = (story: HTMLElement, canvas: HTMLCanvasElement, ring?: StoryR
     const label = story.querySelector<HTMLElement>('.story-label')?.parentElement;
 
     if (isDefined(ring)) {
+        const height = measureWindow(canvas);
+
         story.style.setProperty('--ring-x', `${((ring.x + 1) * canvas.clientWidth) / 2 - (label?.offsetLeft ?? 0)}px`);
-        story.style.setProperty('--ring-y', `${((1 - ring.y) * canvas.clientHeight) / 2}px`);
+        story.style.setProperty('--ring-y', `${((1 - ring.y) * height) / 2}px`);
         story.style.setProperty(
             '--ring-reach',
-            `${(Math.min(ring.halfWidth * canvas.clientWidth, ring.halfHeight * canvas.clientHeight) / 2) * RING_HOLE}px`
+            `${(Math.min(ring.halfWidth * canvas.clientWidth, ring.halfHeight * height) / 2) * RING_HOLE}px`
         );
     }
 };
 
 export const runStory = (session: StorySessionInterface) => {
     const { canvas, isPaused, pixelRatio, signal, stage, story } = session;
-    let measure = measureStory(story, canvas.clientHeight);
+    let measure = measureStory(story, measureWindow(canvas));
     let frame = 0;
     let last = 0;
     let seconds = 0;
@@ -112,7 +115,7 @@ export const runStory = (session: StorySessionInterface) => {
         }
     };
     const settle = () => {
-        measure = measureStory(story, canvas.clientHeight);
+        measure = measureStory(story, measureWindow(canvas));
         still = 0;
         placeLabel(story, canvas, measure.rooms[StageSceneEnum.RING]);
         stage.resize(ratio);

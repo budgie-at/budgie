@@ -15,6 +15,7 @@ export class StageMoment {
     readonly aim;
     readonly corner = new Vector2();
     aspect = 1;
+    bleed = 1;
     greeting = 0;
     heat = 0;
     progress = 0;

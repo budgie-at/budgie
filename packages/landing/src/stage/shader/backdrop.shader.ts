@@ -17,7 +17,7 @@ uniform vec3 uInk;
 uniform vec3 uGlow;
 uniform vec3 uHaze;
 uniform vec3 uFocus;
-uniform float uAspect;
+uniform vec2 uFrame;
 uniform float uTime;
 uniform float uSmoke;
 
@@ -35,8 +35,8 @@ float noise(vec2 p) {
 }
 
 void main() {
-    vec2 p = vec2(vPoint.x * uAspect, vPoint.y);
-    vec2 c = p - vec2(uFocus.x * uAspect, uFocus.y);
+    vec2 p = vPoint * uFrame;
+    vec2 c = p - vec2(uFocus.x * uFrame.x, uFocus.y);
     float far = length(c) / uFocus.z;
     float drift = noise(p * 1.3 + vec2(uTime * 0.05, -uTime * 0.08));
     float veil = noise(p * 2.4 + vec2(drift * 2.2, -uTime * 0.11) + 7.0);
