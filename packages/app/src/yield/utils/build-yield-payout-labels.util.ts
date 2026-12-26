@@ -12,7 +12,7 @@ export const buildYieldPayoutLabels = ({
     baseTitle,
     kindLabel,
     dayLabel,
-    fullDayLabel,
+    scopedDetail,
     countLabel
 }: YieldPayoutLabelsInputInterface) => {
     if (isMerged) {
@@ -23,7 +23,7 @@ export const buildYieldPayoutLabels = ({
     }
 
     if (isScoped) {
-        return { title: fullDayLabel, subtitle: kindLabel };
+        return { title: dayLabel, subtitle: scopedDetail };
     }
 
     if (isNotEmptyString(positionTitle)) {

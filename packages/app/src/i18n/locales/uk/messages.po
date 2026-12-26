@@ -121,7 +121,7 @@ msgid "{0, plural, one {# payment} other {# payments}}"
 msgstr "{0, plural, one {# платіж} few {# платежі} many {# платежів} other {# платежу}}"
 
 #. placeholder {0}: siblings.length
-#: src/yield/hook/use-yield-payout-row-text.hook.ts
+#: src/yield/hook/use-yield-payout-row-labels.hook.ts
 msgid "{0, plural, one {# payout} other {# payouts}}"
 msgstr "{0, plural, one {# виплата} few {# виплати} many {# виплат} other {# виплати}}"
 
@@ -212,6 +212,7 @@ msgid "{accountsCount, plural, one {# account} other {# accounts}}"
 msgstr "{accountsCount, plural, one {# рахунок} few {# рахунки} many {# рахунків} other {# рахунка}}"
 
 #: src/yield/hook/use-yield-position-row-text.hook.ts
+#: src/yield/hook/use-yield-range-net-text.hook.ts
 msgid "{accruingAmount} accruing"
 msgstr "{accruingAmount} нараховується"
 
@@ -326,6 +327,10 @@ msgstr "{code} · Базова валюта"
 #: src/recurring/components/recurring-summary-card/recurring-summary-card.tsx
 msgid "{committedCount, plural, one {# bill} other {# bills}}"
 msgstr "{committedCount, plural, one {# рахунок} few {# рахунки} many {# рахунків} other {# рахунку}}"
+
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+msgid "{comparableAmount} in the last 12 months"
+msgstr "{comparableAmount} за останні 12 місяців"
 
 #: src/inzhur/component/inzhur-operations-details/inzhur-operations-details.tsx
 msgid "{conversionCount, plural, one {# operation} other {# operations}}"
@@ -687,10 +692,6 @@ msgstr "{gigabytes} ГБ"
 msgid "{groupCount, plural, one {# group} other {# groups}}"
 msgstr "{groupCount, plural, one {# група} few {# групи} many {# груп} other {# групи}}"
 
-#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
-msgid "{groupLabel} since {sinceDate}"
-msgstr "{groupLabel} з {sinceDate}"
-
 #: src/brokerage/component/security-holding-row/security-holding-row.tsx
 msgid "{held} held"
 msgstr "{held} у портфелі"
@@ -844,16 +845,8 @@ msgid "{name} raised to {amountLabel}"
 msgstr "{name} підвищено до {amountLabel}"
 
 #: src/yield/hook/use-yield-hero-line-text.hook.ts
-msgid "{net} · no tax withheld"
-msgstr "{net} · податок не утримано"
-
-#: src/yield/hook/use-yield-hero-line-text.hook.ts
 msgid "{net} after tax · {tax} tax"
 msgstr "{net} після податків · {tax} податку"
-
-#: src/yield/hook/use-yield-range-net-text.hook.ts
-msgid "{netText} · {formattedRate} annual yield"
-msgstr "{netText} · {formattedRate} річна дохідність"
 
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 msgid "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
@@ -1318,10 +1311,6 @@ msgstr "≈ {formattedMonths} міс."
 msgid "≈ {formattedRate}"
 msgstr "≈ {formattedRate}"
 
-#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
-msgid "≈ Includes estimated prices"
-msgstr "≈ Включає орієнтовні ціни"
-
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "≈ marks an estimate: a projection, or a value using an estimated price."
 msgstr "≈ позначає оцінку: прогноз або значення з оціненою ціною."
@@ -1509,7 +1498,6 @@ msgstr "приблизно як на цей момент попередньог�
 msgid "about the same as this point last year"
 msgstr "приблизно як на цей момент минулого року"
 
-#: src/yield/component/yield-empty-state/yield-empty-state.tsx
 #: src/yield/component/yield-hero-info-button/yield-hero-info-button.tsx
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "About these figures"
@@ -1622,10 +1610,6 @@ msgstr "Нараховується {accruingAmount}"
 #: src/rule/components/rule-action-type-selector/rule-action-type-selector.tsx
 msgid "Action: {label}"
 msgstr "Дія: {label}"
-
-#: src/yield/component/yield-section-header/yield-section-header.tsx
-msgid "Active"
-msgstr "Активні"
 
 #: src/settings/components/budget-management-card/budget-management-card.tsx
 msgid "Active budget"
@@ -1939,7 +1923,6 @@ msgstr "весь час"
 
 #: src/i18n/hook/use-format-date-range.hook.ts
 #: src/yield/component/yield-range-control/yield-range-control.tsx
-#: src/yield/constant/yield-range-name.constant.ts
 msgid "All time"
 msgstr "Весь час"
 
@@ -2338,10 +2321,6 @@ msgstr "За останньою відомою ціною, ≈ {rateLabel} за 
 #: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
 msgid "At today’s balances and rates"
 msgstr "За сьогоднішніми балансами та ставками"
-
-#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
-msgid "At today’s balances and rates, excluding distributions"
-msgstr "За сьогоднішніми балансами та ставками, без розподілів"
 
 #: src/categorize-inbox/components/categorize-inbox-group-attach-debt-option/categorize-inbox-group-attach-debt-option.tsx
 #: src/transaction/components/transaction-list-attach-debt-menu-item/transaction-list-attach-debt-menu-item.tsx
@@ -3191,6 +3170,10 @@ msgstr "Зміни не вивантажено"
 #: src/budget/hooks/use-budget-forecast-labels.hook.ts
 msgid "Chart max {scaleAmount}"
 msgstr "Максимум графіка {scaleAmount}"
+
+#: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
+msgid "Chart, {currentLabel}"
+msgstr "Графік, {currentLabel}"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets, subscriptions and balances."
@@ -5122,6 +5105,10 @@ msgstr "Зароблено"
 msgid "Earned {amountText} before tax through {throughDay}."
 msgstr "Зароблено {amountText} до сплати податків станом на {throughDay}."
 
+#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
+msgid "Earned {rangeCaption}"
+msgstr "Зароблено {rangeCaption}"
+
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Earned in {month}"
 msgstr "Зароблено за {month}"
@@ -5134,17 +5121,9 @@ msgstr "Зароблено за {quarter}"
 msgid "Earned in {year}"
 msgstr "Зароблено за {year}"
 
-#: src/yield/component/yield-section-header/yield-section-header.tsx
-msgid "Earned in range"
-msgstr "Зароблено за період"
-
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Earned in the week of {weekStart}"
 msgstr "Зароблено за тиждень з {weekStart}"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Earned minus tax withheld."
-msgstr "Зароблено мінус утриманий податок."
 
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Earned on {day}"
@@ -5153,10 +5132,6 @@ msgstr "Зароблено {day}"
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "Earned over the last 12 months divided by the balance that earned it. Holdings without a rate are left out. Crypto uses your whole balance, staked or not. Distributions aren’t counted."
 msgstr "Дохід за останні 12 місяців, поділений на баланс, який його приніс. Позиції без ставки не враховуються. Для криптовалюти береться весь баланс, у стейкінгу чи ні. Розподіли не враховуються."
-
-#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
-msgid "Earned since {sinceDate}"
-msgstr "Зароблено з {sinceDate}"
 
 #: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
 msgid "Earned through {throughDay}"
@@ -5760,10 +5735,6 @@ msgstr "Менше місяців"
 #: src/rule/components/rule-condition-field-selector/rule-condition-field-selector.tsx
 msgid "Field: {label}"
 msgstr "Поле: {label}"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Figures"
-msgstr "Показники"
 
 #: src/categorize-inbox/components/categorize-inbox-group-row-file-button/categorize-inbox-group-row-file-button.tsx
 msgctxt "Categorize action"
@@ -6421,12 +6392,17 @@ msgid "In Shortcuts, add a Transaction automation. Pick cards and Run Immediatel
 msgstr "У Командах додайте автоматизацію «Транзакція». Виберіть картки та «Запускати негайно»."
 
 #: src/yield/hook/use-yield-analytics-card-text.hook.ts
+#: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "in the last 12 months"
 msgstr "за останні 12 місяців"
 
 #: src/yield/hook/use-yield-analytics-card-text.hook.ts
 msgid "in the last 13 weeks"
 msgstr "за останні 13 тижнів"
+
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "in the last 3 months"
+msgstr "за останні 3 місяці"
 
 #: src/yield/hook/use-yield-analytics-card-text.hook.ts
 #: src/yield/hook/use-yield-date-labels.hook.ts
@@ -6485,7 +6461,7 @@ msgstr "Включає рахунки, додані пізніше. Почнет
 msgid "Includes crypto"
 msgstr "Включно з криптовалютою"
 
-#: src/yield/component/yield-hero-line/yield-hero-line.tsx
+#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
 msgid "Includes estimated prices"
 msgstr "Включає оціночні ціни"
 
@@ -6516,6 +6492,10 @@ msgstr "Доходи й витрати"
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "Income before tax. Crypto is valued at that day’s opening price."
 msgstr "Дохід до сплати податку. Криптовалюта оцінюється за ціною відкриття того дня."
+
+#: src/yield/component/yield-section-header/yield-section-header.tsx
+msgid "Income by holding"
+msgstr "Дохід за активами"
 
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 msgid "Income received"
@@ -6760,18 +6740,16 @@ msgid "Last 1 month"
 msgstr "Останній 1 місяць"
 
 #: src/yield/component/yield-legend-running/yield-legend-running.tsx
-#: src/yield/constant/yield-range-name.constant.ts
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "Last 12 months"
 msgstr "Останні 12 місяців"
 
 #: src/sync/component/sync-history-step/sync-history-step.tsx
-#: src/yield/constant/yield-range-name.constant.ts
 msgid "Last 3 months"
 msgstr "Останні 3 місяці"
 
 #: src/sync/component/resync-window-option-row/resync-window-option-row.tsx
-#: src/yield/constant/yield-range-name.constant.ts
 msgid "Last 30 days"
 msgstr "Останні 30 днів"
 
@@ -7461,7 +7439,6 @@ msgstr "Потребують перевірки"
 msgid "Net"
 msgstr "Чистий"
 
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 #: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Net after tax"
 msgstr "Чистий дохід після податку"
@@ -7775,10 +7752,6 @@ msgid "No new transactions"
 msgstr "Нових транзакцій немає"
 
 #: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
-msgid "No passive income {caption}"
-msgstr "Немає пасивного доходу {caption}"
-
-#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
 msgid "No passive income {caption} · last payout {lastPayout}"
 msgstr "Немає пасивного доходу {caption} · остання виплата {lastPayout}"
 
@@ -7797,6 +7770,10 @@ msgstr "Немає виплат за попередні 3 місяці"
 #: src/yield/component/yield-hero-no-delta/yield-hero-no-delta.tsx
 msgid "No payouts in previous 30 days"
 msgstr "Немає виплат за попередні 30 днів"
+
+#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
+msgid "No payouts yet"
+msgstr "Виплат ще немає"
 
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "No positions yet"
@@ -7891,6 +7868,7 @@ msgstr "Немає тегів за запитом «{trimmedSearch}»"
 msgid "No tags yet"
 msgstr "Ще немає тегів"
 
+#: src/yield/hook/use-yield-hero-line-text.hook.ts
 #: src/yield/hook/use-yield-range-net-text.hook.ts
 msgid "No tax withheld"
 msgstr "Податок не утримано"
@@ -8016,10 +7994,6 @@ msgstr "Недостатньо історії цін"
 #: src/brokerage/component/security-trade-form/security-trade-form.tsx
 msgid "Not enough shares held on the trade date"
 msgstr "Недостатньо часток на дату операції"
-
-#: src/yield/hook/use-yield-position-rate-text.hook.ts
-msgid "not in yield"
-msgstr "не входить у дохідність"
 
 #: src/transaction/components/transaction-info-yield-source-row/transaction-info-yield-source-row.tsx
 msgid "Not linked"
@@ -8569,7 +8543,7 @@ msgstr "Інші варіанти"
 msgid "Other own accounts"
 msgstr "Інші власні рахунки"
 
-#: src/yield/component/yield-breakdown/yield-breakdown.tsx
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "Outlook"
 msgstr "Прогноз"
@@ -8644,6 +8618,10 @@ msgstr "Сплачено"
 #: src/installment-plan/component/installment-plan-paid-summary/installment-plan-paid-summary.tsx
 msgid "Paid {paidAmount} · {paidCount} of {installmentCount}"
 msgstr "Сплачено {paidAmount} · {paidCount} з {installmentCount}"
+
+#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
+msgid "Paid {rangeCaption}"
+msgstr "Виплачено {rangeCaption}"
 
 #: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
 msgid "Paid by stocks and dividend ETFs"
@@ -9231,10 +9209,6 @@ msgstr "Період, {currentLabel}"
 msgid "Rank"
 msgstr "Рейтинг"
 
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Rates and estimates"
-msgstr "Ставки й оцінки"
-
 #: src/auth/components/pin-sealing-state/pin-sealing-state.tsx
 msgid "Re-encrypting your data. Keep Budgie open, it restarts when finished."
 msgstr "Повторно шифруємо ваші дані. Не закривайте Budgie, після завершення застосунок перезапуститься."
@@ -9485,10 +9459,6 @@ msgstr "Прибрати фільтр {label}"
 msgid "Remove {name}?"
 msgstr "Видалити {name}?"
 
-#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
-msgid "Remove {scopeText} filter"
-msgstr "Прибрати фільтр {scopeText}"
-
 #: src/rule/components/rule-action-row/rule-action-row.tsx
 msgid "Remove action {position}"
 msgstr "Видалити дію {position}"
@@ -9525,7 +9495,6 @@ msgstr "Видалити комісію"
 msgid "Remove fee?"
 msgstr "Видалити комісію?"
 
-#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
 #: src/yield/component/yield-filter-chip/yield-filter-chip.tsx
 msgid "Remove filter"
 msgstr "Прибрати фільтр"
@@ -9777,7 +9746,6 @@ msgid "Rules work on imported transactions"
 msgstr "Правила працюють з імпортованими транзакціями"
 
 #: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
-#: src/yield/component/yield-legend-running/yield-legend-running.tsx
 msgid "Running total"
 msgstr "Наростаючий підсумок"
 
@@ -10335,10 +10303,6 @@ msgstr "Shortcuts недоступний на цьому пристрої."
 msgid "Shortfall: −{formattedDelta}"
 msgstr "Недоотримано: −{formattedDelta}"
 
-#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
-msgid "Show all"
-msgstr "Показати все"
-
 #: src/account/component/institution-accounts/institution-accounts.tsx
 msgid "Show all {accountsCount} accounts"
 msgstr "Показати всі рахунки ({accountsCount})"
@@ -10453,10 +10417,6 @@ msgstr "Увійдіть у свій акаунт"
 msgid "Similar transactions"
 msgstr "Схожі транзакції"
 
-#: src/yield/hook/use-yield-date-labels.hook.ts
-msgid "since {day}"
-msgstr "з {day}"
-
 #: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Since {day}"
 msgstr "З {day}"
@@ -10512,10 +10472,6 @@ msgstr "Розумні підказки"
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
 msgid "SmartBudget"
 msgstr "SmartBudget"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "So far"
-msgstr "Наразі"
 
 #: src/yield/hook/use-yield-analytics-period-label.hook.ts
 msgid "so far {periodLabel}"
@@ -10647,8 +10603,8 @@ msgid "Staking & Earn"
 msgstr "Стейкінг і Earn"
 
 #: src/yield/component/yield-empty-state/yield-empty-state.tsx
-msgid "Staking rewards, dividends, distributions and interest appear here once you have them."
-msgstr "Винагороди за стейкінг, дивіденди, розподіли і відсотки з’являться тут, щойно вони у вас будуть."
+msgid "Staking rewards, dividends, distributions and interest will show up here."
+msgstr "Тут з’являться винагороди за стейкінг, дивіденди, розподіли та відсотки."
 
 #: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 msgid "Start by hand. You can sync a supported bank later."
@@ -10794,6 +10750,10 @@ msgstr "Сховище"
 #: src/categorize-inbox/components/categorize-inbox-group-learned-transfer-option/categorize-inbox-group-learned-transfer-option.tsx
 msgid "Suggested"
 msgstr "Запропоновані"
+
+#: src/yield/component/yield-breakdown/yield-breakdown.tsx
+msgid "Summary"
+msgstr "Підсумок"
 
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 msgid "Summary unavailable"
@@ -11045,10 +11005,6 @@ msgstr "Натисніть +, щоб додати першу транзакці�
 msgid "Tap <0>Register</0>. The key file downloads to Files, in Downloads. Keep it secret."
 msgstr "Натисніть <0>Register</0>. Файл ключа завантажиться у Файли, в «Завантаження». Тримайте його в таємниці."
 
-#: src/yield/component/yield-legend/yield-legend.tsx
-msgid "Tap a kind to filter"
-msgstr "Торкніться виду, щоб відфільтрувати"
-
 #: src/category/components/category-icons-list/category-icons-list.tsx
 msgid "Tap a suggestion to use it for that category."
 msgstr "Торкніться пропозиції, щоб використати її для цієї категорії."
@@ -11056,10 +11012,6 @@ msgstr "Торкніться пропозиції, щоб використати
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Tap a value to copy it."
 msgstr "Торкніться значення, щоб скопіювати його."
-
-#: src/yield/component/yield-legend/yield-legend.tsx
-msgid "Tap again to show all"
-msgstr "Торкніться ще раз, щоб показати все"
 
 #: src/ai/component/voice-review-empty-state/voice-review-empty-state.tsx
 msgid "Tap re-record to try again"
@@ -11183,10 +11135,6 @@ msgstr "Модель чату зараз недоступна."
 #: src/sync/component/enable-banking-disconnect-row/enable-banking-disconnect-row.tsx
 msgid "The consent stays valid at your bank until it expires."
 msgstr "Згода залишається чинною у вашому банку, доки не закінчиться її строк."
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "The current period isn’t over yet."
-msgstr "Поточний період ще не завершено."
 
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "The download arrived damaged."
@@ -11539,10 +11487,6 @@ msgstr "цього року"
 msgid "This Year"
 msgstr "Цього року"
 
-#: src/yield/component/yield-legend-header/yield-legend-header.tsx
-msgid "Through {throughDay}"
-msgstr "До {throughDay}"
-
 #: src/budget/components/budget-funds-section/budget-funds-section.tsx
 msgid "Tick marks where savings should be by today."
 msgstr "Позначка показує, скільки має бути відкладено на сьогодні."
@@ -11730,10 +11674,6 @@ msgstr "Загальна прибутковість"
 #: src/account/component/home-section-return-pill/home-section-return-pill.tsx
 msgid "Total return, {spokenChange}"
 msgstr "Загальна дохідність: {spokenChange}"
-
-#: src/yield/component/yield-breakdown/yield-breakdown.tsx
-msgid "Totals · {rangeName}"
-msgstr "Підсумки · {rangeName}"
 
 #: src/settings/hook/use-biometric-label.hook.ts
 msgid "Touch ID"
@@ -12649,6 +12589,10 @@ msgstr "Виведення"
 msgid "Within plan"
 msgstr "У межах плану"
 
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+msgid "Without distributions"
+msgstr "Без розподілів"
+
 #: src/ai/component/ai-download-eta/ai-download-eta.tsx
 msgid "Working out the time left…"
 msgstr "Обчислюємо, скільки залишилося…"
@@ -12697,12 +12641,9 @@ msgid "Yesterday"
 msgstr "Вчора"
 
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Yield"
 msgstr "Дохідність"
-
-#: src/yield/hook/use-yield-breakdown-rows.hook.ts
-msgid "Yield · last 12 months"
-msgstr "Дохідність · останні 12 місяців"
 
 #: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Yield vs expected"

@@ -16,7 +16,7 @@ export const YieldChartPlot = () => {
     const summary = useYieldSummary();
 
     if (!isDefined(summary)) {
-        return <YieldChartPlotSkeleton />;
+        return <YieldChartPlotSkeleton hasLegend={!isDefined(screenKey.scopeId)} />;
     }
 
     return <YieldChartPlotContent summary={summary} isFailure={AsyncResult.isFailure(result)} />;

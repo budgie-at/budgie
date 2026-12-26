@@ -24,13 +24,13 @@ export const YieldHeroScrubDelta = ({ summary, bucket }: Props) => {
 
     const comparison = resolveYieldScrubComparison(summary, bucket, mode);
     const { label, tone, isFlat } = useYieldScrubDeltaFigures(comparison?.current ?? 0, comparison?.previous ?? 0);
-    const caption = useYieldScrubCaption(comparison?.previousBucket ?? null, summary.bucketUnit, isFlat);
+    const caption = useYieldScrubCaption(comparison, summary.bucketUnit, isFlat);
 
     if (!isDefined(comparison)) {
         return <View style={PLACEHOLDER_STYLE} />;
     }
 
-    const pillTone = isDefined(comparison.previousBucket) ? YieldDeltaToneEnum.NEUTRAL : tone;
+    const pillTone = comparison.isSeasonal ? YieldDeltaToneEnum.NEUTRAL : tone;
 
     return <YieldDeltaPill label={label} caption={caption} tone={pillTone} />;
 };

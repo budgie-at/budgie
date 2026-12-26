@@ -15,9 +15,10 @@ import type { YieldGroupEnum } from '@budgie/market';
 
 interface Props {
     readonly group: YieldGroupEnum;
+    readonly testIDSuffix?: string;
 }
 
-export const YieldKindFilterChip = ({ group }: Props) => {
+export const YieldKindFilterChip = ({ group, testIDSuffix }: Props) => {
     const { t } = useLingui();
     const { cancelScrub } = use(YieldSelectionContext);
     const { background } = useYieldGroupColor(group);
@@ -33,7 +34,7 @@ export const YieldKindFilterChip = ({ group }: Props) => {
             label={label}
             leading={<View className={cn('size-[8px] rounded-full', background)} />}
             onPress={handleClear}
-            {...testID(PassiveIncomeSelector.ClearFilter, 'kind')}
+            {...testID(PassiveIncomeSelector.ClearFilter, 'kind', testIDSuffix)}
         />
     );
 };

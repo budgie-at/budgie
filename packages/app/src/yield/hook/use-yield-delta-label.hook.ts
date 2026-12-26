@@ -29,6 +29,7 @@ export const useYieldDeltaLabel = (
     const amount = formatAmount(roundedChange, symbol);
 
     const resolvedTone = isZeroChange ? YieldDeltaToneEnum.NEUTRAL : tone;
+    const isShortRange = range === YieldRangeEnum.MONTH;
     const resolvedTrend = isZeroChange ? YieldHeroTrendEnum.NONE : trend;
     const sign = resolvedTrend === YieldHeroTrendEnum.DOWN ? '−' : '+';
     const comparison = useYieldComparisonPhrase(range, resolvedTone);
@@ -38,5 +39,10 @@ export const useYieldDeltaLabel = (
             : `${YIELD_TREND_ARROW[resolvedTrend]}${t`${sign}${amount} · ${sign}${change}`}`;
     const label = isNew ? t`New this period` : changeLabel;
 
-    return { label, caption: isNew ? '' : comparison, trend: resolvedTrend, tone: resolvedTone };
+    return {
+        label,
+        caption: isNew ? '' : comparison,
+        trend: resolvedTrend,
+        tone: isShortRange ? YieldDeltaToneEnum.NEUTRAL : resolvedTone
+    };
 };

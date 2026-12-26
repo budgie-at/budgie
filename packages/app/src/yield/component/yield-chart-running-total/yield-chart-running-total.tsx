@@ -66,7 +66,7 @@ export const YieldChartRunningTotal = ({ width, summary, axis }: Props) => {
                 d={paths.prior}
                 strokeClassName="accent-secondary-foreground"
                 strokeWidth={PRIOR_WIDTH}
-                strokeOpacity={0.6}
+                strokeOpacity={0.85}
                 fill="none"
             />
             <StyledPath d={paths.solid} strokeClassName={LINE_CLASSNAME} strokeWidth={LINE_WIDTH} fill="none" />

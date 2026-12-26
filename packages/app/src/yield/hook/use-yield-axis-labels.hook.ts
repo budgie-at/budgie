@@ -7,6 +7,7 @@ import { isDefined } from '@rnw-community/shared';
 import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../@generic/constant/protected-amount-placeholder.constant';
 import { useIsAmountProtected } from '../../@generic/hook/use-is-amount-protected.hook';
 import { YIELD_AXIS_GUTTER } from '../constant/yield-axis-gutter.constant';
+import { YIELD_AXIS_MAX_FONT_SIZE_MULTIPLIER } from '../constant/yield-axis-max-font-size-multiplier.constant';
 import { YIELD_PLOT_HEIGHT } from '../constant/yield-plot-height.constant';
 import { YIELD_STACK_GROUPS } from '../constant/yield-stack-groups.constant';
 import { YieldScreenContext } from '../context/yield-screen.context';
@@ -23,8 +24,7 @@ import type { YieldAxisInterface } from '../interface/yield-axis.interface';
 
 const GLYPH_WIDTH = 6.4;
 const GUTTER_PADDING = 8;
-const MAX_FONT_SCALE = 1.3;
-const TAX_LABEL_OFFSET = 14;
+const TAX_LABEL_OFFSET = 13;
 
 export const useYieldAxisLabels = (axis: YieldAxisInterface) => {
     const { t } = useLingui();
@@ -41,14 +41,22 @@ export const useYieldAxisLabels = (axis: YieldAxisInterface) => {
         );
     const axisLabels = buildLabels(axis);
     const zeroY = axisLabels.find(({ key }) => key === 'zero')?.y ?? YIELD_PLOT_HEIGHT;
-    const labels = [...axisLabels, ...(axis.bottom < 0 ? [{ key: 'tax', y: zeroY + TAX_LABEL_OFFSET, text: t`Tax` }] : [])];
+    const labels = [
+        ...axisLabels,
+        ...(axis.bottom < 0
+            ? [{ key: 'tax', y: zeroY + TAX_LABEL_OFFSET * Math.min(fontScale, YIELD_AXIS_MAX_FONT_SIZE_MULTIPLIER), text: t`Tax` }]
+            : [])
+    ];
     const stableAxes = isDefined(summary)
         ? Object.values(YieldChartModeEnum).flatMap(mode =>
               [null, ...YIELD_STACK_GROUPS].map(group => buildYieldSummaryAxis(summary, group, mode))
           )
         : [axis];
     const widest = Math.max(...stableAxes.flatMap(buildLabels).map(({ text }) => text.length), ...labels.map(({ text }) => text.length));
-    const gutter = Math.max(Math.ceil(widest * GLYPH_WIDTH * Math.min(fontScale, MAX_FONT_SCALE)) + GUTTER_PADDING, YIELD_AXIS_GUTTER);
+    const gutter = Math.max(
+        Math.ceil(widest * GLYPH_WIDTH * Math.min(fontScale, YIELD_AXIS_MAX_FONT_SIZE_MULTIPLIER)) + GUTTER_PADDING,
+        YIELD_AXIS_GUTTER
+    );
 
     return { labels, gutter };
 };

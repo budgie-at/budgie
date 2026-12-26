@@ -1,5 +1,5 @@
 import { plural } from '@lingui/core/macro';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { Text, View } from 'react-native';
@@ -53,20 +53,12 @@ export const YieldInfoSheetContent = ({ screenKey }: Props) => {
             contentClassName="gap-y-lg px-3xl"
             testID={PassiveIncomeSelector.InfoSheet}
         >
-            <Text accessibilityRole="header" className="text-[13px] font-semibold text-secondary-foreground">
-                <Trans>Figures</Trans>
-            </Text>
             <YieldInfoSheetBlock title={t`Earned`} body={t`Income before tax. Crypto is valued at that day’s opening price.`} />
             <YieldInfoSheetBlock title={t`Tax withheld`} body={t`Tax taken at source before payouts reach you.`} />
-            <YieldInfoSheetBlock title={t`Net after tax`} body={t`Earned minus tax withheld.`} />
-            <YieldInfoSheetBlock title={t`So far`} body={t`The current period isn’t over yet.`} />
             <YieldInfoSheetBlock
                 title={t`Comparison`}
                 body={t`The same length of time just before this range.\nChanges under 2% are shown as flat.`}
             />
-            <Text accessibilityRole="header" className="pt-md text-[13px] font-semibold text-secondary-foreground">
-                <Trans>Rates and estimates</Trans>
-            </Text>
             <YieldInfoSheetBlock
                 title={t`Yield`}
                 body={t`Earned over the last 12 months divided by the balance that earned it. Holdings without a rate are left out. Crypto uses your whole balance, staked or not. Distributions aren’t counted.`}

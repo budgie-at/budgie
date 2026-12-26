@@ -1,0 +1,1 @@
+export const YIELD_ROW_MAX_FONT_SIZE_MULTIPLIER = 2;

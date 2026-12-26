@@ -4,7 +4,6 @@ import { View } from 'react-native';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { YIELD_RANGE_NAME } from '../../constant/yield-range-name.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { useYieldBreakdownRows } from '../../hook/use-yield-breakdown-rows.hook';
 import { useYieldSummary } from '../../hook/use-yield-summary.hook';
@@ -20,13 +19,23 @@ export const YieldBreakdown = () => {
     const { screenKey } = use(YieldScreenContext);
     const rows = useYieldBreakdownRows(summary);
 
+    const hasOpenRow = isDefined(screenKey.scopeId) && screenKey.from !== screenKey.scopeId;
+    const openRow = hasOpenRow ? (
+        <YieldBreakdownSection>
+            <YieldOpenPositionRow />
+        </YieldBreakdownSection>
+    ) : null;
+
     if (!isDefined(summary)) {
-        return <YieldBreakdownSkeleton />;
+        return (
+            <View className="gap-y-[24px]">
+                {openRow}
+                <YieldBreakdownSkeleton />
+            </View>
+        );
     }
 
-    const rangeName = t(YIELD_RANGE_NAME[screenKey.key.range]);
     const { runRate } = summary;
-    const hasOpenRow = isDefined(screenKey.scopeId) && screenKey.from !== screenKey.scopeId;
     const hasTotalsRows = isNotEmptyArray(rows);
 
     if (!hasOpenRow && !hasTotalsRows && !isDefined(runRate)) {
@@ -35,23 +44,15 @@ export const YieldBreakdown = () => {
 
     return (
         <View className="gap-y-[24px]">
-            {hasOpenRow ? (
-                <YieldBreakdownSection>
-                    <YieldOpenPositionRow />
-                </YieldBreakdownSection>
-            ) : null}
+            {openRow}
             {hasTotalsRows ? (
-                <YieldBreakdownSection title={t`Totals · ${rangeName}`}>
+                <YieldBreakdownSection title={t`Summary`}>
                     {rows.map(row => (
                         <YieldBreakdownRow key={row.testID} {...row} />
                     ))}
                 </YieldBreakdownSection>
             ) : null}
-            {isDefined(runRate) ? (
-                <YieldBreakdownSection title={t`Outlook`}>
-                    <YieldBreakdownRunRate runRate={runRate} />
-                </YieldBreakdownSection>
-            ) : null}
+            {isDefined(runRate) ? <YieldBreakdownRunRate runRate={runRate} /> : null}
         </View>
     );
 };

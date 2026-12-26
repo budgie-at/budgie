@@ -334,6 +334,11 @@
     border-bottom-width: hairlineWidth();
 }
 
+@utility border-x-hairline {
+    border-left-width: hairlineWidth();
+    border-right-width: hairlineWidth();
+}
+
 @utility border-hairline {
     border-width: hairlineWidth();
 }

@@ -18,6 +18,7 @@ import { yieldSummaryFamily } from '../../constant/yield-summary-family-atom.con
 import { useYieldEntrySubtitle } from '../../hook/use-yield-entry-subtitle.hook';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
 import { YieldGroupIcon } from '../yield-group-icon/yield-group-icon';
+import { YieldRowChevron } from '../yield-row-chevron/yield-row-chevron';
 import { YieldRow } from '../yield-row/yield-row';
 
 import type { YieldScopeInterface } from '@budgie/contracts';
@@ -58,9 +59,12 @@ export const YieldEntryRowContent = ({ scope }: Props) => {
         <GroupedListIcon icon={UserIconNameEnum.Sprout} />
     );
 
-    const trailing = isNotEmptyString(earned) ? (
-        <Text className="text-[17px] font-semibold tabular-nums text-primary">{earned}</Text>
-    ) : null;
+    const trailing = (
+        <>
+            {isNotEmptyString(earned) ? <Text className="text-[17px] font-semibold tabular-nums text-primary">{earned}</Text> : null}
+            <YieldRowChevron />
+        </>
+    );
 
     return (
         <Animated.View entering={PRESENCE_ENTERING}>

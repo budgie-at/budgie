@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
-import { use } from 'react';
 import { View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { YieldScreenContext } from '../../context/yield-screen.context';
+import { testID } from '../../../@generic/utils/test-id.util';
+import { useYieldScopePosition } from '../../hook/use-yield-scope-position.hook';
 import { useYieldScopeTitle } from '../../hook/use-yield-scope-title.hook';
-import { useYieldSummary } from '../../hook/use-yield-summary.hook';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
 import { YieldFilterChip } from '../yield-filter-chip/yield-filter-chip';
 import { YieldPositionIcon } from '../yield-position-icon/yield-position-icon';
@@ -20,15 +19,14 @@ const SCALED_STYLE = {
     transform: [{ scale: AVATAR_SIZE / SOURCE_SIZE }]
 };
 
-export const YieldScopeFilterChip = () => {
-    const { screenKey } = use(YieldScreenContext);
-    const scopeTitle = useYieldScopeTitle();
-    const summary = useYieldSummary();
+interface Props {
+    readonly testIDSuffix?: string;
+}
 
-    const { positionAccountId } = screenKey.key;
-    const position = isDefined(positionAccountId)
-        ? summary?.positions.find(candidate => candidate.accountId === positionAccountId)
-        : summary?.positions.at(0);
+export const YieldScopeFilterChip = ({ testIDSuffix }: Props) => {
+    const scopeTitle = useYieldScopeTitle();
+    const position = useYieldScopePosition();
+
     const avatar = isDefined(position) ? (
         <View className="size-[16px]" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <View style={SCALED_STYLE}>
@@ -39,13 +37,17 @@ export const YieldScopeFilterChip = () => {
 
     const handleClear = () => void router.setParams({ position: '', instrument: '', focus: '' });
 
+    if (!isNotEmptyString(scopeTitle)) {
+        return null;
+    }
+
     return (
         <YieldFilterChip
             label={scopeTitle}
             leading={avatar}
             onPress={handleClear}
-            testID={PassiveIncomeSelector.ClearFilter}
-            labelTestID={PassiveIncomeSelector.Subtitle}
+            labelTestID={testID(PassiveIncomeSelector.Subtitle, testIDSuffix).testID}
+            {...testID(PassiveIncomeSelector.ClearFilter, testIDSuffix)}
         />
     );
 };

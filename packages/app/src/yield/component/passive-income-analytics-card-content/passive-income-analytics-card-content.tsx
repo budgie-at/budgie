@@ -43,13 +43,14 @@ export const PassiveIncomeAnalyticsCardContent = ({ earned, focus, period }: Pro
         period
     );
 
+    const openParams = isDefined(focus.focusDay)
+        ? { focus: focus.isCurrent ? '' : focus.focusDay }
+        : { periodFrom: period.fromDay, periodTo: period.toDay };
+
     const handlePress = () =>
         void router.push({
             pathname: '/passive-income',
-            params: {
-                range: focus.range,
-                ...(isDefined(focus.focusDay) ? { focus: focus.focusDay } : { periodFrom: period.fromDay, periodTo: period.toDay })
-            }
+            params: { range: focus.range, ...openParams }
         });
 
     return (

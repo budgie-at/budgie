@@ -10,16 +10,16 @@ import { cn } from '../../../@generic/utils/cn.util';
 import { YIELD_GROUP_LABEL } from '../../constant/yield-group-label.constant';
 import { YIELD_LEGEND_ROW_HEIGHT } from '../../constant/yield-legend-row-height.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
-import { YieldSelectionContext } from '../../context/yield-selection.context';
 import { useYieldGroupColor } from '../../hook/use-yield-group-color.hook';
 import { useYieldLegendAmounts } from '../../hook/use-yield-legend-amounts.hook';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
+import { YieldFilterAccessory } from '../yield-filter-accessory/yield-filter-accessory';
 import { YieldLegendEntry } from '../yield-legend-entry/yield-legend-entry';
 
 import type { YieldGroupEnum } from '@budgie/market';
 
 const ROW_STYLE = { minHeight: YIELD_LEGEND_ROW_HEIGHT };
-const ROW_CLASSNAME = 'w-full flex-row items-center gap-x-[8px] rounded-[12px] px-sm py-xs';
+const ROW_CLASSNAME = 'w-full flex-row items-center gap-x-[8px] rounded-[12px] px-[12px] py-xs';
 const SELECTION_CLASSNAME = 'absolute inset-y-0 inset-x-[2px] rounded-[12px] opacity-10';
 const ROW_HIT_SLOP = { top: 2, bottom: 2 };
 
@@ -33,12 +33,11 @@ interface Props {
 
 export const YieldLegendRow = ({ group, total, share, isCompact, onPress }: Props) => {
     const { t } = useLingui();
-    const { screenKey } = use(YieldScreenContext);
-    const { selectedIndex } = use(YieldSelectionContext);
+    const { requestedKey } = use(YieldScreenContext);
 
-    const isSelected = screenKey.key.group === group;
-    const isDimmed = isDefined(screenKey.key.group) && !isSelected;
-    const isEmpty = isDefined(selectedIndex) && !isPositiveNumber(total);
+    const isSelected = requestedKey.group === group;
+    const isDimmed = isDefined(requestedKey.group) && !isSelected;
+    const isEmpty = !isPositiveNumber(total);
     const { exact: exactAmount, amount, share: formattedShare } = useYieldLegendAmounts(total, share ?? 0, isCompact, isEmpty);
     const { background } = useYieldGroupColor(group);
     const label = t(YIELD_GROUP_LABEL[group]);
@@ -46,6 +45,8 @@ export const YieldLegendRow = ({ group, total, share, isCompact, onPress }: Prop
     const spokenAmount = isEmpty ? t`no income` : exactAmount;
     const accessibilityLabel = isNotEmptyString(shareText) ? t`${label}, ${spokenAmount}, ${shareText}` : t`${label}, ${spokenAmount}`;
     const accessibilityState = { selected: isSelected };
+
+    const isSelectable = isSelected || !isEmpty;
 
     const handlePress = () => void onPress(group);
 
@@ -57,6 +58,7 @@ export const YieldLegendRow = ({ group, total, share, isCompact, onPress }: Prop
             accessibilityHint={t`Filters the screen by this kind`}
             pressFeedback={HapticPressFeedbackEnum.SELECTION}
             onPress={handlePress}
+            disabled={!isSelectable}
             testID={PassiveIncomeSelector.LegendRow(group)}
             className={ROW_CLASSNAME}
             style={ROW_STYLE}
@@ -64,6 +66,7 @@ export const YieldLegendRow = ({ group, total, share, isCompact, onPress }: Prop
         >
             {isSelected ? <View pointerEvents="none" className={cn(SELECTION_CLASSNAME, background)} /> : null}
             <YieldLegendEntry group={group} label={label} amount={amount} share={shareText} isMuted={isDimmed} isEmpty={isEmpty} />
+            <YieldFilterAccessory isSelected={isSelected} isSelectable={isSelectable} />
         </HapticPressable>
     );
 };

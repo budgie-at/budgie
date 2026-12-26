@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { use } from 'react';
 import { Text, View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { YieldScreenContext } from '../../context/yield-screen.context';
 
@@ -20,14 +20,21 @@ export const YieldHeroNoDelta = ({ summary }: Props) => {
     const { screenKey } = use(YieldScreenContext);
 
     const { range } = screenKey.key;
-    const hasEarlierPeriod =
-        range !== YieldRangeEnum.ALL && isDefined(summary.firstYieldDay) && summary.firstYieldDay < summary.windowStart;
-    const previousPeriods: Record<YieldRangeEnum, string> = {
+    const hasEarlierPeriod = isDefined(summary.firstYieldDay) && summary.firstYieldDay < summary.windowStart;
+    const previousPeriods = {
         [YieldRangeEnum.MONTH]: t`No payouts in previous 30 days`,
         [YieldRangeEnum.QUARTER]: t`No payouts in previous 3 months`,
-        [YieldRangeEnum.YEAR]: t`No payouts in previous 12 months`,
-        [YieldRangeEnum.ALL]: t`No earlier period to compare`
+        [YieldRangeEnum.YEAR]: t`No payouts in previous 12 months`
     };
+
+    if (!isPositiveNumber(summary.earned.value)) {
+        return null;
+    }
+
+    if (range === YieldRangeEnum.ALL) {
+        return <View className="min-h-[22px]" />;
+    }
+
     const text = hasEarlierPeriod ? previousPeriods[range] : t`No earlier period to compare`;
 
     return (

@@ -14,10 +14,9 @@ import { useFormatYieldRate } from './use-format-yield-rate.hook';
 import type { YieldBreakdownRowInterface } from '../interface/yield-breakdown-row.interface';
 import type { YieldSummaryInterface } from '@budgie/market';
 
-const CENTS = 100;
+const SECONDARY_VALUE_CLASSNAME = 'text-[17px] tabular-nums text-secondary-foreground';
 const DAYS_PER_MONTH = 30.4375;
 const MIN_AVERAGE_MONTHS = 2;
-const SECONDARY_VALUE_CLASSNAME = 'text-right text-[17px] tabular-nums text-secondary-foreground';
 
 export const useYieldBreakdownRows = (summary: YieldSummaryInterface | null): readonly YieldBreakdownRowInterface[] => {
     const { t } = useLingui();
@@ -33,7 +32,9 @@ export const useYieldBreakdownRows = (summary: YieldSummaryInterface | null): re
     const averageStart =
         isDefined(summary.firstYieldDay) && summary.firstYieldDay > summary.windowStart ? summary.firstYieldDay : summary.windowStart;
     const monthCount = Math.round(differenceInDays(parseISO(summary.today), parseISO(averageStart)) / DAYS_PER_MONTH);
-    const rate = isDefined(screenKey.key.group) ? annualYield.rate : null;
+    const { rate } = annualYield;
+    const cryptoToday = formatAmount(cryptoRewardsToday?.value ?? 0);
+    const cryptoArrival = formatAmount(cryptoRewardsToday?.arrivalValue ?? 0);
 
     return [
         isPositiveNumber(tax)
@@ -44,7 +45,9 @@ export const useYieldBreakdownRows = (summary: YieldSummaryInterface | null): re
                   valueClassName: SECONDARY_VALUE_CLASSNAME
               }
             : null,
-        isPositiveNumber(tax) ? { title: t`Net after tax`, value: formatAmount(net), testID: PassiveIncomeSelector.NetAfterTax } : null,
+        isPositiveNumber(tax) && isDefined(screenKey.key.group)
+            ? { title: t`Net after tax`, value: formatAmount(net), testID: PassiveIncomeSelector.NetAfterTax }
+            : null,
         monthCount >= MIN_AVERAGE_MONTHS
             ? {
                   title: t`Monthly average`,
@@ -55,19 +58,17 @@ export const useYieldBreakdownRows = (summary: YieldSummaryInterface | null): re
             : null,
         isDefined(rate)
             ? {
-                  title: t`Yield · last 12 months`,
+                  title: t`Yield`,
+                  subtitle: t`Last 12 months`,
                   value: annualYield.isEstimated ? t`≈ ${{ formattedRate: formatRate(rate) }}` : formatRate(rate),
                   testID: PassiveIncomeSelector.YieldRate
               }
             : null,
-        isDefined(cryptoRewardsToday) &&
-        Math.round(cryptoRewardsToday.value * CENTS) !== Math.round(cryptoRewardsToday.arrivalValue * CENTS)
+        isDefined(cryptoRewardsToday) && cryptoToday !== cryptoArrival
             ? {
                   title: t`Crypto rewards at today’s prices`,
-                  subtitle: t`${{ arrival: formatAmount(cryptoRewardsToday.arrivalValue) }} when received`,
-                  value: cryptoRewardsToday.isEstimated
-                      ? t`≈ ${{ amount: formatAmount(cryptoRewardsToday.value) }}`
-                      : formatAmount(cryptoRewardsToday.value),
+                  subtitle: t`${{ arrival: cryptoArrival }} when received`,
+                  value: cryptoRewardsToday.isEstimated ? t`≈ ${{ amount: cryptoToday }}` : cryptoToday,
                   testID: PassiveIncomeSelector.CryptoToday
               }
             : null,

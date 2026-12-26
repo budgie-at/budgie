@@ -28,7 +28,11 @@ export const YieldMonthHeader = ({ month, total }: Props) => {
 
     return (
         <View className="px-3xl pt-xl pb-sm">
-            <Text accessibilityRole="header" className="text-[13px] font-semibold tabular-nums text-secondary-foreground">
+            <Text
+                accessibilityRole="header"
+                className="text-[13px] font-semibold tabular-nums text-secondary-foreground"
+                maxFontSizeMultiplier={1.6}
+            >
                 {headerLabel}
             </Text>
         </View>

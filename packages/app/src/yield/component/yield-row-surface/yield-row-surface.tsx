@@ -6,12 +6,17 @@ import type { ReactNode } from 'react';
 
 interface Props {
     readonly position?: TransactionListRowPositionEnum;
+    readonly separatorInset?: number;
     readonly children: ReactNode;
 }
 
-const SEPARATOR_INSET = 64;
+const DEFAULT_SEPARATOR_INSET = 64;
 
-export const YieldRowSurface = ({ position = TransactionListRowPositionEnum.SINGLE, children }: Props) => {
+export const YieldRowSurface = ({
+    position = TransactionListRowPositionEnum.SINGLE,
+    separatorInset = DEFAULT_SEPARATOR_INSET,
+    children
+}: Props) => {
     const hasTopBorder = position === TransactionListRowPositionEnum.FIRST || position === TransactionListRowPositionEnum.SINGLE;
     const hasBottomBorder = position === TransactionListRowPositionEnum.LAST || position === TransactionListRowPositionEnum.SINGLE;
     const className = cn(
@@ -22,7 +27,7 @@ export const YieldRowSurface = ({ position = TransactionListRowPositionEnum.SING
     );
 
     return (
-        <TransactionRowSurface position={position} separatorInset={SEPARATOR_INSET} className={className}>
+        <TransactionRowSurface position={position} separatorInset={separatorInset} className={className}>
             {children}
         </TransactionRowSurface>
     );

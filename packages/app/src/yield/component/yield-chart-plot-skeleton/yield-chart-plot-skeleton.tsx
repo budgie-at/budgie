@@ -8,7 +8,6 @@ import { YIELD_AXIS_GUTTER } from '../../constant/yield-axis-gutter.constant';
 import { YIELD_CHART_TICKS_HEIGHT } from '../../constant/yield-chart-ticks-height.constant';
 import { YIELD_FOOTNOTE_HEIGHT } from '../../constant/yield-footnote-height.constant';
 import { YIELD_LABEL_BAND, YIELD_PLOT_BOTTOM_GAP } from '../../constant/yield-label-band.constant';
-import { YIELD_LEGEND_HEADER_HEIGHT } from '../../constant/yield-legend-header-height.constant';
 import { YIELD_LEGEND_ROW_HEIGHT } from '../../constant/yield-legend-row-height.constant';
 import { YIELD_NEGATIVE_BAND } from '../../constant/yield-negative-band.constant';
 import { YIELD_PLOT_HEIGHT } from '../../constant/yield-plot-height.constant';
@@ -28,7 +27,7 @@ const BARS = [
     { id: 'l', style: { height: '60%' } }
 ] as const;
 
-const LEGEND_ROWS = ['first', 'second', 'third', 'fourth', 'fifth'] as const;
+const LEGEND_ROWS = ['first', 'second', 'third', 'fourth'] as const;
 const TICK_INDICES = [2, 5, 8, 11] as const;
 const TICK_WIDTH = 32;
 const TICKS = TICK_INDICES.map(index => ({
@@ -47,7 +46,7 @@ const GRID_LINES = Array.from({ length: GRID_INTERVALS + 1 }, (_, index) => {
     };
 });
 const LABEL_HEIGHT = 8;
-const LABEL_CENTER_OFFSET = 12;
+const LABEL_CENTER_OFFSET = LABEL_HEIGHT / 2;
 const AXIS_LABELS = GRID_LINES.map(({ id, style }) => ({ id, style: { top: style.top - LABEL_CENTER_OFFSET, height: LABEL_HEIGHT } }));
 const FRAME_STYLE = { height: YIELD_PLOT_HEIGHT + YIELD_LABEL_BAND };
 const PLOT_STYLE = { marginTop: YIELD_LABEL_BAND, height: YIELD_PLOT_HEIGHT };
@@ -57,12 +56,15 @@ const GUTTER_STYLE = { width: YIELD_AXIS_GUTTER, marginTop: YIELD_LABEL_BAND, he
 const TICKS_ROW_STYLE = { height: YIELD_CHART_TICKS_HEIGHT, marginTop: YIELD_PLOT_BOTTOM_GAP, paddingRight: YIELD_AXIS_GUTTER };
 const TICKS_TRACK_STYLE = { marginHorizontal: MARKET_CHART_PADDING_X, height: YIELD_CHART_TICKS_HEIGHT };
 const LEGEND_ROW_STYLE = { height: YIELD_LEGEND_ROW_HEIGHT };
-const LEGEND_HEADER_STYLE = { height: YIELD_LEGEND_HEADER_HEIGHT };
 const FOOTNOTE_STYLE = { height: YIELD_FOOTNOTE_HEIGHT };
 
 const BUSY_STATE = { busy: true };
 
-export const YieldChartPlotSkeleton = () => {
+interface Props {
+    readonly hasLegend: boolean;
+}
+
+export const YieldChartPlotSkeleton = ({ hasLegend }: Props) => {
     const pulseStyle = useSkeletonPulseStyle();
 
     return (
@@ -109,11 +111,10 @@ export const YieldChartPlotSkeleton = () => {
                     </View>
                 </View>
             </View>
-            <View className="gap-y-xs">
-                <View className="flex-row items-center justify-between" style={LEGEND_HEADER_STYLE}>
-                    <View className="h-[12px] w-[96px] rounded-full bg-secondary-corner" />
-                    <View className="h-[12px] w-[112px] rounded-full bg-secondary-corner" />
-                </View>
+            <View className="justify-center" style={FOOTNOTE_STYLE}>
+                <View className="h-[12px] w-7/12 rounded-full bg-secondary-corner" />
+            </View>
+            {hasLegend ? (
                 <View>
                     {LEGEND_ROWS.map(row => (
                         <View key={row} className="flex-row items-center gap-x-[8px]" style={LEGEND_ROW_STYLE}>
@@ -123,10 +124,7 @@ export const YieldChartPlotSkeleton = () => {
                         </View>
                     ))}
                 </View>
-            </View>
-            <View className="justify-center" style={FOOTNOTE_STYLE}>
-                <View className="h-[12px] w-7/12 rounded-full bg-secondary-corner" />
-            </View>
+            ) : null}
         </Animated.View>
     );
 };

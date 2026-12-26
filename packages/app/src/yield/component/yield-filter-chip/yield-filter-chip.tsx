@@ -39,7 +39,7 @@ export const YieldFilterChip = ({ label, onPress, testID, labelTestID, leading =
                     testID={labelTestID}
                     numberOfLines={1}
                     className="shrink text-sm font-semibold text-primary"
-                    maxFontSizeMultiplier={2}
+                    maxFontSizeMultiplier={1.5}
                 >
                     {label}
                 </Text>

@@ -51,9 +51,9 @@ it('stacks visible groups bottom to top with a 2 pt gap and rounds only the top 
     expect(interest).toMatchObject({ y: 0, height: 80, radius: 4 });
 });
 
-it('merges a segment under 3 pt into the one above and draws tax below zero', () => {
+it('merges a segment under 2 pt into the one above and draws tax below zero', () => {
     const layout = buildYieldBarLayout({
-        buckets: [bucket(1, 99, 20)],
+        buckets: [bucket(0.5, 99.5, 20)],
         visibleGroups: VISIBLE,
         width: 112,
         height: 240,
@@ -86,14 +86,14 @@ it('draws nothing for an empty bucket and 1 pt gaps on narrow bars', () => {
     expect(empty.tax[0]).toMatchObject({ y: 200, height: 0 });
 });
 
-it('merges on the drawn height so no visible segment is shorter than 3 pt', () => {
-    const layout = buildYieldBarLayout({ buckets: [bucket(2, 98)], visibleGroups: VISIBLE, width: 112, height: 200, axis: axisOf100 });
+it('keeps a 3 pt inner segment visible by shrinking its gap', () => {
+    const layout = buildYieldBarLayout({ buckets: [bucket(1.5, 98.5)], visibleGroups: VISIBLE, width: 112, height: 200, axis: axisOf100 });
 
-    expect(layout.groups[YieldGroupEnum.STAKING_EARN][0]?.height).toBe(0);
-    expect(layout.groups[YieldGroupEnum.INTEREST][0]).toMatchObject({ y: 0, height: 200 });
+    expect(layout.groups[YieldGroupEnum.STAKING_EARN][0]).toMatchObject({ y: 198, height: 2 });
+    expect(layout.groups[YieldGroupEnum.INTEREST][0]).toMatchObject({ y: 0, height: 197 });
 });
 
-it('cascades a merge through three small groups into the top one', () => {
+it('carries small groups up until they are tall enough to draw', () => {
     const layout = buildYieldBarLayout({
         buckets: [full(1, 1, 1, 97)],
         visibleGroups: ALL_GROUPS,
@@ -103,9 +103,9 @@ it('cascades a merge through three small groups into the top one', () => {
     });
 
     expect(layout.groups[YieldGroupEnum.STAKING_EARN][0]?.height).toBe(0);
-    expect(layout.groups[YieldGroupEnum.INTEREST][0]?.height).toBe(0);
+    expect(layout.groups[YieldGroupEnum.INTEREST][0]).toMatchObject({ y: 98, height: 2 });
     expect(layout.groups[YieldGroupEnum.DIVIDENDS][0]?.height).toBe(0);
-    expect(layout.groups[YieldGroupEnum.DISTRIBUTIONS][0]).toMatchObject({ y: 0, height: 100, radius: 4 });
+    expect(layout.groups[YieldGroupEnum.DISTRIBUTIONS][0]).toMatchObject({ y: 0, height: 98, radius: 4 });
 });
 
 it('caps the radius at the segment height and gives empty rects no radius', () => {

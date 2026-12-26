@@ -10,7 +10,7 @@ import { YieldScreenContext } from '../../context/yield-screen.context';
 import { YieldSelectionContext } from '../../context/yield-selection.context';
 import { YieldChartModeEnum } from '../../enum/yield-chart-mode.enum';
 import { useYieldDateLabels } from '../../hook/use-yield-date-labels.hook';
-import { useYieldSinceDate } from '../../hook/use-yield-since-date.hook';
+import { isYieldAwaitingFirstPayout } from '../../utils/is-yield-awaiting-first-payout.util';
 import { YieldHeroCaptionText } from '../yield-hero-caption-text/yield-hero-caption-text';
 import { YieldHeroPeriodCaption } from '../yield-hero-period-caption/yield-hero-period-caption';
 
@@ -28,10 +28,10 @@ export const YieldHeroCaption = ({ summary, bucket }: Props) => {
             key: { group },
             period
         },
-        mode
+        mode,
+        rangeCaption
     } = use(YieldScreenContext);
     const { isPeriodCaption } = use(YieldSelectionContext);
-    const sinceDate = useYieldSinceDate(summary);
     const { formatEarnedCaption } = useYieldDateLabels();
     const { formatDayAndMonthAndYear } = useFormatDate();
 
@@ -42,7 +42,8 @@ export const YieldHeroCaption = ({ summary, bucket }: Props) => {
     const groupLabel = isDefined(group) ? t(YIELD_GROUP_LABEL[group]) : '';
     const throughDay = isDefined(bucket) ? formatDayAndMonthAndYear(parseISO(bucket.end)) : '';
     const earnedCaption = isDefined(bucket) ? formatEarnedCaption(bucket, summary.bucketUnit) : '';
-    const restingCaption = isDefined(group) ? t`${groupLabel} since ${sinceDate}` : t`Earned since ${sinceDate}`;
+    const rangeText = isYieldAwaitingFirstPayout(summary) ? t`Paid ${rangeCaption}` : t`Earned ${rangeCaption}`;
+    const restingCaption = isDefined(group) ? `${groupLabel} ${rangeCaption}` : rangeText;
     const scrubCaption = mode === YieldChartModeEnum.RUNNING_TOTAL ? t`Earned through ${throughDay}` : earnedCaption;
     const caption = isDefined(bucket) ? scrubCaption : restingCaption;
 

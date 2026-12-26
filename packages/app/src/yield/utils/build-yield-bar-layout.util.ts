@@ -18,6 +18,7 @@ const NARROW_BAR_RADIUS = 2;
 const MIN_BAR_WIDTH = 6;
 const SLOT_GUTTER = 1;
 const MIN_SEGMENT_HEIGHT = 3;
+const MIN_INNER_SEGMENT_HEIGHT = 2;
 const MIN_TAX_HEIGHT = 3;
 const SEGMENT_GAP = 2;
 const NARROW_SEGMENT_GAP = 1;
@@ -31,7 +32,7 @@ const buildGroupRecord = (): Record<YieldGroupEnum, YieldBarRectInterface[]> => 
     [YieldGroupEnum.TAX]: []
 });
 
-const mergeSmallSegments = (heights: readonly number[], gap: number) => {
+const mergeSmallSegments = (heights: readonly number[]) => {
     const topIndex = heights.findLastIndex(height => height > 0);
     let carried = 0;
 
@@ -42,7 +43,7 @@ const mergeSmallSegments = (heights: readonly number[], gap: number) => {
 
         const total = height + carried;
 
-        if (index < topIndex && total - gap < MIN_SEGMENT_HEIGHT) {
+        if (index < topIndex && total < MIN_INNER_SEGMENT_HEIGHT) {
             carried = total;
 
             return 0;
@@ -77,8 +78,7 @@ export const buildYieldBarLayout = ({
         const merged = mergeSmallSegments(
             YIELD_STACK_GROUPS.map(group =>
                 visibleGroups.includes(group) && isPositiveNumber(bucket.total) ? bucket.amounts[group] * scale : 0
-            ),
-            gap
+            )
         );
         const topIndex = merged.findLastIndex(segment => segment > 0);
         const heights = merged.map((segment, groupIndex) => (groupIndex === topIndex ? Math.max(segment, MIN_SEGMENT_HEIGHT) : segment));
@@ -89,7 +89,7 @@ export const buildYieldBarLayout = ({
         YIELD_STACK_GROUPS.forEach((group, groupIndex) => {
             const segment = heights.at(groupIndex) ?? 0;
             const isTop = groupIndex === topIndex;
-            const drawn = isTop ? segment : Math.max(segment - gap, 0);
+            const drawn = isTop ? segment : Math.max(segment - gap, Math.min(segment, MIN_INNER_SEGMENT_HEIGHT));
 
             groups[group].push({
                 x: left,

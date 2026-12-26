@@ -31,7 +31,7 @@ export const YieldChartSummary = ({ summary }: Props) => {
     const isEmpty = count === 0;
     const isSingle = count === 1;
     const hasOlderPayouts = isDefined(summary.firstYieldDay) && summary.firstYieldDay < summary.windowStart;
-    const isSeeAllTimeVisible = (isEmpty || (isSingle && hasOlderPayouts)) && screenKey.key.range !== YieldRangeEnum.ALL;
+    const isSeeAllTimeVisible = (isEmpty || isSingle) && hasOlderPayouts && screenKey.key.range !== YieldRangeEnum.ALL;
     const title = t({ id: 'passive-income.payouts.title', message: plural(count, { one: '# payout', other: '# payouts' }) });
     const filledBuckets = summary.buckets.filter(bucket => bucket.total > 0);
     const isMultiple = count > 1;

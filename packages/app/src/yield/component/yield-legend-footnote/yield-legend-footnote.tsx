@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { YIELD_FOOTNOTE_HEIGHT } from '../../constant/yield-footnote-height.constant';
 import { useYieldFootnoteFocus } from '../../hook/use-yield-footnote-focus.hook';
 import { useYieldFootnoteState } from '../../hook/use-yield-footnote-state.hook';
@@ -36,13 +37,28 @@ export const YieldLegendFootnote = () => {
                 >
                     {isFailure ? <YieldLegendRetry /> : null}
                     {isFailure ? null : <YieldLegendInProgressSwatch />}
-                    {isFailure ? null : <Text className="text-sm text-secondary-foreground">{details}</Text>}
+                    {isFailure ? null : (
+                        <Text className="text-sm text-secondary-foreground" maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}>
+                            {details}
+                        </Text>
+                    )}
                 </View>
             ) : null}
             {isEstimated ? (
-                <View ref={estimatedRef} accessible className="pl-[20px]" testID={PassiveIncomeSelector.LegendRow(ESTIMATED_KEY)}>
-                    <Text className="text-sm text-secondary-foreground">
-                        <Trans>≈ Includes estimated prices</Trans>
+                <View
+                    ref={estimatedRef}
+                    accessible
+                    className="flex-row items-center gap-x-[8px]"
+                    testID={PassiveIncomeSelector.LegendRow(ESTIMATED_KEY)}
+                >
+                    <Text
+                        className="w-[12px] text-center text-sm text-secondary-foreground"
+                        maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
+                    >
+                        ≈
+                    </Text>
+                    <Text className="shrink text-sm text-secondary-foreground" maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}>
+                        <Trans>Includes estimated prices</Trans>
                     </Text>
                 </View>
             ) : null}

@@ -1,5 +1,4 @@
 import { YieldDeltaKindEnum, YieldRangeEnum } from '@budgie/market';
-import { Trans } from '@lingui/react/macro';
 import { use } from 'react';
 import { Text, View } from 'react-native';
 
@@ -10,7 +9,6 @@ import { YIELD_HERO_LINE_MIN_HEIGHT } from '../../constant/yield-hero-metrics.co
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { useYieldDeltaLabel } from '../../hook/use-yield-delta-label.hook';
 import { useYieldHeroLineText } from '../../hook/use-yield-hero-line-text.hook';
-import { useYieldIsEstimated } from '../../hook/use-yield-is-estimated.hook';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
 import { YieldDeltaPill } from '../yield-delta-pill/yield-delta-pill';
 import { YieldHeroNoDelta } from '../yield-hero-no-delta/yield-hero-no-delta';
@@ -30,21 +28,20 @@ const LINE_STYLE = { minHeight: YIELD_HERO_LINE_MIN_HEIGHT };
 export const YieldHeroLine = ({ summary, bucket }: Props) => {
     const { screenKey, symbol, decimalPlaces } = use(YieldScreenContext);
     const text = useYieldHeroLineText(summary, bucket);
-    const isEstimated = useYieldIsEstimated(summary);
     const isAccessibilityText = useIsAccessibilityTextSize();
 
     const { label, caption, tone } = useYieldDeltaLabel(summary, screenKey.key.range, symbol, decimalPlaces);
 
     const hasDelta = summary.delta?.kind === YieldDeltaKindEnum.CHANGE && screenKey.key.range !== YieldRangeEnum.ALL;
     const lineText = isAccessibilityText ? text.replace(' · ', '\n') : text;
-    const delta = hasDelta ? (
+    const restingLine = hasDelta ? (
         <YieldDeltaPill label={label} caption={caption} tone={tone} testID={PassiveIncomeSelector.Delta} />
     ) : (
         <YieldHeroNoDelta summary={summary} />
     );
 
     return (
-        <View className="justify-center" style={LINE_STYLE}>
+        <View style={LINE_STYLE}>
             <Text
                 testID={PassiveIncomeSelector.YieldLine}
                 maxFontSizeMultiplier={LINE_MAX_FONT_SIZE_MULTIPLIER}
@@ -53,13 +50,8 @@ export const YieldHeroLine = ({ summary, bucket }: Props) => {
             >
                 {lineText}
             </Text>
-            {isEstimated ? (
-                <Text maxFontSizeMultiplier={LINE_MAX_FONT_SIZE_MULTIPLIER} className="text-[13px] text-secondary-foreground">
-                    <Trans>Includes estimated prices</Trans>
-                </Text>
-            ) : null}
             <View className="mt-[8px] items-start">
-                {isDefined(bucket) ? <YieldHeroScrubDelta summary={summary} bucket={bucket} /> : delta}
+                {isDefined(bucket) ? <YieldHeroScrubDelta summary={summary} bucket={bucket} /> : restingLine}
             </View>
         </View>
     );

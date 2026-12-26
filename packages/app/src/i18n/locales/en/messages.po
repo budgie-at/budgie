@@ -122,7 +122,7 @@ msgid "{0, plural, one {# payment} other {# payments}}"
 msgstr "{0, plural, one {# payment} other {# payments}}"
 
 #. placeholder {0}: siblings.length
-#: src/yield/hook/use-yield-payout-row-text.hook.ts
+#: src/yield/hook/use-yield-payout-row-labels.hook.ts
 msgid "{0, plural, one {# payout} other {# payouts}}"
 msgstr "{0, plural, one {# payout} other {# payouts}}"
 
@@ -213,6 +213,7 @@ msgid "{accountsCount, plural, one {# account} other {# accounts}}"
 msgstr "{accountsCount, plural, one {# account} other {# accounts}}"
 
 #: src/yield/hook/use-yield-position-row-text.hook.ts
+#: src/yield/hook/use-yield-range-net-text.hook.ts
 msgid "{accruingAmount} accruing"
 msgstr "{accruingAmount} accruing"
 
@@ -327,6 +328,10 @@ msgstr "{code} · Base currency"
 #: src/recurring/components/recurring-summary-card/recurring-summary-card.tsx
 msgid "{committedCount, plural, one {# bill} other {# bills}}"
 msgstr "{committedCount, plural, one {# bill} other {# bills}}"
+
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+msgid "{comparableAmount} in the last 12 months"
+msgstr "{comparableAmount} in the last 12 months"
 
 #: src/inzhur/component/inzhur-operations-details/inzhur-operations-details.tsx
 msgid "{conversionCount, plural, one {# operation} other {# operations}}"
@@ -688,10 +693,6 @@ msgstr "{gigabytes} GB"
 msgid "{groupCount, plural, one {# group} other {# groups}}"
 msgstr "{groupCount, plural, one {# group} other {# groups}}"
 
-#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
-msgid "{groupLabel} since {sinceDate}"
-msgstr "{groupLabel} since {sinceDate}"
-
 #: src/brokerage/component/security-holding-row/security-holding-row.tsx
 msgid "{held} held"
 msgstr "{held} held"
@@ -845,16 +846,8 @@ msgid "{name} raised to {amountLabel}"
 msgstr "{name} raised to {amountLabel}"
 
 #: src/yield/hook/use-yield-hero-line-text.hook.ts
-msgid "{net} · no tax withheld"
-msgstr "{net} · no tax withheld"
-
-#: src/yield/hook/use-yield-hero-line-text.hook.ts
 msgid "{net} after tax · {tax} tax"
 msgstr "{net} after tax · {tax} tax"
-
-#: src/yield/hook/use-yield-range-net-text.hook.ts
-msgid "{netText} · {formattedRate} annual yield"
-msgstr "{netText} · {formattedRate} annual yield"
 
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 msgid "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
@@ -1319,10 +1312,6 @@ msgstr "≈ {formattedMonths} mo"
 msgid "≈ {formattedRate}"
 msgstr "≈ {formattedRate}"
 
-#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
-msgid "≈ Includes estimated prices"
-msgstr "≈ Includes estimated prices"
-
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "≈ marks an estimate: a projection, or a value using an estimated price."
 msgstr "≈ marks an estimate: a projection, or a value using an estimated price."
@@ -1510,7 +1499,6 @@ msgstr "about the same as this point last period"
 msgid "about the same as this point last year"
 msgstr "about the same as this point last year"
 
-#: src/yield/component/yield-empty-state/yield-empty-state.tsx
 #: src/yield/component/yield-hero-info-button/yield-hero-info-button.tsx
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "About these figures"
@@ -1623,10 +1611,6 @@ msgstr "Accruing {accruingAmount}"
 #: src/rule/components/rule-action-type-selector/rule-action-type-selector.tsx
 msgid "Action: {label}"
 msgstr "Action: {label}"
-
-#: src/yield/component/yield-section-header/yield-section-header.tsx
-msgid "Active"
-msgstr "Active"
 
 #: src/settings/components/budget-management-card/budget-management-card.tsx
 msgid "Active budget"
@@ -1940,7 +1924,6 @@ msgstr "all time"
 
 #: src/i18n/hook/use-format-date-range.hook.ts
 #: src/yield/component/yield-range-control/yield-range-control.tsx
-#: src/yield/constant/yield-range-name.constant.ts
 msgid "All time"
 msgstr "All time"
 
@@ -2339,10 +2322,6 @@ msgstr "At last known price, ≈ {rateLabel} per {instrumentCode}"
 #: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
 msgid "At today’s balances and rates"
 msgstr "At today’s balances and rates"
-
-#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
-msgid "At today’s balances and rates, excluding distributions"
-msgstr "At today’s balances and rates, excluding distributions"
 
 #: src/categorize-inbox/components/categorize-inbox-group-attach-debt-option/categorize-inbox-group-attach-debt-option.tsx
 #: src/transaction/components/transaction-list-attach-debt-menu-item/transaction-list-attach-debt-menu-item.tsx
@@ -3192,6 +3171,10 @@ msgstr "Changes not uploaded"
 #: src/budget/hooks/use-budget-forecast-labels.hook.ts
 msgid "Chart max {scaleAmount}"
 msgstr "Chart max {scaleAmount}"
+
+#: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
+msgid "Chart, {currentLabel}"
+msgstr "Chart, {currentLabel}"
 
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets, subscriptions and balances."
@@ -5123,6 +5106,10 @@ msgstr "Earned"
 msgid "Earned {amountText} before tax through {throughDay}."
 msgstr "Earned {amountText} before tax through {throughDay}."
 
+#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
+msgid "Earned {rangeCaption}"
+msgstr "Earned {rangeCaption}"
+
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Earned in {month}"
 msgstr "Earned in {month}"
@@ -5135,17 +5122,9 @@ msgstr "Earned in {quarter}"
 msgid "Earned in {year}"
 msgstr "Earned in {year}"
 
-#: src/yield/component/yield-section-header/yield-section-header.tsx
-msgid "Earned in range"
-msgstr "Earned in range"
-
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Earned in the week of {weekStart}"
 msgstr "Earned in the week of {weekStart}"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Earned minus tax withheld."
-msgstr "Earned minus tax withheld."
 
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Earned on {day}"
@@ -5154,10 +5133,6 @@ msgstr "Earned on {day}"
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "Earned over the last 12 months divided by the balance that earned it. Holdings without a rate are left out. Crypto uses your whole balance, staked or not. Distributions aren’t counted."
 msgstr "Earned over the last 12 months divided by the balance that earned it. Holdings without a rate are left out. Crypto uses your whole balance, staked or not. Distributions aren’t counted."
-
-#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
-msgid "Earned since {sinceDate}"
-msgstr "Earned since {sinceDate}"
 
 #: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
 msgid "Earned through {throughDay}"
@@ -5761,10 +5736,6 @@ msgstr "Fewer months"
 #: src/rule/components/rule-condition-field-selector/rule-condition-field-selector.tsx
 msgid "Field: {label}"
 msgstr "Field: {label}"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Figures"
-msgstr "Figures"
 
 #: src/categorize-inbox/components/categorize-inbox-group-row-file-button/categorize-inbox-group-row-file-button.tsx
 msgctxt "Categorize action"
@@ -6422,12 +6393,17 @@ msgid "In Shortcuts, add a Transaction automation. Pick cards and Run Immediatel
 msgstr "In Shortcuts, add a Transaction automation. Pick cards and Run Immediately."
 
 #: src/yield/hook/use-yield-analytics-card-text.hook.ts
+#: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "in the last 12 months"
 msgstr "in the last 12 months"
 
 #: src/yield/hook/use-yield-analytics-card-text.hook.ts
 msgid "in the last 13 weeks"
 msgstr "in the last 13 weeks"
+
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "in the last 3 months"
+msgstr "in the last 3 months"
 
 #: src/yield/hook/use-yield-analytics-card-text.hook.ts
 #: src/yield/hook/use-yield-date-labels.hook.ts
@@ -6486,7 +6462,7 @@ msgstr "Includes accounts you add later. Starts when you sign in to iCloud."
 msgid "Includes crypto"
 msgstr "Includes crypto"
 
-#: src/yield/component/yield-hero-line/yield-hero-line.tsx
+#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
 msgid "Includes estimated prices"
 msgstr "Includes estimated prices"
 
@@ -6517,6 +6493,10 @@ msgstr "Income and expenses"
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "Income before tax. Crypto is valued at that day’s opening price."
 msgstr "Income before tax. Crypto is valued at that day’s opening price."
+
+#: src/yield/component/yield-section-header/yield-section-header.tsx
+msgid "Income by holding"
+msgstr "Income by holding"
 
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 msgid "Income received"
@@ -6761,18 +6741,16 @@ msgid "Last 1 month"
 msgstr "Last 1 month"
 
 #: src/yield/component/yield-legend-running/yield-legend-running.tsx
-#: src/yield/constant/yield-range-name.constant.ts
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "Last 12 months"
 msgstr "Last 12 months"
 
 #: src/sync/component/sync-history-step/sync-history-step.tsx
-#: src/yield/constant/yield-range-name.constant.ts
 msgid "Last 3 months"
 msgstr "Last 3 months"
 
 #: src/sync/component/resync-window-option-row/resync-window-option-row.tsx
-#: src/yield/constant/yield-range-name.constant.ts
 msgid "Last 30 days"
 msgstr "Last 30 days"
 
@@ -7462,7 +7440,6 @@ msgstr "Needs review"
 msgid "Net"
 msgstr "Net"
 
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 #: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Net after tax"
 msgstr "Net after tax"
@@ -7776,10 +7753,6 @@ msgid "No new transactions"
 msgstr "No new transactions"
 
 #: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
-msgid "No passive income {caption}"
-msgstr "No passive income {caption}"
-
-#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
 msgid "No passive income {caption} · last payout {lastPayout}"
 msgstr "No passive income {caption} · last payout {lastPayout}"
 
@@ -7798,6 +7771,10 @@ msgstr "No payouts in previous 3 months"
 #: src/yield/component/yield-hero-no-delta/yield-hero-no-delta.tsx
 msgid "No payouts in previous 30 days"
 msgstr "No payouts in previous 30 days"
+
+#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
+msgid "No payouts yet"
+msgstr "No payouts yet"
 
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "No positions yet"
@@ -7892,6 +7869,7 @@ msgstr "No tags match “{trimmedSearch}”"
 msgid "No tags yet"
 msgstr "No tags yet"
 
+#: src/yield/hook/use-yield-hero-line-text.hook.ts
 #: src/yield/hook/use-yield-range-net-text.hook.ts
 msgid "No tax withheld"
 msgstr "No tax withheld"
@@ -8017,10 +7995,6 @@ msgstr "Not enough price history"
 #: src/brokerage/component/security-trade-form/security-trade-form.tsx
 msgid "Not enough shares held on the trade date"
 msgstr "Not enough shares held on the trade date"
-
-#: src/yield/hook/use-yield-position-rate-text.hook.ts
-msgid "not in yield"
-msgstr "not in yield"
 
 #: src/transaction/components/transaction-info-yield-source-row/transaction-info-yield-source-row.tsx
 msgid "Not linked"
@@ -8570,7 +8544,7 @@ msgstr "Other options"
 msgid "Other own accounts"
 msgstr "Other own accounts"
 
-#: src/yield/component/yield-breakdown/yield-breakdown.tsx
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 msgid "Outlook"
 msgstr "Outlook"
@@ -8645,6 +8619,10 @@ msgstr "Paid"
 #: src/installment-plan/component/installment-plan-paid-summary/installment-plan-paid-summary.tsx
 msgid "Paid {paidAmount} · {paidCount} of {installmentCount}"
 msgstr "Paid {paidAmount} · {paidCount} of {installmentCount}"
+
+#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
+msgid "Paid {rangeCaption}"
+msgstr "Paid {rangeCaption}"
 
 #: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
 msgid "Paid by stocks and dividend ETFs"
@@ -9232,10 +9210,6 @@ msgstr "Range, {currentLabel}"
 msgid "Rank"
 msgstr "Rank"
 
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Rates and estimates"
-msgstr "Rates and estimates"
-
 #: src/auth/components/pin-sealing-state/pin-sealing-state.tsx
 msgid "Re-encrypting your data. Keep Budgie open, it restarts when finished."
 msgstr "Re-encrypting your data. Keep Budgie open, it restarts when finished."
@@ -9486,10 +9460,6 @@ msgstr "Remove {label} filter"
 msgid "Remove {name}?"
 msgstr "Remove {name}?"
 
-#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
-msgid "Remove {scopeText} filter"
-msgstr "Remove {scopeText} filter"
-
 #: src/rule/components/rule-action-row/rule-action-row.tsx
 msgid "Remove action {position}"
 msgstr "Remove action {position}"
@@ -9526,7 +9496,6 @@ msgstr "Remove fee"
 msgid "Remove fee?"
 msgstr "Remove fee?"
 
-#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
 #: src/yield/component/yield-filter-chip/yield-filter-chip.tsx
 msgid "Remove filter"
 msgstr "Remove filter"
@@ -9778,7 +9747,6 @@ msgid "Rules work on imported transactions"
 msgstr "Rules work on imported transactions"
 
 #: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
-#: src/yield/component/yield-legend-running/yield-legend-running.tsx
 msgid "Running total"
 msgstr "Running total"
 
@@ -10336,10 +10304,6 @@ msgstr "Shortcuts is not available on this device."
 msgid "Shortfall: −{formattedDelta}"
 msgstr "Shortfall: −{formattedDelta}"
 
-#: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
-msgid "Show all"
-msgstr "Show all"
-
 #: src/account/component/institution-accounts/institution-accounts.tsx
 msgid "Show all {accountsCount} accounts"
 msgstr "Show all {accountsCount} accounts"
@@ -10454,10 +10418,6 @@ msgstr "Sign in to your account"
 msgid "Similar transactions"
 msgstr "Similar transactions"
 
-#: src/yield/hook/use-yield-date-labels.hook.ts
-msgid "since {day}"
-msgstr "since {day}"
-
 #: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Since {day}"
 msgstr "Since {day}"
@@ -10513,10 +10473,6 @@ msgstr "Smart suggestions"
 #: src/import/components/import-preset-picker/import-preset-picker.tsx
 msgid "SmartBudget"
 msgstr "SmartBudget"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "So far"
-msgstr "So far"
 
 #: src/yield/hook/use-yield-analytics-period-label.hook.ts
 msgid "so far {periodLabel}"
@@ -10648,8 +10604,8 @@ msgid "Staking & Earn"
 msgstr "Staking & Earn"
 
 #: src/yield/component/yield-empty-state/yield-empty-state.tsx
-msgid "Staking rewards, dividends, distributions and interest appear here once you have them."
-msgstr "Staking rewards, dividends, distributions and interest appear here once you have them."
+msgid "Staking rewards, dividends, distributions and interest will show up here."
+msgstr "Staking rewards, dividends, distributions and interest will show up here."
 
 #: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 msgid "Start by hand. You can sync a supported bank later."
@@ -10795,6 +10751,10 @@ msgstr "Storage"
 #: src/categorize-inbox/components/categorize-inbox-group-learned-transfer-option/categorize-inbox-group-learned-transfer-option.tsx
 msgid "Suggested"
 msgstr "Suggested"
+
+#: src/yield/component/yield-breakdown/yield-breakdown.tsx
+msgid "Summary"
+msgstr "Summary"
 
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 msgid "Summary unavailable"
@@ -11046,10 +11006,6 @@ msgstr "Tap + to add your first transaction"
 msgid "Tap <0>Register</0>. The key file downloads to Files, in Downloads. Keep it secret."
 msgstr "Tap <0>Register</0>. The key file downloads to Files, in Downloads. Keep it secret."
 
-#: src/yield/component/yield-legend/yield-legend.tsx
-msgid "Tap a kind to filter"
-msgstr "Tap a kind to filter"
-
 #: src/category/components/category-icons-list/category-icons-list.tsx
 msgid "Tap a suggestion to use it for that category."
 msgstr "Tap a suggestion to use it for that category."
@@ -11057,10 +11013,6 @@ msgstr "Tap a suggestion to use it for that category."
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Tap a value to copy it."
 msgstr "Tap a value to copy it."
-
-#: src/yield/component/yield-legend/yield-legend.tsx
-msgid "Tap again to show all"
-msgstr "Tap again to show all"
 
 #: src/ai/component/voice-review-empty-state/voice-review-empty-state.tsx
 msgid "Tap re-record to try again"
@@ -11184,10 +11136,6 @@ msgstr "The chat model isn’t available right now."
 #: src/sync/component/enable-banking-disconnect-row/enable-banking-disconnect-row.tsx
 msgid "The consent stays valid at your bank until it expires."
 msgstr "The consent stays valid at your bank until it expires."
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "The current period isn’t over yet."
-msgstr "The current period isn’t over yet."
 
 #: src/ai/component/ai-download-stopped-card/ai-download-stopped-card.tsx
 msgid "The download arrived damaged."
@@ -11540,10 +11488,6 @@ msgstr "this year"
 msgid "This Year"
 msgstr "This Year"
 
-#: src/yield/component/yield-legend-header/yield-legend-header.tsx
-msgid "Through {throughDay}"
-msgstr "Through {throughDay}"
-
 #: src/budget/components/budget-funds-section/budget-funds-section.tsx
 msgid "Tick marks where savings should be by today."
 msgstr "Tick marks where savings should be by today."
@@ -11731,10 +11675,6 @@ msgstr "Total return"
 #: src/account/component/home-section-return-pill/home-section-return-pill.tsx
 msgid "Total return, {spokenChange}"
 msgstr "Total return, {spokenChange}"
-
-#: src/yield/component/yield-breakdown/yield-breakdown.tsx
-msgid "Totals · {rangeName}"
-msgstr "Totals · {rangeName}"
 
 #: src/settings/hook/use-biometric-label.hook.ts
 msgid "Touch ID"
@@ -12650,6 +12590,10 @@ msgstr "Withdrawals"
 msgid "Within plan"
 msgstr "Within plan"
 
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+msgid "Without distributions"
+msgstr "Without distributions"
+
 #: src/ai/component/ai-download-eta/ai-download-eta.tsx
 msgid "Working out the time left…"
 msgstr "Working out the time left…"
@@ -12698,12 +12642,9 @@ msgid "Yesterday"
 msgstr "Yesterday"
 
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Yield"
 msgstr "Yield"
-
-#: src/yield/hook/use-yield-breakdown-rows.hook.ts
-msgid "Yield · last 12 months"
-msgstr "Yield · last 12 months"
 
 #: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Yield vs expected"

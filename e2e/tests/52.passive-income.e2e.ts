@@ -33,7 +33,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
 
     await budgie.start({ fixture: '52.db' });
 
-    await b.phase('1a analytics card opens the screen on its bucket', async () => {
+    await b.phase('1a analytics card opens the screen on its range', async () => {
         await b.openLink(ctx, 'budgie://analytics');
         const card = id('PassiveIncome.AnalyticsCard');
         await expect(card).toBeVisible({ timeout: 15_000 });
@@ -46,14 +46,8 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
             await card.tap({ position: { x: bounds.width / 2, y: bounds.height / 4 } });
         }
         await b.expectId(ctx, 'PassiveIncome.Hero', 15_000);
-        await expect(id('PassiveIncome.Caption')).toContainText('so far');
-        if (b.isIos(ctx)) {
-            const heroFigure = ((await id('PassiveIncome.Hero').textContent()) ?? '').match(/earned (.+?) before tax/u)?.[1] ?? '';
-            assert.ok(heroFigure.length > 0);
-            assert.ok((await plotValue()).includes(heroFigure));
-            assert.match(await plotValue(), /so far/u);
-        }
-        await expect(id('PassiveIncome.Hero')).toHaveAccessibleName(/so far: earned .* before tax/u);
+        await expect(id('PassiveIncome.Caption')).not.toContainText('so far');
+        await expect(id('PassiveIncome.Hero')).toHaveAccessibleName(/^Earned .* before tax/u);
         await b.tapId(ctx, 'PassiveIncome.Mode.RUNNING_TOTAL');
         await expect(id('PassiveIncome.Mode.RUNNING_TOTAL')).toBeSelected();
         await b.tapId(ctx, 'PassiveIncome.Mode.BARS');
@@ -84,7 +78,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
     });
 
     await b.phase('2 position row filters to its payouts and back', async () => {
-        await b.scrollTo(ctx, 'PassiveIncome.NetAfterTax');
+        await b.scrollTo(ctx, 'PassiveIncome.TaxWithheld');
         await b.scrollTo(ctx, `PassiveIncome.Position.${ETH_ACCOUNT_ID}`);
         await b.tapId(ctx, `PassiveIncome.Position.${ETH_ACCOUNT_ID}`);
         await expandHeader();
@@ -95,6 +89,7 @@ test('52 passive income', { tags: ['passive-income'] }, async ({ budgie }) => {
         await b.tapId(ctx, 'PageHeader.BackButton');
         await expandHeader();
         await b.tapId(ctx, 'PassiveIncome.ClearFilter');
+        await expandHeader();
         await expect(id('PassiveIncome.Subtitle')).toHaveText('All holdings');
     });
 
@@ -150,7 +145,7 @@ test('52 passive income closed deposit', { tags: ['passive-income'], platforms: 
         await b.openLink(ctx, 'budgie://passive-income?range=YEAR');
         await b.scrollTo(ctx, `PassiveIncome.Position.${TERM_DEPOSIT_ID}`);
         await expect(b.byId(ctx.screen, `PassiveIncome.Position.${TERM_DEPOSIT_ID}`)).toHaveAccessibleName(
-            /^E2E Term Deposit, earned \$10 since/u
+            /^E2E Term Deposit, earned \$10 in the last 12 months/u
         );
         const closedHeader = await b.byId(ctx.screen, 'PassiveIncome.Section.CLOSED').boundingBox();
         const closedDeposit = await b.byId(ctx.screen, `PassiveIncome.Position.${TERM_DEPOSIT_ID}`).boundingBox();

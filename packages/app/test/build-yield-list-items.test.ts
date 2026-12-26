@@ -125,11 +125,11 @@ it.effect('keeps unmatched tax as its own row', () =>
     })
 );
 
-it.effect('merges three or more payouts sharing a source and kind into one row', () =>
+it.effect('merges repeated payouts sharing a source and kind into one row', () =>
     Effect.sync(() => {
         const days = [10, 11, 12].map(day => new Date(`2026-10-${day}T12:00:00Z`));
         const items = buildYieldListItems(
-            [],
+            [position(5, YieldPositionSectionEnum.ACTIVE)],
             [...days.map((day, index) => assignedPayout(index + 1, day)), assignedPayout(9, new Date('2026-10-13T12:00:00Z'))].map(
                 (item, index) => (index === 3 ? { ...item, title: 'Other' } : item)
             ),
@@ -203,7 +203,7 @@ it.effect('sorts rows newest first by their last payout date, merged rows includ
     Effect.sync(() => {
         const merged = [1, 2, 3].map(index => assignedPayout(index, new Date(`2026-10-0${index}T12:00:00Z`)));
         const single = { ...payout(9, null, new Date('2026-10-02T18:00:00Z')), title: 'Other' };
-        const items = buildYieldListItems([], [...merged, single], 'caption', null);
+        const items = buildYieldListItems([position(5, YieldPositionSectionEnum.ACTIVE)], [...merged, single], 'caption', null);
         const payouts = items.filter(item => item.kind === YieldListItemKindEnum.PAYOUT);
 
         expect(payouts.map(item => item.id)).toEqual(['payout-1', 'payout-9']);
@@ -216,7 +216,7 @@ const repeatedAssigned = (): TransactionWithRelationsEntityInterface[] =>
 
 it.effect('lists repeated payouts individually on a position page', () =>
     Effect.sync(() => {
-        const items = buildYieldPayoutItems(repeatedAssigned(), false);
+        const items = buildYieldPayoutItems(repeatedAssigned(), new Set());
         const payouts = items.filter(item => item.kind === YieldListItemKindEnum.PAYOUT);
 
         expect(payouts.map(item => item.id)).toEqual(['payout-3', 'payout-2', 'payout-1']);
@@ -237,7 +237,7 @@ it.effect('lists repeated unassigned payouts individually', () =>
 
 it.effect('merges repeated assigned payouts in the unscoped list', () =>
     Effect.sync(() => {
-        const items = buildYieldListItems([], repeatedAssigned(), 'caption', []);
+        const items = buildYieldListItems([position(5, YieldPositionSectionEnum.ACTIVE)], repeatedAssigned(), 'caption', []);
         const payouts = items.filter(item => item.kind === YieldListItemKindEnum.PAYOUT);
 
         expect(payouts).toHaveLength(1);
@@ -253,6 +253,20 @@ const smallPayout = (id: number, operatedAt: Date): TransactionWithRelationsEnti
     toAccount: PAYOUT_ACCOUNT,
     entries: [buildPrimaryEntry({ id, accountId: PAYOUT_ACCOUNT.id, account: PAYOUT_ACCOUNT })]
 });
+
+it.effect('merges repeated payouts that land in their own holding', () =>
+    Effect.sync(() => {
+        const own = [10, 11, 12].map((day, index) => ({
+            ...smallPayout(index + 1, new Date(`2026-10-${day}T12:00:00Z`)),
+            title: 'Staking reward'
+        }));
+        const items = buildYieldListItems([position(PAYOUT_ACCOUNT.id, YieldPositionSectionEnum.ACTIVE)], own, 'caption', []);
+
+        expect(items.filter(item => item.kind === YieldListItemKindEnum.PAYOUT)).toMatchObject([
+            { siblings: [{ id: 1 }, { id: 2 }, { id: 3 }] }
+        ]);
+    })
+);
 
 it.effect('keeps cents in the month total instead of rounding each payout', () =>
     Effect.sync(() => {
@@ -318,7 +332,7 @@ it.effect('totals months in the holding currency when asked for native amounts',
             ...item,
             entries: item.entries.map(entry => ({ ...entry, amount: 5_000_000, baseAmount: null }))
         }));
-        const items = buildYieldPayoutItems(payouts, false, true);
+        const items = buildYieldPayoutItems(payouts, new Set(), true);
 
         expect(items.find(item => item.kind === YieldListItemKindEnum.MONTH)).toMatchObject({ total: 10 });
     })

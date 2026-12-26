@@ -1,11 +1,11 @@
 import { Text, View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
-import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
+import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { cn } from '../../../@generic/utils/cn.util';
-import { YieldRowChevron } from '../yield-row-chevron/yield-row-chevron';
+import { YIELD_ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/yield-row-max-font-size-multiplier.constant';
 
 import type { ReactNode } from 'react';
 
@@ -21,31 +21,39 @@ interface Props {
 }
 
 const TITLE_LINES = 2;
+const ACCESSIBILITY_SUBTITLE_LINES = 3;
 
 export const YieldRow = ({ left, title, subtitle, trailing, accessibilityLabel, onPress, testID, className }: Props) => {
     const isPressable = isDefined(onPress);
+    const isAccessibilityText = useIsAccessibilityTextSize();
+    const subtitleLines = isAccessibilityText ? ACCESSIBILITY_SUBTITLE_LINES : 1;
+    const subtitleText = isAccessibilityText ? subtitle?.replace(' · ', '\n') : subtitle;
+
+    const alignment = isAccessibilityText ? 'items-start' : 'items-center';
 
     const content = (
         <>
             {left}
             <View className="min-w-0 flex-1 gap-y-xxs">
-                <Text className="text-[17px] text-primary" numberOfLines={TITLE_LINES} maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}>
+                <Text
+                    className="text-[17px] text-primary"
+                    numberOfLines={TITLE_LINES}
+                    maxFontSizeMultiplier={YIELD_ROW_MAX_FONT_SIZE_MULTIPLIER}
+                >
                     {title}
                 </Text>
-                {isDefined(subtitle) ? (
+                {isAccessibilityText ? <View className="flex-row items-center justify-between gap-x-sm">{trailing}</View> : null}
+                {isNotEmptyString(subtitle) ? (
                     <Text
                         className="text-[13px] leading-[18px] text-secondary-foreground"
-                        numberOfLines={1}
-                        maxFontSizeMultiplier={ROW_MAX_FONT_SIZE_MULTIPLIER}
+                        numberOfLines={subtitleLines}
+                        maxFontSizeMultiplier={YIELD_ROW_MAX_FONT_SIZE_MULTIPLIER}
                     >
-                        {subtitle}
+                        {subtitleText}
                     </Text>
                 ) : null}
             </View>
-            <View className="shrink-0 flex-row items-center gap-x-sm">
-                {trailing}
-                {isPressable ? <YieldRowChevron /> : null}
-            </View>
+            {isAccessibilityText ? null : <View className="shrink-0 flex-row items-center gap-x-sm">{trailing}</View>}
         </>
     );
 
@@ -55,7 +63,7 @@ export const YieldRow = ({ left, title, subtitle, trailing, accessibilityLabel, 
                 accessible
                 accessibilityRole="text"
                 accessibilityLabel={accessibilityLabel}
-                className={cn('min-h-[56px] flex-row items-center gap-x-xl bg-grouped-surface-row px-3xl py-lg', className)}
+                className={cn('min-h-[56px] flex-row gap-x-xl bg-grouped-surface-row px-3xl py-lg', alignment, className)}
                 testID={testID}
             >
                 {content}
@@ -68,7 +76,7 @@ export const YieldRow = ({ left, title, subtitle, trailing, accessibilityLabel, 
             pressedScale={1}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
-            className={cn('min-h-[56px] flex-row items-center gap-x-xl bg-grouped-surface-row px-3xl py-lg active:opacity-70', className)}
+            className={cn('min-h-[56px] flex-row gap-x-xl bg-grouped-surface-row px-3xl py-lg active:opacity-70', alignment, className)}
             onPress={onPress}
             testID={testID}
         >

@@ -8,10 +8,10 @@ import { isDefined } from '@rnw-community/shared';
 import { YieldScreenContext } from '../../context/yield-screen.context';
 import { YieldSelectionContext } from '../../context/yield-selection.context';
 import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
+import { useYieldIsEstimated } from '../../hook/use-yield-is-estimated.hook';
 import { useYieldSummary } from '../../hook/use-yield-summary.hook';
 import { buildYieldSummaryRunningTotals } from '../../utils/build-yield-summary-running-totals.util';
 import { YieldLegendFootnote } from '../yield-legend-footnote/yield-legend-footnote';
-import { YieldLegendHeader } from '../yield-legend-header/yield-legend-header';
 import { YieldLegendRunningRow } from '../yield-legend-running-row/yield-legend-running-row';
 
 export const YieldLegendRunning = () => {
@@ -23,7 +23,7 @@ export const YieldLegendRunning = () => {
 
     const { cumulative, prior } = buildYieldSummaryRunningTotals(summary ?? { buckets: [], priorTotals: null });
     const index = selectedIndex ?? cumulative.length - 1;
-    const approximate = summary?.buckets.slice(0, index + 1).some(bucket => bucket.isEstimated) === true ? '≈ ' : '';
+    const approximate = useYieldIsEstimated(summary) ? '≈ ' : '';
     const currentAmount = `${approximate}${formatAmount(cumulative.at(index) ?? 0, symbol)}`;
     const priorAmount = formatAmount(prior?.at(index) ?? prior?.at(-1) ?? 0, symbol);
     const currentLabel = screenKey.key.range === YieldRangeEnum.YEAR ? t`Last 12 months` : t`This period`;
@@ -31,7 +31,6 @@ export const YieldLegendRunning = () => {
 
     return (
         <View className="gap-y-xs" accessibilityLabel={t`Running total legend`}>
-            <YieldLegendHeader title={t`Running total`} />
             <View className="gap-y-xs">
                 <YieldLegendRunningRow
                     label={currentLabel}
@@ -45,7 +44,7 @@ export const YieldLegendRunning = () => {
                         label={priorLabel}
                         amount={priorAmount}
                         accessibilityLabel={t`${priorLabel}, ${priorAmount}`}
-                        strokeClassName="accent-secondary-foreground/60"
+                        strokeClassName="accent-secondary-foreground/85"
                         strokeWidth={1.5}
                     />
                 ) : null}

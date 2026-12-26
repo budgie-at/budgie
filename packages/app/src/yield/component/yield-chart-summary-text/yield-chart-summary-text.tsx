@@ -23,9 +23,7 @@ export const YieldChartSummaryText = ({ summary }: Props) => {
     const { group } = screenKey.key;
     const lastPayout = isDefined(summary.lastPayoutDay) ? formatMonthAndDay(parseISO(summary.lastPayoutDay)) : '';
     const groupLabel = isDefined(group) ? t(YIELD_GROUP_LABEL[group]) : '';
-    const rangeEmptyText = isNotEmptyString(lastPayout)
-        ? t`No passive income ${caption} · last payout ${lastPayout}`
-        : t`No passive income ${caption}`;
+    const rangeEmptyText = isNotEmptyString(lastPayout) ? t`No passive income ${caption} · last payout ${lastPayout}` : t`No payouts yet`;
     const emptyText = isDefined(group) ? t`No ${groupLabel} in this range` : rangeEmptyText;
 
     return <Text className="text-center text-md text-secondary-foreground">{emptyText}</Text>;

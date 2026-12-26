@@ -50,7 +50,7 @@ export const useYieldListItems = (): readonly YieldListItemType[] => {
     const visiblePayouts = isSinglePayoutInCard ? [] : payouts;
     const items = (
         isDefined(key.positionAccountId)
-            ? buildYieldPayoutItems(visiblePayouts, false, isDefined(summary.displayInstrument))
+            ? buildYieldPayoutItems(visiblePayouts, new Set(), isDefined(summary.displayInstrument))
             : buildYieldListItems(
                   summary.positions,
                   visiblePayouts,

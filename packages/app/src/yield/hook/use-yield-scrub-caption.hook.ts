@@ -8,15 +8,23 @@ import { YieldScreenContext } from '../context/yield-screen.context';
 
 import { useYieldDateLabels } from './use-yield-date-labels.hook';
 
-import type { YieldBucketInterface, YieldBucketUnitEnum } from '@budgie/market';
+import type { YieldScrubComparisonInterface } from '../interface/yield-scrub-comparison.interface';
+import type { YieldBucketUnitEnum } from '@budgie/market';
 
-export const useYieldScrubCaption = (previousBucket: YieldBucketInterface | null, unit: YieldBucketUnitEnum, isFlat: boolean): string => {
+export const useYieldScrubCaption = (
+    comparison: YieldScrubComparisonInterface | null,
+    unit: YieldBucketUnitEnum,
+    isFlat: boolean
+): string => {
     const { t } = useLingui();
     const { screenKey } = use(YieldScreenContext);
-    const { formatTick } = useYieldDateLabels();
+    const { formatTick, formatPeriod } = useYieldDateLabels();
 
-    if (isDefined(previousBucket)) {
-        const previousLabel = formatTick(previousBucket, unit);
+    const start = comparison?.previousStart;
+
+    if (isDefined(start)) {
+        const previousLabel =
+            comparison?.isSeasonal === true ? formatTick({ start }, unit) : formatPeriod({ start, isInProgress: false }, unit);
 
         return isFlat ? t`about the same as ${previousLabel}` : t`vs ${previousLabel}`;
     }

@@ -6,6 +6,7 @@ export const PassiveIncomeSelector = {
     OpenPosition: 'PassiveIncome.OpenPosition',
     Range: (range: string) => `PassiveIncome.Range.${range}` as const,
     RangeMenu: 'PassiveIncome.RangeMenu',
+    ModeMenu: 'PassiveIncome.ModeMenu',
     Caption: 'PassiveIncome.Caption',
     Info: 'PassiveIncome.Info',
     Hero: 'PassiveIncome.Hero',

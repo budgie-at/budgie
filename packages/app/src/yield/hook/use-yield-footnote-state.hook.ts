@@ -20,7 +20,7 @@ export const useYieldFootnoteState = () => {
     const { formatTick } = useYieldDateLabels();
     const result = useLiveAtomValue(yieldSummaryFamily(screenKey.key));
     const summary = useYieldSummary();
-    const isMaterialEstimate = useYieldIsEstimated(summary);
+    const isEstimated = useYieldIsEstimated(summary);
 
     const inProgressBucket = summary?.buckets.find(bucket => bucket.isInProgress);
     const { group } = screenKey.key;
@@ -29,17 +29,11 @@ export const useYieldFootnoteState = () => {
         !isYieldSummaryCompact(summary) && isDefined(summary) && isDefined(inProgressBucket) && isPositiveNumber(inProgressValue);
     const periodLabel = hasInProgress ? formatTick(inProgressBucket, summary.bucketUnit) : '';
     const inProgressText = summary?.bucketUnit === YieldBucketUnitEnum.WEEK ? t`Week of ${periodLabel} so far` : t`${periodLabel} so far`;
-    const hasEstimatedPrice =
-        summary?.buckets.some(bucket =>
-            isDefined(group)
-                ? isPositiveNumber(bucket.estimatedAmounts[group])
-                : Object.values(bucket.estimatedAmounts).some(isPositiveNumber)
-        ) === true;
     const hasDetails = hasInProgress && summary.hasYield;
 
     return {
         isFailure: AsyncResult.isFailure(result),
-        isEstimated: isMaterialEstimate || hasEstimatedPrice,
+        isEstimated,
         details: hasDetails ? inProgressText : null
     };
 };

@@ -31,7 +31,7 @@ export const useYieldHeroLineText = (summary: YieldSummaryInterface, bucket: Yie
     const { net, tax } = formatNet(scrubbed.total, bucketTax);
 
     if (isDefined(bucket)) {
-        return isPositiveNumber(bucketTax) ? t`${net} after tax · ${tax} tax` : t`${net} · no tax withheld`;
+        return isPositiveNumber(bucketTax) ? t`${net} after tax · ${tax} tax` : t`No tax withheld`;
     }
 
     return isDefined(screenKey.key.group) ? t`${share} of your passive income` : rangeText;

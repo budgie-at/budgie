@@ -17,14 +17,13 @@ interface Props {
     readonly isEmpty?: boolean;
 }
 
-const LEGEND_MAX_FONT_SIZE_MULTIPLIER = 1.6;
+const LEGEND_MAX_FONT_SIZE_MULTIPLIER = 2;
 const AMOUNT_CLASSNAME = 'text-right text-sm font-semibold tabular-nums text-primary';
 const MUTED_AMOUNT_CLASSNAME = 'text-right text-sm tabular-nums text-secondary-foreground';
 
 const labelVariants = cva('flex-1 shrink text-sm leading-[20px]', {
     variants: {
-        isEmpty: { true: 'text-secondary-foreground', false: 'text-primary' },
-        isMuted: { true: 'text-secondary-foreground', false: '' }
+        isEmpty: { true: 'text-secondary-foreground', false: 'text-primary' }
     }
 });
 const amountsVariants = cva('shrink-0 flex-row items-baseline justify-end gap-x-xs', {
@@ -36,9 +35,9 @@ export const YieldLegendEntry = ({ group, label, amount, share, isMuted = false,
     const isAccessibilityText = useIsAccessibilityTextSize();
 
     const isTax = group === YieldGroupEnum.TAX;
-    const dotClassName = cn(isTax ? 'bg-secondary-foreground/70' : background, isMuted && 'opacity-60', isEmpty && 'opacity-40');
+    const dotClassName = cn(isTax ? 'bg-secondary-foreground/70' : background, isEmpty && 'opacity-40');
     const amountClassName = isMuted ? MUTED_AMOUNT_CLASSNAME : AMOUNT_CLASSNAME;
-    const labelClassName = labelVariants({ isEmpty, isMuted });
+    const labelClassName = labelVariants({ isEmpty });
     const amountsClassName = amountsVariants({ isAccessibilityText });
     const shapeClassName = isTax ? 'rounded-[2px]' : 'rounded-full';
     const dot = (
@@ -69,7 +68,7 @@ export const YieldLegendEntry = ({ group, label, amount, share, isMuted = false,
 
     if (isAccessibilityText) {
         return (
-            <View className="flex-1 gap-y-xs">
+            <View className="flex-1 py-[6px]">
                 <View className="flex-row items-center gap-x-[8px]">
                     {dot}
                     <Text className={labelClassName} maxFontSizeMultiplier={LEGEND_MAX_FONT_SIZE_MULTIPLIER}>
