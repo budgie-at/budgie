@@ -498,7 +498,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
 
             for (const localRow of unmatchedLocalRows) {
                 const localCells = toLocalCells(descriptor, localRow);
-                const isUnchanged = removedCells.some(cells => isSameEntryContent([cells], [localCells], property => property in cells));
+                const isUnchanged = removedCells.some(cells => isSameEntryContent([cells], [localCells]));
 
                 if (!isGated || isUnchanged) {
                     yield* repository.deleteRow(tableName, localRow.localRowId);

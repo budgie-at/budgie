@@ -51,6 +51,7 @@ interface CaseInterface {
 
 const LUNCH = 'tx-expense';
 const CUSTOM = `UPDATE transaction_entries SET category_source = 'USER', category_id = (SELECT id FROM categories WHERE title = 'Custom')`;
+const TAG_LUNCH = `INSERT INTO transaction_tags (sync_id, transaction_id, tag_id) SELECT 'link-' || g.sync_id, t.id, g.id FROM transactions t, tags g WHERE g.title = ?`;
 const moveEntry = (type: string, title: string) =>
     `UPDATE transaction_entries SET account_id = (SELECT id FROM accounts WHERE title = '${title}') WHERE type = '${type}'`;
 const TRANSACTIONS = `SELECT CASE WHEN t.deleted_at IS NULL THEN '' ELSE 'deleted ' END || t.title || ' ' || t.sync_zone || COALESCE((
@@ -337,6 +338,20 @@ const cases: Readonly<Record<string, CaseInterface>> = {
     },
     'category in two currencies': { ...twoCurrencies, move: share('mono-from', 'mono-to') },
     'category in two currencies, half shared': { ...twoCurrencies, moveBefore: share('mono-from'), move: share('mono-to') },
+    'tag merged into another, none shared': {
+        seed: phone =>
+            Effect.all([
+                seedLunch(phone),
+                phone.run(`INSERT INTO tags (sync_id, title) VALUES ('tag-old', 'Old'), ('tag-new', 'New')`),
+                phone.run(TAG_LUNCH, 'Old')
+            ]),
+        edit: tablet => Effect.andThen(tablet.run(TAG_LUNCH, 'New'), tablet.run(`DELETE FROM tags WHERE title = 'Old'`)),
+        move: rename,
+        read: `SELECT t.title || ' ' || g.title AS value FROM transactions t
+            INNER JOIN transaction_tags l ON l.transaction_id = t.id INNER JOIN tags g ON g.id = l.tag_id`,
+        expected: ['Edited offline New'],
+        balances: [-AMOUNT]
+    },
     'undo of a merge': {
         seed: seedMerge,
         edit: tablet => tablet.undo,
