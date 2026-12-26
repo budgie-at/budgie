@@ -77,13 +77,12 @@ html:has(.story):has(.site-header.dark) {
     .site-header.dark:not(.site-header-menu-open)::after {
         content: '';
         position: absolute;
-        inset: 0 0 auto;
+        inset: 0;
         z-index: -1;
-        height: 11rem;
         visibility: visible;
         pointer-events: none;
         background: linear-gradient(#28152a, rgb(40 21 42 / 0.74) 25%, rgb(40 21 42 / 0.26) 62%, transparent);
-        animation: story-top-fade linear both;
+        animation: story-dim linear reverse both;
         animation-timeline: scroll(root);
         animation-range: 0 8lvh;
     }
@@ -854,12 +853,6 @@ html:has(.story):has(.site-header.dark) {
 @keyframes story-top {
     from {
         background-color: #28152a;
-    }
-}
-
-@keyframes story-top-fade {
-    to {
-        opacity: 0;
     }
 }
 
