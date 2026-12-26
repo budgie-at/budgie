@@ -129,6 +129,7 @@ html:has(.story):has(.site-header.dark) {
     position: relative;
     z-index: 1;
     height: 100lvh;
+    overflow: clip;
     view-timeline: --story-scene block;
     touch-action: pan-y pinch-zoom;
 }

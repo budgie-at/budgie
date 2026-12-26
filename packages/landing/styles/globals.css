@@ -217,10 +217,6 @@
             'rlig' 1,
             'calt' 1;
     }
-
-    section {
-        overflow-x: clip;
-    }
 }
 
 .section-split-head {
@@ -287,6 +283,7 @@
 
 .feature-hero {
     padding-top: 1rem;
+    overflow-x: clip;
 }
 
 .feature-hero-grid {
