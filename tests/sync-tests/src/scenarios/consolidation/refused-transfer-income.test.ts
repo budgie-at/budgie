@@ -15,7 +15,9 @@ import {
     RecurringSeriesKindEnum,
     RuleActionTypeEnum,
     TransactionEntityTable,
+    TransactionEntryEntityTable,
     TransactionEntryTypeEnum,
+    TransactionRejectedGroupEntityTable,
     TransactionRepository,
     TransactionTypeEnum,
     TransactionUpdatedByEnum,
@@ -35,7 +37,7 @@ import { RecurringService } from '@budgie/recurring';
 import { RuleEngineService } from '@budgie/rules';
 import { BankInterestDetectorService, OwnTransferRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -47,7 +49,9 @@ import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
 
 const AMOUNT = 10 * PRECISION;
-const OPERATED_AT = new Date('2026-05-20T10:00:00Z');
+const OPERATED_AT = new Date('2027-05-20T10:00:00Z');
+const START = new Date('2027-02-01T00:00:00Z');
+const BEFORE_START = new Date('2026-12-20T10:00:00Z');
 const MINUTE = 60_000;
 const WALLET_IBAN = 'UA903052990000026001234567890';
 
@@ -109,13 +113,13 @@ const markExternal = (accountId: number) =>
 
 const archive = (accountId: number) => onArchiveService(Effect.flatMap(AccountArchiveService, service => service.archiveById(accountId)));
 
-const seedAccounts = Effect.gen(function* () {
+const seedAccountsAt = Effect.fnUntraced(function* (start: Date) {
     const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
     const card = yield* seed.account({ title: 'Card' });
     const savings = yield* seed.bankSyncAccount('Savings', ExternalSourceEnum.MONOBANK, null);
     const at = (externalId: string | null, minutes: number) => ({
         externalId,
-        operatedAt: new Date(OPERATED_AT.getTime() + minutes * MINUTE)
+        operatedAt: new Date(start.getTime() + minutes * MINUTE)
     });
     const side = (accountId: number, toIban: string | null = null) => ({ accountId, amount: AMOUNT, mccCategoryId, toIban });
     const income = (externalId: string | null, minutes: number, toIban: string | null = null, accountId = savings.id) =>
@@ -137,7 +141,7 @@ const seedAccounts = Effect.gen(function* () {
     const manualTransfer = Effect.fnUntraced(function* (minutes: number) {
         yield* seed.directTransfer({
             exchangeRate: 1,
-            operatedAt: new Date(OPERATED_AT.getTime() + minutes * MINUTE),
+            operatedAt: new Date(start.getTime() + minutes * MINUTE),
             sourceAccountId: card.id,
             sourceAmount: AMOUNT,
             sourceEntryExchangeRate: 1,
@@ -154,6 +158,8 @@ const seedAccounts = Effect.gen(function* () {
 
     return { card, expense, income, manualTransfer, plainIncome, savings, transfer };
 });
+
+const seedAccounts = seedAccountsAt(OPERATED_AT);
 
 const stampByUser = (id: number) =>
     testDb.update(TransactionEntityTable).set({ updatedBy: TransactionUpdatedByEnum.USER }).where(eq(TransactionEntityTable.id, id));
@@ -231,6 +237,66 @@ const returnFromExternalAccount = Effect.fnUntraced(function* (id: number, { sav
     const [{ entries, type }] = yield* (yield* TransactionRepository).findByIds([id]);
     expect([type, entries.map(entry => entry.mccCategoryId)]).toEqual([TransactionTypeEnum.INCOME, [mccCategoryId]]);
 });
+
+const separateFromConvertedExpense = Effect.fnUntraced(function* (id: number, minutes: number, { expense }: SeededAccounts) {
+    const wallet = yield* seed.account({ title: 'Wallet' });
+    const secondCard = yield* seed.account({ title: 'Second card' });
+    const partner = yield* expense('partner', minutes, secondCard.id);
+    yield* consolidate();
+    yield* expectMerged(id, partner.id);
+    yield* separateByUser(id);
+    yield* (yield* TransactionTransferService).convertExpenseToTransfer({
+        id: partner.id,
+        accountId: wallet.id,
+        customExchangeRate: 0,
+        feeEntries: []
+    });
+});
+
+const removeWhatOldVersionsDidNotStore = Effect.gen(function* () {
+    const transferIds = testDb
+        .select({ id: TransactionEntityTable.id })
+        .from(TransactionEntityTable)
+        .where(eq(TransactionEntityTable.type, TransactionTypeEnum.TRANSFER));
+    yield* testDb
+        .update(TransactionEntryEntityTable)
+        .set({ externalId: null })
+        .where(inArray(TransactionEntryEntityTable.transactionId, transferIds));
+    yield* testDb.delete(TransactionRejectedGroupEntityTable);
+});
+
+const VERSIONS = [
+    { version: 'an old version before the start date', start: BEFORE_START, finish: removeWhatOldVersionsDidNotStore },
+    { version: 'this version before the start date', start: BEFORE_START, finish: Effect.void },
+    { version: 'this version after the start date', start: OPERATED_AT, finish: Effect.void }
+];
+
+const UNMARKED_BY_OLD_VERSIONS = [
+    {
+        name: 'converted the own income of the next transfer',
+        balance: 4 * AMOUNT,
+        change: Effect.fnUntraced(function* (_: number, { card, income, transfer }: SeededAccounts) {
+            yield* convertIncomeByUser((yield* income('own', 3)).id, card.id);
+            yield* transfer('next', 3);
+        })
+    },
+    {
+        name: 'converted another income',
+        balance: 3 * AMOUNT,
+        change: Effect.fnUntraced(function* (_: number, { income }: SeededAccounts) {
+            const wallet = yield* seed.account({ title: 'Wallet' });
+            yield* convertIncomeByUser((yield* income('converted', 3)).id, wallet.id);
+        })
+    },
+    {
+        name: 'separated it from its bank expense and converted the expense',
+        balance: 3 * AMOUNT,
+        change: Effect.fnUntraced(function* (id: number, seeded: SeededAccounts) {
+            yield* separateFromConvertedExpense(id, 1, seeded);
+            yield* seeded.transfer('next', 3);
+        })
+    }
+];
 
 const INCOME_CHANGES = [
     {
@@ -317,19 +383,8 @@ const INCOME_CHANGES = [
     },
     {
         name: 'separated from its bank expense, which the user then converted',
-        change: Effect.fnUntraced(function* (id: number, { expense }: SeededAccounts) {
-            const wallet = yield* seed.account({ title: 'Wallet' });
-            const secondCard = yield* seed.account({ title: 'Second card' });
-            const partner = yield* expense('partner', yield* minutesOf(id), secondCard.id);
-            yield* consolidate();
-            yield* expectMerged(id, partner.id);
-            yield* separateByUser(id);
-            yield* (yield* TransactionTransferService).convertExpenseToTransfer({
-                id: partner.id,
-                accountId: wallet.id,
-                customExchangeRate: 0,
-                feeEntries: []
-            });
+        change: Effect.fnUntraced(function* (id: number, seeded: SeededAccounts) {
+            yield* separateFromConvertedExpense(id, yield* minutesOf(id), seeded);
         })
     },
     {
@@ -724,6 +779,33 @@ describe('consolidation/refused-transfer-income', () => {
                 const nextParentId = yield* parentIdOf(next.id);
                 const isOwnMerged = isDefined(nextParentId) && nextParentId === (yield* parentIdOf(own.id));
                 expect(yield* fetchAccountBalance(seeded.savings.id)).toBe(before + (isOwnMerged ? 2 : 3) * AMOUNT);
+            }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'leaves the income as it is when the next transfer is from just before the start date', seconds: -1, balance: 3 * AMOUNT },
+        { name: 'merges the income when only the next transfer is from after the start date', seconds: 0, balance: 2 * AMOUNT }
+    ])('$name', ({ seconds, balance }) =>
+        Effect.gen(function* () {
+            const { income, savings, transfer } = yield* seedAccountsAt(new Date(START.getTime() + seconds * 1000));
+            yield* stampByUser((yield* transfer('refused', -230)).id);
+            yield* transfer('next', 0);
+            yield* income('matching', -118);
+            yield* consolidate();
+            expect(yield* fetchAccountBalance(savings.id)).toBe(balance);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each(UNMARKED_BY_OLD_VERSIONS.flatMap(change => VERSIONS.map(version => ({ ...change, ...version }))))(
+        'keeps the income when the user $name with $version',
+        ({ balance, change, finish, start }) =>
+            Effect.gen(function* () {
+                const seeded = yield* seedAccountsAt(start);
+                const other = yield* seeded.income('other', 1);
+                yield* change(other.id, seeded);
+                yield* stampByUser((yield* seeded.transfer('refused', 0)).id);
+                yield* finish;
+                yield* consolidateAndExpectUnmerged([other.id], seeded.savings.id, balance);
             }).pipe(Effect.provide(TestLayer))
     );
 

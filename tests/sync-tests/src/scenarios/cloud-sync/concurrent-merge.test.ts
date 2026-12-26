@@ -55,20 +55,23 @@ const identicalTransfers = startWith(device => [
 
 const twoTransfersOneIncome = startWith(device => [
     ...[0, 180].map(seconds =>
-        Effect.andThen(device.bank(`transfer-${seconds}`, { mcc: '4829', seconds }), device.convertExpense(`transfer-${seconds}`))
+        Effect.andThen(
+            device.bank(`transfer-${seconds}`, { mcc: '4829', seconds: 6 * MONTH + seconds }),
+            device.convertExpense(`transfer-${seconds}`)
+        )
     ),
-    device.bank('income-1', { mcc: '4829', seconds: 60 })
+    device.bank('income-1', { mcc: '4829', seconds: 6 * MONTH + 60 })
 ]);
 
 const EDIT_CLOSEST = `UPDATE transactions SET updated_by = '${TransactionUpdatedByEnum.USER}' WHERE external_id = 'transfer-0'`;
 
 const savedOwnIncome = startWith(device => [
     device.openAccount('wallet'),
-    device.bank('income-own', { mcc: '4829' }),
+    device.bank('income-own', { mcc: '4829', seconds: 6 * MONTH }),
     device.convertIncomeAndSaveInForm('income-own', 'wallet'),
-    device.bank('transfer-180', { mcc: '4829', seconds: 180 }),
+    device.bank('transfer-180', { mcc: '4829', seconds: 6 * MONTH + 180 }),
     device.convertExpense('transfer-180'),
-    device.bank('income-1', { mcc: '4829', seconds: 60 })
+    device.bank('income-1', { mcc: '4829', seconds: 6 * MONTH + 60 })
 ]);
 
 const refundOnOtherAccount = startWith(device => [

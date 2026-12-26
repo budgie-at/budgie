@@ -7,6 +7,7 @@ import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL } from './transfer-pair-existing-transfer-exact-income-sql.factory';
 import { IS_REFUND_INCOME_SQL } from './transfer-pair-existing-transfer-income-guard-sql.factory';
 
+const FIRST_TRANSFER_DATE = '2027-02-01';
 const IMPORT_DURATION_LIMIT_SECONDS = 10;
 
 const IS_UNTOUCHED_BANK_TRANSFER_INCOME_SQL = `${buildIsBankRowSql('income_tx')}
@@ -58,6 +59,7 @@ export const EXISTING_TRANSFER_LEFTOVER_INCOME_PAIRS_SQL = `
                         AND to_account_id IS NOT NULL
                 )
                 ${EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL(null)}
+                    AND existing_transfer.operated_at >= unixepoch('${FIRST_TRANSFER_DATE}')
                     AND existing_transfer.consolidation_type IS NULL
                     AND ${IS_UNTOUCHED_BANK_TRANSFER_INCOME_SQL}
                     AND NOT EXISTS (
