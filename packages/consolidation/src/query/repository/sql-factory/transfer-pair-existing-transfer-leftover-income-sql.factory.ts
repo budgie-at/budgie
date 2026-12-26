@@ -1,7 +1,6 @@
 import { CategorySourceEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
 
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
-import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 
 import { EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL } from './transfer-pair-existing-transfer-exact-income-sql.factory';
@@ -9,14 +8,12 @@ import { IS_REFUND_INCOME_SQL } from './transfer-pair-existing-transfer-income-g
 
 const FIRST_TRANSFER_DATE = '2027-02-01';
 const IMPORT_DURATION_LIMIT_SECONDS = 10;
+const MONEY_TRANSFER_MCC = '4829';
 
 const IS_UNTOUCHED_BANK_TRANSFER_INCOME_SQL = `${buildIsBankRowSql('income_tx')}
-                    AND income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
+                    AND income_mcc.mcc = '${MONEY_TRANSFER_MCC}'
                     AND NOT ${IS_REFUND_INCOME_SQL}
-                    AND COALESCE(
-                        NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''),
-                        NOT EXISTS (SELECT 1 FROM accounts known_account WHERE known_account.iban = NULLIF(income_entry.to_iban, ''))
-                    )
+                    AND (NULLIF(income_entry.to_iban, '') IS NULL OR income_entry.to_iban = source_account.iban)
                     AND (income_entry.category_id IS NULL OR income_entry.category_source IN ('${CategorySourceEnum.AI}', '${CategorySourceEnum.MCC_DEFAULT}'))
                     AND income_tx.updated_by IS NULL
                     AND ABS(income_entry.created_at - income_tx.created_at) <= ${IMPORT_DURATION_LIMIT_SECONDS}

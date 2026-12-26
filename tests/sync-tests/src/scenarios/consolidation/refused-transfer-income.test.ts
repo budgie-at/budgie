@@ -718,12 +718,27 @@ describe('consolidation/refused-transfer-income', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('keeps an income that names the IBAN of somebody else', () =>
+    it.effect.each([
+        { name: 'the card has another one', iban: WALLET_IBAN },
+        { name: 'the card has none', iban: null }
+    ])('keeps an income that names the IBAN of somebody else when $name', ({ iban }) =>
         Effect.gen(function* () {
             const { card, income, next, savings } = yield* seedRefusedAndNext;
-            yield* testDb.update(AccountEntityTable).set({ iban: WALLET_IBAN }).where(eq(AccountEntityTable.id, card.id));
+            yield* testDb.update(AccountEntityTable).set({ iban }).where(eq(AccountEntityTable.id, card.id));
             const other = yield* income('other', 1, 'UA213223130000026007233566001');
             yield* consolidateAndExpectUnmerged([next.id, other.id], savings.id, 3 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps a rent income, whose bank code is only in the same group as transfers', () =>
+        Effect.gen(function* () {
+            const { income, next, savings } = yield* seedRefusedAndNext;
+            const rent = yield* income('rent', 1);
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ mccCategoryId: (yield* testQueryService.findMccByCode('6513')).id })
+                .where(eq(TransactionEntryEntityTable.transactionId, rent.id));
+            yield* consolidateAndExpectUnmerged([next.id, rent.id], savings.id, 3 * AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 
