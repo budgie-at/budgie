@@ -179,6 +179,12 @@ describe('cloud-sync/share-budget-labels', () => {
 
                 expect(yield* readValues(deviceB, HOUSEHOLD_NAMES)).toEqual(shared);
                 expect(yield* countRows(deviceB, 'budgets')).toBe(1);
+
+                for (const table of ['budgets', 'rules']) {
+                    const alive = `${table} WHERE deleted_at IS NULL`;
+
+                    expect(yield* countRows(deviceB, alive)).toBe(yield* countRows(testDb, alive));
+                }
             })
         );
 

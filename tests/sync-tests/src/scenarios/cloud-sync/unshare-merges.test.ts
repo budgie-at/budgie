@@ -712,6 +712,27 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 })
         );
 
+        it.effect.each(orders)(
+            'removes an expense from a member when it was moved to a private account and deleted: %j',
+            ({ zones, delivery }) =>
+                Effect.gen(function* () {
+                    const { phone, tablet, exchangeWithMember } = yield* startShared(
+                        'none',
+                        ['mono-from'],
+                        zones,
+                        delivery,
+                        SyncZoneRoleEnum.PARTICIPANT
+                    );
+
+                    yield* exchangeWithMember;
+                    yield* phone.seed.account({ externalId: 'mono-new' });
+                    yield* phone.move('tx-expense', 'mono-new');
+                    yield* phone.remove('tx-expense');
+                    yield* exchangeWithMember;
+                    yield* tablet.expectState({ balances: [AMOUNT], pending: 0, outbox: [] });
+                })
+        );
+
         it.effect('applies a deletion that meets an un-share on another device', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, phone, tablet, exchange } = yield* startShared(

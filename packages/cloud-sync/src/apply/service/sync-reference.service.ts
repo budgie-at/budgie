@@ -37,9 +37,12 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
         const isNaming = ({ references }: SyncRowInterface, { column, key }: SyncRowReferenceInterface): boolean =>
             references.some(reference => reference.column === column && reference.key === key);
 
-        const omit = (rows: readonly SyncRowInterface[], missing: SyncRowReferenceInterface): SyncRowInterface[] =>
+        const isDeleted = ([parentRow, ...children]: readonly SyncRowInterface[]): boolean =>
+            isDefined(parentRow.values['deletedAt']) && !children.some(row => row.tableName === 'transaction_entries');
+
+        const omit = (rows: readonly SyncRowInterface[], missing: SyncRowReferenceInterface, isRowKept: boolean): SyncRowInterface[] =>
             rows
-                .filter(row => isNullable(row.tableName, missing.column) || !isNaming(row, missing))
+                .filter(row => !isNaming(row, missing) || row === rows[0] || (isRowKept && isNullable(row.tableName, missing.column)))
                 .map(row => ({
                     ...row,
                     references: row.references.filter(({ column, key }) => column !== missing.column || key !== missing.key)
@@ -59,19 +62,26 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
             const unitKeys = new Set(rows.map(row => getSyncRowKey(row.tableName, row.syncId)));
             const { missing, resolutions } = yield* childApplyService.preResolveRows(rows, unitKeys);
 
-            if (!isDefined(missing) || !isOptional(missing) || !(yield* mergeRepository.isDeletedHere(missing.key, decoded))) {
+            const isDeletedHere = isDefined(missing) && isOptional(missing) && (yield* mergeRepository.isDeletedHere(missing.key, decoded));
+
+            if (!isDefined(missing) || !isOptional(missing) || !(isDeletedHere || isDeleted(rows))) {
                 return { missing, resolutions, decoded, omittedColumns };
             }
 
-            if (isFetching && (yield* mergeRepository.isDeletedInCloud(missing.key, decoded.zone))) {
+            if (isDeletedHere && isFetching && (yield* mergeRepository.isDeletedInCloud(missing.key, decoded.zone))) {
                 return { missing: { ...missing, isAwaited: true }, resolutions, decoded, omittedColumns };
             }
 
             const names = rows
-                .filter(row => isNaming(row, missing))
+                .filter(row => isDeletedHere && isNaming(row, missing))
                 .map(row => (row === rows[0] ? getSyncColumnName(SYNC_TABLE_DESCRIPTORS[row.tableName], missing.column) : row.tableName));
 
-            return yield* omitDeleted({ ...decoded, rows: omit(rows, missing) }, [...omittedColumns, ...names], isOptional, isFetching);
+            return yield* omitDeleted(
+                { ...decoded, rows: omit(rows, missing, isDeletedHere) },
+                [...omittedColumns, ...names],
+                isOptional,
+                isFetching
+            );
         });
 
         return {
@@ -80,10 +90,7 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
                 { isArriving, isFetching }: SyncApplyQueueInterface
             ) {
                 const [parentRow] = decoded.rows;
-                const isDeletion =
-                    parentRow.tableName === 'transactions' &&
-                    isDefined(parentRow.values['deletedAt']) &&
-                    !decoded.rows.some(row => row.tableName === 'transaction_entries');
+                const isDeletion = parentRow.tableName === 'transactions' && isDeleted(decoded.rows);
                 const resolved = yield* omitDeleted(
                     decoded,
                     [],
