@@ -8,12 +8,10 @@ import {
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
-import { IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL } from '../../../shared/constant/iban-bridge-consolidation-types-sql.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
 import { buildCalibratedTransferExclusionSql } from '../../utils/build-calibrated-transfer-exclusion-sql.util';
 import { buildHasMergedMemberSql } from '../../utils/build-has-merged-member-sql.util';
-import { buildHasSourceExpenseSql } from '../../utils/build-has-source-expense-sql.util';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
 import { buildIsHandEnteredTransferSql } from '../../utils/build-is-hand-entered-transfer-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
@@ -33,6 +31,8 @@ const CLAIMED_LEG_CONDITION_SQL = `NOT (member.type = '${TransactionTypeEnum.TRA
                                     AND claimed_entry.account_id = invented_entry.account_id
                             )`;
 
+const HAS_MANUAL_TRANSFER_SQL = buildHasMergedMemberSql('canonical_tx.id', buildIsHandEnteredTransferSql('member'));
+
 export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
             WITH invented_legs AS (
                 SELECT
@@ -41,13 +41,7 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     invented_entry.account_id as accountId,
                     invented_entry.type as entryType,
                     invented_entry.amount as amount,
-                    (
-                        ${buildHasMergedMemberSql('canonical_tx.id', buildIsHandEnteredTransferSql('member'))}
-                        OR (
-                            canonical_tx.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER}'
-                            AND NOT ${buildHasSourceExpenseSql('canonical_tx')}
-                        )
-                    ) as hasManualTransfer,
+                    ${HAS_MANUAL_TRANSFER_SQL} as hasManualTransfer,
                     CASE invented_entry.type
                         WHEN '${TransactionEntryTypeEnum.CREDIT}' THEN '${TransactionTypeEnum.EXPENSE}'
                         ELSE '${TransactionTypeEnum.INCOME}'
@@ -93,7 +87,10 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     AND canonical_tx.deleted_at IS NULL
                     AND canonical_tx.consolidation_parent_transaction_id IS NULL
                     AND canonical_tx.updated_by IS NULL
-                    AND canonical_tx.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
+                    AND (
+                        canonical_tx.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}'
+                        OR (canonical_tx.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER}' AND ${HAS_MANUAL_TRANSFER_SQL})
+                    )
                     AND canonical_tx.external_source IS NULL
                     ${operatedAtScopeSql('canonical_tx.operated_at', TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS)}
                     AND EXISTS (SELECT 1 FROM transaction_entries bridge_entry WHERE ${BRIDGE_ENTRY_CONDITION_SQL})

@@ -47,6 +47,16 @@ const BRIDGE_CASES = permute(['transfer', 'sourceExpense', 'bridgeLegs', 'target
 
 const withoutBank = { externalId: null, externalSource: null };
 
+const seedLegacyChain = Effect.fnUntraced(function* (rootSource: ExternalSourceEnum | null) {
+    const fixture = yield* seedChainReclaimFixture({ consolidationType: TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER });
+    yield* Effect.forEach([fixture.bridgeExpense, fixture.bridgeIncome], ({ id }) =>
+        parentConsolidationSource(id, fixture.directTransfer.id)
+    );
+    yield* updateTransaction(fixture.directTransfer.id, { externalSource: rootSource });
+
+    return fixture;
+});
+
 layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
     it.effect.each(BRIDGE_CASES)(
         'counts a manual transfer typed $minutesOff minutes off once when the bank sends it over the $addressee IBAN as $order',
@@ -253,10 +263,7 @@ layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
         'keeps a second payment next to a chain that an older version made from a transfer of source $rootSource',
         ({ rootSource }) =>
             Effect.gen(function* () {
-                const { bridgeExpense, bridgeIncome, directTransfer, sourceAccount, targetAccount, transferMccId } =
-                    yield* seedChainReclaimFixture({ consolidationType: TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER });
-                yield* Effect.forEach([bridgeExpense, bridgeIncome], ({ id }) => parentConsolidationSource(id, directTransfer.id));
-                yield* updateTransaction(directTransfer.id, { externalSource: rootSource });
+                const { sourceAccount, targetAccount, transferMccId } = yield* seedLegacyChain(rootSource);
                 yield* isDefined(rootSource)
                     ? seedIbanBridgeSourceExpense(sourceAccount.id, transferMccId)
                     : testSeedService.directTransfer({
@@ -278,15 +285,13 @@ layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
 
     it.effect('keeps an income typed by hand next to a chain that an older version made from the manual transfer', () =>
         Effect.gen(function* () {
-            const { bridgeExpense, bridgeIncome, directTransfer, targetAccount, transferMccId } = yield* seedChainReclaimFixture({
-                consolidationType: TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER
-            });
-            yield* Effect.forEach([bridgeExpense, bridgeIncome], ({ id }) => parentConsolidationSource(id, directTransfer.id));
-            yield* updateTransaction(directTransfer.id, { externalSource: null });
+            const { sourceAccount, targetAccount, transferMccId } = yield* seedLegacyChain(null);
+            yield* seedIbanBridgeSourceExpense(sourceAccount.id, transferMccId);
+            yield* runConsolidation();
             const { id } = yield* seedIbanBridgeTargetIncome(targetAccount.id, transferMccId);
             yield* updateTransaction(id, withoutBank);
 
-            yield* runConsolidation();
+            yield* consolidateNewRow;
 
             expect(yield* fetchLedgerBalances([targetAccount.id])).toEqual([[targetAccount.id, 2 * IBAN_BRIDGE_UAH_AMOUNT]]);
         })
