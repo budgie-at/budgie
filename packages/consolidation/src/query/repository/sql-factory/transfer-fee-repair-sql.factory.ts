@@ -31,7 +31,23 @@ export const MISSING_TRANSFER_FEE_ENTRIES_SQL = `
                 )
             )
             AND (moved_entry.type = '${TransactionEntryTypeEnum.FEE}' OR moved_entry.category_source = '${CategorySourceEnum.FEE}')
+        INNER JOIN transactions member ON member.id = moved_entry.original_transaction_id
         WHERE canonical.deleted_at IS NULL
+            AND NOT (
+                member.type = '${TransactionTypeEnum.TRANSFER}'
+                AND EXISTS (
+                    SELECT 1
+                    FROM transaction_entries bank_fee
+                    INNER JOIN transactions bank_member ON
+                        bank_member.id = bank_fee.original_transaction_id
+                        AND bank_member.type != '${TransactionTypeEnum.TRANSFER}'
+                    WHERE bank_fee.transaction_id = canonical.id
+                        AND bank_fee.account_id = moved_entry.account_id
+                        AND bank_fee.deleted_at IS NULL
+                        AND bank_fee.amount > 0
+                        AND (bank_fee.type = '${TransactionEntryTypeEnum.FEE}' OR bank_fee.category_source = '${CategorySourceEnum.FEE}')
+                )
+            )
             AND canonical.type = '${TransactionTypeEnum.TRANSFER}'
             AND canonical.consolidation_parent_transaction_id IS NULL
             AND canonical.updated_by IS NULL

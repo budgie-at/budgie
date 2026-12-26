@@ -92,7 +92,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
-                    AND existing_transfer.updated_by IS NULL
+                    AND (existing_transfer.updated_by IS NULL OR existing_transfer.consolidation_type IS NULL)
                     AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') IN (
                         '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}'
                     )
@@ -133,19 +133,6 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                                     OR source_account.instrument_id != target_account.instrument_id
                                 )
                             )
-                    )
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM transaction_entries existing_fee
-                        CROSS JOIN transaction_entries duplicate_fee INDEXED BY transaction_entries_transaction_idx ON
-                            duplicate_fee.transaction_id = duplicate_entry.transaction_id
-                            AND duplicate_fee.account_id = existing_fee.account_id
-                            AND duplicate_fee.deleted_at IS NULL
-                            AND ${buildIsFeeSql('duplicate_fee')}
-                        WHERE existing_fee.transaction_id = existing_transfer.id
-                            AND existing_fee.deleted_at IS NULL
-                            AND existing_fee.original_transaction_id IS NULL
-                            AND ${buildIsFeeSql('existing_fee')}
                     )
                     AND duplicate_tx.type = ${ACCEPTED_DUPLICATE_TYPE_SQL}
             ), ranked_candidates AS (

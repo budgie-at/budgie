@@ -646,7 +646,7 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
 
     it.effect.each([
         { name: 'only the bank expense has it', hasManualFee: false, expected: -11 * PRECISION },
-        { name: 'both rows have it, so they stay apart', hasManualFee: true, expected: -22 * PRECISION }
+        { name: 'both rows have it', hasManualFee: true, expected: -11 * PRECISION }
     ])('never counts a fee twice when $name', ({ expected, hasManualFee }) =>
         Effect.gen(function* () {
             const { balances, expense, fromAccount, transfer } = yield* seedAccounts();

@@ -28,6 +28,7 @@ import type { CanonicalTransferInputInterface } from '../interface/canonical-tra
 import type {
     AtmCashWithdrawalCandidateInterface,
     ExistingTransferIncomeDuplicateCandidateInterface,
+    TransactionEntityInterface,
     TransactionEntryEntityInterface,
     TransactionWithEntriesEntityInterface
 } from '@budgie/contracts';
@@ -236,6 +237,40 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 }
             );
 
+            const findOutrankedFeeEntries = (
+                transfer: TransactionWithEntriesEntityInterface,
+                bankTransaction: TransactionWithEntriesEntityInterface
+            ): TransactionEntryEntityInterface[] =>
+                findFeeEntries(
+                    findFeeEntries(collectDistinctAccountIds([bankTransaction]), [bankTransaction]).map(({ accountId }) => accountId),
+                    [transfer]
+                );
+
+            const withoutEntries = (
+                transaction: TransactionWithEntriesEntityInterface,
+                excluded: readonly TransactionEntryEntityInterface[]
+            ): TransactionWithEntriesEntityInterface => ({
+                ...transaction,
+                entries: transaction.entries.filter(entry => !excluded.includes(entry))
+            });
+
+            const copyUserData = Effect.fnUntraced(function* (
+                sources: readonly TransactionWithEntriesEntityInterface[],
+                canonical: Pick<TransactionEntityInterface, 'comment' | 'id'>
+            ) {
+                yield* consolidationCopySourceTransactionTags(
+                    transactionTagsRepository,
+                    sources.map(({ id }) => id),
+                    canonical.id
+                );
+
+                const comment = sources.map(source => source.comment).find(isNotEmptyString);
+
+                if (isDefined(comment) && !isNotEmptyString(canonical.comment)) {
+                    yield* transactionRepository.updateById(canonical.id, { comment });
+                }
+            });
+
             const attachToCanonical = Effect.fn('ConsolidationMutationService.attachToCanonical')(function* (
                 canonical: TransactionWithEntriesEntityInterface,
                 sources: readonly TransactionWithEntriesEntityInterface[],
@@ -310,18 +345,25 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 }),
                 moveSourcesToCanonical,
                 attachToCanonical,
-                mergeDuplicatesIntoTransfer: Effect.fn('ConsolidationMutationService.mergeDuplicatesIntoTransfer')(function* (
+                mergeDuplicateIntoTransfer: Effect.fn('ConsolidationMutationService.mergeDuplicateIntoTransfer')(function* (
                     candidate: ExistingTransferIncomeDuplicateCandidateInterface,
                     existingTransfer: TransactionWithEntriesEntityInterface,
-                    duplicates: readonly TransactionWithEntriesEntityInterface[]
+                    duplicate: TransactionWithEntriesEntityInterface
                 ) {
                     if (isDefined(existingTransfer.consolidationType) && !isPreExistingCanonical(existingTransfer)) {
-                        yield* attachToCanonical(existingTransfer, duplicates);
+                        const isManualDuplicate = duplicate.type === TransactionTypeEnum.TRANSFER;
+                        const outrankedFees = isManualDuplicate ? [] : findOutrankedFeeEntries(existingTransfer, duplicate);
+
+                        yield* transactionEntryRepository.deleteLiveByIds(outrankedFees.map(({ id }) => id));
+                        yield* attachToCanonical(withoutEntries(existingTransfer, outrankedFees), [
+                            isManualDuplicate ? withoutEntries(duplicate, findOutrankedFeeEntries(duplicate, existingTransfer)) : duplicate
+                        ]);
+                        yield* copyUserData([duplicate], existingTransfer);
 
                         return;
                     }
 
-                    yield* createCanonicalTransferWithFeesAndMove(
+                    const canonicalTransfer = yield* createCanonicalTransferWithFeesAndMove(
                         {
                             title: isNotEmptyString(existingTransfer.title)
                                 ? existingTransfer.title
@@ -338,9 +380,11 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                             fromEntryToIban:
                                 existingTransfer.entries.find(entry => entry.accountId === candidate.sourceAccountId)?.toIban ?? null
                         },
-                        [existingTransfer.id, ...duplicates.map(({ id }) => id)],
-                        [existingTransfer, ...duplicates]
+                        [existingTransfer.id, duplicate.id],
+                        [withoutEntries(existingTransfer, findOutrankedFeeEntries(existingTransfer, duplicate)), duplicate]
                     );
+
+                    yield* copyUserData([existingTransfer, duplicate], canonicalTransfer);
                 }),
                 copyManualExpenseDuplicateUserData: Effect.fn('ConsolidationMutationService.copyManualExpenseDuplicateUserData')(function* (
                     syncedTransaction: TransactionWithEntriesEntityInterface,

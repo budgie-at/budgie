@@ -10,6 +10,7 @@ import {
     TransactionEntryEntityTable,
     TransactionEntryRepository,
     TransactionEntryTypeEnum,
+    TransactionTagsRepository,
     TransactionTypeEnum,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
@@ -241,7 +242,7 @@ describe('consolidation/converted-transfer-income', () => {
         { name: 'absorbs the income into an expense converted by hand', type: 'expense', isEdited: false, isKept: false },
         { name: 'keeps the next income next to an income converted by hand', type: 'income', isEdited: false, isKept: true },
         { name: 'keeps the income next to a converted expense the user edited', type: 'expense', isEdited: true, isKept: true }
-    ] as const)('$name after a rule only adds a tag', ({ type, isEdited, isKept }) =>
+    ] as const)('$name after a rule only adds a tag, which stays visible', ({ type, isEdited, isKept }) =>
         Effect.gen(function* () {
             const { bank, converted, mccCategoryId, other } = yield* seedConverted(type, CONVERSIONS[0]);
             const [from, to] = type === 'expense' ? [bank, other] : [other, bank];
@@ -256,6 +257,8 @@ describe('consolidation/converted-transfer-income', () => {
 
             expect(!isDefined(yield* parentIdOf(next.id))).toBe(isKept);
             expect(yield* fetchAccountBalance(to.id)).toBe(isKept ? 2 * AMOUNT : AMOUNT);
+            const visibleTransferId = (yield* parentIdOf(converted.id)) ?? converted.id;
+            expect(yield* (yield* TransactionTagsRepository).findByTransactionId(visibleTransferId)).toHaveLength(1);
         }).pipe(Effect.provide(TestLayer))
     );
 

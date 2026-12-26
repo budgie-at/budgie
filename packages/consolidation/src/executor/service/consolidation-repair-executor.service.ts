@@ -446,10 +446,10 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                             return false;
                         }
 
-                        yield* consolidationMutationService.mergeDuplicatesIntoTransfer(
+                        yield* consolidationMutationService.mergeDuplicateIntoTransfer(
                             candidate,
                             eligible.existingTransfer,
-                            eligible.sourceTransactions
+                            eligible.sourceTransactions[0]
                         );
 
                         return true;
