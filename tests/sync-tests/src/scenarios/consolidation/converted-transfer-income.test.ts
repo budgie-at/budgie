@@ -14,14 +14,7 @@ import {
     TransactionTypeEnum,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
-import {
-    AccountBalanceIncrementalService,
-    buildTransferEntries,
-    TransactionImportService,
-    TransactionService,
-    TransactionTransferService,
-    TransferConsolidationService
-} from '@budgie/ledger';
+import { buildTransferEntries, TransactionImportService, TransactionService, TransactionTransferService } from '@budgie/ledger';
 import { RuleEngineService } from '@budgie/rules';
 import { describe, expect, it } from '@effect/vitest';
 import { and, eq } from 'drizzle-orm';
@@ -29,20 +22,13 @@ import * as Effect from 'effect/Effect';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { fetchAccountBalance, seed, seedBankPair, testDb, TestLayer, testQueryService } from '../../harness';
+import { consolidateTransfers, fetchAccountBalance, seed, seedBankPair, testDb, TestLayer, testQueryService } from '../../harness';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 const AMOUNT = 10 * PRECISION;
 const OPERATED_AT = new Date('2026-05-20T10:00:00Z');
 const MINUTE = 60_000;
 const MANUAL_IBAN = 'UA903052990000026001234567890';
-
-const consolidate = Effect.gen(function* () {
-    yield* (yield* AccountBalanceIncrementalService).updateAllBalances(false);
-    const transferConsolidationService = yield* TransferConsolidationService;
-    yield* transferConsolidationService.consolidate(null);
-    yield* transferConsolidationService.consolidate(null);
-});
 
 const convertByHand = Effect.fnUntraced(function* (id: number, accountId: number) {
     const { type } = yield* testQueryService.findTransactionById(id);
@@ -70,8 +56,8 @@ const tagByRule = Effect.gen(function* () {
 const CONVERSIONS = [
     { name: 'by hand', card: '', toIban: null, convert: convertByHand },
     { name: 'by a rule', card: '', toIban: null, convert: convertByRule },
-    { name: 'by the own-card repair', card: ' *1234', toIban: null, convert: () => consolidate },
-    { name: 'by the household match', card: '', toIban: MANUAL_IBAN, convert: () => consolidate }
+    { name: 'by the own-card repair', card: ' *1234', toIban: null, convert: () => consolidateTransfers },
+    { name: 'by the household match', card: '', toIban: MANUAL_IBAN, convert: () => consolidateTransfers }
 ];
 
 const makeBankRow =
@@ -130,7 +116,7 @@ const legIdsOf = (id: number) =>
 const expectSecondIncomeKept = Effect.fnUntraced(function* (accountId: number, mccCategoryId: number) {
     const second = yield* makeBankRow(accountId, mccCategoryId)('income', 'second', 30, {});
 
-    yield* consolidate;
+    yield* consolidateTransfers;
 
     expect(yield* parentIdOf(second.id)).toBeNull();
     expect(yield* fetchAccountBalance(accountId)).toBe(2 * AMOUNT);
@@ -141,7 +127,7 @@ const expectSecondIncomeKept = Effect.fnUntraced(function* (accountId: number, m
 const seedAbsorbedExpense = Effect.fnUntraced(function* (conversion: (typeof CONVERSIONS)[number]) {
     const seeded = yield* seedConverted('expense', conversion);
     const matching = yield* makeBankRow(seeded.other.id, seeded.mccCategoryId)('income', 'matching', 1, {});
-    yield* consolidate;
+    yield* consolidateTransfers;
 
     expect(isDefined(yield* parentIdOf(matching.id))).toBe(true);
     expect(yield* fetchAccountBalance(seeded.bank.id)).toBe(-AMOUNT);
@@ -187,7 +173,7 @@ describe('consolidation/converted-transfer-income', () => {
             const expense = yield* makeBankRow(bank.id, mccCategoryId)('expense', 'converted', 0, { title: 'From own card' });
             yield* convertByRule(expense.id, other.id);
 
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect([isDefined(yield* parentIdOf(matching.id)), yield* parentIdOf(second.id)]).toEqual([true, null]);
             expect(yield* fetchAccountBalance(other.id)).toBe(2 * AMOUNT);
@@ -200,7 +186,7 @@ describe('consolidation/converted-transfer-income', () => {
             const second = yield* expectSecondIncomeKept(other.id, mccCategoryId);
 
             yield* (yield* TransactionService).revertConsolidationByUser((yield* parentIdOf(matching.id)) ?? 0);
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect([yield* parentIdOf(matching.id), yield* parentIdOf(second.id)]).toEqual([null, null]);
             expect(yield* legIdsOf(converted.id)).toEqual({ CREDIT: 'converted', DEBIT: null });
@@ -253,7 +239,7 @@ describe('consolidation/converted-transfer-income', () => {
             expect((yield* testQueryService.findTransactionById(converted.id)).updatedBy).toBe(TransactionUpdatedByEnum.RULE);
 
             const next = yield* makeBankRow(to.id, mccCategoryId)('income', 'next', 1, {});
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect(!isDefined(yield* parentIdOf(next.id))).toBe(isKept);
             expect(yield* fetchAccountBalance(to.id)).toBe(isKept ? 2 * AMOUNT : AMOUNT);
@@ -272,7 +258,7 @@ describe('consolidation/converted-transfer-income', () => {
             const card = isSendingCard ? bank : yield* seed.bankSyncAccount('Other card', ExternalSourceEnum.MONOBANK, null);
             const income = yield* makeBankRow(card.id, mccCategoryId)('income', 'unrelated', 1, {});
 
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect(yield* parentIdOf(income.id)).toBeNull();
             expect(yield* fetchAccountBalance(card.id)).toBe(expected);
@@ -309,7 +295,7 @@ describe('consolidation/converted-transfer-income', () => {
             const repairExecutor = yield* ConsolidationRepairExecutorService;
 
             expect(yield* repairExecutor.consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
-            yield* consolidate;
+            yield* consolidateTransfers;
             expect(yield* fetchAccountBalance(other.id)).toBe(3 * AMOUNT);
         }).pipe(Effect.provide([ConsolidationCandidateRepository.layer, ConsolidationRepairExecutorService.layer, TestLayer]))
     );
@@ -360,13 +346,13 @@ describe('consolidation/converted-transfer-income', () => {
             const bankRow = makeBankRow(bank.id, mccCategoryId);
             const imported = yield* bankRow('income', 'csv-row', 1, {});
             yield* seed.updateTransaction(imported.id, { externalSource: ExternalSourceEnum.CSV });
-            yield* consolidate;
+            yield* consolidateTransfers;
             expect(isDefined(yield* parentIdOf(imported.id))).toBe(true);
 
             const second = yield* expectSecondIncomeKept(bank.id, mccCategoryId);
 
             yield* (yield* TransactionService).revertConsolidationByUser((yield* parentIdOf(imported.id)) ?? 0);
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect(yield* legIdsOf(converted.id)).toEqual({ CREDIT: null, DEBIT: 'converted' });
             expect(yield* parentIdOf(second.id)).toBeNull();
@@ -443,7 +429,7 @@ describe('consolidation/converted-transfer-income', () => {
             expect(yield* testQueryService.fetchEntriesByTransactionId(converted.id)).toEqual(before);
 
             const copy = yield* makeBankRow(bank.id, mccCategoryId)('income', 'new-id', 0, {});
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect(isDefined(yield* parentIdOf(copy.id))).toBe(true);
             expect(yield* fetchAccountBalance(bank.id)).toBe(AMOUNT - PRECISION);
@@ -463,9 +449,9 @@ describe('consolidation/converted-transfer-income', () => {
             const bankRow = makeBankRow(other.id, mccCategoryId);
             const imported = yield* bankRow('income', 'csv-row', 1, {});
             yield* seed.updateTransaction(imported.id, { externalSource: ExternalSourceEnum.CSV });
-            yield* consolidate;
+            yield* consolidateTransfers;
             const claimed = yield* bankRow('income', 'claimed', 0, {});
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect(isDefined(yield* parentIdOf(claimed.id))).toBe(true);
             expect(yield* fetchAccountBalance(other.id)).toBe(AMOUNT);
@@ -509,7 +495,7 @@ describe('consolidation/converted-transfer-income', () => {
             yield* convert(converted.id, other.id);
             const second = yield* bankRow('income', secondId, 30, {});
 
-            yield* consolidate;
+            yield* consolidateTransfers;
 
             expect(!isDefined(yield* parentIdOf(second.id))).toBe(isKept);
         }).pipe(Effect.provide(TestLayer))
