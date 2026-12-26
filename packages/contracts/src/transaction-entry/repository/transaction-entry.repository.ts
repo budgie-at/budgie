@@ -266,6 +266,7 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     ),
                 deleteLedgerByTransactionId: (transactionId: number) =>
                     deleteLiveEntries(eq(TransactionEntryEntityTable.transactionId, transactionId)),
+                deleteLiveByIds: (ids: readonly number[]) => deleteLiveEntries(inArray(TransactionEntryEntityTable.id, [...ids])),
                 deleteLiveLedgerByTransactionIds: (transactionIds: readonly number[]) =>
                     Effect.forEach(
                         Arr.chunksOf(transactionIds, 500),

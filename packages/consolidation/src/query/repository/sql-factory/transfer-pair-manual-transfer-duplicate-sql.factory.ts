@@ -67,7 +67,8 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     source_entry.amount as sourceAmount,
                     target_entry.amount as amount,
                     existing_transfer.exchange_rate as exchangeRate,
-                    ABS(duplicate_tx.operated_at - existing_transfer.operated_at) as timeDiff
+                    ABS(duplicate_tx.operated_at - existing_transfer.operated_at) as timeDiff,
+                    COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), 0) as isTargetIban
                 FROM transactions existing_transfer INDEXED BY transactions_visible_type_operated_idx
                 INNER JOIN transaction_entries source_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
                     ${buildPrimaryLegSql('source_entry', 'existing_transfer', TransactionEntryTypeEnum.CREDIT)}
@@ -92,7 +93,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
-                    AND existing_transfer.updated_by IS NULL
+                    AND (existing_transfer.updated_by IS NULL OR existing_transfer.consolidation_type IS NULL)
                     AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') IN (
                         '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}'
                     )
@@ -134,25 +135,12 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                                 )
                             )
                     )
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM transaction_entries existing_fee
-                        CROSS JOIN transaction_entries duplicate_fee INDEXED BY transaction_entries_transaction_idx ON
-                            duplicate_fee.transaction_id = duplicate_entry.transaction_id
-                            AND duplicate_fee.account_id = existing_fee.account_id
-                            AND duplicate_fee.deleted_at IS NULL
-                            AND ${buildIsFeeSql('duplicate_fee')}
-                        WHERE existing_fee.transaction_id = existing_transfer.id
-                            AND existing_fee.deleted_at IS NULL
-                            AND existing_fee.original_transaction_id IS NULL
-                            AND ${buildIsFeeSql('existing_fee')}
-                    )
                     AND duplicate_tx.type = ${ACCEPTED_DUPLICATE_TYPE_SQL}
             ), ranked_candidates AS (
                 SELECT
                     *,
-                    ROW_NUMBER() OVER (PARTITION BY existingTransferId ORDER BY timeDiff, duplicateTransactionId) as existingTransferRank,
-                    ROW_NUMBER() OVER (PARTITION BY duplicateTransactionId ORDER BY timeDiff, existingTransferId) as duplicateRank
+                    ROW_NUMBER() OVER (PARTITION BY existingTransferId ORDER BY isTargetIban DESC, timeDiff, duplicateTransactionId) as existingTransferRank,
+                    ROW_NUMBER() OVER (PARTITION BY duplicateTransactionId ORDER BY isTargetIban DESC, timeDiff, existingTransferId) as duplicateRank
                 FROM candidate_rows candidate
                 WHERE ${buildNotSeparatedFromMembersSql('candidate.duplicateTransactionId', 'candidate.existingTransferId')}
             )

@@ -13,7 +13,7 @@ import { MANUAL_EXPENSE_DUPLICATE_CANDIDATES_SQL } from './sql-factory/manual-ex
 import { buildP2pFiatAtomicCandidateSql } from './sql-factory/p2p-fiat-atomic-candidate-sql.factory';
 import { buildP2pFiatAuthoritativeCandidateSql } from './sql-factory/p2p-fiat-authoritative-candidate-sql.factory';
 import { buildP2pFiatAuthoritativeRepairCandidateSql } from './sql-factory/p2p-fiat-authoritative-repair-candidate-sql.factory';
-import { MISSING_TRANSFER_FEE_ENTRIES_SQL } from './sql-factory/transfer-fee-repair-sql.factory';
+import { MISSING_TRANSFER_FEE_ENTRIES_SQL, buildReplacedTransferFeeEntriesSql } from './sql-factory/transfer-fee-repair-sql.factory';
 import { BRIDGE_CLAIM_REPAIR_CANDIDATES_SQL } from './sql-factory/transfer-pair-bridge-claim-repair-sql.factory';
 import { TRANSFER_PAIR_MANUAL_REVIEW_COUNT_SQL, buildTransferPairCandidatesSql } from './sql-factory/transfer-pair-candidate-sql.factory';
 import {
@@ -52,6 +52,7 @@ import type {
     IbanBridgeCanonicalSupersessionCandidateInterface,
     IbanBridgeChainTransferCandidateInterface,
     IbanBridgeTransferCandidateInterface,
+    TransactionEntryEntityInterface,
     TransferPairCandidateInterface
 } from '@budgie/contracts';
 
@@ -211,6 +212,10 @@ export class ConsolidationCandidateRepository extends Context.Service<Consolidat
                     capabilities => capabilities.hasVisibleTransfers,
                     () => MISSING_TRANSFER_FEE_ENTRIES_SQL
                 ),
+                findReplacedTransferFeeEntries: (canonicalTransactionId: number | null) =>
+                    find<Pick<TransactionEntryEntityInterface, 'id' | 'transactionId'>>(
+                        buildReplacedTransferFeeEntriesSql(canonicalTransactionId)
+                    ),
                 countTransferPairManualReviewCandidates: find<{ readonly count: number }>(TRANSFER_PAIR_MANUAL_REVIEW_COUNT_SQL).pipe(
                     Effect.map(([row]) => row.count)
                 )

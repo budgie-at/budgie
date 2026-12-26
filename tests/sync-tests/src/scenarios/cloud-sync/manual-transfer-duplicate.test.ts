@@ -4,6 +4,8 @@ import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
+import { isPositiveNumber } from '@rnw-community/shared';
+
 import {
     bootstrapDevices,
     expectBalancesConverged,
@@ -36,7 +38,7 @@ const readBalances = (database: DB) =>
         return accounts.map(({ id }) => balances.get(id) ?? 0);
     }).pipe(Effect.provide(AccountBalanceRepository.layer), Effect.provideService(Db, database));
 
-const seedBankRow = (database: DB, type: 'expense' | 'income') =>
+const seedBankRow = (database: DB, type: 'expense' | 'income', fee = 0) =>
     Effect.gen(function* () {
         const seed = new TestSeedService(database);
         const [from, to] = yield* readAccounts(database);
@@ -45,9 +47,13 @@ const seedBankRow = (database: DB, type: 'expense' | 'income') =>
         );
         const transaction = { externalId: type, operatedAt: new Date(OPERATED_AT.getTime() + 4000) };
 
-        yield* type === 'expense'
+        const { id } = yield* type === 'expense'
             ? seed.bankPairExpense(transaction, { accountId: from.id, amount: AMOUNT, mccCategoryId })
             : seed.bankPairIncome(transaction, { accountId: to.id, amount: AMOUNT, mccCategoryId });
+
+        if (isPositiveNumber(fee)) {
+            yield* seed.feeEntry(id, `${type}-fee`, { accountId: type === 'expense' ? from.id : to.id, amount: fee });
+        }
     });
 
 const seedManualTransferOnBoth = Effect.gen(function* () {
@@ -80,11 +86,12 @@ const CROSSED_MERGES = [
 const deliverBankRows = (
     { cloud, deviceB }: Effect.Success<typeof seedManualTransferOnBoth>,
     arrivals: (typeof ARRIVALS)[number],
-    merging: string
+    merging: string,
+    fee = 0
 ) =>
     Effect.gen(function* () {
         for (const rows of arrivals) {
-            yield* Effect.forEach(rows, row => seedBankRow(testDb, row));
+            yield* Effect.forEach(rows, row => seedBankRow(testDb, row, fee));
             yield* pushDevice(testDb, cloud);
             yield* pullDevice(deviceB, cloud, 'device-b');
             yield* merging === 'both devices'
@@ -125,6 +132,21 @@ const separateOn = (database: DB) =>
 const editMergeOn = (database: DB) =>
     database.$client.unsafe(`UPDATE transactions SET title = 'Edited' WHERE consolidation_type IS NOT NULL`);
 
+const editManualTransferOnBoth = ({ cloud, deviceB }: Effect.Success<typeof seedManualTransferOnBoth>, fee: number) =>
+    Effect.gen(function* () {
+        const seed = new TestSeedService(testDb);
+        const [{ id }] = yield* testDb.$client.unsafe<{ readonly id: number }>(`SELECT id FROM transactions WHERE type = 'TRANSFER'`);
+
+        yield* Effect.forEach(yield* readAccounts(testDb), account => seed.feeEntry(id, null, { accountId: account.id, amount: fee }));
+        yield* testDb.$client.unsafe(`UPDATE transactions SET comment = 'Holidays', updated_by = 'user' WHERE id = ${id}`);
+        yield* refreshAndSettle(deviceB, cloud);
+    });
+
+const readVisibleComments = (database: DB) =>
+    database.$client.unsafe(
+        'SELECT comment FROM transactions WHERE deleted_at IS NULL AND consolidation_parent_transaction_id IS NULL AND comment IS NOT NULL'
+    );
+
 const expectBalancesOnBoth = (deviceB: DB, expected: readonly number[]) =>
     Effect.gen(function* () {
         expect(yield* readBalances(testDb)).toEqual(expected);
@@ -142,6 +164,23 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
                 yield* deliverBankRows(devices, arrivals, merging);
 
                 yield* expectBalancesOnBoth(devices.deviceB, [-AMOUNT, AMOUNT]);
+                expect(yield* devices.deviceB.$client.unsafe('SELECT * FROM sync_pending')).toEqual([]);
+            }).pipe(Effect.provide(makeTestDbLayer(null)))
+    );
+
+    it.effect.each(ARRIVALS.flatMap(arrivals => ['one device', 'both devices'].map(merging => ({ arrivals, merging }))))(
+        'keeps the comment and one bank fee of an edited manual transfer when $arrivals arrive and $merging merge',
+        ({ arrivals, merging }) =>
+            Effect.gen(function* () {
+                const devices = yield* seedManualTransferOnBoth;
+                const bankFee = 1_500_000;
+                yield* editManualTransferOnBoth(devices, 1_000_000);
+
+                yield* deliverBankRows(devices, arrivals, merging, bankFee);
+
+                yield* expectBalancesOnBoth(devices.deviceB, [-AMOUNT - bankFee, AMOUNT - bankFee]);
+                expect(yield* readVisibleComments(testDb)).toEqual([{ comment: 'Holidays' }]);
+                expect(yield* readVisibleComments(devices.deviceB)).toEqual([{ comment: 'Holidays' }]);
                 expect(yield* devices.deviceB.$client.unsafe('SELECT * FROM sync_pending')).toEqual([]);
             }).pipe(Effect.provide(makeTestDbLayer(null)))
     );

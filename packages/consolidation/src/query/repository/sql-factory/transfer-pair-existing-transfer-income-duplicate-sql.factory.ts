@@ -86,7 +86,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND existing_transfer.consolidation_parent_transaction_id IS NULL
                     AND (
                         existing_transfer.consolidation_type IS NULL
-                        OR existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
+                        OR (existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}' AND existing_transfer.updated_by IS NULL)
                     )
                     AND existing_transfer.from_account_id IS NOT NULL
                     AND existing_transfer.to_account_id IS NOT NULL
