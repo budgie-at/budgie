@@ -17,6 +17,7 @@ import { SettingsRowIcon } from '../../../settings/components/settings-row-icon/
 import { updateSettingsMutation } from '../../../settings/mutation/update-settings.mutation';
 import { useCloudSyncRetry } from '../../hook/use-cloud-sync-retry.hook';
 import { CloudSyncDetailsRow } from '../cloud-sync-details-row/cloud-sync-details-row';
+import { CloudSyncOutdatedDeviceRow } from '../cloud-sync-outdated-device-row/cloud-sync-outdated-device-row';
 
 import { CloudSyncRowSelector } from './cloud-sync-row.selector';
 
@@ -80,6 +81,7 @@ export const CloudSyncRow = () => {
                     <CloudSyncDetailsRow diagnostic={details.diagnostic} errorReason={details.errorReason} disabled={isRetrying} />
                 </>
             ) : null}
+            {isOn ? <CloudSyncOutdatedDeviceRow /> : null}
         </>
     );
 };

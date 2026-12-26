@@ -20,6 +20,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { P2pFiatDirectionEnum } from '../../auto/enum/p2p-fiat-direction.enum';
+import { ConsolidationCandidateRepository } from '../../query/repository/consolidation-candidate.repository';
 import { consolidationCopySourceTransactionTags } from '../../shared/utils/consolidation-copy-source-transaction-tags.util';
 
 import type { P2pFiatTransferCandidateInterface } from '../../auto/interface/p2p-fiat-transfer-candidate.interface';
@@ -28,6 +29,7 @@ import type { CanonicalTransferInputInterface } from '../interface/canonical-tra
 import type {
     AtmCashWithdrawalCandidateInterface,
     ExistingTransferIncomeDuplicateCandidateInterface,
+    TransactionEntityInterface,
     TransactionEntryEntityInterface,
     TransactionWithEntriesEntityInterface
 } from '@budgie/contracts';
@@ -40,6 +42,7 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
             const transactionConsolidationRepository = yield* TransactionConsolidationRepository;
             const transactionEntryRepository = yield* TransactionEntryRepository;
             const transactionTagsRepository = yield* TransactionTagsRepository;
+            const consolidationCandidateRepository = yield* ConsolidationCandidateRepository;
 
             const isFeeEntry = (entry: TransactionEntryEntityInterface): boolean =>
                 (entry.type === TransactionEntryTypeEnum.FEE || entry.categorySource === CategorySourceEnum.FEE) &&
@@ -98,13 +101,31 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 );
             });
 
+            const findTransferComment = (sources: readonly TransactionWithEntriesEntityInterface[]): string =>
+                sources.find(source => source.type === TransactionTypeEnum.TRANSFER && isNotEmptyString(source.comment))?.comment ?? '';
+
+            const copyTransferUserData = Effect.fnUntraced(function* (
+                sources: readonly TransactionWithEntriesEntityInterface[],
+                canonical: Pick<TransactionEntityInterface, 'comment' | 'id'>
+            ) {
+                const transfers = sources.filter(source => source.type === TransactionTypeEnum.TRANSFER);
+                const comment = findTransferComment(sources);
+
+                yield* consolidationCopySourceTransactionTags(
+                    transactionTagsRepository,
+                    transfers.map(({ id }) => id),
+                    canonical.id
+                );
+
+                if (isNotEmptyString(comment) && !isNotEmptyString(canonical.comment)) {
+                    yield* transactionRepository.updateById(canonical.id, { comment });
+                }
+            });
+
             const deriveCanonicalSyncId = Effect.fnUntraced(function* (
                 sourceTransactionIds: readonly number[],
-                sourceTransactions?: readonly TransactionWithEntriesEntityInterface[]
+                sources: readonly TransactionWithEntriesEntityInterface[]
             ) {
-                const sources = isDefined(sourceTransactions)
-                    ? sourceTransactions
-                    : yield* transactionRepository.findByIds([...sourceTransactionIds]);
                 const sourceSyncIds = sources.map(source => source.syncId).filter(isDefined);
 
                 if (sourceSyncIds.length !== sourceTransactionIds.length) {
@@ -122,14 +143,15 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 sourceTransactionIds: readonly number[],
                 sourceTransactions?: readonly TransactionWithEntriesEntityInterface[]
             ) {
-                const syncId = yield* deriveCanonicalSyncId(sourceTransactionIds, sourceTransactions);
+                const sources = sourceTransactions ?? (yield* transactionRepository.findByIds([...sourceTransactionIds]));
+                const syncId = yield* deriveCanonicalSyncId(sourceTransactionIds, sources);
                 const canonicalTransaction = yield* transactionRepository.create({
                     ...(isDefined(syncId) && { syncId }),
                     type: TransactionTypeEnum.TRANSFER,
                     title: input.title,
                     externalId: null,
                     operatedAt: DateTime.toDateUtc(DateTime.makeUnsafe(input.operatedAt * 1000)),
-                    comment: '',
+                    comment: findTransferComment(sources),
                     toAccountId: input.toAccountId,
                     fromAccountId: input.fromAccountId,
                     exchangeRate: input.exchangeRate,
@@ -166,6 +188,7 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                         originalTransactionId: null
                     }
                 ]);
+                yield* copyTransferUserData(sources, canonicalTransaction);
 
                 return canonicalTransaction;
             });
@@ -213,12 +236,23 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 yield* createCanonicalFeeEntries(missingFeeEntries, canonicalTransactionId);
             });
 
+            const deleteReplacedFeeEntries = Effect.fn('ConsolidationMutationService.deleteReplacedFeeEntries')(function* (
+                canonicalTransactionId: number | null
+            ) {
+                const replacedFeeEntries = yield* consolidationCandidateRepository.findReplacedTransferFeeEntries(canonicalTransactionId);
+
+                if (isNotEmptyArray(replacedFeeEntries)) {
+                    yield* transactionEntryRepository.deleteLiveByIds(replacedFeeEntries.map(({ id }) => id));
+                }
+            });
+
             const moveSourcesToCanonical = Effect.fn('ConsolidationMutationService.moveSourcesToCanonical')(function* (
                 sourceTransactionIds: number[],
                 canonicalTransactionId: number
             ) {
                 yield* transactionEntryRepository.moveToConsolidatedTransaction(sourceTransactionIds, canonicalTransactionId);
                 yield* transactionConsolidationRepository.setConsolidationParent(sourceTransactionIds, canonicalTransactionId);
+                yield* deleteReplacedFeeEntries(canonicalTransactionId);
             });
 
             const createCanonicalTransferWithFeesAndMove = Effect.fn('ConsolidationMutationService.createCanonicalTransferWithFeesAndMove')(
@@ -242,6 +276,7 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 accountIds?: readonly number[]
             ) {
                 yield* createMissingTransferFeeEntries(canonical.entries, sources, canonical.id, accountIds);
+                yield* copyTransferUserData(sources, canonical);
                 yield* moveSourcesToCanonical(
                     sources.map(({ id }) => id),
                     canonical.id
@@ -278,19 +313,18 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                     yield* createCanonicalFeeEntries(feeEntries, canonicalTransactionId);
                 }),
                 createMissingTransferFeeEntries,
-                restoreMovedFeeEntries: Effect.fn('ConsolidationMutationService.restoreMovedFeeEntries')(function* (
-                    movedFeeEntries: readonly FeeEntrySourceInterface[]
-                ) {
-                    if (isEmptyArray(movedFeeEntries)) {
-                        return [];
-                    }
+                repairTransferFees: Effect.fn('ConsolidationMutationService.repairTransferFees')(
+                    function* (missingFeeEntries: readonly FeeEntrySourceInterface[]) {
+                        yield* deleteReplacedFeeEntries(null);
 
-                    return yield* Db.transaction(
-                        transactionEntryRepository.bulkCreate(
-                            movedFeeEntries.map(feeEntry => buildCanonicalFeeEntry(feeEntry, feeEntry.transactionId))
-                        )
-                    );
-                }),
+                        if (isNotEmptyArray(missingFeeEntries)) {
+                            yield* transactionEntryRepository.bulkCreate(
+                                missingFeeEntries.map(feeEntry => buildCanonicalFeeEntry(feeEntry, feeEntry.transactionId))
+                            );
+                        }
+                    },
+                    effect => Db.transaction(effect)
+                ),
                 createP2pFiatTransferFeeEntries: Effect.fn('ConsolidationMutationService.createP2pFiatTransferFeeEntries')(function* (
                     candidate: P2pFiatTransferCandidateInterface,
                     sourceTransactions: TransactionWithEntriesEntityInterface[],
@@ -386,7 +420,8 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
             TransactionRepository.layer,
             TransactionConsolidationRepository.layer,
             TransactionEntryRepository.layer,
-            TransactionTagsRepository.layer
+            TransactionTagsRepository.layer,
+            ConsolidationCandidateRepository.layer
         ])
     );
 }

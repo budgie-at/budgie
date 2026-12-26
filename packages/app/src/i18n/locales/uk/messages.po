@@ -6410,6 +6410,10 @@ msgstr "Не дорівнює"
 msgid "It encrypts everything in Budgie. Pick one you'll remember but others won't guess."
 msgstr "Він шифрує все в Budgie. Виберіть такий, який ви запам'ятаєте, а інші не вгадають."
 
+#: src/cloud-sync/component/cloud-sync-outdated-device-row/cloud-sync-outdated-device-row.tsx
+msgid "It has an older version. Until you update it, transfer fees and balances may keep changing."
+msgstr "Там старіша версія. До оновлення комісії за перекази й баланси можуть змінюватися туди й назад."
+
 #: src/auth/components/forgot-pin-sheet/forgot-pin-sheet.tsx
 msgid "It's the only key to your file. There's no account and no copy on a server, so there's nothing to reset it from."
 msgstr "Це єдиний ключ до вашого файлу. Немає ні акаунта, ні копії на сервері, тож нема звідки його скинути."
@@ -11864,6 +11868,10 @@ msgstr "Очікується в цьому періоді"
 #: src/account/component/institution-connection-row/institution-connection-row.tsx
 msgid "Update access key"
 msgstr "Оновити ключ доступу"
+
+#: src/cloud-sync/component/cloud-sync-outdated-device-row/cloud-sync-outdated-device-row.tsx
+msgid "Update Budgie on your other device"
+msgstr "Оновіть Budgie на іншому пристрої"
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Update Budgie to keep syncing"

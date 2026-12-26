@@ -37,6 +37,9 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                     )
                 );
 
+            const isHandEntered = ({ consolidationType, externalSource }: TransactionWithEntriesEntityInterface): boolean =>
+                !isDefined(consolidationType) && !isDefined(externalSource);
+
             const isRuleConvertedExpenseWithOwnIncome = (
                 { entries, externalId, updatedBy }: TransactionWithEntriesEntityInterface,
                 sources: TransactionWithEntriesEntityInterface[]
@@ -117,6 +120,7 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                 if (
                     !isDefined(existingTransfer) ||
                     (isDefined(existingTransfer.updatedBy) &&
+                        !isHandEntered(existingTransfer) &&
                         (!isRuleConvertedExpenseWithOwnIncome(existingTransfer, sourceTransactions) ||
                             (yield* transactionRejectedGroupRepository.findIdsInRejectedGroups([existingTransferId])).has(
                                 existingTransferId

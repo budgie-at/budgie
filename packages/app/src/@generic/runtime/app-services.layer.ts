@@ -15,7 +15,7 @@ import {
     TransactionCategorizeInboxRepository,
     TransactionEmbeddingRepository
 } from '@budgie/categorization';
-import { HouseholdShareService, SyncOutboxRepository } from '@budgie/cloud-sync';
+import { HouseholdShareService, SyncDeviceService, SyncOutboxRepository } from '@budgie/cloud-sync';
 import { ConsolidationCoordinatorService, RefundConsolidationService } from '@budgie/consolidation';
 import {
     AccountBalanceRepository,
@@ -113,6 +113,7 @@ import { BudgetFundSuggestionService } from '../../budget/service/budget-fund-su
 import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
 import { cloudBackupLayer } from '../../cloud-backup/layer/cloud-backup.layer';
 import { InstallIdService } from '../../cloud-backup/service/install-id.service';
+import { cloudSyncInstallIdLayer } from '../../cloud-sync/layer/cloud-sync-install-id.layer';
 import { cloudSyncLayer } from '../../cloud-sync/layer/cloud-sync.layer';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
 import { InzhurPendingTopUpService } from '../../inzhur/service/inzhur-pending-top-up.service';
@@ -181,6 +182,7 @@ export const appServicesWithoutDrainerLayer = Layer.mergeAll(
     SyncOutboxRepository.layer,
     HouseholdShareService.layer,
     SyncRecordRepository.layer,
+    SyncDeviceService.layer.pipe(Layer.provide(cloudSyncInstallIdLayer)),
     SyncZoneRegistryRepository.layer,
     CategoryRepository.layer,
     CategoryService.layer,

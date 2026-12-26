@@ -9,6 +9,7 @@ import {
     CloudSyncRestorePhaseEnum,
     CloudSyncTransportError,
     BankOwnershipService,
+    SyncDeviceService,
     CloudSyncSafetyCopy,
     CloudSyncStateStore,
     CloudSyncTransport,
@@ -319,6 +320,7 @@ export const makeSyncServiceContext = (database: DB = testDb, store = makeFakeSt
         SyncIdentityRepository.layer,
         SyncResetRepository.layer,
         BankOwnershipService.layer.pipe(Layer.provide(installIdLayer)),
+        SyncDeviceService.layer.pipe(Layer.provide(installIdLayer)),
         foregroundHostLayer,
         Layer.succeed(CloudSyncDatabaseChanges, Stream.never)
     ).pipe(Layer.provide(Reactivity.layer), Layer.provideMerge(installIdLayer));

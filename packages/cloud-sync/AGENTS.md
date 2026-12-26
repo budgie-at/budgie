@@ -39,6 +39,10 @@ Tables, entities, zone constants, identity helpers and the plain repositories th
 
 Any change that adds or changes a synced record type, column or enum value bumps `SYNC_RECORD_SCHEMA_VERSION` in the same PR and adds an entry under the new number to `test/sync-schema.snapshot.json`, never editing an existing entry; `test/sync-schema-version.test.ts` compares the decoders with the current entry. To add the entry, copy the previous one under the new number and apply the differences the failing test prints. The test cannot see the payload markers written outside the decoders (`movedTo`, `movedFrom`, `ownerId`, `privateOwnerName`); renaming or adding one needs the same bump. Older builds then pause the zone with "update required" instead of dropping records or stripping values. A paused zone stays on hold until the next engine start, even if the newer record goes away sooner: that start replays the held records before anything is uploaded or reconciled.
 
+## Device version
+
+`SYNC_DEVICE_VERSION` is written only as the `schemaVersion` of this device's `SyncDevice` record. It never pauses a zone. Bump it when builds with the same `SYNC_RECORD_SCHEMA_VERSION` would keep undoing each other's changes: devices with the new build then show a warning in the iCloud settings while another device that synced in the last 7 days has a lower number. Keep it at or above `SYNC_RECORD_SCHEMA_VERSION`. Family members' devices use another Apple Account and are not covered.
+
 ## Engine services
 
 `CloudSyncService` is the public entry point. It owns scheduling (`start`, foreground, periodic fetch, local-write drain) and exposes the handlers of the services below, which share one `CloudSyncSessionState`:
@@ -50,6 +54,8 @@ Any change that adds or changes a synced record type, column or enum value bumps
 - `CloudSyncSentService`: sent-changes events, failed saves, acknowledgement.
 - `CloudSyncFetchService`: fetched-changes events, did-fetch, restore reconciliation, automation hook.
 - `BankOwnershipService` (`bank-ownership.service.ts`): decides which install owns each active bank integration. It reads device heartbeat records (`SyncRecordRepository`) and the install id (`CloudSyncInstallId`), then claims integrations with no owner or whose owner has not synced for 14 days (`BankIntegrationRepository`). `CloudSyncFetchService` runs it after a fetch.
+
+- `SyncDeviceService`: `hasOutdatedDevice` reads the device heartbeat records and tells the app whether another active device has a lower `SYNC_DEVICE_VERSION`.
 
 Dependencies only point downward in that order (`BankOwnershipService` sits beside the others and is only consumed by `CloudSyncFetchService`), so there are no cycles. `*Unlocked` members assume the caller holds the lock.
 
