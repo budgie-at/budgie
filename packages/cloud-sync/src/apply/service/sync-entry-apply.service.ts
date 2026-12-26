@@ -65,7 +65,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const keysOf = (...names: readonly string[]) =>
             [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => names.map(syncId => ({ syncZone, syncId })));
 
-        const loadStoredRows = Effect.fnUntraced(function* (keys: Parameters<typeof recordRepository.findByKeys>[0]) {
+        const loadStoredRows = Effect.fnUntraced(function* (
+            keys: Parameters<typeof recordRepository.findByKeys>[0],
+            isDeletedHalfKept: boolean
+        ) {
             const records = yield* recordRepository.findByKeys(keys);
             const payloads = records.map(({ payload }) => payload);
             const names = new Set(records.map(({ syncId }) => syncId));
@@ -73,14 +76,18 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
             const halves = yield* recordRepository.findByKeys(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
             const known = [...stored, ...(yield* decodePayloads(halves.map(({ payload }) => payload)))];
-            const isWhole = isEmptyArray(linkIds) || known.some(({ recordType }) => recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
+            const isWhole =
+                !isDeletedHalfKept ||
+                isEmptyArray(linkIds) ||
+                known.some(({ recordType }) => recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
             const deletedHalves = isWhole ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
             const { joined, unmatched } = joinSplitTransactions([...known, ...deletedHalves]);
 
             return [...joined, ...unmatched].flatMap(({ rows }) => rows);
         });
 
-        const loadStoredTransaction = (name: string) => loadStoredRows(keysOf(name, deriveTransactionLinkId(name)));
+        const loadStoredTransaction = (name: string, isDeletedHalfKept = true) =>
+            loadStoredRows(keysOf(name, deriveTransactionLinkId(name)), isDeletedHalfKept);
 
         const findCopies = (rows: readonly SyncRowInterface[], sourceName: string): SyncRowInterface[] => {
             const copies = rows.filter(
@@ -339,7 +346,8 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
                 const rows = yield* loadStoredRows(
-                    sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
+                    sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName })),
+                    true
                 );
                 const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
 
@@ -364,7 +372,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     isNotEmptyArray(findOwnEntries(decoded.rows)) || (!isDefined(waitingRows) && (yield* isInMerge(decoded)));
                 const rows = isComplete
                     ? decoded.rows
-                    : [...decoded.rows, ...findCopies(waitingRows ?? (yield* loadStoredTransaction(mergeName)), decoded.recordName)];
+                    : [...decoded.rows, ...findCopies(waitingRows ?? (yield* loadStoredTransaction(mergeName, false)), decoded.recordName)];
                 const isSeparated = isDefined(waitingRows) && isNotEmptyArray(findOwnEntries(rows));
 
                 return {

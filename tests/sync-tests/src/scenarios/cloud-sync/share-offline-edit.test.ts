@@ -45,6 +45,7 @@ interface CaseInterface {
     readonly expected: readonly string[];
     readonly balances: readonly number[];
     readonly isKnownGap?: (row: RowInterface) => boolean;
+    readonly countWaitingOnTablet?: (row: RowInterface) => number;
 }
 
 const LUNCH = 'tx-expense';
@@ -265,6 +266,13 @@ const cases: Readonly<Record<string, CaseInterface>> = {
             INNER JOIN transactions t ON t.id = e.original_transaction_id WHERE t.external_id = '${LUNCH}' ORDER BY 1`,
         expected: ['CREDIT 3', 'CREDIT 4']
     },
+    'merge made before the account was replaced': {
+        ...splitBeforeMerge(['mono-from'], []),
+        seed: phone => Effect.andThen(phone.openAccount('mono-new'), seedMerge(phone)),
+        edit: () => Effect.void,
+        move: replaceAccount(),
+        countWaitingOnTablet: ({ zones, delivery }) => (zones[0] === HOUSEHOLD_SYNC_ZONE && !isDefined(delivery.order) ? 1 : 0)
+    },
     'title before a merge, old shared': {
         ...splitBeforeMerge(['mono-from'], []),
         edit: tablet =>
@@ -370,7 +378,12 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
 
                 for (const device of [tablet, phone]) {
                     expect(yield* device.column<string>(flow.read)).toEqual(flow.expected);
-                    yield* device.expectState({ balances: [...flow.balances], pending: 0, outbox: [], hollow: 0 });
+                    yield* device.expectState({
+                        balances: [...flow.balances],
+                        pending: device === tablet ? (flow.countWaitingOnTablet?.(row) ?? 0) : 0,
+                        outbox: [],
+                        hollow: 0
+                    });
                 }
                 yield* expectLedgers(testDb, deviceB);
             })
