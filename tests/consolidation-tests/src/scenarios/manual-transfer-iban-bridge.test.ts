@@ -160,6 +160,24 @@ layer(TestLayer)('consolidation/manual-transfer-iban-bridge', it => {
             })
     );
 
+    it.effect('keeps a manual transfer with a second received amount visible', () =>
+        Effect.gen(function* () {
+            const { accountIds, arrive, balances, manualTransfer } = yield* seedBridgeRows('target', 0);
+            yield* arrive(['bridgeLegs', 'sourceExpense', 'targetIncome']);
+            const { id } = yield* manualTransfer(0);
+            yield* testDb.insert(TransactionEntryEntityTable).values({
+                accountId: accountIds.target,
+                amount: IBAN_BRIDGE_UAH_AMOUNT,
+                transactionId: id,
+                type: TransactionEntryTypeEnum.DEBIT
+            });
+
+            yield* consolidateNewRow;
+
+            expect(yield* balances).toEqual([-2 * IBAN_BRIDGE_EUR_AMOUNT - 1.5 * PRECISION, 0, 3 * IBAN_BRIDGE_UAH_AMOUNT]);
+        })
+    );
+
     it.effect('keeps a manual transfer of the same amount with a different received amount visible', () =>
         Effect.gen(function* () {
             const { arrive, balances, manualTransfer } = yield* seedBridgeRows('target', 0);

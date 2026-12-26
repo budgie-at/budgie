@@ -150,11 +150,10 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                             AND NOT ${buildIsFeeSql('other_entry')}
                             AND NOT (
                                 duplicate_tx.type = '${TransactionTypeEnum.TRANSFER}'
-                                AND other_entry.type = '${TransactionEntryTypeEnum.DEBIT}'
-                                AND other_entry.account_id = target_entry.account_id
+                                AND other_entry.id = duplicate_target_entry.id
                                 AND (
-                                    other_entry.amount IN (source_entry.amount, target_entry.amount)
-                                    OR (other_entry.id = duplicate_target_entry.id AND existing_transfer.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL}))
+                                    existing_transfer.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
+                                    OR other_entry.amount IN (source_entry.amount, target_entry.amount)
                                     OR source_account.instrument_id != target_account.instrument_id
                                 )
                             )
