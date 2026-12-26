@@ -56,6 +56,9 @@ const TRANSACTIONS = `SELECT CASE WHEN t.deleted_at IS NULL THEN '' ELSE 'delete
         SELECT group_concat(' ' || (e.amount / 1000000) || ' ' || COALESCE(c.title, '-'), '' ORDER BY e.amount) FROM transaction_entries e
         LEFT JOIN categories c ON c.id = e.category_id WHERE e.transaction_id = t.id), '') AS value FROM transactions t ORDER BY 1`;
 
+const ACCOUNTS_WITH_MONEY = `SELECT a.external_id AS value FROM account_balances b INNER JOIN accounts a ON a.id = b.account_id
+        WHERE b.amount <> 0 ORDER BY 1`;
+
 const run =
     (text: string): Step =>
     device =>
@@ -287,12 +290,22 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         ...splitBeforeMerge([], []),
         edit: replaceAccount('mono-to'),
         move: phone => Effect.andThen(phone.consolidate, share('mono-from')(phone)),
-        read: `SELECT a.external_id AS value FROM account_balances b INNER JOIN accounts a ON a.id = b.account_id WHERE b.amount <> 0 ORDER BY 1`,
+        read: ACCOUNTS_WITH_MONEY,
         expected: ['mono-from', 'mono-to'],
         isKnownGap: ({ zones, delivery, isUploadedFirst }) =>
             zones[0] === HOUSEHOLD_SYNC_ZONE && delivery.chunkSize === 1 && !isDefined(delivery.order) && !isUploadedFirst,
         countWaiting: ({ zones, delivery, isUploadedFirst }) =>
             zones[0] === HOUSEHOLD_SYNC_ZONE && !isDefined(delivery.chunkSize) && !isUploadedFirst ? 1 : 0
+    },
+    'merge that the other device made too': {
+        ...splitBeforeMerge(['mono-to'], []),
+        edit: tablet =>
+            Effect.andThen(tablet.consolidate, tablet.reissue('mono-to', 'mono-new')).pipe(Effect.andThen(tablet.deleteAccount('mono-to'))),
+        move: phone => Effect.andThen(phone.consolidate, share('mono-from')(phone)),
+        read: ACCOUNTS_WITH_MONEY,
+        expected: ['mono-from', 'mono-new'],
+        isKnownGap: ({ zones, delivery }) =>
+            zones[0] === HOUSEHOLD_SYNC_ZONE ? delivery.order !== 'reverse' : isDefined(delivery.chunkSize)
     },
     'title before a merge, old shared': {
         ...splitBeforeMerge(['mono-from'], []),
