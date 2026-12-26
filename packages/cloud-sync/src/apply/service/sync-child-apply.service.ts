@@ -1,4 +1,4 @@
-import { CategoryRepository, TransactionEntryBaseValuationRepository } from '@budgie/contracts';
+import { CategoryRepository, TagRepository, TransactionEntryBaseValuationRepository } from '@budgie/contracts';
 import { getTableColumns } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -39,6 +39,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
         const categoryRepository = yield* CategoryRepository;
+        const tagRepository = yield* TagRepository;
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
         const transactionsTable = 'transactions';
@@ -397,15 +398,16 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     naturalKeys.every(property => toLocalCells(descriptor, candidate)[property] === cells[property])
                 ) ?? null;
             const adopted = findByCells(serverCells);
-            const { categoryId } = serverCells;
+            const property = naturalKeys.includes('categoryId') ? 'categoryId' : 'tagId';
+            const labelId = serverCells[property];
 
-            if (isDefined(adopted) || !naturalKeys.includes('categoryId') || !isNumber(categoryId)) {
+            if (isDefined(adopted) || !naturalKeys.includes(property) || !isNumber(labelId)) {
                 return adopted;
             }
 
-            const copyId = yield* categoryRepository.findCopyId(categoryId);
+            const copyId = yield* (property === 'categoryId' ? categoryRepository : tagRepository).findCopyId(labelId);
 
-            return isDefined(copyId) ? findByCells({ ...serverCells, categoryId: copyId }) : null;
+            return isDefined(copyId) ? findByCells({ ...serverCells, [property]: copyId }) : null;
         });
 
         const syncRows = Effect.fn('SyncChildApplyService.syncRows')(function* (
@@ -538,6 +540,11 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
     })
 }) {
     static readonly layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, CategoryRepository.layer, TransactionEntryBaseValuationRepository.layer])
+        Layer.provide([
+            SyncApplyRepository.layer,
+            CategoryRepository.layer,
+            TagRepository.layer,
+            TransactionEntryBaseValuationRepository.layer
+        ])
     );
 }

@@ -62,10 +62,13 @@ const DELETE_BUDGET = `UPDATE budgets SET deleted_at = 1`;
 const ownSeedTime = `UPDATE categories SET created_at = 5 WHERE is_default = 1`;
 const addRuleAction = `INSERT INTO rule_actions (sync_id, rule_id, type, category_id)
     SELECT 'action-' || lower(hex(randomblob(4))), id, 'SET_CATEGORY', ${personal('categories', SECRET)} FROM rules`;
+const addTagAction = `INSERT INTO rule_actions (sync_id, rule_id, type, tag_id)
+    SELECT 'action-' || lower(hex(randomblob(4))), id, 'ADD_TAG', ${personal('tags', SECRET)} FROM rules`;
 const DOCTOR = personal('recurring_series', 'Doctor');
 const LIMITS = `SELECT l.limit_amount || ' ' || c.title || ' ' || c.sync_zone AS value FROM budget_category_limits l
     INNER JOIN categories c ON c.id = l.category_id ORDER BY l.limit_amount`;
 const CHANGES = `SELECT c.title AS value FROM budget_limit_changes l INNER JOIN categories c ON c.id = l.category_id`;
+const ACTIONS = `SELECT type AS value FROM rule_actions ORDER BY 1`;
 const HOUSEHOLD_NAMES = `SELECT title AS value FROM categories WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND is_default = 0
     UNION ALL SELECT title FROM tags WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}'
     UNION ALL SELECT title FROM recurring_series WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' ORDER BY 1`;
@@ -477,15 +480,23 @@ describe('cloud-sync/share-budget-labels', () => {
         );
 
         it.effect.each([GROCERIES, SECRET].flatMap(title => [true, false].map(isUploadedFirst => ({ title, isUploadedFirst }))))(
-            'keeps one limit when both devices add $title while the budget is shared, upload first: $isUploadedFirst',
+            'keeps one limit, category and tag when both devices add $title while the budget is shared, upload first: $isUploadedFirst',
             ({ title, isUploadedFirst }) =>
                 Effect.gen(function* () {
                     const { deviceB, clouds, share } = yield* startStrict;
 
+                    yield* run(testDb, [addTag[0]]);
                     yield* uploadDevice(testDb, clouds);
                     yield* pullAll(deviceB, clouds, 'tablet');
-                    yield* run(deviceB, [ownSeedTime, addLimit('tablet', title), addLimitChange, addFund(SECRET), addRuleAction]);
-                    yield* run(testDb, [addLimit('phone', title, 10), addFund(SECRET), addRuleAction]);
+                    yield* run(deviceB, [
+                        ownSeedTime,
+                        addLimit('tablet', title),
+                        addLimitChange,
+                        addFund(SECRET),
+                        addRuleAction,
+                        addTagAction
+                    ]);
+                    yield* run(testDb, [addLimit('phone', title, 10), addFund(SECRET), addRuleAction, addTagAction]);
                     yield* share;
                     yield* uploadDevice(testDb, clouds);
                     yield* isUploadedFirst ? uploadDevice(deviceB, clouds) : Effect.void;
@@ -500,7 +511,7 @@ describe('cloud-sync/share-budget-labels', () => {
                             expect(yield* readValues(database, LIMITS)).toEqual([`10 ${title} ${HOUSEHOLD_SYNC_ZONE}`]);
                             expect(yield* readValues(database, CHANGES)).toEqual([title]);
                             expect(yield* countRows(database, 'budget_sinking_funds')).toBe(2);
-                            expect(yield* countRows(database, `rule_actions WHERE type = 'SET_CATEGORY'`)).toBe(1);
+                            expect(yield* readValues(database, ACTIONS)).toEqual(['ADD_TAG', 'CONVERT_TO_TRANSFER', 'SET_CATEGORY']);
                             expect(yield* countRows(database, 'sync_pending')).toBe(0);
                             yield* expectLedgers(database);
                         });
