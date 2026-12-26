@@ -46,6 +46,7 @@ interface CaseInterface {
     readonly balances: readonly number[];
     readonly isKnownGap?: (row: RowInterface) => boolean;
     readonly countWaiting?: (row: RowInterface, isOnTablet: boolean) => number;
+    readonly isVisibleAgain?: (row: RowInterface) => boolean;
 }
 
 const LUNCH = 'tx-expense';
@@ -107,6 +108,14 @@ const replaceAccount =
         Effect.andThen(device.reissue('mono-from', 'mono-new'), device.deleteAccount('mono-from')).pipe(
             Effect.andThen(share(...shared)(device, database))
         );
+const splitAgainstMove = {
+    seed: (phone: Edits) => Effect.andThen(phone.openAccount('mono-new'), seedLunch(phone)),
+    edit: (tablet: Edits) => tablet.save(LUNCH, { amounts: [3, 7] }, 60),
+    move: (phone: Edits) => phone.move(LUNCH, 'mono-new'),
+    read: TRANSACTIONS,
+    expected: ['Lunch personal 10 -'],
+    balances: [-AMOUNT]
+};
 const splitBeforeMerge = (before: readonly string[], after: readonly string[]) => ({
     seed: (phone: Edits) => Effect.andThen(phone.openAccount('mono-new'), seedPair(phone)),
     moveBefore: share(...before),
@@ -284,8 +293,16 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         read: `SELECT t.external_id || ' ' || a.external_id AS value FROM transaction_entries e
             INNER JOIN transactions t ON t.id = e.transaction_id INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
         expected: [`${LUNCH} mono-new`, 'tx-income mono-to'],
-        countWaiting: ({ isUploadedFirst }, isOnTablet) => (isUploadedFirst && !isOnTablet ? 1 : 0)
+        countWaiting: ({ isUploadedFirst }, isOnTablet) => (isUploadedFirst && !isOnTablet ? 1 : 0),
+        isVisibleAgain: isUploadFirst
     },
+    'split of a moved expense, new shared': {
+        ...splitAgainstMove,
+        move: phone => Effect.andThen(phone.move(LUNCH, 'mono-new'), share('mono-new')(phone)),
+        read: ACCOUNTS_WITH_MONEY,
+        expected: ['mono-new']
+    },
+    'split of a moved expense, new private': { ...splitAgainstMove, moveBefore: share('mono-from'), isKnownGap: isUploadFirst },
     'move of a merged expense': {
         ...splitBeforeMerge([], []),
         edit: replaceAccount('mono-to'),
@@ -419,6 +436,13 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                         hollow: 0
                     });
                 }
+
+                const privateIds = yield* phone.column<string>(
+                    `SELECT sync_id AS value FROM transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`
+                );
+                const visible = clouds.household.pull('new member').flatMap(({ records }) => records.map(openRecord));
+
+                expect(visible.some(({ recordName }) => privateIds.includes(recordName))).toBe(flow.isVisibleAgain?.(row) ?? false);
                 yield* expectLedgers(testDb, deviceB);
             })
         );

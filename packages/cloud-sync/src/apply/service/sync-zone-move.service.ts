@@ -85,9 +85,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const changedColumns = readChangedColumns(queued?.changedColumns ?? '[]');
             const isMergedElsewhere = added.some(({ column }) => column === 'consolidationParentTransactionId');
             const isAccountChanged = accountColumns.some(column => changedColumns.includes(column));
-            const isMergeOvertaken =
-                references.some(({ column }) => column === 'consolidationParentTransactionId') !== isDefined(source[mergeParentColumn]) &&
-                ((isMergedElsewhere && isAccountChanged) || added.some(({ tableName }) => tableName === 'accounts'));
+            const isMoneyOvertaken = added.some(({ tableName }) => tableName === 'accounts') || (isMergedElsewhere && isAccountChanged);
 
             if (queued?.operation === SyncOutboxOperationEnum.SAVE) {
                 yield* repository.removeOutbox(movedFrom, decoded.recordName);
@@ -101,7 +99,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                             column =>
                                 !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
                                 !(isMergedElsewhere && column === mergeParentColumn) &&
-                                !(isMergeOvertaken && ['transaction_entries', mergeParentColumn, ...accountColumns].includes(column))
+                                !(isMoneyOvertaken && ['transaction_entries', mergeParentColumn, ...accountColumns].includes(column))
                         )
                     )
                 });
