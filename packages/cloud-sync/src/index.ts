@@ -100,6 +100,7 @@ export { CloudSyncEngineService } from './engine/service/cloud-sync-engine.servi
 export { CloudSyncFetchService } from './engine/service/cloud-sync-fetch.service';
 export { CloudSyncSentService } from './engine/service/cloud-sync-sent.service';
 export { BankOwnershipService } from './engine/service/bank-ownership.service';
+export { SYNC_DEVICE_VERSION } from './engine/constant/sync-device-version.constant';
 export { SyncDeviceService } from './engine/service/sync-device.service';
 export { CloudSyncTransport } from './engine/port/cloud-sync-transport.port';
 export { CloudSyncStateStore } from './engine/port/cloud-sync-state-store.port';

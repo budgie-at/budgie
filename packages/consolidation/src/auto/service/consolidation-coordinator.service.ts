@@ -16,7 +16,6 @@ import { makeConsolidationFamilyStrategy } from '../utils/make-consolidation-fam
 
 import { P2pFiatTransferConsolidationFamilyService } from './p2p-fiat-transfer-consolidation-family.service';
 
-import type { FeeEntrySourceInterface } from '../../query/interface/fee-entry-source.interface';
 import type { ConsolidationFamilyRunResultInterface } from '../interface/consolidation-family-run-result.interface';
 import type { ConsolidationFamilyStrategyInterface } from '../interface/consolidation-family-strategy.interface';
 import type { ConsolidationResultInterface } from '../interface/consolidation-result.interface';
@@ -346,16 +345,23 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 return existingTransferIncomeDuplicateCandidates;
             });
 
-            const countCanonicals = (feeEntries: readonly Pick<FeeEntrySourceInterface, 'transactionId'>[]): number =>
-                new Set(feeEntries.map(feeEntry => feeEntry.transactionId)).size;
+            const findFeeRepairs = Effect.fnUntraced(function* () {
+                const replacedFeeEntries = yield* consolidationCandidateRepository.findReplacedTransferFeeEntries(null);
+                const missingFeeEntries = yield* consolidationCandidateRepository.findMissingTransferFeeEntries;
+
+                const canonicalIds = new Set([...replacedFeeEntries, ...missingFeeEntries].map(({ transactionId }) => transactionId));
+
+                return { missingFeeEntries, canonicalCount: canonicalIds.size };
+            });
 
             const repairMissingTransferFees = Effect.fn('ConsolidationCoordinatorService.repairMissingTransferFees')(function* () {
-                const replacedFeeEntries = yield* consolidationMutationService.deleteReplacedFeeEntries(null);
-                const movedFeeEntries = yield* consolidationCandidateRepository.findMissingTransferFeeEntries;
+                const { canonicalCount, missingFeeEntries } = yield* findFeeRepairs();
 
-                yield* consolidationMutationService.restoreMovedFeeEntries(movedFeeEntries);
+                if (isPositiveNumber(canonicalCount)) {
+                    yield* consolidationMutationService.repairTransferFees(missingFeeEntries);
+                }
 
-                return countCanonicals([...replacedFeeEntries, ...movedFeeEntries]);
+                return canonicalCount;
             });
 
             const findBridgeClaimedRepairCandidates = Effect.fn('ConsolidationCoordinatorService.findBridgeClaimedRepairCandidates')(
@@ -523,10 +529,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 countMissingTransferFeeRepairCandidates: Effect.fn(
                     'ConsolidationCoordinatorService.countMissingTransferFeeRepairCandidates'
                 )(function* () {
-                    const replacedFeeEntries = yield* consolidationCandidateRepository.findReplacedTransferFeeEntries(null);
-                    const missingFeeEntries = yield* consolidationCandidateRepository.findMissingTransferFeeEntries;
-
-                    return countCanonicals([...replacedFeeEntries, ...missingFeeEntries]);
+                    return (yield* findFeeRepairs()).canonicalCount;
                 }),
                 repairMissingTransferFees,
                 repairBridgeClaimedTransferPairs: Effect.fn('ConsolidationCoordinatorService.repairBridgeClaimedTransferPairs')(

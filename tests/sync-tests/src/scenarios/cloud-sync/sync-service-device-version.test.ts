@@ -1,4 +1,4 @@
-import { SYNC_RECORD_SCHEMA_VERSION, SyncApplyService, SyncDeviceService } from '@budgie/cloud-sync';
+import { SYNC_DEVICE_VERSION, SyncApplyService, SyncDeviceService } from '@budgie/cloud-sync';
 import { PERSONAL_SYNC_ZONE, SyncRecordRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -16,16 +16,16 @@ import {
 } from '../../harness';
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
-const NEW_VERSION = SYNC_RECORD_SCHEMA_VERSION + 1;
+const OLD_VERSION = SYNC_DEVICE_VERSION - 1;
 
 const DEVICES = [
-    { device: 'an old device that synced today', installId: 'install-b', version: SYNC_RECORD_SCHEMA_VERSION, daysAgo: 0, expected: true },
-    { device: 'an updated device', installId: 'install-b', version: NEW_VERSION, daysAgo: 0, expected: false },
-    { device: 'an old device unused for 8 days', installId: 'install-b', version: SYNC_RECORD_SCHEMA_VERSION, daysAgo: 8, expected: false },
+    { device: 'an old device that synced today', installId: 'install-b', version: OLD_VERSION, daysAgo: 0, expected: true },
+    { device: 'an updated device', installId: 'install-b', version: SYNC_DEVICE_VERSION, daysAgo: 0, expected: false },
+    { device: 'an old device unused for 8 days', installId: 'install-b', version: OLD_VERSION, daysAgo: 8, expected: false },
     {
         device: 'this device before its new record is sent',
         installId: INSTALL_ID,
-        version: SYNC_RECORD_SCHEMA_VERSION,
+        version: OLD_VERSION,
         daysAgo: 0,
         expected: false
     }
@@ -63,10 +63,10 @@ describe('cloud-sync/device version', () => {
                     flattenBatches(context.transport.calls.savedBatches).filter(({ recordType }) => recordType === 'SyncDevice');
 
                 yield* TestClock.setTime(now);
-                yield* storeDevice(INSTALL_ID, SYNC_RECORD_SCHEMA_VERSION, now);
+                yield* storeDevice(INSTALL_ID, OLD_VERSION, now);
                 yield* reconfigureAndAcknowledgeMeta(context, service);
 
-                expect(readHeartbeats().map(({ schemaVersion }) => schemaVersion)).toEqual([NEW_VERSION]);
+                expect(readHeartbeats().map(({ schemaVersion }) => schemaVersion)).toEqual([SYNC_DEVICE_VERSION]);
 
                 yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(readHeartbeats(), 'system-device') }));
                 yield* service.drain;
@@ -88,14 +88,16 @@ describe('cloud-sync/device version', () => {
                             recordName: 'install-b',
                             recordType: 'SyncDevice',
                             systemFields: 'system-device',
-                            schemaVersion: NEW_VERSION + 1,
+                            schemaVersion: SYNC_DEVICE_VERSION + 1,
                             encryptedFields: { installId: 'install-b', lastSyncedAt: 0 }
                         }
                     ])
                 );
 
                 expect(yield* (yield* SyncApplyService).findPausedZones).toEqual([]);
-                expect((yield* (yield* SyncRecordRepository).find(PERSONAL_SYNC_ZONE, 'install-b'))?.schemaVersion).toBe(NEW_VERSION + 1);
+                expect((yield* (yield* SyncRecordRepository).find(PERSONAL_SYNC_ZONE, 'install-b'))?.schemaVersion).toBe(
+                    SYNC_DEVICE_VERSION + 1
+                );
             })
         )
     );
