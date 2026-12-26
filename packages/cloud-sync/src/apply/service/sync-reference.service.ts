@@ -40,6 +40,14 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
         const isDeleted = ([parentRow, ...children]: readonly SyncRowInterface[]): boolean =>
             isDefined(parentRow.values['deletedAt']) && !children.some(row => row.tableName === 'transaction_entries');
 
+        const isNamedInUse = (rows: readonly SyncRowInterface[], missing: SyncRowReferenceInterface): boolean =>
+            !isDeleted(rows) &&
+            rows.some(
+                row =>
+                    isNaming(row, missing) &&
+                    (row === rows[0] || (!isDefined(row.values['deletedAt']) && row.tableName !== 'budget_limit_changes'))
+            );
+
         const omit = (rows: readonly SyncRowInterface[], missing: SyncRowReferenceInterface, isRowKept: boolean): SyncRowInterface[] =>
             rows
                 .filter(row => !isNaming(row, missing) || row === rows[0] || (isRowKept && isNullable(row.tableName, missing.column)))
@@ -64,7 +72,7 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
 
             const isDeletedHere = isDefined(missing) && isOptional(missing) && (yield* mergeRepository.isDeletedHere(missing.key, decoded));
 
-            if (!isDefined(missing) || !isOptional(missing) || !(isDeletedHere || isDeleted(rows))) {
+            if (!isDefined(missing) || !isOptional(missing) || (!isDeletedHere && isNamedInUse(rows, missing))) {
                 return { missing, resolutions, decoded, omittedColumns };
             }
 

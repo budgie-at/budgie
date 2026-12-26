@@ -81,23 +81,6 @@ export const makeHouseholdLabelQueries = () => {
                         AND instr(synced.payload, merged.sync_id) > 0)`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
-        findUnsentDeletedRows: select<{ readonly tableName: string; readonly id: number }>(
-            [
-                ['budget_category_limits', 'category_id', 'categories'],
-                ['budget_sinking_funds', 'category_id', 'categories'],
-                ['budget_sinking_funds', 'recurring_series_id', 'recurring_series']
-            ]
-                .map(
-                    ([tableName, column, labelTable]) =>
-                        `SELECT '${tableName}' AS tableName, r.id AS id FROM "${tableName}" r INNER JOIN "${labelTable}" l ON l.id = r.${column}
-                            INNER JOIN budgets b ON b.id = r.budget_id
-                            INNER JOIN sync_record synced ON synced.sync_zone = b.sync_zone AND synced.sync_id = b.sync_id
-                            WHERE r.deleted_at IS NOT NULL AND b.sync_zone = ?1 AND l.sync_zone = ?2 AND instr(synced.payload, r.sync_id) = 0`
-                )
-                .join(' UNION '),
-            [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
-        ),
-        removeRow: (tableName: string, id: number) => execute([tableName], `DELETE FROM "${tableName}" WHERE id = ?`, [id]),
         setLabel: (referencingTable: string, column: string, id: number, labelId: number) =>
             execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
         findIdByIdentity: (tableName: string, zone: string, syncId: string) =>
