@@ -31,6 +31,17 @@ export class InstrumentRepository extends Context.Service<InstrumentRepository>(
             return chunks.flat();
         }),
         findByCode: (code: string) => Db.query(db => db.query.InstrumentEntityTable.findFirst({ where: { code } })),
+        findByCodes: Effect.fn('InstrumentRepository.findByCodes')(function* (codes: readonly string[]) {
+            if (isEmptyArray(codes)) {
+                return [];
+            }
+
+            const chunks = yield* Effect.forEach(Arr.chunksOf(codes, 500), chunk =>
+                Db.query(db => db.select().from(InstrumentEntityTable).where(inArray(InstrumentEntityTable.code, chunk)))
+            );
+
+            return chunks.flat();
+        }),
         findByProvider: (priceProvider: InstrumentPriceProviderEnum, providerInstrumentId: string) =>
             Db.query(db =>
                 db.query.InstrumentEntityTable.findFirst({ where: { priceProvider, providerInstrumentId, deletedAt: { isNull: true } } })

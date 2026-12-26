@@ -7,15 +7,15 @@ import {
     InstrumentTypeEnum,
     convertToMicroUnits
 } from '@budgie/contracts';
-import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import * as Cache from 'effect/Cache';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { USDT_INSTRUMENT_CODE } from '../../@generic/constant/usdt-instrument-code.constant';
+import { dayToEpochDay } from '../../@generic/utils/day-to-epoch-day.util';
 import { findLastIndexOnOrBefore } from '../../@generic/utils/find-last-index-on-or-before.util';
 import { formatUtcDay } from '../../@generic/utils/format-utc-day.util';
 import { resolveDirectOrInverseRate } from '../../@generic/utils/resolve-direct-or-inverse-rate.util';
@@ -26,6 +26,8 @@ import { InstrumentDailyMarketPriceRepository } from '../../market-data/reposito
 import { InzhurPriceService } from '../../market-data/service/inzhur-price.service';
 import { CRYPTO_PRICE_CARRY_DAYS, FUND_PRICE_CARRY_DAYS } from '../constant/price-carry-days.constant';
 import { STABLECOIN_CODES } from '../constant/stablecoin-codes.constant';
+
+import { RangeRatesService } from './range-rates.service';
 
 import type { EntryBaseValuationContextInterface } from '../interface/entry-base-valuation-context.interface';
 import type { EntryBaseValuationInputInterface } from '../interface/entry-base-valuation-input.interface';
@@ -49,6 +51,7 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
         const exchangeRatesService = yield* ExchangeRatesService;
         const exchangeRateRepository = yield* ExchangeRateRepository;
         const inzhurPriceService = yield* InzhurPriceService;
+        const rangeRatesService = yield* RangeRatesService;
 
         const confirmed = (rate: number): ResolvedBaseRateInterface => ({ rate, isConfirmed: true });
         const estimated = (rate: number | null): ResolvedBaseRateInterface | null =>
@@ -270,7 +273,9 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
         ) {
             const price = yield* lookups.findForDateOrBefore(sourceInstrumentId, targetInstrumentId, rateDate);
 
-            return isDefined(price) && differenceInCalendarDays(rateDate, price.rateDate) <= CRYPTO_PRICE_CARRY_DAYS ? price.rate : null;
+            return isDefined(price) && dayToEpochDay(rateDate) - dayToEpochDay(price.rateDate) <= CRYPTO_PRICE_CARRY_DAYS
+                ? price.rate
+                : null;
         });
 
         const resolveUsdtBridgedRate = Effect.fnUntraced(function* (
@@ -454,20 +459,57 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
             ),
             resolveHistoricalBaseExchangeRateForDay: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
                 resolveBaseExchangeRateOrNull(queryLookups, sourceInstrumentId, targetInstrumentId, rateDate),
-            makeRangeRates: Effect.fn('EntryBaseValuationService.makeRangeRates')(function* (fromDate: string, toDate: string) {
+            makeRangeRates: Effect.fn('EntryBaseValuationService.makeRangeRates')(function* (
+                fromDate: string,
+                toDate: string,
+                preloadInstrumentIds?: readonly number[]
+            ) {
                 const lookups = yield* makeRangeLookups(fromDate, toDate);
+                const sync =
+                    isDefined(preloadInstrumentIds) && isNotEmptyArray(preloadInstrumentIds)
+                        ? yield* rangeRatesService.load(fromDate, toDate, preloadInstrumentIds)
+                        : null;
+                const syncFor = (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
+                    isDefined(sync) &&
+                    rateDate >= fromDate &&
+                    rateDate <= toDate &&
+                    sync.isPreloaded(sourceInstrumentId) &&
+                    sync.isPreloaded(targetInstrumentId)
+                        ? sync
+                        : null;
                 const rangeRates: RangeRatesInterface = {
-                    rate: (sourceInstrumentId, targetInstrumentId, rateDate) =>
-                        resolveBaseExchangeRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate),
-                    datedRate: (sourceInstrumentId, targetInstrumentId, rateDate) =>
-                        resolveDatedRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate),
-                    usdtBridgedRate: (instrumentId, baseInstrumentId, rateDate) =>
-                        resolveUsdtBridgedRate(lookups, instrumentId, baseInstrumentId, rateDate),
-                    rateDayOnOrBefore: (sourceInstrumentId, targetInstrumentId, rateDate) =>
-                        Effect.map(
-                            lookups.findForDateOrBefore(sourceInstrumentId, targetInstrumentId, rateDate),
-                            rate => rate?.rateDate ?? null
-                        )
+                    ...(isDefined(sync) && { sync }),
+                    rate: (sourceInstrumentId, targetInstrumentId, rateDate) => {
+                        const ready = syncFor(sourceInstrumentId, targetInstrumentId, rateDate);
+
+                        return isDefined(ready)
+                            ? Effect.succeed(ready.rate(sourceInstrumentId, targetInstrumentId, rateDate))
+                            : resolveBaseExchangeRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate);
+                    },
+                    datedRate: (sourceInstrumentId, targetInstrumentId, rateDate) => {
+                        const ready = syncFor(sourceInstrumentId, targetInstrumentId, rateDate);
+
+                        return isDefined(ready)
+                            ? Effect.succeed(ready.datedRate(sourceInstrumentId, targetInstrumentId, rateDate))
+                            : resolveDatedRateOrNull(lookups, sourceInstrumentId, targetInstrumentId, rateDate);
+                    },
+                    usdtBridgedRate: (instrumentId, baseInstrumentId, rateDate) => {
+                        const ready = syncFor(instrumentId, baseInstrumentId, rateDate);
+
+                        return isDefined(ready)
+                            ? Effect.succeed(ready.usdtBridgedRate(instrumentId, baseInstrumentId, rateDate))
+                            : resolveUsdtBridgedRate(lookups, instrumentId, baseInstrumentId, rateDate);
+                    },
+                    rateDayOnOrBefore: (sourceInstrumentId, targetInstrumentId, rateDate) => {
+                        const ready = syncFor(sourceInstrumentId, targetInstrumentId, rateDate);
+
+                        return isDefined(ready)
+                            ? Effect.succeed(ready.rateDayOnOrBefore(sourceInstrumentId, targetInstrumentId, rateDate))
+                            : Effect.map(
+                                  lookups.findForDateOrBefore(sourceInstrumentId, targetInstrumentId, rateDate),
+                                  rate => rate?.rateDate ?? null
+                              );
+                    }
                 };
 
                 return rangeRates;
@@ -516,7 +558,8 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
             ExchangeRateRepository.layer,
             ExchangeRatesService.layer,
             InzhurPriceService.layer,
-            InstrumentDailyMarketPriceRepository.layer
+            InstrumentDailyMarketPriceRepository.layer,
+            RangeRatesService.layer
         ])
     );
 }
