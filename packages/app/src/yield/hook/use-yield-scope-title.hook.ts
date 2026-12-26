@@ -1,23 +1,14 @@
-import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { use } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
-import { yieldSummaryFamily } from '../constant/yield-summary-family-atom.constant';
 import { YieldScreenContext } from '../context/yield-screen.context';
 
-export const useYieldScopeTitle = (): string | null => {
+import { useYieldScopePosition } from './use-yield-scope-position.hook';
+
+export const useYieldScopeTitle = (): string => {
     const { screenKey } = use(YieldScreenContext);
-    const summary = AsyncResult.getOrElse(useLiveAtomValue(yieldSummaryFamily(screenKey.key)), () => null);
+    const position = useYieldScopePosition();
 
-    const { positionAccountId } = screenKey.key;
-
-    if (!isDefined(screenKey.scopeId)) {
-        return null;
-    }
-
-    return isDefined(positionAccountId)
-        ? (summary?.positions.find(position => position.accountId === positionAccountId)?.title ?? '')
-        : (summary?.positions.at(0)?.instrumentCode ?? '');
+    return (isDefined(screenKey.key.positionAccountId) ? position?.title : position?.instrumentCode) ?? '';
 };

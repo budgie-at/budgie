@@ -1,49 +1,67 @@
-import { useLingui } from '@lingui/react/macro';
-import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { use } from 'react';
+import { Trans } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
-import { isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
-import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
-import { yieldPriceJobsFamily } from '../../constant/yield-price-jobs-family-atom.constant';
-import { yieldSummaryFamily } from '../../constant/yield-summary-family-atom.constant';
-import { YieldScreenContext } from '../../context/yield-screen.context';
-import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
+import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
+import { YIELD_FOOTNOTE_HEIGHT } from '../../constant/yield-footnote-height.constant';
+import { useYieldFootnoteFocus } from '../../hook/use-yield-footnote-focus.hook';
+import { useYieldFootnoteState } from '../../hook/use-yield-footnote-state.hook';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
+import { YieldLegendInProgressSwatch } from '../yield-legend-in-progress-swatch/yield-legend-in-progress-swatch';
 import { YieldLegendRetry } from '../yield-legend-retry/yield-legend-retry';
 
+const ESTIMATED_KEY = 'ESTIMATED';
+const FOOTNOTE_STYLE = { minHeight: YIELD_FOOTNOTE_HEIGHT };
+
 export const YieldLegendFootnote = () => {
-    const { t } = useLingui();
-    const { screenKey, symbol } = use(YieldScreenContext);
-    const result = useLiveAtomValue(yieldSummaryFamily(screenKey.key));
-    const formatAmount = useYieldAmountLabel();
+    const { isFailure, isEstimated, details } = useYieldFootnoteState();
+    const footnoteRef = useYieldFootnoteFocus(isFailure);
+    const hasDetailsRow = isFailure || isDefined(details);
+    const estimatedRef = hasDetailsRow ? null : footnoteRef;
 
-    const summary = AsyncResult.getOrElse(result, () => null);
-    const isUpdatingPrices = AsyncResult.getOrElse(useLiveAtomValue(yieldPriceJobsFamily(summary?.instrumentIds ?? [])), () => false);
-
-    const isFailure = AsyncResult.isFailure(result);
-
-    const [tax, net] = [summary?.tax ?? 0, summary?.net ?? 0].map(amount => formatAmount(amount, symbol));
-    const taxPart = isPositiveNumber(summary?.tax) ? t`Tax withheld ${tax} · ${net} after tax` : '';
-    const estimatePart = (summary?.buckets ?? []).some(bucket => Object.values(bucket.estimatedAmounts).some(isPositiveNumber))
-        ? t`≈ includes estimates`
-        : '';
-    const details = [taxPart, estimatePart].filter(isNotEmptyString).join(' · ');
-
-    if (!isFailure && (!isDefined(summary) || !summary.hasYield || (!isUpdatingPrices && !isNotEmptyString(details)))) {
+    if (!isFailure && !isDefined(details) && !isEstimated) {
         return null;
     }
 
     return (
-        <View className="h-[20px] justify-center" testID={PassiveIncomeSelector.Footnote} accessibilityLiveRegion="polite">
-            {isFailure ? (
-                <YieldLegendRetry />
-            ) : (
-                <Text numberOfLines={1} className="text-xs text-secondary-foreground">
-                    {isUpdatingPrices ? t`Updating prices…` : details}
-                </Text>
-            )}
+        <View className="gap-y-xs">
+            {hasDetailsRow ? (
+                <View
+                    ref={footnoteRef}
+                    accessible={!isFailure}
+                    className="shrink flex-row items-center gap-x-[8px]"
+                    style={FOOTNOTE_STYLE}
+                    testID={PassiveIncomeSelector.Footnote}
+                    accessibilityLiveRegion="polite"
+                >
+                    {isFailure ? <YieldLegendRetry /> : null}
+                    {isFailure ? null : <YieldLegendInProgressSwatch />}
+                    {isFailure ? null : (
+                        <Text className="text-sm text-secondary-foreground" maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}>
+                            {details}
+                        </Text>
+                    )}
+                </View>
+            ) : null}
+            {isEstimated ? (
+                <View
+                    ref={estimatedRef}
+                    accessible
+                    className="flex-row items-center gap-x-[8px]"
+                    testID={PassiveIncomeSelector.LegendRow(ESTIMATED_KEY)}
+                >
+                    <Text
+                        className="w-[12px] text-center text-sm text-secondary-foreground"
+                        maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
+                    >
+                        ≈
+                    </Text>
+                    <Text className="shrink text-sm text-secondary-foreground" maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}>
+                        <Trans>Includes estimated prices</Trans>
+                    </Text>
+                </View>
+            ) : null}
         </View>
     );
 };

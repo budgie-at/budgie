@@ -1,28 +1,49 @@
-import { useLingui } from '@lingui/react/macro';
+import { Trans } from '@lingui/react/macro';
+import { use } from 'react';
 import { Text, View } from 'react-native';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { CHROME_TITLE_TEXT_PROPS } from '../../../@generic/constant/chrome-title-text-props.constant';
-import { useYieldScopeTitle } from '../../hook/use-yield-scope-title.hook';
+import { YieldScreenContext } from '../../context/yield-screen.context';
 import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
+import { YieldKindFilterChip } from '../yield-kind-filter-chip/yield-kind-filter-chip';
+import { YieldScopeFilterChip } from '../yield-scope-filter-chip/yield-scope-filter-chip';
 
-export const YieldScreenTitle = () => {
-    const { t } = useLingui();
-    const scopeTitle = useYieldScopeTitle();
+interface Props {
+    readonly hasYield: boolean;
+}
 
-    const isScoped = isNotEmptyString(scopeTitle);
-    const title = isScoped ? scopeTitle : t`Passive income`;
-    const subtitle = isScoped ? t`Passive income` : t`All holdings`;
+export const YieldScreenTitle = ({ hasYield }: Props) => {
+    const { screenKey } = use(YieldScreenContext);
+
+    const { group } = screenKey.key;
+    const isFiltered = isDefined(screenKey.scopeId) || isDefined(group);
+    const hasChip = isFiltered && hasYield;
+    const isSubtitleVisible = !isFiltered && hasYield;
 
     return (
-        <View className="gap-y-xs">
-            <Text testID={PassiveIncomeSelector.Title} className="text-3xl font-semibold text-primary" {...CHROME_TITLE_TEXT_PROPS}>
-                {title}
+        <View className="grow shrink-0 justify-start gap-y-xs">
+            <Text
+                testID={PassiveIncomeSelector.Title}
+                className="shrink-0 text-3xl font-semibold text-primary"
+                {...CHROME_TITLE_TEXT_PROPS}
+            >
+                <Trans>Passive income</Trans>
             </Text>
-            <Text testID={PassiveIncomeSelector.Subtitle} className="h-[20px] text-xs text-secondary-foreground" numberOfLines={1}>
-                {subtitle}
-            </Text>
+            <View className="min-h-[36px] justify-center">
+                {hasChip ? (
+                    <View className="h-[36px] flex-row items-center gap-x-sm">
+                        {isDefined(screenKey.scopeId) ? <YieldScopeFilterChip /> : null}
+                        {isDefined(group) ? <YieldKindFilterChip group={group} /> : null}
+                    </View>
+                ) : null}
+                {isSubtitleVisible ? (
+                    <Text testID={PassiveIncomeSelector.Subtitle} className="text-sm text-secondary-foreground" maxFontSizeMultiplier={1.6}>
+                        <Trans>All holdings</Trans>
+                    </Text>
+                ) : null}
+            </View>
         </View>
     );
 };

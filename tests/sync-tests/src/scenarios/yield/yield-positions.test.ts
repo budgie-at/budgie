@@ -178,7 +178,14 @@ describe('yield/positions', () => {
             const dividend = yield* seedIncome(deposit.id, 2, YieldKindEnum.DIVIDEND);
             const cardInterest = yield* seedIncome(card.id, 3, YieldKindEnum.INTEREST);
             const unassigned = yield* seedIncome(card.id, 4, YieldKindEnum.DIVIDEND);
-            const query = { scope: ALL, kinds: null, isUnassignedOnly: false, limit: 10, language: LanguageEnum.EN };
+            const query = {
+                scope: ALL,
+                kinds: null,
+                isUnassignedOnly: false,
+                range: { from: null, to: null },
+                limit: 10,
+                language: LanguageEnum.EN
+            };
 
             expect((yield* repository.findPayouts(query)).map(transaction => transaction.id)).toEqual([
                 unassigned.id,

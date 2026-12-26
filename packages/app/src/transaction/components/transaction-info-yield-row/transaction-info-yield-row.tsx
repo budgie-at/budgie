@@ -33,9 +33,10 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
         return null;
     }
 
-    const kindLabel = t(YIELD_KIND_LABEL[kind]);
     const isOwnAccountSource = !isDefined(transaction.yieldSourceAccountId) && positionId === findYieldLandingAccount(transaction)?.id;
-    const sourceTitle = isOwnAccountSource ? t`This account` : (source?.title ?? null);
+    const positionTitle = source?.title ?? null;
+    const sourceTitle = isOwnAccountSource ? t`This account` : positionTitle;
+    const openLabel = isDefined(positionTitle) ? t`All ${positionTitle} income` : t`See all passive income`;
 
     const handleOpenScreen = () =>
         void router.push({ pathname: '/passive-income', params: isDefined(positionId) ? { position: String(positionId) } : {} });
@@ -43,16 +44,9 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
     return (
         <>
             <TransactionInfoRow
-                icon={UserIconNameEnum.Sprout}
-                label={t`Passive income`}
-                value={t`View payouts`}
-                testID={TransactionInfoPageSelector.Row.Yield}
-                onPress={handleOpenScreen}
-            />
-            <TransactionInfoRow
                 icon={UserIconNameEnum.Tag}
                 label={t`Kind`}
-                value={kindLabel}
+                value={t(YIELD_KIND_LABEL[kind])}
                 testID={TransactionInfoPageSelector.Row.YieldKind}
                 onPress={openKindPicker}
             />
@@ -60,6 +54,13 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
                 sourceTitle={sourceTitle}
                 hasSourceCandidates={hasSourceCandidates}
                 onOpenPicker={openSourcePicker}
+            />
+            <TransactionInfoRow
+                icon={UserIconNameEnum.Sprout}
+                label={t`Passive income`}
+                value={openLabel}
+                testID={TransactionInfoPageSelector.Row.Yield}
+                onPress={handleOpenScreen}
             />
         </>
     );

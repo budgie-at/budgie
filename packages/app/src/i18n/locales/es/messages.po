@@ -74,6 +74,11 @@ msgstr "{0, plural, one {# cuenta} other {# cuentas}}"
 msgid "{0, plural, one {# charge is due in the next 7 days, {formattedTotal} in total: {chargeList}.} other {# charges are due in the next 7 days, {formattedTotal} in total: {chargeList}.}}"
 msgstr "{0, plural, one {# cargo vence en los próximos 7 días, {formattedTotal} en total: {chargeList}.} other {# cargos vencen en los próximos 7 días, {formattedTotal} en total: {chargeList}.}}"
 
+#. placeholder {0}: cause.dayCount
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "{0, plural, one {# day} other {# days}}"
+msgstr "{0, plural, one {# día} other {# días}}"
+
 #. placeholder {0}: summary.recordedCount
 #: src/inzhur/component/inzhur-operations-import-summary/inzhur-operations-import-summary.tsx
 msgid "{0, plural, one {# entry recorded} other {# entries recorded}}"
@@ -115,8 +120,8 @@ msgstr "{0, plural, one {# operación} other {# operaciones}}"
 msgid "{0, plural, one {# payment} other {# payments}}"
 msgstr "{0, plural, one {# pago} other {# pagos}}"
 
-#. placeholder {0}: position.payoutCount
-#: src/yield/hook/use-yield-position-subtitle.hook.ts
+#. placeholder {0}: siblings.length
+#: src/yield/hook/use-yield-payout-row-labels.hook.ts
 msgid "{0, plural, one {# payout} other {# payouts}}"
 msgstr "{0, plural, one {# pago} other {# pagos}}"
 
@@ -207,10 +212,11 @@ msgid "{accountsCount, plural, one {# account} other {# accounts}}"
 msgstr "{accountsCount, plural, one {# cuenta} other {# cuentas}}"
 
 #: src/yield/hook/use-yield-position-row-text.hook.ts
+#: src/yield/hook/use-yield-range-net-text.hook.ts
 msgid "{accruingAmount} accruing"
 msgstr "{accruingAmount} acumulando"
 
-#: src/yield/component/yield-breakdown-vs-rate/yield-breakdown-vs-rate.tsx
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "{actual} vs {expected}"
 msgstr "{actual} vs {expected}"
 
@@ -221,10 +227,6 @@ msgstr "{ageDays, plural, one {hace # día} other {hace # días}}"
 #: src/inzhur/component/inzhur-import-statement-action/inzhur-import-statement-action.tsx
 msgid "{ageLabel}. Import statement"
 msgstr "{ageLabel}. Importar extracto"
-
-#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
-msgid "{amount} a year"
-msgstr "{amount} al año"
 
 #: src/recurring/service/recurring-reminder.service.ts
 msgid "{amount} due in {daysUntilDue} days"
@@ -258,9 +260,9 @@ msgstr "{approximate}{formattedRate} al año"
 msgid "{approxTransactions, plural, one {about # transaction} other {about # transactions}}"
 msgstr "{approxTransactions, plural, one {unas # transacción} other {unas # transacciones}}"
 
-#: src/yield/component/yield-breakdown-crypto-today/yield-breakdown-crypto-today.tsx
-msgid "{arrival} on arrival"
-msgstr "{arrival} a la llegada"
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "{arrival} when received"
+msgstr "{arrival} al recibirse"
 
 #: src/budget/components/budget-allocation-block/budget-allocation-block.tsx
 msgid "{assignedLabel} assigned · {incomeLabel} expected"
@@ -326,6 +328,10 @@ msgstr "{code} · Moneda base"
 msgid "{committedCount, plural, one {# bill} other {# bills}}"
 msgstr "{committedCount, plural, one {# factura} other {# facturas}}"
 
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+msgid "{comparableAmount} in the last 12 months"
+msgstr "{comparableAmount} en los últimos 12 meses"
+
 #: src/inzhur/component/inzhur-operations-details/inzhur-operations-details.tsx
 msgid "{conversionCount, plural, one {# operation} other {# operations}}"
 msgstr "{conversionCount, plural, one {# operación} other {# operaciones}}"
@@ -368,9 +374,9 @@ msgid "{count, plural, one {# month} other {# months}}"
 msgstr "{count, plural, one {# mes} other {# meses}}"
 
 #. js-lingui-explicit-id
-#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
-msgid "passive-income.payouts.summary"
-msgstr "{count, plural, one {# pago · {amount} · {lastPayout}} other {# pagos · {amount} · {lastPayout}} many {# pagos · {amount} · {lastPayout}}}"
+#: src/yield/component/yield-chart-summary/yield-chart-summary.tsx
+msgid "passive-income.payouts.title"
+msgstr "{count, plural, one {# pago} other {# pagos}}"
 
 #: src/category/hooks/use-move-and-delete-category.hook.ts
 msgid "{count, plural, one {# transaction moves to “{targetTitle}”. “{sourceTitle}” will be deleted.} other {# transactions move to “{targetTitle}”. “{sourceTitle}” will be deleted.}}"
@@ -412,6 +418,10 @@ msgstr "{count, plural, one {Mover # transacción a “{targetTitle}” y elimin
 msgid "{count, plural, one {Show # more payout} other {Show # more payouts}}"
 msgstr "{count, plural, one {Mostrar # pago más} other {Mostrar # pagos más}}"
 
+#: src/yield/component/yield-truncated-payouts-row/yield-truncated-payouts-row.tsx
+msgid "{count, plural, one {Showing the latest # payout} other {Showing the latest # payouts}}"
+msgstr "{count, plural, one {Mostrando el último pago} other {Mostrando los últimos # pagos}}"
+
 #: src/categorize-inbox/components/categorize-inbox-payments-bar/categorize-inbox-payments-bar.tsx
 msgid "{count, plural, one {Use # payment} other {Use # payments}}"
 msgstr "{count, plural, one {Usar # pago} other {Usar # pagos}}"
@@ -435,6 +445,18 @@ msgstr "{country} · Beta"
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
 msgid "{currency} · from your region"
 msgstr "{currency} · de tu región"
+
+#: src/yield/component/yield-legend-running/yield-legend-running.tsx
+msgid "{currentLabel}, {currentAmount}"
+msgstr "{currentLabel}, {currentAmount}"
+
+#: src/yield/component/yield-chart-summary-row/yield-chart-summary-row.tsx
+msgid "{date} · {amount}"
+msgstr "{date} · {amount}"
+
+#: src/yield/component/yield-chart-summary-row/yield-chart-summary-row.tsx
+msgid "{date} · {amount} · −{tax} tax"
+msgstr "{date} · {amount} · −{tax} de impuestos"
 
 #: src/budget/components/budget-upcoming-charge-row/budget-upcoming-charge-row.tsx
 msgid "{dateLabel}, {kindLabel}"
@@ -495,10 +517,6 @@ msgstr "Se conservan {downloaded} de {total} GB. Continuará cuando vuelvas a te
 #: src/sync/component/file-import-review-step/file-import-review-step.tsx
 msgid "{duplicateTransactionCount, plural, one {# skipped} other {# skipped}}"
 msgstr "{duplicateTransactionCount, plural, one {# omitida} other {# omitidas}}"
-
-#: src/yield/hook/use-yield-entry-subtitle.hook.ts
-msgid "{earned} past year · {yieldText}"
-msgstr "{earned} el último año · {yieldText}"
 
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{entryStatusLabel}. {formattedAmount} {caption}. {formattedSpentLabel}, {formattedDaysLeft}."
@@ -618,7 +636,6 @@ msgid "{formattedDifference} under limit"
 msgstr "{formattedDifference} por debajo del límite"
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
-#: src/yield/hook/use-yield-rate-text.hook.ts
 msgid "{formattedRate} a year"
 msgstr "{formattedRate} al año"
 
@@ -707,14 +724,26 @@ msgstr "{installmentCount, plural, one {# pago en total} other {# pagos en total
 msgid "{installmentCount, plural, one {Split into # payment} other {Split into # payments}}"
 msgstr "{installmentCount, plural, one {Dividir en # pago} other {Dividir en # pagos}}"
 
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "{instrumentCode}: {days} estimated from the {sourceDay} price"
+msgstr "{instrumentCode}: {days} estimados a partir del precio del {sourceDay}"
+
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "{instrumentCode}: {days} estimated from the latest rate"
+msgstr "{instrumentCode}: {days} estimados a partir de la tasa más reciente"
+
 #. js-lingui-explicit-id
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "passive-income.chart.so-far"
 msgstr "{label} hasta ahora"
 
 #: src/yield/component/yield-legend-row/yield-legend-row.tsx
-msgid "{label}, {amount}"
-msgstr "{label}, {amount}"
+msgid "{label}, {spokenAmount}"
+msgstr "{label}, {spokenAmount}"
+
+#: src/yield/component/yield-legend-row/yield-legend-row.tsx
+msgid "{label}, {spokenAmount}, {shareText}"
+msgstr "{label}, {spokenAmount}, {shareText}"
 
 #: src/yield/component/yield-hero-period-caption/yield-hero-period-caption.tsx
 #: src/yield/hook/use-yield-plot-accessibility.hook.ts
@@ -775,9 +804,17 @@ msgstr "{missingRequiredCount, plural, one {Elige una columna para # campo oblig
 msgid "{modelName} is ready."
 msgstr "{modelName} está listo."
 
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "{month} ’{year}"
+msgstr "{month} ’{year}"
+
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
 msgstr "{month}, gastos {expenseAmount}, ingresos {incomeAmount}"
+
+#: src/yield/component/yield-month-header/yield-month-header.tsx
+msgid "{monthLabel} so far"
+msgstr "{monthLabel} hasta ahora"
 
 #: src/transaction/components/statistics-trend-bars/statistics-trend-bars.tsx
 msgid "{monthLabel}: {amountLabel}"
@@ -808,9 +845,8 @@ msgid "{name} raised to {amountLabel}"
 msgstr "{name} subió a {amountLabel}"
 
 #: src/yield/hook/use-yield-hero-line-text.hook.ts
-#: src/yield/hook/use-yield-position-subtitle.hook.ts
-msgid "{net} after tax"
-msgstr "{net} después de impuestos"
+msgid "{net} after tax · {tax} tax"
+msgstr "{net} después de impuestos · {tax} de impuestos"
 
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 msgid "{newTransactionCount, plural, one {Import # transaction} other {Import # transactions}}"
@@ -875,9 +911,21 @@ msgstr "{percent} % usado"
 msgid "{period}, {total}: {parts}"
 msgstr "{period}, {total}: {parts}"
 
+#: src/yield/hook/use-yield-scrub-sentence.hook.ts
+msgid "{period}: earned {amountText} before tax, {netText} after tax."
+msgstr "{period}: ganado {amountText} antes de impuestos, {netText} después de impuestos."
+
+#: src/yield/hook/use-yield-scrub-sentence.hook.ts
+msgid "{period}: earned {amountText} before tax."
+msgstr "{period}: ganado {amountText} antes de impuestos."
+
 #: src/inzhur/component/inzhur-operations-period-header/inzhur-operations-period-header.tsx
 msgid "{periodFrom} – {periodTo}"
 msgstr "{periodFrom} – {periodTo}"
+
+#: src/yield/component/yield-month-header/yield-month-header.tsx
+msgid "{periodLabel} · {totalLabel}"
+msgstr "{periodLabel} · {totalLabel}"
 
 #: src/budget/components/budget-period-recap-card/budget-period-recap-card.tsx
 msgid "{periodLabel} closed {amount} over"
@@ -886,6 +934,10 @@ msgstr "{periodLabel} cerró con {amount} por encima"
 #: src/budget/components/budget-period-recap-card/budget-period-recap-card.tsx
 msgid "{periodLabel} closed {amount} under"
 msgstr "{periodLabel} cerró con {amount} por debajo"
+
+#: src/yield/hook/use-yield-footnote-state.hook.ts
+msgid "{periodLabel} so far"
+msgstr "{periodLabel} hasta ahora"
 
 #: src/budget/components/budget-history-chart/budget-history-chart.tsx
 msgid "{periodLabel}, spent {spentAmount} of {limitAmount}"
@@ -898,6 +950,10 @@ msgstr "{pointLabel}, estimado"
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "{preselectedBankName} is not available"
 msgstr "{preselectedBankName} no está disponible"
+
+#: src/yield/component/yield-legend-running/yield-legend-running.tsx
+msgid "{priorLabel}, {priorAmount}"
+msgstr "{priorLabel}, {priorAmount}"
 
 #: src/budget/hooks/use-budget-forecast-labels.hook.ts
 msgid "{projectedAmount} · {gapAmount} over"
@@ -931,6 +987,10 @@ msgstr "{quantityLabel}, valor {valueLabel}"
 #: src/account/hook/use-account-details-market-summary.hook.ts
 msgid "{quotePriceLabel} ≈ {defaultPriceLabel}"
 msgstr "{quotePriceLabel} ≈ {defaultPriceLabel}"
+
+#: src/yield/hook/use-yield-range-net-text.hook.ts
+msgid "{rangeNet} after tax"
+msgstr "{rangeNet} después de impuestos"
 
 #: src/categorize-inbox/components/categorize-inbox-group-finding/categorize-inbox-group-finding.tsx
 msgid "{rate, plural, =1 {about once a week} =2 {about twice a week} other {about # a week}}"
@@ -1026,8 +1086,8 @@ msgid "{setAsideLabel} to set aside {thisPeriod}"
 msgstr "{setAsideLabel} por reservar {thisPeriod}"
 
 #: src/yield/hook/use-yield-hero-line-text.hook.ts
-msgid "{share} of passive income"
-msgstr "{share} de los ingresos pasivos"
+msgid "{share} of your passive income"
+msgstr "{share} de tus ingresos pasivos"
 
 #: src/household/utils/get-household-summary-labels.util.ts
 msgid "{sharedCount, plural, one {# shared account} other {# shared accounts}}"
@@ -1045,9 +1105,13 @@ msgstr "{shareLabel} de los ingresos"
 msgid "{shareLabel} of spending"
 msgstr "{shareLabel} del gasto"
 
-#: src/yield/component/yield-hero-delta/yield-hero-delta.tsx
-msgid "{sign}{change} vs prior {rangeShort}"
-msgstr "{sign}{change} vs {rangeShort} anterior"
+#: src/yield/hook/use-yield-delta-label.hook.ts
+msgid "{sign}{amount} · {sign}{change}"
+msgstr "{sign}{amount} · {sign}{change}"
+
+#: src/yield/hook/use-yield-scrub-delta-figures.hook.ts
+msgid "{sign}{amount} · {sign}{percent}"
+msgstr "{sign}{amount} · {sign}{percent}"
 
 #: src/transaction/components/transaction-info-similar-card/transaction-info-similar-card.tsx
 msgid "{similarCount, plural, one {# similar · last 6 months} other {# similar · last 6 months}}"
@@ -1085,6 +1149,10 @@ msgstr "{subject} subió de {fromLabel} a {toLabel} desde el {sinceLabel}"
 msgid "{taggedCount, plural, one {# tagged this session} other {# tagged this session}}"
 msgstr "{taggedCount, plural, one {# etiquetada en esta sesión} other {# etiquetadas en esta sesión}}"
 
+#: src/yield/hook/use-yield-payout-row-text.hook.ts
+msgid "{taxAmount} tax"
+msgstr "{taxAmount} de impuestos"
+
 #: src/siri/service/siri-catalog.service.ts
 msgid "{title} {formattedAmount} on {formattedDate}"
 msgstr "{title} {formattedAmount} el {formattedDate}"
@@ -1110,10 +1178,6 @@ msgid "{title}, {protectedAmount} per month"
 msgstr "{title}, {protectedAmount} al mes"
 
 #: src/yield/hook/use-yield-position-row-text.hook.ts
-msgid "{title}, earned {earned} {rangeCaption}"
-msgstr "{title}, ganado {earned} {rangeCaption}"
-
-#: src/yield/hook/use-yield-position-row-text.hook.ts
 msgid "{title}, earned {earned} {rangeCaption}, {secondary}{wholeBalance}"
 msgstr "{title}, ganado {earned} {rangeCaption}, {secondary}{wholeBalance}"
 
@@ -1132,10 +1196,6 @@ msgstr "{title}, gastado {spentAmount} de {limitAmount}, {statusLabel}"
 #: src/ai/component/ai-download-idle-card/ai-download-idle-card.tsx
 msgid "{total} GB on this phone"
 msgstr "{total} GB en este teléfono"
-
-#: src/yield/hook/use-yield-rate-text.hook.ts
-msgid "{totalCount, plural, one {on {holdingCount} of # holding} other {on {holdingCount} of # holdings}}"
-msgstr "{totalCount, plural, one {en {holdingCount} de # posición} other {en {holdingCount} de # posiciones} many {en {holdingCount} de # posiciones}}"
 
 #: src/budget/components/budget-history-section/budget-history-section.tsx
 msgid "{totalCount, plural, one {On budget {onBudgetCount} of # period} other {On budget {onBudgetCount} of # periods}}"
@@ -1168,10 +1228,6 @@ msgstr "{transferCount} ahora son transferencias"
 #: src/inzhur/component/inzhur-fund-holding-line/inzhur-fund-holding-line.tsx
 msgid "{unitPrice} each"
 msgstr "{unitPrice} cada uno"
-
-#: src/yield/hook/use-yield-position-subtitle.hook.ts
-msgid "{units} {instrumentCode} earned"
-msgstr "{units} {instrumentCode} ganados"
 
 #: src/inzhur/component/inzhur-operations-details/inzhur-operations-details.tsx
 msgid "{unmatchedBankCount, plural, one {# bank payment to Inzhur has no matching row in the file} other {# bank payments to Inzhur have no matching row in the file}}"
@@ -1228,6 +1284,10 @@ msgstr "+{incomeAmount} / mes"
 msgid "<0>Paused</0> · not in your total"
 msgstr "<0>En pausa</0> · no se incluye en tu total"
 
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "−{amount}"
+msgstr "−{amount}"
+
 #: src/budget/components/budget-limit-row/budget-limit-row.tsx
 msgid "−{carriedLabel} carried"
 msgstr "−{carriedLabel} arrastrados"
@@ -1236,31 +1296,24 @@ msgstr "−{carriedLabel} arrastrados"
 msgid "−{changePercent} vs {shortPreviousLabel}"
 msgstr "−{changePercent} vs. {shortPreviousLabel}"
 
-#: src/yield/component/yield-breakdown-crypto-today/yield-breakdown-crypto-today.tsx
-#: src/yield/hook/use-yield-hero-line-text.hook.ts
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+#: src/yield/hook/use-yield-range-net-text.hook.ts
 msgid "≈ {amount}"
 msgstr "≈ {amount}"
-
-#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
-msgid "≈ {amount} a year"
-msgstr "≈ {amount} al año"
 
 #: src/runway/component/runway-pill/runway-pill.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "≈ {formattedMonths} mo"
 msgstr "≈ {formattedMonths} m."
 
-#: src/yield/hook/use-yield-rate-text.hook.ts
-msgid "≈ {formattedRate} a year"
-msgstr "≈ {formattedRate} al año"
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "≈ {formattedRate}"
+msgstr "≈ {formattedRate}"
 
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "≈ includes estimated values"
-msgstr "≈ incluye valores estimados"
-
-#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
-msgid "≈ includes estimates"
-msgstr "≈ incluye estimaciones"
+msgid "≈ marks an estimate: a projection, or a value using an estimated price."
+msgstr "≈ indica una estimación: una proyección o un valor con un precio estimado."
 
 #: src/transaction/components/conversion-row/conversion-row.tsx
 msgid "1 {sourceCode} = {formattedRate} {destinationCode}"
@@ -1269,6 +1322,14 @@ msgstr "1 {sourceCode} = {formattedRate} {destinationCode}"
 #: src/recurring/utils/build-recurring-reminder-segments.util.ts
 msgid "1 day"
 msgstr "1 día"
+
+#: src/yield/component/yield-range-control/yield-range-control.tsx
+msgid "1 month"
+msgstr "1 mes"
+
+#: src/yield/component/yield-range-control/yield-range-control.tsx
+msgid "1 year"
+msgstr "1 año"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
@@ -1312,6 +1373,10 @@ msgstr "Cambio en 24 h · {staleDate}"
 #: src/recurring/utils/build-recurring-reminder-segments.util.ts
 msgid "3 days"
 msgstr "3 días"
+
+#: src/yield/component/yield-range-control/yield-range-control.tsx
+msgid "3 months"
+msgstr "3 meses"
 
 #: src/inzhur/component/inzhur-performance-chart/inzhur-performance-chart.tsx
 #: src/market-data/component/currency-market-range-control/currency-market-range-control.tsx
@@ -1404,6 +1469,34 @@ msgstr "Alrededor de un minuto"
 #: src/categorize-inbox/components/categorize-inbox-group-finding/categorize-inbox-group-finding.tsx
 msgid "about once a day"
 msgstr "aproximadamente una vez al día"
+
+#: src/yield/hook/use-yield-scrub-caption.hook.ts
+msgid "about the same as {previousLabel}"
+msgstr "casi igual que {previousLabel}"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "about the same as previous 12 months"
+msgstr "más o menos igual que los 12 meses anteriores"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "about the same as previous 3 months"
+msgstr "casi igual que los 3 meses anteriores"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "about the same as previous 30 days"
+msgstr "casi igual que los 30 días anteriores"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "about the same as previous period"
+msgstr "casi igual que el periodo anterior"
+
+#: src/yield/hook/use-yield-scrub-caption.hook.ts
+msgid "about the same as this point last period"
+msgstr "más o menos igual que en el mismo punto del periodo anterior"
+
+#: src/yield/hook/use-yield-scrub-caption.hook.ts
+msgid "about the same as this point last year"
+msgstr "más o menos igual que en el mismo punto del año pasado"
 
 #: src/yield/component/yield-hero-info-button/yield-hero-info-button.tsx
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
@@ -1517,10 +1610,6 @@ msgstr "Devengado {accruingAmount}"
 #: src/rule/components/rule-action-type-selector/rule-action-type-selector.tsx
 msgid "Action: {label}"
 msgstr "Acción: {label}"
-
-#: src/yield/component/yield-section-header/yield-section-header.tsx
-msgid "Active"
-msgstr "Activas"
 
 #: src/settings/components/budget-management-card/budget-management-card.tsx
 msgid "Active budget"
@@ -1783,6 +1872,10 @@ msgstr "IA desactivada"
 msgid "All"
 msgstr "Todos"
 
+#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+msgid "All {positionTitle} income"
+msgstr "Todos los ingresos de {positionTitle}"
+
 #: src/categorize-inbox/components/categorize-inbox-group-choose-payments-option/categorize-inbox-group-choose-payments-option.tsx
 msgid "All {total}"
 msgstr "Todos ({total})"
@@ -1823,7 +1916,13 @@ msgstr "Todos los campos obligatorios asignados. Toca un campo para cambiarlo."
 msgid "All shared"
 msgstr "Todas compartidas"
 
+#: src/yield/hook/use-yield-analytics-card-text.hook.ts
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
+msgid "all time"
+msgstr "todo el tiempo"
+
 #: src/i18n/hook/use-format-date-range.hook.ts
+#: src/yield/component/yield-range-control/yield-range-control.tsx
 msgid "All time"
 msgstr "Todo el tiempo"
 
@@ -1973,10 +2072,6 @@ msgstr "y"
 #: src/rule/hooks/use-rule-row-summary.hook.ts
 msgid "and +{extraCount}"
 msgstr "y +{extraCount}"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Annual yield uses the last 365 days. Crypto yield is measured on your whole balance, staked or not."
-msgstr "El rendimiento anual usa los últimos 365 días. El rendimiento cripto se mide sobre todo tu saldo, en staking o no."
 
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "Answers questions about your money (Ask Budgie)"
@@ -2224,8 +2319,8 @@ msgid "At last known price, ≈ {rateLabel} per {instrumentCode}"
 msgstr "Al último precio conocido, ≈ {rateLabel} por {instrumentCode}"
 
 #: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
-msgid "At this pace"
-msgstr "A este ritmo"
+msgid "At today’s balances and rates"
+msgstr "Con los saldos y tasas de hoy"
 
 #: src/categorize-inbox/components/categorize-inbox-group-attach-debt-option/categorize-inbox-group-attach-debt-option.tsx
 #: src/transaction/components/transaction-list-attach-debt-menu-item/transaction-list-attach-debt-menu-item.tsx
@@ -2280,6 +2375,10 @@ msgstr "El ajuste automático está desactivado"
 msgid "Automation"
 msgstr "Automatización"
 
+#: src/yield/hook/use-yield-position-rate-text.hook.ts
+msgid "available after 4 weeks"
+msgstr "disponible tras 4 semanas"
+
 #: src/yield/constant/yield-unavailable-label.constant.ts
 msgid "Available after 4 weeks"
 msgstr "Disponible tras 4 semanas"
@@ -2287,6 +2386,10 @@ msgstr "Disponible tras 4 semanas"
 #: src/sync/component/wise-statement-import-row/wise-statement-import-row.tsx
 msgid "Available after the first sync finishes"
 msgstr "Disponible cuando termine la primera sincronización"
+
+#: src/yield/hook/use-yield-position-rate-text.hook.ts
+msgid "available after the second payout"
+msgstr "disponible tras el segundo pago"
 
 #: src/yield/constant/yield-unavailable-label.constant.ts
 msgid "Available after the second payout"
@@ -2323,6 +2426,12 @@ msgstr "Prom. {averageCost} por {instrumentCode}"
 #: src/market-data/component/currency-market-cost-basis-row/currency-market-cost-basis-row.tsx
 msgid "Avg {averageCost} per {instrumentCode} · known for {coveredAmount} of {totalAmount}"
 msgstr "Prom. {averageCost} por {instrumentCode} · coste conocido de {coveredAmount} de {totalAmount}"
+
+#. Compact suffix for billions in amounts, e.g. $1.5B
+#: src/yield/hook/use-yield-compact-suffix.hook.ts
+msgctxt "compact number suffix"
+msgid "B"
+msgstr "mil M"
 
 #: src/@generic/component/selector-modal-search-header/selector-modal-search-header.tsx
 #: src/@generic/hook/use-morphing-sheet-back.hook.ts
@@ -2492,6 +2601,14 @@ msgstr "Según tus ingresos habituales. Aún no se ha detectado ninguno."
 #: src/categorize-inbox/components/categorize-inbox-group-move-to-cash-option/categorize-inbox-group-move-to-cash-option.tsx
 msgid "Becomes a transfer to your cash wallet"
 msgstr "Se convierte en una transferencia a tu cartera de efectivo"
+
+#: src/yield/component/yield-section-header/yield-section-header.tsx
+msgid "before tax"
+msgstr "antes de impuestos"
+
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "Before tax"
+msgstr "Antes de impuestos"
 
 #: src/budget/components/budget-fund-row-status/budget-fund-row-status.tsx
 msgid "Behind, {setAsideLabel} {rate} to catch up"
@@ -3054,6 +3171,10 @@ msgstr "Cambios sin subir"
 msgid "Chart max {scaleAmount}"
 msgstr "Máximo del gráfico {scaleAmount}"
 
+#: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
+msgid "Chart, {currentLabel}"
+msgstr "Gráfico, {currentLabel}"
+
 #: src/ai/component/ai-settings-section/ai-settings-section.tsx
 msgid "Chat about your spending, budgets, subscriptions and balances."
 msgstr "Chatea sobre tus gastos, presupuestos, suscripciones y saldos."
@@ -3425,6 +3546,10 @@ msgstr "Cerrar depósito"
 msgid "Close menu"
 msgstr "Cerrar menú"
 
+#: src/yield/hook/use-yield-position-rate-text.hook.ts
+msgid "closed"
+msgstr "cerrada"
+
 #: src/account/component/archived-account-trailing/archived-account-trailing.tsx
 #: src/yield/component/yield-section-header/yield-section-header.tsx
 msgid "Closed"
@@ -3463,6 +3588,10 @@ msgstr "Comunes"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Comparing periods…"
 msgstr "Comparando periodos…"
+
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "Comparison"
+msgstr "Comparación"
 
 #: src/rule/components/rule-condition-operator-selector/rule-condition-operator-selector.tsx
 msgid "Comparison: {label}"
@@ -3672,6 +3801,10 @@ msgstr "Copia el token y pégalo abajo"
 #: src/market-data/component/currency-market-cost-basis-row/currency-market-cost-basis-row.tsx
 msgid "Cost basis"
 msgstr "Base de coste"
+
+#: src/market-data/component/currency-market-cost-basis-row/currency-market-cost-basis-row.tsx
+msgid "Cost basis includes estimates"
+msgstr "El coste base incluye estimaciones"
 
 #: src/recurring/components/make-recurring-sheet/make-recurring-sheet.tsx
 msgid "Could not add to recurring payment."
@@ -4321,9 +4454,13 @@ msgstr "Cripto"
 msgid "Crypto Account"
 msgstr "Cuenta cripto"
 
-#: src/yield/component/yield-breakdown-crypto-today/yield-breakdown-crypto-today.tsx
-msgid "Crypto rewards today"
-msgstr "Recompensas cripto hoy"
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "Crypto rewards at today’s prices"
+msgstr "Recompensas cripto a precios de hoy"
+
+#: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
+msgid "Crypto staking rewards"
+msgstr "Recompensas de staking de criptomonedas"
 
 #: src/account/constant/account-kind-title.constant.ts
 #: src/account/constant/account-type.constant.ts
@@ -4723,10 +4860,6 @@ msgstr "Distribución"
 msgid "Distributions"
 msgstr "Distribuciones"
 
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Distributions count as income but not in the yield. Holdings without a yield rate are left out of the yield and of “At this pace”."
-msgstr "Las distribuciones cuentan como ingresos pero no en el rendimiento. Las posiciones sin tasa de rendimiento quedan fuera del rendimiento y de «A este ritmo»."
-
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Dividend"
 msgstr "Dividendo"
@@ -4965,16 +5098,40 @@ msgid "Earn"
 msgstr "Earn"
 
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Earned {caption}: {windowStart} – {today}. The change compares the same number of periods just before, with the last one cut to the same point."
-msgstr "Ganado {caption}: {windowStart} – {today}. El cambio compara el mismo número de periodos inmediatamente anteriores, con el último recortado hasta el mismo punto."
+msgid "Earned"
+msgstr "Ganado"
+
+#: src/yield/hook/use-yield-scrub-sentence.hook.ts
+msgid "Earned {amountText} before tax through {throughDay}."
+msgstr "Ganado {amountText} antes de impuestos hasta {throughDay}."
 
 #: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
 msgid "Earned {rangeCaption}"
 msgstr "Ganado {rangeCaption}"
 
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "Earned in {month}"
+msgstr "Ganado en {month}"
+
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "Earned in {quarter}"
+msgstr "Ganado en {quarter}"
+
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "Earned in {year}"
+msgstr "Ganado en {year}"
+
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "Earned in the week of {weekStart}"
+msgstr "Ganado en la semana del {weekStart}"
+
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "Earned on {day}"
+msgstr "Ganado el {day}"
+
 #: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "Earned is before tax. Rewards are valued at the day’s opening price, using the most recent price within 3 days (fund prices within 31 days)."
-msgstr "Lo ganado es antes de impuestos. Las recompensas se valoran al precio de apertura del día, con el precio más reciente dentro de 3 días (precios de fondos dentro de 31 días)."
+msgid "Earned over the last 12 months divided by the balance that earned it. Holdings without a rate are left out. Crypto uses your whole balance, staked or not. Distributions aren’t counted."
+msgstr "Lo ganado en los últimos 12 meses dividido entre el saldo que lo generó. Las posiciones sin tasa se excluyen. Las criptomonedas usan todo tu saldo, en staking o no. Las distribuciones no cuentan."
 
 #: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
 msgid "Earned through {throughDay}"
@@ -5272,6 +5429,10 @@ msgstr "Estimado"
 msgid "Estimated from your past transactions using your current limits."
 msgstr "Estimado a partir de tus transacciones pasadas con tus límites actuales."
 
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "Estimates"
+msgstr "Estimaciones"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Estonia"
@@ -5414,9 +5575,9 @@ msgstr "Tipo de cambio no encontrado"
 msgid "Exchange rate: {rateLabel}"
 msgstr "Tipo de cambio: {rateLabel}"
 
-#: src/yield/hook/use-yield-rate-text.hook.ts
-msgid "excl. distributions"
-msgstr "excl. distribuciones"
+#: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
+msgid "Excluded from all passive income totals"
+msgstr "Excluido de todos los totales de ingresos pasivos"
 
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
@@ -5624,6 +5785,10 @@ msgstr "Filtros"
 msgid "Filters · {activeCount}"
 msgstr "Filtros · {activeCount}"
 
+#: src/yield/component/yield-legend-row/yield-legend-row.tsx
+msgid "Filters the screen by this kind"
+msgstr "Filtra la pantalla por este tipo"
+
 #: src/brokerage/component/security-selector-modal-content/security-selector-modal-content.tsx
 msgid "Find a stock or ETF"
 msgstr "Busca una acción o un ETF"
@@ -5689,6 +5854,10 @@ msgstr "Importe fijo"
 #: src/app/(main)/create-account/index.tsx
 msgid "Fixed term with interest"
 msgstr "Plazo fijo con intereses"
+
+#: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
+msgid "Flexible savings on exchanges"
+msgstr "Ahorro flexible en exchanges"
 
 #: src/budget/components/budget-details-forecast/budget-details-forecast.tsx
 msgid "Forecast"
@@ -5781,6 +5950,10 @@ msgstr "Moneda de origen"
 #: src/rule/constant/rule-condition-operator.constant.ts
 msgid "From one amount to another"
 msgstr "De un importe a otro"
+
+#: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
+msgid "From property and income funds, not counted in yield"
+msgstr "De fondos inmobiliarios y de renta, no cuenta en la rentabilidad"
 
 #: src/recurring/components/recurring-series-form-fields/recurring-series-form-fields.tsx
 msgid "From transaction"
@@ -5926,8 +6099,7 @@ msgstr "Cuentas ocultas"
 msgid "Hidden accounts stay off Home. Their totals and net worth settings don’t change."
 msgstr "Las cuentas ocultas no aparecen en Inicio. Sus ajustes de totales y patrimonio neto no cambian."
 
-#: src/yield/hook/use-yield-hero-sentence.hook.ts
-#: src/yield/hook/use-yield-plot-accessibility.hook.ts
+#: src/yield/hook/use-yield-spoken-amount.hook.ts
 msgid "hidden amount"
 msgstr "importe oculto"
 
@@ -5988,10 +6160,6 @@ msgstr "Pantalla de inicio"
 #: src/onboarding/component/onboarding-key/onboarding-key.tsx
 msgid "How do you want to unlock Budgie?"
 msgstr "¿Cómo quieres desbloquear Budgie?"
-
-#: src/yield/component/yield-empty-state/yield-empty-state.tsx
-msgid "How is this calculated?"
-msgstr "¿Cómo se calcula?"
 
 #: src/rule/components/rule-condition-operator-selector/rule-condition-operator-selector.tsx
 msgid "How to compare"
@@ -6203,16 +6371,13 @@ msgid "Imports off"
 msgstr "Importación desactivada"
 
 #: src/categorize-inbox/components/categorize-inbox-group-finding/categorize-inbox-group-finding.tsx
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
 msgid "in {month}"
 msgstr "en {month}"
 
 #: src/rule/components/rule-summary-conditions/rule-summary-conditions.tsx
 msgid "in account currency"
 msgstr "en la moneda de la cuenta"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "In Analytics, the small bars are scaled to each period."
-msgstr "En Analytics, las barras pequeñas se escalan a cada periodo."
 
 #: src/@generic/component/amount-sign-capsule/amount-sign-capsule.tsx
 msgid "In credit"
@@ -6226,9 +6391,31 @@ msgstr "En la autonomía, a precios de hoy"
 msgid "In Shortcuts, add a Transaction automation. Pick cards and Run Immediately."
 msgstr "En Atajos, añade una automatización de Transacción. Elige tarjetas y «Ejecutar inmediatamente»."
 
+#: src/yield/hook/use-yield-analytics-card-text.hook.ts
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "in the last 12 months"
+msgstr "en los últimos 12 meses"
+
+#: src/yield/hook/use-yield-analytics-card-text.hook.ts
+msgid "in the last 13 weeks"
+msgstr "en las últimas 13 semanas"
+
+#: src/yield/hook/use-yield-date-labels.hook.ts
+msgid "in the last 3 months"
+msgstr "en los últimos 3 meses"
+
+#: src/yield/hook/use-yield-analytics-card-text.hook.ts
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "in the last 30 days"
 msgstr "en los últimos 30 días"
+
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
+msgid "in the selected period"
+msgstr "en el período seleccionado"
+
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
+msgid "in the week of {dayLabel}"
+msgstr "en la semana del {dayLabel}"
 
 #: src/sync/component/enable-banking-bank-step/enable-banking-bank-step.tsx
 msgid "In your country"
@@ -6274,7 +6461,12 @@ msgstr "Incluye las cuentas que añadas después. Empieza cuando inicies sesión
 msgid "Includes crypto"
 msgstr "Incluye criptomonedas"
 
+#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
+msgid "Includes estimated prices"
+msgstr "Incluye precios estimados"
+
 #: src/yield/hook/use-yield-hero-sentence.hook.ts
+#: src/yield/hook/use-yield-scrub-sentence.hook.ts
 msgid "Includes estimated values."
 msgstr "Incluye valores estimados."
 
@@ -6296,6 +6488,14 @@ msgstr "Ingreso"
 #: src/transaction/hook/use-transaction-filter-page-title.hook.ts
 msgid "Income and expenses"
 msgstr "Ingresos y gastos"
+
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "Income before tax. Crypto is valued at that day’s opening price."
+msgstr "Ingresos antes de impuestos. Las criptomonedas se valoran al precio de apertura de ese día."
+
+#: src/yield/component/yield-section-header/yield-section-header.tsx
+msgid "Income by holding"
+msgstr "Ingresos por posición"
 
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 msgid "Income received"
@@ -6323,6 +6523,7 @@ msgstr "Pago a plazos"
 
 #: src/yield/constant/yield-group-label.constant.ts
 #: src/yield/constant/yield-kind-label.constant.ts
+#: src/yield/hook/use-yield-position-kind-label.hook.ts
 msgid "Interest"
 msgstr "Intereses"
 
@@ -6449,6 +6650,12 @@ msgstr "Uniéndote a la familia de {ownerDisplayName}…"
 msgid "Joining the family…"
 msgstr "Uniéndote a la familia…"
 
+#. Compact suffix for thousands in amounts, e.g. $1.5K
+#: src/yield/hook/use-yield-compact-suffix.hook.ts
+msgctxt "compact number suffix"
+msgid "K"
+msgstr "mil"
+
 #: src/ai/hook/use-ai-model-download-actions.hook.ts
 msgid "Keep"
 msgstr "Conservar"
@@ -6503,6 +6710,7 @@ msgid "Key updated"
 msgstr "Clave actualizada"
 
 #: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+#: src/yield/component/yield-kind-selector-content/yield-kind-selector-content.tsx
 msgid "Kind"
 msgstr "Tipo"
 
@@ -6530,6 +6738,12 @@ msgstr "Último {statementDate}"
 #: src/sync/component/sync-history-step/sync-history-step.tsx
 msgid "Last 1 month"
 msgstr "Último 1 mes"
+
+#: src/yield/component/yield-legend-running/yield-legend-running.tsx
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+#: src/yield/hook/use-yield-entry-subtitle.hook.ts
+msgid "Last 12 months"
+msgstr "Últimos 12 meses"
 
 #: src/sync/component/sync-history-step/sync-history-step.tsx
 msgid "Last 3 months"
@@ -6778,6 +6992,12 @@ msgctxt "Country"
 msgid "Luxembourg"
 msgstr "Luxemburgo"
 
+#. Compact suffix for millions in amounts, e.g. $1.5M
+#: src/yield/hook/use-yield-compact-suffix.hook.ts
+msgctxt "compact number suffix"
+msgid "M"
+msgstr "M"
+
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
 msgid "Main currency"
 msgstr "Moneda principal"
@@ -6916,10 +7136,6 @@ msgstr "Coincide cuando el texto aparece en cualquier parte, sin distinguir may�
 #: src/rule/components/rule-conditions-section/rule-conditions-section.tsx
 msgid "Matches when the text appears nowhere."
 msgstr "Coincide cuando el texto no aparece en ninguna parte."
-
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "Matures {maturity}"
-msgstr "Vence {maturity}"
 
 #: src/account/component/deposit-details-card/deposit-details-card.tsx
 msgid "Maturity Date"
@@ -7072,6 +7288,7 @@ msgid "Monthly"
 msgstr "Mensualmente"
 
 #: src/recurring/components/recurring-summary-card/recurring-summary-card.tsx
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Monthly average"
 msgstr "Promedio mensual"
 
@@ -7222,6 +7439,10 @@ msgstr "Por revisar"
 msgid "Net"
 msgstr "Neto"
 
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "Net after tax"
+msgstr "Neto después de impuestos"
+
 #: src/account/component/net-worth-collapsible-header/net-worth-collapsible-header.tsx
 #: src/account/component/net-worth-label/net-worth-label.tsx
 #: src/wealth/component/wealth-hero-figure/wealth-hero-figure.tsx
@@ -7313,7 +7534,7 @@ msgstr "Nueva reserva"
 msgid "New tag"
 msgstr "Nueva etiqueta"
 
-#: src/yield/component/yield-hero-delta/yield-hero-delta.tsx
+#: src/yield/hook/use-yield-delta-label.hook.ts
 msgid "New this period"
 msgstr "Nuevo en este periodo"
 
@@ -7328,6 +7549,10 @@ msgstr "Siguiente"
 #: src/installment-plan/component/installment-plan-next-payment/installment-plan-next-payment.tsx
 msgid "Next {formattedNextAmount} · {nextDate}"
 msgstr "Próxima {formattedNextAmount} · {nextDate}"
+
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+msgid "Next 12 months"
+msgstr "Próximos 12 meses"
 
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 msgid "Next 7 days"
@@ -7397,6 +7622,10 @@ msgstr "Ninguna cuenta archivada coincide con «{search}»"
 msgid "No backups yet"
 msgstr "Aún no hay copias"
 
+#: src/yield/hook/use-yield-position-rate-text.hook.ts
+msgid "no balance to measure"
+msgstr "sin saldo que medir"
+
 #: src/yield/constant/yield-unavailable-label.constant.ts
 msgid "No balance to measure"
 msgstr "Sin saldo que medir"
@@ -7414,6 +7643,7 @@ msgid "No categories match “{trimmedSearch}”"
 msgstr "Ninguna categoría coincide con «{trimmedSearch}»"
 
 #: src/transaction/hook/use-adjustment-balance.hook.ts
+#: src/yield/hook/use-yield-scrub-delta-figures.hook.ts
 msgid "No change"
 msgstr "Sin cambios"
 
@@ -7432,6 +7662,10 @@ msgstr "Aún no hay categorías personalizadas"
 #: src/account/component/debt-account-card-empty/debt-account-card-empty.tsx
 msgid "No debt yet"
 msgstr "Sin deuda"
+
+#: src/yield/component/yield-hero-no-delta/yield-hero-no-delta.tsx
+msgid "No earlier period to compare"
+msgstr "No hay un periodo anterior para comparar"
 
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "No enabled accounts were found in this file"
@@ -7456,6 +7690,10 @@ msgstr "Aún no hay ninguna posición que vincular"
 #: src/@generic/component/icon-selector-empty-state/icon-selector-empty-state.tsx
 msgid "No icons found"
 msgstr "No se encontraron iconos"
+
+#: src/yield/component/yield-legend-row/yield-legend-row.tsx
+msgid "no income"
+msgstr "sin ingresos"
 
 #: src/transaction/components/statistics-drill-down-empty-state/statistics-drill-down-empty-state.tsx
 msgid "No income in this view"
@@ -7514,24 +7752,32 @@ msgid "No new transactions"
 msgstr "No hay transacciones nuevas"
 
 #: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
-msgid "No passive income {caption}"
-msgstr "Sin ingresos pasivos {caption}"
-
-#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
 msgid "No passive income {caption} · last payout {lastPayout}"
 msgstr "Sin ingresos pasivos {caption} · último pago {lastPayout}"
+
+#: src/yield/component/yield-empty-state/yield-empty-state.tsx
+msgid "No passive income yet"
+msgstr "Aún no hay ingresos pasivos"
+
+#: src/yield/component/yield-hero-no-delta/yield-hero-no-delta.tsx
+msgid "No payouts in previous 12 months"
+msgstr "Sin pagos en los 12 meses anteriores"
+
+#: src/yield/component/yield-hero-no-delta/yield-hero-no-delta.tsx
+msgid "No payouts in previous 3 months"
+msgstr "Sin pagos en los 3 meses anteriores"
+
+#: src/yield/component/yield-hero-no-delta/yield-hero-no-delta.tsx
+msgid "No payouts in previous 30 days"
+msgstr "Sin pagos en los 30 días anteriores"
+
+#: src/yield/component/yield-chart-summary-text/yield-chart-summary-text.tsx
+msgid "No payouts yet"
+msgstr "Aún no hay pagos"
 
 #: src/brokerage/component/brokerage-empty-state/brokerage-empty-state.tsx
 msgid "No positions yet"
 msgstr "Aún no hay posiciones"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "No price for {instrumentCode} on {day} · estimated from {sourceDay}"
-msgstr "Sin precio de {instrumentCode} el {day} · estimado desde el {sourceDay}"
-
-#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
-msgid "No price for {instrumentCode} on {day} · estimated from the latest rate"
-msgstr "Sin precio de {instrumentCode} el {day} · estimado desde la última cotización"
 
 #: src/market-data/component/currency-market-chart-status/currency-market-chart-status.tsx
 msgid "No price history yet"
@@ -7621,6 +7867,11 @@ msgstr "Ninguna etiqueta coincide con «{trimmedSearch}»"
 #: src/tag/components/tag-empty-state/tag-empty-state.tsx
 msgid "No tags yet"
 msgstr "Aún no hay etiquetas"
+
+#: src/yield/hook/use-yield-hero-line-text.hook.ts
+#: src/yield/hook/use-yield-range-net-text.hook.ts
+msgid "No tax withheld"
+msgstr "Sin impuestos retenidos"
 
 #: src/transaction/components/transaction-picker-row/transaction-picker-row.tsx
 msgid "No title"
@@ -7731,6 +7982,10 @@ msgstr "No hay suficiente espacio libre para extraer esta copia de seguridad."
 #: src/runway/component/runway-empty-state/runway-empty-state.tsx
 msgid "Not enough history yet"
 msgstr "Aún no hay suficiente historial"
+
+#: src/yield/hook/use-yield-position-rate-text.hook.ts
+msgid "not enough price history"
+msgstr "historial de precios insuficiente"
 
 #: src/yield/constant/yield-unavailable-label.constant.ts
 msgid "Not enough price history"
@@ -7900,12 +8155,20 @@ msgctxt "Categorize inbox section chip"
 msgid "Older"
 msgstr "Anteriores"
 
+#: src/yield/component/yield-older-payouts-row/yield-older-payouts-row.tsx
+msgid "Older payouts · All time"
+msgstr "Pagos anteriores · Todo el tiempo"
+
 #: src/rule/hooks/use-rule-row-summary.hook.ts
 #: src/settings/components/app-lock-row/app-lock-row.tsx
 #: src/sync/component/account-sync-toggle-row/account-sync-toggle-row.tsx
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 msgid "On"
 msgstr "Activo"
+
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
+msgid "on {dayLabel}"
+msgstr "el {dayLabel}"
 
 #: src/transaction/components/transaction-info-installment-terms/transaction-info-installment-terms.tsx
 msgid "On {nextDate} · Monthly"
@@ -8020,6 +8283,10 @@ msgstr "Solo se pueden convertir ingresos de una sola entrada"
 msgid "Only when a category is missing"
 msgstr "Solo cuando falta la categoría"
 
+#: src/yield/component/yield-open-position-row/yield-open-position-row.tsx
+msgid "Open {scopeTitle}"
+msgstr "Abrir {scopeTitle}"
+
 #: src/sync/component/enable-banking-setup-guide/enable-banking-setup-guide.tsx
 msgid "Open <0>API applications</0>, then <1>Add a new application</1>."
 msgstr "Abre <0>API applications</0> y luego <1>Add a new application</1>."
@@ -8056,7 +8323,7 @@ msgstr "Abre Budgie con tu cara o tu huella dactilar. Tu PIN sigue siendo la lla
 msgid "Open George (Erste Bank online banking)"
 msgstr "Abre George (banca online de Erste Bank)"
 
-#: src/yield/component/yield-open-position-button/yield-open-position-button.tsx
+#: src/yield/component/yield-open-position-row/yield-open-position-row.tsx
 msgid "Open holding"
 msgstr "Abrir posición"
 
@@ -8107,6 +8374,10 @@ msgstr "Abre todas las posiciones y operaciones de este proveedor"
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "Opens Family settings"
 msgstr "Abre los ajustes de Familia"
+
+#: src/yield/hook/use-yield-analytics-card-text.hook.ts
+msgid "Opens Passive income"
+msgstr "Abre Ingresos pasivos"
 
 #: src/category/components/category-form-hero-icon/category-form-hero-icon.tsx
 msgid "Opens the icon picker"
@@ -8272,6 +8543,11 @@ msgstr "Otras opciones"
 msgid "Other own accounts"
 msgstr "Otras cuentas propias"
 
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "Outlook"
+msgstr "Perspectiva"
+
 #: src/transaction/components/transaction-info-debt-progress/transaction-info-debt-progress.tsx
 msgid "Outstanding"
 msgstr "Pendiente"
@@ -8343,6 +8619,14 @@ msgstr "Pagado"
 msgid "Paid {paidAmount} · {paidCount} of {installmentCount}"
 msgstr "Pagado {paidAmount} · {paidCount} de {installmentCount}"
 
+#: src/yield/component/yield-hero-caption/yield-hero-caption.tsx
+msgid "Paid {rangeCaption}"
+msgstr "Pagado {rangeCaption}"
+
+#: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
+msgid "Paid by stocks and dividend ETFs"
+msgstr "Pagados por acciones y ETF de dividendos"
+
 #: src/transaction/components/transaction-info-debt-progress/transaction-info-debt-progress.tsx
 msgid "Paid to date: {paid}"
 msgstr "Pagado hasta ahora: {paid}"
@@ -8377,16 +8661,11 @@ msgstr "Valor parcial: faltan algunos precios"
 
 #: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
 #: src/yield/component/yield-collapsed-title/yield-collapsed-title.tsx
-#: src/yield/component/yield-empty-state/yield-empty-state.tsx
 #: src/yield/component/yield-entry-row-content/yield-entry-row-content.tsx
-#: src/yield/component/yield-kind-selector-content/yield-kind-selector-content.tsx
 #: src/yield/component/yield-screen-title/yield-screen-title.tsx
+#: src/yield/hook/use-yield-analytics-card-text.hook.ts
 msgid "Passive income"
 msgstr "Ingresos pasivos"
-
-#: src/yield/component/passive-income-analytics-card-content/passive-income-analytics-card-content.tsx
-msgid "Passive income · {approximate}{amount}"
-msgstr "Ingresos pasivos · {approximate}{amount}"
 
 #: src/yield/component/yield-legend/yield-legend.tsx
 msgid "Passive income by kind"
@@ -8395,10 +8674,6 @@ msgstr "Ingresos pasivos por tipo"
 #: src/yield/hook/use-yield-plot-accessibility.hook.ts
 msgid "Passive income chart"
 msgstr "Gráfico de ingresos pasivos"
-
-#: src/yield/component/yield-empty-state/yield-empty-state.tsx
-msgid "Passive income shows up here when you earn staking rewards, dividends or interest"
-msgstr "Los ingresos pasivos aparecen aquí cuando ganas recompensas de staking, dividendos o intereses"
 
 #: src/yield/component/yield-entry-row-content/yield-entry-row-content.tsx
 msgid "Passive income, {subtitle}"
@@ -8559,10 +8834,6 @@ msgstr "¿Pagos ya registrados? Vincularlos"
 msgid "Payouts we couldn’t match to a deposit or exchange asset"
 msgstr "Pagos que no pudimos vincular a un depósito o a un activo de un exchange"
 
-#: src/yield/hook/use-yield-deposit-subtitle.hook.ts
-msgid "Pays {maturity}"
-msgstr "Paga {maturity}"
-
 #: src/sync/component/bank-integration-statements/bank-integration-statements.tsx
 msgid "PDF or spreadsheet from {bank}"
 msgstr "PDF u hoja de cálculo de {bank}"
@@ -8579,7 +8850,7 @@ msgstr "Extracto en PDF de George"
 msgid "People"
 msgstr "Personas"
 
-#: src/yield/component/yield-chart-card/yield-chart-card.tsx
+#: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
 msgid "Per day"
 msgstr "Por día"
 
@@ -8587,23 +8858,19 @@ msgstr "Por día"
 msgid "per month"
 msgstr "al mes"
 
-#: src/yield/component/yield-chart-card/yield-chart-card.tsx
+#: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
 msgid "Per month"
 msgstr "Por mes"
 
 #: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
-msgid "Per period"
-msgstr "Por periodo"
-
-#: src/yield/component/yield-chart-card/yield-chart-card.tsx
 msgid "Per quarter"
 msgstr "Por trimestre"
 
-#: src/yield/component/yield-chart-card/yield-chart-card.tsx
+#: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
 msgid "Per week"
 msgstr "Por semana"
 
-#: src/yield/component/yield-chart-card/yield-chart-card.tsx
+#: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
 msgid "Per year"
 msgstr "Por año"
 
@@ -8795,6 +9062,10 @@ msgstr "Preparando conversiones"
 msgid "Press and hold to set PIN"
 msgstr "Mantén pulsado para configurar el PIN"
 
+#: src/yield/component/yield-legend-running/yield-legend-running.tsx
+msgid "Previous 12 months"
+msgstr "12 meses anteriores"
+
 #: src/recurring/components/recurring-calendar-toolbar/recurring-calendar-toolbar.tsx
 msgid "Previous month"
 msgstr "Mes anterior"
@@ -8804,6 +9075,7 @@ msgid "previous period"
 msgstr "periodo anterior"
 
 #: src/transaction/components/statistics-period-control/statistics-period-control.tsx
+#: src/yield/component/yield-legend-running/yield-legend-running.tsx
 msgid "Previous period"
 msgstr "Periodo anterior"
 
@@ -8847,10 +9119,6 @@ msgstr "Precios a {priceDate}"
 #: src/tag/components/tag-selector-row/tag-selector-row.tsx
 msgid "Primary"
 msgstr "Principal"
-
-#: src/yield/component/yield-chart-running-total/yield-chart-running-total.tsx
-msgid "prior {priorAmount}"
-msgstr "anterior {priorAmount}"
 
 #: src/settings/components/support-settings-rows/support-settings-rows.tsx
 msgid "Privacy policy"
@@ -9183,6 +9451,10 @@ msgstr "Eliminar"
 msgid "Remove {categoryTitle} entry"
 msgstr "Eliminar entrada de {categoryTitle}"
 
+#: src/yield/component/yield-filter-chip/yield-filter-chip.tsx
+msgid "Remove {label} filter"
+msgstr "Quitar el filtro {label}"
+
 #: src/household/component/household-remove-button/household-remove-button.tsx
 msgid "Remove {name}?"
 msgstr "¿Quitar a {name}?"
@@ -9222,6 +9494,10 @@ msgstr "Eliminar comisión"
 #: src/transaction/components/transaction-fee-remove-button/transaction-fee-remove-button.tsx
 msgid "Remove fee?"
 msgstr "¿Eliminar comisión?"
+
+#: src/yield/component/yield-filter-chip/yield-filter-chip.tsx
+msgid "Remove filter"
+msgstr "Quitar el filtro"
 
 #: src/transaction/components/split-entries-step/split-entries-step.tsx
 #: src/transaction/hook/use-split-entries-submit.hook.ts
@@ -9469,10 +9745,13 @@ msgstr "Reglas"
 msgid "Rules work on imported transactions"
 msgstr "Las reglas funcionan con transacciones importadas"
 
-#: src/yield/component/yield-chart-card/yield-chart-card.tsx
 #: src/yield/component/yield-chart-mode-control/yield-chart-mode-control.tsx
 msgid "Running total"
 msgstr "Total acumulado"
+
+#: src/yield/component/yield-legend-running/yield-legend-running.tsx
+msgid "Running total legend"
+msgstr "Leyenda del total acumulado"
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "Runs in the background, and much slower while the app is closed."
@@ -9612,6 +9891,10 @@ msgstr "Ahorros"
 msgid "Savings Account"
 msgstr "Cuenta de ahorros"
 
+#: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
+msgid "Savings and deposits"
+msgstr "Ahorros y depósitos"
+
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Scan"
 msgstr "Escanear"
@@ -9740,6 +10023,10 @@ msgstr "Seguridad"
 #: src/categorize-inbox/components/categorize-inbox-group-recent-payments/categorize-inbox-group-recent-payments.tsx
 msgid "See all {total}"
 msgstr "Ver los {total}"
+
+#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
+msgid "See all passive income"
+msgstr "Ver todos los ingresos pasivos"
 
 #: src/yield/component/yield-chart-see-all-time/yield-chart-see-all-time.tsx
 msgid "See all time"
@@ -10130,10 +10417,6 @@ msgstr "Inicia sesión en tu cuenta"
 msgid "Similar transactions"
 msgstr "Transacciones similares"
 
-#: src/yield/hook/use-yield-date-labels.hook.ts
-msgid "since {day}"
-msgstr "desde el {day}"
-
 #: src/wealth/hook/use-wealth-period-labels.hook.ts
 msgid "Since {day}"
 msgstr "Desde el {day}"
@@ -10190,9 +10473,9 @@ msgstr "Sugerencias inteligentes"
 msgid "SmartBudget"
 msgstr "SmartBudget"
 
-#: src/yield/hook/use-yield-date-labels.hook.ts
-msgid "so far"
-msgstr "hasta ahora"
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
+msgid "so far {periodLabel}"
+msgstr "hasta ahora {periodLabel}"
 
 #: src/inzhur/component/inzhur-operations-fund-row/inzhur-operations-fund-row.tsx
 msgid "Sold {soldLabel}"
@@ -10311,12 +10594,17 @@ msgid "Spreads irregular costs across the months."
 msgstr "Reparte los gastos irregulares entre los meses."
 
 #: src/yield/constant/yield-kind-label.constant.ts
+#: src/yield/hook/use-yield-position-kind-label.hook.ts
 msgid "Staking"
 msgstr "Staking"
 
 #: src/yield/constant/yield-group-label.constant.ts
 msgid "Staking & Earn"
 msgstr "Staking y Earn"
+
+#: src/yield/component/yield-empty-state/yield-empty-state.tsx
+msgid "Staking rewards, dividends, distributions and interest will show up here."
+msgstr "Aquí aparecerán las recompensas de staking, los dividendos, las distribuciones y los intereses."
 
 #: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 msgid "Start by hand. You can sync a supported bank later."
@@ -10462,6 +10750,10 @@ msgstr "Almacenamiento"
 #: src/categorize-inbox/components/categorize-inbox-group-learned-transfer-option/categorize-inbox-group-learned-transfer-option.tsx
 msgid "Suggested"
 msgstr "Sugerido"
+
+#: src/yield/component/yield-breakdown/yield-breakdown.tsx
+msgid "Summary"
+msgstr "Resumen"
 
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 msgid "Summary unavailable"
@@ -10655,6 +10947,12 @@ msgstr "Sincronizando con iCloud"
 msgid "Syncing…"
 msgstr "Sincronizando…"
 
+#. Compact suffix for trillions in amounts, e.g. $1.5T
+#: src/yield/hook/use-yield-compact-suffix.hook.ts
+msgctxt "compact number suffix"
+msgid "T"
+msgstr "B"
+
 #: src/app/(tabs)/settings/tags.tsx
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
 #: src/rule/components/rule-action-tag-selector/rule-action-tag-selector.tsx
@@ -10743,18 +11041,28 @@ msgstr "Toca para reintentar"
 msgid "Tap to select"
 msgstr "Toca para seleccionar"
 
+#: src/yield/hook/use-yield-axis-labels.hook.ts
+msgid "Tax"
+msgstr "Impuesto"
+
 #: src/inzhur/component/inzhur-operations-income-row/inzhur-operations-income-row.tsx
 msgid "Tax {taxLabel}"
 msgstr "Impuesto {taxLabel}"
 
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "Tax taken at source before payouts reach you."
+msgstr "Impuesto retenido en origen antes de que los pagos lleguen a ti."
+
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
 #: src/yield/constant/yield-group-label.constant.ts
 #: src/yield/constant/yield-kind-label.constant.ts
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
 msgid "Tax withheld"
 msgstr "Impuesto retenido"
 
-#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
-msgid "Tax withheld {tax} · {net} after tax"
-msgstr "Impuesto retenido {tax} · {net} neto"
+#: src/yield/component/yield-kind-option-row/yield-kind-option-row.tsx
+msgid "Tax withheld from a payout"
+msgstr "Impuesto retenido de un pago"
 
 #: src/account/constant/account-kind-title.constant.ts
 msgid "Term deposit"
@@ -10877,6 +11185,12 @@ msgstr "El reembolso y la compra vuelven a ser entradas separadas."
 #: src/rule/utils/show-rule-application-toast.util.ts
 msgid "The rule was saved but no existing transactions needed updating."
 msgstr "La regla se guardó, pero ninguna transacción existente necesitaba actualizarse."
+
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "The same length of time just before this range.\n"
+"Changes under 2% are shown as flat."
+msgstr "El mismo lapso de tiempo justo antes de este rango.\n"
+"Los cambios inferiores al 2 % se muestran como estables."
 
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
 msgid "The selected Budgie account is archived or no longer exists."
@@ -11051,6 +11365,7 @@ msgid "This key is password protected. Use the .pem file as downloaded from Enab
 msgstr "Esta clave está protegida con contraseña. Usa el archivo .pem tal como lo descargaste de Enable Banking."
 
 #: src/budget/constant/budget-period-this-label.constant.ts
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
 msgid "this month"
 msgstr "este mes"
 
@@ -11070,6 +11385,10 @@ msgstr "Este mes: gastado {formattedExpense}, ingresos {formattedIncome}"
 #: src/rule/hooks/use-rule-text-value-meta.hook.ts
 msgid "This pattern isn't valid yet"
 msgstr "Este patrón aún no es válido"
+
+#: src/yield/component/yield-legend-running/yield-legend-running.tsx
+msgid "This period"
+msgstr "Este periodo"
 
 #: src/household/component/household-remove-button/household-remove-button.tsx
 msgid "this person"
@@ -11128,6 +11447,7 @@ msgid "This top-up is no longer waiting for a purchase"
 msgstr "Este ingreso ya no está esperando una compra"
 
 #: src/budget/constant/budget-period-this-label.constant.ts
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
 msgid "this week"
 msgstr "esta semana"
 
@@ -11268,6 +11588,10 @@ msgstr "Por reservar este periodo"
 #: src/onboarding/component/onboarding-ai/onboarding-ai.tsx
 msgid "To turn on AI, free up {missingSize} GB more space."
 msgstr "Para activar la IA, libera {missingSize} GB más de espacio."
+
+#: src/yield/hook/use-yield-analytics-period-label.hook.ts
+msgid "today"
+msgstr "hoy"
 
 #: src/@generic/constant/date-period.constant.ts
 #: src/account/component/debt-account-card-deadline/debt-account-card-deadline.tsx
@@ -11827,6 +12151,10 @@ msgstr "Hasta {toLabel}"
 msgid "Until the model is ready, categories come from simple rules on this phone. If a download arrives damaged, Budgie deletes it and waits for you to retry."
 msgstr "Hasta que el modelo esté listo, las categorías provienen de reglas sencillas en este teléfono. Si una descarga llega dañada, Budgie la elimina y espera a que vuelvas a intentarlo."
 
+#: src/yield/hook/use-yield-position-rate-text.hook.ts
+msgid "unusually high · balance history may be incomplete"
+msgstr "inusualmente alto · el historial de saldo puede estar incompleto"
+
 #: src/yield/constant/yield-unavailable-label.constant.ts
 msgid "Unusually high · balance history may be incomplete"
 msgstr "Inusualmente alto · el historial de saldos puede estar incompleto"
@@ -11889,9 +12217,9 @@ msgstr "Actualizado hoy"
 msgid "Updated yesterday"
 msgstr "Actualizado ayer"
 
-#: src/yield/component/yield-legend-footnote/yield-legend-footnote.tsx
-msgid "Updating prices…"
-msgstr "Actualizando precios…"
+#: src/yield/component/yield-hero-prices-status/yield-hero-prices-status.tsx
+msgid "Updating"
+msgstr "Actualizando"
 
 #: src/auth/components/pin-sealing-state/pin-sealing-state.tsx
 msgid "Updating your PIN"
@@ -12021,10 +12349,6 @@ msgstr "Valor no disponible"
 msgid "View"
 msgstr "Ver"
 
-#: src/transaction/components/transaction-info-yield-row/transaction-info-yield-row.tsx
-msgid "View payouts"
-msgstr "Ver pagos"
-
 #: src/transaction/components/transaction-info-recurring-row/transaction-info-recurring-row.tsx
 msgid "View recurring"
 msgstr "Ver recurrente"
@@ -12054,9 +12378,33 @@ msgstr "Notas de voz"
 msgid "Volume (24h)"
 msgstr "Volumen (24 h)"
 
-#: src/yield/component/yield-breakdown-vs-rate/yield-breakdown-vs-rate.tsx
-msgid "vs rate"
-msgstr "vs tasa"
+#: src/yield/hook/use-yield-scrub-caption.hook.ts
+msgid "vs {previousLabel}"
+msgstr "frente a {previousLabel}"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "vs previous 12 months"
+msgstr "vs 12 meses anteriores"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "vs previous 3 months"
+msgstr "frente a los 3 meses anteriores"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "vs previous 30 days"
+msgstr "frente a los 30 días anteriores"
+
+#: src/yield/hook/use-yield-comparison-phrase.hook.ts
+msgid "vs previous period"
+msgstr "frente al periodo anterior"
+
+#: src/yield/hook/use-yield-scrub-caption.hook.ts
+msgid "vs same point last period"
+msgstr "vs mismo punto del periodo anterior"
+
+#: src/yield/hook/use-yield-scrub-caption.hook.ts
+msgid "vs same point last year"
+msgstr "vs mismo punto del año pasado"
 
 #: src/account/constant/account-sync-state-label.constant.ts
 #: src/sync/component/account-sync-toggle-row/account-sync-toggle-row.tsx
@@ -12101,6 +12449,10 @@ msgstr "¿Quieres ayuda para ordenar tus gastos?"
 msgid "Warning"
 msgstr "Advertencia"
 
+#: src/yield/hook/use-yield-position-rate-text.hook.ts
+msgid "was {approximate}{formattedRate} a year"
+msgstr "era {approximate}{formattedRate} al año"
+
 #: src/runway/component/runway-content/runway-content.tsx
 msgid "We’re still importing transaction history for your Runway accounts. Your forecast will appear when their history is ready."
 msgstr "Aún estamos importando el historial de transacciones de tus cuentas para la previsión de autonomía. Tu previsión aparecerá cuando su historial esté completo."
@@ -12124,6 +12476,10 @@ msgstr "Semana {currentWeek} de {totalWeeks}. {overLabel}."
 #: src/yield/hook/use-yield-date-labels.hook.ts
 msgid "Week of {day}"
 msgstr "Semana del {day}"
+
+#: src/yield/hook/use-yield-footnote-state.hook.ts
+msgid "Week of {periodLabel} so far"
+msgstr "Semana del {periodLabel} hasta ahora"
 
 #: src/recurring/components/recurring-form-repeat-section/recurring-form-repeat-section.tsx
 #: src/recurring/hook/use-recurring-cadence-label.hook.ts
@@ -12161,6 +12517,10 @@ msgstr "¿Cuál es mi patrimonio neto?"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "What subscriptions do I pay for?"
 msgstr "¿Qué suscripciones pago?"
+
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+msgid "What the next 12 months would earn if balances and rates stay the same. Distributions aren’t projected."
+msgstr "Lo que ganarían los próximos 12 meses si los saldos y las tasas no cambian. Las distribuciones no se proyectan."
 
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
@@ -12229,6 +12589,10 @@ msgstr "Retiradas"
 msgid "Within plan"
 msgstr "Dentro del plan"
 
+#: src/yield/component/yield-breakdown-run-rate/yield-breakdown-run-rate.tsx
+msgid "Without distributions"
+msgstr "Sin distribuciones"
+
 #: src/ai/component/ai-download-eta/ai-download-eta.tsx
 msgid "Working out the time left…"
 msgstr "Calculando el tiempo restante…"
@@ -12275,6 +12639,15 @@ msgstr "Años"
 #: src/transaction/query/use-get-transaction-sections.query.ts
 msgid "Yesterday"
 msgstr "Ayer"
+
+#: src/yield/component/yield-info-sheet-content/yield-info-sheet-content.tsx
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "Yield"
+msgstr "Rendimiento"
+
+#: src/yield/hook/use-yield-breakdown-rows.hook.ts
+msgid "Yield vs expected"
+msgstr "Rendimiento vs. esperado"
 
 #: src/household/component/household-participant-row/household-participant-row.tsx
 #: src/household/component/household-people-section/household-people-section.tsx

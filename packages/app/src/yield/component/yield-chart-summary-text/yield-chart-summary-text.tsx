@@ -1,44 +1,30 @@
-import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import { use } from 'react';
 import { Text } from 'react-native';
 
-import { isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { YIELD_GROUP_LABEL } from '../../constant/yield-group-label.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
-import { useYieldAmountLabel } from '../../hook/use-yield-amount-label.hook';
 
 import type { YieldSummaryInterface } from '@budgie/market';
 
 interface Props {
-    readonly summary: YieldSummaryInterface;
+    readonly summary: Pick<YieldSummaryInterface, 'lastPayoutDay'>;
 }
 
 export const YieldChartSummaryText = ({ summary }: Props) => {
     const { t } = useLingui();
-    const { screenKey, rangeCaption: caption, symbol } = use(YieldScreenContext);
+    const { screenKey, rangeCaption: caption } = use(YieldScreenContext);
     const { formatMonthAndDay } = useFormatDate();
-    const formatAmount = useYieldAmountLabel();
 
     const { group } = screenKey.key;
     const lastPayout = isDefined(summary.lastPayoutDay) ? formatMonthAndDay(parseISO(summary.lastPayoutDay)) : '';
-    const count = summary.payoutCount;
-    const amount = formatAmount(summary.earned.value, symbol);
     const groupLabel = isDefined(group) ? t(YIELD_GROUP_LABEL[group]) : '';
-    const rangeEmptyText = isNotEmptyString(lastPayout)
-        ? t`No passive income ${caption} · last payout ${lastPayout}`
-        : t`No passive income ${caption}`;
+    const rangeEmptyText = isNotEmptyString(lastPayout) ? t`No passive income ${caption} · last payout ${lastPayout}` : t`No payouts yet`;
     const emptyText = isDefined(group) ? t`No ${groupLabel} in this range` : rangeEmptyText;
-    const payoutsText = t({
-        id: 'passive-income.payouts.summary',
-        message: plural(count, {
-            one: `# payout · ${amount} · ${lastPayout}`,
-            other: `# payouts · ${amount} · ${lastPayout}`
-        })
-    });
 
-    return <Text className="text-center text-md text-secondary-foreground">{isPositiveNumber(count) ? payoutsText : emptyText}</Text>;
+    return <Text className="text-center text-md text-secondary-foreground">{emptyText}</Text>;
 };

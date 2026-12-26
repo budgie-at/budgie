@@ -1,27 +1,37 @@
+import { isPositiveNumber } from '@rnw-community/shared';
+
 import type { YieldAxisInterface } from '../interface/yield-axis.interface';
 
-const NICE_TENTHS = [10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 100] as const;
-const DECIMAL_BASE = 10;
-const LABEL_HEADROOM = (DECIMAL_BASE + 1) / DECIMAL_BASE;
-const SIGNIFICANT_DIGITS = 12;
-const CENTS = 100;
-const EMPTY_AXIS: YieldAxisInterface = { top: 1, bottom: 0 };
+const EMPTY_TOP = 1;
+const EMPTY_STEP = 0.5;
+const STEP_FACTORS = [1, 1.5, 2, 2.5, 3, 4, 5] as const;
+const MIN_INTERVALS = 3;
+const MAX_INTERVALS = 5;
+const EPSILON = 1e-9;
+const PRECISION = 12;
+const HEADROOM = 1.02;
 
-export const buildYieldAxis = (maxValue: number, minValue: number): YieldAxisInterface => {
-    const bottom = Math.min(minValue, 0);
-    const reach = (maxValue > 0 ? maxValue : -bottom) * LABEL_HEADROOM;
+export const buildYieldAxis = (maxValue: number, depthBelowZero: number): YieldAxisInterface => {
+    const peak = Math.max(maxValue, 0);
 
-    if (!Number.isFinite(maxValue) || !Number.isFinite(reach) || !Number.isFinite(bottom) || reach <= 0) {
-        return EMPTY_AXIS;
+    if (!Number.isFinite(peak) || !isPositiveNumber(peak)) {
+        return { top: EMPTY_TOP, bottom: -depthBelowZero, step: EMPTY_STEP };
     }
 
-    const magnitude = DECIMAL_BASE ** Math.floor(Math.log10(reach));
-    const tops = NICE_TENTHS.map(tenths => Number(((tenths * magnitude) / DECIMAL_BASE).toPrecision(SIGNIFICANT_DIGITS)));
-    const top =
-        tops.find(
-            candidate =>
-                candidate >= reach && Number.isInteger(Number((candidate * (candidate < 1 ? CENTS : 1)).toPrecision(SIGNIFICANT_DIGITS)))
-        ) ?? Math.max(magnitude * DECIMAL_BASE, 1 / CENTS);
+    const exponent = Math.floor(Math.log10(peak));
+    const fits = [exponent - 1, exponent, exponent + 1].flatMap(power =>
+        STEP_FACTORS.flatMap(factor => {
+            const step = Number((factor * 10 ** power).toPrecision(PRECISION));
+            const intervals = Math.ceil((peak * HEADROOM) / step - EPSILON);
 
-    return { top, bottom };
+            return intervals >= MIN_INTERVALS && intervals <= MAX_INTERVALS
+                ? [{ step, top: Number((step * intervals).toPrecision(PRECISION)) }]
+                : [];
+        })
+    );
+    const best = fits.reduce((tightest, fit) =>
+        fit.top < tightest.top || (fit.top === tightest.top && fit.step > tightest.step) ? fit : tightest
+    );
+
+    return { top: best.top, bottom: -depthBelowZero, step: best.step };
 };

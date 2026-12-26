@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -29,13 +29,17 @@ const SEPARATED_POSITIONS = new Set([TransactionListRowPositionEnum.MIDDLE, Tran
 const continuousCorners = { borderCurve: 'continuous' as const };
 
 export const TransactionRowSurface = ({ position = TransactionListRowPositionEnum.SINGLE, children, separatorInset, className }: Props) => {
-    const separatorStyle = { height: StyleSheet.hairlineWidth, left: separatorInset };
+    const separatorStyle = { left: separatorInset };
 
     return (
         <View className={cn(rowVariants({ position }), className)} style={continuousCorners}>
             {children}
             {isDefined(separatorInset) && SEPARATED_POSITIONS.has(position) ? (
-                <View className="absolute top-0 right-0 bg-surface-separator" style={separatorStyle} pointerEvents="none" />
+                <View
+                    className="absolute top-0 right-0 h-px border-t-hairline border-surface-separator"
+                    style={separatorStyle}
+                    pointerEvents="none"
+                />
             ) : null}
         </View>
     );

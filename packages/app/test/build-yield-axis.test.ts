@@ -3,36 +3,49 @@ import { expect, it } from 'bun:test';
 import { buildYieldAxis } from '../src/yield/utils/build-yield-axis.util';
 
 it.each([
-    [612, 0, { top: 750, bottom: 0 }],
-    [118, 0, { top: 150, bottom: 0 }],
-    [0.58, 0, { top: 0.75, bottom: 0 }],
-    [1.19, 0, { top: 2, bottom: 0 }],
-    [50, 0, { top: 60, bottom: 0 }],
-    [100, -12, { top: 120, bottom: -12 }],
-    [0, 0, { top: 1, bottom: 0 }]
-])(
-    'tops (%d, %d) at the smallest labelable nice value with headroom above the peak, the floor at the deepest tax',
-    (max, min, expected) => {
-        expect(buildYieldAxis(max, min)).toEqual(expected);
-    }
-);
-
-it('survives tiny and huge values', () => {
-    expect(buildYieldAxis(0.0003, 0).top).toBe(0.01);
-    expect(buildYieldAxis(0.0105, 0).top).toBe(0.02);
-    expect(buildYieldAxis(1e12, 0)).toEqual({ top: 1.2e12, bottom: 0 });
+    [1_200, 1_250, 250],
+    [430, 450, 150],
+    [484, 500, 100],
+    [500, 600, 200],
+    [530, 600, 200],
+    [11_000, 12_000, 4_000],
+    [21_000, 25_000, 5_000],
+    [4_800_000, 5_000_000, 1_000_000],
+    [0.4, 0.45, 0.15],
+    [100, 120, 40]
+])('fits a peak of %d with a top of %d on a step of %d', (peak, top, step) => {
+    expect(buildYieldAxis(peak, 0)).toMatchObject({ top, step });
 });
 
-it('scales to the tax when nothing was earned', () => {
-    expect(buildYieldAxis(0, -50)).toEqual({ top: 60, bottom: -50 });
+it('never puts the top tick below the peak', () => {
+    [1, 7, 9, 99, 100, 774, 1_289, 2_501, 12_110].forEach(peak => {
+        expect(buildYieldAxis(peak, 0).top).toBeGreaterThanOrEqual(peak);
+    });
+});
+
+it('keeps three to five intervals between zero and the top', () => {
+    [1, 7, 9, 99, 774, 1_289, 2_501, 12_110, 88_000].forEach(peak => {
+        const { top, step } = buildYieldAxis(peak, 0);
+
+        expect(Math.round(top / step)).toBeGreaterThanOrEqual(3);
+        expect(Math.round(top / step)).toBeLessThanOrEqual(5);
+    });
+});
+
+it('keeps the peak at least 2% under the top', () => {
+    [1, 7, 99, 100, 484, 500, 774, 1_289, 12_110].forEach(peak => {
+        expect(peak).toBeLessThanOrEqual(buildYieldAxis(peak, 0).top / 1.02 + 1e-9);
+    });
+});
+
+it('reaches below zero exactly as deep as the tax', () => {
+    expect(buildYieldAxis(100, 30).bottom).toBe(-30);
 });
 
 it.each([
+    [0, 0],
     [Number.NaN, 0],
-    [10, Number.NaN],
-    [Number.POSITIVE_INFINITY, 0],
-    [0, Number.NEGATIVE_INFINITY],
-    [Number.NaN, -50]
-])('falls back to the empty axis for (%d, %d)', (max, min) => {
-    expect(buildYieldAxis(max, min)).toEqual({ top: 1, bottom: 0 });
+    [Number.POSITIVE_INFINITY, 0]
+])('falls back to a unit axis for (%d, %d)', (max, depth) => {
+    expect(buildYieldAxis(max, depth)).toEqual({ top: 1, bottom: -depth, step: 0.5 });
 });

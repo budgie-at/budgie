@@ -1,46 +1,58 @@
-import * as AsyncResult from 'effect/reactivity/AsyncResult';
+import { useLingui } from '@lingui/react/macro';
 import { use } from 'react';
 import { View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { useIsLargeText } from '../../../@generic/hook/use-is-large-text.hook';
-import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
-import { cn } from '../../../@generic/utils/cn.util';
-import { yieldSummaryFamily } from '../../constant/yield-summary-family-atom.constant';
 import { YieldScreenContext } from '../../context/yield-screen.context';
-import { YieldBreakdownCryptoToday } from '../yield-breakdown-crypto-today/yield-breakdown-crypto-today';
-import { YieldBreakdownVsRate } from '../yield-breakdown-vs-rate/yield-breakdown-vs-rate';
-
-const CENTS = 100;
+import { useYieldBreakdownRows } from '../../hook/use-yield-breakdown-rows.hook';
+import { useYieldSummary } from '../../hook/use-yield-summary.hook';
+import { YieldBreakdownRow } from '../yield-breakdown-row/yield-breakdown-row';
+import { YieldBreakdownRunRate } from '../yield-breakdown-run-rate/yield-breakdown-run-rate';
+import { YieldBreakdownSection } from '../yield-breakdown-section/yield-breakdown-section';
+import { YieldBreakdownSkeleton } from '../yield-breakdown-skeleton/yield-breakdown-skeleton';
+import { YieldOpenPositionRow } from '../yield-open-position-row/yield-open-position-row';
 
 export const YieldBreakdown = () => {
-    const isLargeText = useIsLargeText();
+    const { t } = useLingui();
+    const summary = useYieldSummary();
     const { screenKey } = use(YieldScreenContext);
-    const summary = AsyncResult.getOrElse(useLiveAtomValue(yieldSummaryFamily(screenKey.key)), () => null);
+    const rows = useYieldBreakdownRows(summary);
+
+    const hasOpenRow = isDefined(screenKey.scopeId) && screenKey.from !== screenKey.scopeId;
+    const openRow = hasOpenRow ? (
+        <YieldBreakdownSection>
+            <YieldOpenPositionRow />
+        </YieldBreakdownSection>
+    ) : null;
 
     if (!isDefined(summary)) {
+        return (
+            <View className="gap-y-[24px]">
+                {openRow}
+                <YieldBreakdownSkeleton />
+            </View>
+        );
+    }
+
+    const { runRate } = summary;
+    const hasTotalsRows = isNotEmptyArray(rows);
+
+    if (!hasOpenRow && !hasTotalsRows && !isDefined(runRate)) {
         return null;
     }
 
-    const { cryptoRewardsToday, vsRate } = summary;
-    const cells = [
-        isDefined(cryptoRewardsToday) &&
-        Math.round(cryptoRewardsToday.value * CENTS) !== Math.round(cryptoRewardsToday.arrivalValue * CENTS) ? (
-            <YieldBreakdownCryptoToday key="crypto-today" rewards={cryptoRewardsToday} />
-        ) : null,
-        isDefined(vsRate) ? <YieldBreakdownVsRate key="vs-rate" vsRate={vsRate} /> : null
-    ].filter(isDefined);
-    const lastCellIndex = cells.length % 2 === 1 ? cells.length - 1 : -1;
-    const cellClassNames = cells.map((_, index) => cn('pb-md', isLargeText || index === lastCellIndex ? 'w-full' : 'w-1/2'));
-
     return (
-        <View className="flex-row flex-wrap">
-            {cells.map((cell, index) => (
-                <View key={cell.key} className={cellClassNames[index]}>
-                    {cell}
-                </View>
-            ))}
+        <View className="gap-y-[24px]">
+            {openRow}
+            {hasTotalsRows ? (
+                <YieldBreakdownSection title={t`Summary`}>
+                    {rows.map(row => (
+                        <YieldBreakdownRow key={row.testID} {...row} />
+                    ))}
+                </YieldBreakdownSection>
+            ) : null}
+            {isDefined(runRate) ? <YieldBreakdownRunRate runRate={runRate} /> : null}
         </View>
     );
 };

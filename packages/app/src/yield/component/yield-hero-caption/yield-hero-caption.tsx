@@ -1,7 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import { use } from 'react';
-import { Text } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -11,7 +10,8 @@ import { YieldScreenContext } from '../../context/yield-screen.context';
 import { YieldSelectionContext } from '../../context/yield-selection.context';
 import { YieldChartModeEnum } from '../../enum/yield-chart-mode.enum';
 import { useYieldDateLabels } from '../../hook/use-yield-date-labels.hook';
-import { PassiveIncomeSelector } from '../../selector/passive-income.selector';
+import { isYieldAwaitingFirstPayout } from '../../utils/is-yield-awaiting-first-payout.util';
+import { YieldHeroCaptionText } from '../yield-hero-caption-text/yield-hero-caption-text';
 import { YieldHeroPeriodCaption } from '../yield-hero-period-caption/yield-hero-period-caption';
 
 import type { YieldBucketInterface, YieldSummaryInterface } from '@budgie/market';
@@ -23,27 +23,29 @@ interface Props {
 
 export const YieldHeroCaption = ({ summary, bucket }: Props) => {
     const { t } = useLingui();
-    const { screenKey, mode, rangeCaption } = use(YieldScreenContext);
+    const {
+        screenKey: {
+            key: { group },
+            period
+        },
+        mode,
+        rangeCaption
+    } = use(YieldScreenContext);
     const { isPeriodCaption } = use(YieldSelectionContext);
-    const { formatPeriod } = useYieldDateLabels();
+    const { formatEarnedCaption } = useYieldDateLabels();
     const { formatDayAndMonthAndYear } = useFormatDate();
 
-    const { group } = screenKey.key;
-
-    if (isPeriodCaption && isDefined(screenKey.period)) {
-        return <YieldHeroPeriodCaption period={screenKey.period} />;
+    if (isPeriodCaption && isDefined(period)) {
+        return <YieldHeroPeriodCaption period={period} />;
     }
 
     const groupLabel = isDefined(group) ? t(YIELD_GROUP_LABEL[group]) : '';
     const throughDay = isDefined(bucket) ? formatDayAndMonthAndYear(parseISO(bucket.end)) : '';
-    const bucketPeriod = isDefined(bucket) ? formatPeriod(bucket, summary.bucketUnit) : '';
-    const restingCaption = isDefined(group) ? [groupLabel, rangeCaption].join(' ') : t`Earned ${rangeCaption}`;
-    const scrubCaption = mode === YieldChartModeEnum.RUNNING_TOTAL ? t`Earned through ${throughDay}` : bucketPeriod;
+    const earnedCaption = isDefined(bucket) ? formatEarnedCaption(bucket, summary.bucketUnit) : '';
+    const rangeText = isYieldAwaitingFirstPayout(summary) ? t`Paid ${rangeCaption}` : t`Earned ${rangeCaption}`;
+    const restingCaption = isDefined(group) ? `${groupLabel} ${rangeCaption}` : rangeText;
+    const scrubCaption = mode === YieldChartModeEnum.RUNNING_TOTAL ? t`Earned through ${throughDay}` : earnedCaption;
     const caption = isDefined(bucket) ? scrubCaption : restingCaption;
 
-    return (
-        <Text testID={PassiveIncomeSelector.Caption} numberOfLines={1} className="text-[13px] text-secondary-foreground">
-            {caption}
-        </Text>
-    );
+    return <YieldHeroCaptionText>{caption}</YieldHeroCaptionText>;
 };
