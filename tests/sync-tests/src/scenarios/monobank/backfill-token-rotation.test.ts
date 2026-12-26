@@ -3,6 +3,7 @@ import { MONOBANK_RATE_LIMIT_MS } from '@budgie/sync';
 import { describe, expect, it, vi } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
+import * as Schedule from 'effect/Schedule';
 import * as TestClock from 'effect/testing/TestClock';
 import { HttpResponse, http } from 'msw';
 
@@ -15,6 +16,7 @@ import {
     MonobankSyncService,
     seed,
     setupBackwardSweepFixture,
+    skipRequestedSync,
     subtractMonths,
     TestClockLayer,
     Workload
@@ -84,12 +86,18 @@ describe('monobank/backfill-token-rotation', () => {
             yield* Effect.gen(function* () {
                 const initialSyncRun = yield* monobankSyncService.sync().pipe(inWorkload, Effect.forkChild);
                 yield* Deferred.await(batchLookupStarted);
-                yield* monobankSyncService.updateAccountToken(sync.accountId, 'quota-token-b');
+                yield* skipRequestedSync(monobankSyncService.updateAccountToken(sync.accountId, 'quota-token-b'));
                 const nextSyncRun = yield* monobankSyncService
                     .sync((yield* Clock.currentTimeMillis) + 25000)
                     .pipe(inWorkload, Effect.forkChild);
-                yield* TestClock.withLive(Effect.sleep(10));
-                expect(yield* workload.hasQueuedWork).toBe(true);
+                const queued = yield* TestClock.withLive(
+                    workload.hasQueuedWork.pipe(
+                        Effect.repeat({ until: isQueued => isQueued, schedule: Schedule.spaced('1 millis') }),
+                        Effect.raceFirst(Fiber.join(nextSyncRun).pipe(Effect.as(false))),
+                        Effect.timeout('5 seconds')
+                    )
+                );
+                expect(queued).toBe(true);
                 yield* Deferred.succeed(releaseBatchLookup, undefined);
                 yield* Fiber.join(initialSyncRun);
                 yield* Fiber.join(nextSyncRun);
