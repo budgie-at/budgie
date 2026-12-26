@@ -669,6 +669,21 @@ describe('privatbank/duplicate-repair', () => {
             }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('removes every copy of an old income in one run', () =>
+        Effect.gen(function* () {
+            const { account, first, second } = yield* seedIncomesOneHourApart();
+            const third = yield* seedPrivatbankIncome({
+                accountId: account.id,
+                externalId: 'privatbank-third',
+                operatedAt: ONE_HOUR_LATER
+            });
+            yield* setImportedAt(first.id, OLD_IMPORT_AT);
+            yield* setImportedAt(second.id, STABLE_ID_IMPORT_AT);
+
+            yield* expectDuplicateTransactionIds([second.id, third.id]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('keeps payments of different amounts that only share the fee', () =>
         Effect.gen(function* () {
             const { account, first, second } = yield* seedIncomesOneHourApart();

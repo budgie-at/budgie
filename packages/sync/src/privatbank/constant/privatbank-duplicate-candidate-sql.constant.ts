@@ -26,7 +26,7 @@ WITH payments AS (
     GROUP BY debit.id, credit.id
 ),
 matches AS (
-    SELECT payment.id, payment.match_key, other.id AS other_id, payment.operated_at <> other.operated_at AS is_hour_apart,
+    SELECT payment.id, payment.match_key, other.id AS other_id, payment.operated_at, other.operated_at AS other_operated_at, payment.operated_at <> other.operated_at AS is_hour_apart,
         payment.is_merged = 0 AND (other.is_merged = 1 OR (payment.created_at, payment.id) > (other.created_at, other.id)) AS is_removable
     FROM payments payment
     INNER JOIN payments other ON other.match_key = payment.match_key AND other.id <> payment.id
@@ -37,13 +37,14 @@ matches AS (
         AND (payment.import_fingerprint IS NULL OR other.import_fingerprint IS NULL)
     )
 ),
-counted_matches AS (
+timed_matches AS (
     SELECT id, is_hour_apart, is_removable,
-        COUNT(*) OVER (PARTITION BY id, match_key, is_hour_apart) AS match_count,
-        COUNT(*) OVER (PARTITION BY other_id, match_key, is_hour_apart) AS other_match_count
+        MIN(other_operated_at) OVER same_payment = MAX(other_operated_at) OVER same_payment AS has_one_other_time,
+        MIN(operated_at) OVER same_other = MAX(operated_at) OVER same_other AS has_one_time
     FROM matches
+    WINDOW same_payment AS (PARTITION BY id, match_key, is_hour_apart), same_other AS (PARTITION BY other_id, match_key, is_hour_apart)
 )
 SELECT DISTINCT 'PRIVATBANK' AS externalSource, id AS duplicateTransactionId
-FROM counted_matches
-WHERE is_removable AND (NOT is_hour_apart OR (match_count = 1 AND other_match_count = 1))
+FROM timed_matches
+WHERE is_removable AND (NOT is_hour_apart OR (has_one_other_time AND has_one_time))
 `;
