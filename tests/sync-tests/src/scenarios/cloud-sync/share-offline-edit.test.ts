@@ -27,7 +27,7 @@ import type { SyncApplyBatchInterface } from '@budgie/cloud-sync';
 import type { Db } from '@budgie/contracts';
 
 type Edits = ReturnType<typeof editsOf>;
-type Step = (device: Edits) => Effect.Effect<unknown, unknown, Db>;
+type Step = (device: Edits, database?: typeof testDb) => Effect.Effect<unknown, unknown, Db>;
 
 interface RowInterface {
     readonly zones: readonly string[];
@@ -63,8 +63,8 @@ const run =
 const rename = run(`UPDATE transactions SET title = 'Edited offline'`);
 const share =
     (...accounts: readonly string[]): Step =>
-    phone =>
-        Effect.forEach(accounts, name => Effect.flatMap(phone.accountId(name), id => shareAccount(testDb, id)));
+    (device, database = testDb) =>
+        Effect.forEach(accounts, name => Effect.flatMap(device.accountId(name), id => shareAccount(database, id)));
 const unshare =
     (database: typeof testDb, account?: string): Step =>
     device =>
@@ -100,9 +100,9 @@ const topUp = {
 };
 const replaceAccount =
     (...shared: readonly string[]): Step =>
-    phone =>
-        Effect.andThen(phone.reissue('mono-from', 'mono-new'), phone.deleteAccount('mono-from')).pipe(
-            Effect.andThen(share(...shared)(phone))
+    (device, database) =>
+        Effect.andThen(device.reissue('mono-from', 'mono-new'), device.deleteAccount('mono-from')).pipe(
+            Effect.andThen(share(...shared)(device, database))
         );
 const splitBeforeMerge = (before: readonly string[], after: readonly string[]) => ({
     seed: (phone: Edits) => Effect.andThen(phone.openAccount('mono-new'), seedPair(phone)),
@@ -283,6 +283,17 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         expected: [`${LUNCH} mono-new`, 'tx-income mono-to'],
         countWaiting: ({ isUploadedFirst }, isOnTablet) => (isUploadedFirst && !isOnTablet ? 1 : 0)
     },
+    'move of a merged expense': {
+        ...splitBeforeMerge([], []),
+        edit: replaceAccount('mono-to'),
+        move: phone => Effect.andThen(phone.consolidate, share('mono-from')(phone)),
+        read: `SELECT a.external_id AS value FROM account_balances b INNER JOIN accounts a ON a.id = b.account_id WHERE b.amount <> 0 ORDER BY 1`,
+        expected: ['mono-from', 'mono-to'],
+        isKnownGap: ({ zones, delivery, isUploadedFirst }) =>
+            zones[0] === HOUSEHOLD_SYNC_ZONE && delivery.chunkSize === 1 && !isDefined(delivery.order) && !isUploadedFirst,
+        countWaiting: ({ zones, delivery, isUploadedFirst }) =>
+            zones[0] === HOUSEHOLD_SYNC_ZONE && !isDefined(delivery.chunkSize) && !isUploadedFirst ? 1 : 0
+    },
     'title before a merge, old shared': {
         ...splitBeforeMerge(['mono-from'], []),
         edit: tablet =>
@@ -378,7 +389,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 yield* exchange;
                 yield* isDefined(moveBefore) ? Effect.andThen(moveBefore(phone), exchange) : Effect.void;
 
-                yield* flow.edit(tablet);
+                yield* flow.edit(tablet, deviceB);
                 yield* isDefined(otherEdit) ? otherEdit(phone) : Effect.void;
                 yield* flow.move(phone);
                 yield* uploadDevice(testDb, clouds);

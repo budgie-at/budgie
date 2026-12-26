@@ -34,6 +34,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
 
         const mergeParentColumn = 'consolidation_parent_transaction_id';
+        const accountColumns = ['from_account_id', 'to_account_id'];
 
         const redirectToZone = Effect.fnUntraced(function* (item: SyncApplyItemInterface, zone: string) {
             const envelope = Option.getOrElse(Schema.decodeOption(jsonRecord)(item.envelopeJson), () => ({}));
@@ -80,9 +81,15 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             }
 
             const [{ references }] = decoded.rows;
+            const changedColumns = readChangedColumns(queued?.changedColumns ?? '[]');
+            const isAccountChanged = accountColumns.some(column => changedColumns.includes(column));
             const isMergeOvertaken =
                 references.some(({ column }) => column === 'consolidationParentTransactionId') !== isDefined(source[mergeParentColumn]) &&
-                references.some(({ tableName, key }) => tableName === 'accounts' && stored?.payload?.includes(key) === false);
+                references.some(
+                    ({ column, tableName, key }) =>
+                        (tableName === 'accounts' || (column === 'consolidationParentTransactionId' && isAccountChanged)) &&
+                        stored?.payload?.includes(key) === false
+                );
 
             if (queued?.operation === SyncOutboxOperationEnum.SAVE) {
                 yield* repository.removeOutbox(movedFrom, decoded.recordName);
@@ -92,10 +99,10 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                     syncId: decoded.recordName,
                     operation: queued.operation,
                     changedColumns: yield* stringifySyncJson(
-                        readChangedColumns(queued.changedColumns).filter(
+                        changedColumns.filter(
                             column =>
                                 !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
-                                !(isMergeOvertaken && ['transaction_entries', mergeParentColumn].includes(column))
+                                !(isMergeOvertaken && ['transaction_entries', mergeParentColumn, ...accountColumns].includes(column))
                         )
                     )
                 });
