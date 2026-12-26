@@ -62,9 +62,9 @@ export class ExporterService extends Context.Service<ExporterService>()('@budgie
 
             return {
                 title: transaction.title,
-                externalId: entry.externalId ?? transaction.externalId ?? '',
+                externalId: entry.externalId ?? '',
                 toAccount: account?.title ?? '',
-                toAmount: String(convertFromMicroUnits(signedAmount)),
+                toAmount: convertFromMicroUnits(signedAmount).toFixed(6),
                 toCurrency: instrument?.code ?? '',
                 fromAccount: '',
                 fromAmount: '',
@@ -93,7 +93,7 @@ export class ExporterService extends Context.Service<ExporterService>()('@budgie
                 {
                     ...mapEntry(transaction, outgoing, lookup),
                     externalId: transaction.externalId ?? '',
-                    toAmount: String(convertFromMicroUnits(outgoing.amount)),
+                    toAmount: convertFromMicroUnits(outgoing.amount).toFixed(6),
                     fromAccount: incomingRow.toAccount,
                     fromAmount: incomingRow.toAmount,
                     fromCurrency: incomingRow.toCurrency,

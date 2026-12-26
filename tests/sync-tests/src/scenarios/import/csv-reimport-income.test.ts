@@ -1,4 +1,12 @@
-import { AccountEntityTable, Db, PRECISION } from '@budgie/contracts';
+import {
+    AccountEntityTable,
+    Db,
+    convertToMicroUnits,
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum
+} from '@budgie/contracts';
 import { ExporterService, IMPORT_PRESETS, ImporterService, ImportPresetEnum } from '@budgie/import-export';
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
@@ -6,14 +14,15 @@ import * as Effect from 'effect/Effect';
 
 import { consolidateTransfers, fetchAccountBalance, seed, seedBankPair, TestLayer, testQueryService } from '../../harness';
 
-const AMOUNT = 10 * PRECISION;
+const AMOUNT = convertToMicroUnits(10);
 const OPERATED_AT = new Date('2026-05-20T10:00:00Z');
 
 const reimport = Effect.gen(function* () {
     const csv = yield* (yield* ExporterService).exportToCsv();
-    const { rowErrors } = yield* (yield* ImporterService).replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], csv);
+    const { rowErrors, transactions } = yield* (yield* ImporterService).replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], csv);
 
     expect(rowErrors).toEqual([]);
+    expect(transactions.filter(transaction => transaction.type === TransactionTypeEnum.TRANSFER)).toHaveLength(1);
 
     const [savings] = yield* Db.query(db => db.select().from(AccountEntityTable).where(eq(AccountEntityTable.title, 'savings USD')));
 
@@ -42,6 +51,37 @@ describe('import/csv-reimport-income', () => {
             );
             yield* consolidateTransfers;
             expect(yield* fetchAccountBalance(savings.id)).toBe(2 * AMOUNT);
+
+            const imported = yield* reimport;
+            yield* consolidateTransfers;
+
+            expect(yield* fetchAccountBalance(imported.id)).toBe(2 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps an extra incoming entry of a transfer after an export and a re-import', () =>
+        Effect.gen(function* () {
+            const { mccCategoryId, savings } = yield* seedMergedTransfer;
+            yield* consolidateTransfers;
+            const [transfer] = yield* Db.query(db =>
+                db.select().from(TransactionEntityTable).where(eq(TransactionEntityTable.type, TransactionTypeEnum.TRANSFER))
+            );
+            yield* Db.query(db =>
+                db
+                    .insert(TransactionEntryEntityTable)
+                    .values({
+                        transactionId: transfer.id,
+                        accountId: savings.id,
+                        type: TransactionEntryTypeEnum.DEBIT,
+                        amount: AMOUNT,
+                        exchangeRate: 1,
+                        mccCategoryId
+                    })
+                    .returning()
+            );
+            yield* Db.query(db =>
+                db.update(TransactionEntityTable).set({ externalId: 'out' }).where(eq(TransactionEntityTable.id, transfer.id)).returning()
+            );
 
             const imported = yield* reimport;
             yield* consolidateTransfers;
