@@ -1,4 +1,4 @@
-import { expect, it } from '@effect/vitest';
+import { expect, it } from 'bun:test';
 
 import { clampYieldLabelLeft } from '../src/yield/utils/clamp-yield-label-left.util';
 

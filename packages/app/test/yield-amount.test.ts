@@ -1,4 +1,4 @@
-import { expect, it } from '@effect/vitest';
+import { expect, it } from 'bun:test';
 
 import { formatYieldAxisAmount } from '../src/yield/utils/format-yield-axis-amount.util';
 import { formatYieldCompactAmount } from '../src/yield/utils/format-yield-compact-amount.util';
