@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { useOpenModal } from '../../@generic/hook/use-open-modal/use-open-modal.hook';
+import { useRunWhenFocused } from '../../@generic/hook/use-run-when-focused.hook';
 import { dismissAllOrReplace } from '../../@generic/utils/dismiss-all-or-replace.util';
 import { useOpenConvertToInstallment } from '../../installment-plan/hook/use-open-convert-to-installment.hook';
 import { TransactionActionsMenuSelector } from '../components/transaction-actions-menu/transaction-actions-menu.selector';
@@ -35,6 +36,7 @@ export const useSimpleTransactionActionsMenu = ({
 }: SimpleTransactionActionsMenuParamsInterface) => {
     const transactionId = transaction.id;
     const { t } = useLingui();
+    const runWhenFocused = useRunWhenFocused();
     const openConvertToTransfer = useOpenModal('/convert-to-transfer');
     const openConvertToRefund = useOpenModal('/convert-to-refund');
     const persistedCategoryEntries = getTransactionCategoryEntries(transaction.entries);
@@ -42,7 +44,7 @@ export const useSimpleTransactionActionsMenu = ({
     const isConsolidated = isDefined(transaction.consolidationType);
     const handleRevert = useRevertConsolidation(
         transactionId,
-        () => void dismissAllOrReplace('/'),
+        () => void runWhenFocused(() => void dismissAllOrReplace('/')),
         transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND
     );
     const handleOpenConvertToInstallment = useOpenConvertToInstallment(transaction);

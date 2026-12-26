@@ -1432,7 +1432,6 @@ msgstr "рахунок"
 #: src/rule/constant/rule-condition-field.constant.ts
 #: src/transaction/components/adjustment-account-summary/adjustment-account-summary.tsx
 #: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
 #: src/transaction/components/transaction-account-row/transaction-account-row.tsx
 #: src/transaction/components/transaction-info-account-rows/transaction-info-account-rows.tsx
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
@@ -6808,10 +6807,6 @@ msgstr "Мальта"
 msgid "Manage budget"
 msgstr "Керувати бюджетом"
 
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
-msgid "Manage this refund from the original purchase."
-msgstr "Керуйте цим поверненням з початкової покупки."
-
 #: src/rule/constant/external-source.constant.ts
 msgid "Manual"
 msgstr "Вручну"
@@ -8221,10 +8216,6 @@ msgstr "Організатор"
 msgid "Original expense"
 msgstr "Початкова витрата"
 
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
-msgid "Original purchase"
-msgstr "Початкова покупка"
-
 #: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/utils/get-consolidation-source-title.util.ts
 msgid "Original transaction"
@@ -9136,10 +9127,6 @@ msgstr "Уточнити"
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 msgid "Refund"
 msgstr "Повернення"
-
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
-msgid "Refund from {merchant}"
-msgstr "Повернення від {merchant}"
 
 #: src/transaction/hook/use-refunded-label.hook.ts
 msgid "Refunded"

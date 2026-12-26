@@ -18,15 +18,13 @@ interface Props {
     readonly transaction: TransactionWithRelationsEntityInterface;
     readonly editHref: Href | null;
     readonly handoff: TransactionInfoHandoffInterface;
-    readonly compactTitle?: string;
-    readonly compactAmount?: string;
     readonly onGoBack: () => void;
 }
 
 const DEFAULT_CONTROL_WIDTH = 44;
 
 export const TransactionInfoHeader = (props: Props) => {
-    const { transaction, editHref, handoff, onGoBack, compactTitle, compactAmount } = props;
+    const { transaction, editHref, handoff, onGoBack } = props;
     const { fontScale } = useWindowDimensions();
     const backIconSize = 24 * Math.min(fontScale, TRANSACTION_INFO_BAR_BUTTON_MAX_FONT_SCALE);
     const [leadingWidth, setLeadingWidth] = useState(DEFAULT_CONTROL_WIDTH);
@@ -38,13 +36,7 @@ export const TransactionInfoHeader = (props: Props) => {
     return (
         <>
             <ScreenHeaderBackdrop />
-            <TransactionInfoNavTitle
-                transaction={transaction}
-                handoff={handoff}
-                horizontalInset={horizontalInset}
-                compactTitle={compactTitle}
-                compactAmount={compactAmount}
-            />
+            <TransactionInfoNavTitle transaction={transaction} handoff={handoff} horizontalInset={horizontalInset} />
             <ScreenChromeHeader>
                 <View onLayout={handleLeadingLayout}>
                     <GoBackButton onPress={onGoBack} iconSize={backIconSize} />

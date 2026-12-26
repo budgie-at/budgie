@@ -9,7 +9,7 @@ import { ReactElement, useState } from 'react';
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { BankLogo } from '../../../@generic/component/bank-logo/bank-logo';
-import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { goBackOrReplace } from '../../../@generic/utils/go-back-or-replace.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
@@ -67,12 +67,12 @@ const executeSelectedBankFileImport = (
     selectedFile: Pick<DocumentPicker.DocumentPickerAsset, 'name' | 'uri'> | null,
     executeImport: CreateFileBankAccountConfigInterface['executeImportForSelectedAccounts'],
     selectedAccountIds: string[],
-    onImported: () => void
+    onImported: Effect.Effect<void>
 ) =>
     Effect.gen(function* () {
         if (isDefined(selectedFile)) {
             yield* executeImport(selectedFile.uri, selectedAccountIds);
-            yield* Effect.sync(onImported);
+            yield* onImported;
         }
     });
 
@@ -81,7 +81,7 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
     const { t } = useLingui();
     const [step, setStep] = useState(FileImportStepEnum.FILE);
     const [hapticNotification] = useVibration();
-    const { isLoading, run } = useSingleFlight();
+    const { finishWhenFocused, isLoading, run } = useScreenFlight();
     const [selectedFile, setSelectedFile] = useState<Pick<DocumentPicker.DocumentPickerAsset, 'name' | 'uri'> | null>(null);
     const [review, setReview] = useState<FileBankSyncImportReviewInterface | null>(null);
     const accountSelection = useAccountSelection();
@@ -106,10 +106,14 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
 
     const handleImport = () =>
         run(
-            executeSelectedBankFileImport(selectedFile, config.executeImportForSelectedAccounts, [...selectedAccounts], () => {
-                hapticNotification(NotificationFeedbackType.Success);
-                router.dismissTo(onboardingHref ?? '/');
-            }).pipe(toastOnFailure(t`Import failed`))
+            executeSelectedBankFileImport(
+                selectedFile,
+                config.executeImportForSelectedAccounts,
+                [...selectedAccounts],
+                Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success)).pipe(
+                    Effect.andThen(finishWhenFocused(() => void router.dismissTo(onboardingHref ?? '/')))
+                )
+            ).pipe(toastOnFailure(t`Import failed`))
         );
 
     const newTransactionCount = isDefined(review) ? review.parsedTransactionCount - review.duplicateTransactionCount : 0;

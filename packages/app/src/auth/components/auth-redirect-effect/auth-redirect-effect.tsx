@@ -16,7 +16,7 @@ export const AuthRedirectEffect = () => {
 
     useEffect(() => {
         if (isLockedOutsidePin) {
-            router.push(PIN_PATH);
+            router.push(PIN_PATH, { dangerouslySingular: true });
         }
     }, [isLockedOutsidePin, pathname]);
 

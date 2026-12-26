@@ -1,5 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { BottomChromeInsetProvider, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
@@ -37,11 +38,11 @@ export default function CategoryIconsPage() {
         setHadCategoriesToFix(true);
     }
 
-    useEffect(() => {
+    useFocusEffect(() => {
         if (isAllFixed) {
             handleGoBack();
         }
-    }, [isAllFixed]);
+    });
 
     const handleRetry = () => {
         retry();

@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { isDefined } from '@rnw-community/shared';
 
 import { useProcessingHaptic } from '../../@generic/hook/use-processing-haptic.hook';
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { goBackOrReplace } from '../../@generic/utils/go-back-or-replace.util';
 import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error-toast';
@@ -26,14 +26,12 @@ import type * as Context from 'effect/Context';
 const executeSyncAccountSetup = <Identifier extends AppServices, Shape>(
     service: Context.Key<Identifier, Shape>,
     setupSync: (syncService: Shape, selectedAccountIds: string[]) => Effect.Effect<unknown, Cause.YieldableError, AppServices>,
-    selectedAccountIds: string[],
-    onCompleted: () => void
+    selectedAccountIds: string[]
 ) =>
     Effect.gen(function* () {
         const syncService = yield* service;
         yield* setupSync(syncService, selectedAccountIds);
         yield* Effect.flatMap(BackgroundSyncSessionService, sessionService => sessionService.ensureActive(true)).pipe(logAndContinue);
-        onCompleted();
     });
 
 const loadSyncAccountPreviews = <Identifier extends AppServices, Shape>(
@@ -54,7 +52,7 @@ export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
 ) => {
     const { t } = useLingui();
     const [hapticNotification] = useVibration();
-    const { isLoading, run } = useSingleFlight();
+    const { finishWhenFocused, isLoading, run } = useScreenFlight();
     const accountSelection = useAccountSelection();
     const onboardingHref = useOnboardingRedirect();
 
@@ -76,10 +74,9 @@ export const useSyncAccountSetupFlow = <Identifier extends AppServices, Shape>(
 
     const handleSetupSync = () =>
         run(
-            executeSyncAccountSetup(service, setupSync, [...accountSelection.selectedAccounts], () => {
-                hapticNotification(NotificationFeedbackType.Success);
-                router.dismissTo(exitHref);
-            }).pipe(
+            executeSyncAccountSetup(service, setupSync, [...accountSelection.selectedAccounts]).pipe(
+                Effect.tap(() => Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success))),
+                Effect.tap(() => finishWhenFocused(() => void router.dismissTo(exitHref))),
                 onFailure(
                     t`Budgie couldn’t finish connecting. Try again in a moment.`,
                     message => void showErrorToast(t`Could not set up sync`, message)

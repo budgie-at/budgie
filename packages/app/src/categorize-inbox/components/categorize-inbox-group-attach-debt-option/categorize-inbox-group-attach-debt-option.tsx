@@ -45,9 +45,12 @@ export const CategorizeInboxGroupAttachDebtOption = ({ cluster }: Props) => {
             : null;
 
     const handlePress = (): void =>
-        void openAttachDebtSelector(borrowedIncome, null, debtAccountId => {
+        void openAttachDebtSelector(borrowedIncome, null, (debtAccountId, wasOnTop) => {
             attachDebt(transactionIds, debtAccountId);
-            router.dismissTo('/categorize');
+
+            if (wasOnTop) {
+                router.dismissTo('/categorize');
+            }
         });
 
     return (

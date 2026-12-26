@@ -1,4 +1,4 @@
-import { usePreventRemove } from 'expo-router';
+import { useFocusEffect, usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
@@ -24,7 +24,7 @@ export default function PinScreen() {
 
     useEffect(() => void Keyboard.dismiss(), []);
 
-    useEffect(() => {
+    useFocusEffect(() => {
         if (!isUnlocked) {
             return;
         }
@@ -34,7 +34,7 @@ export default function PinScreen() {
         } else {
             goBackOrReplace('/');
         }
-    }, [isUnlocked]);
+    });
 
     const content = isRecovering ? <ForgotPinSheet onTryAgain={handleTryAgain} /> : <PinUnlock onForgotPin={handleForgotPin} />;
 

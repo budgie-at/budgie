@@ -8,6 +8,7 @@ import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { isNotEmptyArray, emptyFn } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
+import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { dismissAllOrReplace } from '../../../@generic/utils/dismiss-all-or-replace.util';
 import { useGetEnabledRulesQuery } from '../../../rule/query/use-get-enabled-rules.query';
 import { foreignTransferLegAtom } from '../../constant/foreign-transfer-leg-atom.constant';
@@ -49,7 +50,8 @@ export const TransactionInfoPageContent = ({ transaction, editHref, actionItems,
     const handleFeePress = isReadOnly ? emptyFn : onFeePress;
     const { minimumHeight, handoff, onAmountLayout, onTitleLayout, onBodyLayout, onContentLayout, scrollRef, handleScrollEnd } =
         useTransactionInfoHandoff();
-    const undoRefund = useRevertConsolidation(transaction.id, () => void dismissAllOrReplace('/'), true);
+    const runWhenFocused = useRunWhenFocused();
+    const undoRefund = useRevertConsolidation(transaction.id, () => void runWhenFocused(() => void dismissAllOrReplace('/')), true);
     const { enabledRules } = useGetEnabledRulesQuery();
     const matchingRuleIds = findTransactionMatchingRuleIds(enabledRules, transaction);
 

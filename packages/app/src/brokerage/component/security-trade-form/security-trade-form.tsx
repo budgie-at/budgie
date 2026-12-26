@@ -14,7 +14,7 @@ import { GroupedListSection } from '../../../@generic/component/grouped-list-sec
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { OperatedAtField } from '../../../@generic/component/operated-at-field/operated-at-field';
-import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { goBackOrReplace } from '../../../@generic/utils/go-back-or-replace.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../../i18n/constant/default-decimal-places.constant';
@@ -56,7 +56,7 @@ export const SecurityTradeForm = <E,>(props: Props<E>) => {
         resolver: standardSchemaResolver(Schema.toStandardSchemaV1(SecurityTradeFormSchema)),
         defaultValues: defaultValues ?? { quantity: 0, price: 0, fee: 0, total: 0, operatedAt }
     });
-    const { isLoading, run } = useSingleFlight();
+    const { finishWhenFocused, isLoading, run } = useScreenFlight();
     const identityRef = useRef({ symbol, currencySymbol });
 
     useEffect(() => {
@@ -99,7 +99,7 @@ export const SecurityTradeForm = <E,>(props: Props<E>) => {
     const handleSave = form.handleSubmit(values =>
         run(
             onSubmit(values).pipe(
-                Effect.tap(() => Effect.sync(() => void goBackOrReplace('/'))),
+                Effect.tap(() => finishWhenFocused(() => void goBackOrReplace('/'))),
                 Effect.catchIf(Schema.is(InsufficientSecurityHoldingError), () =>
                     Effect.sync(
                         () => void form.setError('quantity', { type: 'server', message: t`Not enough shares held on the trade date` })

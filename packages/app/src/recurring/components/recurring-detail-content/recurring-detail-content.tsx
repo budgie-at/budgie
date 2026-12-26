@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { ScreenChromeFrame, ScreenChromeScrollView, useScreenChrome } from '@rnw-community/react-native-screen-chrome';
 
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
+import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { TRANSACTION_INFO_SCROLL_BOTTOM_INSET } from '../../../transaction/constant/transaction-info-scroll-bottom-inset.constant';
 import { useTransactionInfoHeroHandoff } from '../../../transaction/hook/use-transaction-info-hero-handoff.hook';
 import { useRecurringNow } from '../../hook/use-recurring-now.hook';
@@ -27,6 +28,7 @@ interface Props {
 
 export const RecurringDetailContent = ({ detail }: Props) => {
     const router = useRouter();
+    const runWhenFocused = useRunWhenFocused();
     const { config } = useScreenChrome();
     const removeSeries = useRemoveRecurringSeries();
     const now = useRecurringNow();
@@ -34,7 +36,7 @@ export const RecurringDetailContent = ({ detail }: Props) => {
     const { series, nextDates, history } = detail;
 
     const handleGoBack = () => void router.back();
-    const handleRemove = () => void removeSeries(series, handleGoBack);
+    const handleRemove = () => void removeSeries(series, () => void runWhenFocused(handleGoBack));
 
     return (
         <ScreenChromeFrame testID={RecurringDetailSelector.Page}>
