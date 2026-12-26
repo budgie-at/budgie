@@ -97,6 +97,13 @@ const seedInsurance = (database: DB, title: string) =>
     });
 const pullAll = (database: DB, clouds: ShareCloudsInterface, deviceId: string) =>
     Effect.forEach([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE] as const, zone => pullZones(database, clouds[zone], deviceId, [zone]));
+const syncBoth = (tablet: DB, clouds: ShareCloudsInterface) =>
+    Effect.gen(function* () {
+        yield* uploadDevice(testDb, clouds);
+        yield* pullAll(tablet, clouds, 'tablet');
+        yield* uploadDevice(tablet, clouds);
+        yield* pullAll(testDb, clouds, 'phone');
+    });
 
 const seedBudget = Effect.gen(function* () {
     const seed = new TestSeedService(testDb);
@@ -238,10 +245,7 @@ describe('cloud-sync/share-budget-labels', () => {
                     ...(isConfirmed ? [] : ['INSERT OR REPLACE INTO sync_record SELECT * FROM confirmed']),
                     `UPDATE budget_sinking_funds SET deleted_at = 1`
                 ]);
-                yield* uploadDevice(testDb, clouds);
-                yield* pullAll(deviceB, clouds, 'tablet');
-                yield* uploadDevice(deviceB, clouds);
-                yield* pullAll(testDb, clouds, 'phone');
+                yield* syncBoth(deviceB, clouds);
 
                 for (const database of [testDb, deviceB]) {
                     expect(yield* countRows(database, 'budget_sinking_funds WHERE deleted_at IS NULL')).toBe(0);
@@ -313,10 +317,7 @@ describe('cloud-sync/share-budget-labels', () => {
                     accountId: yield* readId(testDb, `(SELECT id FROM accounts WHERE title = 'Joint')`)
                 });
                 yield* share;
-                yield* uploadDevice(testDb, clouds);
-                yield* pullAll(deviceB, clouds, 'tablet');
-                yield* uploadDevice(deviceB, clouds);
-                yield* pullAll(testDb, clouds, 'phone');
+                yield* syncBoth(deviceB, clouds);
 
                 for (const database of [testDb, deviceB]) {
                     expect(yield* readValues(database, HOUSEHOLD_NAMES)).toEqual([]);
@@ -349,6 +350,22 @@ describe('cloud-sync/share-budget-labels', () => {
                     )
                 ).toBe(1);
                 expect(yield* readValues(testDb, HOUSEHOLD_NAMES)).toEqual([]);
+            })
+        );
+
+        it.effect('keeps the history of a removed limit whose category arrives after the budget', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { share } = yield* seedBudget;
+
+                yield* run(testDb, [addLimit('old', SECRET), addLimitChange]);
+                yield* share;
+                yield* uploadDevice(testDb, clouds);
+                yield* run(testDb, [`UPDATE budget_category_limits SET deleted_at = 1`]);
+                yield* uploadDevice(testDb, clouds);
+                yield* pullHousehold(deviceB, clouds, 'member', { order: 'reverse', chunkSize: 1 });
+
+                expect(yield* readValues(deviceB, CHANGES)).toEqual([SECRET]);
             })
         );
 

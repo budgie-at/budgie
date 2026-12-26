@@ -76,7 +76,7 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
                 return { missing, resolutions, decoded, omittedColumns };
             }
 
-            if (isDeletedHere && isFetching && (yield* mergeRepository.isDeletedInCloud(missing.key, decoded.zone))) {
+            if (isFetching && (!isDeletedHere || (yield* mergeRepository.isDeletedInCloud(missing.key, decoded.zone)))) {
                 return { missing: { ...missing, isAwaited: true }, resolutions, decoded, omittedColumns };
             }
 
