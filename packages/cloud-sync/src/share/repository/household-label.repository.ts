@@ -5,12 +5,12 @@ import { HOUSEHOLD_LABEL_REFERENCES } from '../constant/household-label-referenc
 
 import type { HouseholdLabeledRowInterface } from '../interface/household-labeled-row.interface';
 
-const LABEL_OWNERS: Readonly<Record<string, readonly [string, string]>> = {
-    budgets: ['budgets', 'id'],
-    budget_category_limits: ['budgets', 'budget_id'],
-    budget_sinking_funds: ['budgets', 'budget_id'],
-    budget_limit_changes: ['budgets', 'budget_id'],
-    rule_actions: ['rules', 'rule_id']
+const LABEL_OWNERS: Readonly<Record<string, readonly [string, string, string]>> = {
+    budgets: ['budgets', 'id', 'budgets'],
+    budget_category_limits: ['budgets', 'budget_id', 'budget_category_limits'],
+    budget_sinking_funds: ['budgets', 'budget_id', 'budget_sinking_funds'],
+    budget_limit_changes: ['budgets', 'budget_id', 'budget_category_limits'],
+    rule_actions: ['rules', 'rule_id', 'rule_actions']
 };
 
 const joinNewLabel = (owner: string, changed: string, label: string) =>
@@ -55,13 +55,15 @@ export const makeHouseholdLabelQueries = () => {
             Effect.forEach(
                 (HOUSEHOLD_LABEL_REFERENCES[tableName] ?? []).filter(([referencingTable]) => referencingTable in LABEL_OWNERS),
                 ([referencingTable, column]) => {
-                    const [ownerTable, ownerColumn] = LABEL_OWNERS[referencingTable];
+                    const [ownerTable, ownerColumn, usingTable] = LABEL_OWNERS[referencingTable];
 
                     return select<{ readonly id: number; readonly labelId: number }>(
                         `SELECT r.id AS id, r.${column} AS labelId FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
                             INNER JOIN "${ownerTable}" o ON o.id = r.${ownerColumn}
                             ${joinNewLabel('o', ownerColumn === 'id' ? column : referencingTable, 'l')}
-                            WHERE o.sync_zone = ? AND l.sync_zone = ?`,
+                            WHERE o.sync_zone = ? AND l.sync_zone = ? AND o.deleted_at IS NULL
+                                AND EXISTS (SELECT 1 FROM "${usingTable}" used INNER JOIN "${tableName}" named ON named.id = used.${column}
+                                    WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND named.title = l.title)`,
                         [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
                     ).pipe(Effect.map(rows => rows.map(row => ({ ...row, referencingTable, column }))));
                 }
@@ -71,7 +73,7 @@ export const makeHouseholdLabelQueries = () => {
                 INNER JOIN recurring_series s ON s.id = f.recurring_series_id
                 ${joinNewLabel('b', 'budget_sinking_funds', 's')}
                 LEFT JOIN categories c ON c.id = s.category_id
-                WHERE b.sync_zone = ?1 AND s.sync_zone = ?2
+                WHERE b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND f.deleted_at IS NULL
                     AND (c.id IS NULL OR (c.id = f.category_id AND instr(synced.payload, c.sync_id) = 0)
                         OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND known.sync_id = c.sync_id))
                     AND NOT EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind

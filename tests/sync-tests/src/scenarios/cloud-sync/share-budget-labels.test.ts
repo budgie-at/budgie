@@ -47,6 +47,11 @@ const addSeries = (syncId: string, title = SECRET) =>
         VALUES ('${syncId}', '${PERSONAL_SYNC_ZONE}', 'doctor', 'EXPENSE', 30, 1, 'ACTIVE', 'SUGGESTED', 'Doctor', ${personal('categories', title)}, 0)`;
 const addLimitChange = `INSERT INTO budget_limit_changes (sync_id, budget_id, category_id, previous_amount, new_amount, reason, periods_observed, period_start)
     SELECT 'limit-change', budget_id, category_id, 1, 20, 'OVER_SPENT', 1, 0 FROM budget_category_limits`;
+const addTag = [
+    `INSERT INTO tags (sync_id, title) VALUES ('tag-new', '${SECRET}')`,
+    `UPDATE budgets SET tag_id = ${personal('tags', SECRET)}`
+];
+const DELETE_BUDGET = `UPDATE budgets SET deleted_at = 1`;
 const ownSeedTime = `UPDATE categories SET created_at = 5 WHERE is_default = 1`;
 const addRuleAction = `INSERT INTO rule_actions (sync_id, rule_id, type, category_id)
     SELECT 'action-' || lower(hex(randomblob(4))), id, 'SET_CATEGORY', ${personal('categories', SECRET)} FROM rules`;
@@ -55,6 +60,7 @@ const LIMITS = `SELECT l.limit_amount || ' ' || c.title || ' ' || c.sync_zone AS
     INNER JOIN categories c ON c.id = l.category_id ORDER BY l.limit_amount`;
 const CHANGES = `SELECT c.title AS value FROM budget_limit_changes l INNER JOIN categories c ON c.id = l.category_id`;
 const HOUSEHOLD_NAMES = `SELECT title AS value FROM categories WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND is_default = 0
+    UNION ALL SELECT title FROM tags WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}'
     UNION ALL SELECT title FROM recurring_series WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' ORDER BY 1`;
 
 const readValues = (database: DB, text: string) =>
@@ -131,6 +137,29 @@ describe('cloud-sync/share-budget-labels', () => {
                 edit: 'a series to a fund with an old private category',
                 old: [addFund(SECRET)],
                 added: [addSeries(SERIES_ID), `UPDATE budget_sinking_funds SET recurring_series_id = ${DOCTOR}`],
+                shared: []
+            },
+            { edit: 'a tag', added: addTag, shared: [SECRET] },
+            { edit: 'a limit and deletes the budget', added: [addLimit('new', SECRET), DELETE_BUDGET], shared: [] },
+            { edit: 'a fund and deletes the budget', added: [addSeries(SERIES_ID), addFund(SECRET, DOCTOR), DELETE_BUDGET], shared: [] },
+            { edit: 'a tag and deletes the budget', added: [...addTag, DELETE_BUDGET], shared: [] },
+            { edit: 'an action and deletes the rule', added: [addRuleAction, `UPDATE rules SET deleted_at = 1`], shared: [] },
+            {
+                edit: 'a private category to a known fund and removes the fund',
+                old: [addFund(GROCERIES)],
+                added: [
+                    `UPDATE budget_sinking_funds SET category_id = ${personal('categories', SECRET)}`,
+                    `UPDATE budget_sinking_funds SET deleted_at = 1`
+                ],
+                shared: []
+            },
+            {
+                edit: 'a limit that is adjusted and then removed',
+                added: [
+                    addLimit('new', SECRET),
+                    `${addLimitChange} WHERE sync_id = 'limit-new'`,
+                    `UPDATE budget_category_limits SET deleted_at = 1 WHERE sync_id = 'limit-new'`
+                ],
                 shared: []
             }
         ])('shares only the private names in use when the owner adds $edit', ({ old = [], added, shared }) =>
