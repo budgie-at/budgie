@@ -1,22 +1,9 @@
 import { ConsolidationCoordinatorService } from '@budgie/consolidation';
-import {
-    ExternalSourceEnum,
-    PRECISION,
-    TransactionEntityTable,
-    TransactionEntryEntityTable,
-    TransactionEntryTypeEnum,
-    TransactionTagsRepository,
-    TransactionUpdatedByEnum
-} from '@budgie/contracts';
+import { ExternalSourceEnum, PRECISION, TransactionEntryTypeEnum, TransactionUpdatedByEnum } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
-import { and, eq, isNull } from 'drizzle-orm';
-import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
-import * as Order from 'effect/Order';
 
-import { isDefined, isEmptyArray } from '@rnw-community/shared';
-
-import { fetchLedgerBalances, fetchOwnLedgerEntries } from '../harness/consolidation-revert-audit';
+import { fetchOwnLedgerEntries } from '../harness/consolidation-revert-audit';
 import {
     fetchBridgeCanonicalId,
     IBAN_BRIDGE_EUR_AMOUNT,
@@ -31,9 +18,10 @@ import {
     seedIbanBridgeTargetIncome,
     seedIbanBridgeTopology
 } from '../harness/iban-bridge-topology';
-import { after, AMOUNT, OPERATED_AT, SECOND, seedOwnTransferAccounts } from '../harness/own-transfer-fixture';
+import { annotate, consolidateNewRow, permute, readUserData, seedFee, updateTransaction } from '../harness/manual-transfer-bridge-fixture';
+import { after, AMOUNT, MINUTE, OPERATED_AT, SECOND, seedOwnTransferAccounts } from '../harness/own-transfer-fixture';
 import { expectSecondConsolidationRunStable, runConsolidation } from '../harness/run-consolidation';
-import { rebuildStoredBalances, testDb, testQueryService, testSeedService, TestLayer, unconsolidateById } from '../harness/test-context';
+import { rebuildStoredBalances, testQueryService, testSeedService, TestLayer, unconsolidateById } from '../harness/test-context';
 
 const ARRIVAL_ORDERS = [
     ['transfer', 'expense'],
@@ -45,39 +33,8 @@ const ARRIVAL_ORDERS = [
     ['expense', 'income', 'transfer']
 ] as const;
 
-const permute = <T>(items: readonly T[]): T[][] =>
-    items.length === 0
-        ? [[]]
-        : items.flatMap((item, index) => permute(items.filter((_, other) => other !== index)).map(rest => [item, ...rest]));
-
-const BRIDGE_CASES = permute(['transfer', 'sourceExpense', 'bridgeLegs', 'targetIncome'] as const).flatMap(order =>
-    [0, 10].flatMap(minutesOff => (['target', 'bridge'] as const).map(addressee => ({ addressee, minutesOff, order })))
-);
-
-const consolidateNewRow = Effect.andThen(rebuildStoredBalances, runConsolidation());
-
-const seedFee = (transactionId: number, accountId: number, amount: number) =>
-    testDb.insert(TransactionEntryEntityTable).values({ accountId, amount, transactionId, type: TransactionEntryTypeEnum.FEE });
-
-const updateTransaction = (id: number, input: Partial<typeof TransactionEntityTable.$inferInsert>) =>
-    testDb.update(TransactionEntityTable).set(input).where(eq(TransactionEntityTable.id, id));
-
 const fetchParentId = (id: number) =>
     testQueryService.fetchTransactionById(id).pipe(Effect.map(transaction => transaction.consolidationParentTransactionId ?? 0));
-
-const readUserData = Effect.fnUntraced(function* (id: number) {
-    const tags = yield* (yield* TransactionTagsRepository).findByTransactionId(id);
-
-    return { comment: (yield* testQueryService.fetchTransactionById(id)).comment, tagIds: tags.map(tag => tag.tagId) };
-});
-
-const annotate = Effect.fnUntraced(function* (id: number) {
-    const { id: tagId } = yield* testSeedService.tag('Savings goal');
-    yield* updateTransaction(id, { comment: 'For the holidays', updatedBy: TransactionUpdatedByEnum.USER });
-    yield* testSeedService.transactionTag(id, tagId);
-
-    return { comment: 'For the holidays', tagIds: [tagId] };
-});
 
 const fetchLiveFeeAmounts = (id: number) =>
     fetchOwnLedgerEntries(id).pipe(
@@ -102,64 +59,6 @@ const seedRows = Effect.gen(function* () {
 
     return { accounts: { expense: fromAccount, income: toAccount }, balances, rows: { expense, income, transfer } };
 });
-
-const seedBridgeRows = Effect.fnUntraced(function* (addressee: 'bridge' | 'target', minutesOff: number) {
-    const { bridgeAccount, sourceAccount, targetAccount, transferMccId } = yield* seedIbanBridgeTopology;
-    const manualTransfer = (minutes: number, sourceAmount = IBAN_BRIDGE_EUR_AMOUNT) =>
-        testSeedService.directTransfer({
-            exchangeRate: IBAN_BRIDGE_UAH_TO_EUR_RATE,
-            operatedAt: new Date(IBAN_BRIDGE_OPERATED_AT.getTime() + minutes * 60 * SECOND),
-            sourceAccountId: sourceAccount.id,
-            sourceAmount,
-            sourceEntryExchangeRate: IBAN_BRIDGE_UAH_TO_EUR_RATE,
-            targetAccountId: targetAccount.id,
-            targetAmount: IBAN_BRIDGE_UAH_AMOUNT,
-            toIban: null
-        });
-
-    const rows = {
-        bridgeLegs: () =>
-            Effect.map(seedIbanBridgeLegs(bridgeAccount.id, transferMccId), ({ bridgeExpense, bridgeIncome }) => [
-                bridgeExpense.id,
-                bridgeIncome.id
-            ]),
-        sourceExpense: Effect.fnUntraced(function* () {
-            const { id } = yield* seedIbanBridgeSourceExpense(
-                sourceAccount.id,
-                transferMccId,
-                { bridge: bridgeAccount, target: targetAccount }[addressee].iban
-            );
-            yield* seedFee(id, sourceAccount.id, 1.5 * PRECISION);
-
-            return [id];
-        }),
-        targetIncome: () => Effect.map(seedIbanBridgeTargetIncome(targetAccount.id, transferMccId), ({ id }) => [id]),
-        transfer: Effect.fnUntraced(function* () {
-            const { id } = yield* manualTransfer(minutesOff);
-            yield* annotate(id);
-            yield* seedFee(id, sourceAccount.id, PRECISION);
-
-            return [id];
-        })
-    };
-
-    return {
-        arrive: (order: readonly (keyof typeof rows)[]) =>
-            Effect.map(
-                Effect.forEach(order, row => Effect.tap(rows[row](), () => consolidateNewRow)),
-                ids => ids.flat()
-            ),
-        balances: fetchLedgerBalances([sourceAccount.id, bridgeAccount.id, targetAccount.id]).pipe(
-            Effect.map(balances => balances.map(([, balance]) => balance))
-        ),
-        manualTransfer
-    };
-});
-
-const fetchVisibleTransactions = testDb
-    .select()
-    .from(TransactionEntityTable)
-    .where(and(isNull(TransactionEntityTable.consolidationParentTransactionId), isNull(TransactionEntityTable.deletedAt)));
 
 layer(TestLayer)('consolidation/manual-transfer-user-data', it => {
     it.effect.each(ARRIVAL_ORDERS.map(order => ({ order })))(
@@ -192,6 +91,23 @@ layer(TestLayer)('consolidation/manual-transfer-user-data', it => {
                 yield* unconsolidateById(mergedId);
 
                 expect(yield* readUserData(manualId)).toEqual(userData);
+            })
+    );
+
+    it.effect.each(permute(['transfer', 'expense', 'income'] as const).map(order => ({ order })))(
+        'counts a manual transfer once when it was typed between two bank rows hours apart, arriving as $order',
+        ({ order }) =>
+            Effect.gen(function* () {
+                const { balances, rows } = yield* seedRows;
+                const seeds = {
+                    expense: () => rows.expense('out-0', -70 * MINUTE),
+                    income: () => rows.income('in-0', 60 * MINUTE),
+                    transfer: rows.transfer
+                };
+
+                yield* Effect.forEach(order, row => Effect.andThen(seeds[row](), consolidateNewRow));
+
+                expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
             })
     );
 
@@ -298,70 +214,6 @@ layer(TestLayer)('consolidation/manual-transfer-user-data', it => {
             const chainId = yield* fetchParentId(pairId);
             expect(chainId).toBeGreaterThan(0);
             expect(yield* readUserData(chainId)).toEqual(userData);
-        })
-    );
-
-    it.effect.each(BRIDGE_CASES)(
-        'counts a manual transfer typed $minutesOff minutes off once when the bank sends it over the $addressee IBAN as $order',
-        ({ addressee, minutesOff, order }) =>
-            Effect.gen(function* () {
-                const { arrive, balances } = yield* seedBridgeRows(addressee, minutesOff);
-                const ids = yield* arrive(order);
-                const visible = yield* fetchVisibleTransactions;
-
-                expect(yield* balances).toEqual([-IBAN_BRIDGE_EUR_AMOUNT - 1.5 * PRECISION, 0, IBAN_BRIDGE_UAH_AMOUNT]);
-                expect(visible).toHaveLength(1);
-                expect(yield* readUserData(visible[0].id)).toEqual({ comment: 'For the holidays', tagIds: [expect.any(Number)] });
-                yield* expectSecondConsolidationRunStable();
-
-                yield* Effect.repeat(
-                    Effect.flatMap(fetchVisibleTransactions, transactions =>
-                        Effect.forEach(
-                            transactions.filter(({ consolidationType }) => isDefined(consolidationType)),
-                            ({ id }) => unconsolidateById(id)
-                        )
-                    ),
-                    { until: isEmptyArray }
-                );
-
-                expect(new Set((yield* fetchVisibleTransactions).map(({ id }) => id))).toEqual(new Set(ids));
-                expect(
-                    Arr.sort(
-                        (yield* Effect.forEach(ids, fetchOwnLedgerEntries)).flat().map(({ amount }) => amount),
-                        Order.Number
-                    )
-                ).toEqual([
-                    PRECISION,
-                    1.5 * PRECISION,
-                    IBAN_BRIDGE_EUR_AMOUNT,
-                    IBAN_BRIDGE_EUR_AMOUNT,
-                    ...Array.from({ length: 4 }, () => IBAN_BRIDGE_UAH_AMOUNT)
-                ]);
-            })
-    );
-
-    it.effect.each([true, false])('keeps a second real manual transfer of the same amount visible when it comes first: %s', isFirst =>
-        Effect.gen(function* () {
-            const { arrive, balances, manualTransfer } = yield* seedBridgeRows('target', 0);
-            const bankAndFirstTransfer = ['transfer', 'bridgeLegs', 'sourceExpense', 'targetIncome'] as const;
-
-            yield* arrive(isFirst ? [] : bankAndFirstTransfer);
-            yield* manualTransfer(30);
-            yield* consolidateNewRow;
-            yield* arrive(isFirst ? bankAndFirstTransfer : []);
-
-            expect(yield* balances).toEqual([-2 * IBAN_BRIDGE_EUR_AMOUNT - 1.5 * PRECISION, 0, 2 * IBAN_BRIDGE_UAH_AMOUNT]);
-        })
-    );
-
-    it.effect('merges a manual transfer whose typed amount is slightly off into the bridge', () =>
-        Effect.gen(function* () {
-            const { arrive, balances, manualTransfer } = yield* seedBridgeRows('target', 0);
-            yield* manualTransfer(0, Math.round(IBAN_BRIDGE_EUR_AMOUNT * 1.004));
-
-            yield* arrive(['bridgeLegs', 'sourceExpense', 'targetIncome']);
-
-            expect(yield* balances).toEqual([-IBAN_BRIDGE_EUR_AMOUNT - 1.5 * PRECISION, 0, IBAN_BRIDGE_UAH_AMOUNT]);
         })
     );
 

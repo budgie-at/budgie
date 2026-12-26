@@ -195,6 +195,7 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                 return (
                     existingTransfer.fromAccountId === candidate.sourceAccountId &&
                     existingTransfer.toAccountId === candidate.targetAccountId &&
+                    Math.floor(existingTransfer.operatedAt.getTime() / 1000) === candidate.operatedAt &&
                     isDefined(sourceEntry) &&
                     isDefined(targetEntry) &&
                     sourceEntry.amount === candidate.sourceAmount &&

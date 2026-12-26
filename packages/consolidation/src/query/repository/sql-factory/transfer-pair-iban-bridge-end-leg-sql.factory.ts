@@ -1,5 +1,5 @@
 import {
-    TransactionConsolidationTypeEnum,
+    CategorySourceEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
@@ -7,10 +7,13 @@ import {
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
+import { IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL } from '../../../shared/constant/iban-bridge-consolidation-types-sql.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
 import { buildCalibratedTransferExclusionSql } from '../../utils/build-calibrated-transfer-exclusion-sql.util';
 import { buildHasMergedMemberSql } from '../../utils/build-has-merged-member-sql.util';
+import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
+import { buildIsHandEnteredTransferSql } from '../../utils/build-is-hand-entered-transfer-sql.util';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
@@ -36,6 +39,7 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     invented_entry.account_id as accountId,
                     invented_entry.type as entryType,
                     invented_entry.amount as amount,
+                    ${buildHasMergedMemberSql('canonical_tx.id', buildIsHandEnteredTransferSql('member'))} as hasManualTransfer,
                     CASE invented_entry.type
                         WHEN '${TransactionEntryTypeEnum.CREDIT}' THEN '${TransactionTypeEnum.EXPENSE}'
                         ELSE '${TransactionTypeEnum.INCOME}'
@@ -81,9 +85,8 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     AND canonical_tx.deleted_at IS NULL
                     AND canonical_tx.consolidation_parent_transaction_id IS NULL
                     AND canonical_tx.updated_by IS NULL
-                    AND canonical_tx.consolidation_type IN (
-                        '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}', '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_CHAIN_TRANSFER}'
-                    )
+                    AND canonical_tx.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
+                    AND canonical_tx.external_source IS NULL
                     ${operatedAtScopeSql('canonical_tx.operated_at', TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS)}
                     AND EXISTS (SELECT 1 FROM transaction_entries bridge_entry WHERE ${BRIDGE_ENTRY_CONDITION_SQL})
                     AND NOT ${buildHasMergedMemberSql('canonical_tx.id', CLAIMED_LEG_CONDITION_SQL)}
@@ -123,6 +126,27 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     ${operatedAtScopeSql('end_leg_tx.operated_at')}
                 LEFT JOIN mcc_categories end_leg_mcc ON end_leg_mcc.id = end_leg_entry.mcc_category_id
                 WHERE (end_leg_mcc.mcc_group_id IS NULL OR end_leg_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
+                    AND (
+                        NOT invented_legs.hasManualTransfer
+                        OR (
+                            ${buildIsBankRowSql('end_leg_tx')}
+                            AND (
+                                end_leg_mcc.mcc_group_id IS NOT NULL
+                                OR COALESCE(end_leg_entry.to_iban, '') != ''
+                                OR end_leg_entry.category_id IS NULL
+                                OR end_leg_entry.category_source != '${CategorySourceEnum.USER}'
+                            )
+                        )
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM transaction_entries other_entry
+                        WHERE other_entry.transaction_id = end_leg_tx.id
+                            AND other_entry.deleted_at IS NULL
+                            AND other_entry.id != end_leg_entry.id
+                            AND other_entry.type != '${TransactionEntryTypeEnum.FEE}'
+                            AND other_entry.category_source IS NOT '${CategorySourceEnum.FEE}'
+                    )
                     AND ${buildCalibratedTransferExclusionSql('end_leg_tx', 'invented_legs.accountId')}
                     AND ${buildNotRejectedMembersSql(['invented_legs.canonicalTransactionId', 'end_leg_tx.id'])}
             ),
