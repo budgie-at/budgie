@@ -1,9 +1,50 @@
+const STATEMENT_TIME_EXTERNAL_ID_SINCE = '2026-06-06';
+const SAME_IMPORT_MAX_SECONDS = 600;
+
+const buildEntryMatchKeySql = (transaction: string, entry: string): string =>
+    `${entry}.account_id || '|' || ${entry}.type || '|' || ${entry}.amount || '|' || REPLACE(${transaction}.type, 'DEBT', 'EXPENSE') || '|' || date(${transaction}.operated_at, 'unixepoch') || '|' || ${transaction}.title`;
+
 export const PRIVATBANK_DUPLICATE_CANDIDATE_SQL = String.raw`
-WITH privatbank_rows AS (SELECT tx.id AS transaction_id, tx.created_at, tx.operated_at, date(tx.operated_at, 'unixepoch') AS operated_day, tx.type AS transaction_type, tx.title, entry.account_id, entry.type AS entry_type, entry.amount FROM transactions tx INNER JOIN transaction_entries entry ON entry.transaction_id = tx.id AND entry.deleted_at IS NULL AND entry.original_transaction_id IS NULL WHERE tx.external_source = 'PRIVATBANK' AND tx.deleted_at IS NULL AND tx.consolidation_parent_transaction_id IS NULL),
-visible_candidate_pairs AS (SELECT CASE WHEN newer.created_at > older.created_at THEN newer.transaction_id WHEN newer.created_at < older.created_at THEN older.transaction_id ELSE MAX(newer.transaction_id, older.transaction_id) END AS duplicateTransactionId FROM privatbank_rows older INNER JOIN privatbank_rows newer ON newer.transaction_id > older.transaction_id AND newer.account_id = older.account_id AND newer.entry_type = older.entry_type AND newer.title = older.title AND newer.amount = older.amount AND newer.operated_day = older.operated_day AND (newer.transaction_type = older.transaction_type OR (newer.transaction_type IN ('DEBT', 'EXPENSE') AND older.transaction_type IN ('DEBT', 'EXPENSE'))) AND (ABS(newer.operated_at - older.operated_at) = 0 OR ABS(newer.operated_at - older.operated_at) BETWEEN 3590 AND 3610)),
-hidden_sources AS (SELECT source.id AS transaction_id, source.operated_at, date(source.operated_at, 'unixepoch') AS operated_day, source.type AS transaction_type, source.title, moved.account_id, moved.type AS entry_type, moved.amount FROM transactions source INNER JOIN transaction_entries moved ON moved.original_transaction_id = source.id AND moved.deleted_at IS NULL WHERE source.external_source = 'PRIVATBANK' AND source.deleted_at IS NULL AND source.consolidation_parent_transaction_id IS NOT NULL),
-hidden_source_pairs AS (SELECT visible.transaction_id AS duplicateTransactionId FROM hidden_sources hidden INNER JOIN privatbank_rows visible ON visible.account_id = hidden.account_id AND visible.entry_type = hidden.entry_type AND visible.title = hidden.title AND visible.amount = hidden.amount AND visible.operated_day = hidden.operated_day AND (visible.transaction_type = hidden.transaction_type OR (visible.transaction_type IN ('DEBT', 'EXPENSE') AND hidden.transaction_type IN ('DEBT', 'EXPENSE'))) AND (ABS(visible.operated_at - hidden.operated_at) = 0 OR ABS(visible.operated_at - hidden.operated_at) BETWEEN 3590 AND 3610)),
-transfer_pair_rows AS (SELECT tx.id AS transaction_id, tx.created_at, tx.operated_at, date(tx.operated_at, 'unixepoch') AS operated_day, tx.title, debit.account_id AS debit_account_id, credit.account_id AS credit_account_id, debit.amount AS debit_amount, credit.amount AS credit_amount FROM transactions tx INNER JOIN transaction_entries debit ON debit.transaction_id = tx.id AND debit.deleted_at IS NULL AND debit.original_transaction_id IS NULL AND debit.type = 'DEBIT' INNER JOIN transaction_entries credit ON credit.transaction_id = tx.id AND credit.deleted_at IS NULL AND credit.original_transaction_id IS NULL AND credit.type = 'CREDIT' WHERE tx.deleted_at IS NULL AND tx.consolidation_parent_transaction_id IS NULL AND tx.consolidation_type IN ('TRANSFER_PAIR', 'SAME_BANK_HINTED_FEE_TRANSFER') AND EXISTS (SELECT 1 FROM transaction_entries moved INNER JOIN transactions source ON source.id = moved.original_transaction_id WHERE moved.transaction_id = tx.id AND moved.deleted_at IS NULL AND source.external_source = 'PRIVATBANK')),
-transfer_pair_candidate_pairs AS (SELECT CASE WHEN newer.created_at > older.created_at THEN newer.transaction_id WHEN newer.created_at < older.created_at THEN older.transaction_id ELSE MAX(newer.transaction_id, older.transaction_id) END AS duplicateTransactionId FROM transfer_pair_rows older INNER JOIN transfer_pair_rows newer ON newer.transaction_id > older.transaction_id AND newer.title = older.title AND newer.debit_account_id = older.debit_account_id AND newer.credit_account_id = older.credit_account_id AND newer.debit_amount = older.debit_amount AND newer.credit_amount = older.credit_amount AND newer.operated_day = older.operated_day AND (ABS(newer.operated_at - older.operated_at) = 0 OR ABS(newer.operated_at - older.operated_at) BETWEEN 3590 AND 3610))
-SELECT DISTINCT 'PRIVATBANK' AS externalSource, duplicateTransactionId FROM (SELECT duplicateTransactionId FROM visible_candidate_pairs UNION ALL SELECT duplicateTransactionId FROM hidden_source_pairs UNION ALL SELECT duplicateTransactionId FROM transfer_pair_candidate_pairs)
+WITH payments AS (
+    SELECT tx.id, tx.created_at, tx.created_at AS imported_at, tx.import_fingerprint, tx.operated_at, 0 AS is_merged, ${buildEntryMatchKeySql('tx', 'entry')} AS match_key
+    FROM transactions tx
+    INNER JOIN transaction_entries entry ON entry.transaction_id = tx.id AND entry.deleted_at IS NULL AND entry.original_transaction_id IS NULL AND entry.type <> 'FEE'
+    WHERE tx.external_source = 'PRIVATBANK' AND tx.deleted_at IS NULL AND tx.consolidation_parent_transaction_id IS NULL
+    UNION ALL
+    SELECT source.id, source.created_at, source.created_at, source.import_fingerprint, source.operated_at, 1, ${buildEntryMatchKeySql('source', 'moved')}
+    FROM transactions source
+    INNER JOIN transaction_entries moved ON moved.original_transaction_id = source.id AND moved.deleted_at IS NULL AND moved.type <> 'FEE'
+    WHERE source.external_source = 'PRIVATBANK' AND source.deleted_at IS NULL AND source.consolidation_parent_transaction_id IS NOT NULL
+    UNION ALL
+    SELECT tx.id, tx.created_at, MIN(source.created_at), MAX(source.import_fingerprint), tx.operated_at, 0, 'TRANSFER_PAIR|' || debit.account_id || '|' || credit.account_id || '|' || debit.amount || '|' || credit.amount || '|' || date(tx.operated_at, 'unixepoch') || '|' || tx.title
+    FROM transactions tx
+    INNER JOIN transaction_entries debit ON debit.transaction_id = tx.id AND debit.deleted_at IS NULL AND debit.original_transaction_id IS NULL AND debit.type = 'DEBIT'
+    INNER JOIN transaction_entries credit ON credit.transaction_id = tx.id AND credit.deleted_at IS NULL AND credit.original_transaction_id IS NULL AND credit.type = 'CREDIT'
+    INNER JOIN transaction_entries moved ON moved.transaction_id = tx.id AND moved.deleted_at IS NULL
+    INNER JOIN transactions source ON source.id = moved.original_transaction_id AND source.external_source = 'PRIVATBANK'
+    WHERE tx.deleted_at IS NULL AND tx.consolidation_parent_transaction_id IS NULL AND tx.consolidation_type IN ('TRANSFER_PAIR', 'SAME_BANK_HINTED_FEE_TRANSFER')
+    GROUP BY debit.id, credit.id
+),
+matches AS (
+    SELECT payment.id, payment.match_key, other.id AS other_id, payment.operated_at, other.operated_at AS other_operated_at, payment.operated_at <> other.operated_at AS is_hour_apart,
+        payment.is_merged = 0 AND (other.is_merged = 1 OR (payment.created_at, payment.id) > (other.created_at, other.id)) AS is_removable
+    FROM payments payment
+    INNER JOIN payments other ON other.match_key = payment.match_key AND other.id <> payment.id
+    WHERE payment.operated_at = other.operated_at OR (
+        ABS(payment.operated_at - other.operated_at) BETWEEN 3590 AND 3610
+        AND MIN(payment.imported_at, other.imported_at) < unixepoch('${STATEMENT_TIME_EXTERNAL_ID_SINCE}')
+        AND ABS(payment.imported_at - other.imported_at) > ${SAME_IMPORT_MAX_SECONDS}
+        AND (payment.import_fingerprint IS NULL OR other.import_fingerprint IS NULL)
+    )
+),
+timed_matches AS (
+    SELECT id, is_hour_apart, is_removable,
+        MIN(other_operated_at) OVER same_payment = MAX(other_operated_at) OVER same_payment AS has_one_other_time,
+        MIN(operated_at) OVER same_other = MAX(operated_at) OVER same_other AS has_one_time
+    FROM matches
+    WINDOW same_payment AS (PARTITION BY id, match_key, is_hour_apart), same_other AS (PARTITION BY other_id, match_key, is_hour_apart)
+)
+SELECT DISTINCT 'PRIVATBANK' AS externalSource, id AS duplicateTransactionId
+FROM timed_matches
+WHERE is_removable AND (NOT is_hour_apart OR (has_one_other_time AND has_one_time))
 `;
