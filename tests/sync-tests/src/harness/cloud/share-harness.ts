@@ -74,6 +74,17 @@ export const pullZones = (
         }))
     );
 
+export const pullAll = (database: DB, clouds: ShareCloudsInterface, deviceId: string) =>
+    Effect.forEach([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE] as const, zone => pullZones(database, clouds[zone], deviceId, [zone]));
+
+export const syncBoth = (tablet: DB, clouds: ShareCloudsInterface) =>
+    Effect.gen(function* () {
+        yield* uploadDevice(testDb, clouds);
+        yield* pullAll(tablet, clouds, 'tablet');
+        yield* uploadDevice(tablet, clouds);
+        yield* pullAll(testDb, clouds, 'phone');
+    });
+
 export const queryRows = <T extends object>(database: DB, sqlText: string, params: readonly (string | number)[] = []) =>
     database.$client.unsafe<T>(sqlText, [...params]);
 

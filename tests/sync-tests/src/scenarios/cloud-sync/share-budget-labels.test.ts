@@ -19,7 +19,6 @@ import {
     expectLedgers,
     onShareDevice,
     pullHousehold,
-    pullZones,
     queryRows,
     refreshAllBalances,
     shareDevices,
@@ -29,11 +28,10 @@ import {
 } from '../../harness';
 import { drainOutbox } from '../../harness/cloud/apply-harness';
 import { onAutomatedDevice } from '../../harness/cloud/automation-harness';
-import { prepareDevice } from '../../harness/cloud/share-harness';
+import { prepareDevice, pullAll, syncBoth } from '../../harness/cloud/share-harness';
 import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
-import type { ShareCloudsInterface } from '../../harness/cloud/share-harness';
 import type { DB, RuleUpdateInputInterface } from '@budgie/contracts';
 
 const NOW = new Date('2026-10-20T00:00:00Z');
@@ -95,16 +93,6 @@ const seedInsurance = (database: DB, title: string) =>
         yield* refreshAllBalances(database);
         yield* detect(database);
     });
-const pullAll = (database: DB, clouds: ShareCloudsInterface, deviceId: string) =>
-    Effect.forEach([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE] as const, zone => pullZones(database, clouds[zone], deviceId, [zone]));
-const syncBoth = (tablet: DB, clouds: ShareCloudsInterface) =>
-    Effect.gen(function* () {
-        yield* uploadDevice(testDb, clouds);
-        yield* pullAll(tablet, clouds, 'tablet');
-        yield* uploadDevice(tablet, clouds);
-        yield* pullAll(testDb, clouds, 'phone');
-    });
-
 const seedBudget = Effect.gen(function* () {
     const seed = new TestSeedService(testDb);
     const joint = yield* seed.account({ title: 'Joint' });
@@ -121,6 +109,15 @@ const seedBudget = Effect.gen(function* () {
     );
 
     return { share };
+});
+
+const startStrict = Effect.gen(function* () {
+    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+
+    clouds.personal.isStrict = true;
+    clouds.household.isStrict = true;
+
+    return { deviceB, clouds, ...(yield* seedBudget) };
 });
 
 describe('cloud-sync/share-budget-labels', () => {
@@ -429,6 +426,31 @@ describe('cloud-sync/share-budget-labels', () => {
                 })
         );
 
+        it.effect.each([true, false])(
+            'keeps a fund deleted that got a private category first and is edited elsewhere, edited copy first: %s',
+            isEditFirst =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds, share } = yield* startStrict;
+
+                    yield* run(testDb, [addFund(GROCERIES)]);
+                    yield* share;
+                    yield* syncBoth(deviceB, clouds);
+                    yield* run(testDb, [
+                        `UPDATE budget_sinking_funds SET category_id = ${personal('categories', SECRET)} WHERE deleted_at IS NULL`,
+                        `UPDATE budget_sinking_funds SET deleted_at = 1`
+                    ]);
+                    yield* run(deviceB, [`UPDATE budget_sinking_funds SET target_amount = 30`]);
+                    yield* isEditFirst ? uploadDevice(deviceB, clouds) : Effect.void;
+                    yield* syncBoth(deviceB, clouds);
+                    yield* syncBoth(deviceB, clouds);
+
+                    for (const database of [testDb, deviceB]) {
+                        expect(yield* countRows(database, 'budget_sinking_funds WHERE deleted_at IS NULL')).toBe(0);
+                        expect(yield* countRows(database, 'sync_pending')).toBe(0);
+                    }
+                })
+        );
+
         it.effect('keeps both limits when two private categories look the same as the shared one', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
@@ -458,11 +480,8 @@ describe('cloud-sync/share-budget-labels', () => {
             'keeps one limit when both devices add $title while the budget is shared, upload first: $isUploadedFirst',
             ({ title, isUploadedFirst }) =>
                 Effect.gen(function* () {
-                    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
-                    const { share } = yield* seedBudget;
+                    const { deviceB, clouds, share } = yield* startStrict;
 
-                    clouds.personal.isStrict = true;
-                    clouds.household.isStrict = true;
                     yield* uploadDevice(testDb, clouds);
                     yield* pullAll(deviceB, clouds, 'tablet');
                     yield* run(deviceB, [ownSeedTime, addLimit('tablet', title), addLimitChange, addFund(SECRET), addRuleAction]);
@@ -481,7 +500,7 @@ describe('cloud-sync/share-budget-labels', () => {
                             expect(yield* readValues(database, LIMITS)).toEqual([`10 ${title} ${HOUSEHOLD_SYNC_ZONE}`]);
                             expect(yield* readValues(database, CHANGES)).toEqual([title]);
                             expect(yield* countRows(database, 'budget_sinking_funds')).toBe(2);
-                            expect(yield* countRows(database, `rule_actions WHERE type = 'SET_CATEGORY'`)).toBe(2);
+                            expect(yield* countRows(database, `rule_actions WHERE type = 'SET_CATEGORY'`)).toBe(1);
                             expect(yield* countRows(database, 'sync_pending')).toBe(0);
                             yield* expectLedgers(database);
                         });

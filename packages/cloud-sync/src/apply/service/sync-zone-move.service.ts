@@ -22,6 +22,7 @@ import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
+import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
@@ -34,6 +35,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
 
         const mergeParentColumn = 'consolidation_parent_transaction_id';
+        const mergeParentProperty = 'consolidationParentTransactionId';
         const accountColumns = ['from_account_id', 'to_account_id'];
 
         const redirectToZone = Effect.fnUntraced(function* (item: SyncApplyItemInterface, zone: string) {
@@ -45,6 +47,41 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 decoded: { ...item.decoded, zone, rows: item.decoded.rows.map(row => ({ ...row, syncZone: zone })) },
                 envelopeJson
             } satisfies SyncApplyItemInterface;
+        });
+
+        const moveQueuedEdit = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface, movedFrom: string, payload: string | null) {
+            const { recordType, recordName: syncId, zone: syncZone } = unit.decoded;
+            const queued = yield* repository.findOutbox(movedFrom, syncId);
+
+            if (queued?.operation !== SyncOutboxOperationEnum.SAVE || !isDefined(payload)) {
+                return;
+            }
+
+            const base = yield* toStoredSyncApplyItem(payload, null).pipe(Effect.orElseSucceed(() => unit));
+            const [before, after] = [base, unit].map(
+                item => new Map(item.decoded.rows[0].references.map(({ column, key }) => [column, key]))
+            );
+            const isReferenceChanged = (property: string) => before.get(property) !== after.get(property);
+            const editedColumns = readChangedColumns(queued.changedColumns);
+            const isMergedElsewhere = after.has(mergeParentProperty) && isReferenceChanged(mergeParentProperty);
+            const isAccountEdited = accountColumns.some(column => editedColumns.includes(column));
+            const isMoneyOvertaken = ['fromAccountId', 'toAccountId'].some(isReferenceChanged) || (isMergedElsewhere && isAccountEdited);
+
+            yield* repository.removeOutbox(movedFrom, syncId);
+            yield* outboxRepository.enqueue({
+                recordType,
+                syncZone,
+                syncId,
+                operation: queued.operation,
+                changedColumns: yield* stringifySyncJson(
+                    editedColumns.filter(
+                        column =>
+                            !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
+                            !(isMergedElsewhere && column === mergeParentColumn) &&
+                            (!isMoneyOvertaken || ['title', 'comment'].includes(column))
+                    )
+                )
+            });
         });
 
         const rezoneMovedRow = Effect.fn('SyncZoneMoveService.rezoneMovedRow')(function* (unit: SyncApplyUnitInterface) {
@@ -64,7 +101,6 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 return false;
             }
 
-            const queued = yield* repository.findOutbox(movedFrom, decoded.recordName);
             const stored = yield* recordRepository.find(movedFrom, decoded.recordName);
 
             if (isDefined(stored?.payload) && !isNotEmptyString(readStoredMovedTo(stored.payload))) {
@@ -80,30 +116,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 });
             }
 
-            const [{ references }] = decoded.rows;
-            const added = references.filter(({ key }) => stored?.payload?.includes(key) === false);
-            const changedColumns = readChangedColumns(queued?.changedColumns ?? '[]');
-            const isMergedElsewhere = added.some(({ column }) => column === 'consolidationParentTransactionId');
-            const isAccountChanged = accountColumns.some(column => changedColumns.includes(column));
-            const isMoneyOvertaken = added.some(({ tableName }) => tableName === 'accounts') || (isMergedElsewhere && isAccountChanged);
-
-            if (queued?.operation === SyncOutboxOperationEnum.SAVE && isDefined(stored?.payload)) {
-                yield* repository.removeOutbox(movedFrom, decoded.recordName);
-                yield* outboxRepository.enqueue({
-                    recordType: decoded.recordType,
-                    syncZone: decoded.zone,
-                    syncId: decoded.recordName,
-                    operation: queued.operation,
-                    changedColumns: yield* stringifySyncJson(
-                        changedColumns.filter(
-                            column =>
-                                !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
-                                !(isMergedElsewhere && column === mergeParentColumn) &&
-                                !(isMoneyOvertaken && ['transaction_entries', mergeParentColumn, ...accountColumns].includes(column))
-                        )
-                    )
-                });
-            }
+            yield* moveQueuedEdit(unit, movedFrom, stored?.payload ?? null);
 
             if (!isNotEmptyString(unit.movedFrom) && isDefined(decoded.rows[0].values['deletedAt'])) {
                 yield* outboxRepository.enqueue({

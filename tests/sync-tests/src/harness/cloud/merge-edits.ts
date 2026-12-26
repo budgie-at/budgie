@@ -261,6 +261,10 @@ export const editsOf = (database: DB) => {
             Effect.flatMap(accountId(externalId), id =>
                 onServices(Effect.flatMap(AccountArchiveService, service => service.archiveById(id)))
             ),
+        external: (externalId: string) =>
+            Effect.flatMap(accountId(externalId), id =>
+                onServices(Effect.flatMap(AccountArchiveService, service => service.markExternalById(id)))
+            ),
         restore: (externalId: string) =>
             Effect.flatMap(accountId(externalId), id =>
                 onServices(Effect.flatMap(AccountArchiveService, service => service.restoreById(id)))

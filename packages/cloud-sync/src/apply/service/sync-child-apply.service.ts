@@ -426,6 +426,14 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const localByIdentity = new Map(localRows.map(localRow => [identityOf(localRow), localRow]));
             const matchedLocalIds = new Set<number>();
             const keptColumns: string[] = [];
+            const serverIds = new Set(serverRows.map(({ syncId }) => syncId));
+            const removedRows = yield* Effect.forEach(
+                [...baseRows.values()].filter(row => row.tableName === tableName && !serverIds.has(row.syncId)),
+                row => Effect.map(toBaseCells(descriptor, row, unitIds), cells => ({ syncId: row.syncId, cells }))
+            );
+            const naturalKeys = tableName === entriesTable ? [] : (SYNC_CHILD_NATURAL_KEYS[tableName] ?? []);
+            const isSameRow = (first: Readonly<Record<string, SyncCellType>>, second: Readonly<Record<string, SyncCellType>>) =>
+                isSameEntryContent([first], [second], property => isEmptyArray(naturalKeys) || naturalKeys.includes(property));
             let isWritten = false;
 
             for (const serverRow of serverRows) {
@@ -454,7 +462,9 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     }
 
                     const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
+                    const baseCells = isDefined(baseRow)
+                        ? yield* toBaseCells(descriptor, baseRow, unitIds)
+                        : (removedRows.find(({ cells }) => isDefined(adoptedLocal) && isSameRow(cells, serverCells))?.cells ?? null);
                     const result = mergeSyncRow({
                         local: localCells,
                         base: baseCells,
@@ -492,15 +502,11 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 return { isWritten, keptColumns };
             }
 
-            const serverIds = new Set(serverRows.map(({ syncId }) => syncId));
-            const removedRows = [...baseRows.values()].filter(row => row.tableName === tableName && !serverIds.has(row.syncId));
-            const removedCells = yield* Effect.forEach(removedRows, row => toBaseCells(descriptor, row, unitIds));
-
             for (const localRow of unmatchedLocalRows) {
                 const localCells = toLocalCells(descriptor, localRow);
-                const isUnchanged = removedCells.some(cells => isSameEntryContent([cells], [localCells]));
+                const isRemoved = removedRows.some(({ syncId, cells }) => syncId === localRow['sync_id'] || isSameRow(cells, localCells));
 
-                if (!isGated || isUnchanged) {
+                if (!isGated || isRemoved) {
                     yield* repository.deleteRow(tableName, localRow.localRowId);
                     isWritten = true;
                 } else {
