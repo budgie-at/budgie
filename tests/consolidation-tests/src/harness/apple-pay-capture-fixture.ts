@@ -1,3 +1,5 @@
+import { expect } from 'bun:test';
+
 import {
     AccountTypeEnum,
     CategorySourceEnum,
@@ -18,7 +20,6 @@ import {
 } from '@budgie/sync';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

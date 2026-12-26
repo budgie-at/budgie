@@ -7,4 +7,5 @@ export interface SyncRowReferenceInterface {
     readonly tableName: string;
     readonly kind: SyncReferenceKindEnum;
     readonly key: string;
+    readonly isAwaited?: boolean;
 }

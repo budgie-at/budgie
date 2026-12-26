@@ -8,7 +8,7 @@
         "declaration": false,
         "declarationMap": false,
         "allowJs": true,
-        "types": ["node"],
+        "types": ["node", "bun"],
         "paths": {
             "@app/*": ["../../packages/app/src/*"],
             "expo-app-intents": ["../../packages/app/node_modules/expo-app-intents/build/index.d.ts"],
@@ -16,5 +16,5 @@
             "whisper.rn": ["../../packages/app/node_modules/whisper.rn/lib/typescript/index.d.ts"]
         }
     },
-    "include": ["src/**/*.ts", "vitest.config.ts", "../../packages/app/uniwind-types.d.ts"]
+    "include": ["src/**/*.ts", "../../packages/app/uniwind-types.d.ts"]
 }

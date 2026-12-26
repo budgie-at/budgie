@@ -1,6 +1,7 @@
+import { afterEach, beforeEach } from 'bun:test';
+
 import { assertStoredBalancesMatchLedger, resetTestDb } from '@budgie-at/test-kit';
 import * as Effect from 'effect/Effect';
-import { afterEach, beforeEach } from 'vitest';
 
 import { rebuildStoredBalances, testDb, TestLayer } from './test-context';
 

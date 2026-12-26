@@ -1,7 +1,7 @@
 import { TestSeedService, assertStoredBalancesMatchLedger, resetTestDb } from '@budgie-at/test-kit';
 import { SyncAutomationEmbeddingBoost, SyncAutomationService, SyncAutomationYieldTagRepair, SyncApplyService } from '@budgie/cloud-sync';
 import { P2pTransferTitleResolver } from '@budgie/consolidation';
-import { Db, ExternalSourceEnum } from '@budgie/contracts';
+import { Db, ExternalSourceEnum, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 import { LedgerWorkload } from '@budgie/ledger';
 import { RecurringService } from '@budgie/recurring';
 import { YieldTagRepairService, transferConsolidationBankFlowLayer } from '@budgie/sync';
@@ -55,7 +55,8 @@ export const pullWithAutomation = (
     database: DB,
     cloud: FakeCloudTransport,
     deviceId: string,
-    options: FakeCloudDeliveryOptionsInterface = {}
+    options: FakeCloudDeliveryOptionsInterface = {},
+    afterBatch: Effect.Effect<unknown, unknown, Db> = Effect.void
 ) =>
     onAutomatedDevice(
         database,
@@ -65,9 +66,14 @@ export const pullWithAutomation = (
             let applied = 0;
 
             for (const batch of cloud.pull(deviceId, options)) {
-                yield* automationService.afterApply(yield* applyService.apply(batch));
+                yield* automationService.afterApply(yield* applyService.apply(batch, true));
+                yield* afterBatch;
                 applied += 1;
             }
+
+            yield* applyService.applyAwaited([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE], result =>
+                Effect.asVoid(Effect.andThen(automationService.afterApply(result), afterBatch))
+            );
 
             return applied;
         })
@@ -113,6 +119,8 @@ export const reapplyAutomation = (database: DB, transactionSyncIds: readonly str
                 touchedRows: { transactions: transactionSyncIds },
                 deleted: {},
                 accountIds: [],
+                replayedSyncIds: [],
+                replayedAccountIds: [],
                 heldBack: 0,
                 skipped: 0,
                 rejected: [],

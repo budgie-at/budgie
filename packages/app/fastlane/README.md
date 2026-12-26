@@ -236,15 +236,15 @@ missing from either.
 
 ## Character limits
 
-| Field                        | App Store | Play Store |
-| ---------------------------- | --------- | ---------- |
-| Name / title                 | 30        | 30         |
-| Subtitle                     | 30        | n/a        |
-| Short description            | n/a       | 80         |
-| Keywords                     | 100       | n/a        |
-| Promotional text             | 170       | n/a        |
-| Description / full description | 4000    | 4000       |
-| Release notes / changelog    | 4000      | 500        |
+| Field                          | App Store | Play Store |
+| ------------------------------ | --------- | ---------- |
+| Name / title                   | 30        | 30         |
+| Subtitle                       | 30        | n/a        |
+| Short description              | n/a       | 80         |
+| Keywords                       | 100       | n/a        |
+| Promotional text               | 170       | n/a        |
+| Description / full description | 4000      | 4000       |
+| Release notes / changelog      | 4000      | 500        |
 
 Keywords are comma-separated with no spaces after the commas.
 
@@ -252,7 +252,7 @@ Keywords are comma-separated with no spaces after the commas.
 
 `native-publish.yml` runs `fastlane store_preflight` as the pre-submit command
 on both platforms, so a broken tree fails in seconds instead of after the build
-and submission, then `pnpm store:notes -- --check` (warn-only, never blocks the
+and submission, then `bun run store:notes --check` (warn-only, never blocks the
 publish) followed by `fastlane <platform> <platform>_metadata` after submit,
 adding `<platform>_screenshots` when the `push_screenshots` dispatch input is
 `true`. The Android half stays inert until `enable-android: true`
@@ -266,8 +266,8 @@ screenshot variant and the PNG slot sizes.
 ## Release notes workflow (local-first)
 
 Release notes are generated locally, never in CI, and the committed files are
-the source of truth. Run `pnpm store:notes` from `packages/app` before cutting
-a release, then commit `metadata/ios/**/release_notes.txt`,
+the source of truth. Run `bun run store:notes` from `packages/app` before
+starting the Release PR workflow, then commit `metadata/ios/**/release_notes.txt`,
 `metadata/android/**/changelogs/default.txt`, and
 `metadata/release-notes-state.json`.
 
@@ -287,7 +287,7 @@ since the latest `v*` tag (types `feat`, `fix`, `perf`, unscoped or scoped
   so they can be translated by hand or through the same agent flow that
   maintains the Lingui catalogs.
 
-`pnpm store:notes --check` reports whether user-facing commits landed after
+`bun run store:notes --check` reports whether user-facing commits landed after
 the state file was written. It only warns and never blocks a release.
 
 ## Refresh procedure

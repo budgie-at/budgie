@@ -1,6 +1,9 @@
 import { isDefined } from '@rnw-community/shared';
 
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
+
+import { getSyncItemKey } from './get-sync-item-key.util';
 
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
@@ -18,7 +21,7 @@ export class SyncHeldQueue {
     }
 
     set(item: SyncApplyItemInterface, missing: SyncRowReferenceInterface): void {
-        const key = SyncHeldQueue.keyOf(item);
+        const key = getSyncItemKey(item);
 
         this.deleteByKey(key);
         this.held.set(key, { item, missing });
@@ -37,7 +40,36 @@ export class SyncHeldQueue {
     }
 
     delete(item: SyncApplyItemInterface): void {
-        this.deleteByKey(SyncHeldQueue.keyOf(item));
+        this.deleteByKey(getSyncItemKey(item));
+    }
+
+    findWaitingFor(names: readonly string[]): readonly string[] {
+        return names.flatMap(name =>
+            [...(this.heldByMissingKey.get(name) ?? [])].map(key => this.held.get(key)?.item.decoded.recordName).filter(isDefined)
+        );
+    }
+
+    findMerge(name: string): readonly SyncApplyItemInterface[] {
+        return [...(this.heldByRecordName.get(name) ?? []), ...(this.heldByLinkId.get(name) ?? [])]
+            .map(key => this.held.get(key))
+            .filter(isDefined)
+            .filter(({ missing }) => missing.tableName === 'transactions')
+            .map(({ item }) => item);
+    }
+
+    pullSeparable(): { readonly sources: SyncApplyItemInterface[]; readonly mergeNames: ReadonlySet<string> } {
+        const entries = [...this.held];
+        const keysOf = (property: string) => entries.filter(([, { missing }]) => missing.column === property);
+
+        return {
+            mergeNames: new Set(
+                keysOf('originalTransactionId').flatMap(([, { item }]) => [
+                    item.decoded.recordName,
+                    deriveTransactionLinkId(item.decoded.recordName)
+                ])
+            ),
+            sources: this.pullKeys(keysOf('consolidationParentTransactionId').map(([key]) => key))
+        };
     }
 
     pullWokenFromArrivals(arrivals: ReadonlySet<string>): {
@@ -55,7 +87,7 @@ export class SyncHeldQueue {
         }
 
         const woken = this.pullKeys(candidateKeys);
-        const knownKeys = new Set<string>([...this.held.keys(), ...woken.map(item => SyncHeldQueue.keyOf(item))]);
+        const knownKeys = new Set<string>([...this.held.keys(), ...woken.map(item => getSyncItemKey(item))]);
 
         return { woken, knownKeys };
     }
@@ -101,10 +133,6 @@ export class SyncHeldQueue {
         }
 
         return pulled;
-    }
-
-    private static keyOf(item: SyncApplyItemInterface): string {
-        return `${item.decoded.zone}|${item.decoded.recordName}`;
     }
 
     private static addIndex(index: Map<string, Set<string>>, indexKey: string, key: string): void {

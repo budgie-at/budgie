@@ -1,3 +1,5 @@
+import { it as bunIt } from 'bun:test';
+
 import {
     AccountBalanceRepository,
     AccountEntityTable,
@@ -793,19 +795,19 @@ describe('own transfer detector', () => {
     it('rejects an alphanumeric payment identifier as a card suffix', () => {
         expect(ownTransferDetector.matchesAccount('PAYPAL *1234ABCD', { externalId: null, title: 'Visa •1234' })).toBe(false);
     });
-    it.each(['1234', '991234', '*1234', '***1234', 'abcdefghijkl1234'])('rejects the non card-shaped external id %s', externalId => {
+    bunIt.each(['1234', '991234', '*1234', '***1234', 'abcdefghijkl1234'])('rejects the non card-shaped external id %s', externalId => {
         expect(ownTransferDetector.matchesAccount('Переказ на картку *1234', { externalId, title: 'Savings' })).toBe(false);
     });
-    it.each(['4731 **** **** 1234', '537541******1234', '5375****1234', '4731123412341234'])(
+    bunIt.each(['4731 **** **** 1234', '537541******1234', '5375****1234', '4731123412341234'])(
         'accepts the card-shaped external id %s',
         externalId => {
             expect(ownTransferDetector.matchesAccount('Переказ на картку *1234', { externalId, title: 'Savings' })).toBe(true);
         }
     );
-    it.each(['SQ *1234 COFFEE', 'PAYPAL *1234 SHOP', 'UBER *1234 TRIP'])('rejects the merchant descriptor %s as a card mask', title => {
+    bunIt.each(['SQ *1234 COFFEE', 'PAYPAL *1234 SHOP', 'UBER *1234 TRIP'])('rejects the merchant descriptor %s as a card mask', title => {
         expect(ownTransferDetector.matchesAccount(title, { externalId: null, title: 'Visa •1234' })).toBe(false);
     });
-    it.each([
+    bunIt.each([
         'Переказ на картку *1234',
         'To card •1234',
         'Переказ на картку *1234 через Приват24',
@@ -815,10 +817,13 @@ describe('own transfer detector', () => {
     ])('matches the account title mask for %s', title => {
         expect(ownTransferDetector.matchesAccount(title, { externalId: null, title: 'Visa •1234' })).toBe(true);
     });
-    it.each(['400000****2468', '*2468', '****2468', '•2468', 'Зі своєї картки *2468'])('matches the account title mask for %s', title => {
-        expect(ownTransferDetector.matchesAccount(title, { externalId: 'fixture-mono-id', title: 'Monobank Black •2468' })).toBe(true);
-    });
-    it.each([
+    bunIt.each(['400000****2468', '*2468', '****2468', '•2468', 'Зі своєї картки *2468'])(
+        'matches the account title mask for %s',
+        title => {
+            expect(ownTransferDetector.matchesAccount(title, { externalId: 'fixture-mono-id', title: 'Monobank Black •2468' })).toBe(true);
+        }
+    );
+    bunIt.each([
         'Олена Коваленко',
         'Kovalenko Olena',
         'own card *9999',
@@ -832,11 +837,15 @@ describe('own transfer detector', () => {
     ])('recognizes own movement signal %s', title => {
         expect(ownTransferDetector.matches(title, ['Коваленко Олена'])).toBe(true);
     });
-    it.each(['Amy Cardenas', 'Tommy Card Shop', 'Brown Accountants', 'Top up my card Uber', 'Поповнення на мою картку Uber', 'Tax 2024'])(
-        'rejects unrelated title %s',
-        title => {
-            expect(ownTransferDetector.matches(title, ['Коваленко Олена'])).toBe(false);
-            expect(ownTransferDetector.matchesAbbreviatedName(title, ['Коваленко Олена'])).toBe(false);
-        }
-    );
+    bunIt.each([
+        'Amy Cardenas',
+        'Tommy Card Shop',
+        'Brown Accountants',
+        'Top up my card Uber',
+        'Поповнення на мою картку Uber',
+        'Tax 2024'
+    ])('rejects unrelated title %s', title => {
+        expect(ownTransferDetector.matches(title, ['Коваленко Олена'])).toBe(false);
+        expect(ownTransferDetector.matchesAbbreviatedName(title, ['Коваленко Олена'])).toBe(false);
+    });
 });

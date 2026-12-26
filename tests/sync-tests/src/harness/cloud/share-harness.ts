@@ -15,7 +15,7 @@ import { isRecord, isString } from '@rnw-community/shared';
 
 import { testDb } from '../scenario/test-db';
 
-import { applyPulledBatches, deviceLayer } from './apply-harness';
+import { applyPulledBatches, deviceLayer, drainOutbox } from './apply-harness';
 
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { FakeCloudTransport } from './fake-cloud-transport';
@@ -94,16 +94,17 @@ const resetDevice = (database: DB) =>
         yield* client.unsafe(`UPDATE settings SET household_share_everything = 0`);
     }).pipe(Effect.andThen(resetTestDb(database)));
 
+export const prepareDevice = (database: DB, role: SyncZoneRoleEnum) =>
+    Effect.andThen(resetDevice(database), joinHousehold(database, role, role === SyncZoneRoleEnum.OWNER ? '__defaultOwner__' : 'Bob'));
+
 export const prepareHousehold = (deviceB: DB, memberRole: SyncZoneRoleEnum) =>
-    Effect.gen(function* () {
-        yield* resetDevice(testDb);
-        yield* resetDevice(deviceB);
-        yield* joinHousehold(testDb, SyncZoneRoleEnum.OWNER, '__defaultOwner__');
-        yield* joinHousehold(deviceB, memberRole, memberRole === SyncZoneRoleEnum.OWNER ? '__defaultOwner__' : 'Bob');
-    });
+    Effect.andThen(prepareDevice(testDb, SyncZoneRoleEnum.OWNER), prepareDevice(deviceB, memberRole));
 
 export const reconcileDevice = (database: DB) =>
     onShareDevice(
         database,
         Effect.flatMap(HouseholdShareService, service => service.reconcile())
     );
+
+export const uploadDevice = (database: DB, clouds: ShareCloudsInterface) =>
+    Effect.andThen(reconcileDevice(database), drainOutbox(database, clouds));

@@ -13,7 +13,7 @@
 
 <p align="center">
     <a href="LICENSE"><img alt="License: O'SAASY" src="https://img.shields.io/badge/license-O'SAASY-blue"></a>
-    <a href="https://github.com/budgie-at/budgie/actions/workflows/main.yml"><img alt="Deploy production workflow status" src="https://github.com/budgie-at/budgie/actions/workflows/main.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/budgie-at/budgie/actions/workflows/release.yml"><img alt="Release workflow status" src="https://github.com/budgie-at/budgie/actions/workflows/release.yml/badge.svg?branch=main"></a>
     <img alt="Platform: iOS" src="https://img.shields.io/badge/platform-iOS-lightgrey">
     <a href="https://www.budgie.at"><img alt="Website: budgie.at" src="https://img.shields.io/badge/web-budgie.at-green"></a>
 </p>
@@ -62,7 +62,7 @@ Screenshots show fixture data.
 - App lock with a PIN and biometrics, and screenshot protection.
 - Five languages: English, German, Spanish, French and Ukrainian.
 
-**Platforms.** iOS and iPadOS are the supported platforms: releases are built and published for iOS, and the end-to-end suite runs on iOS simulators. The Expo project also carries Android configuration (`pnpm android`, a package id and Play Store metadata), but the production release pipeline has Android publishing switched off.
+**Platforms.** iOS and iPadOS are the supported platforms: releases are built and published for iOS, and the end-to-end suite runs on iOS simulators. The Expo project also carries Android configuration (`bun run android`, a package id and Play Store metadata), but the production release pipeline has Android publishing switched off.
 
 ## Privacy and data
 
@@ -77,17 +77,17 @@ Screenshots show fixture data.
 
 ## Tech stack
 
-| Area | Technology |
-| --- | --- |
-| App | Expo 58, React Native 0.88, React 19.3 with React Compiler, Expo Router 58 |
-| Data | SQLite through `@op-engineering/op-sqlite` (SQLCipher, sqlite-vec, FTS5) and Drizzle ORM 1.0 RC |
-| Logic | [Effect](https://effect.website) 4: services, layers, typed errors, atoms for live queries |
-| Styling and UI | Uniwind 1.13 (Tailwind CSS 4 for React Native), Reanimated 4, LegendList |
-| i18n | Lingui 6.13 |
-| On-device AI | `llama.rn` (embeddings, language model, Whisper) |
-| Landing site | Next.js 16, React 19, Tailwind CSS 4 |
-| Tooling | pnpm 12, Turborepo, Lerna, TypeScript 6 API, `tsrs` from `@effect/tsgo`, Oxlint with Effect rules, Oxfmt, Knip, jscpd |
-| Tests | Vitest and `@effect/vitest`; end-to-end tests on iOS simulators |
+| Area           | Technology                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| App            | Expo 58, React Native 0.88, React 19.3 with React Compiler, Expo Router 58                                            |
+| Data           | SQLite through `@op-engineering/op-sqlite` (SQLCipher, sqlite-vec, FTS5) and Drizzle ORM 1.0 RC                       |
+| Logic          | [Effect](https://effect.website) 4: services, layers, typed errors, atoms for live queries                            |
+| Styling and UI | Uniwind 1.13 (Tailwind CSS 4 for React Native), Reanimated 4, LegendList                                              |
+| i18n           | Lingui 6.13                                                                                                           |
+| On-device AI   | `llama.rn` (embeddings, language model, Whisper)                                                                      |
+| Landing site   | Next.js 16, React 19, Tailwind CSS 4                                                                                  |
+| Tooling        | Bun 1.5, Turborepo, TypeScript 6 API, `tsrs` from `@effect/tsgo`, Oxlint with Effect rules, Oxfmt, Knip, jscpd        |
+| Tests          | `bun test` and `@effect/vitest`; end-to-end tests on iOS simulators                                                   |
 
 ## Repository layout
 
@@ -115,31 +115,31 @@ docs/              Engineering notes: i18n, component composition, toolchain, Cl
 
 ## Getting started
 
-Requirements: Node.js 22.22.2 or newer and pnpm 12.16.1 (the `packageManager` field; `corepack enable` picks it up). Running the app needs a Mac with Xcode, because the app uses native modules and runs as an Expo dev client rather than in Expo Go.
+Requirements: Bun 1.5.0 (the `packageManager` field) and Node.js 22.22.2 or newer for Expo and Next. Running the app needs a Mac with Xcode, because the app uses native modules and runs as an Expo dev client rather than in Expo Go.
 
 ```bash
-pnpm install
-pnpm build
+bun install
+bun run build
 ```
 
 Run the app in a development build on the iOS simulator (this variant builds with on-device AI disabled):
 
 ```bash
 cd packages/app
-pnpm ios
+bun run ios
 ```
 
 Start the Metro dev server for an installed dev client:
 
 ```bash
 cd packages/app
-pnpm start
+bun run start
 ```
 
 Run the marketing site:
 
 ```bash
-pnpm --filter @budgie-at/landing start
+bun run --filter @budgie-at/landing start
 ```
 
 ## Development
@@ -147,12 +147,12 @@ pnpm --filter @budgie-at/landing start
 Run these before committing, in this order:
 
 ```bash
-pnpm format && pnpm ts && pnpm lint && pnpm deadcode && pnpm cpd
+bun run format && bun run ts && bun run lint && bun run deadcode && bun run cpd
 ```
 
-- `pnpm test` runs the Turborepo `test` task. Domain packages keep suites in `packages/<name>/test/`, the app has a small node suite in `packages/app/test/`, and cross-package scenarios live in `tests/sync-tests`, `tests/budget-tests` and `tests/consolidation-tests`. There are no component tests.
+- `bun run test` runs the Turborepo `test` task. Domain packages keep suites in `packages/<name>/test/`, the app has a small node suite in `packages/app/test/`, and cross-package scenarios live in `tests/sync-tests`, `tests/budget-tests` and `tests/consolidation-tests`. There are no component tests.
 - End-to-end tests live in `e2e/` and run against an E2E build of the app on iOS simulators. See [the E2E runbook](tests/app-tests/E2E-RUNBOOK.md).
-- After changing user-facing text, run `pnpm i18n:sync` and commit the `.po` and `.ts` catalogs. See [docs/i18n.md](docs/i18n.md).
+- After changing user-facing text, run `bun run i18n:sync` and commit the `.po` and `.ts` catalogs. See [docs/i18n.md](docs/i18n.md).
 - Pull requests do not compile native code when a prebuilt base binary exists for their native key. See [AGENTS.md](AGENTS.md) for the CI model.
 
 ## Contributing

@@ -1,8 +1,9 @@
+import { expect } from 'bun:test';
+
 import { ConsolidationCandidateRepository } from '@budgie/consolidation';
 import { TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import { sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { fetchLedgerBalances, fetchLedgerEntry, fetchSingleCanonicalId } from './consolidation-revert-audit';
 import { runConsolidation } from './run-consolidation';

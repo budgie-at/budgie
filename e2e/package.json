@@ -3,19 +3,18 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "simlock:install": "command -v jq >/dev/null || { echo 'simlock:install needs jq' >&2; exit 1; } && curl -fsSLo node_modules/.fetch-e2e-simlock.sh https://raw.githubusercontent.com/rnw-community/mobile-ci/f059ea2e5781547309e6fe757630f9bf2bf4bd83/scripts/fetch-e2e-simlock.sh && bash node_modules/.fetch-e2e-simlock.sh f059ea2e5781547309e6fe757630f9bf2bf4bd83 .",
-        "test:ios": "e2e run --target ios",
+        "simlock:install": "command -v jq >/dev/null || { echo 'simlock:install needs jq' >&2; exit 1; } && curl -fsSLo node_modules/.fetch-e2e-simlock.sh https://raw.githubusercontent.com/rnw-community/mobile-ci/b5c87d443049d8da37f67dec08816b8bea95dfda/scripts/fetch-e2e-simlock.sh && bash node_modules/.fetch-e2e-simlock.sh b5c87d443049d8da37f67dec08816b8bea95dfda .",
         "test:android": "E2E_PLATFORM=android e2e run --target android",
-        "ts": "tsc --noEmit"
-    },
-    "devDependencies": {
-        "@e2e-dev/mobile": "0.12.5",
-        "e2e": "0.22.0",
-        "agent-device": "0.21.43",
-        "@types/node": "^22.10.0",
-        "typescript": "~5.9.3"
+        "test:ios": "e2e run --target ios",
+        "ts": "bun check --no-script -p ."
     },
     "overrides": {
         "agent-device": "$agent-device"
+    },
+    "devDependencies": {
+        "@e2e-dev/mobile": "0.12.5",
+        "@types/node": "^22.10.0",
+        "agent-device": "0.21.43",
+        "e2e": "0.22.0"
     }
 }

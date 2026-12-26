@@ -18,6 +18,8 @@ const decodeEnvelope = Schema.decodeUnknownSync(EnvelopeSchema);
 const cloneJson = (value: unknown): unknown => structuredClone(value);
 
 export class FakeCloudTransport {
+    isStrict = false;
+
     private readonly changes = new Map<string, StoredChangeInterface>();
     private readonly cursors = new Map<string, number>();
     private readonly zoneAccess = new Map<string, Set<string>>();
@@ -94,13 +96,21 @@ export class FakeCloudTransport {
     }
 
     systemFieldsFor(version: number): string {
-        return `system-fields-${version}`;
+        return btoa(`bplist00system-fields-${version}`);
     }
 
     latestSystemFields(zone: string, recordName: string): string | null {
         const change = this.changes.get(`${zone}|${recordName}`);
 
         return change === undefined ? null : this.systemFieldsFor(change.version);
+    }
+
+    findStale(zone: string, recordName: string, systemFields: string | null): SyncIncomingRecordInterface | null {
+        const change = this.changes.get(`${zone}|${recordName}`);
+
+        return !this.isStrict || change === undefined || change.record === null || systemFields === this.systemFieldsFor(change.version)
+            ? null
+            : { record: cloneJson(change.record), systemFields: this.systemFieldsFor(change.version) };
     }
 
     pull(deviceId: string, options: FakeCloudDeliveryOptionsInterface = {}): readonly SyncApplyBatchInterface[] {

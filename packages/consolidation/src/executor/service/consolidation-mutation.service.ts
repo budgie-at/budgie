@@ -1,6 +1,8 @@
 import {
     CategorySourceEnum,
     Db,
+    isPreExistingCanonical,
+    TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryRepository,
     TransactionEntryTypeEnum,
@@ -25,6 +27,7 @@ import type { FeeEntrySourceInterface } from '../../query/interface/fee-entry-so
 import type { CanonicalTransferInputInterface } from '../interface/canonical-transfer-input.interface';
 import type {
     AtmCashWithdrawalCandidateInterface,
+    ExistingTransferIncomeDuplicateCandidateInterface,
     TransactionEntryEntityInterface,
     TransactionWithEntriesEntityInterface
 } from '@budgie/contracts';
@@ -218,22 +221,36 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 yield* transactionConsolidationRepository.setConsolidationParent(sourceTransactionIds, canonicalTransactionId);
             });
 
+            const createCanonicalTransferWithFeesAndMove = Effect.fn('ConsolidationMutationService.createCanonicalTransferWithFeesAndMove')(
+                function* (
+                    input: CanonicalTransferInputInterface,
+                    sourceTransactionIds: number[],
+                    sourceTransactions: readonly TransactionWithEntriesEntityInterface[]
+                ) {
+                    const canonicalTransaction = yield* createCanonicalTransfer(input, sourceTransactionIds, sourceTransactions);
+
+                    yield* createMissingTransferFeeEntries([], sourceTransactions, canonicalTransaction.id);
+                    yield* moveSourcesToCanonical(sourceTransactionIds, canonicalTransaction.id);
+
+                    return canonicalTransaction;
+                }
+            );
+
+            const attachToCanonical = Effect.fn('ConsolidationMutationService.attachToCanonical')(function* (
+                canonical: TransactionWithEntriesEntityInterface,
+                sources: readonly TransactionWithEntriesEntityInterface[],
+                accountIds?: readonly number[]
+            ) {
+                yield* createMissingTransferFeeEntries(canonical.entries, sources, canonical.id, accountIds);
+                yield* moveSourcesToCanonical(
+                    sources.map(({ id }) => id),
+                    canonical.id
+                );
+            });
+
             return {
                 createCanonicalTransfer,
-                createCanonicalTransferWithFeesAndMove: Effect.fn('ConsolidationMutationService.createCanonicalTransferWithFeesAndMove')(
-                    function* (
-                        input: CanonicalTransferInputInterface,
-                        sourceTransactionIds: number[],
-                        sourceTransactions: readonly TransactionWithEntriesEntityInterface[]
-                    ) {
-                        const canonicalTransaction = yield* createCanonicalTransfer(input, sourceTransactionIds, sourceTransactions);
-
-                        yield* createMissingTransferFeeEntries([], sourceTransactions, canonicalTransaction.id);
-                        yield* moveSourcesToCanonical(sourceTransactionIds, canonicalTransaction.id);
-
-                        return canonicalTransaction;
-                    }
-                ),
+                createCanonicalTransferWithFeesAndMove,
                 createAtmCashWithdrawalFeeEntry: Effect.fn('ConsolidationMutationService.createAtmCashWithdrawalFeeEntry')(function* (
                     candidate: AtmCashWithdrawalCandidateInterface,
                     sourceTransactions: TransactionWithEntriesEntityInterface[],
@@ -292,6 +309,39 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                     yield* createCanonicalFeeEntries(feeEntries, canonicalTransactionId);
                 }),
                 moveSourcesToCanonical,
+                attachToCanonical,
+                mergeDuplicatesIntoTransfer: Effect.fn('ConsolidationMutationService.mergeDuplicatesIntoTransfer')(function* (
+                    candidate: ExistingTransferIncomeDuplicateCandidateInterface,
+                    existingTransfer: TransactionWithEntriesEntityInterface,
+                    duplicates: readonly TransactionWithEntriesEntityInterface[]
+                ) {
+                    if (isDefined(existingTransfer.consolidationType) && !isPreExistingCanonical(existingTransfer)) {
+                        yield* attachToCanonical(existingTransfer, duplicates);
+
+                        return;
+                    }
+
+                    yield* createCanonicalTransferWithFeesAndMove(
+                        {
+                            title: isNotEmptyString(existingTransfer.title)
+                                ? existingTransfer.title
+                                : (candidate.duplicateTransactionTitle ?? ''),
+                            operatedAt: Math.floor(existingTransfer.operatedAt.getTime() / 1000),
+                            fromAccountId: candidate.sourceAccountId,
+                            toAccountId: candidate.targetAccountId,
+                            fromAmount: candidate.sourceAmount,
+                            toAmount: candidate.amount,
+                            exchangeRate: candidate.exchangeRate,
+                            consolidationType: TransactionConsolidationTypeEnum.TRANSFER_PAIR,
+                            fromEntryExchangeRate: candidate.exchangeRate,
+                            toEntryExchangeRate: 1,
+                            fromEntryToIban:
+                                existingTransfer.entries.find(entry => entry.accountId === candidate.sourceAccountId)?.toIban ?? null
+                        },
+                        [existingTransfer.id, ...duplicates.map(({ id }) => id)],
+                        [existingTransfer, ...duplicates]
+                    );
+                }),
                 copyManualExpenseDuplicateUserData: Effect.fn('ConsolidationMutationService.copyManualExpenseDuplicateUserData')(function* (
                     syncedTransaction: TransactionWithEntriesEntityInterface,
                     manualTransaction: TransactionWithEntriesEntityInterface

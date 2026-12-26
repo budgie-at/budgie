@@ -1,5 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
-import { vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 
 import { getImportMatchDescription } from '../src/import/utils/get-import-match-description.util';
 import { getImportRequiredFooter } from '../src/import/utils/get-import-required-footer.util';

@@ -80,7 +80,7 @@ jobs:
 
     code-quality:
         name: Code quality checks
-        # The monorepo typecheck + type-aware oxlint + build need more than the
+        # The monorepo typecheck + type-aware lint + build need more than the
         # 4 GiB 2x4 shape.
         runs-on: [self-hosted, linux-portable-4x8]
         timeout-minutes: 60
@@ -104,7 +104,7 @@ jobs:
                   skip-llama-postinstall: 'true'
 
             - name: Lingui catalogs are up to date
-              run: pnpm i18n:check
+              run: bun run i18n:check
 
             - name: Read current PR title
               id: current-pr
@@ -121,49 +121,43 @@ jobs:
             - name: Lint the PR Title
               env:
                   PR_TITLE: ${{ steps.current-pr.outputs.title }}
-              run: printf '%s\n' "$PR_TITLE" | node_modules/.bin/commitlint
+              run: printf '%s\n' "$PR_TITLE" | bunx --bun --no-install commitlint
+
+            - name: Lint the commit titles
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --paginate --jq '.[].commit.message | split("\n")[0]' > "$RUNNER_TEMP/titles"
+                  failed=0
+                  while IFS= read -r title; do
+                    bunx --bun --no-install commitlint <<< "$title" || failed=1
+                  done < "$RUNNER_TEMP/titles"
+                  exit "$failed"
 
             - name: Formatting checks
-              run: pnpm format:check
+              run: bun run format:check
 
             - name: Typescript checks
-              run: pnpm ts
+              run: bun run ts
 
             - name: Lint checks
-              run: pnpm lint && pnpm test:lint
+              run: bun run lint && bun run test:lint
 
             - name: Deadcode detection
-              run: pnpm deadcode
+              run: bun run deadcode
 
             - name: Copy/Paste detection
-              run: pnpm cpd
+              run: bun run cpd
 
             - name: Build
-              run: pnpm build
+              run: bun run build
 
             - name: Verify generated files are committed
               run: git diff --exit-code
 
     unit-tests:
-        name: Unit tests (${{ matrix.suite }})
+        name: Unit tests
         runs-on: [self-hosted, linux-portable-4x8]
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - suite: packages
-                      filters: --filter=!@budgie-at/sync-tests --filter=!@budgie-at/consolidation-tests
-                    - suite: sync 1/3
-                      filters: --filter=@budgie-at/sync-tests
-                      args: -- --shard=1/3
-                    - suite: sync 2/3
-                      filters: --filter=@budgie-at/sync-tests
-                      args: -- --shard=2/3
-                    - suite: sync 3/3
-                      filters: --filter=@budgie-at/sync-tests
-                      args: -- --shard=3/3
-                    - suite: consolidation
-                      filters: --filter=@budgie-at/consolidation-tests
         timeout-minutes: 45
         permissions:
             contents: read
@@ -184,7 +178,7 @@ jobs:
                   skip-llama-postinstall: 'true'
 
             - name: Unit tests
-              run: pnpm test --concurrency=2 ${{ matrix.filters }} ${{ matrix.args }}
+              run: bun run test --concurrency=2 --continue=dependencies-successful
 
     e2e-script-tests:
         if: needs.detect-mobile-impact.outputs.e2e-scripts == 'true'
@@ -204,6 +198,12 @@ jobs:
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version: 22.22.2
+
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version-file: package.json
+                  no-cache: true
 
             - name: Install sqlite3 and ruby
               timeout-minutes: 3
@@ -247,19 +247,15 @@ jobs:
         permissions:
             contents: write
             pull-requests: write
-        uses: rnw-community/mobile-ci/.github/workflows/expo-ota-preview.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/.github/workflows/expo-ota-preview.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             app-dir: packages/app
             scheme: budgie
             platforms: ios,android
-            package-manager: pnpm
-            install-command: pnpm install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-rc.7-react-native-0.88.1
+            package-manager: bun
+            install-command: bun install --frozen-lockfile
             runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
-            build-command: pnpm exec turbo build --filter='@budgie/*'
+            build-command: bunx --no-install turbo build --filter='@budgie/*'
             release-tag-prefix: ota-pr${{ github.event.pull_request.number }}
             prune-keep: '100'
 
@@ -270,19 +266,16 @@ jobs:
         permissions:
             contents: read
             pull-requests: read
-        uses: rnw-community/mobile-ci/.github/workflows/expo-fingerprint-guard.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/.github/workflows/expo-fingerprint-guard.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             working-directory: packages/app
             platforms: ios,android
             app-env: |
                 APP_VARIANT=production
-            package-manager: pnpm
-            install-command: pnpm install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-rc.7-react-native-0.88.1
-            runner-labels: '["self-hosted","linux-portable-4x8"]'
+            package-manager: bun
+            # The base of an older pull request still has only the pnpm lockfile.
+            install-command: if [ -f bun.lock ]; then bun install --frozen-lockfile; else npx --yes pnpm@12.16.1 install --frozen-lockfile; fi
+            runner-labels: '["self-hosted","linux-portable-2x4"]'
             node-version: 22.22.2
 
     ios-e2e:
@@ -299,11 +292,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        concurrency:
-            group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
-            queue: max
-            cancel-in-progress: false
-        uses: rnw-community/mobile-ci/.github/workflows/ios-maestro.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
@@ -324,13 +313,9 @@ jobs:
                 APP_VARIANT=e2e
                 EXPO_PUBLIC_AI_DISABLE=true
                 EXPO_PUBLIC_LOGGING_DISABLE=true
-            install-command: pnpm install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-rc.7-react-native-0.88.1
-            package-manager: pnpm
-            build-command: pnpm exec turbo build --filter='@budgie/*'
+            install-command: bun install --frozen-lockfile
+            package-manager: bun
+            build-command: bunx --no-install turbo build --filter='@budgie/*'
             rct-use-prebuilt-rncore: true
             rct-use-rn-dep: true
             expo-use-precompiled-modules: true
@@ -348,11 +333,12 @@ jobs:
                 extra.loggingEnabled=false
             # The e2e suite (e2e/), run from Linux against the Mac Studio simlock
             # farm: no macOS test runner is used.
-            test-framework: e2e
             e2e-dir: e2e
             e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
+            e2e-concurrency-group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
             e2e-workers: '6'
             e2e-retries: '1'
+            e2e-retry-engine-failures: true
             e2e-timeout-minutes: 100
             e2e-capacity-wait-minutes: 25
             # The public gateway, not the LAN address: only one Linux host shares the farm's LAN,
@@ -369,11 +355,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        concurrency:
-            group: android-emulator-farm
-            queue: max
-            cancel-in-progress: false
-        uses: rnw-community/mobile-ci/.github/workflows/android-maestro.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             turbo-version: 2.11.10
@@ -391,13 +373,9 @@ jobs:
                 APP_VARIANT=e2e
                 EXPO_PUBLIC_AI_DISABLE=true
                 EXPO_PUBLIC_LOGGING_DISABLE=true
-            install-command: pnpm install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-rc.7-react-native-0.88.1
-            package-manager: pnpm
-            build-command: pnpm exec turbo build --filter='@budgie/*'
+            install-command: bun install --frozen-lockfile
+            package-manager: bun
+            build-command: bunx --no-install turbo build --filter='@budgie/*'
             fingerprint-env: |
                 APP_VARIANT=e2e
                 EXPO_PUBLIC_AI_DISABLE=true
@@ -410,11 +388,12 @@ jobs:
                 extra.appVariant=e2e
                 extra.aiEnabled=false
                 extra.loggingEnabled=false
-            test-framework: e2e
             e2e-dir: e2e
-            e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
+            e2e-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            e2e-concurrency-group: android-emulator-farm
             e2e-workers: '3'
             e2e-retries: '1'
+            e2e-retry-engine-failures: true
             e2e-timeout-minutes: 90
             e2e-capacity-wait-minutes: 30
             e2e-full-capacity-wait-minutes: 0

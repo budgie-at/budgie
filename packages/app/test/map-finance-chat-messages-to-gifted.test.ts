@@ -1,6 +1,7 @@
+import { describe, expect, it, vi } from 'bun:test';
+
 import { AiLanguageModelEnum } from '@budgie/contracts';
 import { FinanceChatFailureEnum, FinanceChatMessageKindEnum } from '@budgie/finance-chat';
-import { describe, expect, it, vi } from 'vitest';
 
 import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../src/finance-chat/constant/finance-chat-actor.constant';
 import { FINANCE_CHAT_SUGGESTIONS } from '../src/finance-chat/constant/finance-chat-text.constant';
@@ -99,7 +100,7 @@ describe('mapFinanceChatMessagesToGifted', () => {
         const liteReplies = lite[0]?.quickReplies?.values.map(reply => reply.value) ?? [];
 
         expect(liteReplies.slice(0, 2)).toEqual([FinanceChatQuickReplyEnum.RETRY, FinanceChatQuickReplyEnum.SWITCH_TO_APPLE_FOUNDATION]);
-        expect(liteReplies.slice(2)).toEqual(
+        expect(liteReplies.slice(2)).toEqual<(string | undefined)[]>(
             FINANCE_CHAT_SUGGESTIONS.slice(0, liteReplies.length - 2).map(descriptor => descriptor.message)
         );
         expect(liteReplies.length).toBeGreaterThan(2);

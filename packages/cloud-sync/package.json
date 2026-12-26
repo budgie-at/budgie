@@ -1,6 +1,5 @@
 {
     "name": "@budgie/cloud-sync",
-    "version": "6.209.6",
     "private": true,
     "description": "Cloud sync package: record mapping, upload, apply, household sharing and the sync engine",
     "sideEffects": false,
@@ -15,10 +14,10 @@
     "types": "./dist/esm/index.d.ts",
     "scripts": {
         "build": "effect-tsgo tsrs -p tsconfig.json",
-        "build:watch": "pnpm build --watch",
+        "build:watch": "bun run build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "test": "vitest run",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
+        "test": "CI=false bun test --parallel=4 --timeout=20000",
+        "ts": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/ai": "workspace:*",
@@ -38,7 +37,6 @@
         "@budgie-at/test-kit": "workspace:*",
         "@effect/vitest": "4.2.1",
         "@types/node": "26.6.12",
-        "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vitest": "5.1.2"
+        "typescript": "npm:@typescript/typescript6@6.0.2"
     }
 }

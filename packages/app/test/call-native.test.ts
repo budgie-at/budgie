@@ -1,9 +1,10 @@
+import { vi } from 'bun:test';
+
 import { ICloudErrorCode } from '@budgie/cloud-sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
-import { vi } from 'vitest';
 
 import { callNative } from '../src/cloud-sync/utils/call-native.util';
 

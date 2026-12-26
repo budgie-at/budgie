@@ -5,14 +5,14 @@ Marketing website built with Next.js 16, React 19, Tailwind CSS 4, and Lingui 6.
 ## Commands
 
 ```bash
-pnpm start                    # Development server (next dev)
-pnpm build                    # Production build
-pnpm i18n:sync                # Extract & compile i18n translations
-pnpm media:manifest           # Rescan public/media and regenerate the committed media manifest
-pnpm media:og                 # Regenerate the dark OG device plates in public/og-plate from public/media
-pnpm media:check              # Verify manifest freshness, OG plate coverage, asset budgets and <AppShot> usages
-pnpm ts                       # Native TypeScript 7 check
-pnpm lint                     # Oxlint (incl. local `lint-rules/` plugin)
+bun run start                    # Development server (next dev)
+bun run build                    # Production build
+bun run i18n:sync                # Extract & compile i18n translations
+bun run media:manifest           # Rescan public/media and regenerate the committed media manifest
+bun run media:og                 # Regenerate the dark OG device plates in public/og-plate from public/media
+bun run media:check              # Verify manifest freshness, OG plate coverage, asset budgets and <AppShot> usages
+bun run ts                       # Native TypeScript 7 check
+bun run lint                     # Oxlint (incl. local `lint-rules/` plugin)
 ```
 
 ## Structure
@@ -51,7 +51,7 @@ Before starting any of the work areas below, read the corresponding doc first.
 | Blog articles, feature pages, pillar hubs, legal pages, sitemap entries, `generateMetadata`, JSON-LD helpers, anything SEO-related     | `docs/seo-pages.md`             |
 | `<Trans>` / `t` / `msg`, `generateMetadata` i18n strings, catalog `.po`/`.ts` files, RSC i18n setup, dispatching translation subagents | `docs/lingui-rsc.md`            |
 | `FeatureStory` page copy, callout `y`/`x` anchors, i18n sync/rebase for a story PR, locale QA before merging a story page              | `docs/feature-story-i18n-qa.md` |
-| IndexNow key file, GSC/Bing sitemap submission, merge-to-main URL submission, API/root `.txt` proxy bypass rules                       | `docs/indexnow.md`              |
+| IndexNow key file, GSC/Bing sitemap submission, release URL submission,       API/root `.txt` proxy bypass rules                       | `docs/indexnow.md`              |
 | Product screenshots, `public/media/**`, `<AppShot>`, the generated media manifest, `media:manifest`/`media:check`                      | `tests/app-tests/readme.md`     |
 
 ---
@@ -180,7 +180,7 @@ Wrap with `LinguiClientProvider`:
 ### After Changes
 
 ```bash
-pnpm i18n:sync
+bun run i18n:sync
 ```
 
 ## Styling (Tailwind CSS 4 + CVA)
@@ -394,7 +394,7 @@ Applies to pages, metadata sidecars, FAQ copy, JSON-LD, blog articles, and OG te
 
 **OG image coverage.** Every `page.tsx` SEO route (feature page, blog article, hub) must have a sibling `opengraph-image.tsx` using the shared builders (`createFeatureOgRoute` / `createBlogOgImage`), which both render the one shared `OgCard` composition. App icons are generated via `src/app/icon.tsx` + `src/app/apple-icon.tsx`; never commit binary icon variants next to them.
 
-**OG product imagery.** `OgCard` composites a locale-matched dark device plate resolved by `resolveOgPlate(mediaSlug, lang)` and degrades to the text-only card when the slug has no capture. The media slug is a page-local literal in the `opengraph-image.tsx`, never a registry field. Plates live in `public/og-plate/<media-slug>/<locale>.jpg` and are generated from `public/media` by `pnpm media:og`, because satori decodes only PNG/JPEG/GIF/SVG and rejects the WebP and AVIF stills. Re-run `pnpm media:og` after any capture change; `pnpm media:check` fails on a missing plate, an orphaned plate, or a stale one, by comparing the committed `public/og-plate/fingerprint.json` against a fresh hash of every source capture.
+**OG product imagery.** `OgCard` composites a locale-matched dark device plate resolved by `resolveOgPlate(mediaSlug, lang)` and degrades to the text-only card when the slug has no capture. The media slug is a page-local literal in the `opengraph-image.tsx`, never a registry field. Plates live in `public/og-plate/<media-slug>/<locale>.jpg` and are generated from `public/media` by `bun run media:og`, because satori decodes only PNG/JPEG/GIF/SVG and rejects the WebP and AVIF stills. Re-run `bun run media:og` after any capture change; `bun run media:check` fails on a missing plate, an orphaned plate, or a stale one, by comparing the committed `public/og-plate/fingerprint.json` against a fresh hash of every source capture.
 
 **Metadata char budgets.** Titles fit 60 chars including the ` | Budgie` template suffix; descriptions fit 160 chars. The `fitText` util (`src/generic/utils/fit-text.util.ts`) is applied inside the metadata builders, so page copy in sidecars may be longer — the builder clamps. Page-author details: `docs/seo-pages.md`.
 

@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { BankIntegrationRepository } from '@budgie/contracts';
 import { EnableBankingCallbackError, EnableBankingCallbackFailureEnum, EnableBankingSyncService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
@@ -5,7 +7,6 @@ import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

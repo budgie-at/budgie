@@ -10,21 +10,21 @@ import type { AppleStartRequestInterface } from '../../modules/apple-foundation-
 
 type DistributiveOmitType<Value, Key extends PropertyKey> = Value extends unknown ? Omit<Value, Key> : never;
 
-export type FakeAppleEventInputType = DistributiveOmitType<AppleEventType, 'requestId'>;
+type FakeAppleEventInputType = DistributiveOmitType<AppleEventType, 'requestId'>;
 
-export interface FakeAppleToolResultInterface {
+interface FakeAppleToolResultInterface {
     readonly callId: string;
     readonly result: string;
 }
 
-export interface FakeAppleScriptApiInterface {
+interface FakeAppleScriptApiInterface {
     readonly emit: (event: FakeAppleEventInputType) => void;
     readonly emitForOtherRequest: (event: FakeAppleEventInputType) => void;
     readonly nextToolResult: () => Promise<FakeAppleToolResultInterface>;
     readonly waitForCancel: () => Promise<void>;
 }
 
-export type FakeAppleScriptType = (api: FakeAppleScriptApiInterface) => Promise<void>;
+type FakeAppleScriptType = (api: FakeAppleScriptApiInterface) => Promise<void>;
 
 export enum FakeAppleTokenCountOutcomeEnum {
     COUNTED = 'COUNTED',
@@ -32,7 +32,7 @@ export enum FakeAppleTokenCountOutcomeEnum {
     REJECTED = 'REJECTED'
 }
 
-export interface FakeAppleConfigurationInterface {
+interface FakeAppleConfigurationInterface {
     readonly availability?: AppleAvailabilityType;
     readonly supportedLocales?: readonly string[];
     readonly tokenCount?: number;

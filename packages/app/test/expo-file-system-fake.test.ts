@@ -1,6 +1,7 @@
+import { beforeEach } from 'bun:test';
+
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { beforeEach } from 'vitest';
 
 import { File, resetStorage, storage } from './fixture/expo-file-system-fake';
 

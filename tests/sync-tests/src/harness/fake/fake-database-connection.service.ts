@@ -1,8 +1,9 @@
+import { vi } from 'bun:test';
+
 import { Db } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import type { DB } from '@budgie/contracts';
 

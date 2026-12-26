@@ -1,13 +1,14 @@
 name: Landing IndexNow
 
 on:
-  # After each production deploy, changed URLs only: a full submit per deploy made crawlers refetch
-  # every page right after the deploy emptied the ISR cache. Manual dispatch submits the full sitemap.
+  # After each production deploy, only URLs changed since the previous one's commit: a full submit per deploy made crawlers
+  # refetch every page right after the deploy emptied the ISR cache. Manual dispatch submits the full sitemap.
   deployment_status:
   workflow_dispatch:
 
 permissions:
   contents: read
+  deployments: read
 
 concurrency:
   group: landing-indexnow
@@ -20,17 +21,19 @@ jobs:
     runs-on: [self-hosted, linux-portable-2x4]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-        if: github.event_name == 'deployment_status'
-        with:
-          ref: ${{ github.event.deployment.sha }}
-          fetch-depth: 2
-          sparse-checkout: .github
       - name: Submit canonical URLs to IndexNow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CREATED_AT: ${{ github.event.deployment.created_at }}
         run: |
           url=https://budgie.at/api/indexnow
           if [ "${{ github.event_name }}" = "deployment_status" ]; then
-            url="$url?since=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd HEAD^)T00:00:00Z"
+            previous="$(gh api graphql -f query='{ repository(owner: "budgie-at", name: "budgie") {
+              deployments(environments: ["Production"], first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
+                nodes { createdAt commit { committedDate } latestStatus { state } }
+              }
+            } }' --jq '[.data.repository.deployments.nodes[] | select(.latestStatus.state == "SUCCESS" and .createdAt < env.CREATED_AT)][0].commit.committedDate // empty')"
+            url="$url${previous:+?since=${previous%T*}T00:00:00Z}"
           fi
           echo "POST $url"
           for attempt in 1 2 3; do

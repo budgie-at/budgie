@@ -4,8 +4,8 @@ Fixture-based SQL benchmarks.
 
 ## Scripts
 
-- `pnpm bench:budget-spent` — seeds an isolated `.bench/budget-fixture.db`, runs the budget overall/per-category spent queries, and checks both correctness and p50/p95 against the gate (also covers the FX-conversion fallback path).
-- `pnpm store:notes` — generates App Store and Play Store release notes from the conventional-commit log since the latest release tag; see `fastlane/README.md` for the full workflow. Pass `--check` to only report whether the committed notes are stale.
+- `bun run bench:budget-spent` — seeds an isolated `.bench/budget-fixture.db`, runs the budget overall/per-category spent queries, and checks both correctness and p50/p95 against the gate (also covers the FX-conversion fallback path).
+- `bun run store:notes` — generates App Store and Play Store release notes from the conventional-commit log since the latest release tag; see `fastlane/README.md` for the full workflow. Pass `--check` to only report whether the committed notes are stale.
 
 ## Cold-start measurement
 

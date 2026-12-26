@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
 import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
@@ -10,7 +12,6 @@ import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import * as TestClock from 'effect/testing/TestClock';
-import { vi } from 'vitest';
 
 import { Workload } from '../src/@generic/service/workload.service';
 import { ExchangeRateBackgroundService } from '../src/exchange-rate/service/exchange-rate-background.service';

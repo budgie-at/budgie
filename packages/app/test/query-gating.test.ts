@@ -1,6 +1,7 @@
+import { vi } from 'bun:test';
+
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 const queryGateState = vi.hoisted(() => ({
     runwaySeriesCalls: 0,

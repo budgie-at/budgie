@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { AiInvokeError, TranslationLlmService } from '@budgie/ai';
 import { AiLanguageModelEnum, CategoryRepository, DEFAULT_SETTINGS, SettingsRepository, TagRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -6,7 +8,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Atom from 'effect/reactivity/Atom';
 import * as Semaphore from 'effect/Semaphore';
-import { vi } from 'vitest';
 
 import { Workload } from '../src/@generic/service/workload.service';
 import { AiContentRejectedError } from '../src/ai/error/ai-content-rejected.error';

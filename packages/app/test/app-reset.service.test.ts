@@ -1,8 +1,9 @@
+import { vi } from 'bun:test';
+
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
-import { vi } from 'vitest';
 
 import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/database-lifecycle.service';
 import { AppResetService } from '../src/@generic/service/app-reset.service';

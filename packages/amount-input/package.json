@@ -1,6 +1,5 @@
 {
     "name": "@budgie/amount-input",
-    "version": "6.208.4",
     "private": true,
     "description": "Auto-fitting amount input and display with a sign toggle for React Native",
     "keywords": [
@@ -42,23 +41,22 @@
     "scripts": {
         "build": "rm -rf ./dist && bob build",
         "clear": "rm -rf coverage && rm -rf dist && rm -f *.tsbuildinfo",
-        "test": "vitest run",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-build.json -p tsconfig.build.json"
+        "test": "CI=false bun test --parallel=4",
+        "ts": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.build.json"
     },
     "dependencies": {
         "@rnw-community/shared": "^3.5.1",
         "react-compiler-runtime": "^1.0.0"
     },
     "devDependencies": {
-        "@babel/core": "7.29.7",
-        "@types/react": "19.3.0",
+        "@babel/core": "7.29.21",
+        "@types/react": "19.3.4",
         "babel-plugin-react-compiler": "^1.0.0",
         "react": "19.3.1",
-        "react-native": "0.88.1",
-        "react-native-builder-bob": "^0.44.1",
+        "react-native": "0.88.2",
+        "react-native-builder-bob": "0.44.1",
         "react-native-reanimated": "4.7.1",
-        "react-native-worklets": "0.13.1",
-        "vitest": "5.1.2"
+        "react-native-worklets": "0.13.3"
     },
     "peerDependencies": {
         "react": ">=18",
@@ -94,7 +92,7 @@
                 "typescript",
                 {
                     "project": "tsconfig.build.json",
-                    "tsc": "../../node_modules/@typescript/native/bin/tsc"
+                    "tsc": "../../node_modules/typescript/bin/tsc6"
                 }
             ]
         ]

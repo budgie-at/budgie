@@ -1,9 +1,10 @@
+import { beforeEach } from 'bun:test';
+
 import { AuthService } from '@app/auth/service/auth.service';
 import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
-import { beforeEach } from 'vitest';
 
 import { getErrorMessage } from '@rnw-community/shared';
 

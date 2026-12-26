@@ -20,8 +20,8 @@ on:
             - 'packages/app/**'
             - 'packages/*/package.json'
             - 'package.json'
-            - 'pnpm-lock.yaml'
-            - 'pnpm-workspace.yaml'
+            - 'bun.lock'
+            - 'bunfig.toml'
             - 'patches/**'
             - '.github/workflows/ios-native-cache.yml'
 
@@ -43,7 +43,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        uses: rnw-community/mobile-ci/.github/workflows/seed-native-cache.yml@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+        uses: rnw-community/mobile-ci/.github/workflows/seed-native-cache.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             ios-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
@@ -70,13 +70,9 @@ jobs:
                 APP_VARIANT=e2e
                 EXPO_PUBLIC_AI_DISABLE=true
                 EXPO_PUBLIC_LOGGING_DISABLE=true
-            install-command: pnpm install --frozen-lockfile
-            install-cache-paths: |
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/android/src/main/jniLibs
-                node_modules/.pnpm/llama.rn@*/node_modules/llama.rn/ios/rnllama.xcframework
-            install-cache-key: llama.rn-0.13.0-rc.7-react-native-0.88.1
-            package-manager: pnpm
-            build-command: pnpm exec turbo build --filter='@budgie/*'
+            install-command: bun install --frozen-lockfile
+            package-manager: bun
+            build-command: bunx --no-install turbo build --filter='@budgie/*'
             rct-use-prebuilt-rncore: true
             rct-use-rn-dep: true
             expo-use-precompiled-modules: true

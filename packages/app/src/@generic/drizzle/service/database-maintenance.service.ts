@@ -1,13 +1,20 @@
 /* oxlint-disable lingui/no-unlocalized-strings */
-import { Db } from '@budgie/contracts';
+import { Db, SyncRecordRepository, YIELD_TO_UI } from '@budgie/contracts';
 import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
+import { isDefined } from '@rnw-community/shared';
+
+import { Workload } from '../../service/workload.service';
+
 export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintenanceService>()('@budgie/app/DatabaseMaintenanceService', {
-    make: Effect.sync(() => {
+    make: Effect.gen(function* () {
+        const syncRecordRepository = yield* SyncRecordRepository;
+        const workload = yield* Workload;
         const vectorTableNames = ['comment_embedding_vec', 'merchant_embedding_vec'];
         const vectorChunkSize = 1024;
         const minFreelistPages = 1024;
@@ -76,9 +83,24 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
                 yield* withFileTempStore(vacuumWhenFragmented());
                 yield* $primary.$client.unsafe('PRAGMA optimize').raw;
                 yield* vectorExit;
-            }, SqliteClient.withAsyncQuery)
+            }, SqliteClient.withAsyncQuery),
+            packSyncRecords: Effect.fn('DatabaseMaintenanceService.packSyncRecords')(function* () {
+                let lastRowId: number | null = 0;
+
+                while (isDefined(lastRowId)) {
+                    const afterRowId: number = lastRowId;
+
+                    yield* workload.awaitBackgroundAllowed;
+                    lastRowId = yield* workload
+                        .run(SqliteClient.withAsyncQuery(syncRecordRepository.packStoredChunk(afterRowId)))
+                        .pipe(Effect.catchCauseIf(Cause.hasInterruptsOnly, () => Effect.succeed(afterRowId)));
+                    yield* YIELD_TO_UI;
+                }
+            })
         };
     })
 }) {
-    static readonly layer = Layer.effect(DatabaseMaintenanceService, DatabaseMaintenanceService.make);
+    static readonly layer = Layer.effect(DatabaseMaintenanceService, DatabaseMaintenanceService.make).pipe(
+        Layer.provide(SyncRecordRepository.layer)
+    );
 }

@@ -3,6 +3,43 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.209.11](https://github.com/budgie-at/budgie/compare/v6.209.10...v6.209.11) (2026-12-25)
+
+### Bug Fixes
+
+* **consolidation:** count a manual transfer once when the bank delivers it ([#2453](https://github.com/budgie-at/budgie/issues/2453)) ([fbdffba](https://github.com/budgie-at/budgie/commit/fbdffbad07156818a1dcd9254e37b0964dd6d1a8)), closes [#2432](https://github.com/budgie-at/budgie/issues/2432) [#2438](https://github.com/budgie-at/budgie/issues/2438)
+
+
+## [6.209.10](https://github.com/budgie-at/budgie/compare/v6.209.9...v6.209.10) (2026-12-25)
+
+### Bug Fixes
+
+* **consolidation:** absorb the matching income into an expense converted by a rule ([#2484](https://github.com/budgie-at/budgie/issues/2484)) ([4f22bfa](https://github.com/budgie-at/budgie/commit/4f22bfaa0e470e905738725ad3214f884970b759)), closes [#2476](https://github.com/budgie-at/budgie/issues/2476)
+
+
+## [6.209.9](https://github.com/budgie-at/budgie/compare/v6.209.8...v6.209.9) (2026-12-25)
+
+### Bug Fixes
+
+* **cloud-sync:** keep money right when merges and undos cross between devices ([#2441](https://github.com/budgie-at/budgie/issues/2441)) ([8b4a51c](https://github.com/budgie-at/budgie/commit/8b4a51c5a2d3632c5212b7c9b3daada9bfff731b)), closes [#2432](https://github.com/budgie-at/budgie/issues/2432)
+
+
+## [6.209.8](https://github.com/budgie-at/budgie/compare/v6.209.7...v6.209.8) (2026-12-25)
+
+**Note:** Version bump only for package @budgie-at/root
+
+
+
+
+
+## [6.209.7](https://github.com/budgie-at/budgie/compare/v6.209.6...v6.209.7) (2026-12-24)
+
+**Note:** Version bump only for package @budgie-at/root
+
+
+
+
+
 ## [6.209.6](https://github.com/budgie-at/budgie/compare/v6.209.5...v6.209.6) (2026-12-24)
 
 ### Bug Fixes

@@ -1,8 +1,9 @@
+import { vi } from 'bun:test';
+
 import { LanguageEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { i18n } from '@lingui/core';
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 const loaderCounts = vi.hoisted(() => ({ fr: 0, uk: 0 }));
 

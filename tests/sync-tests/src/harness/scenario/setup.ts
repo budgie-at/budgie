@@ -1,8 +1,9 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'bun:test';
+
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { assertStoredBalancesMatchLedger, resetTestDb } from '@budgie-at/test-kit';
 import * as Effect from 'effect/Effect';
 import { getResponse, RequestHandler } from 'msw';
-import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 
 import { emptyFn, getErrorMessage, isDefined } from '@rnw-community/shared';
 
@@ -176,7 +177,7 @@ const resolveMockRequest = (input: Parameters<typeof fetch>[0], init?: Parameter
 
 beforeAll(() => {
     appAtomRegistry.reset();
-    globalThis.fetch = resolveMockRequest;
+    globalThis.fetch = Object.assign(resolveMockRequest, { preconnect: originalFetch.preconnect });
 });
 
 beforeEach(() => {

@@ -1,8 +1,8 @@
+import { describe, expect, it, vi } from 'bun:test';
+
 import { HouseholdShareStateEnum } from '@budgie/cloud-sync';
-import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { vi } from 'vitest';
 
 import { isAccountArchivable } from '../src/account/utils/is-account-archivable.util';
 

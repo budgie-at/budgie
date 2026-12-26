@@ -1,6 +1,7 @@
+import { vi } from 'bun:test';
+
 import { expect, it } from '@effect/vitest';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
-import { vi } from 'vitest';
 
 import { useGetAccountSync } from '../src/sync/query/use-get-account-sync.query';
 

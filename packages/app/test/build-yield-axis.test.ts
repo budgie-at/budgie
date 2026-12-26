@@ -1,4 +1,4 @@
-import { expect, it } from '@effect/vitest';
+import { expect, it } from 'bun:test';
 
 import { buildYieldAxis } from '../src/yield/utils/build-yield-axis.util';
 

@@ -1,5 +1,6 @@
+import { expect, it } from 'bun:test';
+
 import { YieldRangeEnum } from '@budgie/market';
-import { expect, it } from '@effect/vitest';
 
 import { resolveYieldAnalyticsFocus } from '../src/yield/utils/resolve-yield-analytics-focus.util';
 

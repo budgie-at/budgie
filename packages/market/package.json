@@ -1,6 +1,5 @@
 {
     "name": "@budgie/market",
-    "version": "6.209.6",
     "private": true,
     "description": "Exchange rates, market data and base valuation services",
     "sideEffects": false,
@@ -14,12 +13,12 @@
     "main": "./dist/esm/index.js",
     "types": "./dist/esm/index.d.ts",
     "scripts": {
+        "bench:yield": "CI=false bun test --timeout=20000 ./test/yield.bench.ts",
         "build": "effect-tsgo tsrs -p tsconfig.json",
-        "build:watch": "pnpm build --watch",
+        "build:watch": "bun run build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "test": "vitest run",
-        "bench:yield": "vitest run --config vitest.bench.config.ts",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json && effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck-test.json -p tsconfig.test.json"
+        "test": "CI=false bun test --parallel=4 --timeout=20000",
+        "ts": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.test.json"
     },
     "dependencies": {
         "@budgie/contracts": "workspace:^",
@@ -32,7 +31,6 @@
         "@budgie-at/test-kit": "workspace:*",
         "@effect/sql-sqlite-node": "4.2.1",
         "@effect/vitest": "4.2.1",
-        "@types/node": "26.6.12",
-        "vitest": "5.1.2"
+        "@types/node": "26.6.12"
     }
 }

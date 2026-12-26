@@ -131,7 +131,7 @@ describe('cloud-sync/share-accounts', () => {
                 yield* shareAndUpload(testDb, clouds, joint.id);
                 yield* unshareAccount(testDb, joint.id);
                 yield* pullZones(testDb, clouds.personal, OWNER_DEVICE, [PERSONAL_SYNC_ZONE]);
-                expect(yield* countRows(testDb, `sync_pending WHERE record_type = 'Account'`)).toBe(1);
+                expect(yield* countRows(testDb, `sync_pending WHERE record_type = 'Account'`)).toBe(0);
 
                 yield* uploadDevice(testDb, clouds);
                 expect(yield* countRows(testDb, 'sync_outbox')).toBe(0);

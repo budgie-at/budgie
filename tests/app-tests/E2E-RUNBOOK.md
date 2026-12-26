@@ -9,7 +9,7 @@ How to build an E2E app and run the e2e suite (`e2e/`) against it on the simlock
 gh run download <run-id> -n ios-e2e-app-e2e -D /tmp/app && tar -xzf /tmp/app/ios-e2e-app-e2e.tar.gz -C /tmp/app
 #    (local build on a Mac: see "Building locally" below)
 
-# 1. The e2e project's dependencies (its own npm project, not a pnpm workspace)
+# 1. The e2e project's dependencies (its own npm project, not a Bun workspace)
 cd e2e && npm ci
 
 # 2. Run one test file, or the whole suite, against simulators leased from the farm
@@ -47,7 +47,7 @@ Build with ad-hoc signing, as CI does, never with `CODE_SIGNING_ALLOWED=NO`. Uns
 
 ## After merging `main` into a fixture-changing branch
 
-E2E fixtures (`tests/app-tests/scripts/prepare-date-sensitive-fixtures.js`) feed hard-coded assertions in the tests. If your branch adds/removes seeded transactions, `main`'s newer count/total assertions drift and `pnpm ts/lint/cpd` cannot catch it. Re-run every test that touches the changed fixture and reconcile counts against the **regenerated** fixture, e.g.:
+E2E fixtures (`tests/app-tests/scripts/prepare-date-sensitive-fixtures.js`) feed hard-coded assertions in the tests. If your branch adds/removes seeded transactions, `main`'s newer count/total assertions drift and `bun run ts/lint/cpd` cannot catch it. Re-run every test that touches the changed fixture and reconcile counts against the **regenerated** fixture, e.g.:
 
 ```bash
 node tests/app-tests/scripts/prepare-date-sensitive-fixtures.js /tmp/fx

@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { DatabaseChangeService } from '@app/@generic/drizzle/service/database-change.service';
 import { appServicesLayer, appServicesWithoutDrainerLayer } from '@app/@generic/runtime/app-services.layer';
 import { DatabaseExportService } from '@app/export/service/database-export.service';
@@ -41,7 +43,6 @@ import * as Layer from 'effect/Layer';
 import * as Logger from 'effect/Logger';
 import * as Atom from 'effect/reactivity/Atom';
 import * as Reactivity from 'effect/reactivity/Reactivity';
-import { vi } from 'vitest';
 
 import { isDefined } from '@rnw-community/shared';
 

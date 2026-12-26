@@ -53,14 +53,16 @@ export class SyncAutomationService extends Context.Service<SyncAutomationService
         return {
             afterApply: Effect.fn('SyncAutomationService.afterApply')(function* (result: SyncApplyResultInterface) {
                 const touchedSyncIds = result.touchedRows[TRANSACTIONS_TABLE] ?? [];
+                const movedMoneySyncIds = [...new Set([...touchedSyncIds, ...result.replayedSyncIds])];
+                const accountIds = [...new Set([...result.accountIds, ...result.replayedAccountIds])];
 
                 yield* settleVoid(transferConsolidationService.separateRejectedGroups());
 
-                yield* settleVoid(marketPricedRevaluationService.revalueTransactions(touchedSyncIds));
+                yield* settleVoid(marketPricedRevaluationService.revalueTransactions(movedMoneySyncIds));
 
-                if (isNotEmptyArray(result.accountIds)) {
-                    yield* settleVoid(accountArchiveService.reconcileTrades(result.accountIds));
-                    yield* settleVoid(splitAdjustmentService.reconcile(result.accountIds));
+                if (isNotEmptyArray(accountIds)) {
+                    yield* settleVoid(accountArchiveService.reconcileTrades(accountIds));
+                    yield* settleVoid(splitAdjustmentService.reconcile(accountIds));
                 }
 
                 const hasDeletedTransactions = isNotEmptyArray(result.deleted[SyncRecordTypeEnum.TRANSACTION] ?? []);

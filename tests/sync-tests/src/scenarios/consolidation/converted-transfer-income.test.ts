@@ -1,4 +1,6 @@
+import { ConsolidationCandidateRepository, ConsolidationRepairExecutorService } from '@budgie/consolidation';
 import {
+    AccountEntityTable,
     AccountTypeEnum,
     ExternalSourceEnum,
     HOUSEHOLD_SYNC_ZONE,
@@ -8,7 +10,8 @@ import {
     TransactionEntryEntityTable,
     TransactionEntryRepository,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    TransactionUpdatedByEnum
 } from '@budgie/contracts';
 import {
     AccountBalanceIncrementalService,
@@ -56,6 +59,13 @@ const convertByRule = Effect.fnUntraced(function* (_id: number, accountId: numbe
     yield* (yield* RuleEngineService).applyRuleToMatchingTransactions(rule.id);
 });
 
+const tagByRule = Effect.gen(function* () {
+    const tag = yield* seed.tag('Own transfers');
+    const rule = yield* seedTitleRule('own card', { type: RuleActionTypeEnum.ADD_TAG, categoryId: null, tagId: tag.id, accountId: null });
+
+    yield* (yield* RuleEngineService).applyRuleToMatchingTransactions(rule.id);
+});
+
 const CONVERSIONS = [
     { name: 'by hand', card: '', toIban: null, convert: convertByHand },
     { name: 'by a rule', card: '', toIban: null, convert: convertByRule },
@@ -80,6 +90,14 @@ const makeBankRow =
 
             return row;
         });
+
+const seedAccounts = Effect.gen(function* () {
+    const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
+    const bank = yield* seed.account({ title: 'Bank card' });
+    const other = yield* seed.account({ title: 'Savings' });
+
+    return { bank, mccCategoryId, other };
+});
 
 const seedConverted = Effect.fnUntraced(function* (type: 'expense' | 'income', conversion: (typeof CONVERSIONS)[number]) {
     const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
@@ -119,6 +137,29 @@ const expectSecondIncomeKept = Effect.fnUntraced(function* (accountId: number, m
     return second;
 });
 
+const seedAbsorbedExpense = Effect.fnUntraced(function* (conversion: (typeof CONVERSIONS)[number]) {
+    const seeded = yield* seedConverted('expense', conversion);
+    const matching = yield* makeBankRow(seeded.other.id, seeded.mccCategoryId)('income', 'matching', 1, {});
+    yield* consolidate;
+
+    expect(isDefined(yield* parentIdOf(matching.id))).toBe(true);
+    expect(yield* fetchAccountBalance(seeded.bank.id)).toBe(-AMOUNT);
+    expect(yield* fetchAccountBalance(seeded.other.id)).toBe(AMOUNT);
+
+    return { ...seeded, matching };
+});
+
+const editTransfer = Effect.fnUntraced(function* (id: number, title: string, fromAccountId: number, toAccountId: number) {
+    yield* (yield* TransactionService).updateById(id, {
+        title,
+        tagIds: [],
+        type: TransactionTypeEnum.TRANSFER,
+        fromAccountId,
+        toAccountId,
+        entries: buildTransferEntries({ fromAccountId, toAccountId, amount: AMOUNT / PRECISION })
+    });
+});
+
 describe('consolidation/converted-transfer-income', () => {
     it.effect.each(CONVERSIONS)('keeps the next real income next to an income converted $name', conversion =>
         Effect.gen(function* () {
@@ -128,24 +169,186 @@ describe('consolidation/converted-transfer-income', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect.each(CONVERSIONS.filter(({ convert }) => convert !== convertByRule))(
-        'absorbs the matching income into an expense converted $name and keeps the next one',
-        conversion =>
-            Effect.gen(function* () {
-                const { bank, mccCategoryId, other } = yield* seedConverted('expense', conversion);
-                const matching = yield* makeBankRow(other.id, mccCategoryId)('income', 'matching', 1, {});
-                yield* consolidate;
+    it.effect.each(CONVERSIONS)('absorbs the matching income into an expense converted $name and keeps the next one', conversion =>
+        Effect.gen(function* () {
+            const { mccCategoryId, other } = yield* seedAbsorbedExpense(conversion);
 
-                expect(isDefined(yield* parentIdOf(matching.id))).toBe(true);
-                expect(yield* fetchAccountBalance(other.id)).toBe(AMOUNT);
+            yield* expectSecondIncomeKept(other.id, mccCategoryId);
+        }).pipe(Effect.provide(TestLayer))
+    );
 
-                const second = yield* makeBankRow(other.id, mccCategoryId)('income', 'second', 30, {});
-                yield* consolidate;
+    it.effect('absorbs only the closest of two incomes that arrived before the rule ran, also after a second run', () =>
+        Effect.gen(function* () {
+            const { bank, mccCategoryId, other } = yield* seedAccounts;
+            const incomeRow = makeBankRow(other.id, mccCategoryId);
+            const matching = yield* incomeRow('income', 'matching', 1, {});
+            const second = yield* incomeRow('income', 'second', 30, {});
+            const expense = yield* makeBankRow(bank.id, mccCategoryId)('expense', 'converted', 0, { title: 'From own card' });
+            yield* convertByRule(expense.id, other.id);
 
-                expect(yield* parentIdOf(second.id)).toBeNull();
-                expect(yield* fetchAccountBalance(bank.id)).toBe(-AMOUNT);
-                expect(yield* fetchAccountBalance(other.id)).toBe(2 * AMOUNT);
-            }).pipe(Effect.provide(TestLayer))
+            yield* consolidate;
+
+            expect([isDefined(yield* parentIdOf(matching.id)), yield* parentIdOf(second.id)]).toEqual([true, null]);
+            expect(yield* fetchAccountBalance(other.id)).toBe(2 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps every income after the user separates one from an expense converted by a rule', () =>
+        Effect.gen(function* () {
+            const { converted, matching, mccCategoryId, other } = yield* seedAbsorbedExpense(CONVERSIONS[1]);
+            const second = yield* expectSecondIncomeKept(other.id, mccCategoryId);
+
+            yield* (yield* TransactionService).revertConsolidationByUser((yield* parentIdOf(matching.id)) ?? 0);
+            yield* consolidate;
+
+            expect([yield* parentIdOf(matching.id), yield* parentIdOf(second.id)]).toEqual([null, null]);
+            expect(yield* legIdsOf(converted.id)).toEqual({ CREDIT: 'converted', DEBIT: null });
+            expect(yield* fetchAccountBalance(other.id)).toBe(3 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the income next to an expense with a blank bank ID that a rule converted', () =>
+        Effect.gen(function* () {
+            const { bank, mccCategoryId, other } = yield* seedAccounts;
+            const expense = yield* makeBankRow(bank.id, mccCategoryId)('expense', '', 0, { title: 'To own card' });
+            yield* convertByRule(expense.id, other.id);
+
+            yield* expectSecondIncomeKept(other.id, mccCategoryId);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the next income next to an old income converted by a rule whose sending side took the ID of another bank row', () =>
+        Effect.gen(function* () {
+            const { bank, converted, mccCategoryId, other } = yield* seedConverted('income', CONVERSIONS[1]);
+            const setLegId = (accountId: number, externalId: string | null) =>
+                testDb
+                    .update(TransactionEntryEntityTable)
+                    .set({ externalId })
+                    .where(
+                        and(
+                            eq(TransactionEntryEntityTable.transactionId, converted.id),
+                            eq(TransactionEntryEntityTable.accountId, accountId)
+                        )
+                    );
+            yield* setLegId(bank.id, null);
+            yield* setLegId(other.id, 'claimed');
+
+            yield* expectSecondIncomeKept(bank.id, mccCategoryId);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'absorbs the income into an expense converted by hand', type: 'expense', isEdited: false, isKept: false },
+        { name: 'keeps the next income next to an income converted by hand', type: 'income', isEdited: false, isKept: true },
+        { name: 'keeps the income next to a converted expense the user edited', type: 'expense', isEdited: true, isKept: true }
+    ] as const)('$name after a rule only adds a tag', ({ type, isEdited, isKept }) =>
+        Effect.gen(function* () {
+            const { bank, converted, mccCategoryId, other } = yield* seedConverted(type, CONVERSIONS[0]);
+            const [from, to] = type === 'expense' ? [bank, other] : [other, bank];
+            if (isEdited) {
+                yield* editTransfer(converted.id, 'From own card, edited', from.id, to.id);
+            }
+            yield* tagByRule;
+            expect((yield* testQueryService.findTransactionById(converted.id)).updatedBy).toBe(TransactionUpdatedByEnum.RULE);
+
+            const next = yield* makeBankRow(to.id, mccCategoryId)('income', 'next', 1, {});
+            yield* consolidate;
+
+            expect(!isDefined(yield* parentIdOf(next.id))).toBe(isKept);
+            expect(yield* fetchAccountBalance(to.id)).toBe(isKept ? 2 * AMOUNT : AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'another card', isSendingCard: false, expected: AMOUNT },
+        { name: 'the sending card', isSendingCard: true, expected: 0 }
+    ])('keeps an income on $name next to an expense a rule converted to a hidden account', ({ expected, isSendingCard }) =>
+        Effect.gen(function* () {
+            const { bank, mccCategoryId, other } = yield* seedConverted('expense', CONVERSIONS[1]);
+            yield* testDb.update(AccountEntityTable).set({ isActive: false }).where(eq(AccountEntityTable.id, other.id));
+            const card = isSendingCard ? bank : yield* seed.bankSyncAccount('Other card', ExternalSourceEnum.MONOBANK, null);
+            const income = yield* makeBankRow(card.id, mccCategoryId)('income', 'unrelated', 1, {});
+
+            yield* consolidate;
+
+            expect(yield* parentIdOf(income.id)).toBeNull();
+            expect(yield* fetchAccountBalance(card.id)).toBe(expected);
+            expect(yield* fetchAccountBalance(other.id)).toBe(AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps an income that became a transfer after the merge run had already matched it', () =>
+        Effect.gen(function* () {
+            const { mccCategoryId, other } = yield* seedConverted('expense', CONVERSIONS[1]);
+            const cash = yield* seed.account({ title: 'Cash' });
+            const income = yield* makeBankRow(other.id, mccCategoryId)('income', 'matching', 1, {});
+            const [candidate] = yield* (yield* ConsolidationCandidateRepository).findExistingTransferIncomeDuplicateCandidates(null);
+            yield* convertByHand(income.id, cash.id);
+
+            const repairExecutor = yield* ConsolidationRepairExecutorService;
+
+            expect(candidate.duplicateTransactionId).toBe(income.id);
+            expect(yield* repairExecutor.consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
+            expect(yield* fetchAccountBalance(cash.id)).toBe(-AMOUNT);
+        }).pipe(Effect.provide([ConsolidationCandidateRepository.layer, ConsolidationRepairExecutorService.layer, TestLayer]))
+    );
+
+    it.effect('keeps an income whose amount changed after the merge run had already matched it', () =>
+        Effect.gen(function* () {
+            const { mccCategoryId, other } = yield* seedConverted('expense', CONVERSIONS[1]);
+            const income = yield* makeBankRow(other.id, mccCategoryId)('income', 'matching', 1, {});
+            const [candidate] = yield* (yield* ConsolidationCandidateRepository).findExistingTransferIncomeDuplicateCandidates(null);
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ amount: 2 * AMOUNT })
+                .where(eq(TransactionEntryEntityTable.transactionId, income.id));
+
+            const repairExecutor = yield* ConsolidationRepairExecutorService;
+
+            expect(yield* repairExecutor.consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
+            yield* consolidate;
+            expect(yield* fetchAccountBalance(other.id)).toBe(3 * AMOUNT);
+        }).pipe(Effect.provide([ConsolidationCandidateRepository.layer, ConsolidationRepairExecutorService.layer, TestLayer]))
+    );
+
+    it.effect('keeps the income next to an imported CSV transfer that a rule only tagged', () =>
+        Effect.gen(function* () {
+            const { bank, mccCategoryId, other } = yield* seedAccounts;
+            const transfer = yield* seed.directTransfer({
+                exchangeRate: 1,
+                operatedAt: OPERATED_AT,
+                sourceAccountId: bank.id,
+                sourceAmount: AMOUNT,
+                sourceEntryExchangeRate: 1,
+                targetAccountId: other.id,
+                targetAmount: AMOUNT,
+                title: 'To own card',
+                toIban: null
+            });
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ externalId: 'csv-row', externalSource: ExternalSourceEnum.CSV })
+                .where(eq(TransactionEntityTable.id, transfer.id));
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ externalId: 'csv-row' })
+                .where(eq(TransactionEntryEntityTable.transactionId, transfer.id));
+            yield* tagByRule;
+
+            yield* expectSecondIncomeKept(other.id, mccCategoryId);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the income next to an expense converted by hand that carries a user stamp and its bank ID', () =>
+        Effect.gen(function* () {
+            const { converted, mccCategoryId, other } = yield* seedConverted('expense', CONVERSIONS[0]);
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ updatedBy: TransactionUpdatedByEnum.USER })
+                .where(eq(TransactionEntityTable.id, converted.id));
+
+            yield* expectSecondIncomeKept(other.id, mccCategoryId);
+        }).pipe(Effect.provide(TestLayer))
     );
 
     it.effect('keeps the next real income after the converted transfer took the same income from a CSV import', () =>
@@ -172,14 +375,7 @@ describe('consolidation/converted-transfer-income', () => {
         Effect.gen(function* () {
             const { bank, converted, mccCategoryId, other } = yield* seedConverted('income', CONVERSIONS[0]);
             const receiver = yield* seed.account({ title: 'Other bank card' });
-            yield* (yield* TransactionService).updateById(converted.id, {
-                title: 'Edited',
-                tagIds: [],
-                type: TransactionTypeEnum.TRANSFER,
-                fromAccountId: other.id,
-                toAccountId: receiver.id,
-                entries: buildTransferEntries({ fromAccountId: other.id, toAccountId: receiver.id, amount: AMOUNT / PRECISION })
-            });
+            yield* editTransfer(converted.id, 'Edited', other.id, receiver.id);
             expect(yield* legIdsOf(converted.id)).toEqual({ CREDIT: null, DEBIT: null });
             yield* expectSecondIncomeKept(receiver.id, mccCategoryId);
             expect(yield* fetchAccountBalance(bank.id)).toBe(0);
@@ -304,9 +500,7 @@ describe('consolidation/converted-transfer-income', () => {
         }
     ])('$name', ({ convert, convertedId, secondId, isKept }) =>
         Effect.gen(function* () {
-            const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
-            const bank = yield* seed.account({ title: 'Bank card' });
-            const other = yield* seed.account({ title: 'Savings' });
+            const { bank, mccCategoryId, other } = yield* seedAccounts;
             const bankRow = makeBankRow(bank.id, mccCategoryId);
             const converted = yield* bankRow('income', convertedId, 0, { title: 'From own card' });
             yield* convert(converted.id, other.id);

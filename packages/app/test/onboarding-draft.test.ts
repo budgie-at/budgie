@@ -1,9 +1,10 @@
+import { vi } from 'bun:test';
+
 import { AccountRepository, AccountTypeEnum, DEFAULT_SETTINGS, InstrumentRepository, SettingsRepository } from '@budgie/contracts';
 import { AccountService } from '@budgie/ledger';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { vi } from 'vitest';
 
 import { ONBOARDING_STEP_ORDER } from '../src/onboarding/constant/onboarding-step-order.constant';
 import { OnboardingStepEnum } from '../src/onboarding/enum/onboarding-step.enum';

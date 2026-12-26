@@ -1,5 +1,6 @@
+import { vi } from 'bun:test';
+
 import * as Effect from 'effect/Effect';
-import { vi } from 'vitest';
 
 export const STALE_SYNC_AGE_MS = 5 * 60 * 1000;
 export const RUN_DEADLINE_MS = 20 * 1000;

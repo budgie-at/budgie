@@ -6,7 +6,7 @@ name: Retry infra failures
 
 on:
     workflow_run: # zizmor: ignore[dangerous-triggers] the job reads the triggering run through the API only and checks out or runs none of its code
-        workflows: ['Pull Request', 'Media smoke', 'Warm the iOS e2e base binary']
+        workflows: ['Pull Request', 'Media smoke', 'Warm the e2e base binaries']
         types: [completed]
 
 permissions:
@@ -23,6 +23,6 @@ jobs:
             contents: read
             pull-requests: read
         steps:
-            - uses: rnw-community/mobile-ci/actions/rerun-infra-failures@f059ea2e5781547309e6fe757630f9bf2bf4bd83 # v4.19.0
+            - uses: rnw-community/mobile-ci/actions/rerun-infra-failures@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
               with:
                   run-id: ${{ github.event.workflow_run.id }}

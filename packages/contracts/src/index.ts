@@ -254,6 +254,7 @@ export { TransactionRejectedGroupEntityTable } from './transaction-rejected-grou
 export { TransactionRejectedGroupRepository } from './transaction-rejected-group/repository/transaction-rejected-group.repository';
 export { buildNotRejectedPairCondition } from './transaction-rejected-group/utils/build-not-rejected-pair-condition.util';
 export { buildNotRejectedMembersSql } from './transaction-rejected-group/utils/build-not-rejected-members-sql.util';
+export { buildNotSeparatedFromMembersSql } from './transaction-rejected-group/utils/build-not-separated-from-members-sql.util';
 export { buildNotRejectedGroupSql } from './transaction-rejected-group/utils/build-not-rejected-group-sql.util';
 export { buildBlockingRejectedGroupMemberSql } from './transaction-rejected-group/utils/build-blocking-rejected-group-member-sql.util';
 export { RejectedGroupMemberSyncIdsSchema } from './transaction-rejected-group/constant/rejected-group-member-sync-ids-schema.constant';
@@ -462,11 +463,13 @@ export { SyncOutboxOperationEnum } from './cloud-sync/enum/sync-outbox-operation
 export { SyncDatabaseScopeEnum } from './cloud-sync/enum/sync-database-scope.enum';
 export { SyncZoneRoleEnum } from './cloud-sync/enum/sync-zone-role.enum';
 
+export { unpackSystemFields } from './cloud-sync/utils/unpack-system-fields.util';
 export { generateSyncId } from './cloud-sync/utils/generate-sync-id.util';
 export { deriveSyncId } from './cloud-sync/utils/derive-sync-id.util';
 export { deriveBankTransactionSyncId } from './cloud-sync/utils/derive-bank-transaction-sync-id.util';
 export { deriveConsolidationSyncId } from './cloud-sync/utils/derive-consolidation-sync-id.util';
 
+export { SYNC_DELETED_RECORD_TYPE } from './cloud-sync/constant/sync-deleted-record-type.constant';
 export { SyncRecordEntityTable } from './cloud-sync/table/sync-record-entity.table';
 export { SyncOutboxEntityTable } from './cloud-sync/table/sync-outbox-entity.table';
 export { SyncPendingEntityTable } from './cloud-sync/table/sync-pending-entity.table';

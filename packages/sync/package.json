@@ -1,6 +1,5 @@
 {
     "name": "@budgie/sync",
-    "version": "6.209.6",
     "private": true,
     "description": "Bank synchronization package with multi-bank support",
     "sideEffects": false,
@@ -19,10 +18,10 @@
     "types": "./dist/esm/index.d.ts",
     "scripts": {
         "build": "effect-tsgo tsrs -p tsconfig.json",
-        "build:watch": "pnpm build --watch",
+        "build:watch": "bun run build --watch",
         "clear": "rimraf dist node_modules/.cache .turbo",
-        "probe:binance": "node --experimental-strip-types scripts/binance-live-probe.ts",
-        "ts": "effect-tsgo tsrs --noEmit --tsBuildInfoFile node_modules/.cache/typecheck.json -p tsconfig.json"
+        "probe:binance": "bun scripts/binance-live-probe.ts",
+        "ts": "bun check --no-script -p tsconfig.json"
     },
     "dependencies": {
         "@budgie/consolidation": "workspace:*",

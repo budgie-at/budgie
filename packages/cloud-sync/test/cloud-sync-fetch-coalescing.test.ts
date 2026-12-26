@@ -1,5 +1,5 @@
 import { makeTestDbLayer } from '@budgie-at/test-kit';
-import { Db, PERSONAL_SYNC_ZONE, SyncRecordRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordRepository, SyncZoneRegistryRepository } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -34,6 +34,8 @@ const makeBatchResult = (patch: Partial<SyncApplyResultInterface>): SyncApplyRes
     touchedRows: {},
     deleted: {},
     accountIds: [],
+    replayedSyncIds: [],
+    replayedAccountIds: [],
     heldBack: 0,
     skipped: 0,
     rejected: [],
@@ -56,6 +58,8 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
     const publishedStatuses: CloudSyncStatusInterface[] = [];
     const stateStoreUpdates: Partial<CloudSyncStateInterface>[] = [];
     const callOrder: string[] = [];
+    const applyModes: (boolean | undefined)[] = [];
+    const awaitedZones: (readonly string[])[] = [];
     let applyCount = 0;
     let drainCalls = 0;
 
@@ -94,14 +98,19 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
         Layer.provide(Layer.mergeAll(hostLayer, stateStoreLayer, zoneRegistryLayer))
     );
     const applyLayer = Layer.mock(SyncApplyService, {
-        apply: () =>
+        apply: (_batch, isFetching) =>
             Effect.suspend(() => {
+                applyModes.push(isFetching);
                 const currentIndex = applyCount;
                 applyCount += 1;
 
                 return currentIndex === failBatchIndex
                     ? Effect.die('apply failed')
                     : Effect.sync(() => resultsQueue.shift() ?? makeBatchResult({}));
+            }),
+        applyAwaited: syncZones =>
+            Effect.sync(() => {
+                awaitedZones.push(syncZones);
             }),
         enqueueOwnerTransfers: retries =>
             Effect.sync(() => {
@@ -164,7 +173,7 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
     const run = <A, E>(body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db>) =>
         Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
 
-    return { afterApplyCalls, callOrder, ownerTransferCalls, publishedStatuses, stateStoreUpdates, run };
+    return { afterApplyCalls, applyModes, callOrder, awaitedZones, ownerTransferCalls, publishedStatuses, stateStoreUpdates, run };
 };
 
 it.effect('coalesces afterApply across multi-batch PRIVATE fetch and merges every result field', () => {
@@ -175,6 +184,8 @@ it.effect('coalesces afterApply across multi-batch PRIVATE fetch and merges ever
             touchedRows: { transactions: ['tx-1'], accounts: ['acc-1'] },
             deleted: { Transaction: ['tx-del-1'] },
             accountIds: [1, 2],
+            replayedSyncIds: ['tx-r-2'],
+            replayedAccountIds: [7],
             heldBack: 5,
             skipped: 3,
             rejected: [{ recordType: 'Transaction', recordName: 'bad-1', reason: 'invalid' }],
@@ -202,6 +213,8 @@ it.effect('coalesces afterApply across multi-batch PRIVATE fetch and merges ever
             touched: { Transaction: ['tx-3'] },
             touchedRows: { transactions: ['tx-3'] },
             accountIds: [4],
+            replayedSyncIds: ['tx-r-1', 'tx-r-2'],
+            replayedAccountIds: [8],
             heldBack: 0,
             skipped: 1,
             pausedZones: [],
@@ -237,6 +250,8 @@ it.effect('coalesces afterApply across multi-batch PRIVATE fetch and merges ever
             },
             deleted: { Transaction: ['tx-del-1', 'tx-del-2'] },
             accountIds: [1, 2, 3, 4],
+            replayedSyncIds: ['tx-r-1', 'tx-r-2'],
+            replayedAccountIds: [7, 8],
             heldBack: 0,
             skipped: 8,
             rejected: [
@@ -404,12 +419,32 @@ it.effect('clears isFetching without persisting stateSerialization or stamping c
 
             yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
 
+            expect(context.awaitedZones).toEqual([]);
             expect(context.stateStoreUpdates).toEqual([]);
             expect(context.publishedStatuses.at(-1)).toMatchObject({
                 status: CloudSyncStatusEnum.IDLE,
                 lastSyncedAt: null,
                 isInitialFetchComplete: false
             });
+        })
+    );
+});
+
+it.effect('applies awaited records only after the last batch, for the zones of the finished scope', () => {
+    const context = makeTestContext([]);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+            yield* Effect.replicateEffect(fetchService.handleFetchedChanges(makeFetchedEvent()), 2);
+
+            expect(context.applyModes).toEqual([true, true]);
+            expect(context.awaitedZones).toEqual([]);
+
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.SHARED });
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+            expect(context.awaitedZones).toEqual([[], [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]]);
         })
     );
 });

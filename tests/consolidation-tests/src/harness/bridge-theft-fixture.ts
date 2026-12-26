@@ -1,6 +1,7 @@
+import { expect } from 'bun:test';
+
 import { ExternalSourceEnum, PRECISION, ExchangeRateEntityTable, InstrumentTypeEnum } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
-import { expect } from 'vitest';
 
 import { IBAN_BRIDGE_TRANSFER_MCC } from './iban-bridge-topology';
 import { testDb, testQueryService, testSeedService } from './test-context';
