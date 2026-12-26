@@ -346,15 +346,16 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 return existingTransferIncomeDuplicateCandidates;
             });
 
-            const countCanonicals = (movedFeeEntries: readonly FeeEntrySourceInterface[]): number =>
-                new Set(movedFeeEntries.map(feeEntry => feeEntry.transactionId)).size;
+            const countCanonicals = (feeEntries: readonly Pick<FeeEntrySourceInterface, 'transactionId'>[]): number =>
+                new Set(feeEntries.map(feeEntry => feeEntry.transactionId)).size;
 
             const repairMissingTransferFees = Effect.fn('ConsolidationCoordinatorService.repairMissingTransferFees')(function* () {
+                const replacedFeeEntries = yield* consolidationMutationService.deleteReplacedFeeEntries(null);
                 const movedFeeEntries = yield* consolidationCandidateRepository.findMissingTransferFeeEntries;
 
                 yield* consolidationMutationService.restoreMovedFeeEntries(movedFeeEntries);
 
-                return countCanonicals(movedFeeEntries);
+                return countCanonicals([...replacedFeeEntries, ...movedFeeEntries]);
             });
 
             const findBridgeClaimedRepairCandidates = Effect.fn('ConsolidationCoordinatorService.findBridgeClaimedRepairCandidates')(
@@ -522,9 +523,10 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 countMissingTransferFeeRepairCandidates: Effect.fn(
                     'ConsolidationCoordinatorService.countMissingTransferFeeRepairCandidates'
                 )(function* () {
+                    const replacedFeeEntries = yield* consolidationCandidateRepository.findReplacedTransferFeeEntries(null);
                     const missingFeeEntries = yield* consolidationCandidateRepository.findMissingTransferFeeEntries;
 
-                    return countCanonicals(missingFeeEntries);
+                    return countCanonicals([...replacedFeeEntries, ...missingFeeEntries]);
                 }),
                 repairMissingTransferFees,
                 repairBridgeClaimedTransferPairs: Effect.fn('ConsolidationCoordinatorService.repairBridgeClaimedTransferPairs')(

@@ -67,7 +67,8 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     source_entry.amount as sourceAmount,
                     target_entry.amount as amount,
                     existing_transfer.exchange_rate as exchangeRate,
-                    ABS(duplicate_tx.operated_at - existing_transfer.operated_at) as timeDiff
+                    ABS(duplicate_tx.operated_at - existing_transfer.operated_at) as timeDiff,
+                    COALESCE(NULLIF(duplicate_entry.to_iban, '') = NULLIF(target_account.iban, ''), 0) as isTargetIban
                 FROM transactions existing_transfer INDEXED BY transactions_visible_type_operated_idx
                 INNER JOIN transaction_entries source_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
                     ${buildPrimaryLegSql('source_entry', 'existing_transfer', TransactionEntryTypeEnum.CREDIT)}
@@ -138,8 +139,8 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
             ), ranked_candidates AS (
                 SELECT
                     *,
-                    ROW_NUMBER() OVER (PARTITION BY existingTransferId ORDER BY timeDiff, duplicateTransactionId) as existingTransferRank,
-                    ROW_NUMBER() OVER (PARTITION BY duplicateTransactionId ORDER BY timeDiff, existingTransferId) as duplicateRank
+                    ROW_NUMBER() OVER (PARTITION BY existingTransferId ORDER BY isTargetIban DESC, timeDiff, duplicateTransactionId) as existingTransferRank,
+                    ROW_NUMBER() OVER (PARTITION BY duplicateTransactionId ORDER BY isTargetIban DESC, timeDiff, existingTransferId) as duplicateRank
                 FROM candidate_rows candidate
                 WHERE ${buildNotSeparatedFromMembersSql('candidate.duplicateTransactionId', 'candidate.existingTransferId')}
             )
