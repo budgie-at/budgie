@@ -286,6 +286,7 @@ Motion is plain CSS, with no animation library. The one exception is the home pa
 The copy is server-rendered HTML in `home-story.tsx`, so it works with no JavaScript. `story-stage.tsx` is the only client island, and it imports Three.js dynamically.
 
 - **Native scroll only.** The page scrolls normally. CSS scroll timelines move the copy, and the canvas reads `window.scrollY` once per frame. Never hijack, smooth or block scrolling.
+- **Never clip only sideways around something sticky.** In iOS Safari a sticky element trembles by 1–2px while pinned when an ancestor has `overflow-x: clip` and also a `z-index` or anything else that makes a stacking context. That shook all the story copy. Use `overflow: clip`, as `.story-scene` does, and never bring back a blanket `section { overflow-x: clip }`: clip only the element that sticks out.
 - **One canvas, one coin mesh.** A scene is a row in `STAGE_SHOTS` (camera, light, palette) plus a coin formation in `build-formations.util.ts`, both indexed by `StageSceneEnum`. The vertex shader morphs between the two nearest formations.
 - **Nothing appears or disappears inside the view.** An object that leaves goes past the edge that `aimCamera` measures for the current screen, never a fixed distance.
 - **Frame budget: 8.3 ms** (120 fps) at 390×844@2. No allocations in per-coin work, no post-processing and no second canvas. `run-story.util.ts` lowers the pixel ratio when frames run long.
