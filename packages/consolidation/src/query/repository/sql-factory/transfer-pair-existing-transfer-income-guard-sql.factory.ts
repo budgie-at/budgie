@@ -11,6 +11,8 @@ const REFUND_PREFIXES = [
     ...REFUND_TITLE_PREFIXES.rejectedPaymentFee
 ];
 
+export const IS_REFUND_INCOME_SQL = buildPrefixLikeSql('income_tx.title', REFUND_PREFIXES);
+
 const HAS_MANUAL_TRANSFER_SQL = `EXISTS (
                         SELECT 1
                         FROM transactions member
@@ -25,7 +27,7 @@ export const EXISTING_TRANSFER_INCOME_GUARD_SQL = `(
                         income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
                         OR (
                             ${buildIsBankRowSql('income_tx')}
-                            AND NOT ${buildPrefixLikeSql('income_tx.title', REFUND_PREFIXES)}
+                            AND NOT ${IS_REFUND_INCOME_SQL}
                             AND COALESCE(
                                 NULLIF(income_entry.to_iban, '') = NULLIF(source_account.iban, ''),
                                 ${buildIsUnknownIbanSql('income_entry.to_iban')}

@@ -5,7 +5,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Semaphore from 'effect/Semaphore';
 
-import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { LedgerWorkload } from '../../@generic/port/ledger-workload.port';
 import { TransferConsolidationBankFlow } from '../../@generic/port/transfer-consolidation-bank-flow.port';
@@ -43,6 +43,9 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
                 }
             });
 
+            const rebuildBalancesOnError = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+                Effect.onError(effect, () => Effect.ignoreCause(accountBalanceIncrementalService.updateAllBalances(true)));
+
             const convertHouseholdTransfers = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
                 const candidates = yield* consolidationCandidateRepository.findHouseholdManualAccountTransferCandidates(scope);
                 let converted = 0;
@@ -70,27 +73,32 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
                 ) {
                     yield* bankFlow.prepare(scope);
 
-                    const result = yield* Effect.onError(
-                        Effect.gen(function* () {
-                            const coordinated = yield* consolidationCoordinatorService.consolidate(scope);
-                            const converted = yield* convertHouseholdTransfers(scope);
+                    const result = yield* Effect.gen(function* () {
+                        const coordinated = yield* consolidationCoordinatorService.consolidate(scope);
+                        const converted = yield* convertHouseholdTransfers(scope);
 
-                            yield* updateBalancesAfterConsolidation(coordinated.consolidated);
+                        yield* updateBalancesAfterConsolidation(coordinated.consolidated);
 
-                            return {
-                                found: coordinated.found + converted,
-                                consolidated: coordinated.consolidated + converted
-                            };
-                        }),
-                        () => Effect.ignoreCause(accountBalanceIncrementalService.updateAllBalances(true))
-                    );
+                        return {
+                            found: coordinated.found + converted,
+                            consolidated: coordinated.consolidated + converted
+                        };
+                    }).pipe(rebuildBalancesOnError);
 
                     yield* depositPayoutService.reconcile(scope);
                     yield* installmentPlanService.attachDueParts();
                     yield* transactionDebtSettlementService.repairDebtPaymentCategories();
                     yield* bankFlow.repair(scope);
 
-                    return result;
+                    const hasRefusedCandidate = result.found > result.consolidated;
+                    const merged =
+                        !isDefined(scope) && hasRefusedCandidate
+                            ? yield* consolidationCoordinatorService
+                                  .mergeLeftoverIncomes()
+                                  .pipe(Effect.tap(updateBalancesAfterConsolidation), rebuildBalancesOnError)
+                            : 0;
+
+                    return { found: result.found + merged, consolidated: result.consolidated + merged };
                 }, runExclusive),
                 separateRejectedGroups: Effect.fn('TransferConsolidationService.separateRejectedGroups')(
                     function* () {

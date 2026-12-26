@@ -1,7 +1,14 @@
 import { assertStoredBalancesMatchLedger, TestSeedService } from '@budgie-at/test-kit';
 import { P2pTransferTitleResolver, RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
 import { CategorySourceEnum, convertFromMicroUnits, Db, ExternalSourceEnum, PRECISION, TransactionRepository } from '@budgie/contracts';
-import { AccountArchiveService, CategoryService, LedgerWorkload, TransactionService, TransferConsolidationService } from '@budgie/ledger';
+import {
+    AccountArchiveService,
+    CategoryService,
+    LedgerWorkload,
+    TransactionService,
+    TransactionTransferService,
+    TransferConsolidationService
+} from '@budgie/ledger';
 import { transferConsolidationBankFlowLayer } from '@budgie/sync';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -34,6 +41,7 @@ const LIVE_MERGES = `transactions WHERE consolidation_type IS NOT NULL AND conso
 
 const mergeServices = Layer.mergeAll(
     TransactionService.layer,
+    TransactionTransferService.layer,
     TransactionRepository.layer,
     CategoryService.layer,
     AccountArchiveService.layer.pipe(Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))),
@@ -120,6 +128,39 @@ export const editsOf = (database: DB) => {
                     ? seed.bankPairIncome(transaction, { accountId: yield* accountId('mono-to'), amount, mccCategoryId })
                     : seed.bankPairExpense(transaction, { accountId: yield* accountId(), amount, mccCategoryId });
                 yield* refresh;
+            }),
+        convertExpense: (externalId: string) =>
+            Effect.gen(function* () {
+                const input = {
+                    id: yield* idOf(`transactions WHERE external_id = '${externalId}'`),
+                    accountId: yield* accountId('mono-to'),
+                    customExchangeRate: 0,
+                    feeEntries: []
+                };
+
+                yield* onServices(Effect.flatMap(TransactionTransferService, service => service.convertExpenseToTransfer(input)));
+            }),
+        convertIncomeAndSaveInForm: (externalId: string, from: string) =>
+            Effect.gen(function* () {
+                const id = yield* idOf(`transactions WHERE external_id = '${externalId}'`);
+                const accountFromId = yield* accountId(from);
+
+                yield* onServices(
+                    Effect.gen(function* () {
+                        yield* (yield* TransactionTransferService).convertIncomeToTransfer({
+                            id,
+                            accountId: accountFromId,
+                            customExchangeRate: 0,
+                            feeEntries: []
+                        });
+                        const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
+
+                        yield* (yield* TransactionService).updateById(id, {
+                            tagIds: [],
+                            entries: entries.map(entry => ({ ...entry, amount: convertFromMicroUnits(entry.amount), externalId: null }))
+                        });
+                    })
+                );
             }),
         capture: (seconds: number) =>
             Effect.gen(function* () {
