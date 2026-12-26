@@ -56,6 +56,12 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
             const transactionReceiptRepository = yield* TransactionReceiptRepository;
             const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
 
+            const findEligibleIncomeDuplicate = (candidate: ExistingTransferIncomeDuplicateCandidateInterface) =>
+                consolidationEligibilityService.findEligibleExistingTransferConsolidation(
+                    [candidate.duplicateTransactionId],
+                    candidate.existingTransferId
+                );
+
             const findById = (transactions: readonly TransactionWithEntriesEntityInterface[] | null | undefined, id: number) =>
                 transactions?.find(transaction => transaction.id === id);
 
@@ -434,14 +440,13 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                     },
                     effect => Db.transaction(effect)
                 ),
+                keepMergeableIncomeDuplicates: (candidates: readonly ExistingTransferIncomeDuplicateCandidateInterface[]) =>
+                    Effect.filter(candidates, candidate => Effect.map(findEligibleIncomeDuplicate(candidate), isDefined)),
                 consolidateExistingTransferIncomeDuplicate: Effect.fn(
                     'ConsolidationRepairExecutorService.consolidateExistingTransferIncomeDuplicate'
                 )(
                     function* (candidate: ExistingTransferIncomeDuplicateCandidateInterface) {
-                        const eligible = yield* consolidationEligibilityService.findEligibleExistingTransferConsolidation(
-                            [candidate.duplicateTransactionId],
-                            candidate.existingTransferId
-                        );
+                        const eligible = yield* findEligibleIncomeDuplicate(candidate);
 
                         if (!isDefined(eligible)) {
                             return false;

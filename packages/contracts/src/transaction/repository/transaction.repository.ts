@@ -45,6 +45,7 @@ import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transacti
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { buildLiveTradeLegCondition } from '../../transaction-entry/utils/build-archivable-entry-condition.util';
 import { TransactionAssociationEnum } from '../enum/transaction-association.enum';
+import { TransactionConsolidationTypeEnum } from '../enum/transaction-consolidation-type.enum';
 import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionUpdatedByEnum } from '../enum/transaction-updated-by.enum';
 import { TransactionEntityTable } from '../table/transaction-entity.table';
@@ -410,7 +411,17 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     db.query.TransactionEntityTable.findMany({
                         with: {
                             [TransactionAssociationEnum.ENTRIES]: {
-                                where: transactionFilters.ledgerEntryFilter
+                                where: {
+                                    deletedAt: { isNull: true },
+                                    OR: [
+                                        { originalTransactionId: { isNull: true } },
+                                        {
+                                            [TransactionEntryAssociationEnum.TRANSACTION]: {
+                                                consolidationType: TransactionConsolidationTypeEnum.REFUND
+                                            }
+                                        }
+                                    ]
+                                }
                             }
                         },
                         orderBy: (transaction, { desc }) => [desc(transaction.id)],

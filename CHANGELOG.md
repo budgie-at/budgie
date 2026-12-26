@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.210.1](https://github.com/budgie-at/budgie/compare/v6.210.0...v6.210.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **consolidation:** merge edited manual transfers and count their fee once ([#2531](https://github.com/budgie-at/budgie/issues/2531)) ([744d308](https://github.com/budgie-at/budgie/commit/744d30863ef54c6199a48be21bc676c59afeed6f))
+* **landing:** stop home page text trembling on iPhone ([#2545](https://github.com/budgie-at/budgie/issues/2545)) ([6d7c21d](https://github.com/budgie-at/budgie/commit/6d7c21d21922dde7e4446a5b2a83f0330dd31f50))
+
 ## [6.210.0](https://github.com/budgie-at/budgie/compare/v6.209.11...v6.210.0) (2026-12-26)
 
 

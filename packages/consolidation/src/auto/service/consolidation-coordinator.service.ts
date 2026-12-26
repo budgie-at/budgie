@@ -327,22 +327,19 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 const existingTransferChainReclaimCandidates =
                     yield* consolidationCandidateRepository.findExistingTransferChainReclaimCandidates(null);
                 yield* YIELD_TO_UI;
-                const rawExistingTransferIncomeDuplicateCandidates =
-                    yield* consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(null);
+                const candidates = yield* consolidationCandidateRepository.findExistingTransferIncomeDuplicateCandidates(null);
                 yield* YIELD_TO_UI;
 
-                const blockedSourceTransactionIds = new Set([
+                const blockedIds = new Set([
                     ...existingTransferBridgeCandidates.flatMap(getExistingTransferBridgeSourceTransactionIds),
                     ...existingTransferChainReclaimCandidates.flatMap(getExistingTransferChainReclaimSourceTransactionIds)
                 ]);
-                const existingTransferIncomeDuplicateCandidates = rawExistingTransferIncomeDuplicateCandidates.filter(
-                    candidate =>
-                        !blockedSourceTransactionIds.has(candidate.existingTransferId) &&
-                        !blockedSourceTransactionIds.has(candidate.duplicateTransactionId)
+                const unblockedCandidates = candidates.filter(
+                    candidate => ![candidate.existingTransferId, candidate.duplicateTransactionId].some(id => blockedIds.has(id))
                 );
                 yield* YIELD_TO_UI;
 
-                return existingTransferIncomeDuplicateCandidates;
+                return yield* consolidationRepairExecutorService.keepMergeableIncomeDuplicates(unblockedCandidates);
             });
 
             const findFeeRepairs = Effect.fnUntraced(function* () {
@@ -521,6 +518,11 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         return yield* existingTransferDuplicateFamily.processCandidateList(candidates);
                     }
                 ),
+                mergeLeftoverIncomes: Effect.fn('ConsolidationCoordinatorService.mergeLeftoverIncomes')(function* () {
+                    const pairs = yield* consolidationCandidateRepository.findLeftoverIncomePairs;
+
+                    return yield* existingTransferDuplicateFamily.processCandidateList(pairs);
+                }),
                 countBridgeClaimRepairCandidates: Effect.fn('ConsolidationCoordinatorService.countBridgeClaimRepairCandidates')(
                     function* () {
                         return (yield* findBridgeClaimedRepairCandidates()).length;

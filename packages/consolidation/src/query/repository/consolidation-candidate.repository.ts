@@ -23,6 +23,7 @@ import {
 import { EXISTING_TRANSFER_BRIDGE_CANDIDATES_SQL } from './sql-factory/transfer-pair-existing-transfer-bridge-sql.factory';
 import { EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL } from './sql-factory/transfer-pair-existing-transfer-chain-reclaim-sql.factory';
 import { EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL } from './sql-factory/transfer-pair-existing-transfer-income-duplicate-sql.factory';
+import { EXISTING_TRANSFER_LEFTOVER_INCOME_PAIRS_SQL } from './sql-factory/transfer-pair-existing-transfer-leftover-income-sql.factory';
 import { IBAN_BRIDGE_CANONICAL_DUPLICATE_CANDIDATES_SQL } from './sql-factory/transfer-pair-iban-bridge-canonical-duplicate-sql.factory';
 import { IBAN_BRIDGE_CANONICAL_SUPERSESSION_CANDIDATES_SQL } from './sql-factory/transfer-pair-iban-bridge-canonical-supersession-sql.factory';
 import { IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL } from './sql-factory/transfer-pair-iban-bridge-chain-sql.factory';
@@ -133,6 +134,9 @@ export class ConsolidationCandidateRepository extends Context.Service<Consolidat
                             capabilities.hasVisibleIncomes,
                         () => EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL(scope)
                     ),
+                findLeftoverIncomePairs: find<ExistingTransferIncomeDuplicateCandidateInterface>(
+                    EXISTING_TRANSFER_LEFTOVER_INCOME_PAIRS_SQL
+                ),
                 findExistingTransferIncomeDuplicateCandidates: (scope: ConsolidationScanScopeInterface | null) =>
                     findGated<ExistingTransferIncomeDuplicateCandidateInterface>(
                         capabilities =>
