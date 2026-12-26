@@ -1,9 +1,11 @@
 import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 
+import { SYNC_TOKEN_PLACEHOLDER_PREFIX } from '../../apply/constant/sync-insert-placeholders.constant';
 import { HOUSEHOLD_LABEL_REFERENCES } from '../constant/household-label-references.constant';
 
 import type { HouseholdLabeledRowInterface } from '../interface/household-labeled-row.interface';
+import type { HouseholdRowIdentityInterface } from '../interface/household-row-identity.interface';
 
 const LABEL_OWNERS: Readonly<Record<string, readonly [string, string, string]>> = {
     budgets: ['budgets', 'id', 'budgets'],
@@ -12,6 +14,11 @@ const LABEL_OWNERS: Readonly<Record<string, readonly [string, string, string]>> 
     budget_limit_changes: ['budgets', 'budget_id', 'budget_category_limits'],
     rule_actions: ['rules', 'rule_id', 'rule_actions']
 };
+
+const INTEGRATION_ACCOUNTS = `FROM accounts a INNER JOIN bank_integrations named ON named.id = a.integration_id
+    WHERE named.sync_id = i.sync_id AND a.sync_zone = ?1`;
+const INTEGRATION_COPIES =
+    'SELECT id FROM bank_integrations WHERE sync_id = (SELECT sync_id FROM bank_integrations WHERE id = ?1) AND id <> ?1';
 
 const joinNewLabel = (owner: string, changed: string, label: string) =>
     `INNER JOIN sync_outbox unsent ON unsent.sync_zone = ${owner}.sync_zone AND unsent.sync_id = ${owner}.sync_id
@@ -83,6 +90,20 @@ export const makeHouseholdLabelQueries = () => {
                         AND instr(synced.payload, merged.sync_id) > 0))`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ),
+        findMisalignedIntegrations: select<Pick<HouseholdRowIdentityInterface, 'id' | 'syncZone'>>(
+            `SELECT i.id, i.sync_zone AS syncZone FROM bank_integrations i WHERE i.deleted_at IS NULL
+                AND NOT EXISTS (SELECT 1 FROM bank_integrations other WHERE other.sync_id = i.sync_id AND other.id <> i.id
+                    AND other.token NOT LIKE '${SYNC_TOKEN_PLACEHOLDER_PREFIX}%') AND CASE i.sync_zone
+                WHEN ?1 THEN i.token NOT LIKE '${SYNC_TOKEN_PLACEHOLDER_PREFIX}%'
+                    AND NOT EXISTS (SELECT 1 ${INTEGRATION_ACCOUNTS})
+                ELSE EXISTS (SELECT 1 ${INTEGRATION_ACCOUNTS} AND a.deleted_at IS NULL) END`,
+            [HOUSEHOLD_SYNC_ZONE]
+        ),
+        replaceIntegrationCopy: (id: number) =>
+            Effect.andThen(
+                execute(['accounts'], `UPDATE accounts SET integration_id = ?1 WHERE integration_id IN (${INTEGRATION_COPIES})`, [id]),
+                execute(['bank_integrations'], `DELETE FROM bank_integrations WHERE id IN (${INTEGRATION_COPIES})`, [id])
+            ),
         removeRow: (tableName: string, id: number) => execute([tableName], `DELETE FROM "${tableName}" WHERE id = ?`, [id]),
         setLabel: (referencingTable: string, column: string, id: number, labelId: number) =>
             execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),

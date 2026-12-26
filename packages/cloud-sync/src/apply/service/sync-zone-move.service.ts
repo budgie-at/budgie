@@ -87,7 +87,8 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const rezoneMovedRow = Effect.fn('SyncZoneMoveService.rezoneMovedRow')(function* (unit: SyncApplyUnitInterface) {
             const { decoded } = unit;
             const otherZone = decoded.zone === PERSONAL_SYNC_ZONE ? HOUSEHOLD_SYNC_ZONE : PERSONAL_SYNC_ZONE;
-            const movedFrom = decoded.recordType === SyncRecordTypeEnum.TRANSACTION ? otherZone : unit.movedFrom;
+            const isMarkerOptional = [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.BANK_INTEGRATION].includes(decoded.recordType);
+            const movedFrom = isMarkerOptional ? otherZone : unit.movedFrom;
 
             if (!isNotEmptyString(movedFrom)) {
                 return false;

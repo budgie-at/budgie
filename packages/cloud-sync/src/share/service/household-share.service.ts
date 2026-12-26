@@ -393,6 +393,16 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
         });
 
+        const alignIntegrations = Effect.fnUntraced(function* () {
+            for (const { id, syncZone } of yield* repository.findMisalignedIntegrations) {
+                const otherZone = syncZone === HOUSEHOLD_SYNC_ZONE ? PERSONAL_SYNC_ZONE : HOUSEHOLD_SYNC_ZONE;
+
+                yield* applyStateRepository.withoutTriggers(
+                    Effect.andThen(repository.replaceIntegrationCopy(id), moveIntegrations([id], [], syncZone, otherZone))
+                );
+            }
+        });
+
         const alignZones = Effect.fn('HouseholdShareService.alignZones')(function* () {
             const transactionIds = yield* repository.findMisalignedTransactionIds;
 
@@ -401,6 +411,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
 
             yield* alignLabels();
+            yield* alignIntegrations();
             yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 
