@@ -1,4 +1,5 @@
 import {
+    AccountBalanceRepository,
     ExternalSourceEnum,
     TransactionConsolidationTypeEnum,
     TransactionEntityTable,
@@ -21,6 +22,19 @@ import type { SyncDuplicateCandidateRowInterface } from '@budgie/sync';
 const PRIVATBANK_DUPLICATE_TITLE = "Зарплата, СУПЕРМАШ. Коментар: Zarobitna plata-Za kviten' 2026";
 const PRIVATBANK_DUPLICATE_AMOUNT = 1_780_860_000;
 const PRIVATBANK_DUPLICATE_OPERATED_AT = new Date('2026-05-07T08:46:37.000Z');
+const ONE_HOUR_LATER = new Date('2026-05-07T09:46:37.000Z');
+const OLD_IMPORT_AT = new Date('2026-05-20T10:00:00.000Z');
+const NEXT_OLD_IMPORT_AT = new Date('2026-05-31T10:00:00.000Z');
+const STABLE_ID_IMPORT_AT = new Date('2026-07-01T10:00:00.000Z');
+const NEXT_STABLE_ID_IMPORT_AT = new Date('2026-08-01T10:00:00.000Z');
+
+const ONE_HOUR_APART_CASES = [
+    { imports: 'one old import', importedAt: [OLD_IMPORT_AT, OLD_IMPORT_AT], isCopy: false },
+    { imports: 'two old imports', importedAt: [OLD_IMPORT_AT, NEXT_OLD_IMPORT_AT], isCopy: true },
+    { imports: 'an old and a new import', importedAt: [OLD_IMPORT_AT, STABLE_ID_IMPORT_AT], isCopy: true },
+    { imports: 'one new import', importedAt: [STABLE_ID_IMPORT_AT, STABLE_ID_IMPORT_AT], isCopy: false },
+    { imports: 'two new imports', importedAt: [STABLE_ID_IMPORT_AT, NEXT_STABLE_ID_IMPORT_AT], isCopy: false }
+] as const;
 
 const fetchPrivatbankDuplicateTransactionIds = () =>
     Effect.gen(function* () {
@@ -34,14 +48,21 @@ const expectDuplicateTransactionIds = (duplicateTransactionIds: number[]) =>
         expect(yield* fetchPrivatbankDuplicateTransactionIds()).toEqual(duplicateTransactionIds);
     });
 
+const setImportedAt = (transactionId: number, importedAt: Date) =>
+    testDb.run(
+        sql`UPDATE transactions SET created_at = ${importedAt.getTime() / 1000} WHERE consolidation_type IS NULL AND ${transactionId} IN (id, consolidation_parent_transaction_id)`
+    );
+
 const seedPrivatbankIncome = ({
     accountId,
     externalId,
-    consolidationParentTransactionId
+    consolidationParentTransactionId,
+    operatedAt = PRIVATBANK_DUPLICATE_OPERATED_AT
 }: {
     readonly accountId: number;
     readonly externalId: string;
     readonly consolidationParentTransactionId?: number | null;
+    readonly operatedAt?: Date;
 }) =>
     Effect.gen(function* () {
         const transaction = yield* insertOne(TransactionEntityTable, {
@@ -49,7 +70,7 @@ const seedPrivatbankIncome = ({
             title: PRIVATBANK_DUPLICATE_TITLE,
             externalId,
             externalSource: ExternalSourceEnum.PRIVATBANK,
-            operatedAt: PRIVATBANK_DUPLICATE_OPERATED_AT,
+            operatedAt,
             exchangeRate: 1,
             fromAccountId: null,
             toAccountId: accountId,
@@ -440,7 +461,7 @@ describe('privatbank/duplicate-repair', () => {
         Effect.gen(function* () {
             const fromAccount = yield* seed.account({ externalSource: ExternalSourceEnum.PRIVATBANK, externalId: 'privatbank-8522' });
             const toAccount = yield* seed.account({ externalSource: ExternalSourceEnum.PRIVATBANK, externalId: 'privatbank-0356' });
-            yield* seedPrivatbankCanonicalTransferPair({
+            const keptTransaction = yield* seedPrivatbankCanonicalTransferPair({
                 amount: 10_000_000_000,
                 fromAccountId: fromAccount.id,
                 operatedAt: new Date('2026-01-24T10:44:38.000Z'),
@@ -456,6 +477,7 @@ describe('privatbank/duplicate-repair', () => {
                 title: 'На свою картку *0356',
                 toAccountId: toAccount.id
             });
+            yield* setImportedAt(keptTransaction.id, OLD_IMPORT_AT);
 
             yield* expectDuplicateTransactionIds([duplicateTransaction.id]);
         }).pipe(Effect.provide(TestLayer))
@@ -501,7 +523,7 @@ describe('privatbank/duplicate-repair', () => {
                 title: 'На свою картку *0356',
                 toAccountId: toAccount.id
             };
-            yield* seedPrivatbankCanonicalTransferPair({
+            const keptTransaction = yield* seedPrivatbankCanonicalTransferPair({
                 ...transferPair,
                 operatedAt: new Date('2026-01-24T10:44:38.000Z'),
                 sourceExternalIdPrefix: 'privatbank-transfer-kept'
@@ -511,6 +533,7 @@ describe('privatbank/duplicate-repair', () => {
                 operatedAt: new Date('2026-01-24T11:44:38.000Z'),
                 sourceExternalIdPrefix: 'privatbank-transfer-duplicate'
             });
+            yield* setImportedAt(keptTransaction.id, OLD_IMPORT_AT);
 
             yield* syncRepairService.removeDuplicates();
 
@@ -521,5 +544,77 @@ describe('privatbank/duplicate-repair', () => {
             ).toEqual([]);
             expect(yield* testDb.all(sql`SELECT id FROM transactions WHERE deleted_at IS NULL`)).toHaveLength(3);
         }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each(ONE_HOUR_APART_CASES)(
+        'repairs two equal incomes one hour apart from $imports only when they are copies: $isCopy',
+        ({ importedAt, isCopy }) =>
+            Effect.gen(function* () {
+                const syncRepairService = yield* SyncRepairService;
+                const accountBalanceRepository = yield* AccountBalanceRepository;
+                const account = yield* seed.account({ externalSource: ExternalSourceEnum.PRIVATBANK, externalId: 'privatbank-8522' });
+                const first = yield* seedPrivatbankIncome({ accountId: account.id, externalId: 'privatbank-first' });
+                const second = yield* seedPrivatbankIncome({
+                    accountId: account.id,
+                    externalId: 'privatbank-second',
+                    operatedAt: ONE_HOUR_LATER
+                });
+                yield* setImportedAt(first.id, importedAt[0]);
+                yield* setImportedAt(second.id, importedAt[1]);
+
+                expect((yield* syncRepairService.previewDuplicates()).duplicateTransactionCount).toBe(isCopy ? 1 : 0);
+                yield* syncRepairService.removeDuplicates();
+
+                expect((yield* accountBalanceRepository.getLedgerBalances([account.id])).get(account.id)).toBe(
+                    (isCopy ? 1 : 2) * PRIVATBANK_DUPLICATE_AMOUNT
+                );
+            }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each(ONE_HOUR_APART_CASES)(
+        'finds an income one hour after a merged one from $imports only when it is a copy: $isCopy',
+        ({ importedAt, isCopy }) =>
+            Effect.gen(function* () {
+                const account = yield* seed.account({ externalSource: ExternalSourceEnum.PRIVATBANK, externalId: 'privatbank-8522' });
+                const canonicalTransaction = yield* seedCanonicalTransfer(account.id);
+                const merged = yield* seedPrivatbankIncome({
+                    accountId: account.id,
+                    externalId: 'privatbank-merged',
+                    consolidationParentTransactionId: canonicalTransaction.id
+                });
+                yield* seedMovedEntry(canonicalTransaction.id, merged.id, account.id, 'privatbank-merged');
+                const visible = yield* seedPrivatbankIncome({
+                    accountId: account.id,
+                    externalId: 'privatbank-visible',
+                    operatedAt: ONE_HOUR_LATER
+                });
+                yield* setImportedAt(merged.id, importedAt[0]);
+                yield* setImportedAt(visible.id, importedAt[1]);
+
+                yield* expectDuplicateTransactionIds(isCopy ? [visible.id] : []);
+            }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each(ONE_HOUR_APART_CASES)(
+        'finds a transfer one hour after an equal one from $imports only when it is a copy: $isCopy',
+        ({ importedAt, isCopy }) =>
+            Effect.gen(function* () {
+                const fromAccount = yield* seed.account({ externalSource: ExternalSourceEnum.PRIVATBANK, externalId: 'privatbank-8522' });
+                const toAccount = yield* seed.account({ externalSource: ExternalSourceEnum.PRIVATBANK, externalId: 'privatbank-0356' });
+                const [first, second] = yield* Effect.forEach([PRIVATBANK_DUPLICATE_OPERATED_AT, ONE_HOUR_LATER], (operatedAt, index) =>
+                    seedPrivatbankCanonicalTransferPair({
+                        amount: PRIVATBANK_DUPLICATE_AMOUNT,
+                        fromAccountId: fromAccount.id,
+                        operatedAt,
+                        sourceExternalIdPrefix: `privatbank-transfer-${index}`,
+                        title: 'На свою картку *0356',
+                        toAccountId: toAccount.id
+                    })
+                );
+                yield* setImportedAt(first.id, importedAt[0]);
+                yield* setImportedAt(second.id, importedAt[1]);
+
+                yield* expectDuplicateTransactionIds(isCopy ? [second.id] : []);
+            }).pipe(Effect.provide(TestLayer))
     );
 });
