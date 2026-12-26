@@ -274,12 +274,26 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 ### Animation
 
-Motion is plain CSS, with no animation library:
+Motion is plain CSS, with no animation library. The one exception is the home page story (`src/stage`), which draws its 3D stage with Three.js:
 
 - Transitions and keyframes use the motion tokens in `styles/globals.css`: `--ease-out`, `--ease-in-out`, `--dur-fast`, `--dur-base`, `--dur-slow`.
 - Activation on scroll uses a passive scroll and resize listener resolving the active step and focused callout from the pinned panel offset via `getBoundingClientRect` in `feature-story-stage.tsx`, and `IntersectionObserver` in `categorize-demo-player.tsx`, both in small client islands.
 - Where supported, scroll-linked effects use CSS scroll-driven timelines inside `@supports (animation-timeline: view())`.
 - Every animation has a `prefers-reduced-motion: reduce` fallback (an opacity-only transition or no motion).
+
+### Home story (`src/stage`)
+
+The copy is server-rendered HTML in `home-story.tsx`, so it works with no JavaScript. `story-stage.tsx` is the only client island, and it imports Three.js dynamically.
+
+- **Native scroll only.** The page scrolls normally. CSS scroll timelines move the copy, and the canvas reads `window.scrollY` once per frame. Never hijack, smooth or block scrolling.
+- **One canvas, one coin mesh.** A scene is a row in `STAGE_SHOTS` (camera, light, palette) plus a coin formation in `build-formations.util.ts`, both indexed by `StageSceneEnum`. The vertex shader morphs between the two nearest formations.
+- **Nothing appears or disappears inside the view.** An object that leaves goes past the edge that `aimCamera` measures for the current screen, never a fixed distance.
+- **Frame budget: 8.3 ms** (120 fps) at 390×844@2. No allocations in per-coin work, no post-processing and no second canvas. `run-story.util.ts` lowers the pixel ratio when frames run long.
+- **The page can stay mounted while hidden.** Next keeps the previous route in the DOM, so never find the story with a bare `document.querySelector`, and never key a style of another page on `html:has(.story)`. `wakeStory` starts on every visit and its abort signal frees everything.
+- **Scroll ranges follow the scene heights.** The story is 1088lvh tall. When a scene height changes in `styles/story.css`, move the `scroll(root)` ranges of the header store buttons and the pause button with it. `.story-after` slides 45lvh over the story, and `run-story.util.ts` stops drawing at the same point.
+- **The picture runs behind Safari's bars.** On iOS 26 the canvas reaches `--over` (80px) past the window at both ends, and `moment.bleed` keeps the camera framed to the window. Three rules keep it visible: a sticky element needs a parent with its own layer (`will-change: opacity`), or WebKit clips it at the window; everything sticky that touches a window edge is `visibility: hidden` with visible children that have layers of their own, or Safari paints the bar in one flat colour for the rest of the visit; and the page background is the tint Safari lays over the picture, so it stays the story's ink. That is why the header paints its background on `::before`. Check any change here in Safari on an iPhone simulator, other browsers show nothing. At scroll 0 Safari shows only the page background behind the status bar, so `.site-header::after` fades that colour into the picture.
+- **Stills are the fallback.** `public/stage/*.avif` show until the stage is live, and stay with no WebGL, no JavaScript or Reduce Motion. They are captures of the resting scenes, `-wide` at 1280×800 and `-tall` at 390×760. Capture them again when a resting scene changes.
+- `public/stage/lamp.bin` is the logo path inflated to a mesh: `bun scripts/stage-models.mjs`. `public/stage/land.bin` is a 256×128 land mask, one bit per cell, from Natural Earth 1:110m (public domain).
 
 ## Middleware
 

@@ -938,9 +938,33 @@ msgstr "−8,47 €"
 msgid "$1,870.53"
 msgstr "1 720,89 €"
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "$2,310"
+msgstr "€2 125"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$36,284"
+msgstr "€32 854"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$49,914"
+msgstr "€42 577"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$5,160"
+msgstr "€4 401"
+
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "$5,611.59"
 msgstr "5 162,67 €"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$91,358"
+msgstr "€79 832"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "0.4215 BTC"
+msgstr "0,4215 BTC"
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "1 · −€14.00"
@@ -1030,6 +1054,10 @@ msgstr "12.2 Règlement des litiges"
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "12.3 Class Action Waiver"
 msgstr "12.3 Renonciation aux actions collectives"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "12.5 XMR"
+msgstr "12,5 XMR"
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "13. General Provisions"
@@ -1328,7 +1356,6 @@ msgid "8.3 Price Changes"
 msgstr "8.3 Modifications de prix"
 
 #: src/app/[lang]/offline-first/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "81 transactions, no request"
 msgstr "81 transactions, aucune requête"
 
@@ -2045,10 +2072,6 @@ msgstr "Coordonnées du compte saisies par vous-même"
 msgid "account kept in its own currency"
 msgstr "compte conservé dans sa propre devise"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Account picked for you"
-msgstr "Compte déjà sélectionné"
-
 #: src/app/[lang]/offline-first/page.tsx
 #: src/app/[lang]/privacy/page.tsx
 msgid "Account required"
@@ -2187,7 +2210,7 @@ msgstr "Ajoutez et modifiez comme d’habitude. Vos appareils se mettent à jour
 msgid "Add another category row"
 msgstr "Ajouter une autre ligne de catégorie"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Add it in three taps"
 msgstr "Ajoutez-le en trois appuis"
 
@@ -2466,7 +2489,6 @@ msgid "Amount + time-window matching catches transfers and refunds without perfe
 msgstr "La correspondance par montant et fenêtre temporelle détecte les virements et remboursements même sans métadonnées bancaires parfaites"
 
 #: src/app/[lang]/offline-first/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Amount first, no form"
 msgstr "Le montant d'abord, pas de formulaire"
 
@@ -2558,6 +2580,10 @@ msgstr "Un import peut faire entrer deux fois la même transaction : exports de 
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "An interest rate and a maturity date for each deposit account"
 msgstr "Un taux d'intérêt et une date d'échéance pour chaque compte de dépôt"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "An offline expense tracker and budget planner with private bank sync and AI that stays on your phone."
+msgstr "Suivi des dépenses et budget hors ligne, avec synchronisation bancaire privée et une IA qui reste sur votre téléphone."
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "An overall monthly limit, per-category limits, and one cap for everything else"
@@ -2700,6 +2726,7 @@ msgid "Any content obtained from the Service"
 msgstr "Tout contenu obtenu via le Service"
 
 #: src/app/[lang]/features/multi-currency/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Any currency, one total"
 msgstr "Toutes les devises, un seul total"
 
@@ -3483,6 +3510,10 @@ msgstr "Banque, espèces, dépôt, crypto et dettes en un seul chiffre sur votre
 msgid "Bank, cash, deposit, crypto, and debt, all on one home screen, each with its own color."
 msgstr "Banque, espèces, dépôt, crypto et dettes, tout sur un seul écran d'accueil, chacun avec sa propre couleur."
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "Bank, savings and cash in USD"
+msgstr "Banque, épargne et espèces en EUR"
+
 #: src/app/[lang]/changelog/page.tsx
 msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
 msgstr "Les banques de toute l’UE, comme Trade Republic et N26, se synchronisent sur l’appareil via votre propre application Enable Banking. Après la connexion, budgie.at renvoie le résultat à l’application. Vos transactions vont directement d’Enable Banking à votre téléphone. La connexion à une banque peut prolonger un compte existant, en conservant son historique et en synchronisant à partir de sa dernière transaction. Les banques affichent désormais leur logo."
@@ -3538,16 +3569,8 @@ msgid "Best YNAB Alternatives for Privacy-Conscious Users (2026)"
 msgstr "Les meilleures alternatives à YNAB pour les utilisateurs soucieux de leur vie privée (2026)"
 
 #: src/generic/component/testimonials-section/testimonials-slider.tsx
-msgid "Beta tester, Kyiv"
-msgstr "Bêta-testeur, Kyiv"
-
-#: src/generic/component/testimonials-section/testimonials-slider.tsx
-msgid "Beta tester, Lviv"
-msgstr "Bêta-testeur, Lviv"
-
-#: src/generic/component/testimonials-section/testimonials-slider.tsx
-msgid "Beta tester, San Francisco"
-msgstr "Bêta-testeur, San Francisco"
+msgid "Beta tester"
+msgstr "Bêta-testeur"
 
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "between launches"
@@ -3969,7 +3992,6 @@ msgid "Budgie adjusts your share count, average cost and return when a stock or 
 msgstr "Budgie ajuste votre nombre de titres, votre coût moyen et votre rendement quand une action ou un ETF est divisé ou regroupé. Rien à saisir, pas de fausse perte, aucun lien avec un courtier."
 
 #: src/app/[lang]/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Budgie analytics screen breaking spending down by category with amounts and percentages"
 msgstr "Écran d’analyse de Budgie détaillant les dépenses par catégorie avec montants et pourcentages"
 
@@ -4322,10 +4344,6 @@ msgstr "Écran de modification de catégorie de Budgie avec un bloc de métadonn
 msgid "Budgie Edit Category screen with the name Сільпо above an English translation and search keywords"
 msgstr "Écran Modifier la catégorie de Budgie avec le nom Сільпо au-dessus d'une traduction anglaise et de mots-clés de recherche"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Budgie Edit Expense screen showing the Silpo merchant recognized and the Groceries category already filled in"
-msgstr "Écran Modifier une dépense de Budgie affichant le commerçant Silpo reconnu et la catégorie Courses déjà préremplie"
-
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Budgie edit expense screen with a Quick rule pill above the amount and Tags and Category buttons below"
 msgstr "Écran de modification d'une dépense Budgie avec une pastille Règle rapide au-dessus du montant et les boutons Tags et Catégorie en dessous"
@@ -4434,10 +4452,6 @@ msgstr "Écran d'accueil de Budgie affichant un patrimoine net total combinant d
 msgid "Budgie home screen with a euro-denominated account listed under a total balance shown in dollars"
 msgstr "Écran d'accueil de Budgie avec un compte en euros sous un solde total affiché en dollars"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie home screen with a microphone button recording a voice entry over the accounts list"
-msgstr "Écran d'accueil de Budgie avec un bouton micro enregistrant une saisie vocale au-dessus de la liste des comptes"
-
 #: src/app/[lang]/features/multi-currency/page.tsx
 msgid "Budgie home screen with a total balance above the Bank and Cash account groups, each group carrying its own subtotal and each account card its own currency"
 msgstr "Écran d'accueil de Budgie avec un solde total au-dessus des groupes de comptes Banque et Espèces, chaque groupe portant son propre sous-total et chaque carte de compte sa propre devise"
@@ -4447,8 +4461,8 @@ msgid "Budgie Home screen with a total balance, a monthly budget and accounts gr
 msgstr "Écran d'accueil de Budgie avec un solde total, un budget mensuel et des comptes regroupés par type"
 
 #: src/app/[lang]/page.tsx
-msgid "Budgie home screen with a total balance, savings accounts and money owed and lent"
-msgstr "Écran d’accueil de Budgie avec le solde total, les comptes d’épargne et l’argent prêté et emprunté"
+msgid "Budgie home screen with a total balance, an asset mix and a monthly budget"
+msgstr "Écran d’accueil de Budgie avec le solde total, la répartition des actifs et un budget mensuel"
 
 #: src/app/[lang]/features/account-management/page.tsx
 msgid "Budgie home screen with accounts grouped into Bank and Cash sections, each heading showing its own subtotal"
@@ -4618,6 +4632,10 @@ msgstr "Feuille de sélection de la langue de Budgie avec un champ de recherche 
 msgid "Budgie leaves the base value empty instead of fabricating a rate. That protects your totals from silent guesswork and lets you spot or fill unvalued rows cleanly when rate data is available."
 msgstr "Budgie laisse la valeur de référence vide plutôt que d'inventer un taux. Cela protège vos totaux des estimations silencieuses et vous permet de repérer ou de compléter proprement les lignes non valorisées dès que les données de taux sont disponibles."
 
+#: src/app/[lang]/page.tsx
+msgid "Budgie list of subscriptions due on Sunday, November 15: Netflix, Spotify and a gym membership"
+msgstr "Liste Budgie des abonnements à régler le dimanche 15 novembre : Netflix, Spotify et une salle de sport"
+
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie lists the card found in your export and imports only what you choose."
 msgstr "Budgie liste la carte trouvée dans votre export et n'importe que ce que vous choisissez."
@@ -4699,12 +4717,7 @@ msgstr "Écran de la connexion Monobank de Budgie listant deux cartes et une cag
 msgid "Budgie Monobank connection screen listing two cards and a jar, each with a balance and a sync switch"
 msgstr "Écran de connexion Monobank de Budgie listant deux cartes et une cagnotte, chacune avec un solde et un interrupteur de synchronisation"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie Monobank screen listing two cards and a car jar with their balances"
-msgstr "Écran Monobank de Budgie listant deux cartes et une cagnotte voiture avec leurs soldes"
-
 #: src/app/[lang]/features/monobank-sync/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Budgie Monobank screen listing two cards and a car jar, each with a balance and a switch"
 msgstr "Écran Monobank de Budgie listant deux cartes et une cagnotte voiture, chacune avec un solde et un interrupteur"
 
@@ -4728,10 +4741,6 @@ msgstr "Formulaire de nouveau compte de dépôt Budgie avec les champs devise, t
 msgid "Budgie new expense form with the tag sheet open on a searchable grid of tag chips"
 msgstr "Formulaire de nouvelle dépense Budgie avec la feuille d’étiquettes ouverte sur une grille d’étiquettes filtrable"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie new expense screen suggesting Transportation and Groceries categories above the amount keypad"
-msgstr "Écran de nouvelle dépense de Budgie suggérant les catégories Transport et Courses au-dessus du clavier numérique"
-
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "Budgie new expense screen that a tap on the quick add expense tile opens directly"
 msgstr "Écran nouvelle dépense de Budgie qu'un appui sur la tuile dépense du widget d'ajout rapide ouvre directement"
@@ -4744,7 +4753,7 @@ msgstr "Écran de nouvelle dépense Budgie avec un montant nul au-dessus des pas
 msgid "Budgie new expense screen with an amount of zero and Transportation and Groceries suggestion pills above the action buttons"
 msgstr "Écran de nouvelle dépense de Budgie avec un montant de zéro et les pastilles de suggestion Transportation et Groceries au-dessus des boutons d’action"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Budgie New Expense screen with the amount keypad open and Main Checking preselected as the account"
 msgstr "Écran Nouvelle dépense de Budgie avec le pavé numérique ouvert et le compte Main Checking présélectionné"
 
@@ -4864,10 +4873,6 @@ msgstr "Budgie enregistre et organise ce qui s’est déjà passé. Il ne dépla
 msgid "Budgie records both the charged hryvnia amount and the original foreign purchase currency, so your account balance matches Monobank while reports stay accurate in your chosen main currency."
 msgstr "Budgie enregistre à la fois le montant débité en hryvnias et la devise d'achat étrangère d'origine : votre solde de compte reste aligné avec Monobank tandis que vos rapports restent exacts dans votre devise principale."
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie recurring payments calendar showing upcoming subscriptions on a monthly grid"
-msgstr "Calendrier des paiements récurrents de Budgie affichant les abonnements à venir sur une grille mensuelle"
-
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Budgie Recurring screen showing a September 2026 calendar with detected payment days marked and an upcoming charges list"
 msgstr "Écran Récurrents de Budgie avec un calendrier de septembre 2026, les jours de paiement détectés marqués et une liste des prochains prélèvements"
@@ -4978,10 +4983,6 @@ msgstr "Paramètres de Budgie affichant « Fichier de sauvegarde » avec le bout
 msgid "Budgie Settings screen showing Storage, Backup file, Share a backup file and Restore from file, with App lock off and Hide screen captures switched off under Security"
 msgstr "Paramètres de Budgie affichant « Stockage », « Fichier de sauvegarde », « Partager un fichier de sauvegarde » et « Restaurer depuis un fichier », avec sous « Sécurité » le « Verrouillage de l’app » désactivé et l'option « Masquer les captures d’écran » désactivée"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie settings screen showing the 100% offline and private card above app lock and screenshot protection"
-msgstr "Écran des réglages de Budgie avec la carte 100 % hors ligne et privée au-dessus du verrouillage et de la protection des captures"
-
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Budgie settings screen showing the data management section with Export CSV and Export Database rows"
 msgstr "Écran des paramètres de Budgie montrant la section gestion des données avec les lignes Exporter CSV et Exporter la base de données"
@@ -4995,10 +4996,6 @@ msgstr "Écran des paramètres de Budgie affichant l’ensemble des options, san
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "Budgie Settings screen showing the Security section with App lock off above the Hide screen captures switch turned on"
 msgstr "Paramètres de Budgie, section Sécurité : Verrouillage de l’app désactivé, puis Masquer les captures d’écran activé"
-
-#: src/app/[lang]/page.tsx
-msgid "Budgie Settings screen with a Privacy card stating all financial data is stored locally on the device"
-msgstr "Écran Réglages de Budgie avec une carte Confidentialité indiquant que toutes les données financières sont stockées localement sur l'appareil"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "Budgie settings screen with security, language, currency and default account rows and no sign-in row"
@@ -5045,10 +5042,6 @@ msgstr "Budgie est publié sous une licence source-available qui vous permet de 
 #: src/app/[lang]/open-source/page.tsx
 msgid "Budgie ships under a source-available license that lets you read, fork, and modify the code while reserving commercial distribution to the project. There are no proprietary modules that touch your financial data — every line that handles your transactions is in the public repository."
 msgstr "Budgie est publié sous une licence source-available qui permet de lire, forker et modifier le code, tout en réservant la distribution commerciale au projet. Aucun module propriétaire ne touche vos données financières — chaque ligne qui gère vos transactions se trouve dans le dépôt public."
-
-#: src/generic/component/hero-section/hero-section-image.tsx
-msgid "Budgie showing a total balance, a monthly budget bar and bank, cash and savings accounts on one screen"
-msgstr "Budgie affiche le solde total, le budget mensuel ainsi que les comptes bancaires, espèces et épargne sur un seul écran"
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Budgie shows the date your consent ends and lets you authorize again in one tap"
@@ -5109,6 +5102,10 @@ msgstr "Budgie stocke vos données sur votre appareil. Si vous utilisez la synch
 #: src/app/[lang]/features/ai-transaction-suggestions/metadata.ts
 msgid "Budgie suggests category, tags, comment and amount from your own spending history as tappable pills — faster than typing, private, offline."
 msgstr "Budgie suggère catégorie, tags, commentaire et montant d'après votre historique, en pastilles : plus rapide que de taper, privé, hors ligne."
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Budgie suggests the category right on your phone, so every expense lands in its own stack."
+msgstr "Budgie propose la catégorie directement sur le téléphone et chaque dépense rejoint sa pile."
 
 #: src/app/[lang]/features/ai-tag-suggestions/metadata.ts
 msgid "Budgie suggests the tags you usually use for a merchant as tappable pills, so heavy taggers stop typing. Private and offline."
@@ -5171,6 +5168,8 @@ msgid "Budgie transaction list in dark mode with a solid black background and br
 msgstr "Liste des transactions Budgie en mode sombre avec un fond noir uni et des montants rouge et vert vifs"
 
 #: src/app/[lang]/offline-first/page.tsx
+#: src/app/[lang]/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Budgie transaction list showing eighty-one transactions read straight from the on-device database"
 msgstr "Liste des transactions de Budgie affichant quatre-vingt-une transactions lues directement depuis la base de données de l'appareil"
 
@@ -5225,10 +5224,6 @@ msgstr "Liste des transactions Budgie avec une pastille jaune de catégories man
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Budgie transaction list with the filter chips and a 14 missing categories pill above the rows"
 msgstr "Liste des transactions Budgie avec les pastilles de filtre et une pastille 14 catégories manquantes au-dessus des lignes"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Budgie transactions list showing 81 transactions loaded with no network request in flight"
-msgstr "Liste des transactions Budgie affichant 81 opérations chargées sans aucune requête réseau en cours"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Budgie transfer screen showing the amount sent, the converted amount and the exchange rate"
@@ -5884,6 +5879,7 @@ msgid "Cash only appears if you record it. No app can know about a banknote you 
 msgstr "Les espèces n’apparaissent que si vous les enregistrez. Aucune appli ne peut deviner un billet que vous n’avez jamais saisi."
 
 #: src/app/[lang]/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Cash, bank, savings, stocks, crypto and debt in one number, converted daily."
 msgstr "Liquidités, banque, épargne, actions, crypto et dettes en un seul chiffre, converti chaque jour."
 
@@ -6069,10 +6065,6 @@ msgstr "Les noms de catégories et d'étiquettes dans d'autres écritures reçoi
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Category and tag translation for Cyrillic, Greek, and Arabic names"
 msgstr "Traduction des catégories et tags pour les noms cyrilliques, grecs et arabes"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Category chosen on device"
-msgstr "Catégorie choisie sur l’appareil"
 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Category cleanup from the same transaction cards you already use for editing"
@@ -6501,7 +6493,7 @@ msgstr "Apps cloud"
 msgid "Cloud apps do “backups” by holding all your data on their servers. Budgie hands you the database file itself, and on iOS also copies it encrypted into your own iCloud. Where you put the file is your business."
 msgstr "Les applications cloud font des « sauvegardes » en conservant toutes vos données sur leurs serveurs. Budgie vous remet le fichier de base de données lui-même et, sur iOS, le copie aussi chiffré dans votre propre iCloud. Où vous placez ce fichier ne regarde que vous."
 
-#: src/generic/component/comparison-section/comparison-table.tsx
+#: src/generic/component/comparison-section/comparison-section-header.tsx
 msgid "Cloud Apps include YNAB, Emma, Snoop, and similar services that store your data in their cloud."
 msgstr "Les apps cloud incluent YNAB, Emma, Snoop et des services similaires qui stockent vos données dans leur cloud."
 
@@ -8678,9 +8670,9 @@ msgstr "Chaque transaction, chaque compte et chaque catégorie se trouve dans un
 msgid "Everyone keeps their own Apple ID"
 msgstr "Chacun garde son propre identifiant Apple"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Everything above runs directly on your phone. Airplane mode changes nothing about what you can see or do."
-msgstr "Tout ce qui précède fonctionne directement sur votre téléphone. Le mode avion ne change rien à ce que vous pouvez voir ou faire."
+#: src/stage/component/home-story/home-story.tsx
+msgid "Everything else"
+msgstr "Tout le reste"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Everything in one file"
@@ -9171,10 +9163,6 @@ msgstr "Cinq langues, toutes de premier plan"
 msgid "Five languages: English, Ukrainian, French, German, Spanish — full UI"
 msgstr "Cinq langues : anglais, ukrainien, français, allemand, espagnol — interface complète"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Five screens of the real app, in the order you actually use them."
-msgstr "Cinq écrans réels de l’application, dans l’ordre où vous les utilisez vraiment."
-
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Five screens: the press that opens the menu, the actions behind it, a transfer finished in one screen, and a refund linked to the purchase it reverses."
 msgstr "Cinq écrans : l'appui qui ouvre le menu, les actions derrière lui, un virement terminé en un seul écran et un remboursement lié à l'achat qu'il annule."
@@ -9387,7 +9375,7 @@ msgstr "Gratuit pour toujours, sans frais récurrents"
 msgid "Free forever. Public source code."
 msgstr "Gratuit pour toujours. Code source public."
 
-#: src/generic/component/hero-section/hero-section-header.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Free on iOS and Android · No account"
 msgstr "Gratuit sur iOS et Android · Sans compte"
 
@@ -9673,6 +9661,7 @@ msgid "Google Play and the Google Play logo are trademarks of Google LLC."
 msgstr "Google Play et le logo Google Play sont des marques de Google LLC."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Groceries"
 msgstr "Épicerie"
 
@@ -9895,13 +9884,13 @@ msgstr "Maison"
 msgid "Household sharing"
 msgstr "Partage familial"
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "Housing & Utilities"
+msgstr "Logement et charges"
+
 #: src/app/[lang]/features/ai-auto-categorization/page.tsx
 msgid "How a suggestion is made"
 msgstr "Comment une suggestion est construite"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "How a transaction moves through Budgie"
-msgstr "Le parcours d'une transaction dans Budgie"
 
 #: src/app/[lang]/blog/erste-george-pdf-statement-import/page.tsx
 msgid "How are German booking lines and timestamps recorded?"
@@ -10919,10 +10908,6 @@ msgstr "Suivi des fonds Inzhur"
 msgid "Inzhur Fund Tracking — Budgie"
 msgstr "Suivi des fonds Inzhur — Budgie"
 
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "iOS & Android"
-msgstr "iOS et Android"
-
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "iOS automation"
 msgstr "automatisation iOS"
@@ -11087,7 +11072,7 @@ msgstr "Budgie ne détient pas votre argent et n’en déplace pas. Une mise de 
 msgid "It does not send invoices or chase clients for late payments."
 msgstr "Il n’envoie pas de factures et ne relance pas les clients en cas de retard de paiement."
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "It files itself"
 msgstr "Elle se classe toute seule"
 
@@ -11973,10 +11958,6 @@ msgstr "codes marchands déjà associés"
 msgid "Merchant codes describe the store, not every purchase inside it: a supermarket swipe might be household cleaning supplies or a birthday gift, and a P2P transfer might be monthly rent. Whenever you correct a category or attach a tag on a synced transaction, Budgie pops up a <0>Quick rule</0> pill right above the amount."
 msgstr "Les codes commerçants décrivent le magasin, pas chaque article acheté : un paiement au supermarché peut concerner des produits ménagers ou un cadeau d'anniversaire, et un virement entre particuliers peut être votre loyer mensuel. Dès que vous corrigez une catégorie ou ajoutez une étiquette sur une transaction synchronisée, Budgie affiche une pastille <0>Règle rapide</0> juste au-dessus du montant."
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Merchant recognized locally"
-msgstr "Commerçant reconnu en local"
-
 #: src/app/[lang]/features/bulk-categorize-transactions/opengraph-image.tsx
 msgid "merchants"
 msgstr "commerçants"
@@ -12144,10 +12125,6 @@ msgstr "Synchronisation automatique Monobank — Budgie"
 msgid "Monobank Bank Sync"
 msgstr "Synchronisation bancaire Monobank"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Monobank cards and jars arrive through your own token, straight onto your phone."
-msgstr "Vos cartes et cagnottes Monobank arrivent via votre propre jeton, directement sur votre téléphone."
-
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Monobank cards and jars listed in Budgie with individual balances and sync switches"
 msgstr "Cartes et cagnottes Monobank listées dans Budgie avec soldes individuels et interrupteurs de synchronisation"
@@ -12164,6 +12141,10 @@ msgstr "Les cartes, cagnottes et dépôts Monobank partagent une seule connexion
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Monobank connections can add more accounts later without re-entering the token, with the ones you already have filtered out"
 msgstr "Les connexions Monobank peuvent ajouter d’autres comptes plus tard sans ressaisir le jeton, en filtrant ceux que vous avez déjà"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Monobank connects with your own token. N26, Trade Republic and other EU banks connect through your own Enable Banking app. Transactions never pass through our servers."
+msgstr "Monobank se connecte avec votre propre jeton. N26, Trade Republic et d’autres banques de l’UE passent par votre propre application Enable Banking. Les opérations ne transitent jamais par nos serveurs."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Monobank enforces a strict rate limit on personal tokens: one statement request every 60 seconds, with each response capped at 31 days per account. Because Budgie paces requests respectfully inside your device, initial import duration scales linearly with the lookback range and number of accounts selected:"
@@ -13436,10 +13417,6 @@ msgstr "Budget hors ligne pour iOS et Android. Suivez vos dépenses, consultez l
 #: src/app/[lang]/page.tsx
 msgid "Offline-first expense tracker"
 msgstr "Suivi des dépenses hors ligne d’abord"
-
-#: src/generic/component/hero-section/hero-section-header.tsx
-msgid "Offline-first expense tracker and budget planner with private bank sync, on-device AI, and encrypted iCloud backups on iOS — free, with no account and nothing uploaded to our cloud."
-msgstr "Application de suivi des dépenses et de budget hors ligne avec synchronisation bancaire privée, IA sur l’appareil et sauvegardes iCloud chiffrées sur iOS — gratuite, sans compte et sans rien envoyer vers notre cloud."
 
 #: src/generic/utils/build-landing-json-ld.util.ts
 msgid "Offline-first expense tracking"
@@ -14773,6 +14750,10 @@ msgstr "Collez une clé API en lecture seule et Budgie récupère vos soldes et 
 msgid "Paste one personal token"
 msgstr "Collez un jeton personnel"
 
+#: src/stage/component/story-stage/story-stage.tsx
+msgid "Pause the animation"
+msgstr "Mettre l’animation en pause"
+
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Pause this one, keep the rest"
 msgstr "Mettez celui-ci en pause, gardez les autres"
@@ -15593,8 +15574,8 @@ msgid "Quick Summary: Token Permissions & Architecture"
 msgstr "En bref : autorisations du jeton et architecture"
 
 #: src/generic/component/testimonials-section/testimonials-header.tsx
-msgid "Quotes from anonymized beta tester feedback. Names and locations have been changed to protect privacy."
-msgstr "Citations extraites des retours anonymisés des bêta-testeurs. Les noms et les lieux ont été modifiés pour protéger la confidentialité."
+msgid "Quotes from anonymized beta tester feedback."
+msgstr "Citations extraites des retours anonymisés des bêta-testeurs."
 
 #: src/app/[lang]/features/spending-analytics/page.tsx
 msgid "range you draw on the calendar"
@@ -16175,6 +16156,10 @@ msgstr "Résoudre les blocages fréquents lors de l'import Erste"
 msgid "Resources"
 msgstr "Ressources"
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "Restaurants & Cafes"
+msgstr "Restaurants et cafés"
+
 #: src/app/[lang]/features/database-backup/opengraph-image.tsx
 msgid "restore"
 msgstr "restauration"
@@ -16337,6 +16322,10 @@ msgstr "Lignes encore sans catégorie"
 #: src/app/[lang]/features/csv-import/page.tsx
 msgid "Rows the file leaves without a category are grouped by merchant afterwards, so you can <0>categorize them in bulk</0> instead of one by one."
 msgstr "Les lignes que le fichier laisse sans catégorie sont ensuite regroupées par commerçant, pour que vous puissiez <0>les catégoriser en masse</0> plutôt qu’une par une."
+
+#: src/stage/component/story-stage/story-stage.tsx
+msgid "Rub the lamp"
+msgstr "Frottez la lampe"
 
 #: src/app/[lang]/features/categorization-rules/opengraph-image.tsx
 msgid "rules"
@@ -16841,7 +16830,7 @@ msgstr "Voyez ce qui a fusionné, et annulez-le"
 msgid "See what your bank charges"
 msgstr "Voyez ce que votre banque vous facture"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "See where it actually goes"
 msgstr "Voyez où il part vraiment"
 
@@ -17552,10 +17541,6 @@ msgstr "Licence source-available — forkez, compilez votre propre build, emport
 msgid "Source-Available License — No Lock-In"
 msgstr "Licence source-available — Aucun verrouillage"
 
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Source-available on GitHub"
-msgstr "Code source consultable sur GitHub"
-
 #: src/generic/component/proof-band/proof-band.tsx
 msgid "Source-available personal finance"
 msgstr "Finances personnelles au code source consultable"
@@ -17625,9 +17610,9 @@ msgstr "Dépenses et revenus restent propres"
 msgid "Spending by category"
 msgstr "Dépenses par catégorie"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Spending by category and by tag, for any period, and every slice opens the transactions underneath it."
-msgstr "Dépenses par catégorie et par étiquette, sur n’importe quelle période, et chaque part ouvre les transactions qu’elle contient."
+#: src/stage/component/home-story/home-story.tsx
+msgid "Spending by category and by tag, for any period. Tap a slice in the app to see the transactions behind it."
+msgstr "Dépenses par catégorie et par étiquette, sur n’importe quelle période. Touchez une part dans l’app pour voir les transactions qu’elle contient."
 
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Spending listed separately below"
@@ -17656,6 +17641,10 @@ msgstr "Dépensé et gagné sur la période"
 #: src/app/[lang]/features/account-transfers/page.tsx
 msgid "Spent and income stay clean"
 msgstr "Dépenses et revenus restent justes"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "spent in November"
+msgstr "en novembre"
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Spent, left and limit"
@@ -17693,6 +17682,10 @@ msgstr "divisions"
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Splitting group bills, transfers, and family accounts"
 msgstr "Partage d'additions de groupe, virements et comptes familiaux"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Sport & Fitness"
+msgstr "Sport et fitness"
 
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Spot and Funding, as one account per wallet and asset. Flexible and Locked Simple Earn positions are added into the Spot balance for the same asset, so a coin you have staked still shows its full quantity."
@@ -19033,7 +19026,7 @@ msgstr "La clé se crée sur Binance"
 msgid "The keypad is the lock screen itself, so a cancelled or failed scan costs you nothing."
 msgstr "Le clavier numérique est l'écran de verrouillage lui-même : un scan annulé ou raté ne vous coûte rien."
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "The keypad opens first. Type the amount, keep the account Budgie already picked, and save."
 msgstr "Le pavé numérique s’ouvre en premier. Saisissez le montant, gardez le compte déjà choisi par Budgie, puis enregistrez."
 
@@ -19088,10 +19081,6 @@ msgstr "Le menu s'ouvre à côté de la carte sur laquelle vous avez appuyé."
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "The menu opens right there"
 msgstr "Le menu s'ouvre juste là"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "The merchant and its category land on the entry before you finish typing, suggested right on your phone."
-msgstr "Le commerçant et sa catégorie s’affichent dans la saisie avant même que vous ayez fini de taper, suggérés directement sur votre téléphone."
 
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "The merchant category shows under the merchant name on the transaction form"
@@ -19546,7 +19535,6 @@ msgid "The whole history, or the last 90, 30 or 7 days."
 msgstr "Tout l'historique, ou les 90, 30 ou 7 derniers jours."
 
 #: src/app/[lang]/offline-first/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "The whole list, no spinner"
 msgstr "Toute la liste, sans spinner"
 
@@ -19573,6 +19561,10 @@ msgstr "thème"
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Then choose what to share: all your accounts, or specific accounts and budgets. Family members can see and edit what you share. If you are signed out of iCloud, sharing pauses and balances may be out of date until you sign in again."
 msgstr "Choisissez ensuite ce que vous partagez : tous vos comptes, ou des comptes et budgets précis. Les membres de la famille peuvent voir et modifier ce que vous partagez. Si vous êtes déconnecté d’iCloud, le partage est suspendu et les soldes peuvent être obsolètes jusqu’à votre reconnexion."
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Then it all goes back in the lamp"
+msgstr "Puis tout retourne dans la lampe"
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Then it fetches the accounts"
@@ -19874,6 +19866,10 @@ msgstr "Comparatif honnête des meilleures alternatives à YNAB"
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Total — no provider exists"
 msgstr "Total — aucun fournisseur n'existe"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "total balance"
+msgstr "solde total"
 
 #: src/app/[lang]/features/account-management/page.tsx
 msgid "Total balance up top"
@@ -20926,10 +20922,6 @@ msgstr "Que sont les transactions non catégorisées ?"
 #: src/generic/component/testimonials-section/testimonials-header.tsx
 msgid "What beta testers changed after a week"
 msgstr "Ce que les bêta-testeurs ont changé après une semaine"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "What Budgie guarantees"
-msgstr "Ce que Budgie garantit"
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
 msgid "What Budgie leaves to you"
@@ -22039,13 +22031,13 @@ msgstr "Pourquoi pas simplement une resynchronisation complète ?"
 msgid "Why not just self-host an existing finance app?"
 msgstr "Pourquoi ne pas simplement auto-héberger une application financière existante ?"
 
-#: src/generic/component/proof-band/proof-band.tsx
-msgid "Why offline-first and source-available matter"
-msgstr "Pourquoi le hors-ligne d'abord et le code source consultable comptent"
-
 #: src/app/[lang]/offline-first/page.tsx
 msgid "Why offline-first matters for an expense tracker"
 msgstr "Pourquoi le hors ligne d'abord est important pour un gestionnaire de dépenses"
+
+#: src/generic/component/proof-band/proof-band.tsx
+msgid "Why offline‑first and source‑available matter"
+msgstr "Pourquoi le hors‑ligne d'abord et le code source consultable comptent"
 
 #: src/app/[lang]/features/ai-auto-categorization/page.tsx
 msgid "Why on-device AI is the only AI that protects your statements"
@@ -22293,7 +22285,6 @@ msgid "Works alongside Monobank and Binance sync in the same net worth"
 msgstr "Fonctionne avec la synchronisation Monobank et Binance dans le même patrimoine net"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Works completely offline"
 msgstr "Fonctionne entièrement hors ligne"
 
@@ -23126,9 +23117,9 @@ msgstr "Votre accès bancaire se trouve dans le coffre de quelqu'un d'autre"
 msgid "Your bank, plus Enable Banking for EU banks"
 msgstr "Votre banque, plus Enable Banking pour les banques de l’UE"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Your bank, with nobody in between"
-msgstr "Votre banque, sans intermédiaire"
+#: src/stage/component/home-story/home-story.tsx
+msgid "Your bank, straight to your phone"
+msgstr "Votre banque, directement sur votre téléphone"
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Your bank, your application, your phone"
@@ -23209,10 +23200,6 @@ msgstr "Vos données se trouvent sur le serveur de quelqu’un d’autre"
 #: src/app/[lang]/features/subscription-free-budget-app/page.tsx
 msgid "Your data stays in storage you control"
 msgstr "Vos données restent dans un stockage que vous contrôlez"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Your data stays under your control"
-msgstr "Vos données restent sous votre contrôle"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your data, your call. Budgie ships two exports: a flat CSV for spreadsheets and a compressed copy of your database for a full restore. Both are user-initiated and saved through the OS share sheet."
@@ -23330,7 +23317,7 @@ msgstr "Votre argent, sur l'écran d'accueil"
 msgid "Your money, your rules"
 msgstr "Votre argent, vos règles"
 
-#: src/generic/component/hero-section/hero-section-header.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Your money. Your phone. Only yours."
 msgstr "Votre argent. Votre téléphone. Rien qu’à vous."
 
@@ -23410,6 +23397,10 @@ msgstr "Votre progression est calculée sur leur serveur"
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Your quantity, valued in your currency"
 msgstr "Votre quantité, valorisée dans votre devise"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Your records live on your phone, not with us. Open, search and calculate with no connection at all."
+msgstr "Vos données vivent sur votre téléphone, pas chez nous. Ouvrez, cherchez et calculez sans aucune connexion."
 
 #: src/app/[lang]/use-cases/travelers/page.tsx
 msgid "Your rent might come out of your account while you are in Lisbon. You might also pay for the flight months before you leave. The dates on your bank statement only tell part of the story."

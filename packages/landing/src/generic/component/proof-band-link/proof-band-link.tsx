@@ -9,8 +9,8 @@ interface Props {
 }
 
 export const ProofBandLink = ({ href, children }: Props) => (
-    <Link className="inline-flex items-center gap-1.5 accent-link text-sm font-medium underline-offset-4 hover:underline" href={href}>
+    <Link className="pr-5 accent-link text-sm font-medium underline-offset-4 hover:underline" href={href}>
         {children}
-        <ArrowUpRight aria-hidden="true" className="size-4" />
+        <ArrowUpRight aria-hidden="true" className="ml-1 -mr-5 inline size-4 align-[-0.15em]" />
     </Link>
 );

@@ -7,7 +7,7 @@ export const TestimonialsHeader = () => (
         </h2>
 
         <p className="mt-3 text-base md:text-lg text-muted-foreground text-pretty">
-            <Trans>Quotes from anonymized beta tester feedback. Names and locations have been changed to protect privacy.</Trans>
+            <Trans>Quotes from anonymized beta tester feedback.</Trans>
         </p>
     </div>
 );

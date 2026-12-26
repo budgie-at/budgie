@@ -21,8 +21,8 @@ export const Footer = async ({ lang }: Props) => {
     return (
         <footer className="@container w-full border-t bg-background/95 backdrop-blur-xs">
             <div className="container flex flex-col gap-8 py-10 wrap-anywhere @5xl:py-16">
-                <div className="grid gap-8 @min-[40rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
-                    <div className="space-y-4">
+                <div className="grid gap-8 @min-[18rem]:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
+                    <div className="space-y-4 @min-[18rem]:col-span-2 @min-[40rem]:col-span-1">
                         <Link
                             prefetch={false}
                             className="flex items-center gap-2 font-bold hover:opacity-80 transition-opacity"

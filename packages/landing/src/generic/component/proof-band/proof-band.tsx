@@ -10,13 +10,18 @@ interface Props {
 }
 
 export const ProofBand = ({ locale }: Props) => (
-    <section className="w-full border-y border-border/60 bg-muted/30 py-8 md:py-20" id="proof">
-        <div className="container">
-            <h2 className="max-w-2xl text-2xl md:text-4xl font-bold tracking-tight text-balance">
-                <Trans>Why offline-first and source-available matter</Trans>
+    <section className="container" id="proof">
+        <div className="story-vault dark">
+            <picture>
+                <source media="(max-width: 1023px)" srcSet="/stage/vault-tall.avif" />
+                <img alt="" decoding="async" loading="lazy" src="/stage/vault-wide.avif" />
+            </picture>
+
+            <h2 className="font-bold text-balance">
+                <Trans>Why offline‑first and source‑available matter</Trans>
             </h2>
 
-            <div className="mt-8 md:mt-12 grid gap-10 md:grid-cols-2 md:gap-16">
+            <div className="mt-8 grid grid-cols-1 gap-9">
                 <div className="flex max-w-lg flex-col items-start gap-3">
                     <h3 className="text-lg md:text-xl font-semibold tracking-tight">
                         <Trans>Your ledger stays in your hands</Trans>
@@ -35,7 +40,7 @@ export const ProofBand = ({ locale }: Props) => (
                 </div>
 
                 <div className="flex max-w-lg flex-col items-start gap-3">
-                    <h3 className="text-lg md:text-xl font-semibold tracking-tight">
+                    <h3 className="text-lg md:text-xl font-semibold tracking-tight text-balance">
                         <Trans>You do not have to take our word for it</Trans>
                     </h3>
 
@@ -46,7 +51,7 @@ export const ProofBand = ({ locale }: Props) => (
                         </Trans>
                     </p>
 
-                    <Button asChild className="mt-2 rounded-full" size="lg">
+                    <Button asChild className="mt-2 h-auto min-h-11 whitespace-normal rounded-full py-2" size="lg">
                         {/* oxlint-disable-next-line lingui/no-unlocalized-strings */}
                         <Link href="https://github.com/budgie-at/budgie" rel="noopener noreferrer" target="_blank">
                             <BranchUp aria-hidden="true" className="mr-2 size-4" />

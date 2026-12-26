@@ -1,6 +1,5 @@
 import { cloneElement, isValidElement } from 'react';
 
-import { StoryDensityEnum } from '../../enum/story-density.enum';
 import { assignFeatureStoryIndexes } from '../../utils/assign-feature-story-indexes.util';
 import { groupFeatureStoryShots } from '../../utils/group-feature-story-shots.util';
 import { FeatureStoryCallout } from '../feature-story-callout/feature-story-callout';
@@ -14,11 +13,10 @@ import { FeatureStoryStep } from '../feature-story-step/feature-story-step';
 import type { ReactNode } from 'react';
 
 interface Props {
-    readonly density?: StoryDensityEnum;
     readonly children: ReactNode;
 }
 
-const FeatureStoryRoot = ({ density = StoryDensityEnum.DEFAULT, children }: Props) => {
+const FeatureStoryRoot = ({ children }: Props) => {
     const indexed = assignFeatureStoryIndexes(children);
     const elements = indexed.filter(child => isValidElement(child));
     const intro = elements.filter(element => element.type === FeatureStoryIntro);
@@ -26,7 +24,7 @@ const FeatureStoryRoot = ({ density = StoryDensityEnum.DEFAULT, children }: Prop
     const groups = groupFeatureStoryShots(indexed);
 
     return (
-        <section className="story-section" {...(density === StoryDensityEnum.COMPACT && { 'data-density': density })}>
+        <section className="story-section">
             <div className="container">
                 {intro}
                 <FeatureStoryStage count={steps.length}>

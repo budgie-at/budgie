@@ -13,8 +13,8 @@ export const ThemeSwitcher = () => {
 
     return (
         <Button className="rounded-full" onClick={handleClick} size="icon" variant="ghost">
-            <Moon className="block size-[18px] dark:hidden" />
-            <Sun className="hidden size-[18px] dark:block" />
+            <Moon className="size-[18px] [html.dark_&]:hidden" />
+            <Sun className="hidden size-[18px] [html.dark_&]:block" />
 
             <span className="sr-only">
                 <Trans>Toggle theme</Trans>

@@ -7,10 +7,10 @@ interface Props {
 }
 
 export const TestimonialCard = ({ quote, author, role }: Props) => (
-    <figure className="flex h-full flex-col rounded-2xl border border-border/60 bg-card p-6">
-        <blockquote className="grow text-base leading-relaxed text-pretty">{quote}</blockquote>
+    <figure className="testimonial flex h-full flex-col">
+        <blockquote className="grow text-xl lg:text-2xl font-medium leading-snug tracking-tight text-pretty">{quote}</blockquote>
 
-        <figcaption className="mt-6 border-t border-border/60 pt-4 text-sm">
+        <figcaption className="mt-6 text-base">
             <span className="block font-medium">{author}</span>
             <span className="block text-muted-foreground">{role}</span>
         </figcaption>

@@ -15,8 +15,8 @@ export const ComparisonRow = ({ feature, budgie, others }: Props) => (
             {feature}
         </th>
 
-        <td className="px-1 py-4 text-center sm:p-4">{budgie ? <ComparisonCheck /> : <ComparisonX />}</td>
+        <td className="comparison-own px-1 py-4 text-center sm:p-4">{budgie ? <ComparisonCheck /> : <ComparisonX />}</td>
 
-        <td className="px-1 py-4 text-center sm:p-4">{others ? <ComparisonCheck /> : <ComparisonX />}</td>
+        <td className="px-1 py-4 text-center text-muted-foreground sm:p-4">{others ? <ComparisonCheck /> : <ComparisonX />}</td>
     </tr>
 );

@@ -2,28 +2,17 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { cn } from 'cn';
 
 import { GOOGLE_PLAY_URL } from '../../constant/app-store.constant';
-import { AppStoreBadgeSurfaceEnum } from '../../enum/app-store-badge-surface.enum';
 import { StoreBadgeSizeEnum } from '../../enum/store-badge-size.enum';
 
 interface Props {
     readonly className?: string;
     readonly onClick?: () => void;
     readonly size?: StoreBadgeSizeEnum;
-    readonly surface?: AppStoreBadgeSurfaceEnum;
 }
 
-export const GooglePlayButton = ({
-    className,
-    onClick,
-    size = StoreBadgeSizeEnum.DEFAULT,
-    surface = AppStoreBadgeSurfaceEnum.THEME
-}: Props) => {
+export const GooglePlayButton = ({ className, onClick, size = StoreBadgeSizeEnum.DEFAULT }: Props) => {
     const { i18n } = useLingui();
-    const isInverted = surface === AppStoreBadgeSurfaceEnum.INVERTED;
     const isCompact = size === StoreBadgeSizeEnum.COMPACT;
-    const surfaceClassName = isInverted
-        ? 'border-black bg-white text-black dark:border-[#a6a6a6] dark:bg-black dark:text-white'
-        : 'border-[#a6a6a6] bg-black text-white dark:border-black dark:bg-white dark:text-black';
     const sizeClassName = isCompact ? 'h-10 gap-2 rounded-[7px] px-2.5' : 'h-14 gap-3 rounded-[10px] px-4';
     const iconClassName = isCompact ? 'size-5 shrink-0' : 'size-7 shrink-0';
     const labelClassName = isCompact
@@ -37,7 +26,7 @@ export const GooglePlayButton = ({
         <a
             className={cn(
                 'inline-flex shrink-0 items-center border ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                surfaceClassName,
+                'border-[#a6a6a6] bg-black text-white dark:border-black dark:bg-white dark:text-black',
                 sizeClassName,
                 className
             )}

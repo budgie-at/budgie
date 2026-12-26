@@ -938,9 +938,33 @@ msgstr "−186,40 ₴"
 msgid "$1,870.53"
 msgstr "₴28 058"
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "$2,310"
+msgstr "₴34 657"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$36,284"
+msgstr "₴718 072"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$49,914"
+msgstr "₴2 167 776"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$5,160"
+msgstr "₴224 099"
+
 #: src/app/[lang]/features/installment-tracking/page.tsx
 msgid "$5,611.59"
 msgstr "₴84 174"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "$91,358"
+msgstr "₴3 109 947"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "0.4215 BTC"
+msgstr "0,4215 BTC"
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
 msgid "1 · −€14.00"
@@ -1030,6 +1054,10 @@ msgstr "12.2 Вирішення спорів"
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "12.3 Class Action Waiver"
 msgstr "12.3 Відмова від колективних позовів"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "12.5 XMR"
+msgstr "12,5 XMR"
 
 #: src/app/[lang]/legal/terms-of-service/page.tsx
 msgid "13. General Provisions"
@@ -1328,7 +1356,6 @@ msgid "8.3 Price Changes"
 msgstr "8.3 Зміна цін"
 
 #: src/app/[lang]/offline-first/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "81 transactions, no request"
 msgstr "81 транзакція, жодного запиту"
 
@@ -2045,10 +2072,6 @@ msgstr "Дані рахунку вводите самі"
 msgid "account kept in its own currency"
 msgstr "рахунок зберігається у власній валюті"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Account picked for you"
-msgstr "Рахунок уже обрано"
-
 #: src/app/[lang]/offline-first/page.tsx
 #: src/app/[lang]/privacy/page.tsx
 msgid "Account required"
@@ -2187,7 +2210,7 @@ msgstr "Додавайте й редагуйте як завжди. Ваші п�
 msgid "Add another category row"
 msgstr "Додати ще один рядок категорії"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Add it in three taps"
 msgstr "Додайте за три дотики"
 
@@ -2466,7 +2489,6 @@ msgid "Amount + time-window matching catches transfers and refunds without perfe
 msgstr "Зіставлення за сумою і часовим вікном знаходить перекази та повернення навіть без ідеальних банківських метаданих"
 
 #: src/app/[lang]/offline-first/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Amount first, no form"
 msgstr "Спершу сума, без форми"
 
@@ -2558,6 +2580,10 @@ msgstr "Імпорт може завести одну й ту саму тран�
 #: src/app/[lang]/features/deposit-tracking/page.tsx
 msgid "An interest rate and a maturity date for each deposit account"
 msgstr "Відсоткова ставка та дата погашення для кожного депозитного рахунку"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "An offline expense tracker and budget planner with private bank sync and AI that stays on your phone."
+msgstr "Офлайн-трекер витрат і планувальник бюджету з приватною синхронізацією банків та ШІ, який не залишає ваш телефон."
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "An overall monthly limit, per-category limits, and one cap for everything else"
@@ -2700,6 +2726,7 @@ msgid "Any content obtained from the Service"
 msgstr "Будь-який контент, отриманий через Сервіс"
 
 #: src/app/[lang]/features/multi-currency/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Any currency, one total"
 msgstr "Будь-яка валюта, одна сума"
 
@@ -3483,6 +3510,10 @@ msgstr "Банк, готівка, депозити, крипта й борги �
 msgid "Bank, cash, deposit, crypto, and debt, all on one home screen, each with its own color."
 msgstr "Банк, готівка, депозити, крипта й борги на одному головному екрані, кожен зі своїм кольором."
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "Bank, savings and cash in USD"
+msgstr "Рахунки й готівка в UAH"
+
 #: src/app/[lang]/changelog/page.tsx
 msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
 msgstr "Банки всього ЄС, як-от Trade Republic і N26, синхронізуються на пристрої через ваш власний застосунок Enable Banking. Після входу budgie.at повертає результат у застосунок. Ваші операції надходять напряму з Enable Banking на телефон. Підключення до банку може продовжити наявний рахунок: історія зберігається, а синхронізація йде далі від його останньої транзакції. Банки тепер показують свої логотипи."
@@ -3538,16 +3569,8 @@ msgid "Best YNAB Alternatives for Privacy-Conscious Users (2026)"
 msgstr "Найкращі альтернативи YNAB для тих, хто дбає про приватність (2026)"
 
 #: src/generic/component/testimonials-section/testimonials-slider.tsx
-msgid "Beta tester, Kyiv"
-msgstr "Бета-тестувальник, Київ"
-
-#: src/generic/component/testimonials-section/testimonials-slider.tsx
-msgid "Beta tester, Lviv"
-msgstr "Бета-тестувальник, Львів"
-
-#: src/generic/component/testimonials-section/testimonials-slider.tsx
-msgid "Beta tester, San Francisco"
-msgstr "Бета-тестувальник, Сан-Франциско"
+msgid "Beta tester"
+msgstr "Бета-тестувальник"
 
 #: src/app/[lang]/features/dark-mode/page.tsx
 msgid "between launches"
@@ -3969,7 +3992,6 @@ msgid "Budgie adjusts your share count, average cost and return when a stock or 
 msgstr "Budgie коригує кількість акцій, середню собівартість і прибутковість, коли акція чи ETF проходить спліт, прямий або зворотний. Нічого вводити, жодного хибного збитку, жодного зв’язку з брокером."
 
 #: src/app/[lang]/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Budgie analytics screen breaking spending down by category with amounts and percentages"
 msgstr "Екран аналітики Budgie з розподілом витрат за категоріями, сумами та відсотками"
 
@@ -4322,10 +4344,6 @@ msgstr "Екран редагування категорії Budgie з блок�
 msgid "Budgie Edit Category screen with the name Сільпо above an English translation and search keywords"
 msgstr "Екран редагування категорії Budgie з назвою Сільпо над англійським перекладом і ключовими словами для пошуку"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Budgie Edit Expense screen showing the Silpo merchant recognized and the Groceries category already filled in"
-msgstr "Екран редагування витрати в Budgie із розпізнаним магазином Сільпо та вже підставленою категорією Продукти"
-
 #: src/app/[lang]/features/categorization-rules/page.tsx
 msgid "Budgie edit expense screen with a Quick rule pill above the amount and Tags and Category buttons below"
 msgstr "Екран редагування витрати Budgie з кнопкою Швидке правило над сумою та кнопками Теги й Категорія нижче"
@@ -4434,10 +4452,6 @@ msgstr "Головний екран Budgie із сукупними чистим�
 msgid "Budgie home screen with a euro-denominated account listed under a total balance shown in dollars"
 msgstr "Головний екран Budgie з рахунком у євро під загальним балансом у доларах"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie home screen with a microphone button recording a voice entry over the accounts list"
-msgstr "Головний екран Budgie з кнопкою мікрофона, що записує голосовий запис над списком рахунків"
-
 #: src/app/[lang]/features/multi-currency/page.tsx
 msgid "Budgie home screen with a total balance above the Bank and Cash account groups, each group carrying its own subtotal and each account card its own currency"
 msgstr "Головний екран Budgie із загальним балансом над групами рахунків «Банк» і «Готівка», де кожна група має власний проміжний підсумок, а кожна картка рахунку — власну валюту"
@@ -4447,8 +4461,8 @@ msgid "Budgie Home screen with a total balance, a monthly budget and accounts gr
 msgstr "Головний екран Budgie із загальним балансом, місячним бюджетом і рахунками, згрупованими за типом"
 
 #: src/app/[lang]/page.tsx
-msgid "Budgie home screen with a total balance, savings accounts and money owed and lent"
-msgstr "Головний екран Budgie із загальним балансом, ощадними рахунками та боргами й позиками"
+msgid "Budgie home screen with a total balance, an asset mix and a monthly budget"
+msgstr "Головний екран Budgie із загальним балансом, структурою активів і місячним бюджетом"
 
 #: src/app/[lang]/features/account-management/page.tsx
 msgid "Budgie home screen with accounts grouped into Bank and Cash sections, each heading showing its own subtotal"
@@ -4618,6 +4632,10 @@ msgstr "Аркуш вибору мови Budgie з полем пошуку та 
 msgid "Budgie leaves the base value empty instead of fabricating a rate. That protects your totals from silent guesswork and lets you spot or fill unvalued rows cleanly when rate data is available."
 msgstr "Budgie залишає базову суму порожньою замість того, щоб вигадувати курс. Це захищає підсумки від прихованих припущень і дає змогу легко знайти чи заповнити неоцінені рядки, щойно з’являться дані про курс."
 
+#: src/app/[lang]/page.tsx
+msgid "Budgie list of subscriptions due on Sunday, November 15: Netflix, Spotify and a gym membership"
+msgstr "Список підписок у Budgie на неділю, 15 листопада: Netflix, Spotify та абонемент у спортзал"
+
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Budgie lists the card found in your export and imports only what you choose."
 msgstr "Budgie показує картку, знайдену у вашому експорті, й імпортує лише те, що ви оберете."
@@ -4699,12 +4717,7 @@ msgstr "Екран підключення Monobank у Budgie зі списком
 msgid "Budgie Monobank connection screen listing two cards and a jar, each with a balance and a sync switch"
 msgstr "Екран підключення Monobank у Budgie з двома картками та банкою, кожна з балансом і перемикачем синхронізації"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie Monobank screen listing two cards and a car jar with their balances"
-msgstr "Екран Monobank у Budgie із двома картками та банкою на авто з їхніми балансами"
-
 #: src/app/[lang]/features/monobank-sync/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Budgie Monobank screen listing two cards and a car jar, each with a balance and a switch"
 msgstr "Екран Monobank у Budgie із двома картками та банкою на авто — кожна з балансом і перемикачем"
 
@@ -4728,10 +4741,6 @@ msgstr "Форма нового депозитного рахунку Budgie з 
 msgid "Budgie new expense form with the tag sheet open on a searchable grid of tag chips"
 msgstr "Форма нової витрати в Budgie з відкритою панеллю тегів і сіткою тегів із пошуком"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie new expense screen suggesting Transportation and Groceries categories above the amount keypad"
-msgstr "Екран нової витрати Budgie, що пропонує категорії «Транспорт» і «Продукти» над цифровою клавіатурою"
-
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "Budgie new expense screen that a tap on the quick add expense tile opens directly"
 msgstr "Екран нової витрати Budgie, який відкриває дотик по плитці витрати у віджеті швидкого додавання"
@@ -4744,7 +4753,7 @@ msgstr "Екран нової витрати Budgie з нульовою сумо
 msgid "Budgie new expense screen with an amount of zero and Transportation and Groceries suggestion pills above the action buttons"
 msgstr "Екран нової витрати Budgie із сумою нуль і підказками Transportation та Groceries над кнопками дій"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Budgie New Expense screen with the amount keypad open and Main Checking preselected as the account"
 msgstr "Екран Budgie «Нова витрата» з відкритою клавіатурою сум і вже обраним рахунком Main Checking"
 
@@ -4864,10 +4873,6 @@ msgstr "Budgie зберігає й упорядковує записи про в
 msgid "Budgie records both the charged hryvnia amount and the original foreign purchase currency, so your account balance matches Monobank while reports stay accurate in your chosen main currency."
 msgstr "Budgie записує і списану суму в гривнях, і оригінальну іноземну валюту покупки, тож баланс рахунку збігається з Monobank, а звіти залишаються точними в обраній основній валюті."
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie recurring payments calendar showing upcoming subscriptions on a monthly grid"
-msgstr "Календар регулярних платежів Budgie з майбутніми підписками у місячній сітці"
-
 #: src/app/[lang]/features/recurring-payments-calendar/page.tsx
 msgid "Budgie Recurring screen showing a September 2026 calendar with detected payment days marked and an upcoming charges list"
 msgstr "Екран «Повторювані» у Budgie з календарем на вересень 2026 року, позначеними днями платежів і списком майбутніх списань"
@@ -4978,10 +4983,6 @@ msgstr "Екран налаштувань Budgie з пунктом «Файл р
 msgid "Budgie Settings screen showing Storage, Backup file, Share a backup file and Restore from file, with App lock off and Hide screen captures switched off under Security"
 msgstr "Екран налаштувань Budgie з пунктами «Сховище», «Файл резервної копії», «Поділитися файлом копії» та «Відновити з файлу», а в розділі «Безпека» вимкнені «Блокування застосунку» та «Приховувати знімки екрана»"
 
-#: src/app/[lang]/page.tsx
-msgid "Budgie settings screen showing the 100% offline and private card above app lock and screenshot protection"
-msgstr "Екран налаштувань Budgie з карткою «100% офлайн і приватно» над блокуванням застосунку та захистом від знімків екрана"
-
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Budgie settings screen showing the data management section with Export CSV and Export Database rows"
 msgstr "Екран налаштувань Budgie з розділом керування даними та рядками «Експортувати CSV» і «Експортувати базу даних»"
@@ -4995,10 +4996,6 @@ msgstr "Екран налаштувань Budgie з повним набором 
 #: src/app/[lang]/features/screenshot-protection/page.tsx
 msgid "Budgie Settings screen showing the Security section with App lock off above the Hide screen captures switch turned on"
 msgstr "Налаштування Budgie, розділ «Безпека»: «Блокування застосунку» вимкнене, «Приховувати знімки екрана» увімкнене"
-
-#: src/app/[lang]/page.tsx
-msgid "Budgie Settings screen with a Privacy card stating all financial data is stored locally on the device"
-msgstr "Екран налаштувань Budgie з карткою приватності, яка повідомляє, що всі фінансові дані зберігаються локально на пристрої"
 
 #: src/app/[lang]/offline-first/page.tsx
 msgid "Budgie settings screen with security, language, currency and default account rows and no sign-in row"
@@ -5045,10 +5042,6 @@ msgstr "Budgie поширюється під source-available ліцензією
 #: src/app/[lang]/open-source/page.tsx
 msgid "Budgie ships under a source-available license that lets you read, fork, and modify the code while reserving commercial distribution to the project. There are no proprietary modules that touch your financial data — every line that handles your transactions is in the public repository."
 msgstr "Budgie поширюється під source-available ліцензією, яка дозволяє читати, форкати та змінювати код, залишаючи комерційну дистрибуцію за проєктом. Немає жодних пропрієтарних модулів, що торкаються ваших фінансових даних — кожен рядок, який обробляє ваші транзакції, знаходиться в публічному репозиторії."
-
-#: src/generic/component/hero-section/hero-section-image.tsx
-msgid "Budgie showing a total balance, a monthly budget bar and bank, cash and savings accounts on one screen"
-msgstr "Budgie показує загальний баланс, місячний бюджет і банківські, готівкові та ощадні рахунки на одному екрані"
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Budgie shows the date your consent ends and lets you authorize again in one tap"
@@ -5109,6 +5102,10 @@ msgstr "Budgie зберігає записи на вашому пристрої.
 #: src/app/[lang]/features/ai-transaction-suggestions/metadata.ts
 msgid "Budgie suggests category, tags, comment and amount from your own spending history as tappable pills — faster than typing, private, offline."
 msgstr "Budgie пропонує категорію, теги, коментар і суму з твоєї історії витрат у вигляді піґулок — швидше, ніж вводити вручну, приватно й офлайн."
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Budgie suggests the category right on your phone, so every expense lands in its own stack."
+msgstr "Budgie підказує категорію просто на телефоні, і кожна витрата лягає у свою стопку."
 
 #: src/app/[lang]/features/ai-tag-suggestions/metadata.ts
 msgid "Budgie suggests the tags you usually use for a merchant as tappable pills, so heavy taggers stop typing. Private and offline."
@@ -5171,6 +5168,8 @@ msgid "Budgie transaction list in dark mode with a solid black background and br
 msgstr "Список транзакцій Budgie в темному режимі з суцільно чорним фоном та яскравими червоними й зеленими сумами"
 
 #: src/app/[lang]/offline-first/page.tsx
+#: src/app/[lang]/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Budgie transaction list showing eighty-one transactions read straight from the on-device database"
 msgstr "Список транзакцій Budgie із вісімдесятьма однією транзакцією, прочитаною просто з бази даних на пристрої"
 
@@ -5225,10 +5224,6 @@ msgstr "Список транзакцій Budgie з жовтою плашкою 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Budgie transaction list with the filter chips and a 14 missing categories pill above the rows"
 msgstr "Список транзакцій Budgie з чипами фільтрів і позначкою про 14 відсутніх категорій над рядками"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Budgie transactions list showing 81 transactions loaded with no network request in flight"
-msgstr "Список транзакцій Budgie із 81 завантаженою операцією без жодного мережевого запиту"
 
 #: src/app/[lang]/use-cases/expats/page.tsx
 msgid "Budgie transfer screen showing the amount sent, the converted amount and the exchange rate"
@@ -5884,6 +5879,7 @@ msgid "Cash only appears if you record it. No app can know about a banknote you 
 msgstr "Витрати готівкою з’являться лише тоді, коли ви їх запишете. Жоден застосунок сам не дізнається, на що ви витратили готівку."
 
 #: src/app/[lang]/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Cash, bank, savings, stocks, crypto and debt in one number, converted daily."
 msgstr "Готівка, банк, заощадження, акції, криптовалюта й борги в одному числі з щоденною конвертацією."
 
@@ -6069,10 +6065,6 @@ msgstr "Назви категорій і тегів іншими абеткам�
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Category and tag translation for Cyrillic, Greek, and Arabic names"
 msgstr "Переклад категорій і тегів для кириличних, грецьких та арабських назв"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Category chosen on device"
-msgstr "Категорію обрано на пристрої"
 
 #: src/app/[lang]/features/uncategorized-transactions/page.tsx
 msgid "Category cleanup from the same transaction cards you already use for editing"
@@ -6501,7 +6493,7 @@ msgstr "Хмарні додатки"
 msgid "Cloud apps do “backups” by holding all your data on their servers. Budgie hands you the database file itself, and on iOS also copies it encrypted into your own iCloud. Where you put the file is your business."
 msgstr "Хмарні застосунки роблять «копії», зберігаючи всі ваші дані на своїх серверах. Budgie віддає вам сам файл бази даних, а на iOS ще й копіює його зашифрованим у ваш власний iCloud. Де ви його збережете — ваша справа."
 
-#: src/generic/component/comparison-section/comparison-table.tsx
+#: src/generic/component/comparison-section/comparison-section-header.tsx
 msgid "Cloud Apps include YNAB, Emma, Snoop, and similar services that store your data in their cloud."
 msgstr "Хмарні додатки включають YNAB, Emma, Snoop та схожі сервіси, які зберігають ваші дані у власній хмарі."
 
@@ -8678,9 +8670,9 @@ msgstr "Кожна транзакція, рахунок і категорія п
 msgid "Everyone keeps their own Apple ID"
 msgstr "Кожен залишає свій Apple ID"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Everything above runs directly on your phone. Airplane mode changes nothing about what you can see or do."
-msgstr "Усе перелічене працює безпосередньо на вашому телефоні. Режим польоту ніяк не впливає на те, що ви бачите й можете робити."
+#: src/stage/component/home-story/home-story.tsx
+msgid "Everything else"
+msgstr "Усе інше"
 
 #: src/app/[lang]/features/database-backup/page.tsx
 msgid "Everything in one file"
@@ -9171,10 +9163,6 @@ msgstr "П'ять мов, і жодна не другорядна"
 msgid "Five languages: English, Ukrainian, French, German, Spanish — full UI"
 msgstr "П'ять мов: англійська, українська, французька, німецька, іспанська — повний UI"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Five screens of the real app, in the order you actually use them."
-msgstr "П’ять екранів реального додатка в тому порядку, у якому ви ними користуєтеся."
-
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "Five screens: the press that opens the menu, the actions behind it, a transfer finished in one screen, and a refund linked to the purchase it reverses."
 msgstr "П’ять екранів: натискання, що відкриває меню, дії за ним, переказ, завершений на одному екрані, і повернення, пов’язане з покупкою, яку воно скасовує."
@@ -9387,7 +9375,7 @@ msgstr "Безкоштовно назавжди, без регулярних п�
 msgid "Free forever. Public source code."
 msgstr "Назавжди безкоштовно. Вихідний код доступний для перегляду."
 
-#: src/generic/component/hero-section/hero-section-header.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Free on iOS and Android · No account"
 msgstr "Безкоштовно на iOS та Android · Без акаунта"
 
@@ -9673,6 +9661,7 @@ msgid "Google Play and the Google Play logo are trademarks of Google LLC."
 msgstr "Google Play і логотип Google Play є товарними знаками Google LLC."
 
 #: src/app/[lang]/features/bulk-categorize-transactions/page.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Groceries"
 msgstr "Продукти"
 
@@ -9895,13 +9884,13 @@ msgstr "Дім"
 msgid "Household sharing"
 msgstr "Спільний доступ для родини"
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "Housing & Utilities"
+msgstr "Житло й комунальні"
+
 #: src/app/[lang]/features/ai-auto-categorization/page.tsx
 msgid "How a suggestion is made"
 msgstr "Як формується підказка"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "How a transaction moves through Budgie"
-msgstr "Як транзакція проходить через Budgie"
 
 #: src/app/[lang]/blog/erste-george-pdf-statement-import/page.tsx
 msgid "How are German booking lines and timestamps recorded?"
@@ -10919,10 +10908,6 @@ msgstr "Відстеження фондів Inzhur"
 msgid "Inzhur Fund Tracking — Budgie"
 msgstr "Відстеження фондів Inzhur — Budgie"
 
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "iOS & Android"
-msgstr "iOS і Android"
-
 #: src/app/[lang]/blog/apple-pay-shortcuts-instructions/page.tsx
 msgid "iOS automation"
 msgstr "автоматизація iOS"
@@ -11087,9 +11072,9 @@ msgstr "Budgie не зберігає й не переказує грошей. З
 msgid "It does not send invoices or chase clients for late payments."
 msgstr "Застосунок не виставляє рахунків і не нагадує клієнтам про прострочені платежі."
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "It files itself"
-msgstr "Вона впорядковується сама"
+msgstr "Сортується саме"
 
 #: src/app/[lang]/features/runway/page.tsx
 msgid "It is your cash and bank balance divided by how much more you spend than you earn in a typical month. If nothing changes, that is how long the money lasts, and Runway shows the month it would run out."
@@ -11973,10 +11958,6 @@ msgstr "кодів продавців уже зіставлено"
 msgid "Merchant codes describe the store, not every purchase inside it: a supermarket swipe might be household cleaning supplies or a birthday gift, and a P2P transfer might be monthly rent. Whenever you correct a category or attach a tag on a synced transaction, Budgie pops up a <0>Quick rule</0> pill right above the amount."
 msgstr "Коди торговців описують магазин, а не кожен товар у кошику: оплата в супермаркеті може бути побутовою хімією або подарунком, а переказ із картки на картку — щомісячною орендою. Щойно ви виправляєте категорію чи додаєте тег до синхронізованої транзакції, Budgie показує кнопку <0>Швидке правило</0> просто над сумою."
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Merchant recognized locally"
-msgstr "Магазин розпізнано локально"
-
 #: src/app/[lang]/features/bulk-categorize-transactions/opengraph-image.tsx
 msgid "merchants"
 msgstr "продавці"
@@ -12144,10 +12125,6 @@ msgstr "Автосинхронізація Monobank — Budgie"
 msgid "Monobank Bank Sync"
 msgstr "Банківська синхронізація Monobank"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Monobank cards and jars arrive through your own token, straight onto your phone."
-msgstr "Картки й банки Monobank підтягуються через ваш особистий токен прямо на телефон."
-
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Monobank cards and jars listed in Budgie with individual balances and sync switches"
 msgstr "Картки й банки Monobank у списку Budgie з індивідуальними балансами та перемикачами синхронізації"
@@ -12164,6 +12141,10 @@ msgstr "Картки Monobank, банки та ваші депозити маю�
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Monobank connections can add more accounts later without re-entering the token, with the ones you already have filtered out"
 msgstr "Підключення Monobank можуть додати нові рахунки пізніше без повторного введення токена, відфільтрувавши ті, що вже є"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Monobank connects with your own token. N26, Trade Republic and other EU banks connect through your own Enable Banking app. Transactions never pass through our servers."
+msgstr "Monobank підключається вашим власним токеном, а N26, Trade Republic та інші банки ЄС — через ваш власний застосунок Enable Banking. Операції ніколи не проходять через наші сервери."
 
 #: src/app/[lang]/blog/monobank-api-token/page.tsx
 msgid "Monobank enforces a strict rate limit on personal tokens: one statement request every 60 seconds, with each response capped at 31 days per account. Because Budgie paces requests respectfully inside your device, initial import duration scales linearly with the lookback range and number of accounts selected:"
@@ -13436,10 +13417,6 @@ msgstr "Ведіть бюджет на iOS та Android без інтернет�
 #: src/app/[lang]/page.tsx
 msgid "Offline-first expense tracker"
 msgstr "Офлайн-трекер витрат"
-
-#: src/generic/component/hero-section/hero-section-header.tsx
-msgid "Offline-first expense tracker and budget planner with private bank sync, on-device AI, and encrypted iCloud backups on iOS — free, with no account and nothing uploaded to our cloud."
-msgstr "Офлайн-трекер витрат і планувальник бюджету з приватною синхронізацією банків, ШІ на пристрої та зашифрованими бекапами в iCloud на iOS — безкоштовно, без акаунта та без завантаження в нашу хмару."
 
 #: src/generic/utils/build-landing-json-ld.util.ts
 msgid "Offline-first expense tracking"
@@ -14773,6 +14750,10 @@ msgstr "Вставте API-ключ лише для читання, і Budgie з
 msgid "Paste one personal token"
 msgstr "Вставте один персональний токен"
 
+#: src/stage/component/story-stage/story-stage.tsx
+msgid "Pause the animation"
+msgstr "Призупинити анімацію"
+
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Pause this one, keep the rest"
 msgstr "Призупиніть цей, решта працює"
@@ -15593,8 +15574,8 @@ msgid "Quick Summary: Token Permissions & Architecture"
 msgstr "Коротко: права токена й архітектура"
 
 #: src/generic/component/testimonials-section/testimonials-header.tsx
-msgid "Quotes from anonymized beta tester feedback. Names and locations have been changed to protect privacy."
-msgstr "Цитати з анонімізованих відгуків бета-тестувальників. Імена та місця змінено для захисту приватності."
+msgid "Quotes from anonymized beta tester feedback."
+msgstr "Цитати з анонімізованих відгуків бета-тестувальників."
 
 #: src/app/[lang]/features/spending-analytics/page.tsx
 msgid "range you draw on the calendar"
@@ -16175,6 +16156,10 @@ msgstr "Вирішення типових труднощів під час ім�
 msgid "Resources"
 msgstr "Ресурси"
 
+#: src/stage/component/home-story/home-story.tsx
+msgid "Restaurants & Cafes"
+msgstr "Ресторани й кафе"
+
 #: src/app/[lang]/features/database-backup/opengraph-image.tsx
 msgid "restore"
 msgstr "відновлення"
@@ -16337,6 +16322,10 @@ msgstr "Рядки все ще без категорії"
 #: src/app/[lang]/features/csv-import/page.tsx
 msgid "Rows the file leaves without a category are grouped by merchant afterwards, so you can <0>categorize them in bulk</0> instead of one by one."
 msgstr "Рядки, які файл залишив без категорії, потім групуються за продавцем, тож ви можете <0>категоризувати їх гуртом</0>, а не по одному."
+
+#: src/stage/component/story-stage/story-stage.tsx
+msgid "Rub the lamp"
+msgstr "Потріть лампу"
 
 #: src/app/[lang]/features/categorization-rules/opengraph-image.tsx
 msgid "rules"
@@ -16841,7 +16830,7 @@ msgstr "Подивіться, що об'єдналося, і скасуйте ц
 msgid "See what your bank charges"
 msgstr "Дізнайтеся, скільки бере банк"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "See where it actually goes"
 msgstr "Дивіться, куди насправді йдуть гроші"
 
@@ -17552,10 +17541,6 @@ msgstr "Source-available ліцензія — форкайте, збирайте
 msgid "Source-Available License — No Lock-In"
 msgstr "Source-available ліцензія — без прив'язки до постачальника"
 
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Source-available on GitHub"
-msgstr "Вихідний код доступний на GitHub"
-
 #: src/generic/component/proof-band/proof-band.tsx
 msgid "Source-available personal finance"
 msgstr "Особисті фінанси з доступним вихідним кодом"
@@ -17625,9 +17610,9 @@ msgstr "Витрати й доходи залишаються точними"
 msgid "Spending by category"
 msgstr "Витрати за категоріями"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Spending by category and by tag, for any period, and every slice opens the transactions underneath it."
-msgstr "Витрати за категоріями й тегами за будь-який період, і кожен сегмент відкриває транзакції під ним."
+#: src/stage/component/home-story/home-story.tsx
+msgid "Spending by category and by tag, for any period. Tap a slice in the app to see the transactions behind it."
+msgstr "Витрати за категоріями й тегами за будь-який період. Торкніться сегмента в застосунку, щоб побачити транзакції за ним."
 
 #: src/app/[lang]/features/tag-analytics/page.tsx
 msgid "Spending listed separately below"
@@ -17656,6 +17641,10 @@ msgstr "Витрачено й зароблено за період"
 #: src/app/[lang]/features/account-transfers/page.tsx
 msgid "Spent and income stay clean"
 msgstr "Витрати й доходи лишаються чистими"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "spent in November"
+msgstr "за листопад"
 
 #: src/app/[lang]/features/budget-planning/page.tsx
 msgid "Spent, left and limit"
@@ -17693,6 +17682,10 @@ msgstr "спліти"
 #: src/app/[lang]/blog/track-money-you-lent-and-borrowed/page.tsx
 msgid "Splitting group bills, transfers, and family accounts"
 msgstr "Розподіл спільних рахунків, перекази та сімейний облік"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Sport & Fitness"
+msgstr "Спорт і фітнес"
 
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Spot and Funding, as one account per wallet and asset. Flexible and Locked Simple Earn positions are added into the Spot balance for the same asset, so a coin you have staked still shows its full quantity."
@@ -19033,7 +19026,7 @@ msgstr "Ключ створюється в Binance"
 msgid "The keypad is the lock screen itself, so a cancelled or failed scan costs you nothing."
 msgstr "Клавіатура це і є екран блокування, тож скасоване чи невдале сканування нічого не коштує."
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "The keypad opens first. Type the amount, keep the account Budgie already picked, and save."
 msgstr "Спершу відкривається клавіатура. Введіть суму, залиште рахунок, який обрав Budgie, і збережіть."
 
@@ -19088,10 +19081,6 @@ msgstr "Меню відкривається поруч із натиснутою
 #: src/app/[lang]/features/transaction-long-press-menu/page.tsx
 msgid "The menu opens right there"
 msgstr "Меню відкривається просто там"
-
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "The merchant and its category land on the entry before you finish typing, suggested right on your phone."
-msgstr "Магазин і його категорія з’являються в записі ще до того, як ви допишете — підказані прямо на вашому телефоні."
 
 #: src/app/[lang]/features/mcc-auto-category/page.tsx
 msgid "The merchant category shows under the merchant name on the transaction form"
@@ -19546,7 +19535,6 @@ msgid "The whole history, or the last 90, 30 or 7 days."
 msgstr "Уся історія або останні 90, 30 чи 7 днів."
 
 #: src/app/[lang]/offline-first/page.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "The whole list, no spinner"
 msgstr "Увесь список, без спінера"
 
@@ -19573,6 +19561,10 @@ msgstr "тема"
 #: src/app/[lang]/features/family-sharing/page.tsx
 msgid "Then choose what to share: all your accounts, or specific accounts and budgets. Family members can see and edit what you share. If you are signed out of iCloud, sharing pauses and balances may be out of date until you sign in again."
 msgstr "Потім виберіть, чим ділитися: усіма рахунками чи окремими рахунками й бюджетами. Члени родини можуть бачити й змінювати те, чим ви поділилися. Якщо ви вийшли з iCloud, сімейний доступ призупиняється, а баланси можуть бути застарілими, доки ви знову не увійдете."
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Then it all goes back in the lamp"
+msgstr "А потім усе повертається в лампу"
 
 #: src/app/[lang]/features/bank-integration-management/page.tsx
 msgid "Then it fetches the accounts"
@@ -19874,6 +19866,10 @@ msgstr "Чесне порівняння найкращих альтернати�
 #: src/app/[lang]/ai-features/page.tsx
 msgid "Total — no provider exists"
 msgstr "Повна — жодного провайдера не існує"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "total balance"
+msgstr "загальний баланс"
 
 #: src/app/[lang]/features/account-management/page.tsx
 msgid "Total balance up top"
@@ -20926,10 +20922,6 @@ msgstr "Що таке транзакції без категорій?"
 #: src/generic/component/testimonials-section/testimonials-header.tsx
 msgid "What beta testers changed after a week"
 msgstr "Що бета-тестери змінили за тиждень"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "What Budgie guarantees"
-msgstr "Що гарантує Budgie"
 
 #: src/app/[lang]/use-cases/debts-and-loans/page.tsx
 msgid "What Budgie leaves to you"
@@ -22039,13 +22031,13 @@ msgstr "Чому не просто повна повторна синхроні�
 msgid "Why not just self-host an existing finance app?"
 msgstr "Чому б просто не самохостувати існуючий фінансовий додаток?"
 
-#: src/generic/component/proof-band/proof-band.tsx
-msgid "Why offline-first and source-available matter"
-msgstr "Чому офлайн-підхід і доступний вихідний код мають значення"
-
 #: src/app/[lang]/offline-first/page.tsx
 msgid "Why offline-first matters for an expense tracker"
 msgstr "Чому офлайн-пріоритет важливий для трекера витрат"
+
+#: src/generic/component/proof-band/proof-band.tsx
+msgid "Why offline‑first and source‑available matter"
+msgstr "Чому офлайн‑підхід і доступний вихідний код мають значення"
 
 #: src/app/[lang]/features/ai-auto-categorization/page.tsx
 msgid "Why on-device AI is the only AI that protects your statements"
@@ -22293,7 +22285,6 @@ msgid "Works alongside Monobank and Binance sync in the same net worth"
 msgstr "Працює разом із синхронізацією Monobank і Binance в тих самих чистих активах"
 
 #: src/generic/component/comparison-section/comparison-table-body.tsx
-#: src/generic/component/home-tour-section/home-tour-section.tsx
 msgid "Works completely offline"
 msgstr "Працює повністю офлайн"
 
@@ -23126,9 +23117,9 @@ msgstr "Ваш доступ до банку лежить у чужому схо�
 msgid "Your bank, plus Enable Banking for EU banks"
 msgstr "Ваш банк, а для банків ЄС — ще й Enable Banking"
 
-#: src/generic/component/home-tour-section/home-tour-section.tsx
-msgid "Your bank, with nobody in between"
-msgstr "Ваш банк, без посередників"
+#: src/stage/component/home-story/home-story.tsx
+msgid "Your bank, straight to your phone"
+msgstr "Ваш банк напряму в телефоні"
 
 #: src/app/[lang]/features/eu-bank-sync/page.tsx
 msgid "Your bank, your application, your phone"
@@ -23209,10 +23200,6 @@ msgstr "Ваші дані лежать на чужому сервері"
 #: src/app/[lang]/features/subscription-free-budget-app/page.tsx
 msgid "Your data stays in storage you control"
 msgstr "Ваші дані залишаються у сховищі, яке контролюєте ви"
-
-#: src/generic/component/trust-banner/trust-banner.tsx
-msgid "Your data stays under your control"
-msgstr "Ваші дані залишаються під вашим контролем"
 
 #: src/app/[lang]/features/data-export/page.tsx
 msgid "Your data, your call. Budgie ships two exports: a flat CSV for spreadsheets and a compressed copy of your database for a full restore. Both are user-initiated and saved through the OS share sheet."
@@ -23330,7 +23317,7 @@ msgstr "Ваші гроші на Home Screen"
 msgid "Your money, your rules"
 msgstr "Ваші гроші, ваші правила"
 
-#: src/generic/component/hero-section/hero-section-header.tsx
+#: src/stage/component/home-story/home-story.tsx
 msgid "Your money. Your phone. Only yours."
 msgstr "Ваші гроші. Ваш телефон. Лише ваші."
 
@@ -23410,6 +23397,10 @@ msgstr "Ваш прогрес обчислюється на їхньому се�
 #: src/app/[lang]/features/crypto-investment-tracking/page.tsx
 msgid "Your quantity, valued in your currency"
 msgstr "Ваша кількість, оцінена у вашій валюті"
+
+#: src/stage/component/home-story/home-story.tsx
+msgid "Your records live on your phone, not with us. Open, search and calculate with no connection at all."
+msgstr "Ваші записи живуть у вашому телефоні, а не в нас. Відкривайте, шукайте й рахуйте зовсім без інтернету."
 
 #: src/app/[lang]/use-cases/travelers/page.tsx
 msgid "Your rent might come out of your account while you are in Lisbon. You might also pay for the flight months before you leave. The dates on your bank statement only tell part of the story."

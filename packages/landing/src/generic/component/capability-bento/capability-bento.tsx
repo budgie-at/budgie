@@ -8,6 +8,8 @@ import { extractTransMessage } from '../../../i18n/utils/extract-trans-message.u
 import { BASE_URL } from '../../constant/seo.constant';
 import { CapabilityBentoAnchor } from '../capability-bento-anchor/capability-bento-anchor';
 import { CapabilityBentoCell } from '../capability-bento-cell/capability-bento-cell';
+import { CapabilityBentoDetail } from '../capability-bento-detail/capability-bento-detail';
+import { CapabilityBentoLine } from '../capability-bento-line/capability-bento-line';
 import { JsonLd } from '../json-ld/json-ld';
 
 import type { CapabilityBentoLinkPropsInterface } from '../../interface/capability-bento-link-props.interface';
@@ -51,5 +53,7 @@ const CapabilityBentoRoot = ({ locale, heading, lede, children }: Props) => {
 
 export const CapabilityBento = Object.assign(CapabilityBentoRoot, {
     Anchor: CapabilityBentoAnchor,
-    Cell: CapabilityBentoCell
+    Cell: CapabilityBentoCell,
+    Detail: CapabilityBentoDetail,
+    Line: CapabilityBentoLine
 });
