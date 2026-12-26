@@ -363,7 +363,11 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         seed: () => Effect.void,
         edit: tablet => Effect.andThen(importLunch(tablet), tablet.save(LUNCH, { category: 'Custom' }, 60)),
         otherEdit: phone =>
-            Effect.all([importLunch(phone), phone.save(LUNCH, { amounts: [3, 4] }, 30), phone.run(`UPDATE transactions SET title = 'Lunch'`)]),
+            Effect.all([
+                importLunch(phone),
+                phone.save(LUNCH, { amounts: [3, 4] }, 30),
+                phone.run(`UPDATE transactions SET title = 'Lunch'`)
+            ]),
         expected: ['Lunch household 3 - 4 -'],
         balances: [-EDITED_AMOUNT]
     },

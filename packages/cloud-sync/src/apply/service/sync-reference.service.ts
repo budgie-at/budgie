@@ -1,3 +1,4 @@
+import { HOUSEHOLD_SYNC_ZONE } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -40,14 +41,6 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
         const isDeleted = ([parentRow, ...children]: readonly SyncRowInterface[]): boolean =>
             isDefined(parentRow.values['deletedAt']) && !children.some(row => row.tableName === 'transaction_entries');
 
-        const isNamedInUse = (rows: readonly SyncRowInterface[], missing: SyncRowReferenceInterface): boolean =>
-            !isDeleted(rows) &&
-            rows.some(
-                row =>
-                    isNaming(row, missing) &&
-                    (row === rows[0] || (!isDefined(row.values['deletedAt']) && row.tableName !== 'budget_limit_changes'))
-            );
-
         const omit = (rows: readonly SyncRowInterface[], missing: SyncRowReferenceInterface, isRowKept: boolean): SyncRowInterface[] =>
             rows
                 .filter(row => !isNaming(row, missing) || row === rows[0] || (isRowKept && isNullable(row.tableName, missing.column)))
@@ -66,17 +59,17 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
             DbError,
             Db
         > = Effect.fnUntraced(function* (decoded, omittedColumns, isOptional, isFetching) {
-            const { rows } = decoded;
+            const { rows, zone } = decoded;
             const unitKeys = new Set(rows.map(row => getSyncRowKey(row.tableName, row.syncId)));
             const { missing, resolutions } = yield* childApplyService.preResolveRows(rows, unitKeys);
 
             const isDeletedHere = isDefined(missing) && isOptional(missing) && (yield* mergeRepository.isDeletedHere(missing.key, decoded));
 
-            if (!isDefined(missing) || !isOptional(missing) || (!isDeletedHere && isNamedInUse(rows, missing))) {
+            if (!isDefined(missing) || !isOptional(missing) || !(isDeletedHere || (zone === HOUSEHOLD_SYNC_ZONE && isDeleted(rows)))) {
                 return { missing, resolutions, decoded, omittedColumns };
             }
 
-            if (isFetching && (!isDeletedHere || (yield* mergeRepository.isDeletedInCloud(missing.key, decoded.zone)))) {
+            if (isFetching && (!isDeletedHere || (yield* mergeRepository.isDeletedInCloud(missing.key, zone)))) {
                 return { missing: { ...missing, isAwaited: true }, resolutions, decoded, omittedColumns };
             }
 

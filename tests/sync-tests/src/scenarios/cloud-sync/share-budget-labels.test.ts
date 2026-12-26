@@ -391,6 +391,44 @@ describe('cloud-sync/share-budget-labels', () => {
             })
         );
 
+        it.effect.each([SyncZoneRoleEnum.OWNER, SyncZoneRoleEnum.PARTICIPANT])(
+            'keeps a removed limit and its history when the category comes in a later download: %s',
+            role =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds } = yield* startHousehold(role);
+                    const { share } = yield* seedBudget;
+                    const isMember = role === SyncZoneRoleEnum.PARTICIPANT;
+                    const pull = isMember ? pullHousehold(deviceB, clouds, 'member') : pullAll(deviceB, clouds, 'tablet');
+                    const holdCategories = (from: string, to: string) =>
+                        run(testDb, [
+                            `UPDATE sync_outbox SET sync_zone = '${to}' WHERE record_type = 'Category' AND sync_zone = '${from}'`
+                        ]);
+                    const zone = isMember ? HOUSEHOLD_SYNC_ZONE : PERSONAL_SYNC_ZONE;
+
+                    clouds.personal.isStrict = true;
+                    clouds.household.isStrict = true;
+                    yield* run(testDb, [addLimit('old', SECRET), addLimitChange]);
+                    yield* share.pipe(Effect.when(Effect.succeed(isMember)));
+                    yield* run(testDb, [`UPDATE budget_category_limits SET deleted_at = 1`]);
+                    yield* holdCategories(zone, 'held');
+                    yield* uploadDevice(testDb, clouds);
+                    yield* pull;
+                    yield* run(deviceB, [`UPDATE budgets SET name = 'Renamed'`]);
+                    yield* Effect.exit(uploadDevice(deviceB, clouds));
+                    yield* holdCategories('held', zone);
+                    yield* uploadDevice(testDb, clouds);
+                    yield* pull;
+                    yield* uploadDevice(deviceB, clouds);
+                    yield* pullAll(testDb, clouds, 'phone');
+
+                    for (const database of [testDb, deviceB]) {
+                        expect(yield* readValues(database, CHANGES)).toEqual([SECRET]);
+                        expect(yield* countRows(database, 'budget_category_limits')).toBe(1);
+                        expect(yield* countRows(database, 'sync_pending')).toBe(0);
+                    }
+                })
+        );
+
         it.effect('keeps both limits when two private categories look the same as the shared one', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);

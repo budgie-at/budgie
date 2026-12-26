@@ -372,16 +372,22 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const alignLabels = Effect.fnUntraced(function* () {
             const memo: LabeledMemoType = new Map();
 
-            for (const seriesId of yield* repository.findNewPersonalSeries) {
-                yield* applyStateRepository.withoutTriggers(moveSeries(seriesId, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, memo));
+            for (const { seriesId, removedFundId } of yield* repository.findNewPersonalSeries) {
+                yield* applyStateRepository.withoutTriggers(
+                    isDefined(removedFundId)
+                        ? repository.removeRow('budget_sinking_funds', removedFundId)
+                        : moveSeries(seriesId, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, memo)
+                );
             }
 
             for (const tableName of ['categories', 'tags'] as const) {
-                for (const { referencingTable, column, id, labelId } of yield* repository.findNewPersonalLabels(tableName)) {
+                for (const { referencingTable, column, id, labelId, isUsed } of yield* repository.findNewPersonalLabels(tableName)) {
                     yield* applyStateRepository.withoutTriggers(
-                        Effect.flatMap(ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo), householdLabelId =>
-                            repository.setLabel(referencingTable, column, id, householdLabelId)
-                        )
+                        isUsed === 0
+                            ? repository.removeRow(referencingTable, id)
+                            : Effect.flatMap(ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo), householdLabelId =>
+                                  repository.setLabel(referencingTable, column, id, householdLabelId)
+                              )
                     );
                 }
             }

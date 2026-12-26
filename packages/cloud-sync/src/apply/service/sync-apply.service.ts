@@ -461,7 +461,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             resume,
             applyAwaited,
             findPausedZones,
-            resolveConflict: (record: SyncIncomingRecordInterface) => apply({ records: [record], deletions: [] }, true)
+            resolveConflict: (record: SyncIncomingRecordInterface) => apply({ records: [record], deletions: [] })
         };
     })
 }) {

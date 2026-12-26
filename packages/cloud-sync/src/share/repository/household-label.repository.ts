@@ -57,30 +57,33 @@ export const makeHouseholdLabelQueries = () => {
                 ([referencingTable, column]) => {
                     const [ownerTable, ownerColumn, usingTable] = LABEL_OWNERS[referencingTable];
 
-                    return select<{ readonly id: number; readonly labelId: number }>(
-                        `SELECT r.id AS id, r.${column} AS labelId FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
+                    return select<{ readonly id: number; readonly labelId: number; readonly isUsed: number }>(
+                        `SELECT r.id AS id, r.${column} AS labelId,
+                                EXISTS (SELECT 1 FROM "${usingTable}" used INNER JOIN "${tableName}" named ON named.id = used.${column}
+                                    WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND named.title = l.title) AS isUsed
+                            FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
                             INNER JOIN "${ownerTable}" o ON o.id = r.${ownerColumn}
                             ${joinNewLabel('o', ownerColumn === 'id' ? column : referencingTable, 'l')}
-                            WHERE o.sync_zone = ? AND l.sync_zone = ? AND o.deleted_at IS NULL
-                                AND EXISTS (SELECT 1 FROM "${usingTable}" used INNER JOIN "${tableName}" named ON named.id = used.${column}
-                                    WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND named.title = l.title)`,
+                            WHERE o.sync_zone = ? AND l.sync_zone = ? AND o.deleted_at IS NULL`,
                         [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
                     ).pipe(Effect.map(rows => rows.map(row => ({ ...row, referencingTable, column }))));
                 }
             ).pipe(Effect.map(parts => parts.flat())),
-        findNewPersonalSeries: select<{ readonly id: number }>(
-            `SELECT DISTINCT s.id AS id FROM budgets b INNER JOIN budget_sinking_funds f ON f.budget_id = b.id
+        findNewPersonalSeries: select<{ readonly seriesId: number; readonly removedFundId: number | null }>(
+            `SELECT DISTINCT s.id AS seriesId, CASE WHEN f.deleted_at IS NOT NULL THEN f.id END AS removedFundId
+                FROM budgets b INNER JOIN budget_sinking_funds f ON f.budget_id = b.id
                 INNER JOIN recurring_series s ON s.id = f.recurring_series_id
                 ${joinNewLabel('b', 'budget_sinking_funds', 's')}
                 LEFT JOIN categories c ON c.id = s.category_id
-                WHERE b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND f.deleted_at IS NULL
-                    AND (c.id IS NULL OR (c.id = f.category_id AND instr(synced.payload, c.sync_id) = 0)
+                WHERE b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND (f.deleted_at IS NOT NULL
+                    OR (c.id IS NULL OR (c.id = f.category_id AND instr(synced.payload, c.sync_id) = 0)
                         OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND known.sync_id = c.sync_id))
                     AND NOT EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
                         AND merged.merchant_key = s.merchant_key AND merged.period_days = s.period_days
-                        AND instr(synced.payload, merged.sync_id) > 0)`,
+                        AND instr(synced.payload, merged.sync_id) > 0))`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
-        ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+        ),
+        removeRow: (tableName: string, id: number) => execute([tableName], `DELETE FROM "${tableName}" WHERE id = ?`, [id]),
         setLabel: (referencingTable: string, column: string, id: number, labelId: number) =>
             execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
         findIdByIdentity: (tableName: string, zone: string, syncId: string) =>
