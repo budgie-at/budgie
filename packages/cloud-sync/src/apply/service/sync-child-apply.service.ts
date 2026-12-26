@@ -17,6 +17,7 @@ import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { diffSyncCells } from '../utils/diff-sync-cells.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
+import { isSameEntryContent } from '../utils/is-same-entry-content.util';
 import { mergeSyncRow } from '../utils/merge-sync-row.util';
 import { normalizeSyncCell } from '../utils/normalize-sync-cell.util';
 import { readSyncReferenceId } from '../utils/read-sync-reference-id.util';
@@ -491,12 +492,13 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 return { isWritten, keptColumns };
             }
 
+            const serverIds = new Set(serverRows.map(({ syncId }) => syncId));
+            const removedRows = [...baseRows.values()].filter(row => row.tableName === tableName && !serverIds.has(row.syncId));
+            const removedCells = yield* Effect.forEach(removedRows, row => toBaseCells(descriptor, row, unitIds));
+
             for (const localRow of unmatchedLocalRows) {
-                const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
                 const localCells = toLocalCells(descriptor, localRow);
-                const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-                const isUnchanged =
-                    isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
+                const isUnchanged = removedCells.some(cells => isSameEntryContent([cells], [localCells], property => property in cells));
 
                 if (!isGated || isUnchanged) {
                     yield* repository.deleteRow(tableName, localRow.localRowId);

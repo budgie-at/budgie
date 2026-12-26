@@ -1,7 +1,16 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService } from '@budgie/cloud-sync';
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, RuleActionTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
+import {
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    RuleActionTypeEnum,
+    RuleConditionFieldEnum,
+    RuleConditionOperatorEnum,
+    SyncZoneRoleEnum
+} from '@budgie/contracts';
 import { RecurringService } from '@budgie/recurring';
+import { RuleService } from '@budgie/rules';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -25,7 +34,7 @@ import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { ShareCloudsInterface } from '../../harness/cloud/share-harness';
-import type { DB } from '@budgie/contracts';
+import type { DB, RuleUpdateInputInterface } from '@budgie/contracts';
 
 const NOW = new Date('2026-10-20T00:00:00Z');
 const SERIES_ID = '01a2adf8-76f3-77a4-bb38-bd9726992833';
@@ -112,7 +121,12 @@ describe('cloud-sync/share-budget-labels', () => {
         it.effect.each([
             { edit: 'a limit', added: [addLimit('new', SECRET)], shared: [SECRET] },
             { edit: 'a fund and its series', added: [addSeries(SERIES_ID), addFund(SECRET, DOCTOR)], shared: ['Doctor', SECRET] },
-            { edit: 'a series with another private category', added: [addSeries(SERIES_ID), addFund(GROCERIES, DOCTOR)], shared: [] },
+            {
+                edit: 'a series with another private category',
+                added: [addSeries(SERIES_ID), addFund(GROCERIES, DOCTOR)],
+                shared: [],
+                waiting: 1
+            },
             {
                 edit: 'a series with a known category',
                 added: [addSeries(SERIES_ID, GROCERIES), addFund(GROCERIES, DOCTOR)],
@@ -137,7 +151,8 @@ describe('cloud-sync/share-budget-labels', () => {
                 edit: 'a series to a fund with an old private category',
                 old: [addFund(SECRET)],
                 added: [addSeries(SERIES_ID), `UPDATE budget_sinking_funds SET recurring_series_id = ${DOCTOR}`],
-                shared: []
+                shared: [],
+                waiting: 1
             },
             { edit: 'a tag', added: addTag, shared: [SECRET] },
             { edit: 'a limit and deletes the budget', added: [addLimit('new', SECRET), DELETE_BUDGET], shared: [] },
@@ -162,7 +177,7 @@ describe('cloud-sync/share-budget-labels', () => {
                 ],
                 shared: []
             }
-        ])('shares only the private names in use when the owner adds $edit', ({ old = [], added, shared }) =>
+        ])('shares only the private names in use when the owner adds $edit', ({ old = [], added, shared, waiting = 0 }) =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
                 const { share } = yield* seedBudget;
@@ -179,6 +194,7 @@ describe('cloud-sync/share-budget-labels', () => {
 
                 expect(yield* readValues(deviceB, HOUSEHOLD_NAMES)).toEqual(shared);
                 expect(yield* countRows(deviceB, 'budgets')).toBe(1);
+                expect(yield* countRows(deviceB, 'sync_pending')).toBe(waiting);
 
                 for (const table of ['budgets', 'rules']) {
                     const alive = `${table} WHERE deleted_at IS NULL`;
@@ -259,6 +275,53 @@ describe('cloud-sync/share-budget-labels', () => {
                 for (const database of [testDb, deviceB]) {
                     expect(yield* readValues(database, HOUSEHOLD_NAMES)).toEqual(['Allianz']);
                     yield* expectLedgers(database);
+                }
+            })
+        );
+
+        it.effect('keeps a category private when the rule form saves an action again that the other device removed', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+                const { share } = yield* seedBudget;
+                const saveRule = (database: DB, value: string, action: NonNullable<RuleUpdateInputInterface['actions']>[number]) =>
+                    Effect.gen(function* () {
+                        const [{ id }] = yield* queryRows<{ readonly id: number }>(database, 'SELECT id FROM rules');
+                        const condition = { field: RuleConditionFieldEnum.TITLE, operator: RuleConditionOperatorEnum.CONTAINS, value };
+
+                        yield* Effect.flatMap(RuleService, service =>
+                            service.updateById(id, { conditions: [{ ...condition, secondaryValue: null }], actions: [action] })
+                        ).pipe(Effect.provide(RuleService.layer), Effect.provideService(Db, database));
+                    });
+                const readId = (database: DB, text: string) =>
+                    Effect.map(queryRows<{ readonly id: number }>(database, `SELECT ${text} AS id`), ([{ id }]) => id);
+                const setSecret = (database: DB) =>
+                    Effect.map(readId(database, personal('categories', SECRET)), categoryId => ({
+                        type: RuleActionTypeEnum.SET_CATEGORY,
+                        categoryId,
+                        tagId: null,
+                        accountId: null
+                    }));
+
+                yield* saveRule(testDb, 'Coffee', yield* setSecret(testDb));
+                yield* uploadDevice(testDb, clouds);
+                yield* pullAll(deviceB, clouds, 'tablet');
+                yield* saveRule(deviceB, 'Tea', yield* setSecret(deviceB));
+                yield* saveRule(testDb, 'Coffee', {
+                    type: RuleActionTypeEnum.CONVERT_TO_TRANSFER,
+                    categoryId: null,
+                    tagId: null,
+                    accountId: yield* readId(testDb, `(SELECT id FROM accounts WHERE title = 'Joint')`)
+                });
+                yield* share;
+                yield* uploadDevice(testDb, clouds);
+                yield* pullAll(deviceB, clouds, 'tablet');
+                yield* uploadDevice(deviceB, clouds);
+                yield* pullAll(testDb, clouds, 'phone');
+
+                for (const database of [testDb, deviceB]) {
+                    expect(yield* readValues(database, HOUSEHOLD_NAMES)).toEqual([]);
+                    expect(yield* readValues(database, 'SELECT type AS value FROM rule_actions')).toEqual(['CONVERT_TO_TRANSFER']);
+                    expect(yield* readValues(database, `SELECT value FROM rule_conditions WHERE value = 'Tea'`)).toEqual(['Tea']);
                 }
             })
         );
