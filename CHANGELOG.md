@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.210.0](https://github.com/budgie-at/budgie/compare/v6.209.11...v6.210.0) (2026-12-26)
+
+
+### Features
+
+* **landing:** remake the home page as a 3D story ([#2529](https://github.com/budgie-at/budgie/issues/2529)) ([59989f1](https://github.com/budgie-at/budgie/commit/59989f1eca9f2c8814425e811a196af1eb4f8b3b))
+
+
+### Bug Fixes
+
+* **cloud-sync:** keep a transaction that another device moved off a deleted account ([#2522](https://github.com/budgie-at/budgie/issues/2522)) ([1e68640](https://github.com/budgie-at/budgie/commit/1e6864001fa8a968b4bddf4ad6280d125b209be3))
+* **cloud-sync:** pack stored iCloud record archives so backups stay small ([#2525](https://github.com/budgie-at/budgie/issues/2525)) ([1a1c794](https://github.com/budgie-at/budgie/commit/1a1c794313006db21ca2c806a1f193da88811a11))
+
+
+### Performance Improvements
+
+* **market:** speed up wealth net worth series loading ([#2530](https://github.com/budgie-at/budgie/issues/2530)) ([6803fde](https://github.com/budgie-at/budgie/commit/6803fde5cdbbd829abdbcee1ca4b424eddbc804f))
+
 ## [6.209.11](https://github.com/budgie-at/budgie/compare/v6.209.10...v6.209.11) (2026-12-25)
 
 ### Bug Fixes
