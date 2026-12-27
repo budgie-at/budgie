@@ -82,9 +82,6 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             toIban: null
         });
 
-        const findIntegrationAccounts = (integrationId: number | null) =>
-            isDefined(integrationId) ? accountRepository.findByIntegrationId(integrationId) : Effect.succeed([]);
-
         const findOrRestoreAccount = Effect.fnUntraced(function* (accountId: number) {
             const active = yield* accountRepository.findById(accountId);
 
@@ -99,11 +96,7 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
 
         const findCashAccount = Effect.fnUntraced(function* ({ integrationId, instrument }: AccountWithInstrumentEntityInterface) {
             const accounts = isDefined(integrationId) ? yield* accountRepository.findByIntegrationIdIncludingArchived(integrationId) : [];
-            const cashAccount =
-                findBrokerageCashAccount(
-                    accounts.filter(account => !isDefined(account.deletedAt)),
-                    instrument.quoteInstrumentId
-                ) ?? findBrokerageCashAccount(accounts, instrument.quoteInstrumentId);
+            const cashAccount = findBrokerageCashAccount(accounts, instrument.quoteInstrumentId);
             const restored = isDefined(cashAccount) ? yield* findOrRestoreAccount(cashAccount.id) : cashAccount;
 
             return restored ?? (yield* Effect.die(new Error('Brokerage cash account not found')));
@@ -115,9 +108,8 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             cashInstrumentId: number | null
         ) {
             const stored = yield* findOrRestoreAccount(storedCashId);
-            const replacement = (yield* findIntegrationAccounts(security.integrationId)).find(
-                account => account.instrumentId === cashInstrumentId && isBrokerageCashAccount(account)
-            );
+            const accounts = isDefined(security.integrationId) ? yield* accountRepository.findByIntegrationId(security.integrationId) : [];
+            const replacement = accounts.find(account => account.instrumentId === cashInstrumentId && isBrokerageCashAccount(account));
 
             return stored ?? replacement ?? (yield* Effect.die(new Error('Brokerage cash account not found')));
         });
