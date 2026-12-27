@@ -1,11 +1,10 @@
 import {
-    Db,
     TransactionCreateInputInterface,
     TransactionEntityInterface,
     TransactionEntryTypeEnum,
     TransactionTypeEnum
 } from '@budgie/contracts';
-import { TransactionBatchCreateService } from '@budgie/ledger';
+import { TransactionService } from '@budgie/ledger';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -18,7 +17,7 @@ export class VoiceReviewBatchCreateService extends Context.Service<VoiceReviewBa
     '@budgie/app/VoiceReviewBatchCreateService',
     {
         make: Effect.gen(function* () {
-            const transactionBatchCreateService = yield* TransactionBatchCreateService;
+            const transactionService = yield* TransactionService;
 
             const mapRowToCreateInput = (
                 row: VoiceReviewRowInterface,
@@ -100,7 +99,7 @@ export class VoiceReviewBatchCreateService extends Context.Service<VoiceReviewBa
                 accountId: number
             ) {
                 const inputs = rows.map(row => mapRowToCreateInput(row, new Date(), accountId));
-                const transactions = yield* Db.transaction(transactionBatchCreateService.create(inputs));
+                const transactions = yield* transactionService.bulkCreate(inputs);
 
                 return {
                     transactions,
@@ -113,6 +112,6 @@ export class VoiceReviewBatchCreateService extends Context.Service<VoiceReviewBa
     }
 ) {
     static readonly layer = Layer.effect(VoiceReviewBatchCreateService, VoiceReviewBatchCreateService.make).pipe(
-        Layer.provide([TransactionBatchCreateService.layer])
+        Layer.provide([TransactionService.layer])
     );
 }

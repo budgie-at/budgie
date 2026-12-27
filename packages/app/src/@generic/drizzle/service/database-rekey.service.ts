@@ -17,6 +17,7 @@ import { DB_NAME } from '../constant/db-name.constant';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
 import { persistDatabaseKey } from '../utils/persist-database-key.util';
 import { readDatabaseKey } from '../utils/read-database-key.util';
+import { verifyBackupMigration } from '../utils/verify-backup-migration.util';
 
 import { DatabaseLifecycleService } from './database-lifecycle.service';
 import { DatabaseSwapService } from './database-swap.service';
@@ -135,6 +136,9 @@ export class DatabaseRekeyService extends Context.Service<DatabaseRekeyService>(
             const sourceClient = yield* openSqliteClient(sourceName, sourceKey).pipe(
                 Effect.provideService(Reactivity.Reactivity, reactivity)
             );
+
+            yield* verifyBackupMigration(sourceClient);
+
             const sourceDatabase = yield* makeEffectSqliteClientDatabase(sourceClient, { runQuery: identity });
 
             yield* exportEncryptedCopy(`${DATABASE_LOCATION}/${targetName}`, targetKey).pipe(
