@@ -388,6 +388,28 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect('keeps both when the stored copy of theirs was cleared by a restore', () =>
+            Effect.gen(function* () {
+                const { phone, bob, clouds } = yield* start(orders[0]);
+
+                yield* seedAccount(testDb, 'Mine', 8);
+                const bobAccountId = yield* seedAccount(bobDb, 'Bobs', 3);
+
+                yield* giveSameIds(testDb, false);
+                yield* giveSameIds(bobDb, false);
+                yield* phone.upload;
+                yield* shareAccount(bobDb, bobAccountId);
+                yield* bob.sync;
+                yield* pullZones(tabletDb, clouds.household, 'tablet-household', [HOUSEHOLD_SYNC_ZONE]);
+                yield* tabletDb.$client.unsafe(`UPDATE sync_record SET payload = NULL WHERE sync_id = 'same-transaction'`);
+                yield* pullZones(tabletDb, clouds.personal, 'tablet-personal', [PERSONAL_SYNC_ZONE]);
+                yield* expectAccounts(tabletDb, [
+                    { title: 'Bobs', zone: HOUSEHOLD_SYNC_ZONE, amount: -3 },
+                    { title: 'Mine', zone: PERSONAL_SYNC_ZONE, amount: -8 }
+                ]);
+            })
+        );
+
         it.effect.each(orders)('keeps my transaction when theirs with the same id was deleted on an account I never saw: $zones $delivery', order =>
             Effect.gen(function* () {
                 const { phone, tablet, bob } = yield* start(order);

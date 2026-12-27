@@ -111,14 +111,11 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 : yield* ownershipRepository.findAccountsOf(unit.decoded.recordType, sourceLocalId);
             const incomingAccounts = findAccounts(unit.decoded);
 
-            return (
-                isDefined(shared) &&
-                (yield* ownershipRepository.isSomeoneElses(
-                    shared.envelopeJson,
-                    isIncomingShared ? incomingAccounts : storedAccounts,
-                    isIncomingShared ? storedAccounts : incomingAccounts,
-                    isIncomingShared || unit.movedFrom !== HOUSEHOLD_SYNC_ZONE
-                ))
+            return yield* ownershipRepository.isSomeoneElses(
+                shared?.envelopeJson ?? '{}',
+                isIncomingShared ? incomingAccounts : storedAccounts,
+                isIncomingShared ? storedAccounts : incomingAccounts,
+                isIncomingShared || unit.movedFrom !== HOUSEHOLD_SYNC_ZONE
             );
         });
 
