@@ -94,10 +94,18 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const hasHome = Effect.fnUntraced(function* (half: SyncApplyItemInterface['decoded'], items: readonly SyncApplyItemInterface[]) {
             const linkId = half.recordName;
             const queued = items.filter(({ decoded }) => decoded.linkId === linkId).map(({ decoded }) => decoded);
-            const stored = yield* repository.findFamilyRecords(linkId);
+            const stored = (yield* repository.findFamilyRecords(linkId)).filter(
+                ({ syncZone, syncId }) =>
+                    !items.some(({ decoded }) => decoded.zone === syncZone && decoded.recordName === syncId && decoded.linkId !== linkId)
+            );
             const homes = [...queued.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })), ...stored].filter(
                 ({ syncId }) => syncId !== linkId
             );
+
+            if (isEmptyArray(homes)) {
+                return false;
+            }
+
             const holders = yield* repository.findTransactionsOfEntries(half.rows.map(({ syncId }) => syncId));
             const halfAccounts = yield* Effect.forEach(findSides(half.rows), ({ key }) =>
                 repository.findLocalId('accounts', half.zone, key)
@@ -117,7 +125,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 }
             }
 
-            return isNotEmptyArray(homes) && !queued.some(({ rows }) => isDefined(rows[0].values['deletedAt']));
+            return !queued.some(({ rows }) => isDefined(rows[0].values['deletedAt']));
         });
 
         const withoutLeftLeg = Effect.fnUntraced(function* (item: SyncApplyItemInterface) {

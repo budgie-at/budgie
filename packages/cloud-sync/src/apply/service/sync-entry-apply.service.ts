@@ -83,7 +83,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 isWhole || !isDeletedHalfKept ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
             const { joined, unmatched } = joinSplitTransactions([...known, ...deletedHalves]);
 
-            return { rows: [...joined, ...unmatched].flatMap(({ rows }) => rows), isWhole };
+            return { rows: [...joined, ...unmatched].flatMap(({ rows }) => rows), hasBothHalves: isNotEmptyArray(linkIds) && isWhole };
         });
 
         const loadStoredTransaction = (name: string, isDeletedHalfKept = true) =>
@@ -356,7 +356,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             ) {
                 const isHalfArriving =
                     isLocalHalf && sources.some(source => source.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
-                const { rows, isWhole } = yield* loadStoredRows(
+                const { rows, hasBothHalves } = yield* loadStoredRows(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName })),
                     !isHalfArriving
                 );
@@ -366,7 +366,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     baseRows: new Map(rows.map(row => [getSyncRowKey(row.tableName, row.syncId), row])),
                     baseEntries,
                     isUploaded: isNotEmptyArray(rows),
-                    isHalfReturning: isHalfArriving && !isWhole
+                    isHalfReturning: isHalfArriving && !hasBothHalves
                 };
             }),
             adopt: Effect.fn('SyncEntryApplyService.adopt')(function* (

@@ -29,6 +29,7 @@ import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
+import { omitStaleMovedTo } from '../utils/omit-stale-moved-to.util';
 import { readMovedField } from '../utils/read-moved-field.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
@@ -510,7 +511,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             applyAwaited,
             findPausedZones,
             resolveConflict: (incoming: SyncIncomingRecordInterface) =>
-                apply({ records: [incoming], deletions: [] }, isNotEmptyString(readMovedField(incoming.record, SYNC_MOVED_TO_FIELD)))
+                apply(
+                    { records: [incoming], deletions: [] },
+                    isNotEmptyString(readMovedField(omitStaleMovedTo(incoming.record), SYNC_MOVED_TO_FIELD))
+                )
         };
     })
 }) {

@@ -174,6 +174,21 @@ const start = ({ payer, zones, delivery, hasUserName = true }: HouseholdInterfac
             exchangePayer: exchangeBetween(devices.slice(0, 2)),
             sendOther: uploadDevice(memberDb, otherClouds),
             runSteps,
+            pullTabletAtOnce: Effect.suspend(() => {
+                const batches = [payerClouds.personal, household].flatMap((cloud, index) =>
+                    cloud.pull(`tablet-${householdFirst.toReversed()[index]}`, delivery)
+                );
+
+                return onDevice(
+                    tabletDb,
+                    Effect.flatMap(SyncApplyService, service =>
+                        service.apply({
+                            records: batches.flatMap(batch => batch.records),
+                            deletions: batches.flatMap(batch => batch.deletions)
+                        })
+                    )
+                );
+            }),
             sharedRecords: () => household.inventory(HOUSEHOLD_SYNC_ZONE),
             openFresh,
             balancesOf,
@@ -474,6 +489,30 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 yield* exchange;
                 yield* expectPayer({ ...own, ...left, Savings: savingsBalance }, Number(!row.isExpense) + Number(isHalfKept));
                 yield* expectDevice(memberDb, left, Number(isHalfKept));
+            })
+        );
+
+        it.effect.each(briefRows)('keeps a replaced transfer that arrives together with the returning other half: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectPayer, unshare, share, sendOther, runSteps, pullTabletAtOnce, own, other } =
+                    yield* startWithTransfer(row);
+                const type = row.isIncoming ? 'INCOME' : 'EXPENSE';
+
+                yield* unshare;
+                yield* exchange;
+                yield* testDb.$client.unsafe(`UPDATE transactions SET type = '${type}' WHERE title = 'Pocket money'`);
+                yield* runSteps('p');
+                yield* share;
+                yield* sendOther;
+                yield* pullTabletAtOnce;
+                expect(
+                    yield* queryRows(
+                        tabletDb,
+                        `SELECT type FROM transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND title = 'Pocket money'`
+                    )
+                ).toEqual([{ type }]);
+                yield* exchange;
+                yield* expectPayer({ ...own, ...other });
             })
         );
 

@@ -790,6 +790,20 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 })
         );
 
+        it.effect.each(orders)(
+            'leaves nothing waiting when the shared part of an unsent merge is deleted elsewhere: %j',
+            ({ zones, delivery }) =>
+                Effect.gen(function* () {
+                    const { deviceB, phone, tablet, syncFromTablet } = yield* startShared('none', ['mono-to'], zones, delivery);
+
+                    yield* phone.insertMerge('late', 'tx-expense', 'tx-income');
+                    yield* editsOf(deviceB).remove('tx-income', 'hard');
+                    yield* syncFromTablet;
+                    yield* phone.expectState({ merges: [], pending: 0, outbox: [], hollow: 0 });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
         it.effect('applies a deletion that meets an un-share on another device', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds, phone, tablet, exchange } = yield* startShared(

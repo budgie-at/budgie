@@ -79,10 +79,12 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         db.$client.unsafe(
                             `INSERT OR IGNORE INTO sync_pending
                                 (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, system_fields, payload)
-                            SELECT r.sync_zone, r.sync_id, r.record_type, ?, ?, r.system_fields, r.payload
+                            SELECT r.sync_zone, r.sync_id, r.record_type, ?1, ?2, r.system_fields, r.payload
                             FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id
-                            WHERE t.id ${IN_IDS} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND r.payload IS NOT NULL
-                                AND (t.consolidation_type IS NULL OR json_extract(r.payload, '$.encryptedFields.consolidationType') IS NOT NULL)`,
+                            WHERE t.id IN (SELECT value FROM json_each(?3)) AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND r.payload IS NOT NULL
+                                AND (t.consolidation_type IS NULL OR json_extract(r.payload, '$.encryptedFields.consolidationType') IS NOT NULL)
+                                AND (t.consolidation_parent_transaction_id IS NULL OR instr(r.payload, ?2) > 0
+                                    OR json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IS NOT NULL)`,
                             [tableName, missingSyncId, JSON.stringify(ids)]
                         )
                     )
