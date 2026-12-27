@@ -200,9 +200,64 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             effect => Db.transaction(effect)
         );
 
+        const findMergesAround = Effect.fnUntraced(function* (source: TransactionEntityInterface | undefined) {
+            const merges: TransactionEntityInterface[] = [];
+            let parentId = source?.consolidationParentTransactionId;
+
+            while (isDefined(parentId)) {
+                const merge = yield* transactionRepository.getByIdRaw(parentId);
+
+                merges.push(...[merge].filter(isDefined));
+                parentId = merge?.consolidationParentTransactionId;
+            }
+
+            return merges;
+        });
+
         return {
             returnEntries,
             unconsolidateById,
+            detachSourceById: Effect.fn('UnconsolidationService.detachSourceById')(
+                function* (sourceId: number) {
+                    const source = yield* transactionRepository.getByIdRaw(sourceId);
+                    const merges = isDefined(source?.consolidationType) ? [] : yield* findMergesAround(source);
+                    const [merge] = merges;
+
+                    if (!isNotEmptyArray(merges)) {
+                        return [];
+                    }
+
+                    const { affectedAccountIds } = yield* collectBatchImpact(merges.map(({ id }) => id));
+                    const [{ entries }] = yield* transactionRepository.findByIdsWithRefundConsolidationHistory([merge.id]);
+                    const movedEntries = entries.filter(entry => isDefined(entry.originalTransactionId));
+                    const sourceEntries = movedEntries.filter(entry => entry.originalTransactionId === sourceId);
+                    const isLastSource = sourceEntries.length === movedEntries.length;
+
+                    if (!(yield* isRetained(merge)) || (isLastSource && merges.length === 1)) {
+                        yield* Effect.forEach(merges.toReversed(), ({ id }) => unconsolidateById(id), { discard: true });
+
+                        return affectedAccountIds;
+                    }
+
+                    yield* debtEventRepository.moveByTransactionEntryIds(
+                        sourceEntries.map(entry => entry.id),
+                        sourceId
+                    );
+                    yield* Effect.forEach(
+                        sourceEntries,
+                        entry => transactionEntryRepository.updateById(entry.id, { transactionId: sourceId, originalTransactionId: null }),
+                        { discard: true }
+                    );
+                    yield* transactionConsolidationRepository.detachFromConsolidation([sourceId]);
+
+                    if (isLastSource) {
+                        yield* transactionConsolidationRepository.setConsolidationType(merge.id, null);
+                    }
+
+                    return affectedAccountIds;
+                },
+                effect => Db.transaction(effect)
+            ),
             collectAffectedAccountIds: Effect.fn('UnconsolidationService.collectAffectedAccountIds')(function* (
                 canonicalIds: readonly number[]
             ) {

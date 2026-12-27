@@ -148,6 +148,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             if (yield* transactionRepository.isForeignTransferLeg(id)) {
                 return;
             }
+            const mergeAccountIds = yield* unconsolidationService.detachSourceById(id);
             const transaction = yield* transactionRepository.getByIdWithEntries(id);
             if (isDefined(transaction?.consolidationType)) {
                 const affectedAccountIds = yield* unconsolidationService.collectAffectedAccountIds([id]);
@@ -166,7 +167,11 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 yield* removedIncomeRepository.remember(id);
             }
             const debtEvent = yield* debtEventRepository.findByTransactionId(id);
-            const accountIds = [...(transaction?.entries.map(entry => entry.accountId) ?? []), debtEvent?.debtAccountId].filter(isDefined);
+            const accountIds = [
+                ...mergeAccountIds,
+                ...(transaction?.entries.map(entry => entry.accountId) ?? []),
+                debtEvent?.debtAccountId
+            ].filter(isDefined);
             if (shouldKeepTombstone && isDefined(transaction?.externalId)) {
                 yield* debtEventRepository.deleteByTransactionId(id);
                 yield* transactionRepository.archiveByIds([id]);

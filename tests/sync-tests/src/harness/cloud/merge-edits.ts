@@ -311,10 +311,6 @@ export const editsOf = (database: DB) => {
             Effect.flatMap(idOf(`transactions WHERE COALESCE(external_id, title) = '${name}'`), id =>
                 onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
             ),
-        removeMergedSourceWithoutId: (title: string) =>
-            Effect.flatMap(idOf(`transactions WHERE title = '${title}' AND consolidation_parent_transaction_id IS NOT NULL`), id =>
-                withServices(Effect.flatMap(TransactionService, service => service.deleteById(id))).pipe(Effect.andThen(refresh))
-            ),
         comment: (externalId: string) => run(`UPDATE transactions SET comment = 'lunch' WHERE external_id = ?`, externalId),
         editAmount: (externalId: string, amount = EDITED_AMOUNT) =>
             edit(`UPDATE transaction_entries SET amount = ? WHERE ${entriesOf(externalId)}`, amount),

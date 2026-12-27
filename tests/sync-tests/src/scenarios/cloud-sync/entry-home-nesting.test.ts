@@ -18,8 +18,18 @@ interface NestingCaseInterface {
     readonly merges: readonly Step[];
     readonly links: readonly string[];
     readonly leaf: string;
-    readonly isLeafKeptByDeletion?: true;
-    readonly expected: { readonly deleted: readonly number[]; readonly undone: readonly number[]; readonly edited: readonly number[] };
+    readonly expected: {
+        readonly deleted: readonly number[];
+        readonly deletedInMerge?: readonly number[];
+        readonly undone: readonly number[];
+        readonly edited: readonly number[];
+    };
+}
+
+interface DeletionCaseInterface extends Pick<NestingCaseInterface, 'name' | 'rows' | 'merges' | 'leaf'> {
+    readonly balances: readonly number[];
+    readonly links?: readonly string[];
+    readonly types?: readonly string[];
 }
 
 const manual =
@@ -62,7 +72,6 @@ const pair: Step = device => device.insertMerge('pair', 'tx-expense', 'tx-income
 
 const captureChains = [undefined, 'capture-1'].map((externalId): NestingCaseInterface => ({
     name: `capture chain, ${externalId === undefined ? 'no id' : 'with id'}`,
-    ...(externalId !== undefined && { isLeafKeptByDeletion: true }),
     rows: [receipt('receipt', 'receipt-1'), capture(externalId)],
     merges: [consolidate, bank, consolidate],
     links: [`${externalId ?? 'capture'} > receipt-1`, 'receipt-1 > tx-expense'],
@@ -82,7 +91,6 @@ const nestings: readonly NestingCaseInterface[] = [
     },
     {
         name: 'an in-place merge in a generated one',
-        isLeafKeptByDeletion: true,
         rows: [capture('capture-1'), bank],
         merges: [consolidate, income('tx-income', 5), pair],
         links: ['capture-1 > tx-expense', 'tx-expense > TRANSFER_PAIR', 'tx-income > TRANSFER_PAIR'],
@@ -91,7 +99,6 @@ const nestings: readonly NestingCaseInterface[] = [
     },
     {
         name: 'three levels, in-place inside two generated ones',
-        isLeafKeptByDeletion: true,
         rows: [capture('capture-1'), bank],
         merges: [consolidate, income('tx-income', 5), pair, importedIncome, nestInNewMerge],
         links: [
@@ -102,11 +109,15 @@ const nestings: readonly NestingCaseInterface[] = [
             'tx-income-2 > TRANSFER_PAIR'
         ],
         leaf: 'capture-1',
-        expected: { deleted: [-AMOUNT, 2 * AMOUNT], undone: [-AMOUNT, 2 * AMOUNT], edited: [-AMOUNT, AMOUNT] }
+        expected: {
+            deleted: [-AMOUNT, 2 * AMOUNT],
+            deletedInMerge: [-AMOUNT, AMOUNT],
+            undone: [-AMOUNT, 2 * AMOUNT],
+            edited: [-AMOUNT, AMOUNT]
+        }
     },
     {
         name: 'a generated merge in a generated one',
-        isLeafKeptByDeletion: true,
         rows: [bank, income('tx-income', 5)],
         merges: [consolidate, importedIncome, nestInNewMerge],
         links: [
@@ -120,6 +131,71 @@ const nestings: readonly NestingCaseInterface[] = [
     }
 ];
 
+const refunds =
+    (count: number): Step =>
+    device =>
+        Effect.flatMap(device.accountId(), accountId =>
+            device.seed.refundedExpense({
+                accountId,
+                expenseAmount: 3 * AMOUNT,
+                refundAmounts: Array.from({ length: count }, () => AMOUNT),
+                title: 'StoreX'
+            })
+        );
+const mergeRefund =
+    (index: number): Step =>
+    device =>
+        device.mergeRefund('rf-expense', `rf-refund-${index}`);
+const captureOfReceipt = { rows: [receipt('receipt', 'receipt-1'), capture('capture-1')], leaf: 'capture-1' };
+const captureInPair = { rows: [capture('capture-1'), bank], leaf: 'capture-1' };
+const bankPair = { rows: [bank, income('tx-income', 5)], merges: [consolidate] };
+const nestedPair = { ...bankPair, merges: [consolidate, importedIncome, nestInNewMerge] };
+
+const deletions: readonly DeletionCaseInterface[] = [
+    { name: 'the only capture of a receipt', ...captureOfReceipt, merges: [consolidate], balances: [-AMOUNT] },
+    {
+        name: 'the capture of a receipt in a bank expense',
+        ...captureOfReceipt,
+        merges: [consolidate, bank, consolidate],
+        balances: [-AMOUNT],
+        links: ['receipt-1 > tx-expense'],
+        types: ['MANUAL_EXPENSE_DUPLICATE']
+    },
+    {
+        name: 'one of two refunds',
+        rows: [refunds(2)],
+        merges: [mergeRefund(0), mergeRefund(1)],
+        leaf: 'rf-refund-0',
+        balances: [-2 * AMOUNT],
+        links: ['rf-refund-1 > rf-expense'],
+        types: ['REFUND']
+    },
+    { name: 'the only refund', rows: [refunds(1)], merges: [mergeRefund(0)], leaf: 'rf-refund-0', balances: [-3 * AMOUNT] },
+    { name: 'the income of a transfer', ...bankPair, leaf: 'tx-income', balances: [-AMOUNT] },
+    { name: 'the expense of a transfer', ...bankPair, leaf: 'tx-expense', balances: [AMOUNT] },
+    {
+        name: 'the only capture of an expense in a transfer',
+        ...captureInPair,
+        merges: [consolidate, income('tx-income', 5), pair],
+        balances: [-AMOUNT, AMOUNT],
+        links: ['tx-expense > TRANSFER_PAIR', 'tx-income > TRANSFER_PAIR'],
+        types: ['TRANSFER_PAIR']
+    },
+    { name: 'the expense of a transfer in a transfer', ...nestedPair, leaf: 'tx-expense', balances: [2 * AMOUNT] }
+];
+
+const deletionRows = deletions.flatMap(deletion => [
+    { ...deletion, kind: 'with a bank ID', forget: [] },
+    {
+        ...deletion,
+        kind: 'without a bank ID',
+        forget: [
+            (device: Edits) =>
+                device.run('UPDATE transactions SET title = external_id, external_id = NULL WHERE external_id = ?', deletion.leaf)
+        ]
+    }
+]);
+
 const expectNoEmptyMerge = (device: Pick<ReturnType<typeof readsOf>, 'column'>) =>
     Effect.map(
         device.column<string>(
@@ -130,8 +206,7 @@ const expectNoEmptyMerge = (device: Pick<ReturnType<typeof readsOf>, 'column'>) 
     );
 
 const acts = {
-    deleted: (tablet: Edits, { leaf }: NestingCaseInterface, isInnerShared: boolean) =>
-        leaf === 'capture' && isInnerShared ? tablet.removeMergedSourceWithoutId(leaf) : tablet.removeNamed(leaf),
+    deleted: (tablet: Edits, { leaf }: NestingCaseInterface) => tablet.removeNamed(leaf),
     undone: (tablet: Edits) => tablet.undo,
     edited: (tablet: Edits, { leaf, name }: NestingCaseInterface) =>
         Effect.andThen(
@@ -161,13 +236,14 @@ describe('cloud-sync/nested merges', () => {
         it.effect.each(rows)('$name: a leaf $act on the other device, $order, inner shared $isInnerShared', row =>
             Effect.gen(function* () {
                 const { nesting, act, order, isInnerShared } = row;
-                const { phone, tablet, both, exchange, exchanged } = yield* startWith(device => nesting.rows.map(step => step(device)));
+                const balances = [...((isInnerShared && act === 'deleted' && nesting.expected.deletedInMerge) || nesting.expected[act])];
+                const { phone, tablet, exchanged } = yield* startWith(device => nesting.rows.map(step => step(device)));
 
                 yield* runAll(phone, nesting.merges.slice(0, -1));
                 yield* isInnerShared ? Effect.andThen(phone.push, tablet.pull()) : Effect.void;
                 yield* runAll(phone, nesting.merges.slice(-1));
                 yield* phone.expectState({ links: [...nesting.links] });
-                yield* acts[act](tablet, nesting, isInnerShared);
+                yield* acts[act](tablet, nesting);
 
                 if (order === 'phone pushes first') {
                     yield* phone.push;
@@ -176,19 +252,27 @@ describe('cloud-sync/nested merges', () => {
 
                 yield* tablet.push;
                 yield* phone.pull();
-                yield* phone.expectBalances(nesting.expected[act]);
+                yield* phone.expectBalances(balances);
                 yield* phone.matchesLedger;
-                if (act === 'deleted' && isInnerShared && nesting.isLeafKeptByDeletion) {
-                    yield* exchange;
-                    yield* phone.expectState({ balances: [...nesting.expected[act]], outbox: [] });
-                    yield* tablet.expectState({ balances: [...nesting.expected[act]], outbox: [] });
-                    yield* both(device => device.matchesLedger);
-                } else {
-                    yield* exchanged({ balances: [...nesting.expected[act]] });
-                }
+                yield* exchanged({ balances });
                 yield* expectNoEmptyMerge(phone);
                 yield* expectNoEmptyMerge(tablet);
             })
+        );
+
+        it.effect.each(deletionRows)(
+            '#2480 deletes $name $kind',
+            ({ rows: seeded, merges, forget, leaf, balances, links = [], types = [] }) =>
+                Effect.gen(function* () {
+                    const { phone, exchanged } = yield* startWith(device => seeded.map(step => step(device)));
+                    const expected = { balances: [...balances], links: [...links], merges: [...types] };
+
+                    yield* runAll(phone, [...merges, ...forget]);
+                    yield* phone.removeNamed(leaf);
+                    yield* phone.expectState(expected);
+                    yield* expectNoEmptyMerge(phone);
+                    yield* exchanged(expected);
+                })
         );
 
         it.effect.each([
