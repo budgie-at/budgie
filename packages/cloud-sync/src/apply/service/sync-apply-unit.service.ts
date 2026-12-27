@@ -453,13 +453,10 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 return { ...done, ...(yield* entryApplyService.returnCopies(incoming)) };
             }
 
-            const unseenAccount = yield* zoneMoveService.findUnseenShare(unit);
+            const unseenAccount = yield* zoneMoveService.findUnseenShare(unit, queue.isFetching);
 
             if (isDefined(unseenAccount)) {
-                return {
-                    ...done,
-                    missing: { column: '', tableName: 'accounts', kind: SyncReferenceKindEnum.SYNC_ID, key: unseenAccount }
-                };
+                return { ...done, missing: unseenAccount };
             }
 
             const admission = yield* admit(unit, incoming, queued, queue);

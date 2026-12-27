@@ -207,6 +207,34 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect.each([
+            { name: 'shared', steps: ['share'] },
+            { name: 'shared again', steps: ['share', 'sync', 'unshare', 'sync', 'share'] }
+        ] as const)('a transaction waits for its account that was $name in the same download', ({ steps }) =>
+            Effect.gen(function* () {
+                const devices = yield* startJoint(orders[0]);
+                const { phone, tablet, clouds } = devices;
+
+                yield* Effect.forEach(steps, step => devices.steps[step], { discard: true });
+                yield* phone.upload;
+
+                const records = clouds.household
+                    .pull('spy')
+                    .flatMap(batch => batch.records)
+                    .filter(record => openRecord(record).recordType === 'Transaction');
+
+                yield* onShareDevice(
+                    tabletDb,
+                    Effect.flatMap(SyncApplyService, service => service.apply({ records, deletions: [] }, true))
+                );
+                expect(yield* queryRows(tabletDb, `SELECT DISTINCT sync_zone AS zone FROM transactions`)).toEqual([
+                    { zone: PERSONAL_SYNC_ZONE }
+                ]);
+                yield* tablet.sync;
+                yield* expectAccounts(tabletDb, [{ title: 'Joint', zone: HOUSEHOLD_SYNC_ZONE, amount: -8 }]);
+            })
+        );
+
         it.effect.each(orders)('a live record with a stale mark of a move counts as live: $zones $delivery', order =>
             Effect.gen(function* () {
                 const { phone, tablet, clouds, steps } = yield* startJoint(order);

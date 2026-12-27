@@ -1,4 +1,4 @@
-import { AccountEntityTable, buildHouseholdOwnershipSql, Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
+import { AccountEntityTable, buildHouseholdOwnershipSql, Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE, SyncRecordTypeEnum } from '@budgie/contracts';
 import { and, eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -50,14 +50,16 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                     [recordType, localId]
                 ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
             findUnseenShare: (accountSyncIds: readonly string[]) =>
-                Db.unsafeRead<{ readonly syncId: string }>(
+                Db.unsafeRead<{ readonly syncId: string; readonly isUnshared: number }>(
                     `WITH named(sync_id) AS (SELECT value FROM json_each(?1))
-                    SELECT a.sync_id AS syncId FROM accounts a WHERE a.sync_zone = '${PERSONAL_SYNC_ZONE}' AND a.sync_id IN named
-                        AND NOT EXISTS (SELECT 1 FROM accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = a.sync_id)
-                        AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = a.sync_id)
-                    LIMIT 1`,
+                    SELECT a.sync_id AS syncId, r.sync_id IS NOT NULL AS isUnshared FROM accounts a
+                        LEFT JOIN sync_record r ON r.sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND r.sync_id = a.sync_id
+                        WHERE a.sync_zone = '${PERSONAL_SYNC_ZONE}' AND a.sync_id IN named
+                            AND (r.sync_id IS NULL OR r.record_type = '${SYNC_DELETED_RECORD_TYPE}')
+                            AND NOT EXISTS (SELECT 1 FROM accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = a.sync_id)
+                    ORDER BY isUnshared LIMIT 1`,
                     [JSON.stringify(accountSyncIds)]
-                ).pipe(Effect.map(rows => rows.at(0)?.syncId ?? null))
+                ).pipe(Effect.map(rows => rows.at(0) ?? null))
         })
     }
 ) {

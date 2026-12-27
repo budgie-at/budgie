@@ -1,4 +1,4 @@
-import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 
 import { SYNC_TOKEN_PLACEHOLDER_PREFIX } from '../../apply/constant/sync-insert-placeholders.constant';
@@ -23,7 +23,8 @@ const INTEGRATION_COPIES =
 const joinUnsent = (owner: string, changed: string) =>
     `INNER JOIN sync_outbox unsent ON unsent.sync_zone = ${owner}.sync_zone AND unsent.sync_id = ${owner}.sync_id
         AND unsent.operation = 'SAVE' AND instr(unsent.changed_columns, '"${changed}"') > 0
-    LEFT JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id`;
+    LEFT JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id
+        AND synced.record_type <> '${SYNC_DELETED_RECORD_TYPE}'`;
 const isSynced = (label: string) => `COALESCE(instr(synced.payload, ${label}.sync_id) > 0, synced.sync_id IS NOT NULL)`;
 
 export const makeHouseholdLabelQueries = () => {

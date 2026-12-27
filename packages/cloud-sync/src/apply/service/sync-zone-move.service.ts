@@ -16,6 +16,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { SYNC_LABEL_RECORD_TYPES } from '../../mapping/constant/sync-label-record-types.constant';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
+import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
@@ -237,7 +238,10 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             return { ...unit, incoming: [redirected], sources: [redirected], decoded: redirected.decoded } satisfies SyncApplyUnitInterface;
         });
 
-        const findUnseenShare = Effect.fn('SyncZoneMoveService.findUnseenShare')(function* ({ decoded }: SyncApplyUnitInterface) {
+        const findUnseenShare = Effect.fn('SyncZoneMoveService.findUnseenShare')(function* (
+            { decoded }: SyncApplyUnitInterface,
+            isFetching: boolean
+        ) {
             const { recordType, recordName, zone } = decoded;
 
             if (recordType !== SyncRecordTypeEnum.TRANSACTION || zone !== HOUSEHOLD_SYNC_ZONE) {
@@ -246,7 +250,12 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
 
             const personal = yield* repository.findRow('transactions', PERSONAL_SYNC_ZONE, recordName);
 
-            return isDefined(personal) ? yield* ownershipRepository.findUnseenShare(findAccounts(decoded)) : null;
+            const unseen = yield* ownershipRepository.findUnseenShare(findAccounts(decoded));
+            const isAwaited = !isDefined(personal) || unseen?.isUnshared === 1;
+
+            return isDefined(unseen) && (isFetching || !isAwaited)
+                ? { column: '', tableName: 'accounts', kind: SyncReferenceKindEnum.SYNC_ID, key: unseen.syncId, isAwaited }
+                : null;
         });
 
         return { findUnseenShare, redirectMovedUnit, rezoneMovedRow };
