@@ -44,6 +44,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         const entriesTable = 'transaction_entries';
         const transactionsTable = 'transactions';
         const tagsTable = 'transaction_tags';
+        const conditionsTable = 'rule_conditions';
         const baseValuationProperties = ['baseInstrumentId', 'baseExchangeRate', 'baseAmount'];
         const tableColumnsCache = new WeakMap<SQLiteTable, ReturnType<typeof getTableColumns>>();
 
@@ -411,6 +412,21 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             return isDefined(copyId) ? findByCells({ ...serverCells, [property]: copyId }) : null;
         });
 
+        const keepPrimaryTag = Effect.fnUntraced(function* (
+            tags: readonly SyncLocalRowInterface[],
+            oldRows: readonly SyncLocalRowInterface[],
+            serverRows: readonly SyncRowInterface[]
+        ) {
+            const primary =
+                tags.find(tag =>
+                    serverRows.some(({ syncId, values }) => syncId === tag['sync_id'] && normalizeSyncCell(values['isPrimary']) === 1)
+                ) ?? tags.find(tag => oldRows.some(row => row.localRowId === tag.localRowId && row['is_primary'] === 1));
+
+            if (isDefined(primary) && !tags.some(tag => tag['is_primary'] === 1)) {
+                yield* repository.updateRow(tagsTable, primary.localRowId, { is_primary: 1 });
+            }
+        });
+
         const syncRows = Effect.fn('SyncChildApplyService.syncRows')(function* (
             tableName: string,
             serverRows: readonly SyncRowInterface[],
@@ -449,11 +465,11 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             let isWritten = false;
 
             const oldPrimaryTags = localRows.filter(row => tableName === tagsTable && row['is_primary'] === 1);
-            const setOldPrimaryTags = (isPrimary: number) =>
-                Effect.forEach(oldPrimaryTags, row => repository.updateRow(tableName, row.localRowId, { is_primary: isPrimary }), {
-                    discard: true
-                });
-            let isPrimaryRemovedHere = false;
+            const clearOldPrimaryTags = Effect.forEach(
+                oldPrimaryTags,
+                row => repository.updateRow(tableName, row.localRowId, { is_primary: 0 }),
+                { discard: true }
+            );
 
             for (const serverRow of serverRows) {
                 const serverCells = toServerCells(descriptor, serverRow, resolutions, unitIds);
@@ -481,17 +497,22 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     const baseCells = isDefined(baseRow)
                         ? yield* toBaseCells(descriptor, baseRow, unitIds)
                         : (removedRows.find(({ cells }) => isDefined(adoptedLocal) && isSameRow(cells, serverCells))?.cells ?? null);
+                    const isConditionKept =
+                        isGated &&
+                        tableName === conditionsTable &&
+                        isDefined(baseCells) &&
+                        !isSameEntryContent([localCells], [baseCells]);
                     const result = mergeSyncRow({
                         local: localCells,
                         base: baseCells,
-                        server: guardBaseValuation(localCells, serverCells),
+                        server: isConditionKept ? localCells : guardBaseValuation(localCells, serverCells),
                         localChanged: isGated ? null : new Set(),
                         authorship
                     });
                     const updates = diffSyncCells(descriptor, result.merged, localCells);
 
                     if (updates['is_primary'] === 1) {
-                        yield* setOldPrimaryTags(0);
+                        yield* clearOldPrimaryTags;
                     }
 
                     if (isNotEmptyArray(Object.keys(updates))) {
@@ -499,24 +520,19 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                         isWritten = true;
                     }
 
-                    if (isNotEmptyArray(result.keptLocal)) {
+                    if (isConditionKept || isNotEmptyArray(result.keptLocal)) {
                         keptColumns.push(tableName);
                     }
                 } else if (isGated && isDefined(baseRow)) {
                     keptColumns.push(tableName);
-                    isPrimaryRemovedHere ||= serverCells['isPrimary'] === 1;
                 } else {
                     if (serverCells['isPrimary'] === 1) {
-                        yield* setOldPrimaryTags(0);
+                        yield* clearOldPrimaryTags;
                     }
 
                     yield* insertRow(serverRow, resolutions, unitIds);
                     isWritten = true;
                 }
-            }
-
-            if (isPrimaryRemovedHere) {
-                yield* setOldPrimaryTags(1);
             }
 
             const unmatchedLocalRows = localRows.filter(
@@ -553,14 +569,21 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             context: ChildSyncContextInterface
         ) {
             const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
-            const localRows = yield* repository.findChildren(
+            const findRows = repository.findChildren(
                 tableName,
                 getSyncColumnName(descriptor, descriptor.parentLink?.property ?? ''),
                 parentLocalId
             );
+            const localRows = yield* findRows;
             const serverRows = unit.decoded.rows.filter(row => row.tableName === tableName);
 
-            return yield* syncRows(tableName, serverRows, localRows, context);
+            const result = yield* syncRows(tableName, serverRows, localRows, context);
+
+            if (tableName === tagsTable) {
+                yield* keepPrimaryTag(yield* findRows, localRows, serverRows);
+            }
+
+            return result;
         });
 
         return { resolveReference, preResolveRows, toBaseCells, insertRow, syncRows, syncChildTable };

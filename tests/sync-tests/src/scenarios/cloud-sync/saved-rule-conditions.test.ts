@@ -100,6 +100,27 @@ describe('cloud-sync/a rule saved in the form on two devices', () => {
                 })
         );
 
+        it.effect.each([true, false])('keeps one whole amount range when both devices change it, phone first %s', isPhoneFirst =>
+            Effect.gen(function* () {
+                const { phone, tablet, both, exchange, exchanged } = yield* start;
+                const [leading, trailing] = isPhoneFirst ? [phone, tablet] : [tablet, phone];
+
+                yield* phone.run(`UPDATE rule_conditions SET field = 'AMOUNT', operator = 'BETWEEN', value = '10', secondary_value = '100'`);
+                yield* exchange;
+                yield* leading.run(`UPDATE rule_conditions SET value = '80'`);
+                yield* trailing.run(`UPDATE rule_conditions SET secondary_value = '50'`);
+                yield* leading.push;
+                yield* trailing.pull();
+                yield* exchanged();
+                yield* both(device =>
+                    Effect.map(
+                        device.column(`SELECT value || '-' || secondary_value AS value FROM rule_conditions`),
+                        values => void expect(values).toEqual(['10-50'])
+                    )
+                );
+            })
+        );
+
         it.effect('keeps an offline edit when an older version recreates the rows it did not change', () =>
             Effect.gen(function* () {
                 const { phone, tablet, both, exchange, exchanged } = yield* start;

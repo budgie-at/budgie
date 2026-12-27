@@ -61,5 +61,19 @@ describe('cloud-sync/the main tag of a transaction', () => {
                 yield* both(device => Effect.map(device.column(PRIMARY), values => void expect(values).toEqual([tabletPrimary])));
             })
         );
+
+        it.effect('goes back to the old one when the other device removed the new one', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, both, exchange, exchanged } = yield* start;
+
+                yield* exchange;
+                yield* phone.run(`DELETE FROM transaction_tags WHERE sync_id = 'link-Food'`);
+                yield* Effect.forEach(makePrimary('Food'), sql => tablet.run(sql));
+                yield* phone.push;
+                yield* tablet.pull();
+                yield* exchanged();
+                yield* both(device => Effect.map(device.column(PRIMARY), values => void expect(values).toEqual(['Trip'])));
+            })
+        );
     });
 });
