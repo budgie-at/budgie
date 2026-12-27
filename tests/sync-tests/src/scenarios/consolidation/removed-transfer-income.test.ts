@@ -295,6 +295,39 @@ describe('consolidation/removed-transfer-income', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('merges the own income of the next transfer after the income of a typed transfer with a bank expense was deleted', () =>
+        Effect.gen(function* () {
+            const { income, manualTransfer, savings, transfer } = yield* seedTransferAccountsAt(OPERATED_AT);
+            yield* manualTransfer(0);
+            yield* consolidateTransfers;
+            const second = yield* transfer('second', 5);
+            yield* deleteByUser((yield* income('own-first', 1)).id);
+            const ownSecond = yield* income('own-second', 11);
+
+            yield* consolidateTransfers;
+
+            yield* expectMerged(ownSecond.id, second.id);
+            expect(yield* fetchAccountBalance(savings.id)).toBe(2 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps another income although a nearer transfer already holds its own', () =>
+        Effect.gen(function* () {
+            const { income, manualTransfer, savings, transfer } = yield* seedTransferAccountsAt(OPERATED_AT);
+            yield* manualTransfer(0);
+            yield* transfer('second', 5);
+            yield* deleteByUser((yield* income('own-second', 2)).id);
+            const ownFirst = yield* income('own-first', 0);
+            yield* consolidateTransfers;
+            expect(yield* parentIdOf(ownFirst.id)).not.toBe(null);
+            yield* income('other', 11);
+
+            yield* consolidateTransfers;
+
+            expect(yield* fetchAccountBalance(savings.id)).toBe(3 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('stores nothing for an income the bank does not call a transfer', () =>
         Effect.gen(function* () {
             const { savings } = yield* seedTransferAccountsAt(OPERATED_AT);

@@ -1,6 +1,7 @@
 import {
     ExternalSourceEnum,
     PRIVATBANK_STATEMENT_TIME_ID_SINCE,
+    TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
@@ -31,7 +32,20 @@ const IS_NEAREST_TRANSFER_SQL = `NOT EXISTS (
                             WHERE other_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                                 AND other_transfer.deleted_at IS NULL
                                 AND other_transfer.consolidation_parent_transaction_id IS NULL
-                                AND other_transfer.consolidation_type IS NULL
+                                AND (
+                                    other_transfer.consolidation_type IS NULL
+                                    OR (
+                                        other_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
+                                        AND other_transfer.updated_by IS NULL
+                                        AND NOT EXISTS (
+                                            SELECT 1
+                                            FROM transactions merged
+                                            WHERE merged.consolidation_parent_transaction_id = other_transfer.id
+                                                AND merged.type = '${TransactionTypeEnum.INCOME}'
+                                                AND merged.deleted_at IS NULL
+                                        )
+                                    )
+                                )
                                 AND other_transfer.operated_at BETWEEN removed.operated_at - ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                                     AND removed.operated_at + ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                                 AND (ABS(other_transfer.operated_at - removed.operated_at), other_transfer.id)
