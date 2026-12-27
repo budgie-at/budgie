@@ -501,9 +501,8 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     }
 
                     const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = isDefined(baseRow)
-                        ? yield* toBaseCells(descriptor, baseRow, unitIds)
-                        : ((isDefined(adoptedLocal) ? replacedRows.at(0)?.cells : null) ?? null);
+                    const replacedCells = isDefined(adoptedLocal) ? (replacedRows.at(0)?.cells ?? null) : null;
+                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : replacedCells;
                     const isConditionKept = isConditionEdited(localCells, baseCells);
                     const result = mergeSyncRow({
                         local: localCells,
