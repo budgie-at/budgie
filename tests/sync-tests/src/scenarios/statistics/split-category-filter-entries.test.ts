@@ -1,5 +1,5 @@
 import { SpendingQueryService } from '@app/finance-query/service/spending-query.service';
-import { LanguageEnum, PRECISION, SpendingKindEnum, StatisticsRepository, convertToMicroUnits } from '@budgie/contracts';
+import { LanguageEnum, SpendingKindEnum, StatisticsRepository, convertToMicroUnits } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -53,7 +53,7 @@ describe('category filter on a split transaction', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('match the totals that also filter transactions by id', () =>
+    it.effect('matches the totals from filtering by transaction id', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
             const { accountId, foodId, householdId } = yield* seedSplitExpense();
@@ -62,8 +62,8 @@ describe('category filter on a split transaction', () => {
             yield* spend(accountId, 7, 'Cash', juneAt(5));
 
             const expected = [
-                { categoryIds: [foodId], expense: 85 * PRECISION },
-                { categoryIds: [foodId, householdId], expense: 125 * PRECISION },
+                { categoryIds: [foodId], expense: convertToMicroUnits(85) },
+                { categoryIds: [foodId, householdId], expense: convertToMicroUnits(125) },
                 { categoryIds: [householdId + 1], expense: 0 }
             ];
 
@@ -83,7 +83,7 @@ describe('category filter on a split transaction', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('do not read the category transaction ids again for every transaction', () =>
+    it.effect('avoids rereading category transaction ids for every transaction', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
             const { foodId } = yield* seedSplitExpense();
