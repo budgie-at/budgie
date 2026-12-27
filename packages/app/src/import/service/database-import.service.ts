@@ -12,13 +12,11 @@ import { DATABASE_DIRECTORY } from '../../@generic/drizzle/constant/database-dir
 import { DB_NAME } from '../../@generic/drizzle/constant/db-name.constant';
 import { REPLACED_DATABASE_PREFIX } from '../../@generic/drizzle/constant/replaced-database-prefix.constant';
 import { DatabaseLifecycleOperationEnum } from '../../@generic/drizzle/enum/database-lifecycle-operation.enum';
-import { UnsupportedBackupError } from '../../@generic/drizzle/error/unsupported-backup.error';
 import { DatabaseLifecycleService } from '../../@generic/drizzle/service/database-lifecycle.service';
 import { DatabaseSwapService } from '../../@generic/drizzle/service/database-swap.service';
-import { isSupportedMigrationCreatedAt } from '../../@generic/drizzle/utils/is-supported-migration-created-at.util';
 import { openSqliteClient } from '../../@generic/drizzle/utils/open-sqlite-client.util';
-import { readLastMigrationCreatedAt } from '../../@generic/drizzle/utils/read-last-migration-created-at.util';
 import { resolveBackupFile } from '../../@generic/drizzle/utils/resolve-backup-file.util';
+import { verifyBackupMigration } from '../../@generic/drizzle/utils/verify-backup-migration.util';
 import { reloadApp } from '../../@generic/utils/reload-app.util';
 import { AiEmbeddingStatusService } from '../../ai/service/ai-embedding-status.service';
 import { AiStorageReplacementService } from '../../ai/service/ai-storage-replacement.service';
@@ -61,11 +59,7 @@ export class DatabaseImportService extends Context.Service<DatabaseImportService
                 return false;
             }
 
-            const lastCreatedAt = yield* readLastMigrationCreatedAt(probeClient);
-
-            if (!isSupportedMigrationCreatedAt(lastCreatedAt)) {
-                return yield* UnsupportedBackupError.make();
-            }
+            yield* verifyBackupMigration(probeClient);
 
             return true;
         }, Effect.scoped);

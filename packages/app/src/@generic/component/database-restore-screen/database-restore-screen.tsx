@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 
 import { cloudSyncStateStoreLayer } from '../../../cloud-sync/layer/cloud-sync-state-store.layer';
 import { databaseRestoreLanguageAtom } from '../../constant/database-restore-i18n.constant';
+import { getUnsupportedBackupMessage } from '../../drizzle/utils/get-unsupported-backup-message.util';
 import { restoreDatabaseFromPickedBackup } from '../../drizzle/utils/restore-database-from-picked-backup.util';
 import { setAsideUnopenableDatabase } from '../../drizzle/utils/set-aside-unopenable-database.util';
 import { confirmAlert } from '../../utils/confirm-alert/confirm-alert.util';
@@ -21,7 +22,7 @@ import { Page } from '../page/page';
 import type { Edge } from 'react-native-safe-area-context';
 
 export const DatabaseRestoreScreen = () => {
-    const { t } = useLingui();
+    const { t, i18n } = useLingui();
     const [isLoading, setIsLoading] = useState(false);
     const [backupError, setBackupError] = useState<string | null>(null);
     const safeEdges: Edge[] = ['top', 'bottom'];
@@ -46,7 +47,7 @@ export const DatabaseRestoreScreen = () => {
                 Effect.catchTags({
                     BackupArchiveMissingDatabaseError: () => Effect.succeed(t`This backup archive does not contain a Budgie database.`),
                     InsufficientStorageError: () => Effect.succeed(t`Not enough free storage to extract this backup.`),
-                    UnsupportedBackupError: () => Effect.succeed(t`This backup was made by an older Budgie version and cannot be restored.`)
+                    UnsupportedBackupError: error => Effect.succeed(i18n._(getUnsupportedBackupMessage(error)))
                 }),
                 Effect.orElseSucceed(() => t`This backup could not be opened with your current PIN.`),
                 Effect.tap(nextBackupError => Effect.sync(() => void setBackupError(nextBackupError))),

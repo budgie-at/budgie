@@ -131,6 +131,7 @@ export const resetStorage = () => {
     storage.failMoveFrom = null;
     storage.failMoveBackFrom = null;
     storage.crashAfterRemove = false;
+    storage.lastMigrationCreatedAt = null;
     storage.beforeTransfer = emptyFn;
     storage.afterTransfer = emptyFn;
 };

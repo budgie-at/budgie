@@ -13,6 +13,7 @@ import { Button } from '../../../@generic/component/button/button';
 import { FileChip } from '../../../@generic/component/file-chip/file-chip';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { FullPage } from '../../../@generic/component/page/full-page';
+import { getUnsupportedBackupMessage } from '../../../@generic/drizzle/utils/get-unsupported-backup-message.util';
 import { useFormatFileSize } from '../../../@generic/hook/use-format-file-size.hook';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { PinFormHeader } from '../../../auth/components/pin-form-header/pin-form-header';
@@ -47,8 +48,7 @@ const verifyAndSubmitBackupPin = (
                 BackupArchiveMissingDatabaseError: () =>
                     Effect.succeed(i18n._(msg`This backup archive does not contain a Budgie database.`)),
                 InsufficientStorageError: () => Effect.succeed(i18n._(msg`Not enough free storage to extract this backup.`)),
-                UnsupportedBackupError: () =>
-                    Effect.succeed(i18n._(msg`This backup was made by an older Budgie version and cannot be imported.`))
+                UnsupportedBackupError: error => Effect.succeed(i18n._(getUnsupportedBackupMessage(error)))
             })
         );
 

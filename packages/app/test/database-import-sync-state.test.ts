@@ -10,6 +10,7 @@ import * as Layer from 'effect/Layer';
 
 import { emptyFn } from '@rnw-community/shared';
 
+import latestMigration from '../drizzle/latest-migration.json';
 import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/database-lifecycle.service';
 import { cloudSyncStateStoreLayer } from '../src/cloud-sync/layer/cloud-sync-state-store.layer';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
@@ -54,6 +55,8 @@ vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-
 
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
+
+const LAST_LEGACY_MIGRATION_CREATED_AT = 1790707597573;
 
 const previous: CloudSyncStateInterface = {
     boundUserRecordName: 'owner',
@@ -212,6 +215,30 @@ describe('database import sync state', () => {
                 'documents/SQLite/budgie.db': 'backup+backup-wal',
                 ...(stale && { 'documents/SQLite/budgie.db.replaced': 'stale', 'documents/SQLite/budgie.db.replaced-wal': 'stale-wal' })
             });
+        })
+    );
+
+    const canOpenBackup = (lastCreatedAt: number | null) =>
+        Effect.gen(function* () {
+            storage.lastMigrationCreatedAt = lastCreatedAt;
+
+            return yield* (yield* DatabaseImportService).canOpenBackup('backup', null);
+        }).pipe(Effect.provide([importLayer, importDependenciesLayer]));
+
+    it.effect.each([
+        { lastCreatedAt: latestMigration.createdAt + 1, isFromNewerVersion: true },
+        { lastCreatedAt: LAST_LEGACY_MIGRATION_CREATED_AT - 1, isFromNewerVersion: false },
+        { lastCreatedAt: null, isFromNewerVersion: false }
+    ])('rejects an unsupported backup and keeps the current database: %j', ({ lastCreatedAt, isFromNewerVersion }) =>
+        Effect.gen(function* () {
+            expect(yield* Effect.flip(canOpenBackup(lastCreatedAt))).toMatchObject({ _tag: 'UnsupportedBackupError', isFromNewerVersion });
+            expect(databaseFiles()).toEqual({ 'documents/SQLite/budgie.db': 'database' });
+        })
+    );
+
+    it.effect.each([latestMigration.createdAt, LAST_LEGACY_MIGRATION_CREATED_AT])('accepts a backup migrated up to %s', lastCreatedAt =>
+        Effect.gen(function* () {
+            expect(yield* canOpenBackup(lastCreatedAt)).toBe(true);
         })
     );
 });

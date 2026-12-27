@@ -50,4 +50,6 @@ export const openSqliteFileClient = (filename: string) =>
         if (sql === 'PRAGMA journal_mode = DELETE') {
             storage.checkpoint(`documents/SQLite/${filename}`);
         }
+
+        return sql.includes('MAX(created_at)') ? [{ lastCreatedAt: storage.lastMigrationCreatedAt }] : [{ name: 'table' }];
     });

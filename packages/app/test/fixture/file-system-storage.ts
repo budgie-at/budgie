@@ -11,6 +11,7 @@ export class FileSystemStorage {
     failMoveFrom: string | null = null;
     failMoveBackFrom: string | null = null;
     crashAfterRemove = false;
+    lastMigrationCreatedAt: number | null = null;
     beforeTransfer: (sourceUri: string) => void = emptyFn;
     afterTransfer: (sourceUri: string) => void = emptyFn;
 
