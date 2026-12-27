@@ -20,6 +20,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { ACCOUNT_TYPE } from '../../account/constant/account-type.constant';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
 import { BUDGET_PACE_VARIANT } from '../../budget/constant/budget-pace-variant.constant';
@@ -31,7 +32,6 @@ import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-plac
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
-import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 
 import type { RunwayComputationInterface } from '../../runway/interface/runway-computation.interface';

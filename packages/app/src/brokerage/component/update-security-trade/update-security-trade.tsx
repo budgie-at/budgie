@@ -5,8 +5,8 @@ import { Redirect } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { roundHalfExpand } from '../../../@generic/utils/round-half-expand.util';
 import { useAccountBalanceQuery } from '../../../account/query/use-account-balance.query';
-import { roundHalfExpand } from '../../../market-data/utils/round-half-expand.util';
 import { getSecurityTrade } from '../../../transaction/utils/get-security-trade.util';
 import { BROKERAGE_FUNDING_TITLE } from '../../constant/brokerage-funding-title.constant';
 import { SECURITY_PRICE_MAX_DECIMALS } from '../../constant/security-price-max-decimals.constant';

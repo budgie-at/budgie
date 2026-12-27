@@ -3,7 +3,8 @@ import { IntlShape } from '@formatjs/intl';
 import { isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
-import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
+
+import { roundHalfExpand } from './round-half-expand.util';
 
 export const formatDigits = (
     intl: IntlShape,

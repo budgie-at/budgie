@@ -1,6 +1,6 @@
 import { useFormatDigits } from '../../i18n/hook/use-format-digits.hook';
-import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { PROTECTED_AMOUNT_PLACEHOLDER } from '../constant/protected-amount-placeholder.constant';
+import { roundHalfExpand } from '../utils/round-half-expand.util';
 
 import { useIsAmountProtected } from './use-is-amount-protected.hook';
 

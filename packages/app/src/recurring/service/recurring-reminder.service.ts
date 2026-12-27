@@ -13,11 +13,11 @@ import * as Notifications from 'expo-notifications';
 import { isEmptyArray, isDefined } from '@rnw-community/shared';
 
 import { ensureNotificationChannel } from '../../@generic/utils/ensure-notification-channel.util';
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { toNativeCallError } from '../../@generic/utils/to-native-call-error.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
-import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { RecurringNotificationKindEnum } from '../enum/recurring-notification-kind.enum';
 import { selectRecurringReminderPlans } from '../utils/select-recurring-reminder-plans.util';
 

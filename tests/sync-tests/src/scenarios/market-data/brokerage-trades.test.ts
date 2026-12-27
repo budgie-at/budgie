@@ -222,6 +222,16 @@ const buyBeforeStoredSplit = (
         return { ...brokerage, securityId };
     });
 
+const expectBackdatedSellRejected = (securityId: number) =>
+    Effect.gen(function* () {
+        const brokerageService = yield* BrokerageService;
+        const trade = { quantity: 5, price: 100, fee: 0, operatedAt: new Date('2026-01-20T12:00:00.000Z') };
+
+        expect(yield* brokerageService.sell(securityId, trade, FUNDING_TITLE).pipe(Effect.flip)).toMatchObject({
+            _tag: 'InsufficientSecurityHoldingError'
+        });
+    });
+
 const buyBeforeSplit = (soldAfterSplit: number) =>
     Effect.gen(function* () {
         const brokerage = yield* buyBeforeStoredSplit(buyTen(100, new Date('2026-01-05T12:00:00.000Z')), 25, {
@@ -875,13 +885,9 @@ describe('market-data/brokerage-trades', () => {
 
     it.effect('rejects a backdated sell before a split that leaves the holding after the split negative once reconciled', () =>
         Effect.gen(function* () {
-            const { brokerageService, securityId } = yield* buyBeforeSplit(25);
+            const { securityId } = yield* buyBeforeSplit(25);
 
-            expect(
-                yield* brokerageService
-                    .sell(securityId, { quantity: 5, price: 100, fee: 0, operatedAt: new Date('2026-01-20T12:00:00.000Z') }, FUNDING_TITLE)
-                    .pipe(Effect.flip)
-            ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
+            yield* expectBackdatedSellRejected(securityId);
             expect(yield* fetchAccountBalance(securityId)).toBe(15_000_000);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -1404,16 +1410,12 @@ describe('market-data/brokerage-trades', () => {
 
     it.effect('leaves the brokerage cash account archived when the sale is rejected', () =>
         Effect.gen(function* () {
-            const { brokerageService, cash, securityId } = yield* buyBeforeSplit(25);
+            const { cash, securityId } = yield* buyBeforeSplit(25);
             const accountRepository = yield* AccountRepository;
 
             yield* (yield* AccountArchiveService).archiveById(cash.id);
 
-            expect(
-                yield* brokerageService
-                    .sell(securityId, { quantity: 5, price: 100, fee: 0, operatedAt: new Date('2026-01-20T12:00:00.000Z') }, FUNDING_TITLE)
-                    .pipe(Effect.flip)
-            ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
+            yield* expectBackdatedSellRejected(securityId);
             expect((yield* accountRepository.findByIdIncludingArchived(cash.id))?.deletedAt).not.toBeNull();
             expect(yield* fetchAccountBalance(securityId)).toBe(15_000_000);
         }).pipe(Effect.provide(TestLayer))

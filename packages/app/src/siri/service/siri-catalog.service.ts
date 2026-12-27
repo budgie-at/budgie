@@ -34,6 +34,7 @@ import { FINANCIAL_SNAPSHOT_TABLES } from '../../@generic/drizzle/constant/finan
 import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { encodeJson } from '../../@generic/utils/encode-json.util';
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
 import { BudgetStatusQueryService } from '../../finance-query/service/budget-status-query.service';
@@ -43,7 +44,6 @@ import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-plac
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
-import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 import { SiriCatalogKindEnum } from '../enum/siri-catalog-kind.enum';
 import { SiriMetadataKeyEnum } from '../enum/siri-metadata-key.enum';
