@@ -501,7 +501,7 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
 
                 if (row.isArchived) {
                     yield* testDb.$client.unsafe(`UPDATE transactions SET external_id = 'bank-row' WHERE title = 'Pocket money'`);
-                    yield* editsOf(testDb).removeNamed('Pocket money');
+                    yield* editsOf(testDb).removeNamed('bank-row');
                 } else {
                     yield* testDb.$client.unsafe(
                         `UPDATE transactions SET type = '${row.isIncoming ? 'INCOME' : 'EXPENSE'}' WHERE title = 'Pocket money'`
