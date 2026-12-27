@@ -1,9 +1,9 @@
 import { TransactionTypeEnum } from '@budgie/contracts';
-import { Redirect, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Redirect, useIsFocused, useLocalSearchParams } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { useCloseOwnRoute } from '../../../@generic/hook/use-close-own-route.hook';
+import { useCloseMissingRoute } from '../../../@generic/hook/use-close-missing-route.hook';
 import { IdParamInterface } from '../../../@generic/interface/id-param.interface';
 import { parsePositiveRouteParam } from '../../../@generic/utils/parse-positive-route-param.util';
 import { useGetTransactionByIdQuery } from '../../query/use-get-transaction-by-id.query';
@@ -19,7 +19,6 @@ interface Props {
 
 export const TransactionInfoRoute = ({ children, transactionType }: Props) => {
     const isFocused = useIsFocused();
-    const closeOwnRoute = useCloseOwnRoute();
     const { id } = useLocalSearchParams<IdParamInterface>();
     const transactionId = parsePositiveRouteParam(id);
     const { transaction, isLoading } = useGetTransactionByIdQuery(transactionId);
@@ -29,11 +28,7 @@ export const TransactionInfoRoute = ({ children, transactionType }: Props) => {
 
     const isMissing = !isLoading && (!isDefined(transactionId) || !isDefined(transaction));
 
-    useFocusEffect(() => {
-        if (isMissing) {
-            closeOwnRoute();
-        }
-    });
+    useCloseMissingRoute(isMissing);
 
     if (isLoading || !isDefined(transactionId) || !isDefined(transaction)) {
         return null;

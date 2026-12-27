@@ -1,10 +1,10 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { GroupedSurface } from '../../../../@generic/component/grouped-surface/grouped-surface';
 import { RevealGate } from '../../../../@generic/component/reveal-gate/reveal-gate';
-import { useCloseOwnRoute } from '../../../../@generic/hook/use-close-own-route.hook';
+import { useCloseMissingRoute } from '../../../../@generic/hook/use-close-missing-route.hook';
 import { IdParamInterface } from '../../../../@generic/interface/id-param.interface';
 import { AccountDetailsContent } from '../../../../account/component/account-details-content/account-details-content';
 import { useAccountBalanceQuery } from '../../../../account/query/use-account-balance.query';
@@ -13,7 +13,6 @@ import { useGetAccountByIdQuery } from '../../../../account/query/use-get-accoun
 import { AccountDetailsSelector } from './account-details.selector';
 
 export default function AccountDetails() {
-    const closeOwnRoute = useCloseOwnRoute();
     const id = Number(useLocalSearchParams<IdParamInterface>().id);
 
     const { account, isLoading } = useGetAccountByIdQuery(id);
@@ -21,11 +20,7 @@ export default function AccountDetails() {
 
     const isMissing = !isDefined(account) && !isLoading;
 
-    useFocusEffect(() => {
-        if (isMissing) {
-            closeOwnRoute();
-        }
-    });
+    useCloseMissingRoute(isMissing);
 
     if (isMissing) {
         return null;
