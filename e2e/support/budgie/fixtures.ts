@@ -15,6 +15,7 @@ const ANDROID_CONTAINER = `/data/data/${BUNDLE_ID}`;
 const ANDROID_FILES = `${ANDROID_CONTAINER}/files`;
 const ANDROID_SQLITE = `${ANDROID_FILES}/SQLite`;
 const ANDROID_RESET = `am force-stop ${BUNDLE_ID} && rm -f ${ANDROID_CONTAINER}/shared_prefs/SecureStore*.xml ${ANDROID_SQLITE}/budgie.db ${ANDROID_SQLITE}/budgie.db-wal ${ANDROID_SQLITE}/budgie.db-shm`;
+const ANDROID_CLOCK_TOLERANCE_SECONDS = 60;
 const ANDROID_PERMISSIONS = ['READ_CONTACTS', 'POST_NOTIFICATIONS'];
 
 export const documentsOf = (container: string): string => (container === ANDROID_CONTAINER ? ANDROID_FILES : `${container}/Documents`);
@@ -71,9 +72,20 @@ const androidShell = (api: SimlockApi, leaseId: string, script: string, stdin?: 
 const androidOwn = (path: string): string =>
     `chown -R $(stat -c %u:%g ${ANDROID_CONTAINER}) ${path} && chcon -R $(stat -c %C ${ANDROID_CONTAINER}) ${path}`;
 
+/** Emulators boot from a saved snapshot, so their clock can be behind the runner that stamps the fixtures. */
+async function syncAndroidClock(api: SimlockApi, leaseId: string): Promise<void> {
+    await androidShell(api, leaseId, `date @${Math.floor(Date.now() / 1000)}`);
+    const deviceSeconds = Number((await androidShell(api, leaseId, 'date +%s')).trim());
+    const offset = deviceSeconds - Math.floor(Date.now() / 1000);
+    if (!(Math.abs(offset) <= ANDROID_CLOCK_TOLERANCE_SECONDS)) {
+        throw new Error(`The emulator clock is ${offset}s away from the runner clock, so fixture balances would be wrong`);
+    }
+}
+
 async function prepareAndroid(api: SimlockApi, leaseId: string): Promise<string> {
     await mustExec(api, leaseId, ['root'], undefined, 'adb');
     await mustExec(api, leaseId, ['wait-for-device'], undefined, 'adb');
+    await syncAndroidClock(api, leaseId);
     await androidShell(
         api,
         leaseId,

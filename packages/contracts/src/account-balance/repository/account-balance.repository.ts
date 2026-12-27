@@ -220,14 +220,20 @@ const buildDebtAggregatesCte = (
     );
 };
 
+const buildBalanceUpdatedAtSql = (accountId: number) =>
+    sql`MAX(${CURRENT_TIMESTAMP}, COALESCE((SELECT MAX(${TransactionEntryEntityTable.createdAt}) FROM ${TransactionEntryEntityTable} WHERE ${TransactionEntryEntityTable.accountId} = ${accountId} AND ${TransactionEntryEntityTable.deletedAt} IS NULL), 0))`;
+
 const bulkUpsert = (balances: Pick<AccountBalanceCreateEntityInterface, 'accountId' | 'amount'>[]) =>
     Db.query(db =>
         db
             .insert(AccountBalanceEntityTable)
-            .values(balances.map(({ accountId, amount }) => ({ accountId, amount })))
+            .values(balances.map(({ accountId, amount }) => ({ accountId, amount, updatedAt: buildBalanceUpdatedAtSql(accountId) })))
             .onConflictDoUpdate({
                 target: AccountBalanceEntityTable.accountId,
-                set: { amount: sql`excluded.${sql.identifier(AccountBalanceEntityTable.amount.name)}`, updatedAt: CURRENT_TIMESTAMP }
+                set: {
+                    amount: sql`excluded.${sql.identifier(AccountBalanceEntityTable.amount.name)}`,
+                    updatedAt: sql`excluded.${sql.identifier(AccountBalanceEntityTable.updatedAt.name)}`
+                }
             })
     );
 
