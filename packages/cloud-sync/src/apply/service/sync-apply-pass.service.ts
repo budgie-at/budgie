@@ -20,6 +20,7 @@ import { getErrorMessage, isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
+import { isTransferHalf } from '../../mapping/utils/is-transfer-half.util';
 import { joinSplitTransactions } from '../../mapping/utils/join-split-transactions.util';
 import { SYNC_CHANGED_COLUMNS_SCHEMA } from '../../outbox/constant/sync-changed-columns-schema.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
@@ -39,6 +40,7 @@ import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyQueueInterface } from '../interface/sync-apply-queue.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
+import type { SyncIncomingDeletionInterface } from '../interface/sync-incoming-deletion.interface';
 import type { SyncReenqueuedRecordInterface } from '../interface/sync-reenqueued-record.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
 import type { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
@@ -86,18 +88,24 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
 
         const isLeg = ({ decoded }: SyncApplyItemInterface): boolean => decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG;
 
-        const hasHome = Effect.fnUntraced(function* (linkId: string, items: readonly SyncApplyItemInterface[]) {
+        const hasHome = Effect.fnUntraced(function* (half: SyncApplyItemInterface['decoded'], items: readonly SyncApplyItemInterface[]) {
+            const linkId = half.recordName;
             const queued = items.filter(({ decoded }) => decoded.linkId === linkId).map(({ decoded }) => decoded);
             const stored = yield* repository.findFamilyRecords(linkId);
             const homes = [...queued.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })), ...stored].filter(
                 ({ syncId }) => syncId !== linkId
             );
+            const holders = yield* repository.findTransactionsOfEntries(half.rows.map(({ syncId }) => syncId));
 
             for (const { syncZone, syncId } of homes) {
                 const pending = yield* repository.findOutbox(syncZone, syncId);
                 const row = yield* repository.findRow('transactions', syncZone, syncId);
+                const isReplaced =
+                    isDefined(row) &&
+                    !isTransferHalf(row['type'], row['from_account_id'], row['to_account_id']) &&
+                    !holders.includes(syncId);
 
-                if (pending?.operation === SyncOutboxOperationEnum.DELETE || isDefined(row?.['deleted_at'])) {
+                if (pending?.operation === SyncOutboxOperationEnum.DELETE || isDefined(row?.['deleted_at']) || isReplaced) {
                     return false;
                 }
             }
@@ -117,7 +125,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const findReturnedLegs = (items: readonly SyncApplyItemInterface[], family = items) =>
             Effect.forEach(items, item =>
                 isSharedHalf(item)
-                    ? Effect.map(hasHome(item.decoded.recordName, family), isReturned => (isReturned ? asLeg(item) : item))
+                    ? Effect.map(hasHome(item.decoded, family), isReturned => (isReturned ? asLeg(item) : item))
                     : withoutLeftLeg(item)
             );
 
@@ -425,7 +433,16 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
 
         return {
             decodeStored,
-            loadLegsWithout: Effect.fn('SyncApplyPassService.loadLegsWithout')(function* (homeNames: readonly string[]) {
+            loadLegsWithout: Effect.fn('SyncApplyPassService.loadLegsWithout')(function* (
+                deletions: readonly SyncIncomingDeletionInterface[],
+                fresh: readonly SyncApplyItemInterface[]
+            ) {
+                const unlinked = fresh
+                    .map(({ decoded }) => decoded)
+                    .filter(({ recordType, linkId }) => recordType === SyncRecordTypeEnum.TRANSACTION && !isDefined(linkId));
+                const homeNames = [...deletions, ...unlinked]
+                    .filter(({ zone }) => zone === PERSONAL_SYNC_ZONE)
+                    .map(({ recordName }) => recordName);
                 const keys = homeNames.map(name => ({ syncZone: HOUSEHOLD_SYNC_ZONE, syncId: deriveTransactionLinkId(name) }));
                 const waiting = new Set((yield* repository.findPendingByKeys(keys)).map(({ syncId }) => syncId));
                 const stored = yield* recordRepository.findByKeys(keys.filter(({ syncId }) => !waiting.has(syncId)));

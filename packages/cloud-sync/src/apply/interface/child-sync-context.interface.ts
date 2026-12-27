@@ -8,7 +8,6 @@ export interface ChildSyncContextInterface {
     readonly baseEntries: readonly SyncRowInterface[] | null;
     readonly isUploaded: boolean;
     readonly isHalfReturning: boolean;
-    readonly isLocalHalf: boolean;
     readonly isGated: boolean;
     readonly isMoved: boolean;
     readonly isParentTimingUnchanged: boolean;

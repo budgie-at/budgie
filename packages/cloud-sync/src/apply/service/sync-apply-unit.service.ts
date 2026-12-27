@@ -16,6 +16,7 @@ import { isDefined, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-com
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
+import { isTransferHalf } from '../../mapping/utils/is-transfer-half.util';
 import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
@@ -263,16 +264,14 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const parentLocalId = localParent.localRowId;
             const changedColumns = isDefined(outbox) ? readChangedColumns(outbox.changedColumns) : [];
             const localCells = toLocalCells(parentDescriptor, localParent);
-            const isLocalHalf =
-                localCells['type'] === TransactionTypeEnum.TRANSFER &&
-                isDefined(localCells['fromAccountId']) !== isDefined(localCells['toAccountId']);
+            const isLocalHalf = isTransferHalf(localCells['type'], localCells['fromAccountId'], localCells['toAccountId']);
             const { baseRows, baseEntries, isUploaded, isHalfReturning } = yield* entryApplyService.loadBase(unit, isLocalHalf);
             const baseParent = baseRows.get(parentKey);
             const baseCells = isDefined(baseParent) ? yield* childApplyService.toBaseCells(parentDescriptor, baseParent, unitIds) : null;
+            const isReturningSide = (property: string): boolean =>
+                isHalfReturning && ['fromAccountId', 'toAccountId'].includes(property) && !isDefined(localCells[property]);
             const isChangedHere = (property: string): boolean =>
-                isHalfReturning && ['fromAccountId', 'toAccountId'].includes(property) && !(isLocalHalf && isDefined(localCells[property]))
-                    ? !isLocalHalf
-                    : changedColumns.includes(getSyncColumnName(parentDescriptor, property));
+                changedColumns.includes(getSyncColumnName(parentDescriptor, property)) && !isReturningSide(property);
             const changedProperties = new Set(parentDescriptor.columns.map(({ property }) => property).filter(isChangedHere));
 
             unitIds.set(parentKey, parentLocalId);
@@ -327,7 +326,6 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseEntries,
                     isUploaded,
                     isHalfReturning,
-                    isLocalHalf,
                     isGated: isDefined(outbox) && !isDeletion && changedColumns.includes(tableName),
                     isMoved: true,
                     isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt']
@@ -392,7 +390,6 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseEntries: null,
                     isUploaded: false,
                     isHalfReturning: false,
-                    isLocalHalf: false,
                     isGated: false,
                     isMoved: true,
                     isParentTimingUnchanged: false

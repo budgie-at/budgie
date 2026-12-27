@@ -428,8 +428,9 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             )
         )('keeps the other half away when the payer replaced it meanwhile: %j', row =>
             Effect.gen(function* () {
-                const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own } = yield* startWithTransfer(row);
-                const left = { [SHARED]: -4 };
+                const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } = yield* startWithTransfer(row);
+                const isHalfKept = row.isExpense || row.isUnshareSent;
+                const left = isHalfKept ? other : { [SHARED]: -4 };
                 const side = row.isIncoming ? 'from_account_id' : 'to_account_id';
                 const movedToSavings = row.isIncoming ? -2 : 2;
                 const savingsBalance = row.isExpense ? 0 : movedToSavings;
@@ -468,8 +469,30 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 yield* sendOther;
                 yield* runSteps('Pp');
                 yield* exchange;
-                yield* expectPayer({ ...own, ...left, Savings: savingsBalance }, row.isExpense ? 0 : 1);
-                yield* expectDevice(memberDb, left, 0);
+                yield* expectPayer({ ...own, ...left, Savings: savingsBalance }, Number(!row.isExpense) + Number(isHalfKept));
+                yield* expectDevice(memberDb, left, Number(isHalfKept));
+            })
+        );
+
+        it.effect.each(briefRows)('keeps the other half when a tablet joins it before it sees that the payer replaced it: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } = yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* exchange;
+                yield* testDb.$client.unsafe(
+                    `UPDATE transactions SET type = '${row.isIncoming ? 'INCOME' : 'EXPENSE'}' WHERE title = 'Pocket money'`
+                );
+                yield* editsOf(testDb).refresh;
+                yield* runSteps('p');
+                yield* share;
+                yield* sendOther;
+                yield* runSteps('T', [HOUSEHOLD_SYNC_ZONE]);
+                yield* runSteps('T', [PERSONAL_SYNC_ZONE]);
+                yield* tabletDb.$client.unsafe(`UPDATE transactions SET comment = 'Later' WHERE title = 'Pocket money'`);
+                yield* exchange;
+                yield* expectPayer({ ...own, ...other });
+                yield* expectDevice(memberDb, other, 1);
             })
         );
 
