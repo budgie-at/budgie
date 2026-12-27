@@ -102,6 +102,7 @@ export class TransactionEntryPositionRepository extends Context.Service<Transact
                         sql`CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN 0 WHEN ${transferAccountIdSql} IS NOT NULL THEN 1 ELSE 2 END`,
                         asc(TransactionEntityTable.syncId),
                         asc(TransactionEntityTable.id),
+                        asc(TransactionEntryEntityTable.syncId),
                         asc(TransactionEntryEntityTable.id)
                     );
 
