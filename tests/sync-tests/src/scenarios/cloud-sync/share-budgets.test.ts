@@ -314,7 +314,7 @@ describe('cloud-sync/share-budgets', () => {
             { name: 'have the same title under other parents', parents: ['Car', 'House'], isSharedFirst: false },
             { name: 'have the same title under other parents', parents: ['Car', 'House'], isSharedFirst: true },
             { name: 'are a private one and its household copy', parents: ['Car'], isSharedFirst: true }
-        ])('keeps both limits when their categories $name, budget shared first: $isSharedFirst', ({ parents, isSharedFirst }) =>
+        ])('keeps one limit when their categories $name, budget shared first: $isSharedFirst', ({ parents, isSharedFirst }) =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
                 const { joint, budget } = yield* seedBudgetFixture;
@@ -340,7 +340,6 @@ describe('cloud-sync/share-budgets', () => {
                     yield* parents.length === 1 ? uploadDevice(testDb, clouds) : Effect.void;
                 }
                 yield* pullHousehold(deviceB, clouds, 'member');
-                const memberLimits = yield* readLimits(deviceB);
 
                 if (parents.length === 1) {
                     yield* testDb.$client.unsafe(
@@ -353,9 +352,10 @@ describe('cloud-sync/share-budgets', () => {
                 yield* uploadDevice(testDb, clouds);
                 yield* pullHousehold(deviceB, clouds, 'member');
 
-                expect(yield* readLimits(testDb)).toEqual([30_000_000, 40_000_000, 40_000_000]);
-                expect(yield* readLimits(deviceB)).toEqual(memberLimits);
+                expect(yield* readLimits(testDb)).toEqual([30_000_000, 40_000_000]);
+                expect(yield* readLimits(deviceB)).toEqual([30_000_000, 40_000_000]);
                 expect(yield* countRows(testDb, `sync_outbox`)).toBe(0);
+                expect(yield* countRows(deviceB, `sync_pending`)).toBe(0);
                 yield* expectLedgers(testDb, deviceB);
             })
         );

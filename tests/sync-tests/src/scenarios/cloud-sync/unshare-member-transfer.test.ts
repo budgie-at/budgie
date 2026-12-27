@@ -474,24 +474,49 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             })
         );
 
-        it.effect.each(briefRows)('keeps the other half when a tablet joins it before it sees that the payer replaced it: %j', row =>
+        it.effect.each(briefRows)('counts the transfer once when an old app version of the other person recreates its entry: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectFamily, unshare, share, own, other } = yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* exchange;
+                yield* share;
+                yield* exchange;
+                yield* memberDb.$client.unsafe(
+                    `UPDATE transaction_entries SET sync_id = 'recreated' WHERE transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`
+                );
+                yield* memberDb.$client.unsafe(`UPDATE transactions SET comment = 'Edited' WHERE ${LIVE_TRANSFER}`);
+                yield* exchange;
+                yield* expectFamily({ ...own, ...other }, other);
+            })
+        );
+
+        it.effect.each(briefRows.flatMap(row => [true, false].map(isArchived => ({ ...row, isArchived }))))(
+            'keeps the other half when a tablet joins it before it sees that the payer replaced or archived it: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } = yield* startWithTransfer(row);
 
                 yield* unshare;
                 yield* exchange;
-                yield* testDb.$client.unsafe(
-                    `UPDATE transactions SET type = '${row.isIncoming ? 'INCOME' : 'EXPENSE'}' WHERE title = 'Pocket money'`
-                );
+
+                if (row.isArchived) {
+                    yield* testDb.$client.unsafe(`UPDATE transactions SET external_id = 'bank-row' WHERE title = 'Pocket money'`);
+                    yield* editsOf(testDb).removeNamed('Pocket money');
+                } else {
+                    yield* testDb.$client.unsafe(
+                        `UPDATE transactions SET type = '${row.isIncoming ? 'INCOME' : 'EXPENSE'}' WHERE title = 'Pocket money'`
+                    );
+                }
+
                 yield* editsOf(testDb).refresh;
                 yield* runSteps('p');
                 yield* share;
                 yield* sendOther;
                 yield* runSteps('T', [HOUSEHOLD_SYNC_ZONE]);
                 yield* runSteps('T', [PERSONAL_SYNC_ZONE]);
-                yield* tabletDb.$client.unsafe(`UPDATE transactions SET comment = 'Later' WHERE title = 'Pocket money'`);
+                yield* tabletDb.$client.unsafe(`UPDATE transactions SET comment = 'Later' WHERE title = 'Pocket money' AND deleted_at IS NULL`);
                 yield* exchange;
-                yield* expectPayer({ ...own, ...other });
+                yield* expectPayer({ ...(row.isArchived ? { [PRIVATE]: -1 } : own), ...other });
                 yield* expectDevice(memberDb, other, 1);
             })
         );

@@ -490,7 +490,7 @@ describe('cloud-sync/share-budget-labels', () => {
                 })
         );
 
-        it.effect('keeps both limits when two private categories look the same as the shared one', () =>
+        it.effect('keeps the shared limit when two private categories look the same as the shared one', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
                 const { share } = yield* seedBudget;
@@ -511,7 +511,7 @@ describe('cloud-sync/share-budget-labels', () => {
 
                 expect(
                     yield* readValues(deviceB, `SELECT CAST(limit_amount AS TEXT) AS value FROM budget_category_limits ORDER BY 1`)
-                ).toEqual(['10', '20']);
+                ).toEqual(['10']);
             })
         );
 

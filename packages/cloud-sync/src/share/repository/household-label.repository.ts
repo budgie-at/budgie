@@ -111,7 +111,12 @@ export const makeHouseholdLabelQueries = () => {
             ),
         removeRow: (tableName: string, id: number) => execute([tableName], `DELETE FROM "${tableName}" WHERE id = ?`, [id]),
         setLabel: (referencingTable: string, column: string, id: number, labelId: number) =>
-            execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
+            Effect.andThen(
+                execute([referencingTable], `UPDATE OR IGNORE "${referencingTable}" SET ${column} = ? WHERE id = ?`, [labelId, id]),
+                referencingTable === 'budget_category_limits'
+                    ? execute([referencingTable], `DELETE FROM budget_category_limits WHERE id = ? AND category_id <> ?`, [id, labelId])
+                    : Effect.void
+            ),
         findIdByIdentity: (tableName: string, zone: string, syncId: string) =>
             select<{ readonly id: number }>(`SELECT id FROM "${tableName}" WHERE sync_zone = ? AND sync_id = ? LIMIT 1`, [
                 zone,

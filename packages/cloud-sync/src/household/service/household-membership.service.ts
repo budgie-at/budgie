@@ -70,7 +70,6 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                     )
                 );
 
-            const transferColumns = ['from_account_id', 'to_account_id', 'transaction_entries'];
             const rejectedGroupsTable = 'transaction_rejected_groups';
             const hasCapturedMemberSql = `EXISTS (SELECT 1 FROM json_each(rejected_group.member_sync_ids) member WHERE member.value IN (SELECT old_sync_id FROM household_transaction_sync_ids))`;
 
@@ -176,7 +175,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
 
                                     yield* remapRejectedGroups;
                                     yield* outboxRepository.enqueueTransactionSaves(remappedGroupOwners, [rejectedGroupsTable]);
-                                    yield* outboxRepository.enqueueTransactionSaves(personalTransfers, transferColumns);
+                                    yield* outboxRepository.enqueueTransactionSaves(personalTransfers, ['from_account_id', 'to_account_id', 'transaction_entries']);
                                     yield* removeHouseholdRows;
                                 })
                             );

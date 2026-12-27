@@ -366,9 +366,13 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 yield* applyDeletion(deletion, pausedZones, tracker);
             }
 
-            const legs = yield* passService.loadLegsWithout(deletions, fresh);
+            yield* passService.process(waiting, tracker);
+            const halves = yield* passService.loadHomelessHalves([
+                ...deletions.map(({ recordName }) => recordName),
+                ...tracker.touchedSyncIds(SyncRecordTypeEnum.TRANSACTION)
+            ]);
 
-            yield* passService.process([...waiting, ...legs], tracker);
+            yield* passService.process(halves, tracker);
             yield* removeLeftRecords(tracker);
         });
 
