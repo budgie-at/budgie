@@ -11,7 +11,6 @@ import { cn } from '../../../@generic/utils/cn.util';
 import { getCachedDateTimeFormat } from '../../../@generic/utils/date/get-cached-date-time-format.util';
 import { testID as testIDProps } from '../../../@generic/utils/test-id.util';
 import { useLocaleInfo } from '../../../i18n/hook/use-locale-info.hook';
-import { RECURRING_CALENDAR_CELL_STYLE } from '../../constant/recurring-calendar-cell-style.constant';
 import { RecurringCalendarSelector } from '../recurring-calendar-content/recurring-calendar.selector';
 import { RecurringCalendarDayDots } from '../recurring-calendar-day-dots/recurring-calendar-day-dots';
 
@@ -72,8 +71,7 @@ export const RecurringCalendarDay = (props: Props) => {
 
     return (
         <HapticPressable
-            className="min-h-[44px] items-center justify-center"
-            style={RECURRING_CALENDAR_CELL_STYLE}
+            className="flex-1 min-h-[44px] items-center justify-center"
             hitSlop={0}
             onPress={handlePress}
             pressFeedback={HapticPressFeedbackEnum.SELECTION}

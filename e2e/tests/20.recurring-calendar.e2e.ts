@@ -23,6 +23,19 @@ test('20 recurring calendar', { tags: ['recurring'] }, async ({ budgie }) => {
         await expectExpectedAndRecordedRows();
     });
 
+    await b.phase('every day sits under its own weekday', async () => {
+        const today = new Date();
+        for (const day of [1, 15, 28]) {
+            const weekday = new Date(today.getFullYear(), today.getMonth(), day).getDay();
+            const dayBox = await b.settledBounds(ctx, `RecurringCalendar.Day.CurrentMonth.${day}`);
+            const weekdayBox = await b.settledBounds(ctx, `RecurringCalendar.Weekday.${weekday}`);
+            const offset = Math.abs(dayBox.x + dayBox.width / 2 - (weekdayBox.x + weekdayBox.width / 2));
+            if (offset > dayBox.width / 4) {
+                throw new Error(`Day ${day} is ${offset}px away from the centre of its weekday column ${weekday}`);
+            }
+        }
+    });
+
     await b.phase('select and deselect day 19', async () => {
         await b.tapId(ctx, 'RecurringCalendar.Day.CurrentMonth.19');
         await b.expectId(ctx, 'RecurringCalendar.SelectedDayHeader.19', 5_000);
