@@ -70,7 +70,7 @@ layer(TestLayer)('rule save', it => {
             const labelOf = (rows: readonly { readonly syncId: string | null }[], syncId: string | null) => {
                 const index = rows.findIndex(row => row.syncId === syncId);
 
-                return index < 0 ? null : index;
+                return index === -1 ? null : index;
             };
 
             expect(after.conditions.map(({ value }) => value)).toEqual([...values]);

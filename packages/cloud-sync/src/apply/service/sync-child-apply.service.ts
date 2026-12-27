@@ -81,6 +81,16 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
 
         const identityOf = (localRow: SyncLocalRowInterface): string => `${String(localRow['sync_zone'])}|${String(localRow['sync_id'])}`;
 
+        const isSameRow = (
+            tableName: string,
+            first: Readonly<Record<string, SyncCellType>>,
+            second: Readonly<Record<string, SyncCellType>>
+        ): boolean => {
+            const naturalKeys = tableName === entriesTable ? [] : (SYNC_CHILD_NATURAL_KEYS[tableName] ?? []);
+
+            return isSameEntryContent([first], [second], property => isEmptyArray(naturalKeys) || naturalKeys.includes(property));
+        };
+
         const passThrough = (_: Readonly<Record<string, SyncCellType>>, server: Readonly<Record<string, SyncCellType>>) => server;
 
         const buildBaseValuationGuard = Effect.fnUntraced(function* (
@@ -451,9 +461,6 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 [...baseRows.values()].filter(row => row.tableName === tableName && !serverIds.has(row.syncId)),
                 row => Effect.map(toBaseCells(descriptor, row, unitIds), cells => ({ syncId: row.syncId, cells }))
             );
-            const naturalKeys = tableName === entriesTable ? [] : (SYNC_CHILD_NATURAL_KEYS[tableName] ?? []);
-            const isSameRow = (first: Readonly<Record<string, SyncCellType>>, second: Readonly<Record<string, SyncCellType>>) =>
-                isSameEntryContent([first], [second], property => isEmptyArray(naturalKeys) || naturalKeys.includes(property));
             const isConditionEdited = (
                 localCells: Readonly<Record<string, SyncCellType>>,
                 baseCells: Readonly<Record<string, SyncCellType>> | null
@@ -473,7 +480,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 const candidates = localRows.filter(
                     candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
                 );
-                const replacedRows = removedRows.filter(({ cells }) => isSameRow(cells, serverCells));
+                const replacedRows = removedRows.filter(({ cells }) => isSameRow(tableName, cells, serverCells));
                 const replacedLocal = candidates.find(
                     row => tableName !== entriesTable && replacedRows.some(({ syncId }) => syncId === row['sync_id'])
                 );
@@ -540,7 +547,8 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     !SYNC_ADD_ONLY_CHILD_TABLES.has(tableName) &&
                     (!isGated ||
                         removedRows.some(
-                            ({ syncId, cells }) => syncId === localRow['sync_id'] || isSameRow(cells, toLocalCells(descriptor, localRow))
+                            ({ syncId, cells }) =>
+                                syncId === localRow['sync_id'] || isSameRow(tableName, cells, toLocalCells(descriptor, localRow))
                         ))
             );
 
@@ -570,7 +578,9 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const result = yield* syncRows(tableName, serverRows, localRows, context);
 
             if (tableName === tagsTable) {
-                yield* keepPrimaryTag(yield* findRows, localRows, serverRows);
+                const savedRows = yield* findRows;
+
+                yield* keepPrimaryTag(savedRows, localRows, serverRows);
             }
 
             return result;

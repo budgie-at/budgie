@@ -16,7 +16,7 @@ export const openRecord = ({ record }: SyncIncomingRecordInterface) => Schema.de
 
 export const editRecord = (
     incoming: SyncIncomingRecordInterface,
-    fields: Readonly<Record<string, SyncWireValueType>>
+    fields: Readonly<Record<string, SyncWireValueType | null>>
 ): SyncIncomingRecordInterface => {
     const record = openRecord(incoming);
 

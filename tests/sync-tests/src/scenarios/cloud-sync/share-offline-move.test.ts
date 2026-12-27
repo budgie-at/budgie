@@ -5,6 +5,7 @@ import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -14,6 +15,7 @@ import {
     pullZones,
     queryRows,
     refreshAllBalances,
+    seedPersonalLedger,
     shareAccount,
     shareDevices,
     testDb,
@@ -30,10 +32,11 @@ import type { DB } from '@budgie/contracts';
 const [tabletDb, freshDb, bobDb] = [await buildTestDb(null), await buildTestDb(null), await buildTestDb(null)];
 const [MINE, THEIRS] = ['my-user', 'bob-user'];
 const householdFirst = [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE] as const;
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const zoneOrders = [householdFirst, householdFirst.toReversed()];
 const orders = zoneOrders.flatMap(zones => ORDERS.map(delivery => ({ zones, delivery })));
 const isKnownGap = ({ zones, delivery, isAccountSame }: Order & { readonly isAccountSame: boolean }) =>
-    isAccountSame && zones[0] === HOUSEHOLD_SYNC_ZONE && delivery.order === 'reverse';
+    isAccountSame && zones[0] === HOUSEHOLD_SYNC_ZONE && 'order' in delivery && delivery.order === 'reverse';
 const sameIdRows = orders
     .flatMap(order => [true, false].map(isAccountSame => ({ ...order, isAccountSame })))
     .filter(row => !isKnownGap(row));
@@ -55,15 +58,7 @@ const cases = [
 const rows = cases.flatMap(each => orders.map(order => ({ ...each, ...order, name: each.steps.join(', ') })));
 
 const seedAccount = (database: DB, title: string, amount: number) =>
-    Effect.gen(function* () {
-        const seed = new TestSeedService(database);
-        const account = yield* seed.account({ title });
-
-        yield* seed.manualExpense({ accountId: account.id, amount: amount * PRECISION, operatedAt: OPERATED_AT, title: `${title} lunch` });
-        yield* refreshAllBalances(database);
-
-        return account.id;
-    });
+    Effect.map(seedPersonalLedger(database, title, amount * PRECISION), ({ id }) => id);
 
 const readDevice = (database: DB) =>
     Effect.gen(function* () {
@@ -160,20 +155,19 @@ const startJoint = (order: Order) =>
 
         yield* sync;
 
-        return {
-            ...devices,
-            steps: {
-                sync,
-                upload: Effect.asVoid(phone.upload),
-                share: shareAccount(testDb, accountId),
-                unshare: unshareAccount(testDb, accountId),
-                rename: testDb.$client.unsafe(`UPDATE accounts SET title = 'Renamed' WHERE id = ?`, [accountId]),
-                delete: Effect.flatMap(AccountArchiveService, service => service.deleteById(accountId)).pipe(
-                    Effect.provide(archiveLayer),
-                    Effect.provideService(Db, testDb)
-                )
-            }
+        const steps: Readonly<Record<(typeof cases)[number]['steps'][number], Effect.Effect<unknown, unknown>>> = {
+            sync,
+            upload: phone.upload,
+            share: shareAccount(testDb, accountId),
+            unshare: unshareAccount(testDb, accountId),
+            rename: testDb.$client.unsafe(`UPDATE accounts SET title = 'Renamed' WHERE id = ?`, [accountId]),
+            delete: Effect.flatMap(AccountArchiveService, service => service.deleteById(accountId)).pipe(
+                Effect.provide(archiveLayer),
+                Effect.provideService(Db, testDb)
+            )
         };
+
+        return { ...devices, steps };
     });
 
 const giveSameIds = (database: DB, isAccountSame: boolean) =>
@@ -421,117 +415,121 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
-        it.effect.each(orders)('keeps my transaction when theirs with the same id was deleted on an account I never saw: $zones $delivery', order =>
-            Effect.gen(function* () {
-                const { phone, tablet, bob } = yield* start(order);
+        it.effect.each(orders)(
+            'keeps my transaction when theirs with the same id was deleted on an account I never saw: $zones $delivery',
+            order =>
+                Effect.gen(function* () {
+                    const { phone, tablet, bob } = yield* start(order);
 
-                yield* seedAccount(testDb, 'Mine', 8);
-                const bobAccountId = yield* seedAccount(bobDb, 'Bobs', 3);
+                    yield* seedAccount(testDb, 'Mine', 8);
+                    const bobAccountId = yield* seedAccount(bobDb, 'Bobs', 3);
 
-                yield* giveSameIds(testDb, false);
-                yield* giveSameIds(bobDb, false);
-                yield* shareAccount(bobDb, bobAccountId);
-                yield* bob.sync;
-                yield* bobDb.$client.unsafe('DELETE FROM transaction_entries');
-                yield* bobDb.$client.unsafe('UPDATE transactions SET deleted_at = 1');
-                yield* refreshAllBalances(bobDb);
-                yield* bob.sync;
-                yield* unshareAccount(bobDb, bobAccountId);
-                yield* bob.sync;
-                yield* Effect.forEach([phone, tablet, phone, tablet], ({ sync }) => sync);
+                    yield* giveSameIds(testDb, false);
+                    yield* giveSameIds(bobDb, false);
+                    yield* shareAccount(bobDb, bobAccountId);
+                    yield* bob.sync;
+                    yield* bobDb.$client.unsafe('DELETE FROM transaction_entries');
+                    yield* bobDb.$client.unsafe('UPDATE transactions SET deleted_at = 1');
+                    yield* refreshAllBalances(bobDb);
+                    yield* bob.sync;
+                    yield* unshareAccount(bobDb, bobAccountId);
+                    yield* bob.sync;
+                    yield* Effect.forEach([phone, tablet, phone, tablet], ({ sync }) => sync);
 
-                for (const database of [testDb, tabletDb]) {
-                    expect(
-                        yield* queryRows(
-                            database,
-                            `SELECT t.sync_zone AS zone, t.deleted_at AS deletedAt, b.amount / ${PRECISION} AS balance FROM transactions t
+                    for (const database of [testDb, tabletDb]) {
+                        expect(
+                            yield* queryRows(
+                                database,
+                                `SELECT t.sync_zone AS zone, t.deleted_at AS deletedAt, b.amount / ${PRECISION} AS balance FROM transactions t
                                 INNER JOIN transaction_entries e ON e.transaction_id = t.id
                                 INNER JOIN account_balances b ON b.account_id = e.account_id WHERE t.title = 'Mine lunch'`
-                        )
-                    ).toEqual([{ zone: PERSONAL_SYNC_ZONE, deletedAt: null, balance: -8 }]);
-                }
-            })
+                            )
+                        ).toEqual([{ zone: PERSONAL_SYNC_ZONE, deletedAt: null, balance: -8 }]);
+                    }
+                })
         );
 
         it.effect.each([
-                ...orders.flatMap(order => ['known', 'unknown'].map(owner => ({ ...order, owner, isAccountSame: false }))),
-                ...sameIdRows.filter(({ isAccountSame }) => isAccountSame).map(row => ({ ...row, owner: 'known' }))
-            ])(
+            ...orders.flatMap(order => ['known', 'unknown'].map(owner => ({ ...order, owner, isAccountSame: false }))),
+            ...sameIdRows.filter(({ isAccountSame }) => isAccountSame).map(row => ({ ...row, owner: 'known' }))
+        ])(
             'keeps my transfer private when theirs goes to the same shared account of mine: $owner owner, source id shared: $isAccountSame $zones $delivery',
             ({ owner, isAccountSame, ...order }) =>
-            Effect.gen(function* () {
-                const { phone, fresh, bob, clouds } = yield* start(order);
-                const seed = new TestSeedService(testDb);
-                const joint = yield* seed.account({ title: 'Joint' });
-                const mine = yield* seed.account({ title: 'Mine' });
-                const transfer = (device: DB, sourceAccountId: number, targetAccountId: number) =>
-                    new TestSeedService(device).directTransfer({
-                        exchangeRate: 1,
-                        operatedAt: OPERATED_AT,
-                        sourceAccountId,
-                        sourceAmount: PRECISION,
-                        sourceEntryExchangeRate: 1,
-                        targetAccountId,
-                        targetAmount: PRECISION,
-                        toIban: null,
-                        title: 'To the joint account'
-                    });
-                const shareSourceId = (device: DB, title: string) =>
-                    isAccountSame
-                        ? device.$client.unsafe(`UPDATE accounts SET sync_id = 'same-source' WHERE title = ?`, [title])
-                        : Effect.void;
+                Effect.gen(function* () {
+                    const { phone, fresh, bob, clouds } = yield* start(order);
+                    const seed = new TestSeedService(testDb);
+                    const joint = yield* seed.account({ title: 'Joint' });
+                    const mine = yield* seed.account({ title: 'Mine' });
+                    const transfer = (device: DB, sourceAccountId: number, targetAccountId: number) =>
+                        new TestSeedService(device).directTransfer({
+                            exchangeRate: 1,
+                            operatedAt: OPERATED_AT,
+                            sourceAccountId,
+                            sourceAmount: PRECISION,
+                            sourceEntryExchangeRate: 1,
+                            targetAccountId,
+                            targetAmount: PRECISION,
+                            toIban: null,
+                            title: 'To the joint account'
+                        });
+                    const shareSourceId = (device: DB, title: string) =>
+                        isAccountSame
+                            ? device.$client.unsafe(`UPDATE accounts SET sync_id = 'same-source' WHERE title = ?`, [title])
+                            : Effect.void;
 
-                yield* shareAccount(testDb, joint.id);
-                yield* transfer(testDb, mine.id, joint.id);
-                yield* shareSourceId(testDb, 'Mine');
-                yield* giveSameIds(testDb, false);
-                yield* refreshAllBalances(testDb);
-                yield* phone.sync;
+                    yield* shareAccount(testDb, joint.id);
+                    yield* transfer(testDb, mine.id, joint.id);
+                    yield* shareSourceId(testDb, 'Mine');
+                    yield* giveSameIds(testDb, false);
+                    yield* refreshAllBalances(testDb);
+                    yield* phone.sync;
 
-                const bobAccount = yield* new TestSeedService(bobDb).account({ title: 'Bobs' });
+                    const bobAccount = yield* new TestSeedService(bobDb).account({ title: 'Bobs' });
 
-                yield* shareSourceId(bobDb, 'Bobs');
-                yield* giveSameIds(bobDb, false);
-                yield* shareAccount(bobDb, bobAccount.id);
-                yield* bob.sync;
-                const [{ id }] = yield* queryRows<{ readonly id: number }>(bobDb, `SELECT id FROM accounts WHERE title = 'Joint'`);
+                    yield* shareSourceId(bobDb, 'Bobs');
+                    yield* giveSameIds(bobDb, false);
+                    yield* shareAccount(bobDb, bobAccount.id);
+                    yield* bob.sync;
+                    const [{ id }] = yield* queryRows<{ readonly id: number }>(bobDb, `SELECT id FROM accounts WHERE title = 'Joint'`);
 
-                yield* bobDb.$client.unsafe('DELETE FROM transactions');
-                yield* transfer(bobDb, bobAccount.id, id);
-                yield* giveSameIds(bobDb, false);
-                yield* refreshAllBalances(bobDb);
-                yield* bob.sync;
+                    yield* bobDb.$client.unsafe('DELETE FROM transactions');
+                    yield* transfer(bobDb, bobAccount.id, id);
+                    yield* giveSameIds(bobDb, false);
+                    yield* refreshAllBalances(bobDb);
+                    yield* bob.sync;
 
-                if (owner === 'unknown') {
-                    for (const { records } of clouds.household.pull('legacy')) {
-                        const accounts = records.filter(record => openRecord(record).recordType === 'Account');
+                    if (owner === 'unknown') {
+                        for (const { records } of clouds.household.pull('legacy')) {
+                            const accounts = records.filter(record => openRecord(record).recordType === 'Account');
 
-                        clouds.household.upload(accounts.map(record => editRecord(record, { ownerId: null }).record));
+                            clouds.household.upload(accounts.map(record => editRecord(record, { ownerId: null }).record));
+                        }
                     }
-                }
 
-                yield* testDb.$client.unsafe(`UPDATE transactions SET comment = 'only for me' WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`);
-                yield* phone.pull;
-                yield* phone.sync;
+                    yield* testDb.$client.unsafe(
+                        `UPDATE transactions SET comment = 'only for me' WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`
+                    );
+                    yield* phone.pull;
+                    yield* phone.sync;
 
-                expect(JSON.stringify(clouds.household.pull('spy'))).not.toContain('only for me');
-                expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transactions WHERE comment = 'only for me'`)).toEqual([
-                    { zone: PERSONAL_SYNC_ZONE }
-                ]);
+                    expect(yield* encodeJson(clouds.household.pull('spy'))).not.toContain('only for me');
+                    expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transactions WHERE comment = 'only for me'`)).toEqual([
+                        { zone: PERSONAL_SYNC_ZONE }
+                    ]);
 
-                yield* assertStoredBalancesMatchLedger(testDb);
+                    yield* assertStoredBalancesMatchLedger(testDb);
 
-                if (isAccountSame) {
-                    return;
-                }
+                    if (isAccountSame) {
+                        return;
+                    }
 
-                yield* fresh.pull;
-                expect(yield* queryRows(freshDb, 'SELECT sync_zone AS zone FROM transactions ORDER BY 1')).toEqual([
-                    { zone: HOUSEHOLD_SYNC_ZONE },
-                    { zone: PERSONAL_SYNC_ZONE }
-                ]);
-                yield* assertStoredBalancesMatchLedger(freshDb);
-            })
+                    yield* fresh.pull;
+                    expect(yield* queryRows(freshDb, 'SELECT sync_zone AS zone FROM transactions ORDER BY 1')).toEqual([
+                        { zone: HOUSEHOLD_SYNC_ZONE },
+                        { zone: PERSONAL_SYNC_ZONE }
+                    ]);
+                    yield* assertStoredBalancesMatchLedger(freshDb);
+                })
         );
 
         it.effect.each(orders)('keeps a private comment private when their transfer has the same id: $zones $delivery', order =>
@@ -566,7 +564,7 @@ describe('cloud-sync/moves the other device did not see', () => {
                 yield* phone.pull;
                 yield* phone.sync;
 
-                expect(JSON.stringify(clouds.household.pull('spy'))).not.toContain('only for me');
+                expect(yield* encodeJson(clouds.household.pull('spy'))).not.toContain('only for me');
                 expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transactions WHERE title = 'Mine lunch'`)).toEqual([
                     { zone: PERSONAL_SYNC_ZONE }
                 ]);

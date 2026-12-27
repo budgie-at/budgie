@@ -391,7 +391,9 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
         );
 
         it.effect.each(
-            briefRows.flatMap(row => (['sent', 'not sent', 'after a comment on the tablet'] as const).map(unshared => ({ ...row, unshared })))
+            briefRows.flatMap(row =>
+                (['sent', 'not sent', 'after a comment on the tablet'] as const).map(unshared => ({ ...row, unshared }))
+            )
         )('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);
@@ -428,7 +430,8 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             )
         )('never adds the other half to a transfer that the payer replaced meanwhile: %j', row =>
             Effect.gen(function* () {
-                const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } = yield* startWithTransfer(row);
+                const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } =
+                    yield* startWithTransfer(row);
                 const isHalfKept = row.isExpense || row.isUnshareSent;
                 const left = isHalfKept ? other : { [SHARED]: -4 };
                 const side = row.isIncoming ? 'from_account_id' : 'to_account_id';
@@ -492,33 +495,37 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
         );
 
         it.effect.each(briefRows.flatMap(row => [true, false].map(isArchived => ({ ...row, isArchived }))))(
-            'keeps the other half when a tablet joins it before it sees that the payer replaced or archived it: %j', row =>
-            Effect.gen(function* () {
-                const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } = yield* startWithTransfer(row);
+            'keeps the other half when a tablet joins it before it sees that the payer replaced or archived it: %j',
+            row =>
+                Effect.gen(function* () {
+                    const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } =
+                        yield* startWithTransfer(row);
 
-                yield* unshare;
-                yield* exchange;
+                    yield* unshare;
+                    yield* exchange;
 
-                if (row.isArchived) {
-                    yield* testDb.$client.unsafe(`UPDATE transactions SET external_id = 'bank-row' WHERE title = 'Pocket money'`);
-                    yield* editsOf(testDb).removeNamed('bank-row');
-                } else {
-                    yield* testDb.$client.unsafe(
-                        `UPDATE transactions SET type = '${row.isIncoming ? 'INCOME' : 'EXPENSE'}' WHERE title = 'Pocket money'`
+                    if (row.isArchived) {
+                        yield* testDb.$client.unsafe(`UPDATE transactions SET external_id = 'bank-row' WHERE title = 'Pocket money'`);
+                        yield* editsOf(testDb).removeNamed('bank-row');
+                    } else {
+                        yield* testDb.$client.unsafe(
+                            `UPDATE transactions SET type = '${row.isIncoming ? 'INCOME' : 'EXPENSE'}' WHERE title = 'Pocket money'`
+                        );
+                    }
+
+                    yield* editsOf(testDb).refresh;
+                    yield* runSteps('p');
+                    yield* share;
+                    yield* sendOther;
+                    yield* runSteps('T', [HOUSEHOLD_SYNC_ZONE]);
+                    yield* runSteps('T', [PERSONAL_SYNC_ZONE]);
+                    yield* tabletDb.$client.unsafe(
+                        `UPDATE transactions SET comment = 'Later' WHERE title = 'Pocket money' AND deleted_at IS NULL`
                     );
-                }
-
-                yield* editsOf(testDb).refresh;
-                yield* runSteps('p');
-                yield* share;
-                yield* sendOther;
-                yield* runSteps('T', [HOUSEHOLD_SYNC_ZONE]);
-                yield* runSteps('T', [PERSONAL_SYNC_ZONE]);
-                yield* tabletDb.$client.unsafe(`UPDATE transactions SET comment = 'Later' WHERE title = 'Pocket money' AND deleted_at IS NULL`);
-                yield* exchange;
-                yield* expectPayer({ ...(row.isArchived ? { [PRIVATE]: -1 } : own), ...other });
-                yield* expectDevice(memberDb, other, 1);
-            })
+                    yield* exchange;
+                    yield* expectPayer({ ...(row.isArchived ? { [PRIVATE]: -1 } : own), ...other });
+                    yield* expectDevice(memberDb, other, 1);
+                })
         );
 
         it.effect.each(briefRows)('keeps the half of a transfer merged with a bank row of the other account: %j', row =>

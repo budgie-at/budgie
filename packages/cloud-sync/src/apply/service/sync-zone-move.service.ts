@@ -20,8 +20,8 @@ import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.en
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
-import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { SyncAccountOwnershipRepository } from '../repository/sync-account-ownership.repository';
+import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
@@ -103,9 +103,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         ) {
             const isIncomingShared = unit.decoded.zone === HOUSEHOLD_SYNC_ZONE;
             const stored = yield* toStoredSyncApplyItem(storedPayload ?? '', null).pipe(Effect.orElseSucceed(() => null));
-            const shared = isIncomingShared
-                ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName)
-                : stored;
+            const shared = isIncomingShared ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName) : stored;
             const incomingAccounts = findAccounts(unit.decoded);
             const localAccounts =
                 unit.decoded.recordType === SyncRecordTypeEnum.TRANSACTION

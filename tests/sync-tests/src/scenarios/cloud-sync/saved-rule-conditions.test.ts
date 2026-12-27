@@ -51,6 +51,8 @@ const cases: readonly RuleCaseInterface[] = [
     }
 ];
 
+const expectOnlyTea = (device: Pick<ReturnType<typeof openDevice>, 'column'>) =>
+    Effect.map(device.column('SELECT value FROM rule_conditions'), values => void expect(values).toEqual(['Tea']));
 const start = startWith(device => [
     Effect.flatMap(device.accountId(), accountId =>
         seedTitleRule('Coffee', { type: RuleActionTypeEnum.CONVERT_TO_TRANSFER, categoryId: null, accountId })
@@ -111,9 +113,7 @@ describe('cloud-sync/a rule saved in the form on two devices', () => {
                 yield* tablet.push;
                 yield* phone.pull();
                 yield* exchanged();
-                yield* both(device =>
-                    Effect.map(device.column('SELECT value FROM rule_conditions'), values => void expect(values).toEqual(['Tea']))
-                );
+                yield* both(expectOnlyTea);
             })
         );
 
@@ -122,7 +122,9 @@ describe('cloud-sync/a rule saved in the form on two devices', () => {
                 const { phone, tablet, both, exchange, exchanged } = yield* start;
                 const [leading, trailing] = isPhoneFirst ? [phone, tablet] : [tablet, phone];
 
-                yield* phone.run(`UPDATE rule_conditions SET field = 'AMOUNT', operator = 'BETWEEN', value = '10', secondary_value = '100'`);
+                yield* phone.run(
+                    `UPDATE rule_conditions SET field = 'AMOUNT', operator = 'BETWEEN', value = '10', secondary_value = '100'`
+                );
                 yield* exchange;
                 yield* leading.run(`UPDATE rule_conditions SET value = '80'`);
                 yield* trailing.run(`UPDATE rule_conditions SET secondary_value = '50'`);
@@ -153,9 +155,7 @@ describe('cloud-sync/a rule saved in the form on two devices', () => {
                 yield* tablet.push;
                 yield* phone.pull();
                 yield* exchanged();
-                yield* both(device =>
-                    Effect.map(device.column('SELECT value FROM rule_conditions'), values => void expect(values).toEqual(['Tea']))
-                );
+                yield* both(expectOnlyTea);
             })
         );
     });

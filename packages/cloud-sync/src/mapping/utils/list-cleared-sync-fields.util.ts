@@ -9,7 +9,7 @@ import { SyncLinkRoleEnum } from '../enum/sync-link-role.enum';
 
 import type { SyncRecordInterface } from '../interface/sync-record.interface';
 
-const UNMOVED_RECORD_TYPES = [...SYNC_LABEL_RECORD_TYPES, SyncRecordTypeEnum.TRANSACTION_LEG];
+const UNMOVED_RECORD_TYPES = new Set([...SYNC_LABEL_RECORD_TYPES, SyncRecordTypeEnum.TRANSACTION_LEG]);
 
 export const listClearedSyncFields = (
     record: Pick<SyncRecordInterface, 'recordType'> & { readonly encryptedFields: Readonly<Record<string, unknown>> }
@@ -20,7 +20,7 @@ export const listClearedSyncFields = (
         ...definition.children.map(child => child.field),
         ...(isDefined(definition.legPrivateEntries) ? [definition.legPrivateEntries.field] : []),
         ...(definition.linkRole === SyncLinkRoleEnum.HOME ? ['linkId', 'legCount'] : []),
-        ...(UNMOVED_RECORD_TYPES.includes(record.recordType) ? [] : [SYNC_MOVED_TO_FIELD, SYNC_MOVED_FROM_FIELD])
+        ...(UNMOVED_RECORD_TYPES.has(record.recordType) ? [] : [SYNC_MOVED_TO_FIELD, SYNC_MOVED_FROM_FIELD])
     ];
 
     return fields.filter(field => !(field in record.encryptedFields));

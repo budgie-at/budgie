@@ -127,7 +127,7 @@ export class SyncReferenceService extends Context.Service<SyncReferenceService>(
             keepComment: Effect.fn('SyncReferenceService.keepComment')(function* (unit: SyncApplyUnitInterface) {
                 const [{ tableName, syncZone, syncId, values }] = unit.decoded.rows;
                 const local = yield* repository.findRow(tableName, syncZone, syncId);
-                const { baseRows } = yield* entryApplyService.loadBase(unit);
+                const { baseRows } = yield* entryApplyService.loadBase(unit, false);
                 const [comment, baseComment] = [values, baseRows.get(getSyncRowKey(tableName, syncId))?.values].map(cells =>
                     normalizeSyncCell(cells?.['comment'])
                 );

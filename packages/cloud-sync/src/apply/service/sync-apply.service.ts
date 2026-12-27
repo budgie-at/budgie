@@ -337,7 +337,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 yield* removeRow(tableName, row, deletion, tracker);
                 yield* repository.removeOutbox(zone, recordName);
 
-                if (zone === HOUSEHOLD_SYNC_ZONE && isDefined(yield* repository.findRow(tableName, PERSONAL_SYNC_ZONE, recordName))) {
+                const personalRow =
+                    zone === HOUSEHOLD_SYNC_ZONE ? yield* repository.findRow(tableName, PERSONAL_SYNC_ZONE, recordName) : null;
+
+                if (isDefined(personalRow)) {
                     yield* recordRepository.upsert({ syncZone: zone, syncId: recordName, recordType: SYNC_DELETED_RECORD_TYPE });
                 }
             }

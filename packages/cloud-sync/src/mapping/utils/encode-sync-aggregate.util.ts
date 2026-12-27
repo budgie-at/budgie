@@ -254,9 +254,9 @@ const planSyncRecordParts = (
             return [buildWholePart(aggregate, parentSyncId, parentZone)];
         }
         const zonedEntries = yield* zoneEntries(aggregate, resolver);
-        const entryZones = new Set(zonedEntries.map(({ zone }) => zone));
-        if (entryZones.size <= 1 && !(parentZone === PERSONAL_SYNC_ZONE && (entryZones.has(HOUSEHOLD_SYNC_ZONE) || isTransferHalf(parent)))) {
-            return [buildWholePart(aggregate, parentSyncId, [...entryZones][0] ?? parentZone)];
+        const zones = new Set(zonedEntries.map(({ zone }) => zone));
+        if (zones.size <= 1 && (parentZone !== PERSONAL_SYNC_ZONE || !(zones.has(HOUSEHOLD_SYNC_ZONE) || isTransferHalf(parent)))) {
+            return [buildWholePart(aggregate, parentSyncId, [...zones][0] ?? parentZone)];
         }
 
         return planSplitParts(aggregate, parentSyncId, zonedEntries, resolver);

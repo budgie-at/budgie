@@ -99,7 +99,9 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 ({ syncId }) => syncId !== linkId
             );
             const holders = yield* repository.findTransactionsOfEntries(half.rows.map(({ syncId }) => syncId));
-            const halfAccounts = yield* Effect.forEach(findSides(half.rows), ({ key }) => repository.findLocalId('accounts', half.zone, key));
+            const halfAccounts = yield* Effect.forEach(findSides(half.rows), ({ key }) =>
+                repository.findLocalId('accounts', half.zone, key)
+            );
 
             for (const { syncZone, syncId } of homes) {
                 const pending = yield* repository.findOutbox(syncZone, syncId);

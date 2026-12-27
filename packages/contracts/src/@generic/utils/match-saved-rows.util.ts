@@ -6,13 +6,13 @@ const isSameContent = (stored: object, input: object): boolean => {
     return Object.entries(input).every(([property, cell]) => (storedCells.get(property) ?? null) === (cell ?? null));
 };
 
-export const matchSavedRows = <TInput extends object, TStored extends TInput & { readonly id: number }>(
-    storedRows: readonly TStored[],
+export const matchSavedRows = <TInput extends object>(
+    storedRows: readonly (TInput & { readonly id: number })[],
     inputs: readonly TInput[],
     getRole: (row: TInput) => string
 ) => {
     const free = new Set(storedRows);
-    const take = (input: TInput, isMatch: (row: TStored) => boolean) => {
+    const take = (input: TInput, isMatch: (row: TInput & { readonly id: number }) => boolean) => {
         const match = [...free].find(row => getRole(row) === getRole(input) && isMatch(row)) ?? null;
 
         if (isDefined(match)) {

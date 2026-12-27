@@ -74,13 +74,16 @@ it.effect('loadBase decodes stored records without invoking stringifySyncJson', 
         stringifySpy.mockClear();
 
         const entryApplyService = yield* SyncEntryApplyService;
-        const { baseRows } = yield* entryApplyService.loadBase({
-            incoming: [incomingItem],
-            sources: [incomingItem],
-            decoded: incomingItem.decoded,
-            movedTo: null,
-            movedFrom: null
-        });
+        const { baseRows } = yield* entryApplyService.loadBase(
+            {
+                incoming: [incomingItem],
+                sources: [incomingItem],
+                decoded: incomingItem.decoded,
+                movedTo: null,
+                movedFrom: null
+            },
+            false
+        );
 
         expect(stringifySpy).not.toHaveBeenCalled();
         expect(baseRows.get('tags|tag-1')?.values['title']).toBe('Travel');

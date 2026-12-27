@@ -39,6 +39,7 @@ import type { ChildSyncContextInterface } from '../interface/child-sync-context.
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncMergeSourceInterface } from '../interface/sync-merge-source.interface';
+import type { SyncCellType } from '../type/sync-cell.type';
 import type { Db, DbError } from '@budgie/contracts';
 
 export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService>()('@budgie/cloud-sync/SyncEntryApplyService', {
@@ -66,7 +67,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => names.map(syncId => ({ syncZone, syncId })));
 
         const loadStoredRows = Effect.fnUntraced(function* (
-            keys: Parameters<typeof recordRepository.findByKeys>[0],
+            keys: readonly { readonly syncZone: string; readonly syncId: string }[],
             isDeletedHalfKept: boolean
         ) {
             const records = yield* recordRepository.findByKeys(keys);
@@ -74,8 +75,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             const names = new Set(records.map(({ syncId }) => syncId));
             const stored = yield* decodePayloads(payloads);
             const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
-            const halves = yield* recordRepository.findByKeys(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
-            const known = [...stored, ...(yield* decodePayloads(halves.map(({ payload }) => payload)))];
+            const halfRecords = yield* recordRepository.findByKeys(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
+            const halves = yield* decodePayloads(halfRecords.map(({ payload }) => payload));
+            const known = [...stored, ...halves];
             const isWhole = linkIds.every(linkId => known.some(({ recordName }) => recordName === linkId));
             const deletedHalves =
                 isWhole || !isDeletedHalfKept ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
@@ -137,7 +139,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
         const toEntryCells = (rows: readonly SyncRowInterface[]) =>
             Effect.forEach(rows, row =>
-                Effect.map(childApplyService.toBaseCells(descriptor, row, new Map()), cells => ({ ...cells, syncId: row.syncId }))
+                Effect.map(childApplyService.toBaseCells(descriptor, row, new Map()), (cells): Record<string, SyncCellType> => ({
+                    ...cells,
+                    syncId: row.syncId
+                }))
             );
 
         const isUnsent = Effect.fnUntraced(function* (
@@ -347,9 +352,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* (
                 { sources, decoded }: SyncApplyUnitInterface,
-                isLocalHalf = false
+                isLocalHalf: boolean
             ) {
-                const isHalfArriving = isLocalHalf && sources.some(source => source.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
+                const isHalfArriving =
+                    isLocalHalf && sources.some(source => source.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
                 const { rows, isWhole } = yield* loadStoredRows(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName })),
                     !isHalfArriving

@@ -1,6 +1,13 @@
 import { assertStoredBalancesMatchLedger, buildTestDb, TestSeedService } from '@budgie-at/test-kit';
 import { buildHouseholdRemovalStatements, CloudSyncHouseholdService, CloudSyncService } from '@budgie/cloud-sync';
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PRECISION, SyncDatabaseScopeEnum, SyncZoneRegistryRepository, SyncZoneRoleEnum } from '@budgie/contracts';
+import {
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    PRECISION,
+    SyncDatabaseScopeEnum,
+    SyncZoneRegistryRepository,
+    SyncZoneRoleEnum
+} from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -166,7 +173,10 @@ const start = (write: (typeof ledgers)[number]['write'], delivery: (typeof ORDER
         );
 
         yield* Effect.forEach(members, ({ name, database }) =>
-            prepareDevice(database, (name === 'owner') === (role === SyncZoneRoleEnum.OWNER) ? SyncZoneRoleEnum.PARTICIPANT : SyncZoneRoleEnum.OWNER)
+            prepareDevice(
+                database,
+                (name === 'owner') === (role === SyncZoneRoleEnum.OWNER) ? SyncZoneRoleEnum.PARTICIPANT : SyncZoneRoleEnum.OWNER
+            )
         );
         yield* Effect.forEach([testDb, tabletDb], database =>
             database.$client.unsafe(`UPDATE sync_zone_registry SET zone_name = ?, owner_name = ? WHERE zone_label = ?`, [
@@ -312,20 +322,18 @@ describe('cloud-sync/the household ends for a person with transfers to a shared 
             })
         );
 
-        it.effect.each(briefRows)(
-            'needs no other device to keep the private money of $name: $delivery',
-            ({ write, balance, delivery }) =>
-                Effect.gen(function* () {
-                    const { steps, openFresh, phone } = yield* start(write, delivery);
+        it.effect.each(briefRows)('needs no other device to keep the private money of $name: $delivery', ({ write, balance, delivery }) =>
+            Effect.gen(function* () {
+                const { steps, openFresh, phone } = yield* start(write, delivery);
 
-                    yield* phone.run(`UPDATE transactions SET comment = 'From the phone'`);
-                    yield* steps('pTttt');
-                    yield* openFresh;
-                    for (const database of [tabletDb, freshDb]) {
-                        expect(yield* balancesOf(database)).toEqual({ Private: balance });
-                        yield* expectClean(database);
-                    }
-                })
+                yield* phone.run(`UPDATE transactions SET comment = 'From the phone'`);
+                yield* steps('pTttt');
+                yield* openFresh;
+                for (const database of [tabletDb, freshDb]) {
+                    expect(yield* balancesOf(database)).toEqual({ Private: balance });
+                    yield* expectClean(database);
+                }
+            })
         );
 
         it.effect.each(briefRows)('joins $name again after coming back: $delivery', ({ write, delivery }) =>

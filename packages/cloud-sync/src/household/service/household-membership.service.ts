@@ -175,7 +175,11 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
 
                                     yield* remapRejectedGroups;
                                     yield* outboxRepository.enqueueTransactionSaves(remappedGroupOwners, [rejectedGroupsTable]);
-                                    yield* outboxRepository.enqueueTransactionSaves(personalTransfers, ['from_account_id', 'to_account_id', 'transaction_entries']);
+                                    yield* outboxRepository.enqueueTransactionSaves(personalTransfers, [
+                                        'from_account_id',
+                                        'to_account_id',
+                                        'transaction_entries'
+                                    ]);
                                     yield* removeHouseholdRows;
                                 })
                             );
@@ -191,14 +195,19 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                     function* () {
                         const accountIds = yield* applyStateRepository.withoutTriggers(
                             Effect.gen(function* () {
-                                const released = yield* mergeService.releaseAccounts(yield* findHouseholdAccounts);
+                                const accounts = yield* findHouseholdAccounts;
+                                const released = yield* mergeService.releaseAccounts(accounts);
 
                                 yield* applyStateRepository.withTriggers(removeTransactionsWithoutPrivateHalf);
                                 yield* removeHouseholdRows;
                                 yield* recordRepository.bulkUpsert(
                                     released
                                         .filter(({ hasPrivateHalves }) => hasPrivateHalves)
-                                        .map(({ syncId }) => ({ syncZone: HOUSEHOLD_SYNC_ZONE, syncId, recordType: SYNC_DELETED_RECORD_TYPE }))
+                                        .map(({ syncId }) => ({
+                                            syncZone: HOUSEHOLD_SYNC_ZONE,
+                                            syncId,
+                                            recordType: SYNC_DELETED_RECORD_TYPE
+                                        }))
                                 );
 
                                 const settledIds = yield* mergeService.settle(released.flatMap(({ transactionIds }) => transactionIds));
