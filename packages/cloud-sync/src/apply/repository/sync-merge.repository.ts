@@ -9,6 +9,7 @@ import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
 import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_MOVED_TRANSACTIONS_SQL } from '../constant/sync-moved-transactions-sql.constant';
 import { SYNC_WAITING_MERGES_SQL } from '../constant/sync-waiting-merges-sql.constant';
+import { buildGoneRecordSql } from '../utils/build-gone-record-sql.util';
 
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncMergeSourceInterface } from '../interface/sync-merge-source.interface';
