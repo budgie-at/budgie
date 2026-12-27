@@ -307,6 +307,20 @@ describe('cloud-sync/connecting a bank to a shared account', () => {
                 })
         );
 
+        it.effect('leaves the connection private on a tablet that has not downloaded the un-shared account yet', () =>
+            Effect.gen(function* () {
+                const { tablet, deviceB, clouds, share, connect } = yield* start;
+
+                yield* connect('mono-from');
+                yield* share(testDb);
+                yield* pullAll(deviceB, clouds, 'tablet');
+                yield* tablet.run('UPDATE bank_integrations SET sync_zone = ?', PERSONAL_SYNC_ZONE);
+                yield* tablet.run(`UPDATE transactions SET title = 'Edited'`);
+                yield* uploadDevice(deviceB, clouds);
+                expect(yield* tablet.column(CONNECTION)).toEqual([PERSONAL_SYNC_ZONE]);
+            })
+        );
+
         it.effect('repairs a tablet on which an older version held the moved connection back', () =>
             Effect.gen(function* () {
                 const { phone, tablet, deviceB, clouds, linkKnownConnection, settle } = yield* start;

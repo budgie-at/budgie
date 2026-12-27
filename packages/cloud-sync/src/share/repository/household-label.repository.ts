@@ -94,12 +94,10 @@ export const makeHouseholdLabelQueries = () => {
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ),
         findMisalignedIntegrations: select<Pick<HouseholdRowIdentityInterface, 'id' | 'syncZone'>>(
-            `SELECT i.id, i.sync_zone AS syncZone FROM bank_integrations i WHERE i.deleted_at IS NULL
-                AND NOT EXISTS (SELECT 1 FROM bank_integrations other WHERE other.sync_id = i.sync_id AND other.id <> i.id
-                    AND other.token NOT LIKE '${SYNC_TOKEN_PLACEHOLDER_PREFIX}%') AND CASE i.sync_zone
-                WHEN ?1 THEN i.token NOT LIKE '${SYNC_TOKEN_PLACEHOLDER_PREFIX}%'
-                    AND NOT EXISTS (SELECT 1 ${INTEGRATION_ACCOUNTS})
-                ELSE EXISTS (SELECT 1 ${INTEGRATION_ACCOUNTS} AND a.deleted_at IS NULL) END`,
+            `SELECT i.id, i.sync_zone AS syncZone FROM bank_integrations i
+                WHERE i.deleted_at IS NULL AND i.token NOT LIKE '${SYNC_TOKEN_PLACEHOLDER_PREFIX}%' AND CASE i.sync_zone
+                    WHEN ?1 THEN NOT EXISTS (SELECT 1 ${INTEGRATION_ACCOUNTS})
+                    ELSE EXISTS (SELECT 1 ${INTEGRATION_ACCOUNTS} AND a.deleted_at IS NULL) END`,
             [HOUSEHOLD_SYNC_ZONE]
         ),
         replaceIntegrationCopy: (id: number) =>
