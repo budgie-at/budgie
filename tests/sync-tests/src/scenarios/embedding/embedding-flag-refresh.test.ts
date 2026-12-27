@@ -117,6 +117,10 @@ describe('embedding/embedding-flag-refresh', () => {
             yield* advance(50);
             expect(changes).toEqual([['transactions'], ['transactions']]);
 
+            yield* Db.transaction(transactionEmbeddingRepository.clearNeedsEmbedding([secondId]));
+            yield* advance(50);
+            expect(changes).toEqual([['transactions'], ['transactions']]);
+
             yield* Db.transaction(
                 transactionEmbeddingRepository
                     .clearNeedsEmbedding([firstId])
