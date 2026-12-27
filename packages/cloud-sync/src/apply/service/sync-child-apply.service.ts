@@ -11,15 +11,14 @@ import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.en
 import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
 import { SYNC_AUTHORSHIP_COLUMNS } from '../constant/sync-authorship-columns.constant';
 import { SYNC_CHILD_NATURAL_KEYS } from '../constant/sync-child-natural-keys.constant';
-import { SYNC_INSERT_PLACEHOLDERS } from '../constant/sync-insert-placeholders.constant';
 import { SYNC_SEARCH_TITLE_TABLES, SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { buildSyncInsertColumns } from '../utils/build-sync-insert-columns.util';
 import { diffSyncCells } from '../utils/diff-sync-cells.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
 import { mergeSyncRow } from '../utils/merge-sync-row.util';
 import { normalizeSyncCell } from '../utils/normalize-sync-cell.util';
-import { readSyncReferenceId } from '../utils/read-sync-reference-id.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 import { toServerCells } from '../utils/to-server-cells.util';
 
@@ -55,26 +54,6 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
 
             return columns;
         };
-
-        const buildSyncInsertColumns = (
-            descriptor: SyncTableDescriptorInterface,
-            row: SyncRowInterface,
-            resolutions: SyncResolutionsType,
-            unitIds: ReadonlyMap<string, number>
-        ): Record<string, SyncCellType> => ({
-            sync_id: row.syncId,
-            sync_zone: row.syncZone,
-            ...SYNC_INSERT_PLACEHOLDERS[row.tableName]?.(row.syncId),
-            ...Object.fromEntries(
-                Object.entries(row.values).map(([property, value]) => [getSyncColumnName(descriptor, property), normalizeSyncCell(value)])
-            ),
-            ...Object.fromEntries(
-                row.references.map(reference => [
-                    getSyncColumnName(descriptor, reference.column),
-                    readSyncReferenceId(row, reference.column, resolutions, unitIds)
-                ])
-            )
-        });
 
         const identityOf = (localRow: SyncLocalRowInterface): string => `${String(localRow['sync_zone'])}|${String(localRow['sync_id'])}`;
 
@@ -241,46 +220,77 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             return { syncZoneIdByTable, syncFallbackIdByTable, naturalIdByTable, instrumentIdByCode };
         });
 
+        const findKnownId = (
+            {
+                syncZoneIdByTable,
+                syncFallbackIdByTable,
+                naturalIdByTable,
+                instrumentIdByCode
+            }: Effect.Success<ReturnType<typeof loadPreResolvedMaps>>,
+            { kind, tableName, key }: SyncRowReferenceInterface,
+            zone: string
+        ): number | null => {
+            if (kind === SyncReferenceKindEnum.NATURAL_KEY) {
+                return (tableName === 'instruments' ? instrumentIdByCode : naturalIdByTable.get(tableName))?.get(key) ?? null;
+            }
+
+            return syncZoneIdByTable.get(tableName)?.get(`${zone}|${key}`) ?? syncFallbackIdByTable.get(tableName)?.get(key) ?? null;
+        };
+
+        const isInUnit = ({ kind, tableName, key }: SyncRowReferenceInterface, unitKeys: ReadonlySet<string>): boolean =>
+            kind === SyncReferenceKindEnum.SYNC_ID && unitKeys.has(getSyncRowKey(tableName, key));
+
+        const resolveKnown = Effect.fn('SyncChildApplyService.resolveKnown')(function* (
+            rows: readonly SyncRowInterface[],
+            unitKeys: ReadonlySet<string>
+        ) {
+            const maps = yield* loadPreResolvedMaps(rows, unitKeys);
+            const resolutions = new Map<SyncRowInterface, ReadonlyMap<string, number>>();
+
+            for (const row of rows) {
+                const wanted = row.references.filter(reference => !isInUnit(reference, unitKeys));
+                const known = wanted.flatMap(reference => {
+                    const localId = findKnownId(maps, reference, row.syncZone);
+
+                    return isDefined(localId) ? [[reference.column, localId] as const] : [];
+                });
+
+                if (known.length === wanted.length) {
+                    resolutions.set(row, new Map(known));
+                }
+            }
+
+            return resolutions;
+        });
+
         const preResolveRows = Effect.fn('SyncChildApplyService.preResolveRows')(function* (
             rows: readonly SyncRowInterface[],
             unitKeys: ReadonlySet<string>
         ) {
-            const { syncZoneIdByTable, syncFallbackIdByTable, naturalIdByTable, instrumentIdByCode } = yield* loadPreResolvedMaps(
-                rows,
-                unitKeys
-            );
+            const maps = yield* loadPreResolvedMaps(rows, unitKeys);
             const splitHomeCache = new Map<string, number | null>();
             const resolutions = new Map<SyncRowInterface, ReadonlyMap<string, number>>();
             let missingTransaction: SyncRowReferenceInterface | null = null;
 
             const resolveOne = Effect.fnUntraced(function* (reference: SyncRowReferenceInterface, zone: string) {
-                if (reference.kind === SyncReferenceKindEnum.NATURAL_KEY) {
-                    if (reference.tableName === 'instruments') {
-                        const existing = instrumentIdByCode.get(reference.key);
+                const knownId = findKnownId(maps, reference, zone);
 
-                        if (isDefined(existing)) {
-                            return existing;
-                        }
-
-                        const resolved = yield* repository.resolveInstrument(reference.key, reference.instrumentDefinition);
-
-                        if (isDefined(resolved)) {
-                            instrumentIdByCode.set(reference.key, resolved);
-                        }
-
-                        return resolved;
-                    }
-
-                    return naturalIdByTable.get(reference.tableName)?.get(reference.key) ?? null;
+                if (isDefined(knownId)) {
+                    return knownId;
                 }
 
-                const directId =
-                    syncZoneIdByTable.get(reference.tableName)?.get(`${zone}|${reference.key}`) ??
-                    syncFallbackIdByTable.get(reference.tableName)?.get(reference.key) ??
-                    null;
+                if (reference.tableName === 'instruments') {
+                    const resolved = yield* repository.resolveInstrument(reference.key, reference.instrumentDefinition);
 
-                if (isDefined(directId) || reference.tableName !== transactionsTable) {
-                    return directId;
+                    if (isDefined(resolved)) {
+                        maps.instrumentIdByCode.set(reference.key, resolved);
+                    }
+
+                    return resolved;
+                }
+
+                if (reference.tableName !== transactionsTable) {
+                    return null;
                 }
 
                 if (splitHomeCache.has(reference.key)) {
@@ -297,10 +307,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 const rowResolutions = new Map<string, number>();
 
                 for (const reference of row.references) {
-                    const isInUnit =
-                        reference.kind === SyncReferenceKindEnum.SYNC_ID && unitKeys.has(getSyncRowKey(reference.tableName, reference.key));
-
-                    if (!isInUnit) {
+                    if (!isInUnit(reference, unitKeys)) {
                         const localId = yield* resolveOne(reference, row.syncZone);
 
                         if (isDefined(localId)) {
@@ -517,7 +524,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             return yield* syncRows(tableName, serverRows, localRows, context);
         });
 
-        return { resolveReference, preResolveRows, toBaseCells, insertRow, syncRows, syncChildTable };
+        return { resolveReference, resolveKnown, preResolveRows, toBaseCells, insertRow, syncRows, syncChildTable };
     })
 }) {
     static readonly layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(

@@ -31,6 +31,7 @@ import { SyncHeldQueue } from '../utils/sync-held-queue.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import { SyncApplyUnitService } from './sync-apply-unit.service';
+import { SyncPlainInsertService } from './sync-plain-insert.service';
 import { SyncZoneMoveService } from './sync-zone-move.service';
 
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
@@ -48,6 +49,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const recordRepository = yield* SyncRecordRepository;
         const unitService = yield* SyncApplyUnitService;
         const zoneMoveService = yield* SyncZoneMoveService;
+        const plainInsertService = yield* SyncPlainInsertService;
         const mergeParentProperty = 'consolidationParentTransactionId';
 
         const isTransaction = ({ decoded: { recordType } }: SyncApplyItemInterface): boolean =>
@@ -138,9 +140,11 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 Effect.tap(result => (Result.isSuccess(result) ? repository.releaseSavepoint : repository.rollbackSavepoint))
             );
 
-        const persistApplied = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface) {
+        const persistApplied = Effect.fnUntraced(function* (units: readonly SyncApplyUnitInterface[]) {
+            const sources = units.flatMap(unit => unit.sources);
+
             yield* recordRepository.bulkUpsert(
-                unit.sources.map(source => ({
+                sources.map(source => ({
                     syncZone: source.decoded.zone,
                     syncId: source.decoded.recordName,
                     recordType: source.decoded.recordType,
@@ -150,7 +154,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 }))
             );
             yield* repository.removePendingBatch(
-                unit.sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
+                sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
             );
         });
 
@@ -259,6 +263,31 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             }
         });
 
+        const settleApplied = Effect.fnUntraced(function* (
+            applied: ReadonlyArray<readonly [SyncApplyUnitInterface, SyncUnitOutcomeInterface]>,
+            held: SyncHeldQueue,
+            tracker: SyncApplyTracker,
+            queue: SyncApplyQueueInterface
+        ) {
+            yield* persistApplied(applied.map(([unit]) => unit));
+
+            for (const [unit, outcome] of applied) {
+                unit.sources.forEach(source => {
+                    held.delete(source);
+                });
+                yield* trackOutcome(unit, outcome, tracker);
+                queue.arrive(
+                    [
+                        ...unit.sources.map(source => source.decoded.recordName),
+                        ...unit.decoded.rows.map(row => row.syncId),
+                        ...outcome.touchedRows.map(([, syncId]) => syncId),
+                        unit.decoded.recordName,
+                        unit.decoded.linkId
+                    ].filter(isDefined)
+                );
+            }
+        });
+
         const applyUnit = Effect.fnUntraced(function* (
             rawUnit: SyncApplyUnitInterface,
             held: SyncHeldQueue,
@@ -279,7 +308,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     reason: getErrorMessage(attempt.failure)
                 });
 
-                return [];
+                return;
             }
 
             const outcome = attempt.success;
@@ -298,7 +327,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     changedColumns: '[]'
                 });
 
-                return [];
+                return;
             }
 
             if (isDefined(missing)) {
@@ -306,25 +335,34 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     held.set(item, missing);
                 });
 
-                return [];
+                return;
             }
 
-            yield* persistApplied(unit);
+            yield* settleApplied([[unit, outcome]], held, tracker, queue);
+        });
 
-            unit.sources.forEach(source => {
-                held.delete(source);
-            });
-            const arrivals = [
-                ...unit.sources.map(source => source.decoded.recordName),
-                ...unit.decoded.rows.map(row => row.syncId),
-                ...outcome.touchedRows.map(([, syncId]) => syncId),
-                unit.decoded.recordName,
-                unit.decoded.linkId
-            ].filter(isDefined);
+        const applyPlainUnits = Effect.fnUntraced(function* (
+            units: readonly SyncApplyUnitInterface[],
+            held: SyncHeldQueue,
+            tracker: SyncApplyTracker,
+            queue: SyncApplyQueueInterface
+        ) {
+            const { insertable, resolutions } = yield* plainInsertService.findInsertable(units);
+            const runs = Arr.isReadonlyArrayNonEmpty(units)
+                ? Arr.groupWith(units, (left, right) => insertable.has(left) === insertable.has(right))
+                : [];
 
-            yield* trackOutcome(unit, outcome, tracker);
+            for (const run of runs) {
+                const attempt = insertable.has(run[0]) ? yield* inSavepoint(plainInsertService.insert(run, resolutions)) : null;
 
-            return arrivals;
+                if (isDefined(attempt) && Result.isSuccess(attempt)) {
+                    yield* settleApplied(Arr.zip(run, attempt.success), held, tracker, queue);
+                } else {
+                    for (const unit of run) {
+                        yield* applyUnit(unit, held, tracker, queue);
+                    }
+                }
+            }
         });
 
         return {
@@ -351,6 +389,12 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     const applyQueue: SyncApplyQueueInterface = {
                         isFetching: tracker.isFetching,
                         isArriving: name => arriving.has(name),
+                        arrive: names => {
+                            names.forEach(name => {
+                                arrivals.add(name);
+                                arriving.delete(name);
+                            });
+                        },
                         heldFor: names => held.findWaitingFor(names),
                         findWaitingMerge: isLastPass ? name => findWaitingMerge(name, held) : () => Effect.succeed(null)
                     };
@@ -373,13 +417,10 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                         }
                     }
 
-                    for (const unit of independent) {
-                        const arrived = yield* applyUnit(unit, held, tracker, applyQueue);
-
-                        arrived.forEach(name => {
-                            arrivals.add(name);
-                            arriving.delete(name);
-                        });
+                    for (const segment of plainInsertService.split(independent)) {
+                        yield* segment.isPlain
+                            ? applyPlainUnits(segment.units, held, tracker, applyQueue)
+                            : Effect.forEach(segment.units, unit => applyUnit(unit, held, tracker, applyQueue), { discard: true });
                     }
 
                     if (arrivals.size > 0) {
@@ -419,7 +460,8 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer,
             SyncApplyUnitService.layer,
-            SyncZoneMoveService.layer
+            SyncZoneMoveService.layer,
+            SyncPlainInsertService.layer
         ])
     );
 }

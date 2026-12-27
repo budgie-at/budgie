@@ -19,6 +19,7 @@ import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.ser
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
 import { SyncEntryApplyService } from '../src/apply/service/sync-entry-apply.service';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
+import { SyncPlainInsertService } from '../src/apply/service/sync-plain-insert.service';
 import { SyncZoneMoveService } from '../src/apply/service/sync-zone-move.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../src/mapping/enum/sync-reference-kind.enum';
@@ -159,8 +160,12 @@ const makeApplyHarness = (options: HarnessOptions) => {
             })
     });
 
+    const plainInsertLayer = Layer.mock(SyncPlainInsertService, {
+        split: units => [{ isPlain: false, units: [...units] }]
+    });
+
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer, zoneMoveLayer])
+        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer, zoneMoveLayer, plainInsertLayer])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
