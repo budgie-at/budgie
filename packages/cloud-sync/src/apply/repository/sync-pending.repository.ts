@@ -16,6 +16,7 @@ import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
 import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
+import { buildGoneRecordSql } from '../utils/build-gone-record-sql.util';
 
 import type { SyncPausedZoneInterface } from '../interface/sync-paused-zone.interface';
 import type { SyncPendingCreateEntityInterface } from '@budgie/contracts';
@@ -38,8 +39,7 @@ const IS_MISSING_ROW_PRESENT = [
     .join(' OR ');
 
 const MOVED_TO = `json_extract(sync_pending.payload, '$.encryptedFields.movedTo')`;
-const IS_MOVE_GONE = `EXISTS (SELECT 1 FROM sync_record gone WHERE gone.sync_id = sync_pending.sync_id
-    AND gone.record_type = '${SYNC_DELETED_RECORD_TYPE}' AND gone.sync_zone = ${MOVED_TO})`;
+const IS_MOVE_GONE = buildGoneRecordSql(MOVED_TO, 'sync_pending.sync_id');
 
 const isAwaitedIn = (syncZones: readonly string[]) =>
     and(

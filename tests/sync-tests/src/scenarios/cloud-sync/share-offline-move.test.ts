@@ -6,6 +6,8 @@ import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { isDefined } from '@rnw-community/shared';
+
 import {
     onShareDevice,
     prepareDevice,
@@ -264,7 +266,10 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
-        it.effect('keeps an unsent expense when the account is shared again and only the private data was downloaded', () =>
+        it.effect.each([
+            { name: 'not downloaded', held: null },
+            { name: 'held for a newer app', held: '{"schemaVersion":999}' }
+        ])('keeps an unsent expense when the account is shared again and its shared copy is $name', ({ held }) =>
             Effect.gen(function* () {
                 const { phone, tablet, clouds, steps } = yield* startJoint(orders[0]);
 
@@ -283,16 +288,22 @@ describe('cloud-sync/moves the other device did not see', () => {
                 yield* refreshAllBalances(tabletDb);
                 yield* steps.share;
                 yield* phone.upload;
+                yield* tabletDb.$client.unsafe(
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                        SELECT ?1, sync_id, 'Account', 'SchemaVersion', ?1, ?2 FROM accounts WHERE ?2 IS NOT NULL`,
+                    [HOUSEHOLD_SYNC_ZONE, held]
+                );
                 yield* onShareDevice(
                     tabletDb,
                     Effect.flatMap(SyncApplyService, service =>
                         Effect.andThen(
                             Effect.forEach(clouds.personal.pull('tablet-personal'), batch => service.apply(batch, true)),
-                            service.applyAwaited([PERSONAL_SYNC_ZONE], () => Effect.void)
+                            service.applyAwaited(isDefined(held) ? householdFirst : [PERSONAL_SYNC_ZONE], () => Effect.void)
                         )
                     )
                 );
                 expect(yield* countRows(tabletDb, 'transaction_entries')).toBe(2);
+                yield* tabletDb.$client.unsafe(`DELETE FROM sync_pending WHERE missing_record_type = 'SchemaVersion'`);
                 yield* tablet.pull;
                 yield* tablet.sync;
                 yield* phone.pull;
@@ -442,9 +453,12 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
-        it.effect.each(orders.flatMap(order => ['known', 'unknown'].map(owner => ({ ...order, owner }))))(
-            'keeps my transfer private when theirs goes to the same shared account of mine: $owner owner $zones $delivery',
-            ({ owner, ...order }) =>
+        it.effect.each([
+                ...orders.flatMap(order => ['known', 'unknown'].map(owner => ({ ...order, owner, isAccountSame: false }))),
+                ...sameIdRows.filter(({ isAccountSame }) => isAccountSame).map(row => ({ ...row, owner: 'known' }))
+            ])(
+            'keeps my transfer private when theirs goes to the same shared account of mine: $owner owner, source id shared: $isAccountSame $zones $delivery',
+            ({ owner, isAccountSame, ...order }) =>
             Effect.gen(function* () {
                 const { phone, fresh, bob, clouds } = yield* start(order);
                 const seed = new TestSeedService(testDb);
@@ -462,15 +476,22 @@ describe('cloud-sync/moves the other device did not see', () => {
                         toIban: null,
                         title: 'To the joint account'
                     });
+                const shareSourceId = (device: DB, title: string) =>
+                    isAccountSame
+                        ? device.$client.unsafe(`UPDATE accounts SET sync_id = 'same-source' WHERE title = ?`, [title])
+                        : Effect.void;
 
                 yield* shareAccount(testDb, joint.id);
                 yield* transfer(testDb, mine.id, joint.id);
+                yield* shareSourceId(testDb, 'Mine');
                 yield* giveSameIds(testDb, false);
                 yield* refreshAllBalances(testDb);
                 yield* phone.sync;
 
                 const bobAccount = yield* new TestSeedService(bobDb).account({ title: 'Bobs' });
 
+                yield* shareSourceId(bobDb, 'Bobs');
+                yield* giveSameIds(bobDb, false);
                 yield* shareAccount(bobDb, bobAccount.id);
                 yield* bob.sync;
                 const [{ id }] = yield* queryRows<{ readonly id: number }>(bobDb, `SELECT id FROM accounts WHERE title = 'Joint'`);
@@ -497,6 +518,12 @@ describe('cloud-sync/moves the other device did not see', () => {
                 expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transactions WHERE comment = 'only for me'`)).toEqual([
                     { zone: PERSONAL_SYNC_ZONE }
                 ]);
+
+                yield* assertStoredBalancesMatchLedger(testDb);
+
+                if (isAccountSame) {
+                    return;
+                }
 
                 yield* fresh.pull;
                 expect(yield* queryRows(freshDb, 'SELECT sync_zone AS zone FROM transactions ORDER BY 1')).toEqual([

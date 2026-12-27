@@ -37,15 +37,21 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                 personalAccounts: readonly string[],
                 isEachAccountChecked: boolean
             ) =>
-                Db.unsafeRead<{ readonly isMine: number; readonly isUnowned: number; readonly isNamedHere: number }>(
-                    `WITH owner(id, isNamedHere) AS (
-                        SELECT json_extract(?1, '$.encryptedFields.ownerId'), 1 WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NOT NULL
-                        UNION ALL SELECT json_extract(r.payload, '$.encryptedFields.ownerId'), account.value IN (SELECT value FROM json_each(?3))
+                Db.unsafeRead<{
+                    readonly isMine: number;
+                    readonly isUnowned: number;
+                    readonly isNamedHere: number;
+                    readonly isPrivateHere: number;
+                }>(
+                    `WITH owner(id, isNamedHere, isPrivateHere) AS (
+                        SELECT json_extract(?1, '$.encryptedFields.ownerId'), 1, 0 WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NOT NULL
+                        UNION ALL SELECT json_extract(r.payload, '$.encryptedFields.ownerId'), account.value IN (SELECT value FROM json_each(?3)),
+                                EXISTS (SELECT 1 FROM accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND sync_id = account.value)
                             FROM json_each(?2) account
                             LEFT JOIN sync_record r ON r.sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND r.sync_id = account.value
                             WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NULL),
                     me(id) AS (SELECT cloud_user_record_name FROM settings ORDER BY settings.id LIMIT 1)
-                    SELECT id IS (SELECT id FROM me) AS isMine, id IS NULL AS isUnowned, isNamedHere FROM owner`,
+                    SELECT id IS (SELECT id FROM me) AS isMine, id IS NULL AS isUnowned, isNamedHere, isPrivateHere FROM owner`,
                     [sharedPayload, JSON.stringify(sharedAccounts), JSON.stringify(personalAccounts)]
                 ).pipe(
                     Effect.map(owners => {
@@ -56,7 +62,11 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
 
                         return (
                             (isNotEmptyArray(others) && !isMaybeMine) ||
-                            (isEachAccountChecked && others.some(({ isNamedHere }) => isNamedHere === 0))
+                            (isEachAccountChecked &&
+                                others.some(
+                                    ({ isUnowned, isNamedHere, isPrivateHere }) =>
+                                        isNamedHere === 0 || (isUnowned === 0 && isPrivateHere === 1)
+                                ))
                         );
                     })
                 ),
