@@ -56,7 +56,6 @@ test('44 inzhur operations import', { tags: ['import'], platforms: ['ios'] }, as
             await core.expectId(ctx, 'inputView');
         }
         await expect(core.byId(screen, 'Inzhur.PurchaseAmountInput')).toHaveValue('1000');
-        await core.done(ctx);
         await expect(core.byId(screen, 'Inzhur.PurchaseSaveButton')).toBeEnabled({ timeout: 3_000 });
         await core.tapId(ctx, 'Inzhur.PurchaseSaveButton');
         await core.expectId(ctx, 'Institution.Page', 10_000);
