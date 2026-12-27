@@ -90,15 +90,29 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
         const FRACTION_WORDS_BY_LANGUAGE: Record<LanguageEnum, readonly string[]> = {
             [LanguageEnum.EN]: ['point', 'dot', 'comma', 'half', 'quarter', 'cent', 'cents'],
-            [LanguageEnum.UK]: ['кома', 'цілих', 'пів', 'половиною', 'копійка', 'копійки', 'копійок', 'цент', 'центи', 'центів'],
-            [LanguageEnum.DE]: ['punkt', 'komma', 'halb', 'halbe', 'cent', 'cents'],
+            [LanguageEnum.UK]: [
+                'кома',
+                'цілих',
+                'пів',
+                'половиною',
+                'півтора',
+                'півтори',
+                'копійка',
+                'копійки',
+                'копійок',
+                'цент',
+                'центи',
+                'центів'
+            ],
+            [LanguageEnum.DE]: ['punkt', 'komma', String.raw`\p{L}*halb\p{L}*`, 'cent', 'cents'],
             [LanguageEnum.ES]: ['punto', 'coma', 'medio', 'media', 'céntimo', 'céntimos', 'centavo', 'centavos'],
             [LanguageEnum.FR]: ['point', 'virgule', 'demi', 'demie', 'centime', 'centimes']
         };
 
-        const SPANISH_DECIMAL_CONNECTOR = 'con';
-
-        const ALL_FRACTION_WORDS = new Set(Object.values(FRACTION_WORDS_BY_LANGUAGE).flat());
+        const FRACTION_PATTERN = new RegExp(
+            String.raw`(?<!\p{L})(?:${Object.values(FRACTION_WORDS_BY_LANGUAGE).flat().join('|')}|con(?=\s\d))(?!\p{L})`,
+            'iu'
+        );
 
         const ALL_CURRENCY_TERMS = Object.values(CURRENCY_TERMS_BY_LANGUAGE).flatMap(byLanguage => Object.values(byLanguage).flat());
 
@@ -190,16 +204,12 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
         const isNumberOnly = (description: string): boolean =>
             description.split(/[\s-]+/u).every(word => DIGIT_PATTERN.test(word) || isNumberWord(word));
 
-        const isPartlyRead = (text: string): boolean =>
+        const isPartlyRead = (text: string, isConverted: boolean): boolean =>
             text.split(ITEM_SEPARATOR_PATTERN).some(segment => {
-                const words = segment.toLowerCase().match(VOICE_WORD_PATTERN) ?? [];
+                const words = segment.match(VOICE_WORD_PATTERN) ?? [];
                 const amountPosition = words.findIndex(word => DIGIT_PATTERN.test(word));
-                const unreadCandidates = amountPosition === -1 ? words : words.slice(Math.max(0, amountPosition - 1), amountPosition);
 
-                return (
-                    words.some(word => ALL_FRACTION_WORDS.has(word)) ||
-                    unreadCandidates.some(word => word === SPANISH_DECIMAL_CONNECTOR || isNumberWord(word))
-                );
+                return (amountPosition === -1 || isConverted) && words.slice(Math.max(0, amountPosition - 1)).some(isNumberWord);
             });
 
         const hasSeveralNumbersInSegment = (text: string): boolean =>
@@ -266,15 +276,16 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
         ) {
             const convertedText = convertNumberWords(spokenText, language, ALL_CURRENCY_TERMS);
             const isConverted = convertedText !== spokenText;
-            const text = isConverted && isPartlyRead(convertedText) ? spokenText : convertedText;
-            const isAmbiguous = isConverted && (text === spokenText || hasSeveralNumbersInSegment(text));
+            const isUnread = isPartlyRead(convertedText, isConverted) || (isConverted && FRACTION_PATTERN.test(convertedText));
+            const text = isUnread ? spokenText : convertedText;
+            const isAmbiguous = isUnread || (isConverted && hasSeveralNumbersInSegment(text));
             const simpleTransactions = isAmbiguous ? [] : parseSimpleVoiceTransactions(text);
 
             if (isNotEmptyArray(simpleTransactions)) {
                 return simpleTransactions;
             }
 
-            if (!hasVoiceAmountSignal(text)) {
+            if (!hasVoiceAmountSignal(convertedText)) {
                 return [];
             }
 

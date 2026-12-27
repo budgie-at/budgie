@@ -14,7 +14,9 @@ import type { VoiceNumberTableInterface } from '../interface/voice-number-table.
 const LARGEST_GROUP = 999;
 const THOUSAND = 1000;
 const HUNDRED = 100;
-const TEEN_HUNDREDS = [11, 12, 13, 14, 15, 16, 17, 18, 19] as const;
+const LARGEST_HUNDREDS = 99;
+const MILLION = THOUSAND * THOUSAND;
+const UNCONVERTED_NUMBERS = [0, 1, 2, 5].map(count => count * MILLION);
 
 const LANGUAGE_SOURCES: Record<
     LanguageEnum,
@@ -26,7 +28,7 @@ const LANGUAGE_SOURCES: Record<
     }
 > = {
     [LanguageEnum.EN]: {
-        spell: value => [toEnglishWords(value)],
+        spell: value => [toEnglishWords(value), toEnglishWords(value).replace('hundred ', 'hundred and ')],
         thousands: ['thousand'],
         connectors: ['and'],
         leadingOne: 'one'
@@ -71,10 +73,10 @@ const buildTable = (language: LanguageEnum): VoiceNumberTableInterface => {
         const words = spelled
             .split(/[\s-]+/u)
             .map(word => normalizeNumberWord(word, language))
-            .filter(word => isNotEmptyString(word) && !connectors.includes(word));
+            .filter(isNotEmptyString);
         const key = words.join('');
 
-        words.forEach(word => vocabulary.add(word));
+        words.filter(word => !connectors.includes(word)).forEach(word => vocabulary.add(word));
 
         if (isNotEmptyString(key)) {
             tables.forEach(table => table.set(key, value));
@@ -99,8 +101,14 @@ const buildTable = (language: LanguageEnum): VoiceNumberTableInterface => {
     if (isDefined(leadingOne)) {
         const hundred = spell(HUNDRED)[0].replace(new RegExp(String.raw`^${leadingOne}\s*`, 'u'), '');
 
-        TEEN_HUNDREDS.forEach(teen => void add([numbers], `${spell(teen)[0]} ${hundred}`, teen * HUNDRED));
+        for (let value = 11; value <= LARGEST_HUNDREDS; value += 1) {
+            if (value % 10 > 0) {
+                add([numbers], `${spell(value)[0]} ${hundred}`, value * HUNDRED);
+            }
+        }
     }
+
+    UNCONVERTED_NUMBERS.forEach(value => void add([], spell(value)[0], value));
 
     return { numbers, multipliers, thousands: new Set(thousands), connectors: new Set(connectors), vocabulary };
 };

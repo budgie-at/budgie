@@ -90,6 +90,12 @@ const SPOKEN_AMOUNTS: readonly (readonly [LanguageEnum, string, string, number, 
     [LanguageEnum.FR, 'vélo neuf 300 euros', 'vélo neuf', 300, CurrencyEnum.EUR],
     [LanguageEnum.EN, 'once a week cleaning 40', 'once a week cleaning', 40, null],
     [LanguageEnum.EN, 'bonbon 50 cents', 'bonbon cents', 50, null],
+    [LanguageEnum.EN, 'rent twenty five hundred dollars', 'rent', 2500, CurrencyEnum.USD],
+    [LanguageEnum.EN, 'rent one hundred and five dollars', 'rent', 105, CurrencyEnum.USD],
+    [LanguageEnum.EN, 'rent two thousand and five dollars', 'rent', 2005, CurrencyEnum.USD],
+    [LanguageEnum.FR, '20 euros pour un café', 'pour un café', 20, CurrencyEnum.EUR],
+    [LanguageEnum.DE, 'Media Markt 40 Euro', 'Media Markt', 40, CurrencyEnum.EUR],
+    [LanguageEnum.EN, 'Motel One 80 euros', 'Motel One', 80, CurrencyEnum.EUR],
     [LanguageEnum.EN, 'second hand chair 15.50', 'second hand chair', 15.5, null]
 ];
 
@@ -104,6 +110,18 @@ const PARTLY_READ_PHRASES: readonly (readonly [LanguageEnum, string])[] = [
     [LanguageEnum.EN, 'coffee five dollars and fifty cents'],
     [LanguageEnum.EN, 'gum fifty cents'],
     [LanguageEnum.EN, 'taxi twenty and a half euros'],
+    [LanguageEnum.EN, 'coffee 20 and tea five'],
+    [LanguageEnum.EN, 'coffee twenty dollars tea five'],
+    [LanguageEnum.EN, 'coffee zero fifty'],
+    [LanguageEnum.EN, 'house two million three hundred thousand dollars'],
+    [LanguageEnum.UK, 'обід сто гривень кава п’ять'],
+    [LanguageEnum.UK, 'оренда півтори тисячі гривень'],
+    [LanguageEnum.UK, 'квартира два мільйони триста тисяч гривень'],
+    [LanguageEnum.DE, 'Miete anderthalbtausend Euro'],
+    [LanguageEnum.DE, 'Miete zweieinhalbtausend Euro'],
+    [LanguageEnum.DE, 'Haus zwei Millionen dreihunderttausend Euro'],
+    [LanguageEnum.ES, 'casa dos millones trescientos mil euros'],
+    [LanguageEnum.FR, 'maison deux millions trois cent mille euros'],
     [LanguageEnum.UK, 'кава двадцять гривень і чай п’ять'],
     [LanguageEnum.UK, 'кава п’ять гривень п’ятдесят копійок'],
     [LanguageEnum.UK, 'таксі двадцять з половиною гривень'],
@@ -137,6 +155,15 @@ layer(TestDbLayer)('VoiceLlmService', it => {
             expect(yield* extractWithoutModel('кава сто гривень, таксі двісті', LanguageEnum.UK)).toEqual([
                 { description: 'кава', amount: 100, currency: CurrencyEnum.UAH },
                 { description: 'таксі', amount: 200, currency: null }
+            ]);
+        })
+    );
+
+    it.effect('does not join two spoken amounts that belong to different items', () =>
+        Effect.gen(function* () {
+            expect(yield* extractWithoutModel('coffee twenty and five dollars for tea', LanguageEnum.EN)).toEqual([
+                { description: 'coffee', amount: 20, currency: null },
+                { description: 'for tea', amount: 5, currency: CurrencyEnum.USD }
             ]);
         })
     );

@@ -41,19 +41,13 @@ const isThousandNext = (token: VoiceNumberTokenInterface | undefined, language: 
     isDefined(token) && token.isJoined && getVoiceNumberTable(language).thousands.has(normalizeNumberWord(token.word, language));
 
 const readRuns = (tokens: readonly VoiceNumberTokenInterface[], language: LanguageEnum, table: ReadonlyMap<string, number>) => {
-    const { connectors } = getVoiceNumberTable(language);
     const words = tokens.slice(0, LONGEST_RUN).map(token => normalizeNumberWord(token.word, language));
     const brokenAt = tokens.findIndex((token, position) => position > 0 && !token.isJoined);
     const joined = brokenAt > 0 ? words.slice(0, brokenAt) : words;
 
-    if (connectors.has(joined[0])) {
-        return [];
-    }
-
     return joined
-        .map((word, position) => {
-            const key = joined.slice(0, position + 1).filter(part => !connectors.has(part));
-            const value = connectors.has(word) ? null : (table.get(key.join('')) ?? null);
+        .map((_word, position) => {
+            const value = table.get(joined.slice(0, position + 1).join(''));
 
             return isDefined(value) ? { value, length: position + 1 } : null;
         })
