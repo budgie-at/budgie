@@ -20,6 +20,8 @@ import { requireInstrumentByCode, setDefaultInstrument, TestLayer, testSeedServi
 
 type Reply = 'ok' | 'drop' | 'stalledHeaders' | 'stalledBody' | 'invalidBody' | 'shortLimit' | 'longLimit';
 
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
 const makeScriptedClient = (replies: readonly Reply[]) => {
     const attempts: { readonly at: number; readonly signal: AbortSignal }[] = [];
     const client = HttpClient.make((request, _url, signal) =>
@@ -124,31 +126,63 @@ it.effect('does not retry a body that fails the schema', () =>
     })
 );
 
-it.effect('finishes a rate-limited sync at once and keeps the stored crypto rate', () => {
-    const calls: string[] = [];
+const runRateLimitedSyncs = Effect.fnUntraced(function* (
+    retryAfterSeconds: number,
+    syncStartsMs: readonly number[],
+    limitedCalls = Number.POSITIVE_INFINITY
+) {
+    const calls: { readonly host: string; readonly at: number }[] = [];
+    let blockedUntilMs: number | null = null;
     const client = HttpClient.make((request, url) =>
-        Effect.sync(() => {
-            calls.push(url.hostname);
+        Effect.gen(function* () {
+            const at = yield* Clock.currentTimeMillis;
+            calls.push({ host: url.hostname, at });
+            const hostCalls = calls.filter(call => call.host === url.hostname).length;
+            yield* Effect.sleep(500);
+            const isCrypto = url.hostname === 'api.coingecko.com';
 
-            return HttpClientResponse.fromWeb(request, new Response('{}', { status: 429, headers: { 'Retry-After': '60' } }));
+            if (isCrypto && hostCalls <= limitedCalls && (blockedUntilMs === null || at < blockedUntilMs)) {
+                blockedUntilMs ??= at + 500 + retryAfterSeconds * 1000;
+                const headers = { 'Retry-After': String(retryAfterSeconds) };
+
+                return HttpClientResponse.fromWeb(request, new Response('{}', { status: 429, headers }));
+            }
+
+            const body = isCrypto
+                ? Object.fromEntries((url.searchParams.get('ids') ?? '').split(',').map(id => [id, { usd: 456 }]))
+                : { base: 'USD', date: '2026-01-02', rates: {} };
+
+            return HttpClientResponse.fromWeb(request, new Response(encodeJson(body)));
         })
     );
 
-    return Effect.gen(function* () {
+    return yield* Effect.gen(function* () {
         const usd = yield* requireInstrumentByCode(CurrencyEnum.USD);
         const bitcoin = yield* requireInstrumentByCode('BTC');
         const exchangeRateRepository = yield* ExchangeRateRepository;
+        const service = yield* ExchangeRatesSyncService;
         yield* setDefaultInstrument(usd.id);
         yield* testSeedService.account({ instrumentId: usd.id });
         yield* exchangeRateRepository.bulkUpsert([
             { baseInstrumentId: bitcoin.id, quoteInstrumentId: usd.id, rate: 123, source: 'coingecko.com' }
         ]);
-        const syncing = yield* (yield* ExchangeRatesSyncService).sync().pipe(Effect.forkChild);
-        yield* TestClock.adjust('1 second');
+        const syncs: { readonly crypto: number[]; readonly fiat: number; readonly isDone: boolean; readonly rate?: number }[] = [];
 
-        expect(syncing.pollUnsafe()?._tag).toBe('Success');
-        expect(calls.filter(host => host === 'api.exchangerate-api.com')).toHaveLength(1);
-        expect((yield* exchangeRateRepository.findAllPairs).find(row => row.baseInstrumentId === bitcoin.id)?.rate).toBe(123);
+        for (const startMs of syncStartsMs) {
+            yield* TestClock.adjust(startMs - (yield* Clock.currentTimeMillis));
+            const previous = calls.length;
+            const syncing = yield* service.sync().pipe(Effect.forkChild);
+            yield* TestClock.adjust('10 seconds');
+            const own = calls.slice(previous);
+            syncs.push({
+                crypto: own.filter(call => call.host === 'api.coingecko.com').map(call => call.at),
+                fiat: own.filter(call => call.host === 'api.exchangerate-api.com').length,
+                isDone: syncing.pollUnsafe()?._tag === 'Success',
+                rate: (yield* exchangeRateRepository.findAllPairs).find(row => row.baseInstrumentId === bitcoin.id)?.rate
+            });
+        }
+
+        return syncs;
     }).pipe(
         Effect.provide(
             Layer.mergeAll(TestLayer, AccountRepository.layer, ExchangeRatesSyncService.layer).pipe(
@@ -157,3 +191,23 @@ it.effect('finishes a rate-limited sync at once and keeps the stored crypto rate
         )
     );
 });
+
+it.effect('sends nothing to a rate-limited provider until its deadline, across syncs', () =>
+    Effect.gen(function* () {
+        const [limited, stillLimited, recovered] = yield* runRateLimitedSyncs(600, [0, 310_000, 620_000]);
+
+        expect(limited).toMatchObject({ crypto: [0, 0, 0, 0], fiat: 1, isDone: true, rate: 123 });
+        expect(stillLimited).toMatchObject({ crypto: [], fiat: 1, isDone: true, rate: 123 });
+        expect(recovered).toMatchObject({ fiat: 1, isDone: true, rate: 456 });
+        expect(recovered.crypto).toHaveLength(5);
+    })
+);
+
+it.effect('holds a queued batch until a short deadline and then completes every batch', () =>
+    Effect.gen(function* () {
+        const [sync] = yield* runRateLimitedSyncs(2, [0], 1);
+
+        expect(sync).toMatchObject({ isDone: true, rate: 456 });
+        expect(sync.crypto).toStrictEqual([0, 0, 0, 0, 2500, 2500]);
+    })
+);

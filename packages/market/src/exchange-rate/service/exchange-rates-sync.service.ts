@@ -11,9 +11,14 @@ import * as Arr from 'effect/Array';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import * as Headers from 'effect/http/Headers';
+import * as HttpClient from 'effect/http/HttpClient';
+import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
+import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
 
@@ -55,6 +60,40 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
         const coinGeckoSimplePriceResponseSchema = Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Finite));
         const syncPermit = yield* Semaphore.make(1);
         const lastSyncedAtMs = yield* Ref.make<number | null>(null);
+        const blockedUntilMsByHost = new Map<string, number>();
+
+        const getBlockedMs = (host: string) =>
+            Effect.map(Clock.currentTimeMillis, now => Math.max((blockedUntilMsByHost.get(host) ?? 0) - now, 0));
+
+        const respectRetryAfter = (client: HttpClient.HttpClient) =>
+            HttpClient.transform(client, (send, request) =>
+                Effect.gen(function* () {
+                    const { host } = new URL(request.url);
+                    let blockedMs = yield* getBlockedMs(host);
+
+                    while (isPositiveNumber(blockedMs) && blockedMs <= fetchTimeoutMs) {
+                        yield* Effect.sleep(blockedMs);
+                        blockedMs = yield* getBlockedMs(host);
+                    }
+
+                    if (isPositiveNumber(blockedMs)) {
+                        const headers = { 'retry-after': String(Math.ceil(blockedMs / 1000)) };
+
+                        return HttpClientResponse.fromWeb(request, new Response(null, { status: 429, headers }));
+                    }
+
+                    const response = yield* send;
+                    const retryAfter = Headers.parseRetryAfter(response.headers['retry-after'] ?? '');
+
+                    if (HttpClient.isTransientResponse(response) && Result.isSuccess(retryAfter)) {
+                        const now = yield* Clock.currentTimeMillis;
+                        const blockedUntilMs = now + Duration.toMillis(Headers.retryAfterDelay(retryAfter.success, now));
+                        blockedUntilMsByHost.set(host, Math.max(blockedUntilMs, blockedUntilMsByHost.get(host) ?? 0));
+                    }
+
+                    return response;
+                })
+            );
 
         const buildRatePairInputs = (
             baseInstrumentId: number,
@@ -269,6 +308,7 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                     yield* Ref.set(lastSyncedAtMs, syncedAtMs);
                 },
                 Effect.provideService(MaxRetryAfter, fetchTimeoutMs),
+                Effect.updateService(HttpClient.HttpClient, respectRetryAfter),
                 syncPermit.withPermitsIfAvailable(1),
                 Effect.asVoid
             )
