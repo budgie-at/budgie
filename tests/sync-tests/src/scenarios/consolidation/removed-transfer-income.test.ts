@@ -9,6 +9,7 @@ import {
     ExternalSourceEnum,
     PRECISION,
     TransactionEntityTable,
+    TransactionEntryEntityTable,
     TransactionRepository,
     TransactionUpdatedByEnum
 } from '@budgie/contracts';
@@ -62,6 +63,12 @@ const expectOneTransfer = Effect.fnUntraced(function* (incomeId: number, transfe
 
 const setBank = (id: number, externalSource: ExternalSourceEnum, importedAt = OPERATED_AT) =>
     testDb.update(TransactionEntityTable).set({ externalSource, createdAt: importedAt }).where(eq(TransactionEntityTable.id, id));
+
+const setGroceryMcc = Effect.fnUntraced(function* (id: number) {
+    const mccCategoryId = (yield* testQueryService.findMccByCode('5411')).id;
+
+    yield* testDb.update(TransactionEntryEntityTable).set({ mccCategoryId }).where(eq(TransactionEntryEntityTable.transactionId, id));
+});
 
 const seedTransfer = Effect.fnUntraced(function* (hasRefusedTransfer: boolean) {
     const seeded = yield* seedTransferAccountsAt(OPERATED_AT);
@@ -146,6 +153,23 @@ describe('consolidation/removed-transfer-income', () => {
             yield* expectMerged(twin.id, transfer.id);
             expect(yield* fetchAccountBalance(savings.id)).toBe(AMOUNT);
             expect(yield* markers).toEqual([]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'a shop income', change: setGroceryMcc },
+        { name: 'an income of another bank', change: (id: number) => setBank(id, ExternalSourceEnum.PRIVATBANK) }
+    ])('remembers the removal although $name of the same amount is near', ({ change }) =>
+        Effect.gen(function* () {
+            const { income, savings } = yield* seedTransfer(false);
+            const own = yield* income('own', 3);
+            yield* change((yield* income('unrelated', 180)).id);
+            yield* deleteByUser(own.id);
+            yield* income('other', 1);
+
+            yield* consolidateTransfers;
+
+            expect(yield* fetchAccountBalance(savings.id)).toBe(3 * AMOUNT);
         }).pipe(Effect.provide(TestLayer))
     );
 

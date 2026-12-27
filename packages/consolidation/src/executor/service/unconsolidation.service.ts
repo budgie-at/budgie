@@ -220,7 +220,9 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             while (isDefined(parentId) && !merges.some(({ id }) => id === parentId)) {
                 const merge = yield* transactionRepository.getByIdRaw(parentId);
 
-                merges.push(...[merge].filter(isDefined));
+                if (isDefined(merge)) {
+                    merges.push(merge);
+                }
                 parentId = merge?.consolidationParentTransactionId;
             }
 

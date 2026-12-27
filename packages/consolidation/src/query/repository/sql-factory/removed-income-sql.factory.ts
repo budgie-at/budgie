@@ -17,6 +17,8 @@ const buildIncomeEntrySql = (alias: string) => `${alias}.deleted_at IS NULL
                 AND ${alias}.type = '${TransactionEntryTypeEnum.DEBIT}'
                 AND ${alias}.kind = '${TransactionEntryKindEnum.PRIMARY}'`;
 
+const buildTransferMccSql = (alias: string) => `COALESCE(${alias}.mcc_group_id, ${TRANSFER_MCC_GROUP_ID}) = ${TRANSFER_MCC_GROUP_ID}`;
+
 const IS_NEAREST_TRANSFER_SQL = `NOT EXISTS (
                             SELECT 1
                             FROM transactions other_transfer INDEXED BY transactions_visible_type_operated_idx
@@ -76,7 +78,7 @@ export const INSERT_REMOVED_INCOME_SQL = `
                     income.external_source = '${ExternalSourceEnum.MONOBANK}'
                     OR (income.external_source = '${ExternalSourceEnum.PRIVATBANK}' AND income.created_at >= unixepoch('${PRIVATBANK_STATEMENT_TIME_ID_SINCE}'))
                 )
-                AND COALESCE(mcc.mcc_group_id, ${TRANSFER_MCC_GROUP_ID}) = ${TRANSFER_MCC_GROUP_ID}
+                AND ${buildTransferMccSql('mcc')}
                 AND NOT EXISTS (
                     SELECT 1
                     FROM transactions twin INDEXED BY transactions_operated_at_idx
@@ -85,9 +87,12 @@ export const INSERT_REMOVED_INCOME_SQL = `
                         AND ${buildIncomeEntrySql('twin_entry')}
                         AND twin_entry.account_id = entry.account_id
                         AND twin_entry.amount = entry.amount
+                    LEFT JOIN mcc_categories twin_mcc ON twin_mcc.id = twin_entry.mcc_category_id
                     WHERE twin.deleted_at IS NULL
                         AND twin.id != income.id
                         AND twin.type = income.type
+                        AND twin.external_source = income.external_source
+                        AND ${buildTransferMccSql('twin_mcc')}
                         AND twin.operated_at BETWEEN income.operated_at - ${TWIN_DISTANCE_SECONDS}
                             AND income.operated_at + ${TWIN_DISTANCE_SECONDS}
                 )
