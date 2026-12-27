@@ -21,8 +21,12 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
         const changes = yield* PubSub.unbounded<ReadonlyArray<string>>();
         const changedTableNames = new Set<string>();
         const deletedTableNames = new Set<string>();
+        const staleTableNames = new Set<string>();
+        const backgroundRefreshGap = Duration.seconds(1);
         let openTransactionCount = 0;
+        let hasUserChange = false;
         const fiberHandle = yield* FiberHandle.make();
+        const pacedRefresh = yield* FiberHandle.make();
         const runFlush = yield* FiberHandle.runtime(fiberHandle)();
         let deleteDependents: Map<string, string[]> | null = null;
 
@@ -63,28 +67,52 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
                 });
         };
 
+        const refresh = Effect.sync(() => {
+            const tableNames = [...staleTableNames];
+            staleTableNames.clear();
+            reactivity.invalidateUnsafe(tableNames);
+        });
+
+        const refreshPaced: Effect.Effect<void> = Effect.suspend(() =>
+            staleTableNames.size === 0
+                ? Effect.void
+                : refresh.pipe(Effect.andThen(Effect.sleep(backgroundRefreshGap)), Effect.andThen(refreshPaced))
+        );
+
         const flush = Effect.suspend(() => {
             if (openTransactionCount > 0 || changedTableNames.size === 0) {
                 return Effect.void;
             }
 
             const tableNames = [...changedTableNames];
+            const refreshStale = hasUserChange
+                ? Effect.andThen(refresh, FiberHandle.clear(pacedRefresh))
+                : FiberHandle.run(pacedRefresh, refreshPaced, { onlyIfMissing: true });
+            tableNames.forEach(tableName => staleTableNames.add(tableName));
             changedTableNames.clear();
             deletedTableNames.clear();
+            hasUserChange = false;
 
-            return Effect.andThen(reactivity.invalidate(tableNames), PubSub.publish(changes, tableNames));
+            return Effect.andThen(refreshStale, PubSub.publish(changes, tableNames));
         });
 
         const scheduleFlush = (): void => {
             if (openTransactionCount === 0 && changedTableNames.size > 0) {
-                runFlush(Effect.andThen(Effect.sleep(Duration.millis(50)), flush), { onlyIfMissing: true });
+                runFlush(
+                    Effect.sleep(Duration.millis(50)).pipe(
+                        Effect.andThen(flush),
+                        Effect.repeat({ while: () => openTransactionCount === 0 && changedTableNames.size > 0 })
+                    ),
+                    { onlyIfMissing: true }
+                );
             }
         };
 
         return {
             changes: Stream.fromPubSub(changes),
             record: (mutation: DbMutationInterface) =>
-                Effect.sync(() => {
+                Effect.map(DatabaseChangeService.IsBackgroundWrite, isBackgroundWrite => {
+                    hasUserChange ||= !isBackgroundWrite;
                     mutation.tables.forEach(tableName => {
                         addChangedTable(tableName, mutation.type === 'delete');
                     });
@@ -106,5 +134,9 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
         };
     })
 }) {
+    static readonly IsBackgroundWrite = Context.Reference<boolean>('@budgie/app/DatabaseChangeService/IsBackgroundWrite', {
+        defaultValue: () => false
+    });
+
     static readonly layer = Layer.effect(DatabaseChangeService, DatabaseChangeService.make);
 }

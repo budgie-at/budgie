@@ -25,6 +25,7 @@ import { BackgroundSyncSessionService } from '../../sync/service/background-sync
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
 import { appAtomRegistry } from '../constant/app-atom-registry.constant';
 import { splashScreenHiddenAtom } from '../constant/splash-screen-hidden-atom.constant';
+import { DatabaseChangeService } from '../drizzle/service/database-change.service';
 import { appRuntime, bootLoggerLayer } from '../runtime/app.runtime';
 import { BackgroundTaskCoordinatorService } from '../service/background-task-coordinator.service';
 import { Workload } from '../service/workload.service';
@@ -98,7 +99,7 @@ const startCloudServices = Effect.gen(function* () {
     const cloudSyncService = yield* Effect.serviceOption(CloudSyncService);
 
     if (Option.isSome(cloudSyncService)) {
-        yield* logAndContinue(cloudSyncService.value.start());
+        yield* cloudSyncService.value.start().pipe(Effect.provideService(DatabaseChangeService.IsBackgroundWrite, true), logAndContinue);
     }
 });
 

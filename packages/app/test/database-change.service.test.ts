@@ -1,14 +1,40 @@
 import { describe, expect, it } from '@effect/vitest';
+import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
+import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
+import { Workload } from '../src/@generic/service/workload.service';
+
+import { inertDbLayer } from './fixture/inert-db-layer';
 
 const testLayer = DatabaseChangeService.layer.pipe(Layer.provideMerge(Reactivity.layer));
+
+const recordBackgroundWrite = Effect.flatMap(DatabaseChangeService, service =>
+    service.record({ type: 'insert', tables: ['transactions'] })
+).pipe(Effect.provideService(DatabaseChangeService.IsBackgroundWrite, true));
+
+const recordUserWrite = Effect.flatMap(DatabaseChangeService, service => service.record({ type: 'update', tables: ['accounts'] }));
+
+const trackRefreshes = Effect.gen(function* () {
+    const reactivity = yield* Reactivity.Reactivity;
+    const startedAt = yield* Clock.currentTimeMillis;
+    const refreshes: Array<{ readonly table: string; readonly at: number }> = [];
+    const context = yield* Effect.context();
+
+    ['transactions', 'accounts', 'transaction_entries'].forEach(table =>
+        reactivity.registerUnsafe([table], () => {
+            refreshes.push({ table, at: Effect.runSyncWith(context)(Clock.currentTimeMillis) - startedAt });
+        })
+    );
+
+    return refreshes;
+});
 
 describe('DatabaseChangeService', () => {
     it.effect('coalesces consecutive transaction boundaries within 50ms into a single flush', () =>
@@ -85,5 +111,133 @@ describe('DatabaseChangeService', () => {
             expect(tables).toContain('transactions');
             expect(tables).toContain('transaction_entries');
         }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('refreshes 50ms after an isolated write from any origin', () =>
+        Effect.gen(function* () {
+            const refreshes = yield* trackRefreshes;
+
+            yield* recordBackgroundWrite;
+            yield* TestClock.adjust('49 millis');
+            expect(refreshes).toEqual([]);
+
+            yield* TestClock.adjust('1 millis');
+            expect(refreshes).toEqual([{ table: 'transactions', at: 50 }]);
+
+            yield* TestClock.adjust('5 seconds');
+            yield* recordUserWrite;
+            yield* TestClock.adjust('50 millis');
+            expect(refreshes.at(-1)).toEqual({ table: 'accounts', at: 5100 });
+            expect(refreshes).toHaveLength(2);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('refreshes at most once per second during sustained background writes and once more after the last one', () =>
+        Effect.gen(function* () {
+            const refreshes = yield* trackRefreshes;
+
+            yield* Effect.andThen(recordBackgroundWrite, TestClock.adjust('100 millis')).pipe(Effect.repeat({ times: 24 }));
+            expect(refreshes.map(({ at }) => at)).toEqual([50, 1050, 2050]);
+
+            yield* TestClock.adjust('10 seconds');
+            expect(refreshes.map(({ at }) => at)).toEqual([50, 1050, 2050, 3050]);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('keeps publishing changes 50ms after each write while refreshes are paced', () =>
+        Effect.gen(function* () {
+            const databaseChangeService = yield* DatabaseChangeService;
+            let publishedCount = 0;
+
+            yield* Stream.runForEach(databaseChangeService.changes, () =>
+                Effect.sync(() => {
+                    publishedCount += 1;
+                })
+            ).pipe(Effect.forkScoped);
+            yield* Effect.yieldNow;
+            yield* Effect.andThen(recordBackgroundWrite, TestClock.adjust('100 millis')).pipe(Effect.repeat({ times: 9 }));
+
+            expect(publishedCount).toBe(10);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('refreshes a user write within 50ms during a background burst, together with the waiting background tables', () =>
+        Effect.gen(function* () {
+            const refreshes = yield* trackRefreshes;
+
+            yield* Effect.andThen(recordBackgroundWrite, TestClock.adjust('100 millis')).pipe(Effect.repeat({ times: 3 }));
+            yield* recordUserWrite;
+            yield* TestClock.adjust('50 millis');
+
+            expect(refreshes).toEqual([
+                { table: 'transactions', at: 50 },
+                { table: 'transactions', at: 450 },
+                { table: 'accounts', at: 450 }
+            ]);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('refreshes again for a write recorded while a refresh is running', () =>
+        Effect.gen(function* () {
+            const databaseChangeService = yield* DatabaseChangeService;
+            const reactivity = yield* Reactivity.Reactivity;
+            const refreshes = yield* trackRefreshes;
+            const context = yield* Effect.context();
+
+            const unregister = reactivity.registerUnsafe(['accounts'], () => {
+                unregister();
+                Effect.runSyncWith(context)(databaseChangeService.record({ type: 'insert', tables: ['transactions'] }));
+            });
+
+            yield* recordUserWrite;
+            yield* TestClock.adjust('200 millis');
+
+            expect(refreshes).toEqual([
+                { table: 'accounts', at: 50 },
+                { table: 'transactions', at: 100 }
+            ]);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('refreshes only after an open transaction ends, also when it is rolled back or interrupted', () =>
+        Effect.gen(function* () {
+            const { transactionBoundary } = yield* DatabaseChangeService;
+            const refreshes = yield* trackRefreshes;
+
+            yield* transactionBoundary(
+                Effect.gen(function* () {
+                    yield* recordBackgroundWrite;
+                    yield* TestClock.adjust('300 millis');
+                    expect(refreshes).toEqual([]);
+
+                    return yield* Effect.fail('rolled back');
+                })
+            ).pipe(Effect.exit);
+            yield* TestClock.adjust('50 millis');
+            expect(refreshes).toEqual([{ table: 'transactions', at: 350 }]);
+
+            const interrupted = yield* transactionBoundary(Effect.andThen(recordUserWrite, Effect.never)).pipe(Effect.forkChild);
+            yield* TestClock.adjust('100 millis');
+            yield* Fiber.interrupt(interrupted);
+            expect(refreshes).toHaveLength(1);
+
+            yield* TestClock.adjust('50 millis');
+            expect(refreshes).toEqual([
+                { table: 'transactions', at: 350 },
+                { table: 'accounts', at: 500 }
+            ]);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('treats queued background jobs as background writes and user jobs as user writes', () =>
+        Effect.gen(function* () {
+            const workload = yield* Workload;
+            const readOrigin = Effect.map(DatabaseChangeService.IsBackgroundWrite, Boolean);
+
+            expect(yield* workload.run(readOrigin)).toBe(true);
+            expect(yield* workload.runScheduled(readOrigin)).toBe(true);
+            expect(yield* workload.runUser(readOrigin)).toBe(false);
+            expect(yield* readOrigin).toBe(false);
+        }).pipe(Effect.provide(Workload.layer.pipe(Layer.provideMerge(Layer.mergeAll(inertDbLayer, FetchHttpClient.layer)))))
     );
 });

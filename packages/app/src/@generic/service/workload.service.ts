@@ -11,6 +11,8 @@ import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
+import { DatabaseChangeService } from '../drizzle/service/database-change.service';
+
 import type { Db } from '@budgie/contracts';
 import type * as HttpClient from 'effect/http/HttpClient';
 
@@ -131,8 +133,9 @@ export class Workload extends Context.Service<
                         )
                     )
                 );
+            const asBackgroundWrite = Effect.provideService(DatabaseChangeService.IsBackgroundWrite, true);
             const workload = Workload.of({
-                run: effect => runBackgroundInLane(Effect.provideService(effect, Workload, workload)),
+                run: effect => runBackgroundInLane(effect.pipe(asBackgroundWrite, Effect.provideService(Workload, workload))),
                 runUser: effect =>
                     Effect.withFiber(fiber =>
                         Effect.andThen(
@@ -144,7 +147,7 @@ export class Workload extends Context.Service<
                         )
                     ),
                 runForeground,
-                runScheduled: effect => runInLane(Effect.provideService(effect, Workload, workload), Effect.void),
+                runScheduled: effect => runInLane(effect.pipe(asBackgroundWrite, Effect.provideService(Workload, workload)), Effect.void),
                 hasQueuedWork: Effect.map(Ref.get(laneCount), count => count > 1),
                 hasQueuedUserWork: Effect.map(SubscriptionRef.get(queuedUser), fibers => fibers.size > 0),
                 awaitQueuedUserWork: queuedUser.pipe(

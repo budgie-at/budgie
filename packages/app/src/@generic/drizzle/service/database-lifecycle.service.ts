@@ -16,6 +16,7 @@ import { RuleApplicationDrainerService } from '../../../rule/service/rule-applic
 import { transferConsolidationDrainerLayer } from '../../../sync/layer/transfer-consolidation-drainer.layer';
 import { Workload } from '../../service/workload.service';
 
+import { DatabaseChangeService } from './database-change.service';
 import { DatabaseConnectionService } from './database-connection.service';
 
 import type { DatabaseLifecycleOperationEnum } from '../enum/database-lifecycle-operation.enum';
@@ -49,7 +50,9 @@ export class DatabaseLifecycleService extends Context.Service<DatabaseLifecycleS
             const cloudSyncService = yield* Effect.serviceOption(CloudSyncService);
             const resumeCloudSync =
                 Option.isSome(cloudSyncService) && (yield* cloudSyncService.value.stop())
-                    ? logAndContinue(cloudSyncService.value.start())
+                    ? cloudSyncService.value
+                          .start()
+                          .pipe(Effect.provideService(DatabaseChangeService.IsBackgroundWrite, true), logAndContinue)
                     : Effect.void;
 
             yield* workload.block;

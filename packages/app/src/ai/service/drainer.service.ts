@@ -97,7 +97,11 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         })
     );
 
-    const finalizeBatch = Effect.ignore(config.afterBatch).pipe(Effect.andThen(refreshPending), Effect.andThen(YIELD_TO_UI));
+    const finalizeBatch = Effect.ignore(config.afterBatch).pipe(
+        Effect.provideService(DatabaseChangeService.IsBackgroundWrite, true),
+        Effect.andThen(refreshPending),
+        Effect.andThen(YIELD_TO_UI)
+    );
 
     const withModel = (use: Effect.Effect<void, E, Db>): Effect.Effect<boolean, E, Db> =>
         Effect.acquireUseRelease(
@@ -123,7 +127,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         );
 
     const runRow = Effect.fnUntraced(function* (row: Effect.Effect<void, E, Db>, retry: Effect.Effect<void, never, Db>) {
-        const exit = yield* Effect.exit(row);
+        const exit = yield* row.pipe(Effect.provideService(DatabaseChangeService.IsBackgroundWrite, true), Effect.exit);
         if (Exit.isSuccess(exit)) {
             yield* Ref.set(consecutiveFailures, 0);
 
