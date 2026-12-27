@@ -60,7 +60,13 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 return;
             }
 
-            const base = yield* toStoredSyncApplyItem(payload ?? '', null).pipe(Effect.orElseSucceed(() => unit));
+            yield* repository.removeOutbox(movedFrom, syncId);
+
+            if (!isDefined(payload)) {
+                return;
+            }
+
+            const base = yield* toStoredSyncApplyItem(payload, null).pipe(Effect.orElseSucceed(() => unit));
             const [before, after] = [base, unit].map(
                 item => new Map(item.decoded.rows[0].references.map(({ column, key }) => [column, key]))
             );
@@ -70,7 +76,6 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const isAccountEdited = accountColumns.some(column => editedColumns.includes(column));
             const isMoneyOvertaken = ['fromAccountId', 'toAccountId'].some(isReferenceChanged) || (isMergedElsewhere && isAccountEdited);
 
-            yield* repository.removeOutbox(movedFrom, syncId);
             yield* outboxRepository.enqueue({
                 recordType,
                 syncZone,
@@ -90,13 +95,19 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const findAccounts = ({ rows }: SyncApplyUnitInterface['decoded']) =>
             rows.flatMap(({ references }) => references.filter(({ tableName }) => tableName === 'accounts').map(({ key }) => key));
 
-        const isSomeoneElses = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface, storedPayload: string | null) {
+        const isSomeoneElses = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            sourceLocalId: number,
+            storedPayload: string | null
+        ) {
             const isIncomingShared = unit.decoded.zone === HOUSEHOLD_SYNC_ZONE;
             const stored = yield* toStoredSyncApplyItem(storedPayload ?? '', null).pipe(Effect.orElseSucceed(() => null));
             const shared = isIncomingShared
                 ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName)
                 : stored;
-            const storedAccounts = isDefined(stored) ? findAccounts(stored.decoded) : [];
+            const storedAccounts = isDefined(stored)
+                ? findAccounts(stored.decoded)
+                : yield* ownershipRepository.findAccountsOf(unit.decoded.recordType, sourceLocalId);
             const incomingAccounts = findAccounts(unit.decoded);
 
             return (
@@ -128,7 +139,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
 
             const stored = yield* recordRepository.find(movedFrom, decoded.recordName);
 
-            if (yield* isSomeoneElses(unit, stored?.payload ?? null)) {
+            if (yield* isSomeoneElses(unit, source.localRowId, stored?.payload ?? null)) {
                 return false;
             }
 

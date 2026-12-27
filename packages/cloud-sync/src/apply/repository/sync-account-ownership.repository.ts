@@ -36,6 +36,13 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                         AND SUM(id IS NOT (SELECT id FROM me)) > 0, 0) AS isOther FROM owner`,
                     [sharedPayload, JSON.stringify(sharedAccounts), JSON.stringify(personalAccounts)]
                 ).pipe(Effect.map(([{ isOther }]) => isOther === 1)),
+            findAccountsOf: (recordType: string, localId: number) =>
+                Db.unsafeRead<{ readonly syncId: string }>(
+                    `SELECT sync_id AS syncId FROM accounts WHERE ?1 = '${SyncRecordTypeEnum.TRANSACTION}' AND id IN (
+                        SELECT from_account_id FROM transactions WHERE id = ?2 UNION SELECT to_account_id FROM transactions WHERE id = ?2
+                        UNION SELECT account_id FROM transaction_entries WHERE transaction_id = ?2 OR original_transaction_id = ?2)`,
+                    [recordType, localId]
+                ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
             findUnseenShare: (accountSyncIds: readonly string[]) =>
                 Db.unsafeRead<{ readonly syncId: string }>(
                     `WITH named(sync_id) AS (SELECT value FROM json_each(?1))

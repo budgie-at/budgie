@@ -1,5 +1,6 @@
 import {
     Db,
+    HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
     SyncOutboxOperationEnum,
@@ -318,14 +319,9 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 if (!isDefined(row)) {
                     const stored = yield* recordRepository.find(zone, recordName);
-                    const privateRow = yield* repository.findRow(tableName, PERSONAL_SYNC_ZONE, recordName);
 
                     if ([recordType, stored?.recordType].includes(SyncRecordTypeEnum.TRANSACTION_LEG)) {
                         tracker.ownerTransferRetries.push({ linkId: recordName, zone });
-                    }
-
-                    if (!isDefined(stored) && isDefined(privateRow)) {
-                        yield* recordRepository.upsert({ syncZone: zone, syncId: recordName, recordType: SYNC_DELETED_RECORD_TYPE });
                     }
                 }
 
@@ -336,6 +332,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 yield* removeRow(tableName, row, deletion, tracker);
                 yield* repository.removeOutbox(zone, recordName);
+
+                if (zone === HOUSEHOLD_SYNC_ZONE && isDefined(yield* repository.findRow(tableName, PERSONAL_SYNC_ZONE, recordName))) {
+                    yield* recordRepository.upsert({ syncZone: zone, syncId: recordName, recordType: SYNC_DELETED_RECORD_TYPE });
+                }
             }
 
             yield* recordRepository.markDeleted([{ syncZone: zone, syncId: recordName }]);

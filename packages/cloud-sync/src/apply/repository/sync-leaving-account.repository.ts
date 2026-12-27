@@ -55,7 +55,7 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                     Db.unsafeRead<{ readonly id: number; readonly isCounted: number; readonly hasUncountedFee: number }>(
                         `WITH family AS MATERIALIZED (
                             SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.rootId') AS rootId FROM json_each(?2))
-                        SELECT t.id, COALESCE(MIN(CASE WHEN own.type <> '${TransactionEntryTypeEnum.FEE}' THEN ${hasTwinEntry('TRUE')} END), 0) AS isCounted,
+                        SELECT t.id, COALESCE(MIN(CASE WHEN own.type <> '${TransactionEntryTypeEnum.FEE}' THEN ${hasTwinEntry('copy.type = own.type')} END), 0) AS isCounted,
                             COALESCE(MAX(own.type = '${TransactionEntryTypeEnum.FEE}' AND NOT ${hasTwinEntry(
                                 `(copy.type = own.type OR copy.amount >= own.amount + (SELECT SUM(principal.amount) FROM transaction_entries principal
                                     WHERE ${isEntryOf('principal', 't')} AND principal.account_id = own.account_id AND principal.type <> own.type))`

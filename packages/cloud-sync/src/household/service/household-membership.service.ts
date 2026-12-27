@@ -119,7 +119,8 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
             const findPersonalTransfers = Db.query(db =>
                 db.$client.unsafe<{ readonly syncId: string; readonly syncZone: string }>(
                     `SELECT DISTINCT t.sync_id AS syncId, t.sync_zone AS syncZone FROM transactions t
-                    INNER JOIN transaction_entries e ON e.transaction_id = t.id INNER JOIN accounts a ON a.id = e.account_id
+                    INNER JOIN transaction_entries e ON t.id IN (e.transaction_id, e.original_transaction_id)
+                    INNER JOIN accounts a ON a.id = e.account_id
                     WHERE t.sync_id IS NOT NULL AND t.sync_zone = ? AND a.sync_zone = ?`,
                     [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
                 )

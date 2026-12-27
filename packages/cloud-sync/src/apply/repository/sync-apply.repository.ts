@@ -286,7 +286,9 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                         sql`json_extract(${SyncRecordEntityTable.payload}, '$.encryptedFields.movedTo') IS NOT NULL`,
                         sql`json_extract(${SyncRecordEntityTable.payload}, '$.encryptedFields.deletedAt') IS NULL`,
                         sql`NOT EXISTS (SELECT 1 FROM sync_pending waiting
-                            WHERE waiting.sync_zone = ${SyncRecordEntityTable.syncZone} AND waiting.sync_id = ${SyncRecordEntityTable.syncId})`
+                            WHERE waiting.${sql.raw(SYNC_ANY_ZONE_SQL)} AND waiting.sync_id = ${SyncRecordEntityTable.syncId})`,
+                        sql`NOT EXISTS (SELECT 1 FROM sync_record newer WHERE newer.sync_zone = ${HOUSEHOLD_SYNC_ZONE}
+                            AND newer.sync_id = ${SyncRecordEntityTable.syncId} AND newer.record_type <> ${SYNC_DELETED_RECORD_TYPE})`
                     )
                 )
         ),
