@@ -9,13 +9,7 @@ export const useScreenFlight = () => {
     const { isLoading, run } = useSingleFlight();
     const runWhenFocused = useRunWhenFocused();
 
-    const finishWhenFocused = (action: EmptyFn) =>
-        Effect.callback((resume: (effect: Effect.Effect<void>) => void) => {
-            runWhenFocused(() => {
-                action();
-                resume(Effect.void);
-            });
-        });
+    const finishWhenFocused = (action: EmptyFn) => Effect.sync(() => void runWhenFocused(action));
 
     return { finishWhenFocused, isLoading, run };
 };

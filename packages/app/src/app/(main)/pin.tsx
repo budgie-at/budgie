@@ -10,9 +10,11 @@ import { ForgotPinSheet } from '../../auth/components/forgot-pin-sheet/forgot-pi
 import { PinUnlock } from '../../auth/components/pin-unlock/pin-unlock';
 import { useAuthContext } from '../../auth/context/auth.context';
 
+const BACK_ACTION_TYPES: ReadonlySet<string> = new Set(['GO_BACK', 'POP']);
+
 export default function PinScreen() {
     const navigation = useNavigation();
-    const { name: pinRouteName } = useRoute();
+    const { key: pinRouteKey, name: pinRouteName } = useRoute();
     const { isUnlocked } = useAuthContext();
     const [isRecovering, setIsRecovering] = useState(false);
     const replayBlockedNavigationRef = useRef<(() => void) | null>(null);
@@ -20,15 +22,17 @@ export default function PinScreen() {
     const handleForgotPin = () => void setIsRecovering(true);
     const handleTryAgain = () => void setIsRecovering(false);
 
-    usePreventRemove(!isUnlocked, ({ repeat }) => {
-        replayBlockedNavigationRef.current = repeat;
+    usePreventRemove(!isUnlocked, ({ data, repeat }) => {
+        if (!BACK_ACTION_TYPES.has(data.action.type)) {
+            replayBlockedNavigationRef.current = repeat;
+        }
     });
 
     useEffect(() => void Keyboard.dismiss(), []);
 
-    const closePinScreens = () => {
+    const closePinScreens = (keptRouteKey: string | null) => {
         const state = navigation.getState();
-        const routes = state?.routes.filter(({ name }) => name !== pinRouteName) ?? [];
+        const routes = state?.routes.filter(({ key, name }) => key === keptRouteKey || name !== pinRouteName) ?? [];
 
         if (isDefined(state) && isNotEmptyArray(routes)) {
             navigation.dispatch(CommonActions.reset({ ...state, index: routes.length - 1, routes }));
@@ -42,11 +46,11 @@ export default function PinScreen() {
             return;
         }
 
-        if (isDefined(replayBlockedNavigationRef.current)) {
-            replayBlockedNavigationRef.current();
-        } else {
-            closePinScreens();
-        }
+        const replayBlockedNavigation = replayBlockedNavigationRef.current;
+
+        replayBlockedNavigationRef.current = null;
+        closePinScreens(isDefined(replayBlockedNavigation) ? pinRouteKey : null);
+        replayBlockedNavigation?.();
     });
 
     const content = isRecovering ? <ForgotPinSheet onTryAgain={handleTryAgain} /> : <PinUnlock onForgotPin={handleForgotPin} />;

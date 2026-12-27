@@ -42,6 +42,10 @@ test('17 security app lock', { tags: ['security'] }, async ({ budgie }) => {
         await sec.backgroundApp(ctx);
         await b.openLink(ctx, 'budgie://categorize');
         await pinPage();
+        if (!b.isIos(ctx)) {
+            await ctx.device.back();
+            await pinPage();
+        }
         await sec.enterPin(ctx, '1111');
         await b.expectText(ctx, 'Incorrect PIN');
         await sec.enterPin(ctx, '1234');
