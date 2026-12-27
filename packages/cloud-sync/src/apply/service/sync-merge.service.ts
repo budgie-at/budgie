@@ -5,7 +5,6 @@ import {
     isPreExistingCanonical,
     PERSONAL_SYNC_ZONE,
     SyncApplyStateRepository,
-    SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
     TransactionConsolidationTypeEnum
 } from '@budgie/contracts';
@@ -69,20 +68,6 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 ? { ...merged, consolidationType: serverType }
                 : merged;
         });
-
-        const enqueueSaves = (transactions: readonly { readonly syncZone: string; readonly syncId: string }[]) =>
-            Effect.forEach(
-                transactions,
-                ({ syncZone, syncId }) =>
-                    outboxRepository.enqueue({
-                        recordType: SyncRecordTypeEnum.TRANSACTION,
-                        syncZone,
-                        syncId,
-                        operation: SyncOutboxOperationEnum.SAVE,
-                        changedColumns: '[]'
-                    }),
-                { discard: true }
-            );
 
         const endMerges = Effect.fnUntraced(function* (leftIds: readonly number[]) {
             const states = yield* repository.findStates(leftIds);
@@ -176,12 +161,19 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             const families = yield* leavingAccountRepository.findMergeFamilies(localId);
             const released = yield* applyStateRepository.withTriggers(releaseRows('accounts', localId, syncId, false));
             const halves = yield* leavingAccountRepository.findPrivateHalves(localId, families);
-            const halfIds = halves.filter(({ isCounted }) => isCounted === 0).map(({ id }) => id);
-            const countedIds = halves.filter(({ isCounted }) => isCounted === 1).map(({ id }) => id);
+            const counted = halves.filter(({ isCounted }) => isCounted === 1);
+            const feeOnlyIds = counted.filter(({ hasUncountedFee }) => hasUncountedFee === 1).map(({ id }) => id);
+            const countedIds = counted.filter(({ hasUncountedFee }) => hasUncountedFee === 0).map(({ id }) => id);
+            const halfIds = [...halves.filter(({ isCounted }) => isCounted === 0).map(({ id }) => id), ...feeOnlyIds];
 
-            yield* applyStateRepository.withTriggers(Effect.forEach(countedIds, id => applyRepository.deleteRow('transactions', id)));
+            yield* applyStateRepository.withTriggers(
+                Effect.andThen(
+                    Effect.forEach(countedIds, id => applyRepository.deleteRow('transactions', id)),
+                    leavingAccountRepository.keepOnlyFees(feeOnlyIds)
+                )
+            );
             yield* leavingAccountRepository.removeAccountFrom(halfIds, localId);
-            yield* Effect.flatMap(repository.findStates(halfIds), enqueueSaves);
+            yield* Effect.flatMap(repository.findStates(halfIds), states => outboxRepository.enqueueTransactionSaves(states));
 
             return { ...released, hasPrivateHalves: isNotEmptyArray(halfIds) };
         });
@@ -203,7 +195,8 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 accountId: number,
                 accountSyncId: string
             ) {
-                const moved = yield* repository.findMovedFromAccount(accountId, accountSyncId);
+                const isReturning = yield* leavingAccountRepository.isOwnShared(accountId);
+                const moved = yield* repository.findMovedFromAccount(accountId, accountSyncId, !isReturning);
 
                 yield* repository.forgetChanges(accountColumns, moved);
 

@@ -43,6 +43,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
         const transactionsTable = 'transactions';
+        const tagsTable = 'transaction_tags';
         const baseValuationProperties = ['baseInstrumentId', 'baseExchangeRate', 'baseAmount'];
         const tableColumnsCache = new WeakMap<SQLiteTable, ReturnType<typeof getTableColumns>>();
 
@@ -436,20 +437,38 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const naturalKeys = tableName === entriesTable ? [] : (SYNC_CHILD_NATURAL_KEYS[tableName] ?? []);
             const isSameRow = (first: Readonly<Record<string, SyncCellType>>, second: Readonly<Record<string, SyncCellType>>) =>
                 isSameEntryContent([first], [second], property => isEmptyArray(naturalKeys) || naturalKeys.includes(property));
+            const findRecreatedLocal = (serverCells: Readonly<Record<string, SyncCellType>>, candidates: readonly SyncLocalRowInterface[]) => {
+                const replacedIds = new Set(removedRows.filter(({ cells }) => isSameRow(cells, serverCells)).map(({ syncId }) => syncId));
+
+                return tableName === entriesTable ? null : (candidates.find(row => replacedIds.has(String(row['sync_id']))) ?? null);
+            };
             let isWritten = false;
+
+            const newPrimary = serverRows.find(
+                row =>
+                    tableName === tagsTable &&
+                    normalizeSyncCell(row.values['isPrimary']) === 1 &&
+                    !(isGated && normalizeSyncCell(baseRows.get(getSyncRowKey(tableName, row.syncId))?.values['isPrimary']) === 1)
+            );
+
+            const demotedRows = localRows.filter(
+                row =>
+                    isDefined(newPrimary) &&
+                    row['is_primary'] === 1 &&
+                    identityOf(row) !== `${newPrimary.syncZone}|${newPrimary.syncId}`
+            );
+
+            yield* Effect.forEach(demotedRows, row => repository.updateRow(tableName, row.localRowId, { is_primary: 0 }), { discard: true });
 
             for (const serverRow of serverRows) {
                 const serverCells = toServerCells(descriptor, serverRow, resolutions, unitIds);
                 const exactLocal = localByIdentity.get(`${serverRow.syncZone}|${serverRow.syncId}`);
+                const candidates = localRows.filter(
+                    candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
+                );
                 const adoptedLocal = isDefined(exactLocal)
                     ? null
-                    : yield* findAdoptedLocal(
-                          serverRow,
-                          serverCells,
-                          localRows.filter(
-                              candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
-                          )
-                      );
+                    : ((yield* findAdoptedLocal(serverRow, serverCells, candidates)) ?? findRecreatedLocal(serverCells, candidates));
                 const localRow = exactLocal ?? adoptedLocal;
                 const baseRow = baseRows.get(getSyncRowKey(tableName, serverRow.syncId));
 
@@ -474,7 +493,10 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                         localChanged: isGated ? null : new Set(),
                         authorship
                     });
-                    const updates = diffSyncCells(descriptor, result.merged, localCells);
+                    const updates = {
+                        ...diffSyncCells(descriptor, result.merged, localCells),
+                        ...(serverRow === newPrimary && isNotEmptyArray(demotedRows) && { is_primary: 1 })
+                    };
 
                     if (isNotEmptyArray(Object.keys(updates))) {
                         yield* repository.updateRow(tableName, localRow.localRowId, updates);

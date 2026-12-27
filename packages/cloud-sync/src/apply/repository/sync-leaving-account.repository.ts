@@ -6,6 +6,7 @@ import {
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
     SyncRecordTypeEnum,
+    TransactionEntryTypeEnum,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { and, eq } from 'drizzle-orm';
@@ -18,6 +19,12 @@ import { isNotEmptyArray } from '@rnw-community/shared';
 const namesAccount = (alias: string) => `(COALESCE(${alias}.from_account_id, 0) = ?1 OR COALESCE(${alias}.to_account_id, 0) = ?1)`;
 const isEntryOf = (entry: string, alias: string) =>
     `${entry}.deleted_at IS NULL AND ${alias}.id = COALESCE(${entry}.original_transaction_id, ${entry}.transaction_id)`;
+
+const hasTwinEntry = (condition: string) =>
+    `EXISTS (SELECT 1 FROM family mine INNER JOIN family other ON other.rootId = mine.rootId AND other.id <> mine.id
+        INNER JOIN transactions twin ON twin.id = other.id AND twin.deleted_at IS NULL
+        INNER JOIN transaction_entries copy ON ${isEntryOf('copy', 'twin')} AND copy.account_id = own.account_id
+        WHERE mine.id = t.id AND (twin.sync_id < t.sync_id OR NOT ${namesAccount('twin')}) AND ${condition})`;
 
 export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAccountRepository>()(
     '@budgie/cloud-sync/SyncLeavingAccountRepository',
@@ -43,16 +50,18 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                                 )
                             )
                     ).pipe(Effect.map(isNotEmptyArray)),
-                isSomeoneElses: (sharedPayload: string, accountSyncIds: readonly string[]) =>
+                isSomeoneElses: (sharedPayload: string, sharedAccounts: readonly string[], personalAccounts: readonly string[]) =>
                     Db.unsafeRead<{ readonly isOther: number }>(
-                        `WITH owner(id) AS (
-                            SELECT json_extract(?1, '$.encryptedFields.ownerId') WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NOT NULL
-                            UNION ALL SELECT json_extract(r.payload, '$.encryptedFields.ownerId') FROM json_each(?2) account
+                        `WITH owner(id, isNamedHere) AS (
+                            SELECT json_extract(?1, '$.encryptedFields.ownerId'), 1 WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NOT NULL
+                            UNION ALL SELECT json_extract(r.payload, '$.encryptedFields.ownerId'), account.value IN (SELECT value FROM json_each(?3))
+                                FROM json_each(?2) account
                                 LEFT JOIN sync_record r ON r.sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND r.sync_id = account.value
-                                WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NULL)
-                        SELECT COUNT(*) > 0 AND SUM(id IS NULL
-                            OR id IS (SELECT cloud_user_record_name FROM settings ORDER BY settings.id LIMIT 1)) = 0 AS isOther FROM owner`,
-                        [sharedPayload, JSON.stringify(accountSyncIds)]
+                                WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NULL),
+                        me(id) AS (SELECT cloud_user_record_name FROM settings ORDER BY settings.id LIMIT 1)
+                        SELECT COALESCE(SUM(id IS NULL OR (id IS (SELECT id FROM me) AND isNamedHere)) = 0
+                            AND SUM(id IS NOT (SELECT id FROM me)) > 0, 0) AS isOther FROM owner`,
+                        [sharedPayload, JSON.stringify(sharedAccounts), JSON.stringify(personalAccounts)]
                     ).pipe(Effect.map(([{ isOther }]) => isOther === 1)),
                 findUnseenShare: (accountSyncIds: readonly string[]) =>
                     Db.unsafeRead<{ readonly syncId: string }>(
@@ -81,18 +90,26 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                         [accountLocalId]
                     ),
                 findPrivateHalves: (accountLocalId: number, families: readonly { readonly id: number; readonly rootId: number }[]) =>
-                    Db.unsafeRead<{ readonly id: number; readonly isCounted: number }>(
+                    Db.unsafeRead<{ readonly id: number; readonly isCounted: number; readonly hasUncountedFee: number }>(
                         `WITH family AS MATERIALIZED (
                             SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.rootId') AS rootId FROM json_each(?2))
-                        SELECT t.id, MIN(EXISTS (SELECT 1 FROM family mine INNER JOIN family other ON other.rootId = mine.rootId AND other.id <> mine.id
-                                INNER JOIN transactions twin ON twin.id = other.id AND twin.deleted_at IS NULL
-                                INNER JOIN transaction_entries copy ON ${isEntryOf('copy', 'twin')} AND copy.account_id = own.account_id
-                                WHERE mine.id = t.id AND (twin.sync_id < t.sync_id OR NOT ${namesAccount('twin')}))) AS isCounted
+                        SELECT t.id, COALESCE(MIN(CASE WHEN own.type <> '${TransactionEntryTypeEnum.FEE}' THEN ${hasTwinEntry('TRUE')} END), 0) AS isCounted,
+                            COALESCE(MAX(own.type = '${TransactionEntryTypeEnum.FEE}' AND NOT ${hasTwinEntry(
+                                `(copy.type = own.type OR copy.amount >= own.amount + (SELECT SUM(principal.amount) FROM transaction_entries principal
+                                    WHERE ${isEntryOf('principal', 't')} AND principal.account_id = own.account_id AND principal.type <> own.type))`
+                            )}), 0) AS hasUncountedFee
                         FROM transactions t INNER JOIN accounts a ON a.id = ?1 AND a.sync_zone = '${HOUSEHOLD_SYNC_ZONE}'
                         LEFT JOIN transaction_entries own ON ${isEntryOf('own', 't')} AND own.account_id <> ?1
                         WHERE ${namesAccount('t')} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND (own.id IS NOT NULL OR t.deleted_at IS NOT NULL)
                         GROUP BY t.id`,
                         [accountLocalId, JSON.stringify(families)]
+                    ),
+                keepOnlyFees: (transactionIds: readonly number[]) =>
+                    write(
+                        'transaction_entries',
+                        'delete',
+                        `DELETE FROM transaction_entries WHERE transaction_id IN (SELECT value FROM json_each(?1)) AND type <> '${TransactionEntryTypeEnum.FEE}'`,
+                        [JSON.stringify(transactionIds)]
                     ),
                 removeAccountFrom: (transactionIds: readonly number[], accountLocalId: number) =>
                     Effect.andThen(

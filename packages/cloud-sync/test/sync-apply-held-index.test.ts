@@ -38,7 +38,8 @@ const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     accountIds: [],
     keptColumns: null,
     leftMergeIds: [],
-    localId: null
+    localId: null,
+    isLeft: false
 };
 
 const makeCategoryRecord = (recordName: string, zone = PERSONAL_SYNC_ZONE, parentSyncId?: string): SyncIncomingRecordInterface => ({

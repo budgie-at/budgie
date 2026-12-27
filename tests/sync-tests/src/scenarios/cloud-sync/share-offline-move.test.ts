@@ -289,5 +289,44 @@ describe('cloud-sync/moves the other device did not see', () => {
                 yield* expectAccounts(bobDb, [{ title: 'Bobs too', zone: PERSONAL_SYNC_ZONE, amount: -3 }]);
             })
         );
+
+        it.effect.each(orders)('keeps a private comment private when their transfer has the same id: $zones $delivery', order =>
+            Effect.gen(function* () {
+                const { phone, bob, clouds } = yield* start(order);
+
+                yield* seedAccount(testDb, 'Mine', 8);
+                yield* giveSameIds(testDb, false);
+                yield* shareAccount(testDb, (yield* new TestSeedService(testDb).account({ title: 'Joint' })).id);
+                yield* phone.sync;
+                const bobAccount = yield* new TestSeedService(bobDb).account({ title: 'Bobs' });
+
+                yield* shareAccount(bobDb, bobAccount.id);
+                yield* bob.sync;
+                const [joint] = yield* queryRows<{ readonly id: number }>(bobDb, `SELECT id FROM accounts WHERE title = 'Joint'`);
+
+                yield* new TestSeedService(bobDb).directTransfer({
+                    exchangeRate: 1,
+                    operatedAt: OPERATED_AT,
+                    sourceAccountId: bobAccount.id,
+                    sourceAmount: PRECISION,
+                    sourceEntryExchangeRate: 1,
+                    targetAccountId: joint.id,
+                    targetAmount: PRECISION,
+                    toIban: null,
+                    title: 'To the joint account'
+                });
+                yield* giveSameIds(bobDb, false);
+                yield* refreshAllBalances(bobDb);
+                yield* bob.sync;
+                yield* testDb.$client.unsafe(`UPDATE transactions SET comment = 'only for me' WHERE title = 'Mine lunch'`);
+                yield* phone.pull;
+                yield* phone.sync;
+
+                expect(JSON.stringify(clouds.household.pull('spy'))).not.toContain('only for me');
+                expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transactions WHERE title = 'Mine lunch'`)).toEqual([
+                    { zone: PERSONAL_SYNC_ZONE }
+                ]);
+            })
+        );
     });
 });

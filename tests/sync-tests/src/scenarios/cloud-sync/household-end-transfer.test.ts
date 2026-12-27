@@ -86,6 +86,17 @@ const duplicate = (phone: Edits) =>
         yield* phone.consolidate;
     });
 
+const duplicateWithFee = (phone: Edits) =>
+    Effect.gen(function* () {
+        yield* transfer(phone, 'mono-from', 'mono-to');
+        yield* phone.run(
+            `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, amount, exchange_rate)
+            SELECT 'manual-fee', t.sync_zone, 'FEE', t.from_account_id, t.id, ${PRECISION}, 1 FROM transactions t WHERE t.title = 'Pocket money'`
+        );
+        yield* phone.bank('tx-expense', { seconds: 4, amount: 2 * PRECISION, mcc: '4829' });
+        yield* phone.consolidate;
+    });
+
 const ledgers = [
     { name: 'a transfer out', balance: -3, halves: 1, write: (phone: Edits) => transfer(phone, 'mono-from', 'mono-to') },
     { name: 'a transfer in', balance: 1, halves: 1, write: (phone: Edits) => transfer(phone, 'mono-to', 'mono-from') },
@@ -103,6 +114,7 @@ const ledgers = [
     },
     { name: 'a merged transfer', balance: -3, halves: 0, write: merge },
     { name: 'a transfer counted twice', balance: -3, halves: 0, isMergeEndedForAll: true, write: duplicate },
+    { name: 'a transfer counted twice with a fee of its own', balance: -4, halves: 1, isMergeEndedForAll: true, write: duplicateWithFee },
     { name: 'an expense refunded to a shared account', balance: -3, halves: 0, write: refund },
     { name: 'a shared expense refunded here', balance: 1, halves: 0, isMergeEndedForAll: true, write: refundOfShared },
     { name: 'a transfer between shared accounts', balance: -1, halves: 0, write: (phone: Edits) => transfer(phone, 'mono-to', 'euro') }

@@ -466,7 +466,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             const stillPaused = new Set((yield* findPausedZones).map(({ syncZone }) => syncZone));
             const paused = yield* repository.findSchemaPaused;
             const { result } = yield* applyWaiting(
-                [...paused.filter(({ syncZone }) => !stillPaused.has(syncZone)), ...(yield* repository.findStaleMoves)],
+                [...paused, ...(yield* repository.findStaleMoves)].filter(({ syncZone }) => !stillPaused.has(syncZone)),
                 true
             );
 

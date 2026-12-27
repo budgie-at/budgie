@@ -26,5 +26,5 @@ export type TransactionEntryUpdateInputInterface = Partial<
         | 'providerBalance'
         | 'originalTransactionId'
     > &
-        Pick<TransactionEntryEntityInterface, 'updatedAt'>
+        Pick<TransactionEntryEntityInterface, 'createdAt' | 'updatedAt'>
 >;

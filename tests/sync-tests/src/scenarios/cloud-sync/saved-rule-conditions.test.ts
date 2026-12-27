@@ -41,6 +41,13 @@ const cases: readonly RuleCaseInterface[] = [
         leading: ['Tea'],
         trailing: ['Coffee', 'Milk'],
         result: ['Milk']
+    },
+    {
+        name: 'one replaces the first condition and the other removes the second',
+        before: ['Coffee', 'Tea'],
+        leading: ['Tea', 'Milk'],
+        trailing: ['Coffee'],
+        result: ['Milk']
     }
 ];
 
@@ -91,6 +98,27 @@ describe('cloud-sync/a rule saved in the form on two devices', () => {
                         })
                     );
                 })
+        );
+
+        it.effect('keeps an offline edit when an older version recreates the rows it did not change', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, both, exchange, exchanged } = yield* start;
+
+                yield* saveRuleForm(phone, ['Coffee']);
+                yield* exchange;
+                yield* saveRuleForm(phone, ['Tea']);
+                yield* tablet.run(
+                    `INSERT INTO rule_conditions (sync_id, sync_zone, rule_id, field, operator, value)
+                    SELECT 'recreated', sync_zone, rule_id, field, operator, value FROM rule_conditions`
+                );
+                yield* tablet.run(`DELETE FROM rule_conditions WHERE sync_id <> 'recreated'`);
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* exchanged();
+                yield* both(device =>
+                    Effect.map(device.column('SELECT value FROM rule_conditions'), values => void expect(values).toEqual(['Tea']))
+                );
+            })
         );
     });
 });

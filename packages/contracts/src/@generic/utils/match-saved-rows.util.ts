@@ -1,3 +1,5 @@
+import { isDefined } from '@rnw-community/shared';
+
 const isSameContent = (stored: object, input: object): boolean => {
     const storedCells = new Map<string, unknown>(Object.entries(stored));
 
@@ -11,18 +13,28 @@ export const matchSavedRows = <TInput extends object, TStored extends TInput & {
 ) => {
     const matches = new Map<TInput, TStored>();
 
-    for (const role of new Set(inputs.map(getRole))) {
-        const roleInputs = inputs.filter(input => getRole(input) === role);
-        const lastFirst = storedRows.filter(row => getRole(row) === role).toReversed();
-        const isListed = (row: TStored) => roleInputs.some(input => isSameContent(row, input));
-        const surplus = Math.max(lastFirst.length - roleInputs.length, 0);
-        const removed = new Set([...lastFirst.filter(row => !isListed(row)), ...lastFirst.filter(isListed)].slice(0, surplus));
+    const used = new Set<TStored>();
+    const pair = (input: TInput, row: TStored | undefined) => {
+        if (isDefined(row)) {
+            matches.set(input, row);
+            used.add(row);
+        }
+    };
 
-        lastFirst
-            .filter(row => !removed.has(row))
-            .toReversed()
-            .forEach((row, index) => matches.set(roleInputs[index], row));
-    }
+    inputs.forEach(input =>
+        pair(
+            input,
+            storedRows.find(row => !used.has(row) && getRole(row) === getRole(input) && isSameContent(row, input))
+        )
+    );
+    inputs
+        .filter(input => !matches.has(input))
+        .forEach(input =>
+            pair(
+                input,
+                storedRows.find(row => !used.has(row) && getRole(row) === getRole(input))
+            )
+        );
 
     return {
         keptIds: [...matches.values()].map(({ id }) => id),

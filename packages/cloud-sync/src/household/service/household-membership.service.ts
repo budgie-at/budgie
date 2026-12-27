@@ -5,7 +5,6 @@ import {
     SYNC_DELETED_RECORD_TYPE,
     RANDOM_SYNC_ID_SQL,
     SYNC_IDENTITY_TABLES,
-    SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
     SyncApplyStateRepository,
     SyncRecordRepository
@@ -17,7 +16,6 @@ import * as Layer from 'effect/Layer';
 
 import { SyncAccountBalanceRefresher } from '../../apply/service/sync-account-balance-refresher.service';
 import { SyncMergeService } from '../../apply/service/sync-merge.service';
-import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareService } from '../../share/service/household-share.service';
@@ -138,26 +136,6 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 )
             );
 
-            const enqueueSaves = Effect.fnUntraced(function* (
-                transactions: readonly { readonly syncId: string; readonly syncZone: string }[],
-                columns: readonly string[]
-            ) {
-                const changedColumns = yield* stringifySyncJson(columns);
-
-                yield* Effect.forEach(
-                    transactions,
-                    ({ syncId, syncZone }) =>
-                        outboxRepository.enqueue({
-                            recordType: SyncRecordTypeEnum.TRANSACTION,
-                            syncZone,
-                            syncId,
-                            operation: SyncOutboxOperationEnum.SAVE,
-                            changedColumns
-                        }),
-                    { discard: true }
-                );
-            });
-
             const enqueueUnrecordedPersonalRoots = Db.mutation(
                 { type: 'insert', tables: ['sync_outbox'] },
                 Effect.forEach(
@@ -196,8 +174,8 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                                     const remappedGroupOwners = yield* findRemappedGroupOwners;
 
                                     yield* remapRejectedGroups;
-                                    yield* enqueueSaves(remappedGroupOwners, [rejectedGroupsTable]);
-                                    yield* enqueueSaves(personalTransfers, transferColumns);
+                                    yield* outboxRepository.enqueueTransactionSaves(remappedGroupOwners, [rejectedGroupsTable]);
+                                    yield* outboxRepository.enqueueTransactionSaves(personalTransfers, transferColumns);
                                     yield* removeHouseholdRows;
                                 })
                             );

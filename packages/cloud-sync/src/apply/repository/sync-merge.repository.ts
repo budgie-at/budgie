@@ -65,8 +65,12 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                             OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
                     [accountLocalId]
                 ),
-            findMovedFromAccount: (accountLocalId: number, accountSyncId: string) =>
-                Db.unsafeRead<SyncMovedTransactionInterface>(SYNC_MOVED_TRANSACTIONS_SQL, [accountLocalId, accountSyncId]),
+            findMovedFromAccount: (accountLocalId: number, accountSyncId: string, isLeaving: boolean) =>
+                Db.unsafeRead<SyncMovedTransactionInterface>(SYNC_MOVED_TRANSACTIONS_SQL, [
+                    accountLocalId,
+                    accountSyncId,
+                    Number(isLeaving)
+                ]),
             holdUntilReturned: (tableName: string, missingSyncId: string, ids: readonly number[]) =>
                 Db.mutation(
                     { type: 'insert', tables: ['sync_pending'] },

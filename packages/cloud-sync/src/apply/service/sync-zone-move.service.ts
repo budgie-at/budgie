@@ -14,6 +14,7 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
+import { SYNC_LABEL_RECORD_TYPES } from '../../mapping/constant/sync-label-record-types.constant';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
@@ -86,20 +87,24 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             });
         });
 
-        const findSharedAccounts = ({ rows }: SyncApplyUnitInterface['decoded']) =>
+        const findAccounts = ({ rows }: SyncApplyUnitInterface['decoded']) =>
             rows.flatMap(({ references }) => references.filter(({ tableName }) => tableName === 'accounts').map(({ key }) => key));
 
         const isSomeoneElses = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface, storedPayload: string | null) {
             const isIncomingShared = unit.decoded.zone === HOUSEHOLD_SYNC_ZONE;
+            const stored = yield* toStoredSyncApplyItem(storedPayload ?? '', null).pipe(Effect.orElseSucceed(() => null));
             const shared = isIncomingShared
                 ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName)
-                : yield* toStoredSyncApplyItem(storedPayload ?? '', null).pipe(Effect.orElseSucceed(() => null));
+                : stored;
+            const storedAccounts = isDefined(stored) ? findAccounts(stored.decoded) : [];
+            const incomingAccounts = findAccounts(unit.decoded);
 
             return (
                 isDefined(shared) &&
                 (yield* leavingAccountRepository.isSomeoneElses(
                     shared.envelopeJson,
-                    findSharedAccounts(isIncomingShared ? unit.decoded : shared.decoded)
+                    isIncomingShared ? incomingAccounts : storedAccounts,
+                    isIncomingShared ? storedAccounts : incomingAccounts
                 ))
             );
         });
@@ -109,7 +114,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const otherZone = decoded.zone === PERSONAL_SYNC_ZONE ? HOUSEHOLD_SYNC_ZONE : PERSONAL_SYNC_ZONE;
             const movedFrom = unit.movedFrom ?? otherZone;
 
-            if ([SyncRecordTypeEnum.CATEGORY, SyncRecordTypeEnum.TAG].includes(decoded.recordType)) {
+            if (SYNC_LABEL_RECORD_TYPES.includes(decoded.recordType)) {
                 return false;
             }
 
