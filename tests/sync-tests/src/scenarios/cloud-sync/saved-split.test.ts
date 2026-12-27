@@ -16,7 +16,14 @@ const SET_CATEGORY = `UPDATE transaction_entries SET category_id = (SELECT id FR
 const cases = [
     { name: 'two amount edits', leading: setAmounts([6, 2, 2]), trailing: setAmounts([5, 2, 3]), result: ['5 -', '2 -', '3 -'] },
     { name: 'a category, then amounts', leading: SET_CATEGORY, trailing: setAmounts([4, 4, 2]), result: ['4 Custom', '4 -', '2 -'] },
-    { name: 'amounts, then a category', leading: setAmounts([4, 4, 2]), trailing: SET_CATEGORY, result: ['4 Custom', '4 -', '2 -'] }
+    { name: 'amounts, then a category', leading: setAmounts([4, 4, 2]), trailing: SET_CATEGORY, result: ['4 Custom', '4 -', '2 -'] },
+    {
+        name: 'the same amounts and one category',
+        leading: `${setAmounts([4, 4, 2])}, category_source = 'USER', category_id = CASE substr(sync_id, -1)
+            WHEN '0' THEN (SELECT id FROM categories WHERE title = 'Custom') ELSE category_id END`,
+        trailing: setAmounts([4, 4, 2]),
+        result: ['4 Custom', '4 -', '2 -']
+    }
 ];
 
 describe('cloud-sync/a split that two devices change offline', () => {
