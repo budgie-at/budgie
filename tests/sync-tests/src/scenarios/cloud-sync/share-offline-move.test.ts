@@ -264,6 +264,47 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect('keeps an unsent expense when the account is shared again and only the private data was downloaded', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, clouds, steps } = yield* startJoint(orders[0]);
+
+                yield* steps.share;
+                yield* steps.sync;
+                yield* steps.unshare;
+                yield* steps.sync;
+                const [{ id: accountId }] = yield* queryRows<{ readonly id: number }>(tabletDb, 'SELECT id FROM accounts');
+
+                yield* new TestSeedService(tabletDb).manualExpense({
+                    accountId,
+                    amount: 3 * PRECISION,
+                    operatedAt: OPERATED_AT,
+                    title: 'Unsent'
+                });
+                yield* refreshAllBalances(tabletDb);
+                yield* steps.share;
+                yield* phone.upload;
+                yield* onShareDevice(
+                    tabletDb,
+                    Effect.flatMap(SyncApplyService, service =>
+                        Effect.andThen(
+                            Effect.forEach(clouds.personal.pull('tablet-personal'), batch => service.apply(batch, true)),
+                            service.applyAwaited([PERSONAL_SYNC_ZONE], () => Effect.void)
+                        )
+                    )
+                );
+                expect(yield* countRows(tabletDb, 'transaction_entries')).toBe(2);
+                yield* tablet.pull;
+                yield* tablet.sync;
+                yield* phone.pull;
+
+                for (const database of [tabletDb, testDb]) {
+                    expect((yield* readDevice(database)).accounts).toEqual([
+                        { title: 'Joint', zone: HOUSEHOLD_SYNC_ZONE, amount: -11, transactions: 2 }
+                    ]);
+                }
+            })
+        );
+
         it.effect.each(orders)('a live record with a stale mark of a move counts as live: $zones $delivery', order =>
             Effect.gen(function* () {
                 const { phone, tablet, clouds, steps } = yield* startJoint(order);

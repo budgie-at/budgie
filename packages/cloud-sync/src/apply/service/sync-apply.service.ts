@@ -23,10 +23,12 @@ import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-s
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
+import { SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
+import { readMovedField } from '../utils/read-moved-field.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 import { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
@@ -472,6 +474,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             syncZones: readonly string[],
             onApplied: (result: SyncApplyResultInterface) => Effect.Effect<void, E, R>
         ) {
+            yield* repository.awaitGoneMoves(syncZones);
+
             const lastId = yield* repository.findLastPendingId;
             let afterId = 0;
             let rows = yield* repository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
@@ -500,7 +504,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             resume,
             applyAwaited,
             findPausedZones,
-            resolveConflict: (record: SyncIncomingRecordInterface) => apply({ records: [record], deletions: [] })
+            resolveConflict: (incoming: SyncIncomingRecordInterface) =>
+                apply({ records: [incoming], deletions: [] }, isNotEmptyString(readMovedField(incoming.record, SYNC_MOVED_TO_FIELD)))
         };
     })
 }) {

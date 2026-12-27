@@ -9,7 +9,7 @@ import {
     SyncRecordEntityTable,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
-import { and, between, eq, inArray, like, ne, or, sql } from 'drizzle-orm';
+import { and, between, eq, inArray, like, ne, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -50,15 +50,14 @@ const IS_MISSING_ROW_PRESENT = [
     .map(([tableName, query]) => `(sync_pending.missing_record_type = '${tableName}' AND EXISTS (${query}))`)
     .join(' OR ');
 
+const MOVED_TO = `json_extract(sync_pending.payload, '$.encryptedFields.movedTo')`;
+const IS_MOVE_GONE = `EXISTS (SELECT 1 FROM sync_record gone WHERE gone.sync_id = sync_pending.sync_id
+    AND gone.record_type = '${SYNC_DELETED_RECORD_TYPE}' AND gone.sync_zone = ${MOVED_TO})`;
+
 const isAwaitedIn = (syncZones: readonly string[]) =>
     and(
-        inArray(SyncPendingEntityTable.syncZone, syncZones),
-        or(
-            eq(SyncPendingEntityTable.missingRecordType, SYNC_AWAITED_MISSING_RECORD_TYPE),
-            sql`EXISTS (SELECT 1 FROM sync_record gone WHERE gone.sync_id = ${SyncPendingEntityTable.syncId}
-                AND gone.record_type = ${SYNC_DELETED_RECORD_TYPE}
-                AND gone.sync_zone = json_extract(${SyncPendingEntityTable.payload}, '$.encryptedFields.movedTo'))`
-        )
+        eq(SyncPendingEntityTable.missingRecordType, SYNC_AWAITED_MISSING_RECORD_TYPE),
+        inArray(SyncPendingEntityTable.syncZone, syncZones)
     );
 
 const findPendingPage = (condition: SQL | undefined, limit = Number.MAX_SAFE_INTEGER, afterId = 0, lastId = Number.MAX_SAFE_INTEGER) =>
@@ -272,7 +271,7 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
             Effect.map(rows => rows[0].id ?? 0)
         ),
         findResolvablePending: (afterId: number, lastId: number, limit: number) =>
-            findPendingPage(sql.raw(`(${IS_MISSING_ROW_PRESENT})`), limit, afterId, lastId),
+            findPendingPage(sql.raw(`(${IS_MISSING_ROW_PRESENT}) AND NOT ${IS_MOVE_GONE}`), limit, afterId, lastId),
         findStaleMoves: Db.query(db =>
             db
                 .select({
@@ -296,6 +295,19 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                     )
                 )
         ),
+        awaitGoneMoves: (syncZones: readonly string[]) =>
+            Db.query(db =>
+                db
+                    .update(SyncPendingEntityTable)
+                    .set({ missingRecordType: SYNC_AWAITED_MISSING_RECORD_TYPE })
+                    .where(
+                        and(
+                            ne(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE),
+                            inArray(sql.raw(MOVED_TO), syncZones),
+                            sql.raw(IS_MOVE_GONE)
+                        )
+                    )
+            ),
         findAwaited: (syncZones: readonly string[], afterId: number, lastId: number, limit: number) =>
             findPendingPage(isAwaitedIn(syncZones), limit, afterId, lastId),
         findTransactionsOfEntries: (entrySyncIds: readonly string[]) =>
