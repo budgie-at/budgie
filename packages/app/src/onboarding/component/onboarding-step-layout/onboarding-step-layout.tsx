@@ -2,12 +2,12 @@ import { logAndContinue } from '@budgie/contracts';
 import { useFocusEffect } from 'expo-router';
 import { ReactNode } from 'react';
 
-import { BottomChromeInsetProvider, EdgeFade, ScreenChromeFrame, ScreenChromeHeader } from '@rnw-community/react-native-screen-chrome';
+import { BottomChromeInsetProvider, ScreenChromeFrame, ScreenChromeHeader } from '@rnw-community/react-native-screen-chrome';
 import { isDefined } from '@rnw-community/shared';
 
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { RevealGate } from '../../../@generic/component/reveal-gate/reveal-gate';
-import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../../@generic/constant/screen-chrome-config.constant';
+import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
@@ -63,7 +63,7 @@ export const OnboardingStepLayout = (props: Props) => {
 
                         <RevealGate isLoading={isLoading}>{children}</RevealGate>
 
-                        <EdgeFade position="top" scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
+                        <ScreenHeaderBackdrop />
 
                         {isDefined(footer) ? <OnboardingStepFooter>{footer}</OnboardingStepFooter> : null}
                     </ScreenChromeFrame>
