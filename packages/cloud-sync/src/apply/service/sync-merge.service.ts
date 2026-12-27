@@ -103,7 +103,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             yield* repository.clearTypes(
                 leftStates.filter(state => isPreExistingCanonical(state) && isDefined(state.parentId)).map(({ id }) => id)
             );
-            yield* pendingRepository.removePendingBatch(ended);
+            yield* pendingRepository.removeAppliedPending(ended);
 
             yield* repository.forgetChanges([parentColumn], sources);
             yield* repository.forgetChanges(

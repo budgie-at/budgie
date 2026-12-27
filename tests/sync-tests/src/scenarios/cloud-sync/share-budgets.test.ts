@@ -395,6 +395,22 @@ describe('cloud-sync/share-budgets', () => {
             })
         );
 
+        it.effect('uses the shared copy of a built-in category that the budget already named elsewhere', () =>
+            Effect.gen(function* () {
+                const { clouds, budget } = yield* startBudgetShare;
+
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO budget_sinking_funds (sync_id, budget_id, category_id, name, target_amount, due_at) VALUES ('fund', ?, ?, 'Food', 40, 0)`,
+                    [budget.id, GROCERIES_ID]
+                );
+                yield* uploadDevice(testDb, clouds);
+
+                expect(
+                    yield* queryRows(testDb, `SELECT c.sync_zone FROM budget_sinking_funds f INNER JOIN categories c ON c.id = f.category_id`)
+                ).toEqual([{ sync_zone: HOUSEHOLD_SYNC_ZONE }]);
+            })
+        );
+
         it.effect('keeps syncing a shared budget that arrived before its built-in category', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startBudgetShare;

@@ -82,7 +82,8 @@ export const makeHouseholdLabelQueries = () => {
                             FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
                             INNER JOIN "${ownerTable}" o ON o.id = r.${ownerColumn}
                             ${joinUnsent('o', ownerColumn === 'id' ? column : referencingTable)}
-                            WHERE NOT ${isSynced('l')} AND o.sync_zone = ?1 AND l.sync_zone = ?2 AND o.deleted_at IS NULL`,
+                            WHERE o.sync_zone = ?1 AND l.sync_zone = ?2 AND o.deleted_at IS NULL AND (NOT ${isSynced('l')}
+                                OR (isUsed AND EXISTS (SELECT 1 FROM "${tableName}" copy WHERE copy.sync_zone = ?1 AND copy.sync_id = l.sync_id)))`,
                         [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
                     ).pipe(Effect.map(rows => rows.map(row => ({ ...row, referencingTable, column }))));
                 }
