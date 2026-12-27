@@ -31,6 +31,10 @@ const joinUnsent = (owner: string, changed: string) =>
     LEFT JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id
         AND synced.record_type <> '${SYNC_DELETED_RECORD_TYPE}'`;
 const isSynced = (label: string) => `COALESCE(instr(synced.payload, ${label}.sync_id) > 0, synced.sync_id IS NOT NULL)`;
+const IS_SERIES_CATEGORY_SHARED = `(c.id IS NULL OR (c.id = f.category_id AND NOT ${isSynced('c')})
+    OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND ${isSameLabel('c', 'known', 'categories')}))`;
+const IS_SERIES_MERGED = `EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
+    AND merged.merchant_key = s.merchant_key AND merged.period_days = s.period_days AND ${isSynced('merged')})`;
 
 export const makeHouseholdLabelQueries = () => {
     const select = <T extends object>(sqlText: string, params: readonly (string | number)[] = []) => Db.unsafeRead<T>(sqlText, [...params]);
@@ -89,12 +93,8 @@ export const makeHouseholdLabelQueries = () => {
                 INNER JOIN recurring_series s ON s.id = f.recurring_series_id
                 ${joinUnsent('b', 'budget_sinking_funds')}
                 LEFT JOIN categories c ON c.id = s.category_id
-                WHERE NOT ${isSynced('s')} AND b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND (f.deleted_at IS NOT NULL
-                    OR ((c.id IS NULL OR (c.id = f.category_id AND NOT ${isSynced('c')})
-                        OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND ${isSameLabel('c', 'known', 'categories')}))
-                    AND NOT EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
-                        AND merged.merchant_key = s.merchant_key AND merged.period_days = s.period_days
-                        AND ${isSynced('merged')})))`,
+                WHERE NOT ${isSynced('s')} AND b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL
+                    AND (f.deleted_at IS NOT NULL OR (${IS_SERIES_CATEGORY_SHARED} AND NOT ${IS_SERIES_MERGED}))`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ),
         findMisalignedIntegrations: select<Pick<HouseholdRowIdentityInterface, 'id' | 'syncZone'>>(

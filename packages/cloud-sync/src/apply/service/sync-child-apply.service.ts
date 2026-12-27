@@ -454,15 +454,6 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const naturalKeys = tableName === entriesTable ? [] : (SYNC_CHILD_NATURAL_KEYS[tableName] ?? []);
             const isSameRow = (first: Readonly<Record<string, SyncCellType>>, second: Readonly<Record<string, SyncCellType>>) =>
                 isSameEntryContent([first], [second], property => isEmptyArray(naturalKeys) || naturalKeys.includes(property));
-            const findRecreatedLocal = (serverCells: Readonly<Record<string, SyncCellType>>, candidates: readonly SyncLocalRowInterface[]) => {
-                if (tableName === entriesTable) {
-                    return null;
-                }
-
-                const replacedIds = new Set(removedRows.filter(({ cells }) => isSameRow(cells, serverCells)).map(({ syncId }) => syncId));
-
-                return candidates.find(row => replacedIds.has(String(row['sync_id']))) ?? null;
-            };
             const isConditionEdited = (
                 localCells: Readonly<Record<string, SyncCellType>>,
                 baseCells: Readonly<Record<string, SyncCellType>> | null
@@ -482,9 +473,13 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 const candidates = localRows.filter(
                     candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
                 );
+                const replacedRows = removedRows.filter(({ cells }) => isSameRow(cells, serverCells));
+                const replacedLocal = candidates.find(
+                    row => tableName !== entriesTable && replacedRows.some(({ syncId }) => syncId === row['sync_id'])
+                );
                 const adoptedLocal = isDefined(exactLocal)
                     ? null
-                    : ((yield* findAdoptedLocal(serverRow, serverCells, candidates)) ?? findRecreatedLocal(serverCells, candidates));
+                    : ((yield* findAdoptedLocal(serverRow, serverCells, candidates)) ?? replacedLocal);
                 const localRow = exactLocal ?? adoptedLocal;
                 const baseRow = baseRows.get(getSyncRowKey(tableName, serverRow.syncId));
 
@@ -501,7 +496,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     const localCells = toLocalCells(descriptor, localRow);
                     const baseCells = isDefined(baseRow)
                         ? yield* toBaseCells(descriptor, baseRow, unitIds)
-                        : (removedRows.find(({ cells }) => isDefined(adoptedLocal) && isSameRow(cells, serverCells))?.cells ?? null);
+                        : (replacedRows.find(() => isDefined(adoptedLocal))?.cells ?? null);
                     const isConditionKept = isConditionEdited(localCells, baseCells);
                     const result = mergeSyncRow({
                         local: localCells,
@@ -524,7 +519,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     if (isConditionKept || isNotEmptyArray(result.keptLocal)) {
                         keptColumns.push(tableName);
                     }
-                } else if (isGated && (isDefined(baseRow) || removedRows.some(({ cells }) => isSameRow(cells, serverCells)))) {
+                } else if (isGated && (isDefined(baseRow) || isNotEmptyArray(replacedRows))) {
                     keptColumns.push(tableName);
                 } else {
                     if (serverCells['isPrimary'] === 1) {
@@ -585,9 +580,6 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
     })
 }) {
     static readonly layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
-        Layer.provide([
-            SyncApplyRepository.layer,
-            TransactionEntryBaseValuationRepository.layer
-        ])
+        Layer.provide([SyncApplyRepository.layer, TransactionEntryBaseValuationRepository.layer])
     );
 }
