@@ -356,7 +356,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
             yield* passService.process(fresh, tracker);
             const waiting = yield* passService.loadWaitingFor(
-                batch.deletions.map(({ recordName }) => recordName),
+                deletions.map(({ recordName }) => recordName),
                 tracker
             );
 

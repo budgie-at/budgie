@@ -131,6 +131,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
             }),
         removePending: () => Effect.void,
         removePendingBatch: () => Effect.void,
+        removeAppliedPending: () => Effect.void,
         findLastPendingId: Effect.succeed(0),
         countPending: Effect.sync(() => addedPending.length)
     });

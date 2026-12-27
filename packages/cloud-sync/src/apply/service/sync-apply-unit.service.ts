@@ -262,14 +262,21 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const parentKey = getSyncRowKey(parentTable, parentRow.syncId);
             const parentLocalId = localParent.localRowId;
             const changedColumns = isDefined(outbox) ? readChangedColumns(outbox.changedColumns) : [];
-            const { baseRows, baseEntries, isUploaded, isHalfReturning } = yield* entryApplyService.loadBase(unit);
             const localCells = toLocalCells(parentDescriptor, localParent);
+            const isLocalHalf =
+                localCells['type'] === TransactionTypeEnum.TRANSFER &&
+                isDefined(localCells['fromAccountId']) !== isDefined(localCells['toAccountId']);
+            const { baseRows, baseEntries, isUploaded, isHalfReturning } = yield* entryApplyService.loadBase(unit, isLocalHalf);
             const baseParent = baseRows.get(parentKey);
             const baseCells = isDefined(baseParent) ? yield* childApplyService.toBaseCells(parentDescriptor, baseParent, unitIds) : null;
+            const isReturningSide = (property: string): boolean =>
+                isHalfReturning && ['fromAccountId', 'toAccountId'].includes(property) && !isDefined(localCells[property]);
             const changedProperties = new Set(
                 parentDescriptor.columns
-                    .filter(column => changedColumns.includes(getSyncColumnName(parentDescriptor, column.property)))
-                    .map(column => column.property)
+                    .map(({ property }) => property)
+                    .filter(
+                        property => changedColumns.includes(getSyncColumnName(parentDescriptor, property)) && !isReturningSide(property)
+                    )
             );
 
             unitIds.set(parentKey, parentLocalId);

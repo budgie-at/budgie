@@ -391,16 +391,18 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
         );
 
         it.effect.each(
-            briefRows.flatMap(row => [
-                { ...row, isUnshareSent: true },
-                { ...row, isUnshareSent: false }
-            ])
+            briefRows.flatMap(row => (['sent', 'not sent', 'after a comment on the tablet'] as const).map(unshared => ({ ...row, unshared })))
         )('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);
 
+                if (row.unshared === 'after a comment on the tablet') {
+                    yield* tabletDb.$client.unsafe(`UPDATE transactions SET comment = 'From the tablet' WHERE ${LIVE_TRANSFER}`);
+                    yield* runSteps('t');
+                }
+
                 yield* unshare;
-                yield* row.isUnshareSent ? exchange : Effect.andThen(sendOther, runSteps('P'));
+                yield* row.unshared === 'sent' ? exchange : Effect.andThen(sendOther, runSteps('P'));
                 yield* testDb.$client.unsafe(
                     `UPDATE transaction_entries SET amount = ? WHERE transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`,
                     [3 * PRECISION]
@@ -411,6 +413,37 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 yield* runSteps('Pp');
                 yield* exchange;
                 yield* expectFamily({ [PRIVATE]: row.isIncoming ? 2 : -4, ...other }, other);
+                expect(
+                    yield* queryRows(
+                        testDb,
+                        `SELECT id FROM transactions WHERE ${LIVE_TRANSFER} AND from_account_id IS NOT NULL AND to_account_id IS NOT NULL`
+                    )
+                ).toHaveLength(1);
+            })
+        );
+
+        it.effect.each(briefRows)('keeps the other half away when the payer made an expense of the transfer meanwhile: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own } = yield* startWithTransfer(row);
+                const left = { [SHARED]: -4 };
+
+                yield* testDb.$client.unsafe(`DELETE FROM transaction_entries WHERE account_id = (SELECT id FROM accounts WHERE title = ?)
+                    AND transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`, [SHARED]);
+                yield* testDb.$client.unsafe(
+                    row.isIncoming
+                        ? `UPDATE transactions SET type = 'INCOME', from_account_id = NULL WHERE ${LIVE_TRANSFER}`
+                        : `UPDATE transactions SET type = 'EXPENSE', to_account_id = NULL WHERE ${LIVE_TRANSFER}`
+                );
+                yield* editsOf(testDb).refresh;
+                yield* unshare;
+                yield* sendOther;
+                yield* runSteps('P');
+                yield* share;
+                yield* sendOther;
+                yield* runSteps('Pp');
+                yield* exchange;
+                yield* expectPayer({ ...own, ...left }, 0);
+                yield* expectDevice(memberDb, left, 0);
             })
         );
 
