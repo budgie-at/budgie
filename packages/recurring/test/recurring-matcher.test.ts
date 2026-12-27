@@ -233,3 +233,35 @@ it.effect('links an untitled payment to the series of its category', () =>
         expect(matchRecurringTransactions([{ ...untitled, counterpartyIban: 'AT611904300234573201' }], [family])).toEqual([]);
     })
 );
+
+it.effect('counts a series once when its merchant key and linked transactions share an identity', () =>
+    Effect.sync(() => {
+        const matches = matchRecurringTransactions(
+            [charge(1, June(5), 20)],
+            [entry(1, {}, { linkedIdentities: new Set(['EXPENSE|1|NETFLIX', 'EXPENSE|1|NETFLIX COM']) })]
+        );
+
+        expect(matches.map(match => match.seriesId)).toEqual([1]);
+    })
+);
+
+it.effect('weighs a title-matched series together with keyed series of the same payee', () =>
+    Effect.sync(() => {
+        const keyless = entry(2, { merchantKey: '', title: 'Netflix', defaultAmount: 20 * PRECISION });
+
+        expect(matchRecurringTransactions([charge(1, June(5), 19)], [entry(1), keyless]).map(match => match.seriesId)).toEqual([2]);
+        expect(matchRecurringTransactions([charge(2, June(5), 16)], [entry(1), keyless])).toEqual([]);
+    })
+);
+
+it.effect('matches a charge without an identity by category only, keyed or not', () =>
+    Effect.sync(() => {
+        const anonymous = { ...charge(1, June(5), 12, ''), categoryId: 7 };
+        const matches = matchRecurringTransactions(
+            [anonymous, { ...anonymous, transactionId: 2, categoryId: null }],
+            [entry(1, { categoryId: 7 }), entry(2, { merchantKey: '', title: 'Netflix' })]
+        );
+
+        expect(matches).toEqual([{ seriesId: 1, transactionId: 1, cycleDate: new Date(2026, 5, 5), merchantKey: null }]);
+    })
+);
