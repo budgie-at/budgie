@@ -44,7 +44,7 @@ jobs:
             cancel-in-progress: false
         uses: rnw-community/mobile-ci/.github/workflows/store-screenshots.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            control-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             config-path: .github/store-screenshots.config.json
             call-scope: ios
             package-manager: bun
@@ -72,7 +72,7 @@ jobs:
             # iOS's one-per-install "Open in budgie?" prompt, so no prime scene is needed.
             e2e-dir: e2e
             e2e-command: npx e2e run --config media.config.ts --target ios
-            e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
+            e2e-runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
             e2e-workers: '4'
             e2e-retries: '1'
             simlock-url: https://simlock.vitaliiyehorov.dev
@@ -97,7 +97,7 @@ jobs:
             cancel-in-progress: false
         uses: rnw-community/mobile-ci/.github/workflows/store-screenshots.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            control-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             config-path: .github/store-screenshots-android.config.json
             call-scope: android
             package-manager: bun
