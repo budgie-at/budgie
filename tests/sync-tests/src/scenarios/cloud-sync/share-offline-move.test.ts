@@ -1,6 +1,6 @@
 import { assertStoredBalancesMatchLedger, buildTestDb, TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
-import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PRECISION, SyncZoneRoleEnum } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PRECISION, RuleActionTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
 import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -26,6 +26,7 @@ import { FakeCloudTransport } from '../../harness/cloud/fake-cloud-transport';
 import { ORDERS } from '../../harness/cloud/merge-devices';
 import { editRecord, openRecord } from '../../harness/cloud/merge-records';
 import { countRows } from '../../harness/cloud/share-harness';
+import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { DB } from '@budgie/contracts';
 
@@ -351,6 +352,34 @@ describe('cloud-sync/moves the other device did not see', () => {
                 );
                 yield* expectAccounts(tabletDb, [{ title: 'Joint', zone: PERSONAL_SYNC_ZONE, amount: -8 }]);
             })
+        );
+    });
+
+    shareDevices('a rule', it => {
+        it.effect.each(orders)(
+            'moves once when it is shared with an account of another person as its new target: $zones $delivery',
+            order =>
+                Effect.gen(function* () {
+                    const { phone, tablet, bob } = yield* start(order);
+                    const mineId = yield* seedAccount(testDb, 'Mine', 8);
+
+                    yield* seedTitleRule('Coffee', { type: RuleActionTypeEnum.CONVERT_TO_TRANSFER, accountId: mineId });
+                    yield* shareAccount(bobDb, yield* seedAccount(bobDb, 'Bobs', 3));
+                    yield* Effect.forEach([bob, phone, tablet], ({ sync }) => sync);
+                    yield* shareAccount(testDb, mineId);
+                    yield* testDb.$client.unsafe(`UPDATE rule_actions SET account_id = (SELECT id FROM accounts WHERE title = 'Bobs')`);
+                    yield* Effect.forEach([phone, tablet, phone, tablet], ({ sync }) => sync);
+
+                    for (const database of [testDb, tabletDb]) {
+                        expect(
+                            yield* queryRows(
+                                database,
+                                `SELECT r.sync_zone AS zone, a.title FROM rules r INNER JOIN rule_actions t ON t.rule_id = r.id
+                                INNER JOIN accounts a ON a.id = t.account_id WHERE r.enabled = 1 AND r.deleted_at IS NULL`
+                            )
+                        ).toEqual([{ zone: HOUSEHOLD_SYNC_ZONE, title: 'Bobs' }]);
+                    }
+                })
         );
     });
 

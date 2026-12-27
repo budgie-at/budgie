@@ -59,7 +59,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const moveQueuedEdit = Effect.fnUntraced(function* (
             unit: SyncApplyUnitInterface,
             movedFrom: string,
-            payload: string | null,
+            base: Pick<SyncApplyItemInterface, 'decoded'> | null,
             sourceLocalId: number
         ) {
             const { recordType, recordName: syncId, zone: syncZone } = unit.decoded;
@@ -71,11 +71,10 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
 
             yield* repository.removeOutbox(movedFrom, syncId);
 
-            if (!isDefined(payload)) {
+            if (!isDefined(base)) {
                 return;
             }
 
-            const base = yield* toStoredSyncApplyItem(payload, null).pipe(Effect.orElseSucceed(() => unit));
             const [before, after] = [base, unit].map(
                 item => new Map(item.decoded.rows[0].references.map(({ column, key }) => [column, key]))
             );
@@ -109,10 +108,9 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const isSomeoneElses = Effect.fnUntraced(function* (
             unit: SyncApplyUnitInterface,
             sourceLocalId: number,
-            storedPayload: string | null
+            stored: SyncApplyItemInterface | null
         ) {
             const isIncomingShared = unit.decoded.zone === HOUSEHOLD_SYNC_ZONE;
-            const stored = yield* toStoredSyncApplyItem(storedPayload ?? '', null).pipe(Effect.orElseSucceed(() => null));
             const shared = isIncomingShared ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName) : stored;
             const incomingAccounts = findAccounts(unit.decoded);
             const localAccounts =
@@ -152,7 +150,10 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
 
             const stored = yield* recordRepository.find(movedFrom, decoded.recordName);
 
-            if (yield* isSomeoneElses(unit, source.localRowId, stored?.payload ?? null)) {
+            const storedItem = yield* toStoredSyncApplyItem(stored?.payload ?? '', null).pipe(Effect.orElseSucceed(() => null));
+            const isRule = decoded.recordType === SyncRecordTypeEnum.RULE;
+
+            if (!isRule && (yield* isSomeoneElses(unit, source.localRowId, storedItem))) {
                 return false;
             }
 
@@ -169,7 +170,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 });
             }
 
-            yield* moveQueuedEdit(unit, movedFrom, stored?.payload ?? null, source.localRowId);
+            yield* moveQueuedEdit(unit, movedFrom, isDefined(stored?.payload) ? (storedItem ?? unit) : null, source.localRowId);
 
             if (
                 [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.BANK_INTEGRATION].includes(decoded.recordType) &&
