@@ -1,6 +1,8 @@
+import { makeTestDatabase } from '@budgie-at/test-kit';
 import {
     AccountTypeEnum,
     CurrencyEnum,
+    Db,
     SettingsEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
@@ -8,8 +10,11 @@ import {
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { MoneyDataUpgradeService } from '@budgie/ledger';
+import { EntryBaseValuationService } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
+import { asc } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
 
@@ -19,16 +24,23 @@ const PENDING_DAY_COUNT = 60;
 const ENTRIES_PER_DAY = 2;
 const DAY_MS = 86_400_000;
 const FIRST_PENDING_DAY = new Date('2025-01-01T12:00:00.000Z');
+const CUT_ENTRIES_PER_DAY = 25;
+const FIRST_BATCH_ENTRY_COUNT = 1000;
+const LATE_DAY_INDEX = 50;
+const MAX_STATEMENT_COUNT = 40;
+const MISSING_BASE_INSTRUMENT = 'Base instrument not found';
 
-const seedPendingEntries = (accountId: number) =>
+const pendingDay = (index: number) => new Date(FIRST_PENDING_DAY.getTime() + (index % PENDING_DAY_COUNT) * DAY_MS);
+
+const seedPendingEntries = (accountId: number, entriesPerDay: number) =>
     Effect.gen(function* () {
         const transactions = yield* testDb
             .insert(TransactionEntityTable)
             .values(
-                Array.from({ length: PENDING_DAY_COUNT * ENTRIES_PER_DAY }, (_, index) => ({
+                Array.from({ length: PENDING_DAY_COUNT * entriesPerDay }, (_, index) => ({
                     type: TransactionTypeEnum.EXPENSE,
                     title: `Pending ${index}`,
-                    operatedAt: new Date(FIRST_PENDING_DAY.getTime() + (index % PENDING_DAY_COUNT) * DAY_MS),
+                    operatedAt: pendingDay(index),
                     comment: '',
                     fromAccountId: accountId,
                     toAccountId: null,
@@ -60,16 +72,57 @@ const seedPendingEntries = (accountId: number) =>
         return transactions.length;
     });
 
+const seedHryvniaHistory = Effect.fnUntraced(function* (entriesPerDay: number) {
+    const euro = yield* requireInstrument(CurrencyEnum.EUR);
+    const hryvnia = yield* requireInstrument(CurrencyEnum.UAH);
+    const account = yield* seed.account({ type: AccountTypeEnum.BANK, instrumentId: hryvnia.id });
+    const totalEntryCount = yield* seedPendingEntries(account.id, entriesPerDay);
+
+    yield* testDb.update(SettingsEntityTable).set({ defaultInstrumentId: euro.id });
+
+    return { euro, hryvnia, totalEntryCount };
+});
+
+const readRates = Effect.map(
+    testDb
+        .select({ rate: TransactionEntryEntityTable.baseExchangeRate })
+        .from(TransactionEntryEntityTable)
+        .orderBy(asc(TransactionEntryEntityTable.id)),
+    entries => entries.map(entry => entry.rate)
+);
+
+const readExpectedRates = Effect.fnUntraced(function* (sourceInstrumentId: number, targetInstrumentId: number, entryCount: number) {
+    const entryBaseValuationService = yield* EntryBaseValuationService;
+    const dayRates = yield* Effect.forEach(Array.from({ length: PENDING_DAY_COUNT }), (_, dayIndex) =>
+        entryBaseValuationService.resolveHistoricalBaseExchangeRateOrNull(sourceInstrumentId, targetInstrumentId, pendingDay(dayIndex))
+    );
+
+    return Array.from({ length: entryCount }, (_, index) => dayRates[index % PENDING_DAY_COUNT]);
+});
+
+const runUpgrade = Effect.flatMap(MoneyDataUpgradeService, service => service.run(MISSING_BASE_INSTRUMENT));
+
+const expectRerunCompletes = Effect.fnUntraced(function* ({
+    euro,
+    hryvnia,
+    totalEntryCount
+}: Effect.Success<ReturnType<typeof seedHryvniaHistory>>) {
+    const expectedRates = yield* readExpectedRates(hryvnia.id, euro.id, totalEntryCount);
+    const isFirstBatchEntry = (_: unknown, index: number) => (index % PENDING_DAY_COUNT) * CUT_ENTRIES_PER_DAY < FIRST_BATCH_ENTRY_COUNT;
+
+    expect(yield* readRates).toStrictEqual(expectedRates.map((rate, index) => (isFirstBatchEntry(rate, index) ? rate : null)));
+
+    const result = yield* runUpgrade;
+
+    expect(result).toMatchObject({ isRunning: false, totalEntryCount: totalEntryCount - FIRST_BATCH_ENTRY_COUNT, pendingEntryCount: 0 });
+    expect(yield* readRates).toStrictEqual(expectedRates);
+});
+
 describe('money data upgrade progress', () => {
     it.effect('reports processed entries after every valued bucket, monotonically from 0 to the total', () =>
         Effect.gen(function* () {
             const moneyDataUpgradeService = yield* MoneyDataUpgradeService;
-            const euro = yield* requireInstrument(CurrencyEnum.EUR);
-            const hryvnia = yield* requireInstrument(CurrencyEnum.UAH);
-            const account = yield* seed.account({ type: AccountTypeEnum.BANK, instrumentId: hryvnia.id });
-            const totalEntryCount = yield* seedPendingEntries(account.id);
-
-            yield* testDb.update(SettingsEntityTable).set({ defaultInstrumentId: euro.id });
+            const { totalEntryCount } = yield* seedHryvniaHistory(ENTRIES_PER_DAY);
 
             const collector = yield* Effect.forkChild(
                 Stream.runCollect(
@@ -83,7 +136,7 @@ describe('money data upgrade progress', () => {
 
             yield* Effect.yieldNow;
 
-            const result = yield* moneyDataUpgradeService.run('Base instrument not found');
+            const result = yield* moneyDataUpgradeService.run(MISSING_BASE_INSTRUMENT);
             const snapshots = yield* Fiber.join(collector);
             const valuingCounts = snapshots
                 .filter(snapshot => snapshot.isRunning && !snapshot.isUpdatingBalances && snapshot.totalEntryCount === totalEntryCount)
@@ -93,7 +146,71 @@ describe('money data upgrade progress', () => {
                 Array.from({ length: PENDING_DAY_COUNT + 1 }, (_, bucketIndex) => bucketIndex * ENTRIES_PER_DAY)
             );
             expect(result).toMatchObject({ isRunning: false, processedEntryCount: totalEntryCount, pendingEntryCount: 0 });
-            expect(yield* moneyDataUpgradeService.refreshSnapshot('Base instrument not found')).toMatchObject({ pendingEntryCount: 0 });
+            expect(yield* moneyDataUpgradeService.refreshSnapshot(MISSING_BASE_INSTRUMENT)).toMatchObject({ pendingEntryCount: 0 });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('values many days with a bounded number of statements', () =>
+        Effect.gen(function* () {
+            const { euro, hryvnia, totalEntryCount } = yield* seedHryvniaHistory(ENTRIES_PER_DAY);
+            const statements: string[] = [];
+            const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
+
+            yield* runUpgrade.pipe(Effect.provideService(Db, observedDatabase));
+
+            expect(statements.length).toBeGreaterThan(0);
+            expect(statements.length).toBeLessThan(MAX_STATEMENT_COUNT);
+            expect(yield* readRates).toStrictEqual(yield* readExpectedRates(hryvnia.id, euro.id, totalEntryCount));
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps finished batches and completes on rerun when an update fails halfway through its rows', () =>
+        Effect.gen(function* () {
+            const history = yield* seedHryvniaHistory(CUT_ENTRIES_PER_DAY);
+
+            yield* testDb.$client.unsafe(
+                `CREATE TRIGGER cut_update BEFORE UPDATE ON transaction_entries WHEN NEW.id = (SELECT MIN(id) + ${LATE_DAY_INDEX} FROM transaction_entries) BEGIN SELECT RAISE(ABORT, 'cut'); END`
+            );
+            const exit = yield* Effect.exit(runUpgrade);
+            yield* testDb.$client.unsafe('DROP TRIGGER cut_update');
+
+            expect(Exit.isFailure(exit)).toBe(true);
+            yield* expectRerunCompletes(history);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rolls the open batch back and completes on rerun when interrupted between its update and commit', () =>
+        Effect.gen(function* () {
+            const history = yield* seedHryvniaHistory(CUT_ENTRIES_PER_DAY);
+            const updates: string[] = [];
+            const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => {
+                if (statement.includes('UPDATE transaction_entries') && updates.push(statement) === 2) {
+                    fiber.interruptUnsafe();
+                }
+            });
+            const fiber = yield* Effect.forkChild(runUpgrade.pipe(Effect.provideService(Db, observedDatabase)));
+            const exit = yield* Fiber.await(fiber);
+
+            expect(Exit.hasInterrupts(exit)).toBe(true);
+            expect(updates).toHaveLength(2);
+            yield* expectRerunCompletes(history);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('values later batches with a rate that changes while the first batch is written', () =>
+        Effect.gen(function* () {
+            const { euro, hryvnia, totalEntryCount } = yield* seedHryvniaHistory(CUT_ENTRIES_PER_DAY);
+            const lateDay = pendingDay(LATE_DAY_INDEX).toISOString().slice(0, 10);
+
+            yield* testDb.$client.unsafe(
+                `CREATE TRIGGER late_rate AFTER UPDATE ON transaction_entries WHEN NEW.id = (SELECT MIN(id) FROM transaction_entries) BEGIN INSERT OR REPLACE INTO historical_exchange_rates (source_instrument_id, target_instrument_id, rate_date, rate) VALUES (${hryvnia.id}, ${euro.id}, '${lateDay}', 0.5); END`
+            );
+            yield* runUpgrade;
+
+            const rates = yield* readRates;
+
+            expect(rates[LATE_DAY_INDEX]).toBe(0.5);
+            expect(rates).toStrictEqual(yield* readExpectedRates(hryvnia.id, euro.id, totalEntryCount));
         }).pipe(Effect.provide(TestLayer))
     );
 });

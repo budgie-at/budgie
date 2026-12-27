@@ -84,7 +84,9 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                         db,
                         live => ({ rateDate: live.rateDate, sourceInstrumentId: live.instrumentId, entryCount: count(live.id) }),
                         live => and(buildCondition(live), not(buildMarketPricedCondition(live)))
-                    ).groupBy(sql`rate_date`, sql`instrument_id`)
+                    )
+                        .groupBy(sql`rate_date`, sql`instrument_id`)
+                        .orderBy(sql`rate_date`, sql`instrument_id`)
                 );
             const findMarketPricedEntries = (buildCondition: (live: LiveEntries) => SQL | undefined, afterId: number, limit: number) =>
                 Db.query(db =>
@@ -104,43 +106,46 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                         .orderBy(asc(sql`id`))
                         .limit(limit)
                 );
-            const updateBucketEntries = (rateDate: string, sourceInstrumentId: number, assignment: SQL, condition: SQL) => {
-                const dayStartSeconds = Math.floor(Date.parse(`${rateDate}T00:00:00.000Z`) / 1000);
-                const dayEndSeconds = dayStartSeconds + secondsPerDay;
-                const buildSharedEntryConditions = () =>
-                    sql`te.deleted_at IS NULL AND t.deleted_at IS NULL AND a.instrument_id = ${sourceInstrumentId} AND a.deleted_at IS NULL AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)} AND ${condition}`;
+            const updateBucketEntries = (
+                buckets: readonly (BaseValuationBucketUpdateInterface | BaseValuationBucketRevaluationInterface)[],
+                assignment: SQL,
+                condition: SQL
+            ) => {
+                const buildBucketRow = (bucket: (typeof buckets)[number]) =>
+                    sql`(${Date.parse(`${bucket.rateDate}T00:00:00.000Z`) / 1000}, ${bucket.sourceInstrumentId}, ${'previousBaseExchangeRate' in bucket ? bucket.previousBaseExchangeRate : null}, ${bucket.baseExchangeRate})`;
 
                 return Db.mutation(
                     { type: 'update', tables: ['transaction_entries'] },
-                    Db.query(db =>
-                        db.run(sql`
-                        UPDATE transaction_entries
-                        SET ${assignment}
-                        WHERE id IN (
-                            SELECT te.id
-                            FROM transactions t
-                            INNER JOIN transaction_entries te ON te.transaction_id = t.id
-                            INNER JOIN accounts a ON a.id = te.account_id
-                            WHERE t.operated_at >= ${dayStartSeconds}
-                              AND t.operated_at < ${dayEndSeconds}
-                              AND t.deleted_at IS NULL
-                              AND te.original_transaction_id IS NULL
-                              AND ${buildSharedEntryConditions()}
-                            UNION ALL
-                            SELECT te.id
-                            FROM transactions original_t
+                    Effect.forEach(
+                        Arr.chunksOf(buckets, baseValuationUpdateBatchSize),
+                        batch =>
+                            Db.query(db =>
+                                db.run(sql`
+                        WITH bucket(day_start, instrument_id, previous_rate, rate) AS (
+                            VALUES ${sql.join(batch.map(buildBucketRow), sql`, `)}
+                        ),
+                        valued AS MATERIALIZED (
+                            SELECT te.id AS entry_id, bucket.rate
+                            FROM bucket
+                            CROSS JOIN transactions dated
                             CROSS JOIN transaction_entries te
                             CROSS JOIN transactions t
-                            INNER JOIN accounts a ON a.id = te.account_id
-                            WHERE original_t.operated_at >= ${dayStartSeconds}
-                              AND original_t.operated_at < ${dayEndSeconds}
-                              AND original_t.deleted_at IS NULL
-                              AND te.original_transaction_id = original_t.id
-                              AND te.original_transaction_id IS NOT NULL
-                              AND ${buildSharedEntryConditions()}
-                              AND t.id = te.transaction_id
+                            CROSS JOIN accounts a
+                            WHERE dated.operated_at >= bucket.day_start AND dated.operated_at < bucket.day_start + ${secondsPerDay} AND dated.deleted_at IS NULL
+                              AND ((te.transaction_id = dated.id AND te.original_transaction_id IS NULL) OR te.original_transaction_id = dated.id)
+                              AND te.deleted_at IS NULL
+                              AND t.id = te.transaction_id AND t.deleted_at IS NULL
+                              AND a.id = te.account_id AND a.deleted_at IS NULL AND a.instrument_id = bucket.instrument_id
+                              AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)}
+                              AND ${condition}
                         )
+                        UPDATE transaction_entries
+                        SET ${assignment}
+                        FROM valued
+                        WHERE transaction_entries.id = +valued.entry_id
                     `)
+                            ),
+                        { discard: true }
                     )
                 );
             };
@@ -275,19 +280,17 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                               )
                           )
                         : Effect.void,
-                updateBaseValuationBucket: (input: BaseValuationBucketUpdateInterface) =>
+                updateBaseValuationBuckets: (baseInstrumentId: number, buckets: readonly BaseValuationBucketUpdateInterface[]) =>
                     updateBucketEntries(
-                        input.rateDate,
-                        input.sourceInstrumentId,
-                        sql`base_instrument_id = ${input.baseInstrumentId}, base_exchange_rate = ${input.baseExchangeRate}, base_amount = ROUND(amount * ${input.baseExchangeRate})`,
-                        sql`(te.base_amount IS NULL OR te.base_exchange_rate IS NULL OR te.base_instrument_id IS NULL OR te.base_instrument_id != ${input.baseInstrumentId})`
+                        buckets,
+                        sql`base_instrument_id = ${baseInstrumentId}, base_exchange_rate = valued.rate, base_amount = ROUND(amount * valued.rate)`,
+                        sql`(te.base_amount IS NULL OR te.base_exchange_rate IS NULL OR te.base_instrument_id IS NULL OR te.base_instrument_id != ${baseInstrumentId})`
                     ),
                 revalueBaseValuationBucket: (input: BaseValuationBucketRevaluationInterface) =>
                     updateBucketEntries(
-                        input.rateDate,
-                        input.sourceInstrumentId,
-                        sql`base_exchange_rate = ${input.baseExchangeRate}, base_amount = ROUND(amount * ${input.baseExchangeRate})`,
-                        sql`te.base_instrument_id = ${input.baseInstrumentId} AND ABS(te.base_exchange_rate - ${input.previousBaseExchangeRate}) <= ${input.previousBaseExchangeRate} * 1e-9`
+                        [input],
+                        sql`base_exchange_rate = valued.rate, base_amount = ROUND(amount * valued.rate)`,
+                        sql`te.base_instrument_id = ${input.baseInstrumentId} AND ABS(te.base_exchange_rate - bucket.previous_rate) <= bucket.previous_rate * 1e-9`
                     )
             };
         })

@@ -8,7 +8,7 @@ import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
-import { getErrorMessage, isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { getErrorMessage, isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
 
@@ -23,7 +23,7 @@ export class MoneyDataUpgradeService extends Context.Service<MoneyDataUpgradeSer
         const entryBaseValuationService = yield* EntryBaseValuationService;
         const marketPricedRevaluationService = yield* MarketPricedRevaluationService;
         const reactivity = yield* Reactivity.Reactivity;
-        const bucketBatchSize = 25;
+        const batchEntryCount = 1000;
         const initialSnapshot: MoneyDataUpgradeRuntimeSnapshotInterface = {
             isRunning: false,
             isUpdatingBalances: false,
@@ -45,34 +45,44 @@ export class MoneyDataUpgradeService extends Context.Service<MoneyDataUpgradeSer
                 processedEntryCount: snapshot.processedEntryCount + entryCount
             }));
 
-        const valuePendingEntryBucket = Effect.fnUntraced(function* (
-            bucket: PendingBaseValuationBucketInterface,
+        const toPendingEntryBatches = (buckets: readonly PendingBaseValuationBucketInterface[]) => {
+            const [, positioned] = Arr.mapAccum(buckets, 0, (entryOffset, bucket) => [
+                entryOffset + bucket.entryCount,
+                { bucket, batchIndex: Math.floor(entryOffset / batchEntryCount) }
+            ]);
+
+            return isNotEmptyArray(positioned)
+                ? Arr.groupWith(positioned, (left, right) => left.batchIndex === right.batchIndex).map(batch =>
+                      Arr.map(batch, ({ bucket }) => bucket)
+                  )
+                : [];
+        };
+
+        const valueBatchBuckets = Effect.fnUntraced(function* (
+            batch: Arr.NonEmptyReadonlyArray<PendingBaseValuationBucketInterface>,
             baseInstrumentId: number
         ) {
-            const baseExchangeRate =
-                bucket.sourceInstrumentId === baseInstrumentId
-                    ? 1
-                    : yield* entryBaseValuationService.resolveHistoricalBaseExchangeRateForDay(
-                          bucket.sourceInstrumentId,
-                          baseInstrumentId,
-                          bucket.rateDate
-                      );
+            const { rate } = yield* entryBaseValuationService.makeRangeRates(
+                Arr.headNonEmpty(batch).rateDate,
+                Arr.lastNonEmpty(batch).rateDate
+            );
+            const valuedBuckets = yield* Effect.forEach(batch, ({ rateDate, sourceInstrumentId }) =>
+                Effect.map(rate(sourceInstrumentId, baseInstrumentId, rateDate), baseExchangeRate => ({
+                    rateDate,
+                    sourceInstrumentId,
+                    baseExchangeRate
+                }))
+            );
 
-            yield* transactionEntryBaseValuationRepository.updateBaseValuationBucket({
-                rateDate: bucket.rateDate,
-                sourceInstrumentId: bucket.sourceInstrumentId,
-                baseInstrumentId,
-                baseExchangeRate
-            });
-
-            yield* countProcessed(bucket.entryCount);
+            yield* transactionEntryBaseValuationRepository.updateBaseValuationBuckets(baseInstrumentId, valuedBuckets);
         });
 
         const valuePendingEntryBatch = Effect.fn('MoneyDataUpgradeService.valuePendingEntryBatch')(function* (
-            batch: readonly PendingBaseValuationBucketInterface[],
+            batch: Arr.NonEmptyReadonlyArray<PendingBaseValuationBucketInterface>,
             baseInstrumentId: number
         ) {
-            yield* Db.transaction(Effect.forEach(batch, bucket => valuePendingEntryBucket(bucket, baseInstrumentId), { discard: true }));
+            yield* Db.transaction(valueBatchBuckets(batch, baseInstrumentId));
+            yield* Effect.forEach(batch, bucket => countProcessed(bucket.entryCount), { discard: true });
 
             yield* YIELD_TO_UI;
         });
@@ -95,7 +105,7 @@ export class MoneyDataUpgradeService extends Context.Service<MoneyDataUpgradeSer
                 processedEntryCount: 0,
                 totalEntryCount
             }));
-            yield* Effect.forEach(Arr.chunksOf(buckets, bucketBatchSize), batch => valuePendingEntryBatch(batch, baseInstrument.id), {
+            yield* Effect.forEach(toPendingEntryBatches(buckets), batch => valuePendingEntryBatch(batch, baseInstrument.id), {
                 discard: true
             });
             yield* marketPricedRevaluationService.valuePendingEntries(baseInstrument.id, countProcessed);
@@ -142,7 +152,7 @@ export class MoneyDataUpgradeService extends Context.Service<MoneyDataUpgradeSer
                 }
 
                 yield* reactivity.withBatch(valuePendingEntries(missingBaseInstrumentMessage)).pipe(
-                    Effect.tapCause(cause =>
+                    Effect.onError(cause =>
                         updateProgress(snapshot => ({
                             ...snapshot,
                             isRunning: false,
