@@ -350,7 +350,9 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
-        it.effect.each(orders)('keeps my transfer private when theirs goes to the same shared account of mine: $zones $delivery', order =>
+        it.effect.each(orders.flatMap(order => ['known', 'unknown'].map(owner => ({ ...order, owner }))))(
+            'keeps my transfer private when theirs goes to the same shared account of mine: $owner owner $zones $delivery',
+            ({ owner, ...order }) =>
             Effect.gen(function* () {
                 const { phone, bob, clouds } = yield* start(order);
                 const seed = new TestSeedService(testDb);
@@ -386,6 +388,15 @@ describe('cloud-sync/moves the other device did not see', () => {
                 yield* giveSameIds(bobDb, false);
                 yield* refreshAllBalances(bobDb);
                 yield* bob.sync;
+
+                if (owner === 'unknown') {
+                    for (const { records } of clouds.household.pull('legacy')) {
+                        const accounts = records.filter(record => openRecord(record).recordType === 'Account');
+
+                        clouds.household.upload(accounts.map(record => editRecord(record, { ownerId: null }).record));
+                    }
+                }
+
                 yield* testDb.$client.unsafe(`UPDATE transactions SET comment = 'only for me' WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`);
                 yield* phone.pull;
                 yield* phone.sync;

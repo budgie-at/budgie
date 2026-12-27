@@ -426,9 +426,9 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         return {
             decodeStored,
             loadLegsWithout: Effect.fn('SyncApplyPassService.loadLegsWithout')(function* (homeNames: readonly string[]) {
-                const stored = yield* recordRepository.findByKeys(
-                    homeNames.map(name => ({ syncZone: HOUSEHOLD_SYNC_ZONE, syncId: deriveTransactionLinkId(name) }))
-                );
+                const keys = homeNames.map(name => ({ syncZone: HOUSEHOLD_SYNC_ZONE, syncId: deriveTransactionLinkId(name) }));
+                const waiting = new Set((yield* repository.findPendingByKeys(keys)).map(({ syncId }) => syncId));
+                const stored = yield* recordRepository.findByKeys(keys.filter(({ syncId }) => !waiting.has(syncId)));
 
                 return (yield* decodeStored(stored)).filter(isSharedHalf);
             }),

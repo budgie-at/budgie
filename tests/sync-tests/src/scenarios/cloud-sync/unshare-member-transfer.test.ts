@@ -338,6 +338,36 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             })
         );
 
+        it.effect.each(briefRows)('keeps a newer version of the other half waiting when the payer deletes theirs: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, unshare, share } = yield* startWithTransfer(row);
+                const isHalf = `sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND json_extract(payload, '$.encryptedFields.type') = 'TRANSFER'`;
+                const waiting = queryRows(tabletDb, 'SELECT missing_sync_id AS missing FROM sync_pending');
+
+                yield* unshare;
+                yield* exchange;
+                yield* share;
+                yield* exchange;
+                yield* tabletDb.$client.unsafe(
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                        SELECT sync_zone, sync_id, record_type, 'accounts', 'later', payload FROM sync_record WHERE ${isHalf}`
+                );
+                expect(yield* waiting).toEqual([{ missing: 'later' }]);
+                const [{ recordName }] = yield* queryRows<{ readonly recordName: string }>(
+                    tabletDb,
+                    `SELECT sync_id AS recordName FROM transactions WHERE ${LIVE_TRANSFER}`
+                );
+
+                yield* onDevice(
+                    tabletDb,
+                    Effect.flatMap(SyncApplyService, service =>
+                        service.apply({ records: [], deletions: [{ recordType: 'Transaction', recordName, zone: PERSONAL_SYNC_ZONE }] })
+                    )
+                );
+                expect(yield* waiting).toEqual([{ missing: 'later' }]);
+            })
+        );
+
         it.effect.each(briefRows)('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);

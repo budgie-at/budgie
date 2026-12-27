@@ -39,7 +39,7 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                     me(id) AS (SELECT cloud_user_record_name FROM settings ORDER BY settings.id LIMIT 1)
                     SELECT COALESCE((SUM((id IS NULL OR id IS (SELECT id FROM me)) AND isNamedHere) = 0
                         AND SUM(id IS NOT (SELECT id FROM me)) > 0)
-                        OR (?4 AND SUM(id <> (SELECT id FROM me) AND NOT isNamedHere) > 0), 0) AS isOther FROM owner`,
+                        OR (?4 AND SUM(id IS NOT (SELECT id FROM me) AND NOT isNamedHere) > 0), 0) AS isOther FROM owner`,
                     [sharedPayload, JSON.stringify(sharedAccounts), JSON.stringify(personalAccounts), Number(isIncomingShared)]
                 ).pipe(Effect.map(([{ isOther }]) => isOther === 1)),
             findAccountsOf: (recordType: string, localId: number) =>
