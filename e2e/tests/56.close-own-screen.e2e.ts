@@ -55,7 +55,7 @@ test('56 a screen opened over the delete confirmation stays', { tags: ['transact
     await confirmWithInboxOpened(ctx, 'Are you sure?', 'Delete');
     await expectInboxStays(ctx);
     await b.expectId(ctx, 'TransactionsPage.Container', 10_000);
-    await b.expectNoId(ctx, 'TransactionCard.Label.E2E_Refund_Partial', 10_000);
+    await b.expectNoId(ctx, 'TransactionCard.Amount.2', 10_000);
 });
 
 test('56 a screen opened while a file is imported stays', { tags: ['import'] }, async ({ budgie }) => {
@@ -70,3 +70,25 @@ test('56 a screen opened while a file is imported stays', { tags: ['import'] }, 
     await b.expectId(ctx, 'TransactionsPage.Container', 60_000);
     await b.expectText(ctx, /^E2E Row \d+/);
 });
+
+test(
+    '56 a screen opened while the payment plan is created stays',
+    { tags: ['transactions'], platforms: ['android'] },
+    async ({ budgie }) => {
+        const ctx = budgie.ctx;
+        await budgie.start({ fixture: '22.db' });
+        await openTransactionInfo(ctx, '2/expense');
+        await t.openInfoConversions(ctx);
+        await b.tapText(ctx, 'Pay in parts');
+        await b.expectSettledId(ctx, 'ConvertToInstallment.CreateButton');
+        const databaseReleased = budgie.holdAndroidDatabase(4);
+        await b.sleep(500);
+        await b.tapId(ctx, 'ConvertToInstallment.CreateButton');
+        await b.openLink(ctx, 'budgie://categorize');
+        await databaseReleased;
+        await b.expectText(ctx, 'Plan created', 10_000);
+        await expectInboxStays(ctx);
+        await b.expectId(ctx, 'TransactionInfo.Page', 10_000);
+        await b.expectNoId(ctx, 'ConvertToInstallment.Page');
+    }
+);

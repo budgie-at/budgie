@@ -21,7 +21,7 @@ export async function startCsvImport(ctx: Ctx, fileUri: string): Promise<void> {
     await openLink(ctx, `budgie://import-csv?fileUri=${fileUri}`);
     await expectId(ctx, 'ImportPresetPickerSelector.Toggle', 15_000);
     await expect(byText(ctx.screen, 'Detected automatically. Tap to pick another format.')).toBeVisible();
-    await expect(byId(ctx.screen, 'CsvPage.StartImportButton.Label')).toHaveText(/^Import \d+ transactions?$/);
+    await expect(byId(ctx.screen, 'CsvPage.StartImportButton.Label')).toHaveText(/^Import [\d,]+ transactions?$/);
     await expect(byId(ctx.screen, 'CsvPage.StartImportButton')).toBeEnabled();
     await tapId(ctx, 'CsvPage.StartImportButton');
 }

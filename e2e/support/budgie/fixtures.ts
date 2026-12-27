@@ -170,6 +170,12 @@ export async function stageImportFile(
     return `file://${path}`;
 }
 
+/** Holds the write lock of the live database, so a save the app starts meanwhile takes at least that long. */
+export async function holdAndroidDatabase(api: SimlockApi, leaseId: string, seconds: number): Promise<void> {
+    const statements = `(echo 'BEGIN IMMEDIATE;'; sleep ${seconds}; echo 'COMMIT;')`;
+    await androidShell(api, leaseId, `${statements} | sqlite3 ${ANDROID_SQLITE}/budgie.db`);
+}
+
 /** No database at all: the app starts as on first launch, fixtures still staged. */
 export async function clearDatabase(api: SimlockApi, leaseId: string, container: string): Promise<void> {
     if (container === ANDROID_CONTAINER) {
