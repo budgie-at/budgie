@@ -51,5 +51,5 @@ export const openSqliteFileClient = (filename: string) =>
             storage.checkpoint(`documents/SQLite/${filename}`);
         }
 
-        return sql.includes('MAX(created_at)') ? [{ lastCreatedAt: storage.lastMigrationCreatedAt }] : [{ name: 'table' }];
+        return [{ lastCreatedAt: storage.lastMigrationCreatedAt, createdAt: storage.lastMigrationCreatedAt }];
     });

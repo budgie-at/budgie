@@ -227,6 +227,7 @@ describe('database import sync state', () => {
 
     it.effect.each([
         { lastCreatedAt: latestMigration.createdAt + 1, isFromNewerVersion: true },
+        { lastCreatedAt: latestMigration.createdAt - 1, isFromNewerVersion: true },
         { lastCreatedAt: LAST_LEGACY_MIGRATION_CREATED_AT - 1, isFromNewerVersion: false },
         { lastCreatedAt: null, isFromNewerVersion: false }
     ])('rejects an unsupported backup and keeps the current database: %j', ({ lastCreatedAt, isFromNewerVersion }) =>

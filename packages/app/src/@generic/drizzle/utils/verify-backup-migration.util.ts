@@ -1,6 +1,5 @@
+import { formatToMillis } from 'drizzle-orm/migrator.utils';
 import * as Effect from 'effect/Effect';
-
-import { isDefined } from '@rnw-community/shared';
 
 import latestMigration from '../../../../drizzle/latest-migration.json';
 import { UnsupportedBackupError } from '../error/unsupported-backup.error';
@@ -12,9 +11,16 @@ import type * as SqlClient from 'effect/sql/SqlClient';
 
 export const verifyBackupMigration = Effect.fn('verifyBackupMigration')(function* (client: SqlClient.SqlClient) {
     const lastCreatedAt = yield* readLastMigrationCreatedAt(client);
-    const isFromNewerVersion = isDefined(lastCreatedAt) && lastCreatedAt > latestMigration.createdAt;
 
-    if (isFromNewerVersion || !isSupportedMigrationCreatedAt(lastCreatedAt)) {
-        return yield* UnsupportedBackupError.make({ isFromNewerVersion });
+    if (!isSupportedMigrationCreatedAt(lastCreatedAt)) {
+        return yield* UnsupportedBackupError.make({ isFromNewerVersion: false });
+    }
+
+    const bundledCreatedAts = latestMigration.names.map(name => formatToMillis(name.slice(0, 14)));
+    const baselineCreatedAt = Math.min(...bundledCreatedAts);
+    const appliedMigrations = yield* client<{ readonly createdAt: number }>`SELECT created_at AS createdAt FROM __drizzle_migrations`;
+
+    if (appliedMigrations.some(({ createdAt }) => createdAt >= baselineCreatedAt && !bundledCreatedAts.includes(createdAt))) {
+        return yield* UnsupportedBackupError.make({ isFromNewerVersion: true });
     }
 });
