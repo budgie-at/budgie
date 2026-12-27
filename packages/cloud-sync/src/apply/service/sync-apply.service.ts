@@ -18,12 +18,12 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isNumber, isRecord, isString } from '@rnw-community/shared';
 
 import { mergeSyncApplyResults } from '../../engine/utils/merge-sync-apply-results.util';
+import { SYNC_MOVED_TO_FIELD } from '../../mapping/constant/sync-moved-fields.constant';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
-import { SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';

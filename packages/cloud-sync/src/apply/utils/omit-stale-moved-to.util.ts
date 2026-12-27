@@ -1,6 +1,6 @@
 import { isDefined, isRecord } from '@rnw-community/shared';
 
-import { SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
+import { SYNC_MOVED_TO_FIELD } from '../../mapping/constant/sync-moved-fields.constant';
 
 export const omitStaleMovedTo = (raw: unknown): unknown => {
     const fields = isRecord(raw) ? raw['encryptedFields'] : null;

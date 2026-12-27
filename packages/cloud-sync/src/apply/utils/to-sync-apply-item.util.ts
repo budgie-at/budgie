@@ -2,8 +2,8 @@ import * as Effect from 'effect/Effect';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { SYNC_MOVED_FROM_FIELD, SYNC_MOVED_TO_FIELD } from '../../mapping/constant/sync-moved-fields.constant';
 import { decodeSyncRecord } from '../../mapping/utils/decode-sync-record.util';
-import { SYNC_MOVED_FROM_FIELD, SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
 
 import { omitStaleMovedTo } from './omit-stale-moved-to.util';
 import { readMovedField } from './read-moved-field.util';

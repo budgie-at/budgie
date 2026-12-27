@@ -3,8 +3,8 @@ import * as Schema from 'effect/Schema';
 
 import { isString } from '@rnw-community/shared';
 
+import { SYNC_MOVED_TO_FIELD } from '../../mapping/constant/sync-moved-fields.constant';
 import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
-import { SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
 
 import { omitStaleMovedTo } from './omit-stale-moved-to.util';
 import { readMovedField } from './read-moved-field.util';

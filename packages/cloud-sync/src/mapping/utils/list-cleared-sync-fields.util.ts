@@ -2,8 +2,8 @@ import { SyncRecordTypeEnum } from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { SYNC_MOVED_FROM_FIELD, SYNC_MOVED_TO_FIELD } from '../../apply/constant/sync-moved-fields.constant';
 import { SYNC_LABEL_RECORD_TYPES } from '../constant/sync-label-record-types.constant';
+import { SYNC_MOVED_FROM_FIELD, SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
 import { SYNC_RECORD_DEFINITIONS } from '../constant/sync-record-definitions.constant';
 import { SyncLinkRoleEnum } from '../enum/sync-link-role.enum';
 
