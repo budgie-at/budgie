@@ -185,12 +185,12 @@ describe('cloud-sync/removed-rows', () => {
             { before: [FOOD], phone: [FUN], tablet: [BAR], result: ['Bar'] },
             { before: [FOOD], phone: [BAR], tablet: [FOOD], result: ['Bar'] },
             { before: [FOOD], phone: [FOOD], tablet: [BAR], result: ['Bar'] },
-            { before: [FOOD], phone: [FUN], tablet: [WORK], result: ['Fun', 'Work'] },
-            { before: [FOOD], phone: [FUN], tablet: [CASH], result: ['Cash', 'Fun'] },
+            { before: [FOOD], phone: [FUN], tablet: [WORK], result: ['Work'] },
+            { before: [FOOD], phone: [FUN], tablet: [CASH], result: ['Cash'] },
             { before: [FOOD], phone: [CASH], tablet: [BAR], result: ['Cash'] },
-            { before: [CASH], phone: [CARD], tablet: [BAR], result: ['Bar', 'Card'] },
+            { before: [CASH], phone: [CARD], tablet: [BAR], result: ['Bar'] },
             { before: [WORK], phone: [TRIP], tablet: [WORK, BAR], result: ['Bar', 'Trip'] },
-            { before: [FOOD, WORK], phone: [WORK], tablet: [FOOD], result: ['Work'] },
+            { before: [FOOD, WORK], phone: [WORK], tablet: [FOOD], result: [] },
             { before: [FOOD, WORK], phone: [FUN, WORK], tablet: [FOOD, WORK, TRIP], result: ['Fun', 'Trip', 'Work'] },
             { before: [FOOD, WORK], phone: [FOOD, WORK], tablet: [FOOD, WORK, TRIP], result: ['Food', 'Trip', 'Work'] }
         ])(

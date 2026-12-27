@@ -1,4 +1,11 @@
-import { AccountRepository, Db, RuleActionTypeEnum, RuleConditionMatchTypeEnum, RuleConditionOperatorEnum } from '@budgie/contracts';
+import {
+    AccountRepository,
+    Db,
+    RuleActionTypeEnum,
+    RuleConditionMatchTypeEnum,
+    RuleConditionOperatorEnum,
+    matchSavedRows
+} from '@budgie/contracts';
 import { assertTransferAccountsAreNotDebt } from '@budgie/ledger';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -15,7 +22,12 @@ import { selectSuggestConditions } from '../utils/select-suggest-condition.util'
 
 import type { RuleConditionInputInterface } from '../interface/rule-condition-input.interface';
 import type { SuggestRuleDataInterface } from '../interface/suggest-rule-data.interface';
-import type { RuleCreateInputInterface, RuleUpdateInputInterface } from '@budgie/contracts';
+import type {
+    RuleActionEntityInterface,
+    RuleConditionEntityInterface,
+    RuleCreateInputInterface,
+    RuleUpdateInputInterface
+} from '@budgie/contracts';
 
 export class RuleService extends Context.Service<RuleService>()('@budgie/rules/RuleService', {
     make: Effect.gen(function* () {
@@ -88,19 +100,28 @@ export class RuleService extends Context.Service<RuleService>()('@budgie/rules/R
 
         const syncRuleConditions = Effect.fn('RuleService.syncRuleConditions')(function* (
             id: number,
+            storedConditions: readonly RuleConditionEntityInterface[],
             conditions: RuleUpdateInputInterface['conditions']
         ) {
             if (!isDefined(conditions)) {
                 return;
             }
-            yield* ruleConditionRepository.deleteByRuleId(id);
-            if (isNotEmptyArray(conditions)) {
-                yield* ruleConditionRepository.bulkCreate(conditions.map(condition => ({ ...condition, ruleId: id })));
-            }
+            const { keptIds, changed, added } = matchSavedRows(
+                storedConditions,
+                conditions.map(condition => ({ ...condition, ruleId: id })),
+                () => ''
+            );
+
+            yield* ruleConditionRepository.deleteByRuleId(id, keptIds);
+            yield* Effect.forEach(changed, condition => ruleConditionRepository.updateById(condition.id, condition.input), {
+                discard: true
+            });
+            yield* ruleConditionRepository.bulkCreate(added);
         });
 
         const syncRuleActions = Effect.fn('RuleService.syncRuleActions')(function* (
             id: number,
+            storedActions: readonly RuleActionEntityInterface[],
             actions: RuleUpdateInputInterface['actions']
         ) {
             if (!isDefined(actions)) {
@@ -108,18 +129,26 @@ export class RuleService extends Context.Service<RuleService>()('@budgie/rules/R
             }
 
             yield* assertTransferActionsAreNotDebt(actions);
-            yield* ruleActionRepository.deleteByRuleId(id);
-            if (isNotEmptyArray(actions)) {
-                yield* ruleActionRepository.bulkCreate(actions.map(action => ({ ...action, ruleId: id })));
-            }
+
+            const { keptIds, changed, added } = matchSavedRows(
+                storedActions,
+                actions.map(action => ({ ...action, ruleId: id })),
+                ({ type }) => type
+            );
+
+            yield* ruleActionRepository.deleteByRuleId(id, keptIds);
+            yield* Effect.forEach(changed, action => ruleActionRepository.updateById(action.id, action.input), { discard: true });
+            yield* ruleActionRepository.bulkCreate(added);
         });
 
         const updateById = Effect.fn('RuleService.updateById')(
             function* (id: number, input: RuleUpdateInputInterface) {
                 const updatedRule = yield* updateRuleFields(id, input);
 
-                yield* syncRuleConditions(id, input.conditions);
-                yield* syncRuleActions(id, input.actions);
+                const storedRule = yield* ruleRepository.findByIdWithRelations(id);
+
+                yield* syncRuleConditions(id, storedRule?.conditions ?? [], input.conditions);
+                yield* syncRuleActions(id, storedRule?.actions ?? [], input.actions);
 
                 return updatedRule;
             },

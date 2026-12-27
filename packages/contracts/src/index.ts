@@ -8,6 +8,7 @@ export { convertFromMicroUnits } from './@generic/utils/convert-from-micro-units
 export { convertToMicroUnits } from './@generic/utils/convert-to-micro-units.util';
 export { makeLoggerLayer } from './@generic/utils/make-logger-layer.util';
 export { logAndContinue } from './@generic/utils/log-and-continue.util';
+export { matchSavedRows } from './@generic/utils/match-saved-rows.util';
 
 export { ThemeEnum } from './@generic/enum/theme.enum';
 export { CurrencyEnum } from './@generic/enum/currency.enum';
@@ -386,6 +387,7 @@ export type { RuleCreateInputInterface } from './rule/input/rule-create-input.in
 export type { RuleUpdateInputInterface } from './rule/input/rule-update-input.interface';
 
 export { RuleConditionEntityTable } from './rule-condition/table/rule-condition-entity.table';
+export type { RuleConditionEntityInterface } from './rule-condition/entity/rule-condition-entity.interface';
 export type { RuleConditionCreateEntityInterface } from './rule-condition/entity/rule-condition-create-entity.interface';
 export type { RuleConditionCreateInputInterface } from './rule-condition/input/rule-condition-create-input.interface';
 

@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, isNotNull, isNull, notExists, or, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, isNull, notExists, notInArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -255,17 +255,27 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                             )
                     );
                 },
-                deleteByTransactionId: (transactionId: number) =>
+                deleteByTransactionId: (transactionId: number, keptIds: readonly number[] = []) =>
                     Db.query(db =>
-                        db.delete(TransactionEntryEntityTable).where(eq(TransactionEntryEntityTable.transactionId, transactionId))
+                        db
+                            .delete(TransactionEntryEntityTable)
+                            .where(
+                                and(
+                                    eq(TransactionEntryEntityTable.transactionId, transactionId),
+                                    notInArray(TransactionEntryEntityTable.id, [...keptIds])
+                                )
+                            )
                     ),
                 deleteLedgerByTransactionIdAndAccountId: (transactionId: number, accountId: number) =>
                     deleteLiveEntries(
                         eq(TransactionEntryEntityTable.transactionId, transactionId),
                         eq(TransactionEntryEntityTable.accountId, accountId)
                     ),
-                deleteLedgerByTransactionId: (transactionId: number) =>
-                    deleteLiveEntries(eq(TransactionEntryEntityTable.transactionId, transactionId)),
+                deleteLedgerByTransactionId: (transactionId: number, keptIds: readonly number[] = []) =>
+                    deleteLiveEntries(
+                        eq(TransactionEntryEntityTable.transactionId, transactionId),
+                        notInArray(TransactionEntryEntityTable.id, [...keptIds])
+                    ),
                 deleteLiveByIds: (ids: readonly number[]) => deleteLiveEntries(inArray(TransactionEntryEntityTable.id, [...ids])),
                 deleteLiveLedgerByTransactionIds: (transactionIds: readonly number[]) =>
                     Effect.forEach(
