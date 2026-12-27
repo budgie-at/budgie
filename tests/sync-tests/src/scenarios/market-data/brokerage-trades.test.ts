@@ -1369,4 +1369,136 @@ describe('market-data/brokerage-trades', () => {
             expect(balanceAfterBuy).toBe(yield* reconciledBalance(brokerageService, cash.id));
         }).pipe(Effect.provide(TestLayer))
     );
+
+    it.effect('sells a restored security by restoring its archived brokerage cash account', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* createTradedBrokerage;
+            const accountArchiveService = yield* AccountArchiveService;
+            const accountRepository = yield* AccountRepository;
+
+            yield* accountArchiveService.archiveById(cash.id);
+            yield* accountArchiveService.archiveById(securityId);
+            yield* accountArchiveService.restoreById(securityId);
+            yield* brokerageService.sell(securityId, { quantity: 6, price: 125, fee: 0, operatedAt: MARCH(6) }, FUNDING_TITLE);
+
+            expect(yield* accountRepository.findById(cash.id)).toMatchObject({ id: cash.id, deletedAt: null });
+            expect(yield* fetchAccountBalance(securityId)).toBe(0);
+            expect(yield* fetchAccountBalance(cash.id)).toBe(1_250_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('buys into a brokerage by restoring its archived cash account', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyTenOnMarch(2);
+            const accountArchiveService = yield* AccountArchiveService;
+            const accountRepository = yield* AccountRepository;
+
+            yield* accountArchiveService.archiveById(cash.id);
+            yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(3)), FUNDING_TITLE);
+
+            expect(yield* accountRepository.findById(cash.id)).toMatchObject({ id: cash.id, deletedAt: null });
+            expect(yield* fetchAccountBalance(securityId)).toBe(20_000_000);
+            expect(yield* fetchAccountBalance(cash.id)).toBe(0);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('leaves the brokerage cash account archived when the sale is rejected', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, securityId } = yield* buyBeforeSplit(25);
+            const accountRepository = yield* AccountRepository;
+
+            yield* (yield* AccountArchiveService).archiveById(cash.id);
+
+            expect(
+                yield* brokerageService
+                    .sell(securityId, { quantity: 5, price: 100, fee: 0, operatedAt: new Date('2026-01-20T12:00:00.000Z') }, FUNDING_TITLE)
+                    .pipe(Effect.flip)
+            ).toMatchObject({ _tag: 'InsufficientSecurityHoldingError' });
+            expect((yield* accountRepository.findByIdIncludingArchived(cash.id))?.deletedAt).not.toBeNull();
+            expect(yield* fetchAccountBalance(securityId)).toBe(15_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'cheaper buy saved first', prices: [100, 120] },
+        { name: 'cheaper buy saved second', prices: [120, 100] }
+    ])('takes same-second lots in sync id order whatever their local ids: $name', ({ prices }) =>
+        Effect.gen(function* () {
+            const { dollar, brokerageService, cash } = yield* createBrokerage;
+            const integrationId = cash.integrationId ?? 0;
+            const [firstPrice, secondPrice] = prices;
+            const securityId = yield* brokerageService.buy(integrationId, LISTING, buyTen(firstPrice, MARCH(2)), FUNDING_TITLE);
+
+            yield* brokerageService.buy(integrationId, LISTING, buyTen(secondPrice, MARCH(2)), FUNDING_TITLE);
+
+            const [firstId, secondId] = yield* findTradeIds(securityId);
+
+            yield* setSyncId(firstId, `00000000-${firstPrice}`);
+            yield* setSyncId(secondId, `00000000-${secondPrice}`);
+            yield* brokerageService.sell(securityId, { quantity: 5, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+            expect(yield* readSecurityPosition(securityId, dollar.id)).toMatchObject({
+                amount: 15,
+                costBasis: 1700,
+                realizedProfitLoss: 125
+            });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('moves same-second units before selling them from the destination account whatever their sync ids', () =>
+        Effect.gen(function* () {
+            const { dollar, brokerageService, cash } = yield* createBrokerage;
+            const otherBroker = yield* createBrokerageWithBalance(0);
+            const securityId = yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+            const destinationId = yield* brokerageService.buy(
+                otherBroker.cash.integrationId ?? 0,
+                LISTING,
+                buyTen(100, MARCH(1)),
+                FUNDING_TITLE
+            );
+
+            yield* (yield* TransactionService).updateById((yield* findTradeIds(destinationId))[0], {
+                title: LISTING.symbol,
+                comment: '',
+                type: TransactionTypeEnum.TRANSFER,
+                exchangeRate: 1,
+                operatedAt: MARCH(2),
+                externalId: null,
+                updatedBy: null,
+                externalSource: ExternalSourceEnum.MANUAL,
+                fromAccountId: securityId,
+                toAccountId: destinationId,
+                tagIds: [],
+                entries: [
+                    {
+                        accountId: securityId,
+                        type: TransactionEntryTypeEnum.CREDIT,
+                        amount: 10,
+                        categoryId: null,
+                        mccCategoryId: null,
+                        exchangeRate: 1
+                    },
+                    {
+                        accountId: destinationId,
+                        type: TransactionEntryTypeEnum.DEBIT,
+                        amount: 10,
+                        categoryId: null,
+                        mccCategoryId: null,
+                        exchangeRate: 1
+                    }
+                ]
+            });
+            yield* brokerageService.sell(destinationId, { quantity: 10, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+            const [transferId, sellId] = yield* findTradeIds(destinationId);
+
+            yield* setSyncId(transferId, 'zzzzzzzz-0000');
+            yield* setSyncId(sellId, 'aaaaaaaa-0000');
+
+            expect(yield* readSecurityPosition(destinationId, dollar.id)).toMatchObject({
+                amount: 0,
+                realizedProfitLoss: 250
+            });
+        }).pipe(Effect.provide(TestLayer))
+    );
 });
