@@ -53,7 +53,15 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             } satisfies SyncApplyItemInterface;
         });
 
-        const moveQueuedEdit = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface, movedFrom: string, payload: string | null) {
+        const findAccounts = ({ rows }: SyncApplyUnitInterface['decoded']) =>
+            rows.flatMap(({ references }) => references.filter(({ tableName }) => tableName === 'accounts').map(({ key }) => key));
+
+        const moveQueuedEdit = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            movedFrom: string,
+            payload: string | null,
+            sourceLocalId: number
+        ) {
             const { recordType, recordName: syncId, zone: syncZone } = unit.decoded;
             const queued = yield* repository.findOutbox(movedFrom, syncId);
 
@@ -76,6 +84,10 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const isMergedElsewhere = after.has(mergeParentProperty) && isReferenceChanged(mergeParentProperty);
             const isAccountEdited = accountColumns.some(column => editedColumns.includes(column));
             const isMoneyOvertaken = ['fromAccountId', 'toAccountId'].some(isReferenceChanged) || (isMergedElsewhere && isAccountEdited);
+            const isKeptPrivate =
+                recordType === SyncRecordTypeEnum.RULE &&
+                syncZone === HOUSEHOLD_SYNC_ZONE &&
+                (yield* ownershipRepository.hasPrivateDestination(sourceLocalId, findAccounts(unit.decoded)));
 
             yield* outboxRepository.enqueue({
                 recordType,
@@ -87,14 +99,12 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                         column =>
                             !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
                             !(isMergedElsewhere && column === mergeParentColumn) &&
+                            !(isKeptPrivate && column === 'rule_actions') &&
                             (!isMoneyOvertaken || ['title', 'comment'].includes(column))
                     )
                 )
             });
         });
-
-        const findAccounts = ({ rows }: SyncApplyUnitInterface['decoded']) =>
-            rows.flatMap(({ references }) => references.filter(({ tableName }) => tableName === 'accounts').map(({ key }) => key));
 
         const isSomeoneElses = Effect.fnUntraced(function* (
             unit: SyncApplyUnitInterface,
@@ -159,7 +169,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 });
             }
 
-            yield* moveQueuedEdit(unit, movedFrom, stored?.payload ?? null);
+            yield* moveQueuedEdit(unit, movedFrom, stored?.payload ?? null, source.localRowId);
 
             if (
                 [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.BANK_INTEGRATION].includes(decoded.recordType) &&

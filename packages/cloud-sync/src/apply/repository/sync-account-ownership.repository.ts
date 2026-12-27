@@ -77,6 +77,13 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                         UNION SELECT account_id FROM transaction_entries WHERE transaction_id = ?1 OR original_transaction_id = ?1)`,
                     [transactionId]
                 ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
+            hasPrivateDestination: (ruleId: number, sharedAccountIds: readonly string[]) =>
+                Db.unsafeRead<{ readonly id: number }>(
+                    `SELECT a.id FROM rule_actions r INNER JOIN accounts a ON a.id = r.account_id
+                        WHERE r.rule_id = ? AND r.deleted_at IS NULL AND a.sync_zone = '${PERSONAL_SYNC_ZONE}'
+                            AND a.sync_id NOT IN (SELECT value FROM json_each(?))`,
+                    [ruleId, JSON.stringify(sharedAccountIds)]
+                ).pipe(Effect.map(isNotEmptyArray)),
             findUnseenShare: (accountSyncIds: readonly string[]) =>
                 Db.unsafeRead<{ readonly syncId: string; readonly isUnshared: number }>(
                     `WITH named(sync_id) AS (SELECT value FROM json_each(?1))

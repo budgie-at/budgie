@@ -393,6 +393,51 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect('keeps my unsent transfer to their account when they stop sharing it', () =>
+            Effect.gen(function* () {
+                const { phone, bob } = yield* start(orders[0]);
+
+                yield* seedAccount(testDb, 'Mine', 8);
+                const bobAccountId = yield* seedAccount(bobDb, 'Bobs', 3);
+
+                yield* giveSameIds(testDb, true);
+                yield* giveSameIds(bobDb, true);
+                yield* phone.sync;
+                yield* shareAccount(bobDb, bobAccountId);
+                yield* bob.sync;
+                yield* phone.sync;
+
+                const seed = new TestSeedService(testDb);
+                const wallet = yield* seed.account({ title: 'Wallet' });
+                const [bobs] = yield* queryRows<{ readonly id: number }>(testDb, `SELECT id FROM accounts WHERE title = 'Bobs'`);
+
+                yield* seed.directTransfer({
+                    exchangeRate: 1,
+                    operatedAt: OPERATED_AT,
+                    sourceAccountId: wallet.id,
+                    sourceAmount: PRECISION,
+                    sourceEntryExchangeRate: 1,
+                    targetAccountId: bobs.id,
+                    targetAmount: PRECISION,
+                    toIban: null
+                });
+                yield* refreshAllBalances(testDb);
+                yield* unshareAccount(bobDb, bobAccountId);
+                yield* bob.sync;
+                yield* Effect.andThen(phone.pull, phone.sync);
+
+                expect(
+                    yield* queryRows(
+                        testDb,
+                        `SELECT a.title, b.amount / ${PRECISION} AS amount FROM accounts a INNER JOIN account_balances b ON b.account_id = a.id ORDER BY 1`
+                    )
+                ).toEqual([
+                    { title: 'Mine', amount: -8 },
+                    { title: 'Wallet', amount: -1 }
+                ]);
+            })
+        );
+
         it.effect('keeps both when the stored copy of theirs was cleared by a restore', () =>
             Effect.gen(function* () {
                 const { phone, bob, clouds } = yield* start(orders[0]);

@@ -1,6 +1,12 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
-import { BudgetCategoryLimitEntityTable, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncZoneRoleEnum } from '@budgie/contracts';
+import {
+    BudgetCategoryLimitEntityTable,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    RuleActionTypeEnum,
+    SyncZoneRoleEnum
+} from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -21,6 +27,7 @@ import {
 import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
 import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
+import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { FakeCloudDeliveryOptionsInterface } from '../../harness/cloud/fake-cloud-delivery-options.interface';
 import type { SyncApplyBatchInterface } from '@budgie/cloud-sync';
@@ -212,6 +219,17 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: share('mono-to'),
         expected: ['Top up household 7 - 10 -'],
         balances: [-EDITED_AMOUNT, AMOUNT]
+    },
+    'rule, but not its new private destination,': {
+        seed: phone =>
+            Effect.flatMap(phone.accountId('mono-from'), accountId =>
+                seedTitleRule('Coffee', { type: RuleActionTypeEnum.CONVERT_TO_TRANSFER, accountId })
+            ),
+        edit: run(`UPDATE rule_actions SET account_id = (SELECT id FROM accounts WHERE external_id = 'mono-to')`),
+        move: share('mono-from'),
+        read: `SELECT a.external_id || ' ' || r.sync_zone AS value FROM rule_actions r INNER JOIN accounts a ON a.id = r.account_id`,
+        expected: ['mono-from household'],
+        balances: []
     },
     'other half than the other device edits': {
         ...topUp,
