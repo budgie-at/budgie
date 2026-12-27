@@ -132,7 +132,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             const incomingIds = new Set(incoming.flatMap(({ decoded }) => decoded.rows.map(({ syncId }) => syncId)));
             const counterparts = (yield* decodeStored([...latestByKey.values()])).map(item => ({
                 ...item,
-                decoded: { ...item.decoded, rows: item.decoded.rows.filter(({ syncId }) => !incomingIds.has(syncId)) }
+                decoded: { ...item.decoded, rows: item.decoded.rows.filter((row, index) => index === 0 || !incomingIds.has(row.syncId)) }
             }));
 
             const returned = (yield* findReturnedLegs([...incoming, ...counterparts])).slice(incoming.length);

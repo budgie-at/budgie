@@ -56,11 +56,11 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const { recordType, recordName: syncId, zone: syncZone } = unit.decoded;
             const queued = yield* repository.findOutbox(movedFrom, syncId);
 
-            if (queued?.operation !== SyncOutboxOperationEnum.SAVE || !isDefined(payload)) {
+            if (queued?.operation !== SyncOutboxOperationEnum.SAVE) {
                 return;
             }
 
-            const base = yield* toStoredSyncApplyItem(payload, null).pipe(Effect.orElseSucceed(() => unit));
+            const base = yield* toStoredSyncApplyItem(payload ?? '', null).pipe(Effect.orElseSucceed(() => unit));
             const [before, after] = [base, unit].map(
                 item => new Map(item.decoded.rows[0].references.map(({ column, key }) => [column, key]))
             );

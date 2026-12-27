@@ -80,14 +80,15 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                                 AND type = '${TransactionTypeEnum.TRANSFER}' AND (from_account_id IS NULL) <> (to_account_id IS NULL)))`,
                         [accountSyncId, transactionSyncId, Number(isDeletion)]
                     ).pipe(Effect.map(isNotEmptyArray)),
-                findMergeFamilies: (accountLocalId: number) =>
+                findMergeFamilies: (accountLocalIds: readonly number[]) =>
                     Db.unsafeRead<{ readonly id: number; readonly rootId: number }>(
                         `WITH RECURSIVE family(id, rootId) AS (
                             SELECT id, id FROM transactions WHERE consolidation_type IS NOT NULL AND consolidation_parent_transaction_id IS NULL
                             UNION ALL SELECT s.id, rootId FROM family INNER JOIN transactions s ON s.consolidation_parent_transaction_id = family.id)
                         SELECT id, rootId FROM family
-                        WHERE rootId IN (SELECT rootId FROM family INNER JOIN transactions t ON t.id = family.id WHERE ${namesAccount('t')})`,
-                        [accountLocalId]
+                        WHERE rootId IN (SELECT rootId FROM family INNER JOIN transactions t ON t.id = family.id
+                            INNER JOIN json_each(?1) leaving ON leaving.value IN (t.from_account_id, t.to_account_id))`,
+                        [JSON.stringify(accountLocalIds)]
                     ),
                 findPrivateHalves: (accountLocalId: number, families: readonly { readonly id: number; readonly rootId: number }[]) =>
                     Db.unsafeRead<{ readonly id: number; readonly isCounted: number; readonly hasUncountedFee: number }>(

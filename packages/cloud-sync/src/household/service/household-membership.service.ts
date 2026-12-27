@@ -191,10 +191,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                     function* () {
                         const accountIds = yield* applyStateRepository.withoutTriggers(
                             Effect.gen(function* () {
-                                const accounts = yield* findHouseholdAccounts;
-                                const released = yield* Effect.forEach(accounts, ({ id, syncId }) =>
-                                    Effect.map(mergeService.releaseAccount(id, syncId), account => ({ ...account, syncId }))
-                                );
+                                const released = yield* mergeService.releaseAccounts(yield* findHouseholdAccounts);
 
                                 yield* applyStateRepository.withTriggers(removeTransactionsWithoutPrivateHalf);
                                 yield* removeHouseholdRows;

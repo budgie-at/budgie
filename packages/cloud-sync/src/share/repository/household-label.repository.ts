@@ -20,11 +20,11 @@ const INTEGRATION_ACCOUNTS = `FROM accounts a INNER JOIN bank_integrations named
 const INTEGRATION_COPIES =
     'SELECT id FROM bank_integrations WHERE sync_id = (SELECT sync_id FROM bank_integrations WHERE id = ?1) AND id <> ?1';
 
-const joinNewLabel = (owner: string, changed: string, label: string) =>
+const joinUnsent = (owner: string, changed: string) =>
     `INNER JOIN sync_outbox unsent ON unsent.sync_zone = ${owner}.sync_zone AND unsent.sync_id = ${owner}.sync_id
         AND unsent.operation = 'SAVE' AND instr(unsent.changed_columns, '"${changed}"') > 0
-    INNER JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id
-        AND instr(synced.payload, ${label}.sync_id) = 0`;
+    LEFT JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id`;
+const isSynced = (label: string) => `instr(COALESCE(synced.payload, ''), ${label}.sync_id) > 0`;
 
 export const makeHouseholdLabelQueries = () => {
     const select = <T extends object>(sqlText: string, params: readonly (string | number)[] = []) => Db.unsafeRead<T>(sqlText, [...params]);
@@ -70,8 +70,8 @@ export const makeHouseholdLabelQueries = () => {
                                     WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND named.title = l.title) AS isUsed
                             FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
                             INNER JOIN "${ownerTable}" o ON o.id = r.${ownerColumn}
-                            ${joinNewLabel('o', ownerColumn === 'id' ? column : referencingTable, 'l')}
-                            WHERE o.sync_zone = ? AND l.sync_zone = ? AND o.deleted_at IS NULL`,
+                            ${joinUnsent('o', ownerColumn === 'id' ? column : referencingTable)}
+                            WHERE NOT ${isSynced('l')} AND o.sync_zone = ? AND l.sync_zone = ? AND o.deleted_at IS NULL`,
                         [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
                     ).pipe(Effect.map(rows => rows.map(row => ({ ...row, referencingTable, column }))));
                 }
@@ -80,14 +80,14 @@ export const makeHouseholdLabelQueries = () => {
             `SELECT DISTINCT s.id AS seriesId, CASE WHEN f.deleted_at IS NOT NULL THEN f.id END AS removedFundId
                 FROM budgets b INNER JOIN budget_sinking_funds f ON f.budget_id = b.id
                 INNER JOIN recurring_series s ON s.id = f.recurring_series_id
-                ${joinNewLabel('b', 'budget_sinking_funds', 's')}
+                ${joinUnsent('b', 'budget_sinking_funds')}
                 LEFT JOIN categories c ON c.id = s.category_id
-                WHERE b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND (f.deleted_at IS NOT NULL
-                    OR (c.id IS NULL OR (c.id = f.category_id AND instr(synced.payload, c.sync_id) = 0)
+                WHERE NOT ${isSynced('s')} AND b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND (f.deleted_at IS NOT NULL
+                    OR (c.id IS NULL OR (c.id = f.category_id AND NOT ${isSynced('c')})
                         OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND known.sync_id = c.sync_id))
                     AND NOT EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
                         AND merged.merchant_key = s.merchant_key AND merged.period_days = s.period_days
-                        AND instr(synced.payload, merged.sync_id) > 0))`,
+                        AND ${isSynced('merged')}))`,
             [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
         ),
         findMisalignedIntegrations: select<Pick<HouseholdRowIdentityInterface, 'id' | 'syncZone'>>(

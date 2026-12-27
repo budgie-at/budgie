@@ -211,6 +211,21 @@ describe('cloud-sync/share-budget-labels', () => {
             })
         );
 
+        it.effect('shares a private name that is added before the shared budget is first uploaded', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const { share } = yield* seedBudget;
+
+                yield* share;
+                yield* run(testDb, [addLimit('new', SECRET)]);
+                yield* uploadDevice(testDb, clouds);
+                yield* pullHousehold(deviceB, clouds, 'member');
+
+                expect(yield* readValues(deviceB, HOUSEHOLD_NAMES)).toEqual([SECRET]);
+                expect(yield* countRows(deviceB, 'sync_pending')).toBe(0);
+            })
+        );
+
         it.effect.each([
             {
                 fund: 'an old private fund',

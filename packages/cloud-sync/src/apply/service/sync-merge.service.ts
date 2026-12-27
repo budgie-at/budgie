@@ -157,8 +157,11 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             return { accountIds: [...accountIds, ...counterpartIds], transactionIds: isReturning ? [] : transactionIds };
         });
 
-        const releaseAccount = Effect.fn('SyncMergeService.releaseAccount')(function* (localId: number, syncId: string) {
-            const families = yield* leavingAccountRepository.findMergeFamilies(localId);
+        const releaseAccount = Effect.fnUntraced(function* (
+            localId: number,
+            syncId: string,
+            families: Effect.Success<ReturnType<typeof leavingAccountRepository.findMergeFamilies>>
+        ) {
             const released = yield* applyStateRepository.withTriggers(releaseRows('accounts', localId, syncId, false));
             const halves = yield* leavingAccountRepository.findPrivateHalves(localId, families);
             const counted = halves.filter(({ isCounted }) => isCounted === 1);
@@ -175,16 +178,26 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             yield* leavingAccountRepository.removeAccountFrom(halfIds, localId);
             yield* Effect.flatMap(repository.findStates(halfIds), states => outboxRepository.enqueueTransactionSaves(states));
 
-            return { ...released, hasPrivateHalves: isNotEmptyArray(halfIds) };
+            return { ...released, syncId, hasPrivateHalves: isNotEmptyArray(halfIds) };
+        });
+
+        const releaseAccounts = Effect.fn('SyncMergeService.releaseAccounts')(function* (
+            accounts: readonly { readonly id: number; readonly syncId: string }[]
+        ) {
+            const families = yield* leavingAccountRepository.findMergeFamilies(accounts.map(({ id }) => id));
+
+            return yield* Effect.forEach(accounts, ({ id, syncId }) => releaseAccount(id, syncId, families));
         });
 
         return {
-            releaseAccount,
+            releaseAccounts,
             releaseCascades: Effect.fn('SyncMergeService.releaseCascades')(function* (tableName: string, localId: number, syncId: string) {
                 const isReturning = tableName === 'accounts' && (yield* leavingAccountRepository.isOwnShared(localId));
 
                 if (tableName === 'accounts' && !isReturning) {
-                    return yield* releaseAccount(localId, syncId);
+                    const [released] = yield* releaseAccounts([{ id: localId, syncId }]);
+
+                    return released;
                 }
 
                 const release = releaseRows(tableName, localId, syncId, isReturning);
@@ -294,7 +307,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
                 const naming = yield* repository.findHomesNaming(outerIds, [name, deriveTransactionLinkId(name)]);
 
-                yield* enqueueSaves(naming);
+                yield* outboxRepository.enqueueTransactionSaves(naming);
 
                 return { accountIds, outerIds, sourceIds: sources.map(source => source.id) };
             }),
@@ -318,7 +331,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 const parentIds = (yield* repository.findStates(ids)).map(({ parentId }) => parentId).filter(isDefined);
                 const stale = yield* repository.findStaleHomes([...new Set([...ids, ...parentIds])]);
 
-                yield* enqueueSaves(stale);
+                yield* outboxRepository.enqueueTransactionSaves(stale);
 
                 return [...new Set([...before, ...after])];
             })

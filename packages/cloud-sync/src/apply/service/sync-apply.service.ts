@@ -311,10 +311,6 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
             const definition = definitionsByRecordType.get(recordType);
 
-            if (definition?.recordType === SyncRecordTypeEnum.TRANSACTION_LEG) {
-                yield* recordRepository.keepDeletedHalf(zone, recordName);
-            }
-
             if (isDefined(definition)) {
                 const tableName =
                     definition.recordType === SyncRecordTypeEnum.TRANSACTION_LEG ? 'transactions' : definition.parent.tableName;
@@ -334,6 +330,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 }
 
                 if (tableName === 'transactions') {
+                    yield* recordRepository.keepDeletedHalf(zone, recordName);
                     yield* entryApplyService.forgetCopiesOf(recordName, zone);
                 }
 
