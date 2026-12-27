@@ -1,4 +1,4 @@
-import { AccountRepository, TransactionRepository } from '@budgie/contracts';
+import { AccountRepository, SettingsRepository, TransactionRepository } from '@budgie/contracts';
 import { describe, expect, it, vi } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
@@ -24,7 +24,7 @@ const snapshotData = Effect.gen(function* () {
     const transactions = yield* transactionRepository.getAllAfter(null, 100);
 
     return {
-        accounts: accounts.map(account => [account.id, account.title]),
+        accounts: accounts.map(account => [account.id, account.title] as const),
         transactions: transactions.map(transaction => [transaction.id, transaction.externalId, transaction.entries.length])
     };
 });
@@ -49,6 +49,24 @@ describe('importer replaceAll', () => {
             [header, 'n-1,Cash,-5,USD,,,,Food,01/15/2026 12:30:00,,', 'n-2,Vault,7,XXX,,,,Food,01/15/2026 12:30:00,,'].join('\n'),
             'Currency XXX not found'
         )
+    );
+
+    it.effect('replaces the accounts when one of them is the default account', () =>
+        Effect.gen(function* () {
+            const importerService = yield* ImporterService;
+            const settingsRepository = yield* SettingsRepository;
+            yield* importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], existingCsv);
+            const [[defaultAccountId]] = (yield* snapshotData).accounts;
+            yield* settingsRepository.update({ defaultAccountId });
+
+            yield* importerService.replaceAll(
+                IMPORT_PRESETS[ImportPresetEnum.Budgie],
+                [header, 'n-1,Vault,-5,USD,,,,Food,01/15/2026 12:30:00,,'].join('\n')
+            );
+
+            expect((yield* snapshotData).accounts.map(([, title]) => title)).toEqual(['vault USD']);
+            expect((yield* settingsRepository.getSettings()).defaultAccountId).toBeNull();
+        }).pipe(Effect.provide(TestLayer))
     );
 
     it.effect('keeps existing data when a write after the replace fails', () =>

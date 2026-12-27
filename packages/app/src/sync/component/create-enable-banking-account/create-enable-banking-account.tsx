@@ -9,6 +9,7 @@ import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { appAtomRegistry } from '../../../@generic/constant/app-atom-registry.constant';
+import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { enableBankingCallbackUrlAtom } from '../../constant/enable-banking-callback-url-atom.constant';
 import { EnableBankingSetupErrorReasonEnum } from '../../enum/enable-banking-setup-error-reason.enum';
@@ -46,6 +47,7 @@ interface Props {
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankName, preselectedCountry }: Props) => {
     const { t } = useLingui();
+    const runWhenFocused = useRunWhenFocused();
     const [step, setStep] = useState(() =>
         isDefined(appAtomRegistry.get(enableBankingCallbackUrlAtom))
             ? EnableBankingSetupStepEnum.WAITING
@@ -146,7 +148,9 @@ export const CreateEnableBankingAccount = ({ connectAccountId, preselectedBankNa
                 selectablePreviews.every(preview => preview.hasSync)
             ) {
                 Toast.show({ type: 'success', text1: t`Bank authorized again`, text2: t`Syncing resumes automatically.` });
-                router.dismissTo({ pathname: '/bank-integration/[id]', params: { id: String(result.integrationId) } });
+                runWhenFocused(
+                    () => void router.dismissTo({ pathname: '/bank-integration/[id]', params: { id: String(result.integrationId) } })
+                );
             } else {
                 accountSelection.setPreviews(selectablePreviews, selectablePreviews);
                 setAuthorization(result);

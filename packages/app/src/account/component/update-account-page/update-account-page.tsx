@@ -13,6 +13,7 @@ import { FormLayoutGroup } from '../../../@generic/component/form-layout-group/f
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
+import { HeaderHandoffFade } from '../../../@generic/component/header-handoff-fade/header-handoff-fade';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { PillButtonFooter } from '../../../@generic/component/pill-button-footer/pill-button-footer';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
@@ -80,7 +81,7 @@ export const UpdateAccountPage = ({ account, fields, hero, detailsFooter, childr
                     />
                 }
             >
-                {hero}
+                <HeaderHandoffFade>{hero}</HeaderHandoffFade>
 
                 <LoadingContent isLoading={AsyncResult.isInitial(shareStatusResult)}>
                     <FormLayoutGroup>

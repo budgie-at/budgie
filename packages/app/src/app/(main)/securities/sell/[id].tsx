@@ -8,7 +8,6 @@ import { isDefined } from '@rnw-community/shared';
 import { IdParamInterface } from '../../../../@generic/interface/id-param.interface';
 import { useAccountBalanceQuery } from '../../../../account/query/use-account-balance.query';
 import { useGetAccountByIdQuery } from '../../../../account/query/use-get-account-by-id.query';
-import { useGetAccountsByIntegrationIdQuery } from '../../../../account/query/use-get-accounts-by-integration-id.query';
 import { SecurityHoldingRow } from '../../../../brokerage/component/security-holding-row/security-holding-row';
 import { SecurityTradeForm } from '../../../../brokerage/component/security-trade-form/security-trade-form';
 import { BROKERAGE_FUNDING_TITLE } from '../../../../brokerage/constant/brokerage-funding-title.constant';
@@ -24,10 +23,13 @@ export default function SellSecurity() {
 
     const { account } = useGetAccountByIdQuery(accountId);
     const { balance } = useAccountBalanceQuery(accountId);
-    const { accounts } = useGetAccountsByIntegrationIdQuery(account?.integrationId ?? 0);
     const yahooSymbol =
         account?.instrument.priceProvider === InstrumentPriceProviderEnum.YAHOO ? account.instrument.providerInstrumentId : null;
-    const suggestedPrice = useSecurityPriceQuery(yahooSymbol ?? '', accounts ?? [], account?.instrument.quoteInstrumentId ?? 0);
+    const suggestedPrice = useSecurityPriceQuery(
+        yahooSymbol ?? '',
+        account?.integrationId ?? 0,
+        account?.instrument.quoteInstrumentId ?? 0
+    );
     const currencySymbol = suggestedPrice.cash?.instrument.symbol ?? '';
 
     const handleSubmit = (values: SecurityTradeFormValues) =>

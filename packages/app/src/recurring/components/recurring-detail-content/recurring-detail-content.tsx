@@ -3,7 +3,10 @@ import { View } from 'react-native';
 
 import { ScreenChromeFrame, ScreenChromeScrollView, useScreenChrome } from '@rnw-community/react-native-screen-chrome';
 
+import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
+import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { TRANSACTION_INFO_SCROLL_BOTTOM_INSET } from '../../../transaction/constant/transaction-info-scroll-bottom-inset.constant';
+import { useTransactionInfoHeroHandoff } from '../../../transaction/hook/use-transaction-info-hero-handoff.hook';
 import { useRecurringNow } from '../../hook/use-recurring-now.hook';
 import { useRemoveRecurringSeries } from '../../hook/use-remove-recurring-series.hook';
 import { RecurringDetailAlertBanner } from '../recurring-detail-alert-banner/recurring-detail-alert-banner';
@@ -25,13 +28,15 @@ interface Props {
 
 export const RecurringDetailContent = ({ detail }: Props) => {
     const router = useRouter();
+    const runWhenFocused = useRunWhenFocused();
     const { config } = useScreenChrome();
     const removeSeries = useRemoveRecurringSeries();
     const now = useRecurringNow();
+    const { handoff, onTitleLayout } = useTransactionInfoHeroHandoff(!useReducedMotion(), 0);
     const { series, nextDates, history } = detail;
 
     const handleGoBack = () => void router.back();
-    const handleRemove = () => void removeSeries(series, handleGoBack);
+    const handleRemove = () => void removeSeries(series, () => void runWhenFocused(handleGoBack));
 
     return (
         <ScreenChromeFrame testID={RecurringDetailSelector.Page}>
@@ -41,7 +46,7 @@ export const RecurringDetailContent = ({ detail }: Props) => {
                 showsVerticalScrollIndicator={false}
             >
                 <View className="gap-y-5xl px-3xl">
-                    <RecurringDetailHero series={series} now={now} anchorDate={detail.anchorDate} />
+                    <RecurringDetailHero series={series} now={now} anchorDate={detail.anchorDate} onTitleLayout={onTitleLayout} />
                     <RecurringDetailStats kind={series.kind} history={history} />
                     <RecurringDetailAlertBanner series={series} />
                     {series.isActive ? <RecurringDetailNextPayments dates={nextDates} amount={series.amount} now={now} /> : null}
@@ -51,7 +56,7 @@ export const RecurringDetailContent = ({ detail }: Props) => {
                 </View>
             </ScreenChromeScrollView>
 
-            <RecurringDetailHeader series={series} onGoBack={handleGoBack} />
+            <RecurringDetailHeader series={series} titleRange={handoff.compactTitleRange} onGoBack={handleGoBack} />
         </ScreenChromeFrame>
     );
 };

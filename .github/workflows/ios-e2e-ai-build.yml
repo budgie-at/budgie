@@ -20,7 +20,7 @@ jobs:
             actions: read
         uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            control-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
             targets: >-
                 [{"name":"e2e-ai","appDir":"packages/app","workspace":"budgieE2E.xcworkspace","scheme":"budgieE2E",
@@ -36,7 +36,7 @@ jobs:
             # Linux against the Mac Studio simlock farm, captured to e2e/.e2e/media in the report.
             e2e-dir: e2e
             e2e-command: SCREENSHOT_SCENES=voice-transaction-entry-1,finance-chat-1,finance-chat-answer-1,finance-chat-model-1 npx e2e run --config media.config.ts --target ios
-            e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
+            e2e-runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
             e2e-workers: '1'
             e2e-retries: '1'
             e2e-timeout-minutes: 45

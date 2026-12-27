@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import { BROKERAGE_FUNDING_TITLE } from '../../brokerage/constant/brokerage-funding-title.constant';
@@ -36,7 +36,7 @@ export const useCreateTransactionForm = ({
     operatedAt
 }: CreateTransactionFormConfigInterface) => {
     const { t } = useLingui();
-    const { run } = useSingleFlight();
+    const { finishWhenFocused, run } = useScreenFlight();
     const [hapticNotification] = useVibration();
 
     const form = useForm({
@@ -79,12 +79,8 @@ export const useCreateTransactionForm = ({
         run(
             persist(data).pipe(
                 Effect.tap(() => scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT)),
-                Effect.tap(() =>
-                    Effect.sync(() => {
-                        hapticNotification(NotificationFeedbackType.Success);
-                        router.back();
-                    })
-                ),
+                Effect.tap(() => Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success))),
+                Effect.tap(() => finishWhenFocused(() => void router.back())),
                 toastOnFailure(t`Could not create transaction`, t`Could not create transaction. Please try again later.`)
             )
         );
