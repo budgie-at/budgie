@@ -24,7 +24,7 @@ export class TransactionDayNetAmountRepository extends Context.Service<Transacti
     {
         make: Effect.sync(() => {
             const buildEntryAccountConditions = (accountIds: number[] | null) =>
-                isNotEmptyArray(accountIds) ? [inArray(TransactionEntryEntityTable.accountId, accountIds)] : [];
+                isNotEmptyArray(accountIds) ? [inArray(sql`+${TransactionEntryEntityTable.accountId}`, accountIds)] : [];
 
             const buildDayNetAmountFields = (operatedAt: SQLWrapper, defaultInstrumentId: number) => {
                 const signSql = sql`CASE ${TransactionEntryEntityTable.type} WHEN ${TransactionEntryTypeEnum.DEBIT} THEN 1 ELSE -1 END`;
@@ -75,12 +75,13 @@ export class TransactionDayNetAmountRepository extends Context.Service<Transacti
                         unionAll(
                             db
                                 .select(buildDayNetAmountFields(TransactionEntityTable.operatedAt, defaultInstrumentId))
-                                .from(TransactionEntryEntityTable)
+                                .from(TransactionEntityTable)
+                                .crossJoin(TransactionEntryEntityTable)
                                 .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId))
                                 .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, AccountEntityTable.instrumentId))
-                                .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, TransactionEntryEntityTable.transactionId))
                                 .where(
                                     and(
+                                        eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id),
                                         transactionFilters.buildLedgerEntryCondition(),
                                         transactionFilters.buildVisibleTransactionCondition(),
                                         gte(TransactionEntityTable.operatedAt, from),
