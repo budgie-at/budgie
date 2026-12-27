@@ -46,9 +46,9 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
             findUnseenShare: (accountSyncIds: readonly string[]) =>
                 Db.unsafeRead<{ readonly syncId: string }>(
                     `WITH named(sync_id) AS (SELECT value FROM json_each(?1))
-                    SELECT sync_id AS syncId FROM accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND sync_id IN named
-                        AND NOT EXISTS (SELECT 1 FROM accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id IN named)
-                        AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id IN named)
+                    SELECT a.sync_id AS syncId FROM accounts a WHERE a.sync_zone = '${PERSONAL_SYNC_ZONE}' AND a.sync_id IN named
+                        AND NOT EXISTS (SELECT 1 FROM accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = a.sync_id)
+                        AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = a.sync_id)
                     LIMIT 1`,
                     [JSON.stringify(accountSyncIds)]
                 ).pipe(Effect.map(rows => rows.at(0)?.syncId ?? null))

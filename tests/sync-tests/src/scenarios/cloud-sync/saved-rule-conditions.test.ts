@@ -100,6 +100,23 @@ describe('cloud-sync/a rule saved in the form on two devices', () => {
                 })
         );
 
+        it.effect('keeps a condition removed offline when an older version recreates it', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, both, exchange, exchanged } = yield* start;
+
+                yield* saveRuleForm(phone, ['Coffee', 'Tea']);
+                yield* exchange;
+                yield* saveRuleForm(phone, ['Tea']);
+                yield* tablet.run(`UPDATE rule_conditions SET sync_id = 'recreated-' || value`);
+                yield* tablet.push;
+                yield* phone.pull();
+                yield* exchanged();
+                yield* both(device =>
+                    Effect.map(device.column('SELECT value FROM rule_conditions'), values => void expect(values).toEqual(['Tea']))
+                );
+            })
+        );
+
         it.effect.each([true, false])('keeps one whole amount range when both devices change it, phone first %s', isPhoneFirst =>
             Effect.gen(function* () {
                 const { phone, tablet, both, exchange, exchanged } = yield* start;

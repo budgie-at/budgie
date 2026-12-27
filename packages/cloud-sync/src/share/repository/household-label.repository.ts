@@ -84,7 +84,8 @@ export const makeHouseholdLabelQueries = () => {
                 LEFT JOIN categories c ON c.id = s.category_id
                 WHERE NOT ${isSynced('s')} AND b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND (f.deleted_at IS NOT NULL
                     OR (c.id IS NULL OR (c.id = f.category_id AND NOT ${isSynced('c')})
-                        OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND known.sync_id = c.sync_id))
+                        OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND (known.sync_id = c.sync_id
+                            OR (known.title = c.title AND known.deleted_at IS NULL AND c.is_default = 0 AND known.is_default = 0))))
                     AND NOT EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
                         AND merged.merchant_key = s.merchant_key AND merged.period_days = s.period_days
                         AND ${isSynced('merged')}))`,

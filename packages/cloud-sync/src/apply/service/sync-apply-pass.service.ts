@@ -114,10 +114,10 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             return hasLeft.includes(true) ? { ...item, decoded: { ...item.decoded, legCount: 0 } } : item;
         });
 
-        const findReturnedLegs = (items: readonly SyncApplyItemInterface[]) =>
+        const findReturnedLegs = (items: readonly SyncApplyItemInterface[], family = items) =>
             Effect.forEach(items, item =>
                 isSharedHalf(item)
-                    ? Effect.map(hasHome(item.decoded.recordName, items), isReturned => (isReturned ? asLeg(item) : item))
+                    ? Effect.map(hasHome(item.decoded.recordName, family), isReturned => (isReturned ? asLeg(item) : item))
                     : withoutLeftLeg(item)
             );
 
@@ -135,7 +135,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 decoded: { ...item.decoded, rows: item.decoded.rows.filter((row, index) => index === 0 || !incomingIds.has(row.syncId)) }
             }));
 
-            const returned = (yield* findReturnedLegs([...incoming, ...counterparts])).slice(incoming.length);
+            const returned = yield* findReturnedLegs(counterparts, [...incoming, ...counterparts]);
 
             return [...incoming, ...returned.filter(({ decoded }) => decoded.linkId === linkId)];
         });

@@ -526,7 +526,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     if (isConditionKept || isNotEmptyArray(result.keptLocal)) {
                         keptColumns.push(tableName);
                     }
-                } else if (isGated && isDefined(baseRow)) {
+                } else if (isGated && (isDefined(baseRow) || removedRows.some(({ cells }) => isSameRow(cells, serverCells)))) {
                     keptColumns.push(tableName);
                 } else {
                     if (serverCells['isPrimary'] === 1) {

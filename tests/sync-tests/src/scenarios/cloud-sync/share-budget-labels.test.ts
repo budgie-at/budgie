@@ -140,6 +140,14 @@ describe('cloud-sync/share-budget-labels', () => {
                 shared: ['Doctor']
             },
             {
+                edit: 'a series with a known category to a fund with its shared copy',
+                added: [
+                    addSeries(SERIES_ID, GROCERIES),
+                    addFund(GROCERIES, DOCTOR, `(SELECT category_id FROM budget_category_limits LIMIT 1)`)
+                ],
+                shared: ['Doctor']
+            },
+            {
                 edit: 'a limit and removes it again',
                 added: [addLimit('new', SECRET), `UPDATE budget_category_limits SET deleted_at = 1 WHERE sync_id = 'limit-new'`],
                 shared: []

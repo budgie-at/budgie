@@ -11,34 +11,23 @@ export const matchSavedRows = <TInput extends object, TStored extends TInput & {
     inputs: readonly TInput[],
     getRole: (row: TInput) => string
 ) => {
-    const matches = new Map<TInput, TStored>();
+    const free = new Set(storedRows);
+    const take = (input: TInput, isMatch: (row: TStored) => boolean) => {
+        const match = [...free].find(row => getRole(row) === getRole(input) && isMatch(row)) ?? null;
 
-    const used = new Set<TStored>();
-    const pair = (input: TInput, row: TStored | undefined) => {
-        if (isDefined(row)) {
-            matches.set(input, row);
-            used.add(row);
+        if (isDefined(match)) {
+            free.delete(match);
         }
+
+        return { input, match };
     };
 
-    inputs.forEach(input =>
-        pair(
-            input,
-            storedRows.find(row => !used.has(row) && getRole(row) === getRole(input) && isSameContent(row, input))
-        )
-    );
-    inputs
-        .filter(input => !matches.has(input))
-        .forEach(input =>
-            pair(
-                input,
-                storedRows.find(row => !used.has(row) && getRole(row) === getRole(input))
-            )
-        );
+    const exact = inputs.map(input => take(input, row => isSameContent(row, input)));
+    const rest = exact.filter(({ match }) => !isDefined(match)).map(({ input }) => take(input, () => true));
 
     return {
-        keptIds: [...matches.values()].map(({ id }) => id),
-        changed: [...matches].filter(([input, row]) => !isSameContent(row, input)).map(([input, { id }]) => ({ id, input })),
-        added: inputs.filter(input => !matches.has(input))
+        keptIds: [...exact, ...rest].flatMap(({ match }) => (isDefined(match) ? [match.id] : [])),
+        changed: rest.flatMap(({ input, match }) => (isDefined(match) ? [{ id: match.id, input }] : [])),
+        added: rest.filter(({ match }) => !isDefined(match)).map(({ input }) => input)
     };
 };
