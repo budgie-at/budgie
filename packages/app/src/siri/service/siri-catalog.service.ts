@@ -43,6 +43,7 @@ import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-plac
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
+import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 import { SiriCatalogKindEnum } from '../enum/siri-catalog-kind.enum';
 import { SiriMetadataKeyEnum } from '../enum/siri-metadata-key.enum';
@@ -104,7 +105,7 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         });
 
         const formatAmount = (microAmount: number, symbol: string, context: SiriAnswerContextInterface): string =>
-            formatSymbolAmount(convertFromMicroUnits(microAmount), symbol, absolute => context.numberFormat.format(absolute));
+            formatSymbolAmount(convertFromMicroUnits(microAmount), symbol, context.formatNumber);
 
         const buildMetadata = (
             answers: Partial<Record<SiriMetadataKeyEnum, string>>,
@@ -173,11 +174,15 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
             const decimalPlaces = (settings?.showCents ?? true) ? DEFAULT_DECIMAL_PLACES : 0;
             const now = yield* DateTime.nowAsDate;
             const isLocked = (settings?.isPinEnabled ?? false) || (yield* Ref.get(isLockForced));
+            const numberFormat = new Intl.NumberFormat(locale, {
+                minimumFractionDigits: decimalPlaces,
+                maximumFractionDigits: decimalPlaces
+            });
             const context: SiriAnswerContextInterface = {
                 i18n: setupI18n({ locale: language, messages: { [language]: messages } }),
                 language,
                 instrument: settings?.defaultInstrument ?? DEFAULT_INSTRUMENT,
-                numberFormat: new Intl.NumberFormat(locale, { minimumFractionDigits: decimalPlaces, maximumFractionDigits: decimalPlaces }),
+                formatNumber: value => numberFormat.format(roundHalfExpand(value, decimalPlaces)),
                 dateFormat: new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' }),
                 now,
                 isLocked,

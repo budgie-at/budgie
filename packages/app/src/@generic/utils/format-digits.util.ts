@@ -3,6 +3,7 @@ import { IntlShape } from '@formatjs/intl';
 import { isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
+import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 
 export const formatDigits = (
     intl: IntlShape,
@@ -24,7 +25,7 @@ export const formatDigits = (
     const maximumFractionDigits = isNumber(fractionDigits) ? fractionDigits : fractionDigits[1];
 
     return formatSymbolAmount(numericValue, symbol, absolute =>
-        intl.formatNumber(absolute, {
+        intl.formatNumber(roundHalfExpand(absolute, maximumFractionDigits), {
             style: 'decimal',
             minimumFractionDigits,
             maximumFractionDigits

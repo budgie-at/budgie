@@ -31,6 +31,7 @@ import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-plac
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
+import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 
 import type { RunwayComputationInterface } from '../../runway/interface/runway-computation.interface';
@@ -98,7 +99,9 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
                 }
 
                 return formatSymbolAmount(value, symbol, absolute =>
-                    getFormatters(context.locale, context.decimalPlaces).decimalFormatter.format(absolute)
+                    getFormatters(context.locale, context.decimalPlaces).decimalFormatter.format(
+                        roundHalfExpand(absolute, context.decimalPlaces)
+                    )
                 );
             };
 
