@@ -11,6 +11,8 @@ import { ChatInvoker } from '../../chat/service/chat-invoker.service';
 import { ITEM_EXTRACTION_PROMPT, VOICE_EXTRACTION_GENERATION_OPTIONS } from '../constant/voice-prompt.constant';
 import { ExtractedVoiceTransactionInterface } from '../interface/extracted-voice-transaction.interface';
 import { isCurrencyEnum } from '../type-guard/is-currency-enum.type-guard';
+import { convertNumberWords } from '../utils/convert-number-words.util';
+import { isNumberWord } from '../utils/is-number-word.util';
 
 export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie/ai/VoiceLlmService', {
     make: Effect.gen(function* () {
@@ -76,132 +78,6 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
         const decodeItem = Schema.decodeUnknownOption(EXTRACTED_ITEM_SCHEMA);
 
-        const NUMBER_WORDS_BY_LANGUAGE: Record<LanguageEnum, readonly string[]> = {
-            [LanguageEnum.EN]: [
-                'one',
-                'two',
-                'three',
-                'four',
-                'five',
-                'six',
-                'seven',
-                'eight',
-                'nine',
-                'ten',
-                'eleven',
-                'twelve',
-                'twenty',
-                'thirty',
-                'forty',
-                'fifty',
-                'sixty',
-                'seventy',
-                'eighty',
-                'ninety',
-                'hundred',
-                'thousand'
-            ],
-            [LanguageEnum.UK]: [
-                'один',
-                'одна',
-                'два',
-                'дві',
-                'три',
-                'чотири',
-                "п'ять",
-                'пʼять',
-                'шість',
-                'сім',
-                'вісім',
-                "дев'ять",
-                'девʼять',
-                'десять',
-                'двадцять',
-                'тридцять',
-                'сорок',
-                "п'ятдесят",
-                'пʼятдесят',
-                'шістдесят',
-                'сімдесят',
-                'вісімдесят',
-                "дев'яносто",
-                'девʼяносто',
-                'сто',
-                'тисяча'
-            ],
-            [LanguageEnum.DE]: [
-                'eins',
-                'zwei',
-                'drei',
-                'vier',
-                'fünf',
-                'sechs',
-                'sieben',
-                'acht',
-                'neun',
-                'zehn',
-                'elf',
-                'zwölf',
-                'zwanzig',
-                'dreißig',
-                'vierzig',
-                'fünfzig',
-                'sechzig',
-                'siebzig',
-                'achtzig',
-                'neunzig',
-                'hundert',
-                'tausend'
-            ],
-            [LanguageEnum.ES]: [
-                'uno',
-                'dos',
-                'tres',
-                'cuatro',
-                'cinco',
-                'seis',
-                'siete',
-                'ocho',
-                'nueve',
-                'diez',
-                'once',
-                'doce',
-                'veinte',
-                'treinta',
-                'cuarenta',
-                'cincuenta',
-                'sesenta',
-                'setenta',
-                'ochenta',
-                'noventa',
-                'cien',
-                'ciento',
-                'mil'
-            ],
-            [LanguageEnum.FR]: [
-                'un',
-                'une',
-                'deux',
-                'trois',
-                'quatre',
-                'cinq',
-                'six',
-                'sept',
-                'huit',
-                'neuf',
-                'dix',
-                'onze',
-                'douze',
-                'vingt',
-                'trente',
-                'quarante',
-                'cinquante',
-                'soixante',
-                'cent',
-                'mille'
-            ]
-        };
-
         const ITEM_SEPARATORS_BY_LANGUAGE: Record<LanguageEnum, readonly string[]> = {
             [LanguageEnum.EN]: ['and'],
             [LanguageEnum.UK]: ['і', 'та'],
@@ -212,8 +88,6 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
         const ALL_CURRENCY_TERMS = Object.values(CURRENCY_TERMS_BY_LANGUAGE).flatMap(byLanguage => Object.values(byLanguage).flat());
 
-        const ALL_NUMBER_WORDS = Object.values(NUMBER_WORDS_BY_LANGUAGE).flat();
-
         const ALL_ITEM_SEPARATORS = Object.values(ITEM_SEPARATORS_BY_LANGUAGE).flat();
 
         const AMOUNT_PATTERN = new RegExp(String.raw`(\d+(?:[.,]\d+)?)\s*(${buildAlternation(ALL_CURRENCY_TERMS)})?`, 'iu');
@@ -222,12 +96,9 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
         const DIGIT_PATTERN = /\d/u;
 
-        const NUMBER_WORD_PATTERN = new RegExp(String.raw`\b(${buildAlternation(ALL_NUMBER_WORDS)})\b`, 'iu');
+        const WORD_PATTERN = /\d+(?:[.,]\d+)?|\p{L}+(?:['’ʼ]\p{L}+)*/gu;
 
-        const NUMBER_ONLY_DESCRIPTION_PATTERN = new RegExp(
-            String.raw`^(?:(?:\d+(?:[.,]\d+)?|${buildAlternation(ALL_NUMBER_WORDS)})(?:\s+|$))+$`,
-            'iu'
-        );
+        const NUMBER_PATTERN = /\d+(?:[.,]\d+)?/gu;
 
         const CURRENCY_TERM_PATTERN = new RegExp(String.raw`(^|\s+)(${buildAlternation(ALL_CURRENCY_TERMS)})(?=$|\s+|[.,!?])`, 'giu');
 
@@ -298,8 +169,14 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 return true;
             }
 
-            return NUMBER_WORD_PATTERN.test(text);
+            return (text.match(WORD_PATTERN) ?? []).some(isNumberWord);
         };
+
+        const isNumberOnly = (description: string): boolean =>
+            description.split(/[\s-]+/u).every(word => DIGIT_PATTERN.test(word) || isNumberWord(word));
+
+        const hasSeveralNumbersInSegment = (text: string): boolean =>
+            text.split(ITEM_SEPARATOR_PATTERN).some(segment => [...segment.matchAll(NUMBER_PATTERN)].length > 1);
 
         const validateCurrency = (currency: string | null | undefined): CurrencyEnum | null => {
             if (!isDefined(currency)) {
@@ -356,8 +233,13 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 .map(item => mapToTransaction(item.value));
         };
 
-        const extractTransactions = Effect.fn('VoiceLlmService.extractTransactions')(function* (text: string) {
-            const simpleTransactions = parseSimpleVoiceTransactions(text);
+        const extractTransactions = Effect.fn('VoiceLlmService.extractTransactions')(function* (
+            spokenText: string,
+            language: LanguageEnum
+        ) {
+            const text = convertNumberWords(spokenText, language, ALL_CURRENCY_TERMS);
+            const isAmbiguous = text !== spokenText && hasSeveralNumbersInSegment(text);
+            const simpleTransactions = isAmbiguous ? [] : parseSimpleVoiceTransactions(text);
 
             if (isNotEmptyArray(simpleTransactions)) {
                 return simpleTransactions;
@@ -376,7 +258,7 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
 
             const distinctItems = items.filter(
                 (item, index) =>
-                    !NUMBER_ONLY_DESCRIPTION_PATTERN.test(item.description.trim()) ||
+                    !isNumberOnly(item.description.trim()) ||
                     !items.some((other, otherIndex) => otherIndex !== index && other.amount === item.amount)
             );
 

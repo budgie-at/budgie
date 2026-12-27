@@ -1,4 +1,4 @@
-import { CurrencyEnum } from '@budgie/contracts';
+import { CurrencyEnum, LanguageEnum } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -8,8 +8,8 @@ import { VoiceLlmService } from '../src/voice/service/voice-llm.service';
 
 import { TestDbLayer } from './test-context';
 
-const extractWith = (response: string, text: string) =>
-    Effect.flatMap(VoiceLlmService, voiceLlmService => voiceLlmService.extractTransactions(text)).pipe(
+const extractWith = (response: string, text: string, language = LanguageEnum.EN) =>
+    Effect.flatMap(VoiceLlmService, voiceLlmService => voiceLlmService.extractTransactions(text, language)).pipe(
         Effect.provide(
             VoiceLlmService.layer.pipe(
                 Layer.provide(Layer.succeed(ChatInvoker, { isReady: Effect.succeed(true), generate: () => Effect.succeed(response) }))
@@ -17,7 +17,108 @@ const extractWith = (response: string, text: string) =>
         )
     );
 
+const extractWithoutModel = (text: string, language: LanguageEnum) =>
+    Effect.flatMap(VoiceLlmService, voiceLlmService => voiceLlmService.extractTransactions(text, language)).pipe(
+        Effect.provide(
+            VoiceLlmService.layer.pipe(
+                Layer.provide(
+                    Layer.succeed(ChatInvoker, { isReady: Effect.succeed(true), generate: () => Effect.die('model must not be called') })
+                )
+            )
+        )
+    );
+
+const SPOKEN_AMOUNTS: readonly (readonly [LanguageEnum, string, string, number, CurrencyEnum | null])[] = [
+    [LanguageEnum.UK, 'кава сто гривень', 'кава', 100, CurrencyEnum.UAH],
+    [LanguageEnum.UK, 'таксі додому двісті сорок гривень', 'таксі додому', 240, CurrencyEnum.UAH],
+    [LanguageEnum.UK, 'бензин тисяча двісті гривень', 'бензин', 1200, CurrencyEnum.UAH],
+    [LanguageEnum.EN, 'coffee one hundred euros', 'coffee', 100, CurrencyEnum.EUR],
+    [LanguageEnum.EN, 'taxi home two hundred and forty dollars', 'taxi home', 240, CurrencyEnum.USD],
+    [LanguageEnum.EN, 'petrol one thousand two hundred euros', 'petrol', 1200, CurrencyEnum.EUR],
+    [LanguageEnum.EN, 'petrol twelve hundred', 'petrol', 1200, null],
+    [LanguageEnum.EN, 'rent twenty-five thousand three hundred and five', 'rent', 25_305, null],
+    [LanguageEnum.DE, 'Kaffee hundert Euro', 'Kaffee', 100, CurrencyEnum.EUR],
+    [LanguageEnum.DE, 'Taxi zweihundertvierzig Euro', 'Taxi', 240, CurrencyEnum.EUR],
+    [LanguageEnum.DE, 'Benzin tausendzweihundert Euro', 'Benzin', 1200, CurrencyEnum.EUR],
+    [LanguageEnum.DE, 'Kino fünfundzwanzig', 'Kino', 25, null],
+    [LanguageEnum.DE, 'Miete einundzwanzigtausendsiebenhundert', 'Miete', 21_700, null],
+    [LanguageEnum.ES, 'café cien euros', 'café', 100, CurrencyEnum.EUR],
+    [LanguageEnum.ES, 'taxi doscientos cuarenta euros', 'taxi', 240, CurrencyEnum.EUR],
+    [LanguageEnum.ES, 'gasolina mil doscientos euros', 'gasolina', 1200, CurrencyEnum.EUR],
+    [LanguageEnum.ES, 'cine veinticinco', 'cine', 25, null],
+    [LanguageEnum.ES, 'cena treinta y cinco dólares', 'cena', 35, CurrencyEnum.USD],
+    [LanguageEnum.FR, 'café cent euros', 'café', 100, CurrencyEnum.EUR],
+    [LanguageEnum.FR, 'taxi deux cent quarante euros', 'taxi', 240, CurrencyEnum.EUR],
+    [LanguageEnum.FR, 'essence mille deux cents euros', 'essence', 1200, CurrencyEnum.EUR],
+    [LanguageEnum.FR, 'cinéma soixante-dix', 'cinéma', 70, null],
+    [LanguageEnum.FR, 'cinéma soixante et onze', 'cinéma', 71, null],
+    [LanguageEnum.FR, 'courses quatre-vingt-dix-neuf euros', 'courses', 99, CurrencyEnum.EUR],
+    [LanguageEnum.FR, 'courses quatre-vingts euros', 'courses', 80, CurrencyEnum.EUR],
+    [LanguageEnum.FR, 'courses dix-sept euros', 'courses', 17, CurrencyEnum.EUR],
+    [LanguageEnum.UK, 'оренда двадцять одна тисяча гривень', 'оренда', 21_000, CurrencyEnum.UAH],
+    [LanguageEnum.UK, 'ліки п’ятсот п’ятнадцять', 'ліки', 515, null],
+    [LanguageEnum.UK, 'ноутбук 2 тисячі гривень', 'ноутбук', 2000, CurrencyEnum.UAH],
+    [LanguageEnum.UK, 'ноутбук 1,5 тисячі', 'ноутбук', 1500, null],
+    [LanguageEnum.UK, 'ноутбук 2 тисячі 500', 'ноутбук', 2500, null],
+    [LanguageEnum.UK, 'кава п’ять гривень', 'кава', 5, CurrencyEnum.UAH],
+    [LanguageEnum.UK, 'два квитки сто гривень', 'два квитки', 100, CurrencyEnum.UAH],
+    [LanguageEnum.FR, 'un café vingt euros', 'un café', 20, CurrencyEnum.EUR],
+    [LanguageEnum.DE, 'eine Pizza zwölf Euro', 'eine Pizza', 12, CurrencyEnum.EUR],
+    [LanguageEnum.EN, 'one ticket fifty dollars', 'one ticket', 50, CurrencyEnum.USD],
+    [LanguageEnum.FR, 'vélo neuf 300 euros', 'vélo neuf', 300, CurrencyEnum.EUR],
+    [LanguageEnum.EN, 'once a week cleaning 40', 'once a week cleaning', 40, null],
+    [LanguageEnum.EN, 'bonbon 50 cents', 'bonbon cents', 50, null],
+    [LanguageEnum.EN, 'second hand chair 15.50', 'second hand chair', 15.5, null]
+];
+
 layer(TestDbLayer)('VoiceLlmService', it => {
+    it.effect('reads spoken number words into amounts without the model', () =>
+        Effect.gen(function* () {
+            for (const [language, text, description, amount, currency] of SPOKEN_AMOUNTS) {
+                expect(yield* extractWithoutModel(text, language)).toEqual([{ description, amount, currency }]);
+            }
+        })
+    );
+
+    it.effect('keeps an ordinary word before a digit amount', () =>
+        Effect.gen(function* () {
+            expect(yield* extractWithoutModel('once a week cleaning 40', LanguageEnum.EN)).toEqual([
+                { description: 'once a week cleaning', amount: 40, currency: null }
+            ]);
+        })
+    );
+
+    it.effect('keeps separately listed spoken amounts as separate items', () =>
+        Effect.gen(function* () {
+            expect(yield* extractWithoutModel('кава сто гривень, таксі двісті', LanguageEnum.UK)).toEqual([
+                { description: 'кава', amount: 100, currency: CurrencyEnum.UAH },
+                { description: 'таксі', amount: 200, currency: null }
+            ]);
+        })
+    );
+
+    it.effect('hands the model digits when one segment holds several spoken amounts', () =>
+        Effect.gen(function* () {
+            const prompts: string[] = [];
+            const generate = (_systemPrompt: string, text: string) =>
+                Effect.sync(() => {
+                    prompts.push(text);
+
+                    return '[{"description":"кава","amount":100,"currency":"UAH"},{"description":"таксі","amount":200,"currency":null}]';
+                });
+            const result = yield* Effect.flatMap(VoiceLlmService, voiceLlmService =>
+                voiceLlmService.extractTransactions('кава сто гривень таксі двісті', LanguageEnum.UK)
+            ).pipe(
+                Effect.provide(
+                    VoiceLlmService.layer.pipe(Layer.provide(Layer.succeed(ChatInvoker, { isReady: Effect.succeed(true), generate })))
+                )
+            );
+
+            expect(prompts).toEqual(['кава 100 гривень таксі 200']);
+            expect(result).toHaveLength(2);
+        })
+    );
+
     it.effect('keeps one item for a phrase without separators and takes its currency from the spoken words', () =>
         Effect.gen(function* () {
             const result = yield* extractWith(
