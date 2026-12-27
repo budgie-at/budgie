@@ -184,6 +184,19 @@ describe('cloud-sync/share-budget-labels', () => {
                 shared: []
             },
             {
+                edit: 'a limit, removes it and adds one with a category of the same name',
+                added: [
+                    `INSERT INTO categories (sync_id, sync_zone, title, icon) SELECT 'hidden', sync_zone, 'Hidden', icon
+                        FROM categories WHERE title = '${SECRET}'`,
+                    `INSERT INTO categories (sync_id, sync_zone, title, icon, parent_id) SELECT 'twin', sync_zone, title, icon,
+                        (SELECT id FROM categories WHERE sync_id = 'hidden') FROM categories WHERE title = '${SECRET}'`,
+                    addLimit('twin', SECRET, 20, `(SELECT id FROM categories WHERE sync_id = 'twin')`),
+                    `UPDATE budget_category_limits SET deleted_at = 1 WHERE sync_id = 'limit-twin'`,
+                    addLimit('new', SECRET, 30, `(SELECT id FROM categories WHERE title = '${SECRET}' AND sync_id <> 'twin')`)
+                ],
+                shared: [SECRET]
+            },
+            {
                 edit: 'a limit that is adjusted and then removed',
                 added: [
                     addLimit('new', SECRET),

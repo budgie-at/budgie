@@ -368,6 +368,28 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             })
         );
 
+        it.effect.each(briefRows)('keeps a version of the other half from a newer app when the payer edits theirs: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, unshare, share, runSteps } = yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* exchange;
+                yield* share;
+                yield* exchange;
+                yield* tabletDb.$client.unsafe(
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                        SELECT sync_zone, sync_id, record_type, 'SchemaVersion', '${HOUSEHOLD_SYNC_ZONE}', json_set(payload, '$.schemaVersion', 99)
+                        FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND json_extract(payload, '$.encryptedFields.type') = 'TRANSFER'`
+                );
+                yield* testDb.$client.unsafe(`UPDATE transactions SET title = 'Renamed' WHERE ${LIVE_TRANSFER}`);
+                yield* runSteps('p');
+                yield* runSteps('T', [PERSONAL_SYNC_ZONE]);
+                expect(yield* queryRows(tabletDb, 'SELECT missing_record_type AS missing FROM sync_pending')).toEqual([
+                    { missing: 'SchemaVersion' }
+                ]);
+            })
+        );
+
         it.effect.each(briefRows)('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);

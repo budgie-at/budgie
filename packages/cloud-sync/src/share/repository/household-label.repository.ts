@@ -68,11 +68,12 @@ export const makeHouseholdLabelQueries = () => {
                     return select<{ readonly id: number; readonly labelId: number; readonly isUsed: number }>(
                         `SELECT r.id AS id, r.${column} AS labelId,
                                 EXISTS (SELECT 1 FROM "${usingTable}" used INNER JOIN "${tableName}" named ON named.id = used.${column}
-                                    WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND named.title = l.title${tableName === 'categories' ? ' AND named.is_default = l.is_default' : ''}) AS isUsed
+                                    WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND (named.id = l.id OR (named.sync_zone = ?1
+                                        AND named.title = l.title${tableName === 'categories' ? ' AND named.is_default = l.is_default' : ''}))) AS isUsed
                             FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
                             INNER JOIN "${ownerTable}" o ON o.id = r.${ownerColumn}
                             ${joinUnsent('o', ownerColumn === 'id' ? column : referencingTable)}
-                            WHERE NOT ${isSynced('l')} AND o.sync_zone = ? AND l.sync_zone = ? AND o.deleted_at IS NULL`,
+                            WHERE NOT ${isSynced('l')} AND o.sync_zone = ?1 AND l.sync_zone = ?2 AND o.deleted_at IS NULL`,
                         [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
                     ).pipe(Effect.map(rows => rows.map(row => ({ ...row, referencingTable, column }))));
                 }

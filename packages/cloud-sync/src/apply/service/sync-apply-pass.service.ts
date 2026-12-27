@@ -241,7 +241,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     schemaVersion: SYNC_RECORD_SCHEMA_VERSION
                 }))
             );
-            yield* repository.removePendingBatch(
+            yield* repository.removeAppliedPending(
                 unit.sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
             );
         });

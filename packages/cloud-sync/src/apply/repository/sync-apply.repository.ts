@@ -246,6 +246,10 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
             ),
         removePending: (syncZone: string, syncId: string) => removePendingByCondition(isPendingKey([{ syncZone, syncId }])),
         removePendingBatch: (keys: Parameters<typeof isPendingKey>[0]) => removePendingByCondition(isPendingKey(keys)),
+        removeAppliedPending: (keys: Parameters<typeof isPendingKey>[0]) =>
+            removePendingByCondition(
+                and(isPendingKey(keys), ne(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE))
+            ),
         removePausedDeletion: (syncZone: string, syncId: string) =>
             removePendingByCondition(
                 and(
