@@ -10,8 +10,8 @@ export const useOpenAddPosition = () => {
     const openSecuritySelector = useOpenModal('/security-selector');
 
     return () =>
-        void openSecuritySelector({ selectedSymbol: null }, listing => {
-            if (isDefined(listing)) {
+        void openSecuritySelector({ selectedSymbol: null }, (listing, wasOnTop) => {
+            if (isDefined(listing) && wasOnTop) {
                 router.push({ pathname: '/securities/buy/[id]', params: { id: String(integration.id), ...listing } });
             }
         });

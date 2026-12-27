@@ -26,7 +26,9 @@ import { FixedChromeHeader } from '../../@generic/component/fixed-chrome-header/
 import { GoBackButton } from '../../@generic/component/go-back-button/go-back-button';
 import { GroupedListSection } from '../../@generic/component/grouped-list-section/grouped-list-section';
 import { GroupedSurface } from '../../@generic/component/grouped-surface/grouped-surface';
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { FIXED_TITLE_CHROME_CONFIG } from '../../@generic/constant/fixed-title-chrome-config.constant';
+import { useRunWhenFocused } from '../../@generic/hook/use-run-when-focused.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { ScreenChromeThemeProvider } from '../../@generic/provider/screen-chrome-theme.provider';
 import { createLazyServiceLoader } from '../../@generic/utils/create-lazy-service-loader.util';
@@ -87,13 +89,15 @@ export default function ImportScreen() {
     const { fileUri } = useLocalSearchParams<{ fileUri?: string }>();
 
     const { t } = useLingui();
+    const runWhenFocused = useRunWhenFocused();
+    const handleGoBack = () => void router.back();
 
     const csvAtom = importCsvAtom(isNotEmptyString(fileUri) ? fileUri : null);
     const importCsvResult = useAtomValue(csvAtom);
     const { csvText, headers, headersSet, rowCount, samples, detectedPreset, matchedByName, matchedColumns, sampleMatchedColumns } =
         AsyncResult.getOrElse(importCsvResult, () => EMPTY_IMPORT_CSV);
     const isReadingFile = AsyncResult.isWaiting(importCsvResult);
-    const { isLoading: isImporting, run } = useSingleFlight();
+    const { finishWhenFocused, isLoading: isImporting, run } = useScreenFlight();
     const [hapticNotification] = useVibration();
     const isLoading = isReadingFile || isImporting;
     const processedFileUri = useRef<string | null>(null);
@@ -138,10 +142,9 @@ export default function ImportScreen() {
                         } else {
                             hapticNotification(NotificationFeedbackType.Success);
                         }
-
-                        router.back();
                     })
                 ),
+                Effect.tap(() => finishWhenFocused(handleGoBack)),
                 toastOnFailure(t`Could not import CSV file`)
             )
         );
@@ -159,13 +162,11 @@ export default function ImportScreen() {
 
             if (AsyncResult.isFailure(result)) {
                 showErrorToast(t`Could not read CSV file`, result.cause.pipe(Cause.squash, getErrorMessage));
-                router.back();
+                runWhenFocused(handleGoBack);
             }
         },
         { immediate: true }
     );
-
-    const handleGoBack = () => void router.back();
 
     const missingRequiredFields = IMPORT_COLUMN_FIELDS.filter(
         ({ isRequired, name }) => isRequired && !(isNotEmptyString(formValues[name]) && headersSet.has(formValues[name]))
@@ -180,7 +181,7 @@ export default function ImportScreen() {
 
     return (
         <GroupedSurface>
-            <ScreenChromeThemeProvider>
+            <ScreenChromeThemeProvider config={FIXED_TITLE_CHROME_CONFIG}>
                 <BottomChromeInsetProvider>
                     <ScreenChromeFrame>
                         <ImportScreenScroll>

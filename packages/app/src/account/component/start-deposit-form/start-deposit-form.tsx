@@ -1,4 +1,4 @@
-import { AccountTypeEnum, convertFromMicroUnits, logAndContinue } from '@budgie/contracts';
+import { AccountTypeEnum, convertFromMicroUnits } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -10,8 +10,8 @@ import { Text } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { useShowError } from '../../../@generic/hook/use-show-error.hook';
-import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useGetInstrumentByIdQuery } from '../../../instrument/query/use-get-instrument-by-id.query';
 import { ACCOUNT_ICON } from '../../constant/account-icon.constant';
@@ -34,6 +34,7 @@ interface Props {
 
 export const StartDepositForm = ({ transactionId, sourceEntry }: Props) => {
     const { t } = useLingui();
+    const { finishWhenFocused, run } = useScreenFlight();
     const showError = useShowError();
     const sourceAmount = convertFromMicroUnits(sourceEntry.amount);
     const { operationInstrumentId, operationAmount, account } = sourceEntry;
@@ -57,24 +58,22 @@ export const StartDepositForm = ({ transactionId, sourceEntry }: Props) => {
         }
     });
     const startDeposit = (values: DepositAccountFormValues) =>
-        appRuntime.runPromise(
-            logAndContinue(
-                Effect.flatMap(TransactionTransferService, transactionTransferService =>
-                    transactionTransferService.startDepositFromExpense(transactionId, {
-                        title: values.title,
-                        icon: values.icon,
-                        instrumentId: values.instrumentId,
-                        interestRate: values.interestRate,
-                        deadline: values.deadline,
-                        includeInNetWorth: values.includeInNetWorth,
-                        receivingAmount: values.currentBalance
-                    })
-                ).pipe(
-                    Effect.tap(({ id }) =>
-                        Effect.sync(() => void router.replace({ pathname: '/account/[id]/details', params: { id: String(id) } }))
-                    ),
-                    toastOnFailure(t`Something went wrong`)
-                )
+        run(
+            Effect.flatMap(TransactionTransferService, transactionTransferService =>
+                transactionTransferService.startDepositFromExpense(transactionId, {
+                    title: values.title,
+                    icon: values.icon,
+                    instrumentId: values.instrumentId,
+                    interestRate: values.interestRate,
+                    deadline: values.deadline,
+                    includeInNetWorth: values.includeInNetWorth,
+                    receivingAmount: values.currentBalance
+                })
+            ).pipe(
+                Effect.tap(({ id }) =>
+                    finishWhenFocused(() => void router.replace({ pathname: '/account/[id]/details', params: { id: String(id) } }))
+                ),
+                toastOnFailure(t`Something went wrong`)
             )
         );
 
@@ -85,8 +84,6 @@ export const StartDepositForm = ({ transactionId, sourceEntry }: Props) => {
 
         showError(new Error(message));
     };
-
-    const handleSubmit = form.handleSubmit(startDeposit, handleInvalid);
 
     const instrumentId = useWatch({ control: form.control, name: 'instrumentId' });
     const { instrument } = useGetInstrumentByIdQuery(instrumentId);
@@ -103,7 +100,7 @@ export const StartDepositForm = ({ transactionId, sourceEntry }: Props) => {
             title={t`Start Deposit`}
             control={form.control}
             instrument={instrument}
-            onSubmit={handleSubmit}
+            onSubmit={form.handleSubmit(startDeposit, handleInvalid)}
             isSubmitting={form.formState.isSubmitting}
             balanceFieldLabel={t`Receiving amount`}
             onInstrumentChange={handleInstrumentChange}

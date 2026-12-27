@@ -24,6 +24,11 @@ import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/sha
 import type { UnconsolidateNestedResultInterface } from '../interface/unconsolidate-nested-result.interface';
 import type { TransactionEntityInterface, TransactionEntryEntityInterface } from '@budgie/contracts';
 
+const SEPARATE_SOURCE_TYPES: ReadonlySet<TransactionConsolidationTypeEnum | null> = new Set([
+    TransactionConsolidationTypeEnum.REFUND,
+    TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
+]);
+
 export class UnconsolidationService extends Context.Service<UnconsolidationService>()('@budgie/consolidation/UnconsolidationService', {
     make: Effect.gen(function* () {
         const transactionEntryRepository = yield* TransactionEntryRepository;
@@ -54,11 +59,19 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             !isDefined(canonical.deletedAt) &&
             !isDefined(canonical.consolidationParentTransactionId);
 
-        const restoreManualExpenseDuplicateUserData = Effect.fnUntraced(function* (canonicalTransactionId: number) {
-            const canonical = (yield* transactionRepository.findByIdsWithRefundConsolidationHistory([canonicalTransactionId])).at(0);
-            const copiedCategoryEntry = canonical?.entries.find(
-                entry => !isDefined(entry.originalTransactionId) && entry.categorySource === CategorySourceEnum.MANUAL_EXPENSE_DUPLICATE
-            );
+        const restoreManualExpenseDuplicateUserData = Effect.fnUntraced(function* (
+            canonicalTransactionId: number,
+            outerMergeId: number = canonicalTransactionId
+        ) {
+            const merges = yield* transactionRepository.findByIdsWithRefundConsolidationHistory([canonicalTransactionId, outerMergeId]);
+            const canonical = merges.find(({ id }) => id === canonicalTransactionId);
+            const copiedCategoryEntry = merges
+                .flatMap(({ entries }) => entries)
+                .find(
+                    entry =>
+                        (entry.originalTransactionId ?? entry.transactionId) === canonicalTransactionId &&
+                        entry.categorySource === CategorySourceEnum.MANUAL_EXPENSE_DUPLICATE
+                );
 
             if (!isDefined(canonical)) {
                 return;
@@ -200,9 +213,74 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             effect => Db.transaction(effect)
         );
 
+        const findMergesAround = Effect.fnUntraced(function* (source: TransactionEntityInterface | undefined) {
+            const merges: TransactionEntityInterface[] = [];
+            let parentId = source?.consolidationParentTransactionId;
+
+            while (isDefined(parentId) && !merges.some(({ id }) => id === parentId)) {
+                const merge = yield* transactionRepository.getByIdRaw(parentId);
+
+                if (isDefined(merge)) {
+                    merges.push(merge);
+                }
+                parentId = merge?.consolidationParentTransactionId;
+            }
+
+            return merges;
+        });
+
         return {
             returnEntries,
             unconsolidateById,
+            detachSourceById: Effect.fn('UnconsolidationService.detachSourceById')(
+                function* (sourceId: number) {
+                    const source = yield* transactionRepository.getByIdRaw(sourceId);
+                    const merges = yield* findMergesAround(source);
+                    const [merge, outerMerge] = merges;
+
+                    if (!isNotEmptyArray(merges)) {
+                        return [];
+                    }
+
+                    const { affectedAccountIds } = yield* collectBatchImpact(merges.map(({ id }) => id));
+                    const [{ entries }] = yield* transactionRepository.findByIdsWithRefundConsolidationHistory([merge.id]);
+                    const movedEntries = entries.filter(entry => isDefined(entry.originalTransactionId));
+                    const sourceEntries = movedEntries.filter(entry => entry.originalTransactionId === sourceId);
+                    const isLastSource = sourceEntries.length === movedEntries.length;
+
+                    if (
+                        isDefined(source?.consolidationType) ||
+                        !SEPARATE_SOURCE_TYPES.has(merge.consolidationType) ||
+                        (isLastSource && !isDefined(outerMerge))
+                    ) {
+                        yield* Effect.forEach(merges.toReversed(), ({ id }) => unconsolidateById(id), { discard: true });
+
+                        return affectedAccountIds;
+                    }
+
+                    if (isLastSource && merge.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE) {
+                        yield* restoreManualExpenseDuplicateUserData(merge.id, outerMerge.id);
+                    }
+
+                    yield* debtEventRepository.moveByTransactionEntryIds(
+                        sourceEntries.map(entry => entry.id),
+                        sourceId
+                    );
+                    yield* Effect.forEach(
+                        sourceEntries,
+                        entry => transactionEntryRepository.updateById(entry.id, { transactionId: sourceId, originalTransactionId: null }),
+                        { discard: true }
+                    );
+                    yield* transactionConsolidationRepository.detachFromConsolidation([sourceId]);
+
+                    if (isLastSource) {
+                        yield* transactionConsolidationRepository.setConsolidationType(merge.id, null);
+                    }
+
+                    return affectedAccountIds;
+                },
+                effect => Db.transaction(effect)
+            ),
             collectAffectedAccountIds: Effect.fn('UnconsolidationService.collectAffectedAccountIds')(function* (
                 canonicalIds: readonly number[]
             ) {

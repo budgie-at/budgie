@@ -7,8 +7,8 @@ import { useForm } from 'react-hook-form';
 import { isDefined } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useShowError } from '../../@generic/hook/use-show-error.hook';
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import { updateHouseholdAccountSharing } from '../../household/utils/update-household-account-sharing.util';
 import { householdAccountShareDraftAtom } from '../constant/household-account-share-draft-atom.constant';
@@ -26,7 +26,7 @@ export const useAccountEntityForm = <T extends FieldValues>(
     readonly handleSubmit: ReturnType<UseFormHandleSubmit<T>>;
 } => {
     const showError = useShowError();
-    const { run } = useSingleFlight();
+    const { finishWhenFocused, run } = useScreenFlight();
     const form = useForm<T>({
         resolver,
         mode: 'onSubmit',
@@ -43,7 +43,7 @@ export const useAccountEntityForm = <T extends FieldValues>(
 
                     return isDefined(isShared) ? updateHouseholdAccountSharing([account.id], isShared) : Effect.void;
                 }),
-                Effect.tap(() => Effect.sync(() => void router.replace('/'))),
+                Effect.tap(() => finishWhenFocused(() => void router.replace('/'))),
                 toastOnFailure(t`Something went wrong`)
             )
         );

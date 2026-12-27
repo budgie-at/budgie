@@ -1,5 +1,6 @@
 import { Text, useWindowDimensions } from 'react-native';
 
+import { HeaderHandoffFade } from '../../../@generic/component/header-handoff-fade/header-handoff-fade';
 import { useI18nContext } from '../../../i18n/context/i18n.context';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { TRANSACTION_INFO_MAX_FONT_SCALE } from '../../constant/transaction-info-max-font-scale.constant';
@@ -19,11 +20,13 @@ export const TransactionInfoHeroDate = ({ operatedAt }: Props) => {
         : formatWeekdayAndDateWithTime(operatedAt);
 
     return (
-        <Text
-            maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-            className="mt-sm text-[15px] leading-[20px] text-transaction-detail-secondary text-center"
-        >
-            {date}
-        </Text>
+        <HeaderHandoffFade className="mt-sm">
+            <Text
+                maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
+                className="text-[15px] leading-[20px] text-transaction-detail-secondary text-center"
+            >
+                {date}
+            </Text>
+        </HeaderHandoffFade>
     );
 };

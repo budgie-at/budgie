@@ -23,7 +23,11 @@ export class ModalStore {
         return opener;
     }
 
-    open<TRoute extends ModalRoute>(route: TRoute, params?: ModalParams<TRoute>, onResult?: (result: ModalResult<TRoute> | null) => void) {
+    open<TRoute extends ModalRoute>(
+        route: TRoute,
+        params?: ModalParams<TRoute>,
+        onResult?: (result: ModalResult<TRoute> | null, wasOnTop: boolean) => void
+    ) {
         const entries: ModalEntries<TRoute> = this.entries;
 
         entries[route] = { params: params ?? null, onResult: onResult ?? emptyFn };
@@ -31,17 +35,16 @@ export class ModalStore {
         router.push(route);
     }
 
-    resolve<TRoute extends ModalRoute>(route: TRoute, result: ModalResult<TRoute> | null, onClose: () => void) {
+    resolve<TRoute extends ModalRoute>(route: TRoute, result: ModalResult<TRoute> | null, onClose: () => boolean) {
         if (!isDefined(this.entries[route])) {
             return;
         }
 
-        onClose();
-        this.settle(route, result);
+        this.settle(route, result, onClose());
     }
 
     dismiss(route: ModalRoute) {
-        this.settle(route, null);
+        this.settle(route, null, false);
     }
 
     getParams<TRoute extends ModalRoute>(route: TRoute): ModalParams<TRoute> | null {
@@ -61,13 +64,13 @@ export class ModalStore {
         };
     }
 
-    private settle<TRoute extends ModalRoute>(route: TRoute, result: ModalResult<TRoute> | null) {
+    private settle<TRoute extends ModalRoute>(route: TRoute, result: ModalResult<TRoute> | null, wasOnTop: boolean) {
         const entries: ModalEntries<TRoute> = this.entries;
         const entry = entries[route];
 
         entries[route] = null;
         this.notify(route);
-        entry?.onResult(result);
+        entry?.onResult(result, wasOnTop);
     }
 
     private notify(route: ModalRoute) {

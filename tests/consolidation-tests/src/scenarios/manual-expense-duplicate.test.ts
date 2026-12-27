@@ -1,12 +1,17 @@
 import {
     AccountTypeEnum,
     CategorySourceEnum,
+    Db,
     DebtEventRepository,
     ExternalSourceEnum,
     TransactionConsolidationTypeEnum,
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
     TransactionTypeEnum
 } from '@budgie/contracts';
+import { TransactionService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
+import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { isDefined } from '@rnw-community/shared';
@@ -394,6 +399,42 @@ layer(TestLayer)('consolidation/manual-expense-duplicate', it => {
                 yield* expectUntouched([synced.id, manual.id]);
                 expect((yield* debtEventRepository.findByTransactionId(manual.id))?.id).toBe(debtEvent.id);
                 expect(yield* debtEventRepository.findByTransactionId(synced.id)).toBeUndefined();
+            })
+    );
+
+    it.effect.each([false, true])(
+        '#2480 deletes a merged manual expense together with its debt (merge has another source: %s)',
+        hasOtherSource =>
+            Effect.gen(function* () {
+                const { accounts, debtAccount, synced, manual } = yield* seedDebtAccountAndPair();
+                const [manualEntry] = yield* testQueryService.fetchEntriesByTransactionId(manual.id);
+
+                yield* testSeedService.debtEvent(manual.id, debtAccount.id, buildManualExpenseDuplicateAmount(3), manualEntry.id);
+                expect((yield* runConsolidation()).consolidated).toBe(4);
+                if (hasOtherSource) {
+                    const other = yield* seedManualExpenseDuplicatePair({ accounts, index: 4 });
+
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntityTable)
+                            .set({ consolidationParentTransactionId: synced.id })
+                            .where(eq(TransactionEntityTable.id, other.manual.id))
+                    );
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntryEntityTable)
+                            .set({ transactionId: synced.id, originalTransactionId: other.manual.id })
+                            .where(eq(TransactionEntryEntityTable.transactionId, other.manual.id))
+                    );
+                }
+
+                yield* Effect.flatMap(TransactionService, service => service.deleteById(manual.id));
+
+                expect((yield* testQueryService.fetchTransactionById(synced.id)).consolidationType).toBe(
+                    hasOtherSource ? TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE : null
+                );
+                expect(yield* fetchLedgerBalances([debtAccount.id])).toEqual([[debtAccount.id, 0]]);
+                expect(yield* Effect.flatMap(DebtEventRepository, repository => repository.findByTransactionId(synced.id))).toBeUndefined();
             })
     );
 

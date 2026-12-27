@@ -5,9 +5,9 @@ import { useWatch } from 'react-hook-form';
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
+import { roundHalfExpand } from '../../../@generic/utils/round-half-expand.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../../i18n/constant/default-decimal-places.constant';
 import { useLocaleInfo } from '../../../i18n/hook/use-locale-info.hook';
-import { roundHalfExpand } from '../../../market-data/utils/round-half-expand.util';
 import { SecurityTradeSideEnum } from '../../enum/security-trade-side.enum';
 import { BrokerageSelector } from '../../selector/brokerage.selector';
 import { calculateSecurityTradeTotal } from '../../utils/calculate-security-trade-total.util';

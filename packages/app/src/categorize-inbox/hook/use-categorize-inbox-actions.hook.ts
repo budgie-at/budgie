@@ -87,10 +87,13 @@ export const useCategorizeInboxActions = (
     };
 
     const pickLabels = (source: Omit<CategorizeInboxAssignmentInterface, 'labelId'>, suggestedLabelIds: number[]): void =>
-        void strategy.pickLabels(source.displayTitle, suggestedLabelIds, labelIds => {
+        void strategy.pickLabels(source.displayTitle, suggestedLabelIds, (labelIds, wasOnTop) => {
             if (isNotEmptyArray(labelIds) && isNotEmptyArray(source.rows)) {
                 assignLabels(source, labelIds);
-                router.dismissTo('/categorize');
+
+                if (wasOnTop) {
+                    router.dismissTo('/categorize');
+                }
             }
         });
 

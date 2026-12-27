@@ -11,7 +11,7 @@ import { BottomChromeInsetProvider, ScreenChromeFooter } from '@rnw-community/re
 import { isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
-import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { showErrorToast } from '../../../@generic/utils/show-error-toast/show-error-toast';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { TransactionFormScreen } from '../../../transaction/components/transaction-form-screen/transaction-form-screen';
@@ -35,7 +35,7 @@ const FOOTER_STYLE = { position: 'relative' } as const;
 export const RecurringSeriesFormScreen = ({ target, initialValues }: Props) => {
     const { t } = useLingui();
     const router = useRouter();
-    const saveFlight = useSingleFlight();
+    const saveFlight = useScreenFlight();
     const [defaultValues] = useState(initialValues);
     const isEditing = target.mode === RecurringFormModeEnum.EDIT;
     const form = useForm<RecurringSeriesFormValues>({
@@ -56,19 +56,19 @@ export const RecurringSeriesFormScreen = ({ target, initialValues }: Props) => {
 
     const handleGoBack = () => void router.back();
 
-    const handleSaved = (seriesId: number) => {
-        if (isEditing) {
-            router.back();
-        } else {
-            router.replace({ pathname: '/recurring/[id]', params: { id: String(seriesId) } });
-        }
-    };
-
     const handleSave = form.handleSubmit(
         values =>
             saveFlight.run(
                 submitRecurringSeries(target, values, defaultValues).pipe(
-                    Effect.tap(seriesId => Effect.sync(() => void handleSaved(seriesId))),
+                    Effect.tap(seriesId =>
+                        saveFlight.finishWhenFocused(() => {
+                            if (isEditing) {
+                                router.back();
+                            } else {
+                                router.replace({ pathname: '/recurring/[id]', params: { id: String(seriesId) } });
+                            }
+                        })
+                    ),
                     toastOnFailure(t`Could not save recurring payment.`)
                 )
             ),

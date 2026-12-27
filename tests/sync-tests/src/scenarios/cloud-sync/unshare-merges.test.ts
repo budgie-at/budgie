@@ -48,13 +48,24 @@ const refundPair = (phone: Edits) =>
         yield* phone.refresh;
     });
 
+const AFTER_START = 180 * 86_400;
+
+const removedIncome = (phone: Edits) =>
+    Effect.gen(function* () {
+        yield* phone.bank('transfer', { mcc: '4829', seconds: AFTER_START });
+        yield* phone.convertExpense('transfer');
+        yield* phone.bank('income-own', { mcc: '4829', seconds: AFTER_START });
+        yield* phone.remove('income-own');
+    });
+
 const merges: Readonly<Record<string, (phone: Edits) => Effect.Effect<unknown, unknown, Db>>> = {
     empty: () => Effect.void,
     none: bankPair,
     'none refund': refundPair,
     automatic: phone => Effect.andThen(bankPair(phone), phone.consolidate),
     'hand-made': phone => Effect.andThen(bankPair(phone), phone.insertMerge('merge', 'tx-expense', 'tx-income')),
-    refund: phone => Effect.andThen(refundPair(phone), phone.mergeRefund())
+    refund: phone => Effect.andThen(refundPair(phone), phone.mergeRefund()),
+    removed: removedIncome
 };
 
 const zoneOrders = [
@@ -485,6 +496,44 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                     yield* pullTablet;
                     yield* tablet.expectState({ balances: [AMOUNT], merges: [], hollow: 0 });
                 })
+        );
+
+        it.effect.each(orders.flatMap(order => ['phone', 'tablet'].map(importedOn => ({ ...order, importedOn }))))(
+            '#2496 keeps another income after the account of the removed one was shared: %j',
+            ({ zones, delivery, importedOn }) =>
+                Effect.gen(function* () {
+                    const { deviceB, phone, tablet, exchange } = yield* startShared('removed', ['mono-to'], zones, delivery);
+                    const device = editsOf(importedOn === 'phone' ? testDb : deviceB);
+
+                    yield* device.bank('income-other', { mcc: '4829', seconds: AFTER_START + 60 });
+                    yield* device.consolidate;
+                    yield* exchange;
+                    yield* phone.consolidate;
+                    yield* editsOf(deviceB).consolidate;
+                    yield* exchange;
+                    yield* phone.expectState({ balances: [-AMOUNT, 2 * AMOUNT], merges: [], pending: 0, outbox: [] });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
+        it.effect('#2496 still merges another income on a member who never got the removal of the own one', () =>
+            Effect.gen(function* () {
+                const { deviceB, phone, tablet, exchangeWithMember } = yield* startShared(
+                    'removed',
+                    ['mono-from', 'mono-to'],
+                    zoneOrders[0],
+                    {}
+                );
+                const member = editsOf(deviceB);
+
+                yield* prepareDevice(deviceB, SyncZoneRoleEnum.PARTICIPANT);
+                yield* exchangeWithMember;
+                yield* member.bank('income-other', { mcc: '4829', seconds: AFTER_START + 60 });
+                yield* member.consolidate;
+                yield* exchangeWithMember;
+                yield* tablet.expectState({ balances: [-AMOUNT, AMOUNT], merges: ['TRANSFER_PAIR'], pending: 0, outbox: [] });
+                yield* phone.expectState({ balances: [-AMOUNT, AMOUNT], pending: 0, outbox: [], hollow: 0 });
+            })
         );
 
         it.effect.each(orders)('leaves a refunded expense alone while its shared half waits: %j', ({ zones, delivery }) =>

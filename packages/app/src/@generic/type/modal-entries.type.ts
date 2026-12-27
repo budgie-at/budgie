@@ -5,6 +5,6 @@ import type { ModalRoute } from './modal-route.type';
 export type ModalEntries<TRoutes extends ModalRoute = ModalRoute> = {
     [TRoute in TRoutes]?: {
         readonly params: ModalParams<TRoute> | null;
-        readonly onResult: (result: ModalResult<TRoute> | null) => void;
+        readonly onResult: (result: ModalResult<TRoute> | null, wasOnTop: boolean) => void;
     } | null;
 };

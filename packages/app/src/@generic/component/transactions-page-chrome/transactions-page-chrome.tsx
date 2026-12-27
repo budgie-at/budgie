@@ -1,10 +1,11 @@
 import { View } from 'react-native';
 
-import { EdgeFade, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
+import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
 import { SCREEN_CHROME_CONFIG } from '../../constant/screen-chrome-config.constant';
 import { ScreenChromeStickyHeadersProvider } from '../../provider/screen-chrome-sticky-headers.provider';
 import { ScreenChromeThemeProvider } from '../../provider/screen-chrome-theme.provider';
+import { ScreenHeaderBackdrop } from '../screen-header-backdrop/screen-header-backdrop';
 import { TransactionsPageHeader } from '../transactions-page-header/transactions-page-header';
 
 import type { TransactionsTabType } from '../../type/transactions-tab.type';
@@ -17,7 +18,6 @@ interface Props {
 }
 
 const TRANSACTIONS_CHROME_CONFIG = { ...SCREEN_CHROME_CONFIG, headerHeight: 44, collapsedHeaderHeight: 32 };
-const SCROLL_ANIMATION = { opacityInputRange: [0, 24] } as const;
 
 export const TransactionsPageChrome = ({ activeTab, onChangeTab, children }: Props) => (
     <ScreenChromeThemeProvider config={TRANSACTIONS_CHROME_CONFIG}>
@@ -25,7 +25,7 @@ export const TransactionsPageChrome = ({ activeTab, onChangeTab, children }: Pro
             <ScreenChromeFrame>
                 <TransactionsPageHeader activeTab={activeTab} onChangeTab={onChangeTab} />
                 <View className="flex-1 px-5xl">{children}</View>
-                <EdgeFade position="top" scrollAnimation={SCROLL_ANIMATION} />
+                <ScreenHeaderBackdrop />
             </ScreenChromeFrame>
         </ScreenChromeStickyHeadersProvider>
     </ScreenChromeThemeProvider>

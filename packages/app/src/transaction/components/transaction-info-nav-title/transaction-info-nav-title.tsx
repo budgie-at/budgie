@@ -18,8 +18,6 @@ import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts'
 interface Props {
     readonly transaction: TransactionWithRelationsEntityInterface;
     readonly handoff: TransactionInfoHandoffInterface;
-    readonly compactTitle?: string;
-    readonly compactAmount?: string;
     readonly horizontalInset: number;
 }
 
@@ -27,7 +25,7 @@ const Z_INDEX_STYLE = { zIndex: 4 };
 const COMPACT_TITLE_LINE_HEIGHT = 21;
 
 export const TransactionInfoNavTitle = (props: Props) => {
-    const { transaction, handoff, horizontalInset, compactTitle, compactAmount } = props;
+    const { transaction, handoff, horizontalInset } = props;
     const { t } = useLingui();
     const { config } = useScreenChrome();
     const { fontScale } = useWindowDimensions();
@@ -67,10 +65,10 @@ export const TransactionInfoNavTitle = (props: Props) => {
             <View className="justify-center" style={rowStyle}>
                 <Animated.View style={centringStyle}>
                     <TransactionInfoCompactLine range={handoff.compactTitleRange} className="text-[17px] leading-[21px]">
-                        {compactTitle ?? title}
+                        {title}
                     </TransactionInfoCompactLine>
                     <TransactionInfoCompactLine range={handoff.compactAmountRange} className="text-[15px] leading-[19px] tabular-nums">
-                        {compactAmount ?? formatTransactionInfoAmount(transaction, formatAmount)}
+                        {formatTransactionInfoAmount(transaction, formatAmount)}
                     </TransactionInfoCompactLine>
                 </Animated.View>
             </View>

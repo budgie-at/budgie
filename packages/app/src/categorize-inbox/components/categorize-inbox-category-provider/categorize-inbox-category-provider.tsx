@@ -33,9 +33,9 @@ export const CategorizeInboxCategoryProvider = ({ params, children }: Props) => 
     const { categories } = useNonSystemCategoriesQuery();
     const labelsById = useCategorizeInboxLabels(categories);
 
-    const handlePickLabels = (description: string, _suggestedLabelIds: number[], onPicked: (labelIds: number[] | null) => void): void => {
-        openCategorySelector({ description }, categoryId => {
-            onPicked(isDefined(categoryId) ? [categoryId] : null);
+    const handlePickLabels: CategorizeInboxStrategyInterface['pickLabels'] = (description, _suggestedLabelIds, onPicked) => {
+        openCategorySelector({ description }, (categoryId, wasOnTop) => {
+            onPicked(isDefined(categoryId) ? [categoryId] : null, wasOnTop);
         });
     };
 

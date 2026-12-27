@@ -2,6 +2,7 @@ import { CategorySourceEnum, TransactionEntryTypeEnum, TransactionTypeEnum } fro
 
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
 import { buildIsBankRowSql } from '../../utils/build-is-bank-row-sql.util';
+import { buildRemovedIncomeMarkerSql } from '../../utils/build-removed-income-marker-sql.util';
 
 import { EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL } from './transfer-pair-existing-transfer-exact-income-sql.factory';
 import { IS_REFUND_INCOME_SQL } from './transfer-pair-existing-transfer-income-guard-sql.factory';
@@ -54,6 +55,7 @@ export const EXISTING_TRANSFER_LEFTOVER_INCOME_PAIRS_SQL = `
                     FROM transactions
                     WHERE deleted_at IS NOT NULL
                         AND to_account_id IS NOT NULL
+                        AND COALESCE(import_fingerprint, '') NOT LIKE ${buildRemovedIncomeMarkerSql("'%'")}
                 )
                 ${EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL(null)}
                     AND existing_transfer.operated_at >= unixepoch('${FIRST_TRANSFER_DATE}')
