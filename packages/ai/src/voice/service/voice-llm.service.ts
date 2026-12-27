@@ -88,8 +88,23 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             [LanguageEnum.FR]: ['et']
         };
 
-        const FRACTION_WORDS_BY_LANGUAGE: Record<LanguageEnum, readonly string[]> = {
-            [LanguageEnum.EN]: ['point', 'dot', 'comma', 'half', 'quarter', 'cent', 'cents'],
+        const UNFINISHED_WORDS_BY_LANGUAGE: Record<LanguageEnum, readonly string[]> = {
+            [LanguageEnum.EN]: [
+                'point',
+                'dot',
+                'comma',
+                'half',
+                'quarter',
+                'quarters',
+                'cent',
+                'cents',
+                'grand',
+                'k',
+                'lakh',
+                'lakhs',
+                'crore',
+                'crores'
+            ],
             [LanguageEnum.UK]: [
                 'кома',
                 'цілих',
@@ -102,15 +117,22 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 'копійок',
                 'цент',
                 'центи',
-                'центів'
+                'центів',
+                'штука',
+                'штуки',
+                'штук',
+                'косар',
+                'косаря',
+                'косарі',
+                'косарів'
             ],
-            [LanguageEnum.DE]: ['punkt', 'komma', String.raw`\p{L}*halb\p{L}*`, 'cent', 'cents'],
+            [LanguageEnum.DE]: ['punkt', 'komma', String.raw`\p{L}*halb\p{L}*`, 'cent', 'cents', 'riesen'],
             [LanguageEnum.ES]: ['punto', 'coma', 'medio', 'media', 'céntimo', 'céntimos', 'centavo', 'centavos'],
             [LanguageEnum.FR]: ['point', 'virgule', 'demi', 'demie', 'centime', 'centimes']
         };
 
-        const FRACTION_PATTERN = new RegExp(
-            String.raw`(?<!\p{L})(?:${Object.values(FRACTION_WORDS_BY_LANGUAGE).flat().join('|')}|con(?=\s\d))(?!\p{L})`,
+        const UNFINISHED_PATTERN = new RegExp(
+            String.raw`(?<!\p{L})(?:${Object.values(UNFINISHED_WORDS_BY_LANGUAGE).flat().join('|')}|(?:a|con)(?=\s\d))(?!\p{L})|\d\p{L}`,
             'iu'
         );
 
@@ -194,7 +216,7 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             if (!isNotEmptyString(text)) {
                 return false;
             }
-            if (DIGIT_PATTERN.test(text)) {
+            if (DIGIT_PATTERN.test(text) || isDefined(text.match(CURRENCY_TERM_PATTERN))) {
                 return true;
             }
 
@@ -209,11 +231,14 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 const words = segment.match(VOICE_WORD_PATTERN) ?? [];
                 const amountPosition = words.findIndex(word => DIGIT_PATTERN.test(word));
 
-                const isDropped = isConverted && amountPosition !== -1 && !isDefined(parseVoiceSegment(segment));
+                if (!isConverted) {
+                    return amountPosition === -1 && words.slice(-1).some(isNumberWord);
+                }
 
-                return (
-                    isDropped || ((amountPosition === -1 || isConverted) && words.slice(Math.max(0, amountPosition - 1)).some(isNumberWord))
-                );
+                const isDropped = amountPosition !== -1 && !isDefined(parseVoiceSegment(segment));
+                const hasSecondCurrency = isDefined(segment.replace(AMOUNT_PATTERN, ' ').match(CURRENCY_TERM_PATTERN));
+
+                return isDropped || hasSecondCurrency || words.slice(Math.max(0, amountPosition - 1)).some(isNumberWord);
             });
 
         const hasSeveralNumbersInSegment = (text: string): boolean =>
@@ -283,7 +308,7 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             const isCrowded = isConverted && hasSeveralNumbersInSegment(convertedText);
             const isUnread =
                 isPartlyRead(convertedText, isConverted) ||
-                (isConverted && FRACTION_PATTERN.test(convertedText)) ||
+                (isConverted && UNFINISHED_PATTERN.test(convertedText)) ||
                 (isCrowded && DIGIT_PATTERN.test(spokenText));
             const text = isUnread ? spokenText : convertedText;
             const simpleTransactions = isUnread || isCrowded ? [] : parseSimpleVoiceTransactions(text);

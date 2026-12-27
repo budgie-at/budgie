@@ -60,6 +60,7 @@ const SPOKEN_AMOUNTS: readonly (readonly [LanguageEnum, string, string, number, 
     [LanguageEnum.DE, 'Benzin tausendzweihundert Euro', 'Benzin', 1200, CurrencyEnum.EUR],
     [LanguageEnum.DE, 'Kino fünfundzwanzig', 'Kino', 25, null],
     [LanguageEnum.DE, 'Miete eintausendundfünf Euro', 'Miete', 1005, CurrencyEnum.EUR],
+    [LanguageEnum.DE, 'Miete zweitausendeinhundertundfünf Euro', 'Miete', 2105, CurrencyEnum.EUR],
     [LanguageEnum.DE, 'Miete einundzwanzigtausendsiebenhundert', 'Miete', 21_700, null],
     [LanguageEnum.ES, 'café cien euros', 'café', 100, CurrencyEnum.EUR],
     [LanguageEnum.ES, 'taxi doscientos cuarenta euros', 'taxi', 240, CurrencyEnum.EUR],
@@ -97,7 +98,10 @@ const SPOKEN_AMOUNTS: readonly (readonly [LanguageEnum, string, string, number, 
     [LanguageEnum.FR, '20 euros pour un café', 'pour un café', 20, CurrencyEnum.EUR],
     [LanguageEnum.DE, 'Media Markt 40 Euro', 'Media Markt', 40, CurrencyEnum.EUR],
     [LanguageEnum.EN, 'Motel One 80 euros', 'Motel One', 80, CurrencyEnum.EUR],
-    [LanguageEnum.EN, 'second hand chair 15.50', 'second hand chair', 15.5, null]
+    [LanguageEnum.DE, 'Jahrtausend fünf Euro', 'Jahrtausend', 5, CurrencyEnum.EUR],
+    [LanguageEnum.DE, 'Tausendfüßler zwanzig Euro', 'Tausendfüßler', 20, CurrencyEnum.EUR],
+    [LanguageEnum.EN, 'second hand chair 15.50', 'second hand chair', 15.5, null],
+    [LanguageEnum.EN, 'two coffees and cake 12 dollars', 'cake', 12, CurrencyEnum.USD]
 ];
 
 const PARTLY_READ_PHRASES: readonly (readonly [LanguageEnum, string])[] = [
@@ -136,7 +140,15 @@ const PARTLY_READ_PHRASES: readonly (readonly [LanguageEnum, string])[] = [
     [LanguageEnum.EN, 'rent twelve hundred and fifty dollars'],
     [LanguageEnum.EN, 'rent one thousand, two hundred dollars'],
     [LanguageEnum.EN, 'iPhone seventeen 800 dollars'],
-    [LanguageEnum.UK, 'кава двадцять гривень і п’ятдесят']
+    [LanguageEnum.UK, 'кава двадцять гривень і п’ятдесят'],
+    [LanguageEnum.EN, 'rent two thousand and a hundred and fifty dollars'],
+    [LanguageEnum.DE, 'coffee six cents and tea three dollars'],
+    [LanguageEnum.DE, 'café once euros cincuenta'],
+    [LanguageEnum.EN, 'car ten grand'],
+    [LanguageEnum.UK, 'машина десять штук баксів'],
+    [LanguageEnum.DE, 'Kaffee eineinhalb Euro'],
+    [LanguageEnum.UK, 'кава півтора долари'],
+    [LanguageEnum.EN, 'coffee 1.5 thousand 200 dollars']
 ];
 
 layer(TestDbLayer)('VoiceLlmService', it => {

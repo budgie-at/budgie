@@ -34,7 +34,11 @@ const LANGUAGE_SOURCES: Record<
         leadingOne: 'one'
     },
     [LanguageEnum.DE]: {
-        spell: value => [toGermanWords(value), toGermanWords(value).replace(/eins$/u, 'ein')],
+        spell: value => {
+            const words = toGermanWords(value);
+
+            return [words, words.replace(/eins$/u, 'ein'), words.replace(/hundert(?=\p{L})/u, 'hundertund')];
+        },
         thousands: ['tausend'],
         connectors: ['und'],
         leadingOne: 'ein'

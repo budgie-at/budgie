@@ -13,14 +13,25 @@ const COMPOUND_THOUSAND_PATTERN = /(tausend)(und)?/iu;
 const DIGIT_PATTERN = /^\d/u;
 const REST_DIGITS_PATTERN = /^\d{3}$/u;
 const GAP_PATTERN = /^[\s-]*$/u;
+const CENT_PATTERN = /^cents?$/u;
 const LONGEST_RUN = 8;
 const THOUSAND = 1000;
 const SMALLEST_BARE_AMOUNT = 10;
 const AMBIGUOUS_WORDS = new Set(['cent', 'cents', 'elf', 'mil', 'once', 'seize']);
 
+const splitThousandCompound = (word: string): readonly string[] => {
+    const parts = word.split(COMPOUND_THOUSAND_PATTERN).filter(isNotEmptyString);
+    const { connectors, multipliers, thousands } = getVoiceNumberTable(LanguageEnum.DE);
+    const isNumber = parts
+        .map(part => normalizeNumberWord(part, LanguageEnum.DE))
+        .every(part => thousands.has(part) || connectors.has(part) || multipliers.has(part));
+
+    return isNumber ? parts : [word];
+};
+
 const tokenize = (text: string): VoiceNumberTokenInterface[] => {
     const words = [...text.matchAll(VOICE_WORD_PATTERN)].flatMap(match => {
-        const parts = match[0].split(COMPOUND_THOUSAND_PATTERN).filter(isNotEmptyString);
+        const parts = splitThousandCompound(match[0]);
 
         return parts.map((word, position) => ({ word, start: match.index + parts.slice(0, position).join('').length }));
     });
@@ -95,7 +106,7 @@ const readAmount = (tokens: readonly VoiceNumberTokenInterface[], language: Lang
         return readRuns(tokens, language, getVoiceNumberTable(language).numbers).at(0) ?? null;
     }
 
-    const rest = readRest(tokens.slice(thousands.length), language);
+    const rest = thousands.value % THOUSAND === 0 ? readRest(tokens.slice(thousands.length), language) : null;
 
     return isDefined(rest) ? { value: thousands.value + rest.value, length: thousands.length + rest.length } : thousands;
 };
@@ -115,7 +126,7 @@ const readForeignAmount = (tokens: readonly VoiceNumberTokenInterface[], languag
     const words = tokens.slice(0, length).map(token => normalizeNumberWord(token.word, language));
     const isOwnWord = words.some(word => getVoiceNumberTable(language).vocabulary.has(word));
 
-    return isOwnWord || (length === 1 && AMBIGUOUS_WORDS.has(words[0])) ? null : best;
+    return isOwnWord || words.some(word => CENT_PATTERN.test(word)) || (length === 1 && AMBIGUOUS_WORDS.has(words[0])) ? null : best;
 };
 
 export const convertNumberWords = (text: string, language: LanguageEnum, currencyTerms: readonly string[]): string => {
