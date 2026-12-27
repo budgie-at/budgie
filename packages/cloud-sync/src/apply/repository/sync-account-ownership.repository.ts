@@ -1,4 +1,12 @@
-import { AccountEntityTable, buildHouseholdOwnershipSql, Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE, SyncRecordTypeEnum } from '@budgie/contracts';
+import {
+    AccountEntityTable,
+    buildHouseholdOwnershipSql,
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_RECORD_TYPE,
+    SyncRecordTypeEnum
+} from '@budgie/contracts';
 import { and, eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
