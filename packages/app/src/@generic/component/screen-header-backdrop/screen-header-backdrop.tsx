@@ -1,5 +1,5 @@
 import { CollapsibleHeaderBackdrop } from '@rnw-community/react-native-screen-chrome';
 
-import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../constant/screen-chrome-config.constant';
+const SCROLL_ANIMATION = { opacityInputRange: [0, 24] } as const;
 
-export const ScreenHeaderBackdrop = () => <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />;
+export const ScreenHeaderBackdrop = () => <CollapsibleHeaderBackdrop scrollAnimation={SCROLL_ANIMATION} />;
