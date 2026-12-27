@@ -417,10 +417,13 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             oldRows: readonly SyncLocalRowInterface[],
             serverRows: readonly SyncRowInterface[]
         ) {
+            const oldPrimaryIds = [
+                ...serverRows.filter(({ values }) => normalizeSyncCell(values['isPrimary']) === 1).map(({ syncId }) => syncId),
+                ...oldRows.filter(row => row['is_primary'] === 1).map(row => row['sync_id'])
+            ];
             const primary =
-                tags.find(tag =>
-                    serverRows.some(({ syncId, values }) => syncId === tag['sync_id'] && normalizeSyncCell(values['isPrimary']) === 1)
-                ) ?? tags.find(tag => oldRows.some(row => row.localRowId === tag.localRowId && row['is_primary'] === 1));
+                oldPrimaryIds.map(syncId => tags.find(tag => tag['sync_id'] === syncId)).find(isDefined) ??
+                (isNotEmptyArray(oldPrimaryIds) ? tags.at(0) : null);
 
             if (isDefined(primary) && !tags.some(tag => tag['is_primary'] === 1)) {
                 yield* repository.updateRow(tagsTable, primary.localRowId, { is_primary: 1 });
