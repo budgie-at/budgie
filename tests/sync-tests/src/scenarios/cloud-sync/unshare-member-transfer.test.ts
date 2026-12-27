@@ -422,27 +422,53 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             })
         );
 
-        it.effect.each(briefRows)('keeps the other half away when the payer made an expense of the transfer meanwhile: %j', row =>
+        it.effect.each(
+            briefRows.flatMap(row =>
+                [true, false].flatMap(isExpense => [true, false].map(isUnshareSent => ({ ...row, isExpense, isUnshareSent })))
+            )
+        )('keeps the other half away when the payer replaced it meanwhile: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own } = yield* startWithTransfer(row);
                 const left = { [SHARED]: -4 };
+                const side = row.isIncoming ? 'from_account_id' : 'to_account_id';
+                const movedToSavings = row.isIncoming ? -2 : 2;
+                const savingsBalance = row.isExpense ? 0 : movedToSavings;
+                const savings = yield* new TestSeedService(testDb).account({ title: 'Savings' });
+                const id = `(SELECT id FROM transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND title = 'Pocket money')`;
 
-                yield* testDb.$client.unsafe(`DELETE FROM transaction_entries WHERE account_id = (SELECT id FROM accounts WHERE title = ?)
-                    AND transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`, [SHARED]);
-                yield* testDb.$client.unsafe(
-                    row.isIncoming
-                        ? `UPDATE transactions SET type = 'INCOME', from_account_id = NULL WHERE ${LIVE_TRANSFER}`
-                        : `UPDATE transactions SET type = 'EXPENSE', to_account_id = NULL WHERE ${LIVE_TRANSFER}`
-                );
+                yield* row.isUnshareSent ? Effect.andThen(unshare, exchange) : Effect.void;
+
+                if (row.isExpense) {
+                    yield* testDb.$client.unsafe(
+                        `DELETE FROM transaction_entries WHERE transaction_id = ${id} AND account_id = (SELECT id FROM accounts WHERE title = ?)`,
+                        [SHARED]
+                    );
+                    yield* testDb.$client.unsafe(
+                        `UPDATE transactions SET type = '${row.isIncoming ? 'INCOME' : 'EXPENSE'}', ${side} = NULL WHERE id = ${id}`
+                    );
+                } else if (row.isUnshareSent) {
+                    yield* testDb.$client.unsafe(
+                        `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, amount, exchange_rate)
+                            VALUES ('savings-half', '${PERSONAL_SYNC_ZONE}', '${row.isIncoming ? 'CREDIT' : 'DEBIT'}', ?, ${id}, ?, 1)`,
+                        [savings.id, 2 * PRECISION]
+                    );
+                    yield* testDb.$client.unsafe(`UPDATE transactions SET ${side} = ? WHERE id = ${id}`, [savings.id]);
+                } else {
+                    yield* testDb.$client.unsafe(
+                        `UPDATE transaction_entries SET account_id = ? WHERE transaction_id = ${id}
+                            AND account_id = (SELECT id FROM accounts WHERE title = ?)`,
+                        [savings.id, SHARED]
+                    );
+                    yield* testDb.$client.unsafe(`UPDATE transactions SET ${side} = ? WHERE id = ${id}`, [savings.id]);
+                }
+
                 yield* editsOf(testDb).refresh;
-                yield* unshare;
-                yield* sendOther;
-                yield* runSteps('P');
+                yield* row.isUnshareSent ? Effect.void : Effect.andThen(unshare, Effect.andThen(sendOther, runSteps('P')));
                 yield* share;
                 yield* sendOther;
                 yield* runSteps('Pp');
                 yield* exchange;
-                yield* expectPayer({ ...own, ...left }, 0);
+                yield* expectPayer({ ...own, ...left, Savings: savingsBalance }, row.isExpense ? 0 : 1);
                 yield* expectDevice(memberDb, left, 0);
             })
         );

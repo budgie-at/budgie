@@ -269,15 +269,11 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const { baseRows, baseEntries, isUploaded, isHalfReturning } = yield* entryApplyService.loadBase(unit, isLocalHalf);
             const baseParent = baseRows.get(parentKey);
             const baseCells = isDefined(baseParent) ? yield* childApplyService.toBaseCells(parentDescriptor, baseParent, unitIds) : null;
-            const isReturningSide = (property: string): boolean =>
-                isHalfReturning && ['fromAccountId', 'toAccountId'].includes(property) && !isDefined(localCells[property]);
-            const changedProperties = new Set(
-                parentDescriptor.columns
-                    .map(({ property }) => property)
-                    .filter(
-                        property => changedColumns.includes(getSyncColumnName(parentDescriptor, property)) && !isReturningSide(property)
-                    )
-            );
+            const isChangedHere = (property: string): boolean =>
+                isHalfReturning && ['fromAccountId', 'toAccountId'].includes(property) && !(isLocalHalf && isDefined(localCells[property]))
+                    ? !isLocalHalf
+                    : changedColumns.includes(getSyncColumnName(parentDescriptor, property));
+            const changedProperties = new Set(parentDescriptor.columns.map(({ property }) => property).filter(isChangedHere));
 
             unitIds.set(parentKey, parentLocalId);
 
@@ -331,6 +327,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseEntries,
                     isUploaded,
                     isHalfReturning,
+                    isLocalHalf,
                     isGated: isDefined(outbox) && !isDeletion && changedColumns.includes(tableName),
                     isMoved: true,
                     isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt']
@@ -395,6 +392,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseEntries: null,
                     isUploaded: false,
                     isHalfReturning: false,
+                    isLocalHalf: false,
                     isGated: false,
                     isMoved: true,
                     isParentTimingUnchanged: false
