@@ -70,12 +70,12 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                         );
                     })
                 ),
-            findAccountsOf: (recordType: string, localId: number) =>
+            findAccountsOf: (transactionId: number) =>
                 Db.unsafeRead<{ readonly syncId: string }>(
-                    `SELECT sync_id AS syncId FROM accounts WHERE ?1 = '${SyncRecordTypeEnum.TRANSACTION}' AND id IN (
-                        SELECT from_account_id FROM transactions WHERE id = ?2 UNION SELECT to_account_id FROM transactions WHERE id = ?2
-                        UNION SELECT account_id FROM transaction_entries WHERE transaction_id = ?2 OR original_transaction_id = ?2)`,
-                    [recordType, localId]
+                    `SELECT sync_id AS syncId FROM accounts WHERE id IN (
+                        SELECT from_account_id FROM transactions WHERE id = ?1 UNION SELECT to_account_id FROM transactions WHERE id = ?1
+                        UNION SELECT account_id FROM transaction_entries WHERE transaction_id = ?1 OR original_transaction_id = ?1)`,
+                    [transactionId]
                 ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
             findUnseenShare: (accountSyncIds: readonly string[]) =>
                 Db.unsafeRead<{ readonly syncId: string; readonly isUnshared: number }>(

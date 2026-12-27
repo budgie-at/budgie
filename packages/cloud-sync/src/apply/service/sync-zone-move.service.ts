@@ -106,10 +106,12 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const shared = isIncomingShared
                 ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName)
                 : stored;
-            const storedAccounts = isDefined(stored)
-                ? findAccounts(stored.decoded)
-                : yield* ownershipRepository.findAccountsOf(unit.decoded.recordType, sourceLocalId);
             const incomingAccounts = findAccounts(unit.decoded);
+            const localAccounts =
+                unit.decoded.recordType === SyncRecordTypeEnum.TRANSACTION
+                    ? yield* ownershipRepository.findAccountsOf(sourceLocalId)
+                    : incomingAccounts;
+            const storedAccounts = isDefined(stored) ? findAccounts(stored.decoded) : localAccounts;
             const [sharedAccounts, personalAccounts] = isIncomingShared
                 ? [incomingAccounts, storedAccounts]
                 : [storedAccounts, incomingAccounts];
