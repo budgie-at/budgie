@@ -54,6 +54,9 @@ const quote = (value: string): string => value.replaceAll(/[.*+?^${}()|[\]\\]/gu
 /** A folder list item: `E2EFixtures`, or `E2EFixtures, Folder` / `budgie (E2E), Container` on the iOS 26.5 simulators. */
 const folderId = (name: string): RegExp => new RegExp(`^${quote(name)}(, (Folder|Container))?$`);
 
+/** The picker's Back button, which iOS 27 renamed when it added Forward. */
+export const pickerBackButton = (ctx: Ctx): Locator => ctx.screen.getByTestId(/^(BackButton|DOC\.navBarButton\.backInHistory)$/).first();
+
 /**
  * subflows/import/open-e2e-fixtures-full-path: from wherever the picker's
  * Browse tab opened (it remembers the last folder, or shows its Locations
@@ -100,7 +103,7 @@ export async function openE2EFixturesFullPath(
             await sleep(800);
             continue;
         }
-        const back = byId(screen, 'BackButton');
+        const back = pickerBackButton(ctx);
         if (!(await back.isVisible())) {
             break;
         }
@@ -165,7 +168,7 @@ async function scrollPickerTo(ctx: Ctx, row: Locator): Promise<void> {
         return row.isVisible();
     };
     if (!(await page())) {
-        await byId(screen, 'BackButton').tap();
+        await pickerBackButton(ctx).tap();
         await openE2EFixturesFullPath(ctx, row);
         await page();
     }
@@ -189,11 +192,9 @@ export async function selectFileFromAppProvider(ctx: Ctx, name: string): Promise
         await alertButton(screen, 'Not Now').tap();
     }
     const picker = byId(screen, 'DOC.browsingModeTabBar');
-    // The picker reopens where it was left; tapping an already selected Browse tab would pop to its root.
-    if (!(await byId(screen, 'Browse View (Picker)').isVisible())) {
-        await picker.getByTestId('folder.fill').first().tap();
-        await sleep(800);
-    }
+    // The picker reopens on its last tab, which may be Recents; an already selected Browse tab pops to its root.
+    await picker.getByTestId('folder.fill').first().tap();
+    await sleep(800);
     const row = screen.getByTestId(fileRowId(name)).first();
     await openE2EFixturesFullPath(ctx, row);
     await scrollPickerTo(ctx, row);
