@@ -322,6 +322,53 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect.each(orders)('keeps my transfer private when theirs goes to the same shared account of mine: $zones $delivery', order =>
+            Effect.gen(function* () {
+                const { phone, bob, clouds } = yield* start(order);
+                const seed = new TestSeedService(testDb);
+                const joint = yield* seed.account({ title: 'Joint' });
+                const mine = yield* seed.account({ title: 'Mine' });
+                const transfer = (device: DB, sourceAccountId: number, targetAccountId: number) =>
+                    new TestSeedService(device).directTransfer({
+                        exchangeRate: 1,
+                        operatedAt: OPERATED_AT,
+                        sourceAccountId,
+                        sourceAmount: PRECISION,
+                        sourceEntryExchangeRate: 1,
+                        targetAccountId,
+                        targetAmount: PRECISION,
+                        toIban: null,
+                        title: 'To the joint account'
+                    });
+
+                yield* shareAccount(testDb, joint.id);
+                yield* transfer(testDb, mine.id, joint.id);
+                yield* giveSameIds(testDb, false);
+                yield* refreshAllBalances(testDb);
+                yield* phone.sync;
+
+                const bobAccount = yield* new TestSeedService(bobDb).account({ title: 'Bobs' });
+
+                yield* shareAccount(bobDb, bobAccount.id);
+                yield* bob.sync;
+                const [{ id }] = yield* queryRows<{ readonly id: number }>(bobDb, `SELECT id FROM accounts WHERE title = 'Joint'`);
+
+                yield* bobDb.$client.unsafe('DELETE FROM transactions');
+                yield* transfer(bobDb, bobAccount.id, id);
+                yield* giveSameIds(bobDb, false);
+                yield* refreshAllBalances(bobDb);
+                yield* bob.sync;
+                yield* testDb.$client.unsafe(`UPDATE transactions SET comment = 'only for me' WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`);
+                yield* phone.pull;
+                yield* phone.sync;
+
+                expect(JSON.stringify(clouds.household.pull('spy'))).not.toContain('only for me');
+                expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transactions WHERE comment = 'only for me'`)).toEqual([
+                    { zone: PERSONAL_SYNC_ZONE }
+                ]);
+            })
+        );
+
         it.effect.each(orders)('keeps a private comment private when their transfer has the same id: $zones $delivery', order =>
             Effect.gen(function* () {
                 const { phone, bob, clouds } = yield* start(order);

@@ -115,7 +115,8 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 (yield* ownershipRepository.isSomeoneElses(
                     shared.envelopeJson,
                     isIncomingShared ? incomingAccounts : storedAccounts,
-                    isIncomingShared ? storedAccounts : incomingAccounts
+                    isIncomingShared ? storedAccounts : incomingAccounts,
+                    isIncomingShared
                 ))
             );
         });

@@ -67,6 +67,23 @@ describe('decideEntrySet', () => {
             server: [part('a', 50), part('b', 50)],
             decision: MERGE
         },
+        {
+            row: '4: the same ids, each side changed another end of a transfer',
+            isSameIds: true,
+            base: [
+                { ...part('a', 10), type: 'CREDIT' },
+                { ...part('b', 10), type: 'DEBIT' }
+            ],
+            local: [
+                { ...part('a', 5), type: 'CREDIT' },
+                { ...part('b', 10), type: 'DEBIT' }
+            ],
+            server: [
+                { ...part('a', 10), type: 'CREDIT' },
+                { ...part('b', 7), type: 'DEBIT' }
+            ],
+            decision: MERGE
+        },
         { row: '5: only the server changed the rest', local: [recreated(10, 1)], server: [entry(8)], decision: SERVER, category: 1 },
         { row: '5: both changed the category', local: [recreated(10, 1)], server: [entry(8, 2)], decision: SERVER, category: 1 },
         { row: '5: a chosen category there', local: [recreated(10, 1, 'RULE')], server: [entry(8, 2, 'USER')], decision: SERVER },

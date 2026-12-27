@@ -138,7 +138,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         });
 
         const toEntryCells = (rows: readonly SyncRowInterface[]) =>
-            Effect.forEach(rows, row => childApplyService.toBaseCells(descriptor, row, new Map()));
+            Effect.forEach(rows, row =>
+                Effect.map(childApplyService.toBaseCells(descriptor, row, new Map()), cells => ({ ...cells, syncId: row.syncId }))
+            );
 
         const isUnsent = Effect.fnUntraced(function* (
             localRows: readonly SyncLocalRowInterface[],
