@@ -1,4 +1,4 @@
-import { SQL, and, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import { SQL, SQLWrapper, and, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
@@ -41,10 +41,10 @@ class BaseTransactionFilterRepository {
         const conditions: SQL[] = [
             this.buildVisibleTransactionCondition(),
             ...this.buildAccountCondition(accountIds),
-            ...(isDefined(categoryIds) ? [this.buildCategoryCondition(categoryIds)] : []),
+            ...(isDefined(categoryIds) ? [this.buildCategoryCondition(categoryIds, this.buildTransactionIdOperand(tagIds))] : []),
             ...(isDefined(tagIds) ? [this.buildTagCondition(tagIds)] : []),
             ...(isDefined(date) ? [this.buildDateCondition(date)] : []),
-            ...(isDefined(amount) ? [this.buildAmountCondition(amount)] : [])
+            ...(isDefined(amount) ? [this.buildAmountCondition(amount, this.buildTransactionIdOperand(categoryIds, tagIds))] : [])
         ].filter(isDefined);
 
         // eslint-disable-next-line no-undefined
@@ -173,12 +173,12 @@ class BaseTransactionFilterRepository {
         );
     }
 
-    private buildCategoryCondition(categoryIds: number[]) {
+    private buildCategoryCondition(categoryIds: number[], transactionId: SQLWrapper) {
         if (isEmptyArray(categoryIds)) {
             return this.buildUncategorizedCondition();
         }
 
-        return this.buildSelectedCategoryCondition(categoryIds);
+        return this.buildSelectedCategoryCondition(categoryIds, transactionId);
     }
 
     private buildTagCondition(tagIds: number[]) {
@@ -204,7 +204,7 @@ class BaseTransactionFilterRepository {
         return isNotEmptyArray(parts) ? and(...parts) : undefined;
     }
 
-    private buildAmountCondition({ from, to }: AmountRangeInterface) {
+    private buildAmountCondition({ from, to }: AmountRangeInterface, transactionId: SQLWrapper) {
         const amountParts: SQL[] = [
             ...(isDefined(from) ? [gte(TransactionEntryEntityTable.amount, convertToMicroUnits(from))] : []),
             ...(isDefined(to) ? [lte(TransactionEntryEntityTable.amount, convertToMicroUnits(to))] : [])
@@ -216,7 +216,7 @@ class BaseTransactionFilterRepository {
         }
 
         return inArray(
-            TransactionEntityTable.id,
+            transactionId,
             this.queryBuilder
                 .select({ transactionId: TransactionEntryEntityTable.transactionId })
                 .from(TransactionEntryEntityTable)
@@ -237,9 +237,13 @@ class BaseTransactionFilterRepository {
         );
     }
 
-    private buildSelectedCategoryCondition(categoryIds: number[]) {
+    private buildTransactionIdOperand(...precedingIdFilters: (number[] | null)[]) {
+        return precedingIdFilters.some(isNotEmptyArray) ? sql`+${TransactionEntityTable.id}` : TransactionEntityTable.id;
+    }
+
+    private buildSelectedCategoryCondition(categoryIds: number[], transactionId: SQLWrapper) {
         return inArray(
-            TransactionEntityTable.id,
+            transactionId,
             this.queryBuilder
                 .select({ transactionId: TransactionEntryEntityTable.transactionId })
                 .from(TransactionEntryEntityTable)
