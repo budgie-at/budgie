@@ -86,12 +86,23 @@ async function prepareAndroid(api: SimlockApi, leaseId: string): Promise<string>
     return ANDROID_CONTAINER;
 }
 
+/** Puts the files into On My iPhone itself as well: the iOS 27.3 simulator's file picker cannot open an app's own folder there. */
+async function shareFixtures(api: SimlockApi, leaseId: string): Promise<void> {
+    const groups = await mustExec(api, leaseId, ['get_app_container', 'com.apple.DocumentsApp', 'groups']);
+    const storage = /^group\.com\.apple\.FileProvider\.LocalStorage\s+(.+)$/m.exec(groups)?.[1];
+    if (storage === undefined) {
+        throw new Error(`no On My iPhone storage in: ${groups}`);
+    }
+    await untar(api, leaseId, `${storage}/File Provider Storage`, stagedFixtures().files);
+}
+
 async function prepareIos(api: SimlockApi, leaseId: string): Promise<string> {
     const container = (await mustExec(api, leaseId, ['get_app_container', BUNDLE_ID, 'data'])).trim();
     if (!container.startsWith('/')) {
         throw new Error(`unexpected app data container for ${BUNDLE_ID}: ${container}`);
     }
     await untar(api, leaseId, container, stagedFixtures().files);
+    await shareFixtures(api, leaseId);
     await prepareSimulator(api, leaseId, container);
     return container;
 }

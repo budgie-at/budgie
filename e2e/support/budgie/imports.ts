@@ -51,8 +51,8 @@ function fileRowId(name: string): RegExp {
 
 const quote = (value: string): string => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 
-/** A folder list item: `E2EFixtures`, or `E2EFixtures, Folder` / `budgie (E2E), Container` on the iOS 26.5 simulators. */
-const folderId = (name: string): RegExp => new RegExp(`^${quote(name)}(, (Folder|Container))?$`);
+/** A folder list item: `E2EFixtures`, or `E2EFixtures, Folder` on the iOS 26.5 simulators. */
+const folderId = (name: string): RegExp => new RegExp(`^${quote(name)}(, Folder)?$`);
 
 /** The picker's Back button, which iOS 27 renamed when it added Forward. */
 export const pickerBackButton = (ctx: Ctx): Locator => ctx.screen.getByTestId(/^(BackButton|DOC\.navBarButton\.backInHistory)$/).first();
@@ -60,7 +60,7 @@ export const pickerBackButton = (ctx: Ctx): Locator => ctx.screen.getByTestId(/^
 /**
  * subflows/import/open-e2e-fixtures-full-path: from wherever the picker's
  * Browse tab opened (it remembers the last folder, or shows its Locations
- * list), walk to On My iPhone → budgie (E2E) → E2EFixtures, going back up
+ * list), walk to On My iPhone → Documents → E2EFixtures, going back up
  * when it is elsewhere.
  */
 export async function openE2EFixturesFullPath(
@@ -91,9 +91,9 @@ export async function openE2EFixturesFullPath(
             await expect(inFixtures).toBeVisible({ timeout: 8_000 });
             return;
         }
-        const container = item('budgie (E2E)');
-        if (await container.isVisible()) {
-            await container.tap();
+        const documents = item('Documents');
+        if (await documents.isVisible()) {
+            await documents.tap();
             await expect(item('E2EFixtures')).toBeVisible({ timeout: 8_000 });
             continue;
         }
@@ -110,7 +110,7 @@ export async function openE2EFixturesFullPath(
         await back.tap();
         await sleep(800);
     }
-    throw new Error('document picker: could not reach budgie (E2E)/E2EFixtures');
+    throw new Error('document picker: could not reach Documents/E2EFixtures');
 }
 
 /**
@@ -192,9 +192,11 @@ export async function selectFileFromAppProvider(ctx: Ctx, name: string): Promise
         await alertButton(screen, 'Not Now').tap();
     }
     const picker = byId(screen, 'DOC.browsingModeTabBar');
-    // The picker reopens on its last tab, which may be Recents; an already selected Browse tab pops to its root.
-    await picker.getByTestId('folder.fill').first().tap();
-    await sleep(800);
+    // The picker reopens where it was left; tapping an already selected Browse tab would pop to its root. iOS 27 draws Recents in the Browse view too.
+    if (!(await byId(screen, 'Browse View (Picker)').isVisible()) || (await screen.getByTestId(/RecentDocuments/).isVisible())) {
+        await picker.getByTestId('folder.fill').first().tap();
+        await sleep(800);
+    }
     const row = screen.getByTestId(fileRowId(name)).first();
     await openE2EFixturesFullPath(ctx, row);
     await scrollPickerTo(ctx, row);
