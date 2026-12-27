@@ -20,6 +20,11 @@ const INTEGRATION_ACCOUNTS = `FROM accounts a INNER JOIN bank_integrations named
 const INTEGRATION_COPIES =
     'SELECT id FROM bank_integrations WHERE sync_id = (SELECT sync_id FROM bank_integrations WHERE id = ?1) AND id <> ?1';
 
+const isSameLabel = (label: string, shared: string, tableName: string) =>
+    tableName === 'categories'
+        ? `(${shared}.sync_id = ${label}.sync_id OR (${shared}.title = ${label}.title AND ${shared}.deleted_at IS NULL
+            AND ${label}.is_default = 0 AND ${shared}.is_default = 0))`
+        : `(${shared}.title = ${label}.title AND ${shared}.deleted_at IS NULL)`;
 const joinUnsent = (owner: string, changed: string) =>
     `INNER JOIN sync_outbox unsent ON unsent.sync_zone = ${owner}.sync_zone AND unsent.sync_id = ${owner}.sync_id
         AND unsent.operation = 'SAVE' AND instr(unsent.changed_columns, '"${changed}"') > 0
@@ -68,8 +73,8 @@ export const makeHouseholdLabelQueries = () => {
                     return select<{ readonly id: number; readonly labelId: number; readonly isUsed: number }>(
                         `SELECT r.id AS id, r.${column} AS labelId,
                                 EXISTS (SELECT 1 FROM "${usingTable}" used INNER JOIN "${tableName}" named ON named.id = used.${column}
-                                    WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND (named.id = l.id OR (named.sync_zone = ?1
-                                        AND named.title = l.title${tableName === 'categories' ? ' AND named.is_default = l.is_default' : ''}))) AS isUsed
+                                    WHERE used.${ownerColumn} = o.id AND used.deleted_at IS NULL AND (named.id = l.id
+                                        OR (named.sync_zone = ?1 AND ${isSameLabel('l', 'named', tableName)}))) AS isUsed
                             FROM "${referencingTable}" r INNER JOIN "${tableName}" l ON l.id = r.${column}
                             INNER JOIN "${ownerTable}" o ON o.id = r.${ownerColumn}
                             ${joinUnsent('o', ownerColumn === 'id' ? column : referencingTable)}
@@ -86,8 +91,7 @@ export const makeHouseholdLabelQueries = () => {
                 LEFT JOIN categories c ON c.id = s.category_id
                 WHERE NOT ${isSynced('s')} AND b.sync_zone = ?1 AND s.sync_zone = ?2 AND b.deleted_at IS NULL AND (f.deleted_at IS NOT NULL
                     OR ((c.id IS NULL OR (c.id = f.category_id AND NOT ${isSynced('c')})
-                        OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND (known.sync_id = c.sync_id
-                            OR (known.title = c.title AND known.deleted_at IS NULL AND c.is_default = 0 AND known.is_default = 0))))
+                        OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND ${isSameLabel('c', 'known', 'categories')}))
                     AND NOT EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
                         AND merged.merchant_key = s.merchant_key AND merged.period_days = s.period_days
                         AND ${isSynced('merged')})))`,

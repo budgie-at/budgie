@@ -27,6 +27,7 @@ import { SYNC_MOVED_TO_FIELD } from '../constant/sync-moved-fields.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
 import { readMovedField } from '../utils/read-moved-field.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
@@ -54,6 +55,7 @@ import type { SyncRecordCreateEntityInterface } from '@budgie/contracts';
 export class SyncApplyService extends Context.Service<SyncApplyService>()('@budgie/cloud-sync/SyncApplyService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
+        const pendingRepository = yield* SyncPendingRepository;
         const applyStateRepository = yield* SyncApplyStateRepository;
         const outboxRepository = yield* SyncOutboxRepository;
         const recordRepository = yield* SyncRecordRepository;
@@ -75,7 +77,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             systemFields: string | null,
             record: Pick<SyncIncomingDeletionInterface, 'recordName' | 'recordType' | 'zone'>
         ) =>
-            repository.addPending({
+            pendingRepository.addPending({
                 syncZone: record.zone,
                 syncId: record.recordName,
                 recordType: record.recordType,
@@ -169,7 +171,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     decodedItems.map(item => [getSyncItemKey(item), { syncZone: item.decoded.zone, syncId: item.decoded.recordName }])
                 ).values()
             ];
-            const pendingRows = yield* repository.findPendingByKeys(uniqueKeys);
+            const pendingRows = yield* pendingRepository.findPendingByKeys(uniqueKeys);
             const storedRows = yield* recordRepository.findByKeys(uniqueKeys);
             const pendingByKey = new Map<string, (typeof pendingRows)[number]>(
                 pendingRows.map(row => [`${row.syncZone}|${row.syncId}`, row])
@@ -341,10 +343,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             }
 
             yield* recordRepository.markDeleted([{ syncZone: zone, syncId: recordName }]);
-            yield* repository.removePending(zone, recordName);
+            yield* pendingRepository.removePending(zone, recordName);
         });
 
-        const findPausedZones = repository.findPausedZones(SYNC_RECORD_SCHEMA_VERSION);
+        const findPausedZones = pendingRepository.findPausedZones(SYNC_RECORD_SCHEMA_VERSION);
 
         const applyBatch = Effect.fnUntraced(function* (batch: SyncApplyBatchInterface, tracker: SyncApplyTracker) {
             const pausedZones = new Set((yield* findPausedZones).map(({ syncZone }) => syncZone));
@@ -352,7 +354,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
             const deletions = batch.deletions.filter(({ zone }) => !pausedZones.has(zone));
 
-            yield* repository.removePendingBatch(deletions.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })));
+            yield* pendingRepository.removePendingBatch(deletions.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })));
 
             yield* passService.process(fresh, tracker);
             const waiting = yield* passService.loadWaitingFor(
@@ -389,7 +391,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 }
 
                 const merged = yield* derivedMatcher.mergeRecurringSeries(tracker.touchedSyncIds(SyncRecordTypeEnum.RECURRING_SERIES));
-                const heldBack = yield* repository.countPending;
+                const heldBack = yield* pendingRepository.countPending;
                 const pausedZoneRows = yield* findPausedZones;
 
                 return { result: tracker.toResult(heldBack, pausedZoneRows, merged), isCapped: tracker.wakeBudget === 0 };
@@ -398,7 +400,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         );
 
         const applyWaiting = Effect.fnUntraced(
-            function* (rows: Effect.Success<typeof repository.findStaleMoves>, isFetching: boolean) {
+            function* (rows: Effect.Success<typeof pendingRepository.findStaleMoves>, isFetching: boolean) {
                 const records: SyncIncomingRecordInterface[] = [];
                 const deletions: SyncIncomingDeletionInterface[] = [];
 
@@ -412,7 +414,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     }
                 }
 
-                yield* repository.removePendingBatch(rows);
+                yield* pendingRepository.removePendingBatch(rows);
 
                 const applied = yield* applyOnce({ records, deletions }, isFetching);
 
@@ -429,10 +431,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             let { result, isCapped } = first;
 
             while (isCapped) {
-                const lastId = yield* repository.findLastPendingId;
-                const waitingCount = yield* repository.countPending;
+                const lastId = yield* pendingRepository.findLastPendingId;
+                const waitingCount = yield* pendingRepository.countPending;
                 let afterId = 0;
-                let rows = yield* repository.findResolvablePending(afterId, lastId, SYNC_WAKE_LIMIT);
+                let rows = yield* pendingRepository.findResolvablePending(afterId, lastId, SYNC_WAKE_LIMIT);
 
                 isCapped = false;
 
@@ -442,10 +444,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     result = mergeSyncApplyResults(result, applied.result);
                     isCapped ||= applied.isCapped;
                     afterId = rows[rows.length - 1].id;
-                    rows = yield* repository.findResolvablePending(afterId, lastId, SYNC_WAKE_LIMIT);
+                    rows = yield* pendingRepository.findResolvablePending(afterId, lastId, SYNC_WAKE_LIMIT);
                 }
 
-                isCapped &&= (yield* repository.countPending) < waitingCount;
+                isCapped &&= (yield* pendingRepository.countPending) < waitingCount;
             }
 
             return result;
@@ -459,8 +461,8 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
         const resume = Effect.fn('SyncApplyService.resume')(function* () {
             const stillPaused = new Set((yield* findPausedZones).map(({ syncZone }) => syncZone));
-            const paused = (yield* repository.findSchemaPaused).filter(({ syncZone }) => !stillPaused.has(syncZone));
-            const staleMoves = stillPaused.size === 0 ? yield* repository.findStaleMoves : [];
+            const paused = (yield* pendingRepository.findSchemaPaused).filter(({ syncZone }) => !stillPaused.has(syncZone));
+            const staleMoves = stillPaused.size === 0 ? yield* pendingRepository.findStaleMoves : [];
             const { result } = yield* applyWaiting([...paused, ...staleMoves], true);
 
             return yield* drainResolvable({ result, isCapped: true }, true);
@@ -470,11 +472,11 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             syncZones: readonly string[],
             onApplied: (result: SyncApplyResultInterface) => Effect.Effect<void, E, R>
         ) {
-            yield* repository.awaitGoneMoves(syncZones);
+            yield* pendingRepository.awaitGoneMoves(syncZones);
 
-            const lastId = yield* repository.findLastPendingId;
+            const lastId = yield* pendingRepository.findLastPendingId;
             let afterId = 0;
-            let rows = yield* repository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
+            let rows = yield* pendingRepository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
 
             while (isNotEmptyArray(rows)) {
                 const applied = yield* applyWaiting(rows, false);
@@ -482,7 +484,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
                 yield* onApplied(result);
                 afterId = rows[rows.length - 1].id;
-                rows = yield* repository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
+                rows = yield* pendingRepository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
             }
         });
 
@@ -491,7 +493,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 function* (retries: readonly SyncOwnerTransferRetryInterface[]) {
                     for (const { linkId, zone } of retries) {
                         yield* enqueueOwnerTransfer(linkId, zone);
-                        yield* repository.removePausedDeletion(zone, linkId);
+                        yield* pendingRepository.removePausedDeletion(zone, linkId);
                     }
                 },
                 effect => Db.transaction(effect)
@@ -508,6 +510,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
     static readonly layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide([
             SyncApplyRepository.layer,
+            SyncPendingRepository.layer,
             SyncApplyStateRepository.layer,
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer,

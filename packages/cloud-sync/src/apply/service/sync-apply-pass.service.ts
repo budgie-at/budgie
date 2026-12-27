@@ -26,11 +26,14 @@ import { SYNC_CHANGED_COLUMNS_SCHEMA } from '../../outbox/constant/sync-changed-
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
+import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account.repository';
+import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 import { SyncHeldQueue } from '../utils/sync-held-queue.util';
+import { toLocalCells } from '../utils/to-local-cells.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import { SyncApplyUnitService } from './sync-apply-unit.service';
@@ -48,6 +51,7 @@ import type { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
 export class SyncApplyPassService extends Context.Service<SyncApplyPassService>()('@budgie/cloud-sync/SyncApplyPassService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
+        const pendingRepository = yield* SyncPendingRepository;
         const leavingAccountRepository = yield* SyncLeavingAccountRepository;
         const outboxRepository = yield* SyncOutboxRepository;
         const recordRepository = yield* SyncRecordRepository;
@@ -102,7 +106,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 const row = yield* repository.findRow('transactions', syncZone, syncId);
                 const isReplaced =
                     isDefined(row) &&
-                    !isTransferHalf(row['type'], row['from_account_id'], row['to_account_id']) &&
+                    !isTransferHalf(toLocalCells(SYNC_TABLE_DESCRIPTORS['transactions'], row)) &&
                     !holders.includes(syncId);
 
                 if (pending?.operation === SyncOutboxOperationEnum.DELETE || isDefined(row?.['deleted_at']) || isReplaced) {
@@ -249,7 +253,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     schemaVersion: SYNC_RECORD_SCHEMA_VERSION
                 }))
             );
-            yield* repository.removeAppliedPending(
+            yield* pendingRepository.removeAppliedPending(
                 unit.sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
             );
         });
@@ -268,7 +272,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 payload: stored?.payload ?? null,
                 schemaVersion: SYNC_RECORD_SCHEMA_VERSION
             });
-            yield* repository.removePending(zone, recordName);
+            yield* pendingRepository.removePending(zone, recordName);
         });
 
         const loadWaiting = Effect.fnUntraced(function* (
@@ -276,7 +280,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             known: ReadonlySet<string>,
             tracker: SyncApplyTracker
         ) {
-            const rows = yield* repository.findPendingWaitingFor([...names], tracker.wakeBudget);
+            const rows = yield* pendingRepository.findPendingWaitingFor([...names], tracker.wakeBudget);
 
             tracker.wakeBudget -= rows.length;
 
@@ -286,7 +290,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const findWaitingMerge = Effect.fnUntraced(function* (name: string, held: SyncHeldQueue) {
             const inQueue = held.findMerge(name);
             const zones = isNotEmptyArray(inQueue) ? [] : [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE];
-            const pending = yield* repository.findPendingByKeys(zones.map(syncZone => ({ syncZone, syncId: name })));
+            const pending = yield* pendingRepository.findPendingByKeys(zones.map(syncZone => ({ syncZone, syncId: name })));
             const stored = yield* decodeStored(pending.filter(({ missingRecordType }) => missingRecordType === 'transactions'));
             const { units } = yield* buildUnits([...inQueue, ...stored]);
 
@@ -294,7 +298,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         });
 
         const holdPending = (item: SyncApplyItemInterface, missingRecordType: string, missingSyncId: string) =>
-            repository.addPending({
+            pendingRepository.addPending({
                 syncZone: item.decoded.zone,
                 syncId: item.decoded.recordName,
                 recordType: item.decoded.recordType,
@@ -444,7 +448,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                     .filter(({ zone }) => zone === PERSONAL_SYNC_ZONE)
                     .map(({ recordName }) => recordName);
                 const keys = homeNames.map(name => ({ syncZone: HOUSEHOLD_SYNC_ZONE, syncId: deriveTransactionLinkId(name) }));
-                const waiting = new Set((yield* repository.findPendingByKeys(keys)).map(({ syncId }) => syncId));
+                const waiting = new Set((yield* pendingRepository.findPendingByKeys(keys)).map(({ syncId }) => syncId));
                 const stored = yield* recordRepository.findByKeys(keys.filter(({ syncId }) => !waiting.has(syncId)));
 
                 return (yield* decodeStored(stored)).filter(isSharedHalf);
@@ -536,6 +540,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
     static readonly layer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
         Layer.provide([
             SyncApplyRepository.layer,
+            SyncPendingRepository.layer,
             SyncLeavingAccountRepository.layer,
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer,

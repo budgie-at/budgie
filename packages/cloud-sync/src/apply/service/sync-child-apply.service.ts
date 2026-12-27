@@ -1,4 +1,4 @@
-import { CategoryRepository, TagRepository, TransactionEntryBaseValuationRepository } from '@budgie/contracts';
+import { TransactionEntryBaseValuationRepository } from '@budgie/contracts';
 import { getTableColumns } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -38,8 +38,6 @@ import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 export class SyncChildApplyService extends Context.Service<SyncChildApplyService>()('@budgie/cloud-sync/SyncChildApplyService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
-        const categoryRepository = yield* CategoryRepository;
-        const tagRepository = yield* TagRepository;
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
         const transactionsTable = 'transactions';
@@ -407,7 +405,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 return adopted;
             }
 
-            const copyId = yield* (property === 'categoryId' ? categoryRepository : tagRepository).findCopyId(labelId);
+            const copyId = yield* repository.findCopyId(property === 'categoryId' ? 'categories' : 'tags', labelId);
 
             return isDefined(copyId) ? findByCells({ ...serverCells, [property]: copyId }) : null;
         });
@@ -465,6 +463,10 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
 
                 return candidates.find(row => replacedIds.has(String(row['sync_id']))) ?? null;
             };
+            const isConditionEdited = (
+                localCells: Readonly<Record<string, SyncCellType>>,
+                baseCells: Readonly<Record<string, SyncCellType>> | null
+            ) => isGated && tableName === conditionsTable && isDefined(baseCells) && !isSameEntryContent([localCells], [baseCells]);
             let isWritten = false;
 
             const oldPrimaryTags = localRows.filter(row => tableName === tagsTable && row['is_primary'] === 1);
@@ -500,11 +502,7 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     const baseCells = isDefined(baseRow)
                         ? yield* toBaseCells(descriptor, baseRow, unitIds)
                         : (removedRows.find(({ cells }) => isDefined(adoptedLocal) && isSameRow(cells, serverCells))?.cells ?? null);
-                    const isConditionKept =
-                        isGated &&
-                        tableName === conditionsTable &&
-                        isDefined(baseCells) &&
-                        !isSameEntryContent([localCells], [baseCells]);
+                    const isConditionKept = isConditionEdited(localCells, baseCells);
                     const result = mergeSyncRow({
                         local: localCells,
                         base: baseCells,
@@ -542,27 +540,21 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
             );
 
-            if (SYNC_ADD_ONLY_CHILD_TABLES.has(tableName)) {
-                if (isNotEmptyArray(unmatchedLocalRows)) {
-                    keptColumns.push(tableName);
-                }
+            const goneRows = unmatchedLocalRows.filter(
+                localRow =>
+                    !SYNC_ADD_ONLY_CHILD_TABLES.has(tableName) &&
+                    (!isGated ||
+                        removedRows.some(
+                            ({ syncId, cells }) => syncId === localRow['sync_id'] || isSameRow(cells, toLocalCells(descriptor, localRow))
+                        ))
+            );
 
-                return { isWritten, keptColumns };
-            }
+            yield* Effect.forEach(goneRows, ({ localRowId }) => repository.deleteRow(tableName, localRowId), { discard: true });
 
-            for (const localRow of unmatchedLocalRows) {
-                const localCells = toLocalCells(descriptor, localRow);
-                const isRemoved = removedRows.some(({ syncId, cells }) => syncId === localRow['sync_id'] || isSameRow(cells, localCells));
-
-                if (!isGated || isRemoved) {
-                    yield* repository.deleteRow(tableName, localRow.localRowId);
-                    isWritten = true;
-                } else {
-                    keptColumns.push(tableName);
-                }
-            }
-
-            return { isWritten, keptColumns };
+            return {
+                isWritten: isWritten || isNotEmptyArray(goneRows),
+                keptColumns: goneRows.length < unmatchedLocalRows.length ? [...keptColumns, tableName] : keptColumns
+            };
         });
 
         const syncChildTable = Effect.fn('SyncChildApplyService.syncChildTable')(function* (
@@ -595,8 +587,6 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
     static readonly layer = Layer.effect(SyncChildApplyService, SyncChildApplyService.make).pipe(
         Layer.provide([
             SyncApplyRepository.layer,
-            CategoryRepository.layer,
-            TagRepository.layer,
             TransactionEntryBaseValuationRepository.layer
         ])
     );

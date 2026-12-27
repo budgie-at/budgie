@@ -12,6 +12,7 @@ import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
 import { SyncLeavingAccountRepository } from '../src/apply/repository/sync-leaving-account.repository';
+import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
 import { SyncApplyPassService } from '../src/apply/service/sync-apply-pass.service';
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
@@ -117,13 +118,15 @@ const makeApplyHarness = (options: HarnessOptions) => {
 
     const dbLayer = makeTestDbLayer(null);
     const applyRepoLayer = Layer.mock(SyncApplyRepository, {
-        findPausedZones: () => Effect.succeed([]),
-        findPendingByKeys: () => Effect.succeed([]),
         savepoint: Effect.succeed([]),
         releaseSavepoint: Effect.succeed([]),
         rollbackSavepoint: Effect.succeed([]),
         findFamilyRecords: linkId => Effect.succeed(options.familyRecords?.(linkId) ?? []),
-        findTransactionsOfEntries: () => Effect.succeed([]),
+        findTransactionsOfEntries: () => Effect.succeed([])
+    });
+    const pendingRepoLayer = Layer.mock(SyncPendingRepository, {
+        findPausedZones: () => Effect.succeed([]),
+        findPendingByKeys: () => Effect.succeed([]),
         findPendingWaitingFor: missingSyncIds => Effect.succeed(options.waitingFor?.(missingSyncIds) ?? []),
         addPending: input =>
             Effect.sync(() => {
@@ -165,6 +168,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
         Layer.provide([
             applyRepoLayer,
+            pendingRepoLayer,
             Layer.mock(SyncLeavingAccountRepository, {}),
             outboxLayer,
             recordRepoLayer,
@@ -176,6 +180,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
         Layer.provide(
             Layer.mergeAll(
                 applyRepoLayer,
+                pendingRepoLayer,
                 applyStateLayer,
                 outboxLayer,
                 recordRepoLayer,

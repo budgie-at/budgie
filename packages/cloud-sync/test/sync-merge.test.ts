@@ -9,6 +9,7 @@ import { SyncAccountOwnershipRepository } from '../src/apply/repository/sync-acc
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
 import { SyncLeavingAccountRepository } from '../src/apply/repository/sync-leaving-account.repository';
 import { SyncMergeRepository } from '../src/apply/repository/sync-merge.repository';
+import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
 
@@ -26,6 +27,7 @@ it.effect('undoes an outer merge before its inner merge, whichever was left firs
             SyncLeavingAccountRepository.layer,
             SyncMergeRepository.layer,
             SyncOutboxRepository.layer,
+            SyncPendingRepository.layer,
             Layer.mock(UnconsolidationService, {
                 collectAffectedAccountIds: () => Effect.succeed([]),
                 unconsolidateById: mergeId => Effect.sync(() => void undoneIds.push(mergeId))

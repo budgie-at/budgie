@@ -18,9 +18,11 @@ import {
     matchSavedRows
 } from '@budgie/contracts';
 import { EntryBaseValuationService } from '@budgie/market';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Order from 'effect/Order';
 
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
@@ -120,7 +122,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 existingTags.map(({ tagId }) => tagId).filter(tagId => !tags.keptIds.includes(tagId))
             );
             yield* Effect.forEach(
-                tags.changed.toSorted((left, right) => Number(left.input.isPrimary) - Number(right.input.isPrimary)),
+                Arr.sortWith(tags.changed, ({ input }) => Number(input.isPrimary), Order.Number),
                 ({ id, input: { isPrimary, source } }) =>
                     transactionTagsRepository.updateByTransactionIdAndTagId(transactionId, id, { isPrimary, source }),
                 { discard: true }

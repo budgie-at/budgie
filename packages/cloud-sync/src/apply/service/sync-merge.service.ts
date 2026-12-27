@@ -21,6 +21,7 @@ import { SyncAccountOwnershipRepository } from '../repository/sync-account-owner
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account.repository';
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
+import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { decideMergeParent } from '../utils/decide-merge-parent.util';
 
 import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
@@ -35,6 +36,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
         const leavingAccountRepository = yield* SyncLeavingAccountRepository;
         const ownershipRepository = yield* SyncAccountOwnershipRepository;
         const applyRepository = yield* SyncApplyRepository;
+        const pendingRepository = yield* SyncPendingRepository;
         const categoryRepository = yield* CategoryRepository;
         const outboxRepository = yield* SyncOutboxRepository;
         const unconsolidationService = yield* UnconsolidationService;
@@ -101,7 +103,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             yield* repository.clearTypes(
                 leftStates.filter(state => isPreExistingCanonical(state) && isDefined(state.parentId)).map(({ id }) => id)
             );
-            yield* applyRepository.removePendingBatch(ended);
+            yield* pendingRepository.removePendingBatch(ended);
 
             yield* repository.forgetChanges([parentColumn], sources);
             yield* repository.forgetChanges(
@@ -349,6 +351,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             SyncMergeRepository.layer,
             SyncLeavingAccountRepository.layer,
             SyncOutboxRepository.layer,
+            SyncPendingRepository.layer,
             UnconsolidationService.layer
         ])
     );

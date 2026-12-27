@@ -1,4 +1,4 @@
-import { and, count, eq, getTableName } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { TRANSLATION_RESET } from '../constant/translation-reset.constant';
@@ -39,11 +39,5 @@ export const makeTranslatableRepository = (table: TranslatableTableInterface) =>
                 .set({ titleEn, titleTags, tagsGeneratedAt: new Date() })
                 .where(and(eq(table.id, id), eq(table.title, title)))
         ).pipe(Effect.asVoid),
-    findCopyId: (id: number) =>
-        Db.unsafeRead<{ readonly id: number }>(
-            `SELECT copy.id FROM ${getTableName(table)} source INNER JOIN ${getTableName(table)} copy ON copy.sync_zone <> source.sync_zone
-                AND (copy.sync_id = source.sync_id OR (copy.title = source.title AND copy.created_at = source.created_at)) WHERE source.id = ?`,
-            [id]
-        ).pipe(Effect.map(rows => (rows.length === 1 ? rows[0].id : null))),
     clearTranslation: (id: number) => Db.query(db => db.update(table).set(TRANSLATION_RESET).where(eq(table.id, id))).pipe(Effect.asVoid)
 });

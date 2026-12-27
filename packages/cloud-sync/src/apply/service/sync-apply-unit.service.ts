@@ -264,7 +264,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const parentLocalId = localParent.localRowId;
             const changedColumns = isDefined(outbox) ? readChangedColumns(outbox.changedColumns) : [];
             const localCells = toLocalCells(parentDescriptor, localParent);
-            const isLocalHalf = isTransferHalf(localCells['type'], localCells['fromAccountId'], localCells['toAccountId']);
+            const isLocalHalf = isTransferHalf(localCells);
             const { baseRows, baseEntries, isUploaded, isHalfReturning } = yield* entryApplyService.loadBase(unit, isLocalHalf);
             const baseParent = baseRows.get(parentKey);
             const baseCells = isDefined(baseParent) ? yield* childApplyService.toBaseCells(parentDescriptor, baseParent, unitIds) : null;

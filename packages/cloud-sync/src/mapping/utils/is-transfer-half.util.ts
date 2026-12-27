@@ -2,5 +2,7 @@ import { TransactionTypeEnum } from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
 
-export const isTransferHalf = (type: unknown, fromAccountId: unknown, toAccountId: unknown): boolean =>
-    type === TransactionTypeEnum.TRANSFER && isDefined(fromAccountId) !== isDefined(toAccountId);
+import type { SyncRowInputType } from '../type/sync-row-input.type';
+
+export const isTransferHalf = (transaction: SyncRowInputType): boolean =>
+    transaction['type'] === TransactionTypeEnum.TRANSFER && isDefined(transaction['fromAccountId']) !== isDefined(transaction['toAccountId']);
