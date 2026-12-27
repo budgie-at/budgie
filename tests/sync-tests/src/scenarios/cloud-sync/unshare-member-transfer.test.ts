@@ -426,7 +426,7 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             briefRows.flatMap(row =>
                 [true, false].flatMap(isExpense => [true, false].map(isUnshareSent => ({ ...row, isExpense, isUnshareSent })))
             )
-        )('keeps the other half away when the payer replaced it meanwhile: %j', row =>
+        )('never adds the other half to a transfer that the payer replaced meanwhile: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectPayer, expectDevice, unshare, share, sendOther, runSteps, own, other } = yield* startWithTransfer(row);
                 const isHalfKept = row.isExpense || row.isUnshareSent;
