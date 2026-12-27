@@ -1,5 +1,12 @@
 import { makeTestDbLayer, makeTestPlatformLayer } from '@budgie-at/test-kit';
-import { AccountBalanceRepository, AccountRepository, CategoryRepository, Db, TransactionRepository } from '@budgie/contracts';
+import {
+    AccountBalanceRepository,
+    AccountRepository,
+    CategoryRepository,
+    Db,
+    SettingsRepository,
+    TransactionRepository
+} from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -12,6 +19,7 @@ export const TestLayer = Layer.mergeAll(
     AccountBalanceRepository.layer,
     AccountRepository.layer,
     CategoryRepository.layer,
+    SettingsRepository.layer,
     TransactionRepository.layer
 ).pipe(
     Layer.provideMerge(
