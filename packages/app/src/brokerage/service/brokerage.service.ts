@@ -85,13 +85,6 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
         const findIntegrationAccounts = (integrationId: number | null) =>
             isDefined(integrationId) ? accountRepository.findByIntegrationId(integrationId) : Effect.succeed([]);
 
-        const findCashAccount = Effect.fnUntraced(function* ({ integrationId, instrument }: AccountWithInstrumentEntityInterface) {
-            const accounts = yield* findIntegrationAccounts(integrationId);
-            const cashAccount = findBrokerageCashAccount(accounts, instrument.quoteInstrumentId);
-
-            return cashAccount ?? (yield* Effect.die(new Error('Brokerage cash account not found')));
-        });
-
         const findOrRestoreAccount = Effect.fnUntraced(function* (accountId: number) {
             const active = yield* accountRepository.findById(accountId);
 
@@ -102,6 +95,18 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             yield* accountArchiveService.restoreById(accountId);
 
             return yield* accountRepository.findById(accountId);
+        });
+
+        const findCashAccount = Effect.fnUntraced(function* ({ integrationId, instrument }: AccountWithInstrumentEntityInterface) {
+            const accounts = isDefined(integrationId) ? yield* accountRepository.findByIntegrationIdIncludingArchived(integrationId) : [];
+            const cashAccount =
+                findBrokerageCashAccount(
+                    accounts.filter(account => !isDefined(account.deletedAt)),
+                    instrument.quoteInstrumentId
+                ) ?? findBrokerageCashAccount(accounts, instrument.quoteInstrumentId);
+            const restored = isDefined(cashAccount) ? yield* findOrRestoreAccount(cashAccount.id) : cashAccount;
+
+            return restored ?? (yield* Effect.die(new Error('Brokerage cash account not found')));
         });
 
         const findTradeCashAccount = Effect.fnUntraced(function* (
