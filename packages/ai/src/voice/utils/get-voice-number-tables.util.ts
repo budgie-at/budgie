@@ -36,7 +36,7 @@ const LANGUAGE_SOURCES: Record<
     [LanguageEnum.DE]: {
         spell: value => [toGermanWords(value), toGermanWords(value).replace(/eins$/u, 'ein')],
         thousands: ['tausend'],
-        connectors: [],
+        connectors: ['und'],
         leadingOne: 'ein'
     },
     [LanguageEnum.UK]: {

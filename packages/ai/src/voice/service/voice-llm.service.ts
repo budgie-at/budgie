@@ -209,7 +209,11 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 const words = segment.match(VOICE_WORD_PATTERN) ?? [];
                 const amountPosition = words.findIndex(word => DIGIT_PATTERN.test(word));
 
-                return (amountPosition === -1 || isConverted) && words.slice(Math.max(0, amountPosition - 1)).some(isNumberWord);
+                const isDropped = isConverted && amountPosition !== -1 && !isDefined(parseVoiceSegment(segment));
+
+                return (
+                    isDropped || ((amountPosition === -1 || isConverted) && words.slice(Math.max(0, amountPosition - 1)).some(isNumberWord))
+                );
             });
 
         const hasSeveralNumbersInSegment = (text: string): boolean =>
@@ -276,10 +280,13 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
         ) {
             const convertedText = convertNumberWords(spokenText, language, ALL_CURRENCY_TERMS);
             const isConverted = convertedText !== spokenText;
-            const isUnread = isPartlyRead(convertedText, isConverted) || (isConverted && FRACTION_PATTERN.test(convertedText));
+            const isCrowded = isConverted && hasSeveralNumbersInSegment(convertedText);
+            const isUnread =
+                isPartlyRead(convertedText, isConverted) ||
+                (isConverted && FRACTION_PATTERN.test(convertedText)) ||
+                (isCrowded && DIGIT_PATTERN.test(spokenText));
             const text = isUnread ? spokenText : convertedText;
-            const isAmbiguous = isUnread || (isConverted && hasSeveralNumbersInSegment(text));
-            const simpleTransactions = isAmbiguous ? [] : parseSimpleVoiceTransactions(text);
+            const simpleTransactions = isUnread || isCrowded ? [] : parseSimpleVoiceTransactions(text);
 
             if (isNotEmptyArray(simpleTransactions)) {
                 return simpleTransactions;

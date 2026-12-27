@@ -9,7 +9,7 @@ import { normalizeNumberWord } from './normalize-number-word.util';
 
 import type { VoiceNumberTokenInterface } from '../interface/voice-number-token.interface';
 
-const COMPOUND_THOUSAND_PATTERN = /(tausend)/iu;
+const COMPOUND_THOUSAND_PATTERN = /(tausend)(und)?/iu;
 const DIGIT_PATTERN = /^\d/u;
 const REST_DIGITS_PATTERN = /^\d{3}$/u;
 const GAP_PATTERN = /^[\s-]*$/u;
