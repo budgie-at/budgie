@@ -13,7 +13,7 @@ interface Props {
 }
 
 export const BlogArticleHero = ({ article, locale, children }: Props) => (
-    <article className="w-full py-20 md:py-32">
+    <article className="w-full py-20 md:py-32 [&_h1]:wrap-break-word [&_h1:lang(de)]:hyphens-auto [&_h1:lang(de)]:[hyphenate-limit-chars:14_4_4]">
         <div className="container px-4 md:px-6 max-w-4xl">
             <Motion>{children}</Motion>
 
