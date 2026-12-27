@@ -21,7 +21,9 @@ import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
 import { FakeCloudTransport } from '../../harness/cloud/fake-cloud-transport';
 import { ORDERS } from '../../harness/cloud/merge-devices';
 import { editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { openRecord } from '../../harness/cloud/merge-records';
 
+import type { SyncApplyBatchInterface } from '@budgie/cloud-sync';
 import type { DB } from '@budgie/contracts';
 
 const [memberDb, tabletDb, freshDb] = [await buildTestDb(null), await buildTestDb(null), await buildTestDb(null)];
@@ -174,21 +176,18 @@ const start = ({ payer, zones, delivery, hasUserName = true }: HouseholdInterfac
             exchangePayer: exchangeBetween(devices.slice(0, 2)),
             sendOther: uploadDevice(memberDb, otherClouds),
             runSteps,
-            pullTabletAtOnce: Effect.suspend(() => {
-                const batches = [payerClouds.personal, household].flatMap((cloud, index) =>
-                    cloud.pull(`tablet-${householdFirst.toReversed()[index]}`, delivery)
+            takeForTablet: (takenZones: readonly string[]) => {
+                const batches = takenZones.flatMap(zone =>
+                    (zone === HOUSEHOLD_SYNC_ZONE ? household : payerClouds.personal).pull(`tablet-${zone}`, delivery)
                 );
 
-                return onDevice(
+                return { records: batches.flatMap(batch => batch.records), deletions: batches.flatMap(batch => batch.deletions) };
+            },
+            applyOnTablet: (batch: SyncApplyBatchInterface) =>
+                onDevice(
                     tabletDb,
-                    Effect.flatMap(SyncApplyService, service =>
-                        service.apply({
-                            records: batches.flatMap(batch => batch.records),
-                            deletions: batches.flatMap(batch => batch.deletions)
-                        })
-                    )
-                );
-            }),
+                    Effect.flatMap(SyncApplyService, service => service.apply(batch))
+                ),
             sharedRecords: () => household.inventory(HOUSEHOLD_SYNC_ZONE),
             openFresh,
             balancesOf,
@@ -515,7 +514,7 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
 
         it.effect.each(briefRows)('keeps a replaced transfer that arrives together with the returning other half: %j', row =>
             Effect.gen(function* () {
-                const { exchange, expectPayer, unshare, share, sendOther, runSteps, pullTabletAtOnce, own, other } =
+                const { exchange, expectPayer, unshare, share, sendOther, runSteps, takeForTablet, applyOnTablet, own, other } =
                     yield* startWithTransfer(row);
                 const type = row.isIncoming ? 'INCOME' : 'EXPENSE';
 
@@ -525,7 +524,7 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 yield* runSteps('p');
                 yield* share;
                 yield* sendOther;
-                yield* pullTabletAtOnce;
+                yield* applyOnTablet(takeForTablet(householdFirst.toReversed()));
                 expect(
                     yield* queryRows(
                         tabletDb,
@@ -534,6 +533,40 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 ).toEqual([{ type }]);
                 yield* exchange;
                 yield* expectPayer({ ...own, ...other });
+            })
+        );
+
+        it.effect.each(briefRows)('keeps a replaced transfer waiting for its new account when the other half returns: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectPayer, unshare, share, sendOther, runSteps, takeForTablet, applyOnTablet, own, other } =
+                    yield* startWithTransfer(row);
+                const id = `(SELECT id FROM transactions WHERE title = 'Pocket money')`;
+
+                yield* unshare;
+                yield* exchange;
+                const savings = yield* new TestSeedService(testDb).account({ title: 'Savings' });
+
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, amount, exchange_rate)
+                        VALUES ('savings-half', '${PERSONAL_SYNC_ZONE}', '${row.isIncoming ? 'CREDIT' : 'DEBIT'}', ?, ${id}, ?, 1)`,
+                    [savings.id, 2 * PRECISION]
+                );
+                yield* testDb.$client.unsafe(`UPDATE transactions SET ${row.isIncoming ? 'from' : 'to'}_account_id = ? WHERE id = ${id}`, [
+                    savings.id
+                ]);
+                yield* editsOf(testDb).refresh;
+                yield* runSteps('p');
+
+                const { records, deletions } = takeForTablet([PERSONAL_SYNC_ZONE]);
+                const isAccount = (incoming: (typeof records)[number]) => openRecord(incoming).recordType === 'Account';
+
+                yield* applyOnTablet({ records: records.filter(incoming => !isAccount(incoming)), deletions });
+                yield* share;
+                yield* sendOther;
+                yield* applyOnTablet(takeForTablet([HOUSEHOLD_SYNC_ZONE]));
+                yield* applyOnTablet({ records: records.filter(isAccount), deletions: [] });
+                yield* exchange;
+                yield* expectPayer({ ...own, ...other, Savings: row.isIncoming ? -2 : 2 }, 2);
             })
         );
 

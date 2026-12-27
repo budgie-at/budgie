@@ -94,12 +94,15 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const hasHome = Effect.fnUntraced(function* (half: SyncApplyItemInterface['decoded'], items: readonly SyncApplyItemInterface[]) {
             const linkId = half.recordName;
             const queued = items.filter(({ decoded }) => decoded.linkId === linkId).map(({ decoded }) => decoded);
-            const stored = (yield* repository.findFamilyRecords(linkId)).filter(
-                ({ syncZone, syncId }) => !items.some(({ decoded }) => decoded.zone === syncZone && decoded.recordName === syncId)
+            const stored = (yield* repository.findFamilyRecords(linkId)).filter(({ syncId }) => syncId !== linkId);
+            const unlinked = (yield* pendingRepository.findPendingByKeys(stored)).filter(
+                ({ payload }) => !payload.includes(`"linkId":"${linkId}"`)
             );
-            const homes = [...queued.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })), ...stored].filter(
-                ({ syncId }) => syncId !== linkId
-            );
+            const newer = new Set([...items.map(getSyncItemKey), ...unlinked.map(({ syncZone, syncId }) => `${syncZone}|${syncId}`)]);
+            const homes = [
+                ...queued.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })).filter(({ syncId }) => syncId !== linkId),
+                ...stored.filter(({ syncZone, syncId }) => !newer.has(`${syncZone}|${syncId}`))
+            ];
 
             if (isEmptyArray(homes)) {
                 return false;
