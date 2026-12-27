@@ -121,7 +121,7 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                 )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
                                     SELECT 1 FROM sync_pending held
                                     WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
-                                        AND (held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                        AND (${table.changedColumns} = '[]' OR held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
                                             OR json_extract(held.payload, '$.encryptedFields.consolidationParentTransactionSyncId') = held.missing_sync_id
                                             OR json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL)
                                 ))`

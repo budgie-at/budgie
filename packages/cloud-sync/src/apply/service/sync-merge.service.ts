@@ -13,7 +13,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNumber } from '@rnw-community/shared';
 
 import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
@@ -172,30 +172,32 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             return { accountIds: [...accountIds, ...counterpartIds], transactionIds: isReturning ? [] : transactionIds };
         });
 
+        const releaseAccount = Effect.fn('SyncMergeService.releaseAccount')(function* (localId: number, syncId: string) {
+            const families = yield* leavingAccountRepository.findMergeFamilies(localId);
+            const released = yield* applyStateRepository.withTriggers(releaseRows('accounts', localId, syncId, false));
+            const halves = yield* leavingAccountRepository.findPrivateHalves(localId, families);
+            const halfIds = halves.filter(({ isCounted }) => isCounted === 0).map(({ id }) => id);
+            const countedIds = halves.filter(({ isCounted }) => isCounted === 1).map(({ id }) => id);
+
+            yield* applyStateRepository.withTriggers(Effect.forEach(countedIds, id => applyRepository.deleteRow('transactions', id)));
+            yield* leavingAccountRepository.removeAccountFrom(halfIds, localId);
+            yield* Effect.flatMap(repository.findStates(halfIds), enqueueSaves);
+
+            return { ...released, hasPrivateHalves: isNotEmptyArray(halfIds) };
+        });
+
         return {
+            releaseAccount,
             releaseCascades: Effect.fn('SyncMergeService.releaseCascades')(function* (tableName: string, localId: number, syncId: string) {
                 const isReturning = tableName === 'accounts' && (yield* leavingAccountRepository.isOwnShared(localId));
+
+                if (tableName === 'accounts' && !isReturning) {
+                    return yield* releaseAccount(localId, syncId);
+                }
+
                 const release = releaseRows(tableName, localId, syncId, isReturning);
 
-                if (isReturning) {
-                    return yield* release;
-                }
-
-                if (tableName !== 'accounts') {
-                    return yield* applyStateRepository.withTriggers(release);
-                }
-
-                const families = yield* leavingAccountRepository.findMergeFamilies(localId);
-                const released = yield* applyStateRepository.withTriggers(release);
-                const halves = yield* leavingAccountRepository.findPrivateHalves(localId, families);
-                const halfIds = halves.filter(({ isCounted }) => isCounted === 0).map(({ id }) => id);
-                const countedIds = halves.filter(({ isCounted }) => isCounted === 1).map(({ id }) => id);
-
-                yield* applyStateRepository.withTriggers(Effect.forEach(countedIds, id => applyRepository.deleteRow('transactions', id)));
-                yield* leavingAccountRepository.removeAccountFrom(halfIds, localId);
-                yield* Effect.flatMap(repository.findStates(halfIds), enqueueSaves);
-
-                return released;
+                return yield* isReturning ? release : applyStateRepository.withTriggers(release);
             }),
             forgetMovedFromAccount: Effect.fn('SyncMergeService.forgetMovedFromAccount')(function* (
                 accountId: number,
