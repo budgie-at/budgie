@@ -1,15 +1,11 @@
 import {
-    AccountEntityTable,
-    buildHouseholdOwnershipSql,
     Db,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
-    SyncRecordTypeEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum
 } from '@budgie/contracts';
-import { and, eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -37,41 +33,6 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                 );
 
             return {
-                isOwnShared: (accountLocalId: number) =>
-                    Db.query(db =>
-                        db
-                            .select({ id: AccountEntityTable.id })
-                            .from(AccountEntityTable)
-                            .where(
-                                and(
-                                    eq(AccountEntityTable.id, accountLocalId),
-                                    eq(AccountEntityTable.syncZone, HOUSEHOLD_SYNC_ZONE),
-                                    buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)
-                                )
-                            )
-                    ).pipe(Effect.map(isNotEmptyArray)),
-                isSomeoneElses: (sharedPayload: string, sharedAccounts: readonly string[], personalAccounts: readonly string[]) =>
-                    Db.unsafeRead<{ readonly isOther: number }>(
-                        `WITH owner(id, isNamedHere) AS (
-                            SELECT json_extract(?1, '$.encryptedFields.ownerId'), 1 WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NOT NULL
-                            UNION ALL SELECT json_extract(r.payload, '$.encryptedFields.ownerId'), account.value IN (SELECT value FROM json_each(?3))
-                                FROM json_each(?2) account
-                                LEFT JOIN sync_record r ON r.sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND r.sync_id = account.value
-                                WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NULL),
-                        me(id) AS (SELECT cloud_user_record_name FROM settings ORDER BY settings.id LIMIT 1)
-                        SELECT COALESCE(SUM(id IS NULL OR (id IS (SELECT id FROM me) AND isNamedHere)) = 0
-                            AND SUM(id IS NOT (SELECT id FROM me)) > 0, 0) AS isOther FROM owner`,
-                        [sharedPayload, JSON.stringify(sharedAccounts), JSON.stringify(personalAccounts)]
-                    ).pipe(Effect.map(([{ isOther }]) => isOther === 1)),
-                findUnseenShare: (accountSyncIds: readonly string[]) =>
-                    Db.unsafeRead<{ readonly syncId: string }>(
-                        `WITH named(sync_id) AS (SELECT value FROM json_each(?1))
-                        SELECT sync_id AS syncId FROM accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND sync_id IN named
-                            AND NOT EXISTS (SELECT 1 FROM accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id IN named)
-                            AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id IN named)
-                        LIMIT 1`,
-                        [JSON.stringify(accountSyncIds)]
-                    ).pipe(Effect.map(rows => rows.at(0)?.syncId ?? null)),
                 hasLeftTransfer: (accountSyncId: string, transactionSyncId: string, isDeletion: boolean) =>
                     Db.unsafeRead<{ readonly found: number }>(
                         `SELECT 1 AS found FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = ?1

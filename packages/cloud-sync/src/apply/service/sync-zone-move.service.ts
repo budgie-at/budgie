@@ -20,7 +20,7 @@ import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.reposi
 import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
-import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account.repository';
+import { SyncAccountOwnershipRepository } from '../repository/sync-account-ownership.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
@@ -34,7 +34,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const repository = yield* SyncApplyRepository;
         const recordRepository = yield* SyncRecordRepository;
         const outboxRepository = yield* SyncOutboxRepository;
-        const leavingAccountRepository = yield* SyncLeavingAccountRepository;
+        const ownershipRepository = yield* SyncAccountOwnershipRepository;
         const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
 
         const mergeParentColumn = 'consolidation_parent_transaction_id';
@@ -101,7 +101,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
 
             return (
                 isDefined(shared) &&
-                (yield* leavingAccountRepository.isSomeoneElses(
+                (yield* ownershipRepository.isSomeoneElses(
                     shared.envelopeJson,
                     isIncomingShared ? incomingAccounts : storedAccounts,
                     isIncomingShared ? storedAccounts : incomingAccounts
@@ -234,7 +234,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
 
             const personal = yield* repository.findRow('transactions', PERSONAL_SYNC_ZONE, recordName);
 
-            return isDefined(personal) ? yield* leavingAccountRepository.findUnseenShare(findSharedAccounts(decoded)) : null;
+            return isDefined(personal) ? yield* ownershipRepository.findUnseenShare(findAccounts(decoded)) : null;
         });
 
         return { findUnseenShare, redirectMovedUnit, rezoneMovedRow };
@@ -243,7 +243,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
     static readonly layer = Layer.effect(SyncZoneMoveService, SyncZoneMoveService.make).pipe(
         Layer.provide([
             SyncApplyRepository.layer,
-            SyncLeavingAccountRepository.layer,
+            SyncAccountOwnershipRepository.layer,
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer
         ])

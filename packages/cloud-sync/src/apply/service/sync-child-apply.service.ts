@@ -438,27 +438,22 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const isSameRow = (first: Readonly<Record<string, SyncCellType>>, second: Readonly<Record<string, SyncCellType>>) =>
                 isSameEntryContent([first], [second], property => isEmptyArray(naturalKeys) || naturalKeys.includes(property));
             const findRecreatedLocal = (serverCells: Readonly<Record<string, SyncCellType>>, candidates: readonly SyncLocalRowInterface[]) => {
+                if (tableName === entriesTable) {
+                    return null;
+                }
+
                 const replacedIds = new Set(removedRows.filter(({ cells }) => isSameRow(cells, serverCells)).map(({ syncId }) => syncId));
 
-                return tableName === entriesTable ? null : (candidates.find(row => replacedIds.has(String(row['sync_id']))) ?? null);
+                return candidates.find(row => replacedIds.has(String(row['sync_id']))) ?? null;
             };
             let isWritten = false;
 
-            const newPrimary = serverRows.find(
-                row =>
-                    tableName === tagsTable &&
-                    normalizeSyncCell(row.values['isPrimary']) === 1 &&
-                    !(isGated && normalizeSyncCell(baseRows.get(getSyncRowKey(tableName, row.syncId))?.values['isPrimary']) === 1)
-            );
-
-            const demotedRows = localRows.filter(
-                row =>
-                    isDefined(newPrimary) &&
-                    row['is_primary'] === 1 &&
-                    identityOf(row) !== `${newPrimary.syncZone}|${newPrimary.syncId}`
-            );
-
-            yield* Effect.forEach(demotedRows, row => repository.updateRow(tableName, row.localRowId, { is_primary: 0 }), { discard: true });
+            const oldPrimaryTags = localRows.filter(row => tableName === tagsTable && row['is_primary'] === 1);
+            const setOldPrimaryTags = (isPrimary: number) =>
+                Effect.forEach(oldPrimaryTags, row => repository.updateRow(tableName, row.localRowId, { is_primary: isPrimary }), {
+                    discard: true
+                });
+            let isPrimaryRemovedHere = false;
 
             for (const serverRow of serverRows) {
                 const serverCells = toServerCells(descriptor, serverRow, resolutions, unitIds);
@@ -493,10 +488,11 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                         localChanged: isGated ? null : new Set(),
                         authorship
                     });
-                    const updates = {
-                        ...diffSyncCells(descriptor, result.merged, localCells),
-                        ...(serverRow === newPrimary && isNotEmptyArray(demotedRows) && { is_primary: 1 })
-                    };
+                    const updates = diffSyncCells(descriptor, result.merged, localCells);
+
+                    if (updates['is_primary'] === 1) {
+                        yield* setOldPrimaryTags(0);
+                    }
 
                     if (isNotEmptyArray(Object.keys(updates))) {
                         yield* repository.updateRow(tableName, localRow.localRowId, updates);
@@ -508,10 +504,19 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     }
                 } else if (isGated && isDefined(baseRow)) {
                     keptColumns.push(tableName);
+                    isPrimaryRemovedHere ||= serverCells['isPrimary'] === 1;
                 } else {
+                    if (serverCells['isPrimary'] === 1) {
+                        yield* setOldPrimaryTags(0);
+                    }
+
                     yield* insertRow(serverRow, resolutions, unitIds);
                     isWritten = true;
                 }
+            }
+
+            if (isPrimaryRemovedHere) {
+                yield* setOldPrimaryTags(1);
             }
 
             const unmatchedLocalRows = localRows.filter(

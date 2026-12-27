@@ -5,14 +5,14 @@ import * as Effect from 'effect/Effect';
 import { testDb } from '../../harness';
 import { startWith } from '../../harness/cloud/merge-devices';
 
-const TITLES = ['Trip', 'Food'];
+const TITLES = ['Trip', 'Food', 'Work'];
 const PRIMARY = `SELECT g.title AS value FROM transaction_tags x INNER JOIN tags g ON g.id = x.tag_id WHERE x.is_primary = 1`;
 const start = startWith(device => [
     device.bank('tx-expense'),
     Effect.forEach(TITLES, title => new TestSeedService(testDb).tag(title)),
     device.run(
         `INSERT INTO transaction_tags (sync_id, transaction_id, tag_id, is_primary)
-        SELECT 'link-' || g.title, t.id, g.id, g.title = 'Trip' FROM transactions t, tags g WHERE g.title IN ('Trip', 'Food')`
+        SELECT 'link-' || g.title, t.id, g.id, g.title = 'Trip' FROM transactions t, tags g WHERE g.title IN ('Trip', 'Food', 'Work')`
     )
 ]);
 const makePrimary = (title: string) =>
@@ -43,6 +43,22 @@ describe('cloud-sync/the main tag of a transaction', () => {
                 yield* Effect.forEach(makePrimary('Food'), sql => phone.run(sql));
                 yield* exchanged();
                 yield* both(device => Effect.map(device.column(PRIMARY), values => void expect(values).toEqual(['Food'])));
+            })
+        );
+
+        it.effect.each([
+            { name: 'keeps the old one', tabletPrimary: 'Trip' },
+            { name: 'keeps its own choice', tabletPrimary: 'Work' }
+        ])('the other device removed the new one offline and $name', ({ tabletPrimary }) =>
+            Effect.gen(function* () {
+                const { phone, tablet, both, exchange, exchanged } = yield* start;
+
+                yield* exchange;
+                yield* Effect.forEach(makePrimary('Food'), sql => phone.run(sql));
+                yield* tablet.run(`DELETE FROM transaction_tags WHERE sync_id = 'link-Food'`);
+                yield* Effect.forEach(makePrimary(tabletPrimary), sql => tablet.run(sql));
+                yield* exchanged();
+                yield* both(device => Effect.map(device.column(PRIMARY), values => void expect(values).toEqual([tabletPrimary])));
             })
         );
     });

@@ -290,6 +290,38 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect.each(orders)('keeps my transaction when theirs with the same id was deleted on an account I never saw: $zones $delivery', order =>
+            Effect.gen(function* () {
+                const { phone, tablet, bob } = yield* start(order);
+
+                yield* seedAccount(testDb, 'Mine', 8);
+                const bobAccountId = yield* seedAccount(bobDb, 'Bobs', 3);
+
+                yield* giveSameIds(testDb, false);
+                yield* giveSameIds(bobDb, false);
+                yield* shareAccount(bobDb, bobAccountId);
+                yield* bob.sync;
+                yield* bobDb.$client.unsafe('DELETE FROM transaction_entries');
+                yield* bobDb.$client.unsafe('UPDATE transactions SET deleted_at = 1');
+                yield* refreshAllBalances(bobDb);
+                yield* bob.sync;
+                yield* unshareAccount(bobDb, bobAccountId);
+                yield* bob.sync;
+                yield* Effect.forEach([phone, tablet, phone, tablet], ({ sync }) => sync);
+
+                for (const database of [testDb, tabletDb]) {
+                    expect(
+                        yield* queryRows(
+                            database,
+                            `SELECT t.sync_zone AS zone, t.deleted_at AS deletedAt, b.amount / ${PRECISION} AS balance FROM transactions t
+                                INNER JOIN transaction_entries e ON e.transaction_id = t.id
+                                INNER JOIN account_balances b ON b.account_id = e.account_id WHERE t.title = 'Mine lunch'`
+                        )
+                    ).toEqual([{ zone: PERSONAL_SYNC_ZONE, deletedAt: null, balance: -8 }]);
+                }
+            })
+        );
+
         it.effect.each(orders)('keeps a private comment private when their transfer has the same id: $zones $delivery', order =>
             Effect.gen(function* () {
                 const { phone, bob, clouds } = yield* start(order);

@@ -461,11 +461,9 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
         const resume = Effect.fn('SyncApplyService.resume')(function* () {
             const stillPaused = new Set((yield* findPausedZones).map(({ syncZone }) => syncZone));
-            const paused = yield* repository.findSchemaPaused;
-            const { result } = yield* applyWaiting(
-                [...paused, ...(yield* repository.findStaleMoves)].filter(({ syncZone }) => !stillPaused.has(syncZone)),
-                true
-            );
+            const paused = (yield* repository.findSchemaPaused).filter(({ syncZone }) => !stillPaused.has(syncZone));
+            const staleMoves = stillPaused.size === 0 ? yield* repository.findStaleMoves : [];
+            const { result } = yield* applyWaiting([...paused, ...staleMoves], true);
 
             return yield* drainResolvable({ result, isCapped: true }, true);
         });
