@@ -51,14 +51,14 @@ const IS_MISSING_ROW_PRESENT = [
     .join(' OR ');
 
 const isAwaitedIn = (syncZones: readonly string[]) =>
-    or(
-        and(
+    and(
+        inArray(SyncPendingEntityTable.syncZone, syncZones),
+        or(
             eq(SyncPendingEntityTable.missingRecordType, SYNC_AWAITED_MISSING_RECORD_TYPE),
-            inArray(SyncPendingEntityTable.syncZone, syncZones)
-        ),
-        sql`EXISTS (SELECT 1 FROM sync_record gone WHERE gone.sync_id = ${SyncPendingEntityTable.syncId}
-            AND gone.record_type = ${SYNC_DELETED_RECORD_TYPE} AND ${inArray(sql`gone.sync_zone`, syncZones)}
-            AND gone.sync_zone = json_extract(${SyncPendingEntityTable.payload}, '$.encryptedFields.movedTo'))`
+            sql`EXISTS (SELECT 1 FROM sync_record gone WHERE gone.sync_id = ${SyncPendingEntityTable.syncId}
+                AND gone.record_type = ${SYNC_DELETED_RECORD_TYPE}
+                AND gone.sync_zone = json_extract(${SyncPendingEntityTable.payload}, '$.encryptedFields.movedTo'))`
+        )
     );
 
 const findPendingPage = (condition: SQL | undefined, limit = Number.MAX_SAFE_INTEGER, afterId = 0, lastId = Number.MAX_SAFE_INTEGER) =>

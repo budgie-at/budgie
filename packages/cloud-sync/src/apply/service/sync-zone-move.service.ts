@@ -117,7 +117,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                     shared.envelopeJson,
                     isIncomingShared ? incomingAccounts : storedAccounts,
                     isIncomingShared ? storedAccounts : incomingAccounts,
-                    isIncomingShared
+                    isIncomingShared || unit.movedFrom !== HOUSEHOLD_SYNC_ZONE
                 ))
             );
         });

@@ -235,6 +235,35 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect('keeps an account that was shared and un-shared while only the household was downloaded', () =>
+            Effect.gen(function* () {
+                const { phone, tablet, clouds, steps } = yield* startJoint(orders[0]);
+                const download = (zone: 'personal' | 'household') =>
+                    onShareDevice(
+                        tabletDb,
+                        Effect.flatMap(SyncApplyService, service =>
+                            Effect.forEach(clouds[zone].pull('held'), batch => service.apply(batch, true), { discard: true })
+                        )
+                    );
+
+                yield* steps.share;
+                yield* phone.upload;
+                yield* download('personal');
+                clouds.household.pull('held');
+                yield* steps.unshare;
+                yield* phone.upload;
+                yield* download('household');
+                yield* onShareDevice(
+                    tabletDb,
+                    Effect.flatMap(SyncApplyService, service => service.applyAwaited([HOUSEHOLD_SYNC_ZONE], () => Effect.void))
+                );
+                expect(yield* countRows(tabletDb, 'accounts')).toBe(1);
+                expect(yield* countRows(tabletDb, 'transaction_entries')).toBe(1);
+                yield* tablet.sync;
+                yield* expectAccounts(tabletDb, [{ title: 'Joint', zone: PERSONAL_SYNC_ZONE, amount: -8 }]);
+            })
+        );
+
         it.effect.each(orders)('a live record with a stale mark of a move counts as live: $zones $delivery', order =>
             Effect.gen(function* () {
                 const { phone, tablet, clouds, steps } = yield* startJoint(order);
@@ -354,7 +383,7 @@ describe('cloud-sync/moves the other device did not see', () => {
             'keeps my transfer private when theirs goes to the same shared account of mine: $owner owner $zones $delivery',
             ({ owner, ...order }) =>
             Effect.gen(function* () {
-                const { phone, bob, clouds } = yield* start(order);
+                const { phone, fresh, bob, clouds } = yield* start(order);
                 const seed = new TestSeedService(testDb);
                 const joint = yield* seed.account({ title: 'Joint' });
                 const mine = yield* seed.account({ title: 'Mine' });
@@ -405,6 +434,13 @@ describe('cloud-sync/moves the other device did not see', () => {
                 expect(yield* queryRows(testDb, `SELECT sync_zone AS zone FROM transactions WHERE comment = 'only for me'`)).toEqual([
                     { zone: PERSONAL_SYNC_ZONE }
                 ]);
+
+                yield* fresh.pull;
+                expect(yield* queryRows(freshDb, 'SELECT sync_zone AS zone FROM transactions ORDER BY 1')).toEqual([
+                    { zone: HOUSEHOLD_SYNC_ZONE },
+                    { zone: PERSONAL_SYNC_ZONE }
+                ]);
+                yield* assertStoredBalancesMatchLedger(freshDb);
             })
         );
 

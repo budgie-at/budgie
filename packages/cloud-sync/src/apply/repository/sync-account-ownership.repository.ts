@@ -27,7 +27,7 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                 sharedPayload: string,
                 sharedAccounts: readonly string[],
                 personalAccounts: readonly string[],
-                isIncomingShared: boolean
+                isEachAccountChecked: boolean
             ) =>
                 Db.unsafeRead<{ readonly isOther: number }>(
                     `WITH owner(id, isNamedHere) AS (
@@ -40,7 +40,7 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                     SELECT COALESCE((SUM((id IS NULL OR id IS (SELECT id FROM me)) AND isNamedHere) = 0
                         AND SUM(id IS NOT (SELECT id FROM me)) > 0)
                         OR (?4 AND SUM(id IS NOT (SELECT id FROM me) AND NOT isNamedHere) > 0), 0) AS isOther FROM owner`,
-                    [sharedPayload, JSON.stringify(sharedAccounts), JSON.stringify(personalAccounts), Number(isIncomingShared)]
+                    [sharedPayload, JSON.stringify(sharedAccounts), JSON.stringify(personalAccounts), Number(isEachAccountChecked)]
                 ).pipe(Effect.map(([{ isOther }]) => isOther === 1)),
             findAccountsOf: (recordType: string, localId: number) =>
                 Db.unsafeRead<{ readonly syncId: string }>(
