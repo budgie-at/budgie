@@ -59,11 +59,19 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             !isDefined(canonical.deletedAt) &&
             !isDefined(canonical.consolidationParentTransactionId);
 
-        const restoreManualExpenseDuplicateUserData = Effect.fnUntraced(function* (canonicalTransactionId: number) {
-            const canonical = (yield* transactionRepository.findByIdsWithRefundConsolidationHistory([canonicalTransactionId])).at(0);
-            const copiedCategoryEntry = canonical?.entries.find(
-                entry => !isDefined(entry.originalTransactionId) && entry.categorySource === CategorySourceEnum.MANUAL_EXPENSE_DUPLICATE
-            );
+        const restoreManualExpenseDuplicateUserData = Effect.fnUntraced(function* (
+            canonicalTransactionId: number,
+            outerMergeId: number = canonicalTransactionId
+        ) {
+            const merges = yield* transactionRepository.findByIdsWithRefundConsolidationHistory([canonicalTransactionId, outerMergeId]);
+            const canonical = merges.find(({ id }) => id === canonicalTransactionId);
+            const copiedCategoryEntry = merges
+                .flatMap(({ entries }) => entries)
+                .find(
+                    entry =>
+                        (entry.originalTransactionId ?? entry.transactionId) === canonicalTransactionId &&
+                        entry.categorySource === CategorySourceEnum.MANUAL_EXPENSE_DUPLICATE
+                );
 
             if (!isDefined(canonical)) {
                 return;
@@ -209,7 +217,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             const merges: TransactionEntityInterface[] = [];
             let parentId = source?.consolidationParentTransactionId;
 
-            while (isDefined(parentId)) {
+            while (isDefined(parentId) && !merges.some(({ id }) => id === parentId)) {
                 const merge = yield* transactionRepository.getByIdRaw(parentId);
 
                 merges.push(...[merge].filter(isDefined));
@@ -225,8 +233,8 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             detachSourceById: Effect.fn('UnconsolidationService.detachSourceById')(
                 function* (sourceId: number) {
                     const source = yield* transactionRepository.getByIdRaw(sourceId);
-                    const merges = isDefined(source?.consolidationType) ? [] : yield* findMergesAround(source);
-                    const [merge] = merges;
+                    const merges = yield* findMergesAround(source);
+                    const [merge, outerMerge] = merges;
 
                     if (!isNotEmptyArray(merges)) {
                         return [];
@@ -238,14 +246,18 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                     const sourceEntries = movedEntries.filter(entry => entry.originalTransactionId === sourceId);
                     const isLastSource = sourceEntries.length === movedEntries.length;
 
-                    if (!SEPARATE_SOURCE_TYPES.has(merge.consolidationType) || (isLastSource && merges.length === 1)) {
+                    if (
+                        isDefined(source?.consolidationType) ||
+                        !SEPARATE_SOURCE_TYPES.has(merge.consolidationType) ||
+                        (isLastSource && !isDefined(outerMerge))
+                    ) {
                         yield* Effect.forEach(merges.toReversed(), ({ id }) => unconsolidateById(id), { discard: true });
 
                         return affectedAccountIds;
                     }
 
                     if (isLastSource && merge.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE) {
-                        yield* restoreManualExpenseDuplicateUserData(merge.id);
+                        yield* restoreManualExpenseDuplicateUserData(merge.id, outerMerge.id);
                     }
 
                     yield* debtEventRepository.moveByTransactionEntryIds(

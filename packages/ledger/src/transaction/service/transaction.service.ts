@@ -159,7 +159,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                     yield* unconsolidationService.unconsolidateById(id);
                 }
 
-                yield* updateBalancesForUnconsolidation(affectedAccountIds);
+                yield* updateBalancesForUnconsolidation([...mergeAccountIds, ...affectedAccountIds]);
 
                 return;
             }

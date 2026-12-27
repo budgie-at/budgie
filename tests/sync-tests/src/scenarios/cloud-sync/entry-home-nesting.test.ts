@@ -181,6 +181,13 @@ const deletions: readonly DeletionCaseInterface[] = [
         links: ['tx-expense > TRANSFER_PAIR', 'tx-income > TRANSFER_PAIR'],
         types: ['TRANSFER_PAIR']
     },
+    {
+        name: 'an expense merged with a capture in a transfer',
+        ...captureInPair,
+        merges: [consolidate, income('tx-income', 5), pair],
+        leaf: 'tx-expense',
+        balances: [-2 * AMOUNT, AMOUNT]
+    },
     { name: 'the expense of a transfer in a transfer', ...nestedPair, leaf: 'tx-expense', balances: [2 * AMOUNT] }
 ];
 
@@ -284,7 +291,11 @@ describe('cloud-sync/nested merges', () => {
                 );
                 yield* runAll(phone, [consolidate, income('tx-income', 5), pair]);
                 yield* phone.expectState({ links: ['receipt-1 > tx-expense', 'tx-expense > TRANSFER_PAIR', 'tx-income > TRANSFER_PAIR'] });
+                yield* phone.run(
+                    `UPDATE transaction_entries SET category_source = 'MANUAL_EXPENSE_DUPLICATE' WHERE original_transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-expense')`
+                );
                 yield* phone.removeNamed('receipt-1');
+                yield* phone.expectCount("transaction_entries WHERE category_source = 'MANUAL_EXPENSE_DUPLICATE'", 0);
                 yield* phone.expectCount(
                     "transaction_receipts r INNER JOIN transactions t ON t.id = r.transaction_id WHERE t.external_id = 'tx-expense'",
                     0
