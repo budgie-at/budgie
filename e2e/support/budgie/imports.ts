@@ -17,18 +17,18 @@ import {
 } from './core.ts';
 import { navigateToTransactions, openTransactionsTab } from './transactions.ts';
 
-async function importAutomaticallyMappedCsv(ctx: Ctx): Promise<void> {
+export async function startCsvImport(ctx: Ctx, fileUri: string): Promise<void> {
+    await openLink(ctx, `budgie://import-csv?fileUri=${fileUri}`);
     await expectId(ctx, 'ImportPresetPickerSelector.Toggle', 15_000);
     await expect(byText(ctx.screen, 'Detected automatically. Tap to pick another format.')).toBeVisible();
     await expect(byId(ctx.screen, 'CsvPage.StartImportButton.Label')).toHaveText(/^Import \d+ transactions?$/);
     await expect(byId(ctx.screen, 'CsvPage.StartImportButton')).toBeEnabled();
     await tapId(ctx, 'CsvPage.StartImportButton');
-    await expectNoId(ctx, 'ImportPresetPickerSelector.Toggle', 60_000);
 }
 
 export async function importTestTransactions(ctx: Ctx, csvFixturesUri: string, name: string, expectedLabelId?: string): Promise<void> {
-    await openLink(ctx, `budgie://import-csv?fileUri=${csvFixturesUri}/${name}.csv`);
-    await importAutomaticallyMappedCsv(ctx);
+    await startCsvImport(ctx, `${csvFixturesUri}/${name}.csv`);
+    await expectNoId(ctx, 'ImportPresetPickerSelector.Toggle', 60_000);
     if (isIos(ctx)) {
         await navigateToTransactions(ctx);
     } else {

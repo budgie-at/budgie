@@ -46,6 +46,21 @@ test('17 security app lock', { tags: ['security'] }, async ({ budgie }) => {
         await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
     });
 
+    await b.phase('a screen opened while locked leaves no second PIN screen', async () => {
+        await sec.backgroundApp(ctx);
+        await b.openLink(ctx, 'budgie://categorize');
+        await pinPage();
+        await sec.enterPin(ctx, '1111');
+        await b.expectText(ctx, 'Incorrect PIN');
+        await sec.enterPin(ctx, '1234');
+        await b.expectId(ctx, 'CategorizeInboxPage.Container', 10_000);
+        await b.sleep(1_500);
+        await b.expectNoId(ctx, 'PinPage.Container');
+        await b.tapId(ctx, 'PageHeader.BackButton');
+        await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
+        await b.expectNoId(ctx, 'PinPage.Container');
+    });
+
     await b.phase('unfinished form survives a lock', async () => {
         await a.openNewAccount(ctx);
         await b.tapId(ctx, 'CreateAccount.BANK');

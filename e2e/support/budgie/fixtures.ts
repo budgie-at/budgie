@@ -151,6 +151,25 @@ export async function seedDatabase(api: SimlockApi, leaseId: string, container: 
     await installDatabase(api, leaseId, container, database);
 }
 
+/** Puts `contents` beside the staged CSV fixtures and returns its file URI. */
+export async function stageImportFile(
+    api: SimlockApi,
+    leaseId: string,
+    container: string,
+    name: string,
+    contents: string
+): Promise<string> {
+    const path = `${documentsOf(container)}/E2ECsvFixtures/${name}`;
+    if (container === ANDROID_CONTAINER) {
+        const encoded = gzipSync(contents).toString('base64');
+        await androidShell(api, leaseId, `base64 -d | gunzip > ${path} && ${androidOwn(path)}`, encoded);
+    } else {
+        await writeFile(api, leaseId, path, Buffer.from(contents));
+    }
+
+    return `file://${path}`;
+}
+
 /** No database at all: the app starts as on first launch, fixtures still staged. */
 export async function clearDatabase(api: SimlockApi, leaseId: string, container: string): Promise<void> {
     if (container === ANDROID_CONTAINER) {
