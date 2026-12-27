@@ -98,8 +98,8 @@ export const DELETE_RETURNED_INCOME_SQL = `
             DELETE FROM transactions
             WHERE id IN (
                 SELECT removed.id
-                FROM transactions income
-                INNER JOIN transactions removed ON
+                FROM transactions income NOT INDEXED
+                INNER JOIN transactions removed INDEXED BY transactions_sync_id_idx ON
                     removed.sync_id = ${buildMarkerSyncIdSql('income')}
                     AND removed.to_account_id = income.to_account_id
                     AND ABS(removed.operated_at - income.operated_at) <= ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}

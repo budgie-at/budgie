@@ -24,6 +24,11 @@ import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/sha
 import type { UnconsolidateNestedResultInterface } from '../interface/unconsolidate-nested-result.interface';
 import type { TransactionEntityInterface, TransactionEntryEntityInterface } from '@budgie/contracts';
 
+const SEPARATE_SOURCE_TYPES: ReadonlySet<TransactionConsolidationTypeEnum | null> = new Set([
+    TransactionConsolidationTypeEnum.REFUND,
+    TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
+]);
+
 export class UnconsolidationService extends Context.Service<UnconsolidationService>()('@budgie/consolidation/UnconsolidationService', {
     make: Effect.gen(function* () {
         const transactionEntryRepository = yield* TransactionEntryRepository;
@@ -233,10 +238,14 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                     const sourceEntries = movedEntries.filter(entry => entry.originalTransactionId === sourceId);
                     const isLastSource = sourceEntries.length === movedEntries.length;
 
-                    if (!(yield* isRetained(merge)) || (isLastSource && merges.length === 1)) {
+                    if (!SEPARATE_SOURCE_TYPES.has(merge.consolidationType) || (isLastSource && merges.length === 1)) {
                         yield* Effect.forEach(merges.toReversed(), ({ id }) => unconsolidateById(id), { discard: true });
 
                         return affectedAccountIds;
+                    }
+
+                    if (isLastSource && merge.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE) {
+                        yield* restoreManualExpenseDuplicateUserData(merge.id);
                     }
 
                     yield* debtEventRepository.moveByTransactionEntryIds(

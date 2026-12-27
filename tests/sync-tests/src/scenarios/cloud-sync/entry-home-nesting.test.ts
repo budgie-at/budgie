@@ -275,6 +275,23 @@ describe('cloud-sync/nested merges', () => {
                 })
         );
 
+        it.effect('#2480 leaves no receipt on the bank expense when its merge is in a transfer', () =>
+            Effect.gen(function* () {
+                const { phone } = yield* startWith(device => [receipt('receipt', 'receipt-1')(device), bank(device)]);
+
+                yield* phone.run(
+                    `INSERT INTO transaction_receipts (transaction_id, fingerprint) SELECT id, 'synthetic' FROM transactions WHERE external_id = 'receipt-1'`
+                );
+                yield* runAll(phone, [consolidate, income('tx-income', 5), pair]);
+                yield* phone.expectState({ links: ['receipt-1 > tx-expense', 'tx-expense > TRANSFER_PAIR', 'tx-income > TRANSFER_PAIR'] });
+                yield* phone.removeNamed('receipt-1');
+                yield* phone.expectCount(
+                    "transaction_receipts r INNER JOIN transactions t ON t.id = r.transaction_id WHERE t.external_id = 'tx-expense'",
+                    0
+                );
+            })
+        );
+
         it.effect.each([
             { account: 'mono-from', balance: 2 * AMOUNT },
             { account: 'mono-to', balance: -AMOUNT }
