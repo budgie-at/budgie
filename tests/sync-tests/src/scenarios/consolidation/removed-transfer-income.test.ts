@@ -1,5 +1,11 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { makeTestDbLayer } from '@budgie-at/test-kit';
 import {
     convertFromMicroUnits,
+    Db,
     ExternalSourceEnum,
     PRECISION,
     TransactionEntityTable,
@@ -14,6 +20,8 @@ import * as Effect from 'effect/Effect';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { consolidateTransfers, fetchAccountBalance, seed, seedBankPair, testDb, TestLayer, testQueryService } from '../../harness';
+import { editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { expectMerged, parentIdOf } from '../../harness/consolidation/expect-merged';
 import { seedTransferAccountsAt } from '../../harness/consolidation/seed-transfer-accounts-at';
 
 const AMOUNT = 10 * PRECISION;
@@ -22,15 +30,6 @@ const DAY = 24 * 60;
 const OPERATED_AT = new Date('2027-05-20T10:00:00Z');
 
 const at = (minutes: number) => new Date(OPERATED_AT.getTime() + minutes * MINUTE);
-
-const parentIdOf = (id: number) => Effect.map(testQueryService.findTransactionById(id), row => row.consolidationParentTransactionId);
-
-const expectMerged = Effect.fnUntraced(function* (incomeId: number, transferId: number) {
-    const mergedId = yield* parentIdOf(transferId);
-
-    expect(isDefined(mergedId)).toBe(true);
-    expect(yield* parentIdOf(incomeId)).toBe(mergedId);
-});
 
 const deleteByUser = (id: number) => Effect.flatMap(TransactionService, service => service.deleteById(id));
 
@@ -50,10 +49,16 @@ const moveByUser = Effect.fnUntraced(function* (id: number, place: { readonly ac
     });
 });
 
-const markers = Effect.map(
-    testDb.select().from(TransactionEntityTable).where(isNotNull(TransactionEntityTable.importFingerprint)),
-    rows => rows.map(({ importFingerprint, operatedAt, toAccountId }) => ({ importFingerprint, operatedAt, toAccountId }))
+const markers = Effect.map(testDb.select().from(TransactionEntityTable).where(isNotNull(TransactionEntityTable.importFingerprint)), rows =>
+    rows.map(({ importFingerprint, operatedAt, toAccountId }) => ({ importFingerprint, operatedAt, toAccountId }))
 );
+
+const expectOneTransfer = Effect.fnUntraced(function* (incomeId: number, transferId: number, savingsId: number) {
+    yield* consolidateTransfers;
+
+    yield* expectMerged(incomeId, transferId);
+    expect(yield* fetchAccountBalance(savingsId)).toBe(AMOUNT);
+});
 
 const setBank = (id: number, externalSource: ExternalSourceEnum, importedAt = OPERATED_AT) =>
     testDb.update(TransactionEntityTable).set({ externalSource, createdAt: importedAt }).where(eq(TransactionEntityTable.id, id));
@@ -152,7 +157,12 @@ describe('consolidation/removed-transfer-income', () => {
             importedAt: new Date('2026-06-05T00:00:00Z'),
             balance: AMOUNT
         },
-        { name: 'merges when the bank reports only a day', bank: ExternalSourceEnum.ENABLE_BANKING, importedAt: OPERATED_AT, balance: AMOUNT },
+        {
+            name: 'merges when the bank reports only a day',
+            bank: ExternalSourceEnum.ENABLE_BANKING,
+            importedAt: OPERATED_AT,
+            balance: AMOUNT
+        },
         { name: 'merges after a hand-typed income was deleted', bank: ExternalSourceEnum.MANUAL, importedAt: OPERATED_AT, balance: AMOUNT }
     ])('$name', ({ balance, bank, importedAt }) =>
         Effect.gen(function* () {
@@ -218,10 +228,7 @@ describe('consolidation/removed-transfer-income', () => {
 
             yield* moveByUser(own.id, { accountId: savings.id, minutes: 30 });
             expect(yield* markers).toEqual([]);
-            yield* consolidateTransfers;
-
-            yield* expectMerged(own.id, transfer.id);
-            expect(yield* fetchAccountBalance(savings.id)).toBe(AMOUNT);
+            yield* expectOneTransfer(own.id, transfer.id, savings.id);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -231,10 +238,7 @@ describe('consolidation/removed-transfer-income', () => {
             const own = yield* income('own', -60);
             yield* moveByUser(own.id, { minutes: 90 });
 
-            yield* consolidateTransfers;
-
-            yield* expectMerged(own.id, transfer.id);
-            expect(yield* fetchAccountBalance(savings.id)).toBe(AMOUNT);
+            yield* expectOneTransfer(own.id, transfer.id, savings.id);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -278,6 +282,35 @@ describe('consolidation/removed-transfer-income', () => {
             yield* deleteByUser(salary.id);
 
             expect(yield* markers).toEqual([]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the other income in a restored backup', () =>
+        Effect.gen(function* () {
+            const backupPath = yield* Effect.acquireRelease(
+                Effect.sync(() => join(mkdtempSync(join(tmpdir(), 'budgie-backup-')), 'backup.db')),
+                path =>
+                    Effect.sync(() => {
+                        rmSync(dirname(path), { force: true, recursive: true });
+                    })
+            );
+            const device = editsOf(testDb);
+            const seconds = 180 * 86_400;
+
+            yield* device.seed.accountPair();
+            yield* device.bank('transfer', { mcc: '4829', seconds });
+            yield* device.convertExpense('transfer');
+            yield* device.bank('income-own', { mcc: '4829', seconds });
+            yield* device.remove('income-own');
+            yield* testDb.$client.unsafe(`VACUUM INTO '${backupPath}'`);
+
+            yield* Effect.gen(function* () {
+                const database = yield* Db;
+
+                yield* editsOf(database).bank('income-other', { mcc: '4829', seconds: seconds + 60 });
+                yield* editsOf(database).consolidate;
+                yield* readsOf(database).expectState({ balances: [-AMOUNT, 2 * AMOUNT], merges: [] });
+            }).pipe(Effect.provide(makeTestDbLayer(backupPath)));
         }).pipe(Effect.provide(TestLayer))
     );
 

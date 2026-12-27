@@ -44,6 +44,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined } from '@rnw-community/shared';
 
 import { fetchAccountBalance, seed, testDb, TestLayer, testQueryService } from '../../harness';
+import { expectMerged, parentIdOf } from '../../harness/consolidation/expect-merged';
 import { seedTransferAccountsAt } from '../../harness/consolidation/seed-transfer-accounts-at';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
@@ -64,15 +65,6 @@ const consolidate = Effect.fnUntraced(function* (scope: ConsolidationScanScopeIn
 const countPreview = Effect.flatMap(ConsolidationCoordinatorService, coordinator =>
     coordinator.countExistingTransferIncomeDuplicateRepairCandidates()
 );
-
-const parentIdOf = (id: number) => Effect.map(testQueryService.findTransactionById(id), row => row.consolidationParentTransactionId);
-
-const expectMerged = Effect.fnUntraced(function* (incomeId: number, transferId: number) {
-    const mergedId = yield* parentIdOf(transferId);
-
-    expect(isDefined(mergedId)).toBe(true);
-    expect(yield* parentIdOf(incomeId)).toBe(mergedId);
-});
 
 const consolidateAndExpectUnmerged = Effect.fnUntraced(function* (ids: readonly number[], accountId: number, balance: number) {
     yield* consolidate();

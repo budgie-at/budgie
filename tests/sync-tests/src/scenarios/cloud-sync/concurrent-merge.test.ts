@@ -201,25 +201,26 @@ const cases: readonly MergeCaseInterface[] = [
             tablet.expectBalances([-AMOUNT, 2 * AMOUNT]),
             settle,
             both(device => device.consolidate),
-            settled(separate([-AMOUNT, 2 * AMOUNT]))
+            settled(separate([-AMOUNT, 2 * AMOUNT])),
+            both(device => device.expectCount(REMOVED_INCOMES, 1))
         ]
     },
     {
         name: '#2496 merges the income again after both devices moved it away and one of them moved it back',
         start: transferWithOwnIncome,
-        steps: ({ phone, tablet, both, settle, settled }, delivery) => [
+        steps: ({ phone, tablet, both, exchange, settled }, delivery) => [
             both(device => device.moveIncome('income-own', 'other-account')),
             phone.push,
             tablet.sync(delivery),
-            settle,
+            exchange,
             both(device => device.expectCount(REMOVED_INCOMES, 1)),
             tablet.moveIncome('income-own', 'mono-to'),
-            settle,
+            exchange,
             phone.moveIncome('income-own', 'other-account'),
-            settle,
+            exchange,
             both(device => device.expectCount(REMOVED_INCOMES, 1)),
             tablet.moveIncome('income-own', 'mono-to'),
-            settle,
+            exchange,
             both(device => device.expectCount(REMOVED_INCOMES, 0)),
             both(device => device.consolidate),
             settled({ balances: [-AMOUNT, AMOUNT], merges: ['TRANSFER_PAIR'] })

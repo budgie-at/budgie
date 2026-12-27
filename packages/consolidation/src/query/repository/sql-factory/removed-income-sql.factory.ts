@@ -36,14 +36,20 @@ const IS_NEAREST_TRANSFER_SQL = `NOT EXISTS (
                                     < (ABS(existing_transfer.operated_at - removed.operated_at), existing_transfer.id)
                         )`;
 
-const buildMarkerSyncIdSql = (income: string): string => `'removed-' || ${income}.sync_id`;
+const MARKER_SYNC_ID_PREFIX = 'removed-';
+
+const buildMarkerSyncIdSql = (income: string): string => `'${MARKER_SYNC_ID_PREFIX}' || ${income}.sync_id`;
 
 export const HAS_NO_REMOVED_INCOME_SQL = `NOT EXISTS (
+                        WITH removed AS MATERIALIZED (
+                            SELECT to_account_id, import_fingerprint, external_source, sync_id, operated_at
+                            FROM transactions
+                            WHERE sync_id GLOB '${MARKER_SYNC_ID_PREFIX}*'
+                        )
                         SELECT 1
-                        FROM transactions removed INDEXED BY transactions_to_account_idx
+                        FROM removed
                         WHERE removed.to_account_id = target_entry.account_id
                             AND removed.import_fingerprint = ${buildRemovedIncomeMarkerSql('target_entry.amount')}
-                            AND removed.deleted_at IS NOT NULL
                             AND removed.external_source = income_tx.external_source
                             AND removed.sync_id IS NOT ${buildMarkerSyncIdSql('income_tx')}
                             AND ABS(removed.operated_at - existing_transfer.operated_at) < ABS(income_tx.operated_at - existing_transfer.operated_at)
