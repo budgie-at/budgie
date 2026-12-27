@@ -95,12 +95,19 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             const linkId = half.recordName;
             const queued = items.filter(({ decoded }) => decoded.linkId === linkId).map(({ decoded }) => decoded);
             const stored = (yield* repository.findFamilyRecords(linkId)).filter(({ syncId }) => syncId !== linkId);
-            const unlinked = (yield* pendingRepository.findPendingByKeys(stored)).filter(
-                ({ payload }) => !payload.includes(`"linkId":"${linkId}"`)
+            const waiting = yield* pendingRepository.findPendingByKeys(
+                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => stored.map(({ syncId }) => ({ syncZone, syncId })))
             );
-            const newer = new Set([...items.map(getSyncItemKey), ...unlinked.map(({ syncZone, syncId }) => `${syncZone}|${syncId}`)]);
+            const unlinked = (yield* decodeStored(waiting)).filter(({ decoded }) => decoded.linkId !== linkId);
+            const newer = new Set(
+                [...items, ...unlinked].flatMap(({ decoded, movedFrom }) =>
+                    [decoded.zone, movedFrom].map(zone => `${zone}|${decoded.recordName}`)
+                )
+            );
             const homes = [
-                ...queued.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })).filter(({ syncId }) => syncId !== linkId),
+                ...queued
+                    .map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName, isPending: 1 }))
+                    .filter(({ syncId }) => syncId !== linkId),
                 ...stored.filter(({ syncZone, syncId }) => !newer.has(`${syncZone}|${syncId}`))
             ];
 
@@ -113,14 +120,15 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 repository.findLocalId('accounts', half.zone, key)
             );
 
-            for (const { syncZone, syncId } of homes) {
+            for (const { syncZone, syncId, isPending } of homes) {
                 const pending = yield* repository.findOutbox(syncZone, syncId);
                 const row = yield* repository.findRow('transactions', syncZone, syncId);
                 const isHolder =
                     holders.includes(syncId) ||
                     halfAccounts.filter(isDefined).some(id => row?.['from_account_id'] === id || row?.['to_account_id'] === id);
-                const isReplaced =
-                    isDefined(row) && !isHolder && !isTransferHalf(toLocalCells(SYNC_TABLE_DESCRIPTORS['transactions'], row));
+                const isReplaced = isDefined(row)
+                    ? !isHolder && !isTransferHalf(toLocalCells(SYNC_TABLE_DESCRIPTORS['transactions'], row))
+                    : isPending === 0;
 
                 if (pending?.operation === SyncOutboxOperationEnum.DELETE || isDefined(row?.['deleted_at']) || isReplaced) {
                     return false;

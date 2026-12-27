@@ -24,13 +24,15 @@ const isSplitTwice = (
     local: SyncEntrySetInputInterface['local'],
     server: SyncEntrySetInputInterface['local']
 ): boolean =>
-    server.some(({ syncId, amount }) => local.some(row => row['syncId'] === syncId && row['amount'] !== amount)) &&
     base.some(({ type, kind }) => {
         const parts = base.filter(row => row['type'] === type && row['kind'] === kind);
         const amounts = new Map(parts.map(({ syncId, amount }) => [syncId, amount]));
 
         return (
             parts.length > 1 &&
+            server.some(
+                ({ syncId, amount }) => amounts.has(syncId) && local.some(row => row['syncId'] === syncId && row['amount'] !== amount)
+            ) &&
             [local, server].every(rows => rows.some(({ syncId, amount }) => amounts.has(syncId) && amounts.get(syncId) !== amount))
         );
     });

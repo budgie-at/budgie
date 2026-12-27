@@ -406,18 +406,23 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
 
         it.effect.each(
             briefRows.flatMap(row =>
-                (['sent', 'not sent', 'after a comment on the tablet', 'known by its account only'] as const).map(unshared => ({
-                    ...row,
-                    unshared
-                }))
+                (
+                    [
+                        'sent',
+                        'not sent',
+                        'after a comment on the tablet',
+                        'during a comment on the tablet',
+                        'known by its account only'
+                    ] as const
+                ).map(unshared => ({ ...row, unshared }))
             )
         )('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);
 
-                if (row.unshared === 'after a comment on the tablet') {
+                if (row.unshared.endsWith('a comment on the tablet')) {
                     yield* tabletDb.$client.unsafe(`UPDATE transactions SET comment = 'From the tablet' WHERE ${LIVE_TRANSFER}`);
-                    yield* runSteps('t');
+                    yield* row.unshared.startsWith('after') ? runSteps('t') : Effect.void;
                 }
 
                 yield* unshare;
@@ -447,7 +452,7 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 yield* editsOf(testDb).refresh;
                 yield* share;
                 yield* sendOther;
-                yield* runSteps('Pp');
+                yield* runSteps(row.unshared.startsWith('during') ? 'PpT' : 'Pp');
                 yield* exchange;
                 yield* expectFamily({ [PRIVATE]: row.isIncoming ? 2 : -4, ...other }, other);
                 expect(
@@ -512,7 +517,9 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             })
         );
 
-        it.effect.each(briefRows)('keeps a replaced transfer that arrives together with the returning other half: %j', row =>
+        it.effect.each(
+            briefRows.flatMap(row => (['kept private', 'shared', 'shared later'] as const).map(replacement => ({ ...row, replacement })))
+        )('keeps a replaced transfer that arrives with the returning other half: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectPayer, unshare, share, sendOther, runSteps, takeForTablet, applyOnTablet, own, other } =
                     yield* startWithTransfer(row);
@@ -520,17 +527,33 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
 
                 yield* unshare;
                 yield* exchange;
+
+                if (row.replacement === 'shared later') {
+                    yield* share;
+                    yield* sendOther;
+                    yield* applyOnTablet(takeForTablet([HOUSEHOLD_SYNC_ZONE]));
+                }
+
                 yield* testDb.$client.unsafe(`UPDATE transactions SET type = '${type}' WHERE title = 'Pocket money'`);
+
+                if (row.replacement !== 'kept private') {
+                    yield* shareAccount(testDb, yield* editsOf(testDb).accountId('mono-from'));
+                }
+
                 yield* runSteps('p');
-                yield* share;
-                yield* sendOther;
-                yield* applyOnTablet(takeForTablet(householdFirst.toReversed()));
-                expect(
-                    yield* queryRows(
-                        tabletDb,
-                        `SELECT type FROM transactions WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND title = 'Pocket money'`
-                    )
-                ).toEqual([{ type }]);
+
+                if (row.replacement !== 'shared later') {
+                    yield* share;
+                    yield* sendOther;
+                }
+
+                yield* applyOnTablet(
+                    takeForTablet(row.replacement === 'kept private' ? householdFirst.toReversed() : [HOUSEHOLD_SYNC_ZONE])
+                );
+                expect(yield* queryRows(tabletDb, `SELECT type FROM transactions WHERE title = 'Pocket money' ORDER BY type`)).toEqual([
+                    { type },
+                    { type: 'TRANSFER' }
+                ]);
                 yield* exchange;
                 yield* expectPayer({ ...own, ...other });
             })

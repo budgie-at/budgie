@@ -60,6 +60,14 @@ describe('decideEntrySet', () => {
             decision: LOCAL
         },
         {
+            row: '4: the same ids, the same new split on both sides, another fee',
+            isSameIds: true,
+            base: [part('a', 50), part('b', 50), { ...part('fee', 1), type: 'FEE' }],
+            local: [part('a', 60), part('b', 40), { ...part('fee', 2), type: 'FEE' }],
+            server: [part('a', 60), part('b', 40), { ...part('fee', 3), type: 'FEE' }],
+            decision: MERGE
+        },
+        {
             row: '4: the same ids, only one side changed the amounts of a split',
             isSameIds: true,
             base: [part('a', 60), part('b', 40)],

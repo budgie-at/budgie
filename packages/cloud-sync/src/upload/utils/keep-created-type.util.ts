@@ -18,7 +18,7 @@ export const keepCreatedType = (
 ): SyncRecordInterface => {
     const stored = storedByKey.get(buildCloudSyncKey(record.zone, record.recordName));
 
-    return Option.isSome(decodeCreatedAsTransaction(stored?.payload))
+    return record.recordType === SyncRecordTypeEnum.TRANSACTION_LEG && Option.isSome(decodeCreatedAsTransaction(stored?.payload))
         ? {
               ...record,
               recordType: SyncRecordTypeEnum.TRANSACTION,

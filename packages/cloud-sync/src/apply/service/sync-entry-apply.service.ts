@@ -365,7 +365,8 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName })),
                     !isHalfReturning
                 );
-                const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
+                const known = yield* findBaseEntries(rows, decoded.recordName);
+                const baseEntries = isHalfReturning ? (known?.filter(({ syncZone }) => syncZone === decoded.zone) ?? null) : known;
 
                 return {
                     baseRows: new Map(rows.map(row => [getSyncRowKey(row.tableName, row.syncId), row])),
