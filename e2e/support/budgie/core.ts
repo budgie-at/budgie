@@ -16,7 +16,7 @@ import { expect } from 'e2e';
 
 import { runOptions } from '../config.ts';
 
-import { BUNDLE_ID, clearDatabase, documentsOf, ensureFixtures, holdAndroidDatabase, seedDatabase, stageImportFile } from './fixtures.ts';
+import { BUNDLE_ID, clearDatabase, documentsOf, ensureFixtures, seedDatabase, stageImportFile } from './fixtures.ts';
 
 import type { Device } from '@e2e-dev/mobile';
 import type { App, Locator, Screen } from 'e2e';
@@ -253,10 +253,6 @@ export class Budgie {
 
     async stageImportFile(name: string, contents: string): Promise<string> {
         return stageImportFile(this.api, await this.lease(), await this.container(), name, contents);
-    }
-
-    async holdAndroidDatabase(seconds: number): Promise<void> {
-        await holdAndroidDatabase(this.api, await this.lease(), seconds);
     }
 
     async start(options: StartOptions = {}): Promise<void> {

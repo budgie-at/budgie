@@ -49,7 +49,7 @@ test('17 security app lock', { tags: ['security'] }, async ({ budgie }) => {
         await b.sleep(1_500);
         await b.expectNoId(ctx, 'PinPage.Container');
         await b.tapId(ctx, 'PageHeader.BackButton');
-        await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
+        await b.expectId(ctx, 'SettingsPage.Container', 10_000);
         await b.expectNoId(ctx, 'PinPage.Container');
     });
 
