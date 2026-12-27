@@ -95,8 +95,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             const linkId = half.recordName;
             const queued = items.filter(({ decoded }) => decoded.linkId === linkId).map(({ decoded }) => decoded);
             const stored = (yield* repository.findFamilyRecords(linkId)).filter(
-                ({ syncZone, syncId }) =>
-                    !items.some(({ decoded }) => decoded.zone === syncZone && decoded.recordName === syncId && decoded.linkId !== linkId)
+                ({ syncZone, syncId }) => !items.some(({ decoded }) => decoded.zone === syncZone && decoded.recordName === syncId)
             );
             const homes = [...queued.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })), ...stored].filter(
                 ({ syncId }) => syncId !== linkId

@@ -407,7 +407,10 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
 
         it.effect.each(
             briefRows.flatMap(row =>
-                (['sent', 'not sent', 'after a comment on the tablet'] as const).map(unshared => ({ ...row, unshared }))
+                (['sent', 'not sent', 'after a comment on the tablet', 'known by its account only'] as const).map(unshared => ({
+                    ...row,
+                    unshared
+                }))
             )
         )('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
             Effect.gen(function* () {
@@ -419,7 +422,25 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 }
 
                 yield* unshare;
-                yield* row.unshared === 'sent' ? exchange : Effect.andThen(sendOther, runSteps('P'));
+
+                if (row.unshared === 'known by its account only') {
+                    const [{ recordName }] = yield* queryRows<{ readonly recordName: string }>(
+                        testDb,
+                        'SELECT sync_id AS recordName FROM accounts WHERE title = ?',
+                        [SHARED]
+                    );
+
+                    yield* sendOther;
+                    yield* onDevice(
+                        testDb,
+                        Effect.flatMap(SyncApplyService, service =>
+                            service.apply({ records: [], deletions: [{ recordType: 'Account', recordName, zone: HOUSEHOLD_SYNC_ZONE }] })
+                        )
+                    );
+                } else {
+                    yield* row.unshared === 'sent' ? exchange : Effect.andThen(sendOther, runSteps('P'));
+                }
+
                 yield* testDb.$client.unsafe(
                     `UPDATE transaction_entries SET amount = ? WHERE transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`,
                     [3 * PRECISION]

@@ -83,11 +83,11 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 isWhole || !isDeletedHalfKept ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
             const { joined, unmatched } = joinSplitTransactions([...known, ...deletedHalves]);
 
-            return { rows: [...joined, ...unmatched].flatMap(({ rows }) => rows), hasBothHalves: isNotEmptyArray(linkIds) && isWhole };
+            return [...joined, ...unmatched].flatMap(({ rows }) => rows);
         });
 
         const loadStoredTransaction = (name: string, isDeletedHalfKept = true) =>
-            Effect.map(loadStoredRows(keysOf(name, deriveTransactionLinkId(name)), isDeletedHalfKept), ({ rows }) => rows);
+            loadStoredRows(keysOf(name, deriveTransactionLinkId(name)), isDeletedHalfKept);
 
         const findCopies = (rows: readonly SyncRowInterface[], sourceName: string): SyncRowInterface[] => {
             const copies = rows.filter(
@@ -354,11 +354,16 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 { sources, decoded }: SyncApplyUnitInterface,
                 isLocalHalf: boolean
             ) {
-                const isHalfArriving =
-                    isLocalHalf && sources.some(source => source.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
-                const { rows, hasBothHalves } = yield* loadStoredRows(
+                const isHalfReturning =
+                    isLocalHalf &&
+                    sources.some(
+                        source =>
+                            source.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG &&
+                            source.decoded.recordName !== decoded.recordName
+                    );
+                const rows = yield* loadStoredRows(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName })),
-                    !isHalfArriving
+                    !isHalfReturning
                 );
                 const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
 
@@ -366,7 +371,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     baseRows: new Map(rows.map(row => [getSyncRowKey(row.tableName, row.syncId), row])),
                     baseEntries,
                     isUploaded: isNotEmptyArray(rows),
-                    isHalfReturning: isHalfArriving && !hasBothHalves
+                    isHalfReturning
                 };
             }),
             adopt: Effect.fn('SyncEntryApplyService.adopt')(function* (
@@ -433,12 +438,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             ) {
                 const serverRows = decoded.rows.filter(row => row.tableName === entriesTable);
                 const localRows = yield* mergeRepository.findOwnedEntries(parentLocalId);
-                const knownIds = new Set([
-                    ...(context.baseEntries ?? []).map(({ syncId }) => syncId),
-                    ...localRows.map(row => row['sync_id'])
-                ]);
+                const localIds = new Set(localRows.map(row => row['sync_id']));
                 const isReturned = (row: SyncRowInterface): boolean =>
-                    context.isHalfReturning && row.syncZone !== decoded.zone && !knownIds.has(row.syncId);
+                    context.isHalfReturning && row.syncZone !== decoded.zone && !localIds.has(row.syncId);
                 const everyOwnRow = findOwnEntries(serverRows);
                 const ownRows = everyOwnRow.filter(row => !isReturned(row));
                 const ownIds = new Set(everyOwnRow);
