@@ -294,7 +294,7 @@ jobs:
             actions: read
         uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            control-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
             # Gate on the turbo graph as well as detect-mobile-impact's path
             # list: iOS E2E runs only when the app, its workspace
@@ -334,7 +334,7 @@ jobs:
             # The e2e suite (e2e/), run from Linux against the Mac Studio simlock
             # farm: no macOS test runner is used.
             e2e-dir: e2e
-            e2e-runner-labels: '["self-hosted","linux-portable-4x8"]'
+            e2e-runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
             e2e-concurrency-group: ios-simulator-farm${{ needs.detect-mobile-impact.outputs.ios-farm-lane }}
             e2e-workers: '6'
             e2e-retries: '1'
@@ -357,7 +357,7 @@ jobs:
             actions: read
         uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
         with:
-            control-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            control-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             turbo-version: 2.11.10
             target-packages: |
                 @budgie-at/app
@@ -389,7 +389,7 @@ jobs:
                 extra.aiEnabled=false
                 extra.loggingEnabled=false
             e2e-dir: e2e
-            e2e-runner-labels: '["self-hosted","linux-portable-2x4"]'
+            e2e-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             e2e-concurrency-group: android-emulator-farm
             e2e-workers: '3'
             e2e-retries: '1'

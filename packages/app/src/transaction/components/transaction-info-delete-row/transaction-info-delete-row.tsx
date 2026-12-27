@@ -9,15 +9,13 @@ import { TransactionInfoPageSelector } from '../transaction-info-page/transactio
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
 
 interface Props {
-    readonly transaction: Pick<TransactionWithRelationsEntityInterface, 'consolidationType' | 'consolidationParentTransactionId'>;
+    readonly transaction: Pick<TransactionWithRelationsEntityInterface, 'consolidationType'>;
     readonly onDelete: () => unknown;
 }
 
 export const TransactionInfoDeleteRow = ({ transaction, onDelete }: Props) => {
     const { t } = useLingui();
-    const isRefund =
-        isDefined(transaction.consolidationParentTransactionId) ||
-        transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND;
+    const isRefund = transaction.consolidationType === TransactionConsolidationTypeEnum.REFUND;
     const isConsolidated = isDefined(transaction.consolidationType);
     const separateLabel = isConsolidated ? t`Separate Transactions` : t`Delete Transaction`;
     const label = isRefund ? t`Undo Refund` : separateLabel;

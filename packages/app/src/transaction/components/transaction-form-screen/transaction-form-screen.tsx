@@ -4,8 +4,9 @@ import { ScreenChromeFrame, ScreenChromeHeader } from '@rnw-community/react-nati
 
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
+import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
+import { FIXED_TITLE_CHROME_CONFIG } from '../../../@generic/constant/fixed-title-chrome-config.constant';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
-import { TransactionFormHeaderBackdrop } from '../transaction-form-header-backdrop/transaction-form-header-backdrop';
 
 import type { ReactNode } from 'react';
 
@@ -20,10 +21,10 @@ const HEADER_FONT_SCALE = 1.35;
 
 export const TransactionFormScreen = ({ title, onGoBack, right, children }: Props) => (
     <GroupedSurface>
-        <ScreenChromeThemeProvider syncNativeScrollOffset>
+        <ScreenChromeThemeProvider syncNativeScrollOffset config={FIXED_TITLE_CHROME_CONFIG}>
             <ScreenChromeFrame>
                 <View className="flex-1">{children}</View>
-                <TransactionFormHeaderBackdrop />
+                <ScreenHeaderBackdrop />
                 <ScreenChromeHeader>
                     <GoBackButton className="min-h-[44px] min-w-[44px] items-center justify-center" onPress={onGoBack} />
                     <Text

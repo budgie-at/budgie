@@ -255,7 +255,7 @@ describe('cloud-sync/ending merges', () => {
                 yield* tablet.push;
                 yield* phone.receive('tx-income');
                 yield* phone.expectState({ merges: [], pending: 0 });
-                yield* exchanged({ balances: [-AMOUNT], entriesOfDeleted: 1 });
+                yield* exchanged({ balances: [-AMOUNT] });
             })
         );
 

@@ -10,6 +10,7 @@ import Toast from 'react-native-toast-message';
 
 import { GroupedListActionRow } from '../../../@generic/component/grouped-list-action-row/grouped-list-action-row';
 import { useProcessingHaptic } from '../../../@generic/hook/use-processing-haptic.hook';
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { confirmAlert } from '../../../@generic/utils/confirm-alert/confirm-alert.util';
@@ -31,7 +32,6 @@ const disconnectEnableBankingIntegration = (integrationId: number) =>
                       text2: i18n._(msg`The consent stays valid at your bank until it expires.`)
                   }
         );
-        router.dismissTo('/');
     });
 
 export const EnableBankingDisconnectRow = () => {
@@ -40,13 +40,17 @@ export const EnableBankingDisconnectRow = () => {
     const explainError = useExplainEnableBankingError();
     const [, hapticImpact] = useVibration();
     const { run: runConfirmation } = useSingleFlight();
-    const { isLoading, run: runDisconnect } = useSingleFlight();
+    const { finishWhenFocused, isLoading, run: runDisconnect } = useScreenFlight();
 
     useProcessingHaptic(isLoading);
 
     const handleDisconnect = () =>
         runDisconnect(
-            disconnectEnableBankingIntegration(integration.id).pipe(Effect.mapError(explainError), toastOnFailure(t`Could not disconnect`))
+            disconnectEnableBankingIntegration(integration.id).pipe(
+                Effect.tap(() => finishWhenFocused(() => void router.dismissTo('/'))),
+                Effect.mapError(explainError),
+                toastOnFailure(t`Could not disconnect`)
+            )
         );
 
     const handlePress = () =>

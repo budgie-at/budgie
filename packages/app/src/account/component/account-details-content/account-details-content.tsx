@@ -6,6 +6,7 @@ import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { CollapsibleChromeScrollFade } from '../../../@generic/component/collapsible-chrome-scroll-fade/collapsible-chrome-scroll-fade';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
+import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { InstallmentPlanScheduleSummary } from '../../../installment-plan/component/installment-plan-schedule-summary/installment-plan-schedule-summary';
 import { CollapsibleChromeTransactionList } from '../../../transaction/components/collapsible-chrome-transaction-list/collapsible-chrome-transaction-list';
@@ -15,7 +16,6 @@ import { useDebtAccountProgressSummaryQuery } from '../../query/use-debt-account
 import { getAccountDisplayTitle } from '../../utils/get-account-display-title.util';
 import { isUntrackedOwnAccount } from '../../utils/is-untracked-own-account.util';
 import { AccountActionsMenu } from '../account-actions-menu/account-actions-menu';
-import { AccountDetailsHeaderBackdrop } from '../account-details-header-backdrop/account-details-header-backdrop';
 import { AccountDetailsHero } from '../account-details-hero/account-details-hero';
 import { AccountDetailsMenuControls } from '../account-details-menu-controls/account-details-menu-controls';
 import { AccountDetailsNavBalance } from '../account-details-nav-balance/account-details-nav-balance';
@@ -94,7 +94,7 @@ export const AccountDetailsContent = ({ account, balance }: Props) => {
                 <ScreenChromeFrame>
                     <CollapsibleChromeTransactionList accountIds={accountIds}>{accountSummary}</CollapsibleChromeTransactionList>
 
-                    <AccountDetailsHeaderBackdrop />
+                    <ScreenHeaderBackdrop />
 
                     <CollapsibleChromeHeader
                         leading={<HeaderBackButton />}

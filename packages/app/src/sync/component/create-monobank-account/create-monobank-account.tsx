@@ -11,6 +11,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { BankLogo } from '../../../@generic/component/bank-logo/bank-logo';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
+import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { OnboardingNote } from '../../../onboarding/component/onboarding-note/onboarding-note';
 import { useIsOnboardingActive } from '../../../onboarding/hook/use-is-onboarding-active.hook';
 import { DEFAULT_SYNC_HISTORY_DEPTH } from '../../constant/sync-history-depth-options.constant';
@@ -30,6 +31,7 @@ import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controlle
 // eslint-disable-next-line max-lines-per-function, max-statements -- Form orchestration component with multiple hooks and handlers
 export const CreateMonobankAccount = () => {
     const { t } = useLingui();
+    const runWhenFocused = useRunWhenFocused();
 
     const isOnboardingActive = useIsOnboardingActive();
     const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
@@ -56,7 +58,7 @@ export const CreateMonobankAccount = () => {
 
     const handleTokenRotated = (integrationId: number) => {
         Toast.show({ type: 'success', text1: t`Monobank key updated`, text2: t`Your accounts keep syncing with the new key.` });
-        router.dismissTo({ pathname: '/bank-integration/[id]', params: { id: String(integrationId) } });
+        runWhenFocused(() => void router.dismissTo({ pathname: '/bank-integration/[id]', params: { id: String(integrationId) } }));
     };
 
     const handleFetchFailed = (message: string) => void dispatch({ type: CreateMonobankAccountActionTypeEnum.FETCH_FAILED, message });

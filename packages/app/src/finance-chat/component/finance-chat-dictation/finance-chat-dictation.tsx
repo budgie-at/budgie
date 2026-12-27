@@ -46,10 +46,7 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
     const abort = () => {
         isFinishedRef.current = true;
 
-        if (isDefined(startFiberRef.current)) {
-            startFiberRef.current.interruptUnsafe();
-        }
-
+        startFiberRef.current?.interruptUnsafe();
         recording.cancel();
         stt.cancelStream();
     };
@@ -95,6 +92,8 @@ export const FinanceChatDictation = ({ onFinish, onCancel }: Props) => {
         if (!isFinishedRef.current) {
             abort();
         }
+
+        onCancel();
     });
 
     useEffect(() => {
