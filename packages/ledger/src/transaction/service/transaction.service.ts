@@ -101,8 +101,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             yield* Effect.forEach(
                 entries.changed,
                 ({ id, input: entry }) =>
-                    transactionEntryRepository.updateById(id, {
-                        ...entry,
+                    transactionEntryRepository.updateById(id, entry, {
                         updatedAt: savedAt,
                         ...(entry.amount !== storedAmounts.get(id) && { createdAt: savedAt })
                     }),

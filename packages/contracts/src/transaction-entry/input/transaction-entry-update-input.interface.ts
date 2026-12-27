@@ -1,5 +1,4 @@
 import type { TransactionEntryCreateEntityInterface } from '../entity/transaction-entry-create-entity.interface';
-import type { TransactionEntryEntityInterface } from '../entity/transaction-entry-entity.interface';
 
 export type TransactionEntryUpdateInputInterface = Partial<
     Pick<
@@ -25,6 +24,5 @@ export type TransactionEntryUpdateInputInterface = Partial<
         | 'toIban'
         | 'providerBalance'
         | 'originalTransactionId'
-    > &
-        Pick<TransactionEntryEntityInterface, 'createdAt' | 'updatedAt'>
+    >
 >;
