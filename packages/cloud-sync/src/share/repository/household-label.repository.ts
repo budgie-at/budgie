@@ -24,7 +24,7 @@ const joinUnsent = (owner: string, changed: string) =>
     `INNER JOIN sync_outbox unsent ON unsent.sync_zone = ${owner}.sync_zone AND unsent.sync_id = ${owner}.sync_id
         AND unsent.operation = 'SAVE' AND instr(unsent.changed_columns, '"${changed}"') > 0
     LEFT JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id`;
-const isSynced = (label: string) => `instr(COALESCE(synced.payload, ''), ${label}.sync_id) > 0`;
+const isSynced = (label: string) => `COALESCE(instr(synced.payload, ${label}.sync_id) > 0, synced.sync_id IS NOT NULL)`;
 
 export const makeHouseholdLabelQueries = () => {
     const select = <T extends object>(sqlText: string, params: readonly (string | number)[] = []) => Db.unsafeRead<T>(sqlText, [...params]);
