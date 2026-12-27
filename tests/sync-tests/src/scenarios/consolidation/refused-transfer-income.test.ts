@@ -43,7 +43,8 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { fetchAccountBalance, seed, seedBankPair, testDb, TestLayer, testQueryService } from '../../harness';
+import { fetchAccountBalance, seed, testDb, TestLayer, testQueryService } from '../../harness';
+import { seedTransferAccountsAt } from '../../harness/consolidation/seed-transfer-accounts-at';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
@@ -113,53 +114,7 @@ const markExternal = (accountId: number) =>
 
 const archive = (accountId: number) => onArchiveService(Effect.flatMap(AccountArchiveService, service => service.archiveById(accountId)));
 
-const seedAccountsAt = Effect.fnUntraced(function* (start: Date) {
-    const mccCategoryId = (yield* testQueryService.findMccByCode('4829')).id;
-    const card = yield* seed.account({ title: 'Card' });
-    const savings = yield* seed.bankSyncAccount('Savings', ExternalSourceEnum.MONOBANK, null);
-    const at = (externalId: string | null, minutes: number) => ({
-        externalId,
-        operatedAt: new Date(start.getTime() + minutes * MINUTE)
-    });
-    const side = (accountId: number, toIban: string | null = null) => ({ accountId, amount: AMOUNT, mccCategoryId, toIban });
-    const income = (externalId: string | null, minutes: number, toIban: string | null = null, accountId = savings.id) =>
-        seedBankPair.income(at(externalId, minutes), side(accountId, toIban));
-    const expense = (externalId: string, minutes: number, accountId: number = card.id) =>
-        seedBankPair.expense(at(externalId, minutes), side(accountId));
-    const transfer = Effect.fnUntraced(function* (externalId: string, minutes: number, accountId: number = savings.id) {
-        const converted = yield* expense(externalId, minutes);
-        yield* (yield* TransactionTransferService).convertExpenseToTransfer({
-            id: converted.id,
-            accountId,
-            customExchangeRate: 0,
-            feeEntries: []
-        });
-
-        return converted;
-    });
-
-    const manualTransfer = Effect.fnUntraced(function* (minutes: number) {
-        yield* seed.directTransfer({
-            exchangeRate: 1,
-            operatedAt: new Date(start.getTime() + minutes * MINUTE),
-            sourceAccountId: card.id,
-            sourceAmount: AMOUNT,
-            sourceEntryExchangeRate: 1,
-            targetAccountId: savings.id,
-            targetAmount: AMOUNT,
-            title: 'manual',
-            toIban: null
-        });
-
-        return yield* expense('bank-expense', minutes);
-    });
-    const plainIncome = (externalId: string, minutes: number) =>
-        seedBankPair.income(at(externalId, minutes), { accountId: savings.id, amount: AMOUNT });
-
-    return { card, expense, income, manualTransfer, plainIncome, savings, transfer };
-});
-
-const seedAccounts = seedAccountsAt(OPERATED_AT);
+const seedAccounts = seedTransferAccountsAt(OPERATED_AT);
 
 const stampByUser = (id: number) =>
     testDb.update(TransactionEntityTable).set({ updatedBy: TransactionUpdatedByEnum.USER }).where(eq(TransactionEntityTable.id, id));
@@ -802,7 +757,7 @@ describe('consolidation/refused-transfer-income', () => {
         { name: 'merges the income when only the next transfer is from after the start date', seconds: 0, balance: 2 * AMOUNT }
     ])('$name', ({ seconds, balance }) =>
         Effect.gen(function* () {
-            const { income, savings, transfer } = yield* seedAccountsAt(new Date(START.getTime() + seconds * 1000));
+            const { income, savings, transfer } = yield* seedTransferAccountsAt(new Date(START.getTime() + seconds * 1000));
             yield* stampByUser((yield* transfer('refused', -230)).id);
             yield* transfer('next', 0);
             yield* income('matching', -118);
@@ -815,7 +770,7 @@ describe('consolidation/refused-transfer-income', () => {
         'keeps the income when the user $name with $version',
         ({ balance, change, finish, start }) =>
             Effect.gen(function* () {
-                const seeded = yield* seedAccountsAt(start);
+                const seeded = yield* seedTransferAccountsAt(start);
                 const other = yield* seeded.income('other', 1);
                 yield* change(other.id, seeded);
                 yield* stampByUser((yield* seeded.transfer('refused', 0)).id);

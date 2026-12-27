@@ -1,4 +1,4 @@
-import { UnconsolidationService } from '@budgie/consolidation';
+import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS, RemovedIncomeRepository, UnconsolidationService } from '@budgie/consolidation';
 import {
     Db,
     DebtEventRepository,
@@ -21,7 +21,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { processInputWithBatches } from '../../@generic/utils/process-input-with-batches.util';
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
@@ -52,6 +52,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
         const debtEventRepository = yield* DebtEventRepository;
         const transactionDepositSafetyService = yield* TransactionDepositSafetyService;
         const unconsolidationService = yield* UnconsolidationService;
+        const removedIncomeRepository = yield* RemovedIncomeRepository;
         const transactionYieldRepository = yield* TransactionYieldRepository;
 
         const resolveOperationMetadata = (
@@ -161,6 +162,9 @@ export class TransactionService extends Context.Service<TransactionService>()('@
 
                 return;
             }
+            if (isUserSeparation) {
+                yield* removedIncomeRepository.remember(id);
+            }
             const debtEvent = yield* debtEventRepository.findByTransactionId(id);
             const accountIds = [...(transaction?.entries.map(entry => entry.accountId) ?? []), debtEvent?.debtAccountId].filter(isDefined);
             if (shouldKeepTombstone && isDefined(transaction?.externalId)) {
@@ -173,6 +177,19 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             yield* transactionEntryRepository.deleteByTransactionId(id);
             yield* accountBalanceIncrementalService.updateBalancesByAccountIds(accountIds);
         });
+
+        const resolveIncomeMoveSeconds = (
+            existing: TransactionWithEntriesEntityInterface | undefined,
+            input: Pick<TransactionUpdateServiceInputInterface, 'operatedAt' | 'toAccountId' | 'type'>
+        ): number => {
+            if (existing?.type !== TransactionTypeEnum.INCOME || (input.type ?? existing.type) !== TransactionTypeEnum.INCOME) {
+                return 0;
+            }
+
+            return (input.toAccountId ?? existing.toAccountId) === existing.toAccountId
+                ? Math.abs((input.operatedAt ?? existing.operatedAt).getTime() - existing.operatedAt.getTime()) / 1000
+                : Number.POSITIVE_INFINITY;
+        };
 
         const findForUserEdit = Effect.fnUntraced(function* (id: number) {
             const existing = yield* transactionRepository.getByIdWithEntries(id);
@@ -303,6 +320,10 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                     ]);
 
                     const isConsolidated = isDefined(existingTransaction?.consolidationType);
+                    const incomeMoveSeconds = resolveIncomeMoveSeconds(existingTransaction, input);
+                    if (incomeMoveSeconds > EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS) {
+                        yield* removedIncomeRepository.remember(id);
+                    }
                     const transaction = yield* transactionRepository.updateById(id, {
                         title: input.title,
                         comment: input.comment,
@@ -321,6 +342,9 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                         operatedAt: transaction.operatedAt,
                         isConsolidated
                     });
+                    if (isPositiveNumber(incomeMoveSeconds)) {
+                        yield* removedIncomeRepository.forgetReturned(id);
+                    }
                     yield* transactionDebtSettlementService.resyncInTransaction(id);
 
                     yield* accountBalanceIncrementalService.updateBalancesByAccountIds([
@@ -344,6 +368,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             DebtEventRepository.layer,
             AccountBalanceIncrementalService.layer,
             EntryBaseValuationService.layer,
+            RemovedIncomeRepository.layer,
             ImportedTransactionEntryUpdateService.layer,
             TransactionBatchCreateService.layer,
             TransactionDebtSettlementService.layer,

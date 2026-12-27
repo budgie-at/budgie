@@ -74,6 +74,15 @@ const savedOwnIncome = startWith(device => [
     device.bank('income-1', { mcc: '4829', seconds: 6 * MONTH + 60 })
 ]);
 
+const REMOVED_INCOMES = `transactions WHERE import_fingerprint LIKE 'USER_REMOVED_INCOME:%'`;
+
+const transferWithOwnIncome = startWith(device => [
+    device.openAccount('other-account'),
+    device.bank('transfer-0', { mcc: '4829', seconds: 6 * MONTH }),
+    device.convertExpense('transfer-0'),
+    device.bank('income-own', { mcc: '4829', seconds: 6 * MONTH })
+]);
+
 const refundOnOtherAccount = startWith(device => [
     device.bank('rf-expense', { amount: 50 * AMOUNT }),
     device.bank('income', { seconds: HOUR, amount: 50 * AMOUNT }),
@@ -178,6 +187,42 @@ const cases: readonly MergeCaseInterface[] = [
             settle,
             both(device => device.consolidate),
             settled(separate([-AMOUNT, -AMOUNT, 3 * AMOUNT]))
+        ]
+    },
+    {
+        name: '#2496 keeps another income after the user deleted the own income of the transfer on the other device',
+        start: transferWithOwnIncome,
+        steps: ({ phone, tablet, both, settle, settled }, delivery) => [
+            phone.remove('income-own'),
+            phone.push,
+            tablet.sync(delivery),
+            tablet.bank('income-other', { mcc: '4829', seconds: 6 * MONTH + 60 }),
+            tablet.consolidate,
+            tablet.expectBalances([-AMOUNT, 2 * AMOUNT]),
+            settle,
+            both(device => device.consolidate),
+            settled(separate([-AMOUNT, 2 * AMOUNT]))
+        ]
+    },
+    {
+        name: '#2496 merges the income again after both devices moved it away and one of them moved it back',
+        start: transferWithOwnIncome,
+        steps: ({ phone, tablet, both, settle, settled }, delivery) => [
+            both(device => device.moveIncome('income-own', 'other-account')),
+            phone.push,
+            tablet.sync(delivery),
+            settle,
+            both(device => device.expectCount(REMOVED_INCOMES, 1)),
+            tablet.moveIncome('income-own', 'mono-to'),
+            settle,
+            phone.moveIncome('income-own', 'other-account'),
+            settle,
+            both(device => device.expectCount(REMOVED_INCOMES, 1)),
+            tablet.moveIncome('income-own', 'mono-to'),
+            settle,
+            both(device => device.expectCount(REMOVED_INCOMES, 0)),
+            both(device => device.consolidate),
+            settled({ balances: [-AMOUNT, AMOUNT], merges: ['TRANSFER_PAIR'] })
         ]
     },
     {

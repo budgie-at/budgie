@@ -286,6 +286,27 @@ export const editsOf = (database: DB) => {
                     Effect.andThen(edit(`UPDATE transactions SET from_account_id = ? WHERE external_id = ?`, id, externalId))
                 )
             ),
+        moveIncome: (externalId: string, to: string) =>
+            Effect.gen(function* () {
+                const id = yield* idOf(`transactions WHERE external_id = '${externalId}'`);
+                const toAccountId = yield* accountId(to);
+
+                yield* onServices(
+                    Effect.gen(function* () {
+                        const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
+
+                        yield* (yield* TransactionService).updateById(id, {
+                            toAccountId,
+                            tagIds: [],
+                            entries: entries.map(entry => ({
+                                ...entry,
+                                accountId: toAccountId,
+                                amount: convertFromMicroUnits(entry.amount)
+                            }))
+                        });
+                    })
+                );
+            }),
         removeNamed: (name: string) =>
             Effect.flatMap(idOf(`transactions WHERE COALESCE(external_id, title) = '${name}'`), id =>
                 onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
