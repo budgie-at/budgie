@@ -22,7 +22,6 @@ import { buildArchivableEntryCondition, buildRestorableEntryCondition } from '..
 
 import type { AccountDebtTypeEnum } from '../../account/enum/account-debt-type.enum';
 import type { TransactionEntryCreateEntityInterface } from '../entity/transaction-entry-create-entity.interface';
-import type { TransactionEntryEntityInterface } from '../entity/transaction-entry-entity.interface';
 import type { TransactionEntryUpdateInputInterface } from '../input/transaction-entry-update-input.interface';
 import type { SQL } from 'drizzle-orm';
 
@@ -120,15 +119,10 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 ),
                 updateById: Effect.fn('TransactionEntryRepository.updateById')(function* (
                     id: number,
-                    input: TransactionEntryUpdateInputInterface,
-                    timestamps: Partial<Pick<TransactionEntryEntityInterface, 'createdAt' | 'updatedAt'>> = {}
+                    input: TransactionEntryUpdateInputInterface
                 ) {
                     const [transactionEntry] = yield* Db.query(db =>
-                        db
-                            .update(TransactionEntryEntityTable)
-                            .set({ ...input, ...timestamps })
-                            .where(eq(TransactionEntryEntityTable.id, id))
-                            .returning()
+                        db.update(TransactionEntryEntityTable).set(input).where(eq(TransactionEntryEntityTable.id, id)).returning()
                     );
                     if (!isDefined(transactionEntry)) {
                         return yield* Effect.die(new Error(`Transaction entry ${id} not found`));

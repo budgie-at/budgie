@@ -95,18 +95,9 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 yield* transactionEntryRepository.deleteByTransactionId(transactionId, entries.keptIds);
             }
 
-            const savedAt = new Date();
-            const storedAmounts = new Map(storedEntries.map(({ id, amount }) => [id, amount]));
-
-            yield* Effect.forEach(
-                entries.changed,
-                ({ id, input: entry }) =>
-                    transactionEntryRepository.updateById(id, entry, {
-                        updatedAt: savedAt,
-                        ...(entry.amount !== storedAmounts.get(id) && { createdAt: savedAt })
-                    }),
-                { discard: true }
-            );
+            yield* Effect.forEach(entries.changed, ({ id, input: entry }) => transactionEntryRepository.updateById(id, entry), {
+                discard: true
+            });
             yield* transactionEntryRepository.bulkCreate(entries.added);
 
             const existingTags = yield* transactionTagsRepository.findByTransactionId(transactionId);
