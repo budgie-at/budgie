@@ -27,7 +27,7 @@ class InstrumentPositionLotQueue {
     consume(amount: number): InstrumentPositionLotInterface[] {
         const consumed: InstrumentPositionLotInterface[] = [];
         let remainingAmount = amount;
-        while (remainingAmount > 0 && this.head < this.lots.length) {
+        while (isPositiveNumber(remainingAmount) && this.head < this.lots.length) {
             const lot = this.lots[this.head];
             const consumedAmount = Math.min(lot.amount, remainingAmount);
             const consumedCost = isDefined(lot.baseAmount) ? (lot.baseAmount * consumedAmount) / lot.amount : null;
