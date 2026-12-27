@@ -1,24 +1,20 @@
 import { View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 
-import { useScreenChrome, useScreenChromeScrollY } from '@rnw-community/react-native-screen-chrome';
+import { useScreenChrome } from '@rnw-community/react-native-screen-chrome';
 
-import { TRANSACTION_INFO_COMPACT_MAX_FONT_SCALE } from '../../../transaction/constant/transaction-info-compact-max-font-scale.constant';
+import { TransactionInfoCompactLine } from '../../../transaction/components/transaction-info-compact-line/transaction-info-compact-line';
+
+import type { DerivedValue } from 'react-native-reanimated';
 
 interface Props {
     readonly title: string;
+    readonly range: DerivedValue<readonly [number, number]>;
 }
 
 const Z_INDEX_STYLE = { zIndex: 4 };
-const TITLE_REVEAL_START = 60;
-const TITLE_REVEAL_END = 100;
 
-export const RecurringDetailNavTitle = ({ title }: Props) => {
+export const RecurringDetailNavTitle = ({ title, range }: Props) => {
     const { config } = useScreenChrome();
-    const scrollY = useScreenChromeScrollY();
-    const revealStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(scrollY.get(), [TITLE_REVEAL_START, TITLE_REVEAL_END], [0, 1], Extrapolation.CLAMP)
-    }));
     const rowStyle = { height: config.headerHeight };
 
     return (
@@ -30,15 +26,9 @@ export const RecurringDetailNavTitle = ({ title }: Props) => {
             importantForAccessibility="no-hide-descendants"
         >
             <View className="justify-center" style={rowStyle}>
-                <Animated.Text
-                    maxFontSizeMultiplier={TRANSACTION_INFO_COMPACT_MAX_FONT_SCALE}
-                    className="text-center text-[17px] font-semibold leading-[21px] text-primary"
-                    style={revealStyle}
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                >
+                <TransactionInfoCompactLine range={range} className="text-[17px] leading-[21px]">
                     {title}
-                </Animated.Text>
+                </TransactionInfoCompactLine>
             </View>
         </View>
     );

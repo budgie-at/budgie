@@ -5032,7 +5032,6 @@ msgstr "Edit fee"
 msgid "Edit Income"
 msgstr "Edit Income"
 
-#: src/recurring/components/recurring-detail-edit-button/recurring-detail-edit-button.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
 msgid "Edit recurring payment"
 msgstr "Edit recurring payment"

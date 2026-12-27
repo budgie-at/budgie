@@ -5031,7 +5031,6 @@ msgstr "Editar comisión"
 msgid "Edit Income"
 msgstr "Editar ingreso"
 
-#: src/recurring/components/recurring-detail-edit-button/recurring-detail-edit-button.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
 msgid "Edit recurring payment"
 msgstr "Editar pago recurrente"

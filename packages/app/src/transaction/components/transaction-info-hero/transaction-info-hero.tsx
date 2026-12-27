@@ -6,6 +6,7 @@ import { Text, View, useWindowDimensions } from 'react-native';
 import { isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
+import { HeaderHandoffFade } from '../../../@generic/component/header-handoff-fade/header-handoff-fade';
 import { cn } from '../../../@generic/utils/cn.util';
 import { MatchingRulesPill } from '../../../rule/components/matching-rules-pill/matching-rules-pill';
 import { TRANSACTION_INFO_MAX_FONT_SCALE } from '../../constant/transaction-info-max-font-scale.constant';
@@ -58,7 +59,7 @@ export const TransactionInfoHero = ({ transaction, matchingRuleIds, onAmountLayo
                 </View>
             ) : null}
 
-            <View onLayout={onAmountLayout} className="self-stretch">
+            <HeaderHandoffFade onLayout={onAmountLayout} className="self-stretch">
                 <AmountField fontSize={amountFontSize} className="self-stretch">
                     <AmountFieldText
                         adjustsFontSizeToFit
@@ -71,34 +72,37 @@ export const TransactionInfoHero = ({ transaction, matchingRuleIds, onAmountLayo
                         {formatTransactionInfoAmount(transaction, formatAmount)}
                     </AmountFieldText>
                 </AmountField>
-            </View>
+            </HeaderHandoffFade>
 
             {isNotEmptyString(destinationAmount) ? (
-                <Text
-                    maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                    className="text-[17px] leading-[22px] text-transaction-detail-secondary font-medium text-center tabular-nums"
-                    selectable
-                >
-                    {destinationAmount}
-                </Text>
+                <HeaderHandoffFade>
+                    <Text
+                        maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
+                        className="text-[17px] leading-[22px] text-transaction-detail-secondary font-medium text-center tabular-nums"
+                        selectable
+                    >
+                        {destinationAmount}
+                    </Text>
+                </HeaderHandoffFade>
             ) : null}
 
             {isNotEmptyString(title) ? (
-                <Text
-                    onLayout={onTitleLayout}
-                    maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                    className="mt-xs text-[20px] leading-[25px] text-primary font-semibold text-center"
-                    selectable
-                >
-                    {title}
-                </Text>
+                <HeaderHandoffFade onLayout={onTitleLayout} className="mt-xs">
+                    <Text
+                        maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
+                        className="text-[20px] leading-[25px] text-primary font-semibold text-center"
+                        selectable
+                    >
+                        {title}
+                    </Text>
+                </HeaderHandoffFade>
             ) : null}
             <TransactionInfoHeroDate operatedAt={transaction.operatedAt} />
 
             {isNotEmptyArray(matchingRuleIds) ? (
-                <View className="mt-xl flex-row flex-wrap items-center justify-center gap-sm">
+                <HeaderHandoffFade className="mt-xl flex-row flex-wrap items-center justify-center gap-sm">
                     <MatchingRulesPill matchingRulesCount={matchingRuleIds.length} matchingRuleIds={matchingRuleIds} />
-                </View>
+                </HeaderHandoffFade>
             ) : null}
         </View>
     );

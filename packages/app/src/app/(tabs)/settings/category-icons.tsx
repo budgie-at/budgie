@@ -2,14 +2,14 @@ import { useLingui } from '@lingui/react/macro';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { BottomChromeInsetProvider, CollapsibleHeaderBackdrop, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
+import { BottomChromeInsetProvider, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
+import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { CHROME_TITLE_TEXT_PROPS } from '../../../@generic/constant/chrome-title-text-props.constant';
-import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../../@generic/constant/screen-chrome-config.constant';
 import { TestIDPartEnum } from '../../../@generic/enum/test-id-part.enum';
 import { useIconSearchCatalog } from '../../../@generic/hook/use-icon-search-catalog.hook';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
@@ -64,7 +64,7 @@ export default function CategoryIconsPage() {
                             testID={CategoryIconsPageSelector.Container}
                         />
 
-                        <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
+                        <ScreenHeaderBackdrop />
 
                         <CollapsibleChromeHeader
                             {...testIDProps(CategoryIconsPageSelector.Container, TestIDPartEnum.HEADER)}

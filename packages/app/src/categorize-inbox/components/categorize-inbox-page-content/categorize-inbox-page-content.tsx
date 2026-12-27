@@ -7,13 +7,13 @@ import { isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { GoBackButton } from '../../../@generic/component/go-back-button/go-back-button';
+import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { CHROME_TITLE_TEXT_PROPS } from '../../../@generic/constant/chrome-title-text-props.constant';
 import { useCategorizeInboxContext } from '../../context/categorize-inbox.context';
 import { CategorizeInboxDoneButton } from '../categorize-inbox-done-button/categorize-inbox-done-button';
 import { CategorizeInboxEmptyState } from '../categorize-inbox-empty-state/categorize-inbox-empty-state';
 import { CategorizeInboxList } from '../categorize-inbox-list/categorize-inbox-list';
 import { CategorizeInboxNavSubtitle } from '../categorize-inbox-nav-subtitle/categorize-inbox-nav-subtitle';
-import { CategorizeInboxPageHeaderBackdrop } from '../categorize-inbox-page-header-backdrop/categorize-inbox-page-header-backdrop';
 import { CategorizeInboxPageSelector } from '../categorize-inbox-page/categorize-inbox-page.selector';
 import { CategorizeInboxPanel } from '../categorize-inbox-panel/categorize-inbox-panel';
 import { CategorizeInboxShowListButton } from '../categorize-inbox-show-list-button/categorize-inbox-show-list-button';
@@ -59,7 +59,7 @@ export const CategorizeInboxPageContent = ({ params }: Props) => {
         <ScreenChromeFrame testID={CategorizeInboxPageSelector.Container}>
             <View className="flex-1">{content}</View>
 
-            <CategorizeInboxPageHeaderBackdrop />
+            <ScreenHeaderBackdrop />
 
             <CollapsibleChromeHeader
                 leading={<GoBackButton onPress={handleGoBack} />}

@@ -7,6 +7,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { RevealGate } from '../../../@generic/component/reveal-gate/reveal-gate';
+import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../../@generic/constant/screen-chrome-config.constant';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
 import { useSetting } from '../../../settings/hook/use-setting.hook';
@@ -29,8 +30,6 @@ interface Props {
     readonly footer?: ReactNode;
     readonly children: ReactNode;
 }
-
-const SCROLL_EDGE_ANIMATION = { opacityInputRange: [0, 24] } as const;
 
 export const OnboardingStepLayout = (props: Props) => {
     const { step, fileState, fileDetail, fileLock, isLoading = false, footer, children } = props;
@@ -64,7 +63,7 @@ export const OnboardingStepLayout = (props: Props) => {
 
                         <RevealGate isLoading={isLoading}>{children}</RevealGate>
 
-                        <EdgeFade position="top" scrollAnimation={SCROLL_EDGE_ANIMATION} />
+                        <EdgeFade position="top" scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
 
                         {isDefined(footer) ? <OnboardingStepFooter>{footer}</OnboardingStepFooter> : null}
                     </ScreenChromeFrame>

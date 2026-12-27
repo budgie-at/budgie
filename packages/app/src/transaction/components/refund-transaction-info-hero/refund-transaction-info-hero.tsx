@@ -1,6 +1,7 @@
 import { AmountField, AmountFieldText } from '@budgie/amount-input';
 import { Text, View, useWindowDimensions } from 'react-native';
 
+import { HeaderHandoffFade } from '../../../@generic/component/header-handoff-fade/header-handoff-fade';
 import { TRANSACTION_INFO_MAX_FONT_SCALE } from '../../constant/transaction-info-max-font-scale.constant';
 import { TRANSACTION_INFO_STACKED_FONT_SCALE } from '../../constant/transaction-info-stacked-font-scale.constant';
 import { TransactionInfoHeroDate } from '../transaction-info-hero-date/transaction-info-hero-date';
@@ -24,7 +25,7 @@ export const RefundTransactionInfoHero = ({ amount, title, operatedAt, onAmountL
 
     return (
         <View className={heroClassName}>
-            <View onLayout={onAmountLayout} className="self-stretch">
+            <HeaderHandoffFade onLayout={onAmountLayout} className="self-stretch">
                 <AmountField fontSize={amountFontSize} className="self-stretch">
                     <AmountFieldText
                         adjustsFontSizeToFit
@@ -37,15 +38,16 @@ export const RefundTransactionInfoHero = ({ amount, title, operatedAt, onAmountL
                         {amount}
                     </AmountFieldText>
                 </AmountField>
-            </View>
-            <Text
-                onLayout={onTitleLayout}
-                maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
-                className="mt-xs text-[20px] leading-[25px] text-primary font-semibold text-center"
-                selectable
-            >
-                {title}
-            </Text>
+            </HeaderHandoffFade>
+            <HeaderHandoffFade onLayout={onTitleLayout} className="mt-xs">
+                <Text
+                    maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
+                    className="text-[20px] leading-[25px] text-primary font-semibold text-center"
+                    selectable
+                >
+                    {title}
+                </Text>
+            </HeaderHandoffFade>
             <TransactionInfoHeroDate operatedAt={operatedAt} />
         </View>
     );

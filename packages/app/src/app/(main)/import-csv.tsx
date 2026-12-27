@@ -26,6 +26,7 @@ import { FixedChromeHeader } from '../../@generic/component/fixed-chrome-header/
 import { GoBackButton } from '../../@generic/component/go-back-button/go-back-button';
 import { GroupedListSection } from '../../@generic/component/grouped-list-section/grouped-list-section';
 import { GroupedSurface } from '../../@generic/component/grouped-surface/grouped-surface';
+import { FIXED_TITLE_CHROME_CONFIG } from '../../@generic/constant/fixed-title-chrome-config.constant';
 import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { ScreenChromeThemeProvider } from '../../@generic/provider/screen-chrome-theme.provider';
@@ -180,7 +181,7 @@ export default function ImportScreen() {
 
     return (
         <GroupedSurface>
-            <ScreenChromeThemeProvider>
+            <ScreenChromeThemeProvider config={FIXED_TITLE_CHROME_CONFIG}>
                 <BottomChromeInsetProvider>
                     <ScreenChromeFrame>
                         <ImportScreenScroll>

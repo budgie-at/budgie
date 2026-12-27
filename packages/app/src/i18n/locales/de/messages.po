@@ -5031,7 +5031,6 @@ msgstr "Gebühr bearbeiten"
 msgid "Edit Income"
 msgstr "Einnahme bearbeiten"
 
-#: src/recurring/components/recurring-detail-edit-button/recurring-detail-edit-button.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
 msgid "Edit recurring payment"
 msgstr "Wiederkehrende Zahlung bearbeiten"

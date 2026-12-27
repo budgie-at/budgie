@@ -5031,7 +5031,6 @@ msgstr "Редагувати комісію"
 msgid "Edit Income"
 msgstr "Редагувати дохід"
 
-#: src/recurring/components/recurring-detail-edit-button/recurring-detail-edit-button.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
 msgid "Edit recurring payment"
 msgstr "Редагувати регулярний платіж"
