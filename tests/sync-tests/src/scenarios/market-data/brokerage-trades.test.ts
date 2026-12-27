@@ -129,6 +129,30 @@ const expectTradeWhole = (transactionId: number, securityId: number, cashId: num
 const setSyncId = (transactionId: number, syncId: string) =>
     testDb.update(TransactionEntityTable).set({ syncId }).where(eq(TransactionEntityTable.id, transactionId));
 
+const setCreatedAt = (transactionId: number, createdAt: Date) =>
+    testDb.update(TransactionEntityTable).set({ createdAt }).where(eq(TransactionEntityTable.id, transactionId));
+
+const turnIntoTransfer = (transactionId: number, fromAccountId: number, toAccountId: number) =>
+    Effect.flatMap(TransactionService, transactionService =>
+        transactionService.updateById(transactionId, {
+            title: LISTING.symbol,
+            comment: '',
+            type: TransactionTypeEnum.TRANSFER,
+            exchangeRate: 1,
+            operatedAt: MARCH(2),
+            externalId: null,
+            updatedBy: null,
+            externalSource: ExternalSourceEnum.MANUAL,
+            fromAccountId,
+            toAccountId,
+            tagIds: [],
+            entries: [
+                { accountId: fromAccountId, type: TransactionEntryTypeEnum.CREDIT },
+                { accountId: toAccountId, type: TransactionEntryTypeEnum.DEBIT }
+            ].map(entry => ({ ...entry, amount: 10, categoryId: null, mccCategoryId: null, exchangeRate: 1 }))
+        })
+    );
+
 const buyTen = (price: number, operatedAt: Date) => ({ quantity: 10, price, fee: 0, operatedAt });
 
 const sellTenOnMarchTwo = (brokerageService: BrokerageService['Service'], securityId: number) =>
@@ -1435,6 +1459,8 @@ describe('market-data/brokerage-trades', () => {
 
             const [firstId, secondId] = yield* findTradeIds(securityId);
 
+            yield* setCreatedAt(firstId, MARCH(2));
+            yield* setCreatedAt(secondId, MARCH(2));
             yield* setSyncId(firstId, `00000000-${firstPrice}`);
             yield* setSyncId(secondId, `00000000-${secondPrice}`);
             yield* brokerageService.sell(securityId, { quantity: 5, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
@@ -1459,37 +1485,7 @@ describe('market-data/brokerage-trades', () => {
                 FUNDING_TITLE
             );
 
-            yield* (yield* TransactionService).updateById((yield* findTradeIds(destinationId))[0], {
-                title: LISTING.symbol,
-                comment: '',
-                type: TransactionTypeEnum.TRANSFER,
-                exchangeRate: 1,
-                operatedAt: MARCH(2),
-                externalId: null,
-                updatedBy: null,
-                externalSource: ExternalSourceEnum.MANUAL,
-                fromAccountId: securityId,
-                toAccountId: destinationId,
-                tagIds: [],
-                entries: [
-                    {
-                        accountId: securityId,
-                        type: TransactionEntryTypeEnum.CREDIT,
-                        amount: 10,
-                        categoryId: null,
-                        mccCategoryId: null,
-                        exchangeRate: 1
-                    },
-                    {
-                        accountId: destinationId,
-                        type: TransactionEntryTypeEnum.DEBIT,
-                        amount: 10,
-                        categoryId: null,
-                        mccCategoryId: null,
-                        exchangeRate: 1
-                    }
-                ]
-            });
+            yield* turnIntoTransfer((yield* findTradeIds(destinationId))[0], securityId, destinationId);
             yield* brokerageService.sell(destinationId, { quantity: 10, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
 
             const [transferId, sellId] = yield* findTradeIds(destinationId);
@@ -1501,6 +1497,30 @@ describe('market-data/brokerage-trades', () => {
                 amount: 0,
                 realizedProfitLoss: 250
             });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('moves same-second units through a chain of accounts in the order the transfers were entered', () =>
+        Effect.gen(function* () {
+            const { dollar, brokerageService, cash } = yield* createBrokerage;
+            const middleBroker = yield* createBrokerageWithBalance(0);
+            const lastBroker = yield* createBrokerageWithBalance(0);
+            const firstId = yield* brokerageService.buy(cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(2)), FUNDING_TITLE);
+            const [middleId, lastId] = yield* Effect.forEach([middleBroker, lastBroker], broker =>
+                brokerageService.buy(broker.cash.integrationId ?? 0, LISTING, buyTen(100, MARCH(1)), FUNDING_TITLE)
+            );
+            const [firstTransferId] = yield* findTradeIds(middleId);
+            const [secondTransferId] = yield* findTradeIds(lastId);
+
+            yield* turnIntoTransfer(firstTransferId, firstId, middleId);
+            yield* turnIntoTransfer(secondTransferId, middleId, lastId);
+            yield* setCreatedAt(firstTransferId, MARCH(3));
+            yield* setCreatedAt(secondTransferId, MARCH(4));
+            yield* setSyncId(firstTransferId, 'zzzzzzzz-0000');
+            yield* setSyncId(secondTransferId, 'aaaaaaaa-0000');
+            yield* brokerageService.sell(lastId, { quantity: 10, price: 125, fee: 0, operatedAt: MARCH(2) }, FUNDING_TITLE);
+
+            expect(yield* readSecurityPosition(lastId, dollar.id)).toMatchObject({ amount: 0, realizedProfitLoss: 250 });
         }).pipe(Effect.provide(TestLayer))
     );
 });

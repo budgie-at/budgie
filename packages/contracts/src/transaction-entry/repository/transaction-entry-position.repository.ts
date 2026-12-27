@@ -100,6 +100,7 @@ export class TransactionEntryPositionRepository extends Context.Service<Transact
                         asc(TransactionEntityTable.operatedAt),
                         sql`${TransactionEntityTable.type} != ${TransactionTypeEnum.ADJUSTMENT}`,
                         sql`CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN 0 WHEN ${transferAccountIdSql} IS NOT NULL THEN 1 ELSE 2 END`,
+                        asc(TransactionEntityTable.createdAt),
                         asc(TransactionEntityTable.syncId),
                         asc(TransactionEntityTable.id),
                         asc(TransactionEntryEntityTable.syncId),
