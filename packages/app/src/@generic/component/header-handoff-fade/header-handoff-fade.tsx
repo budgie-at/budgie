@@ -23,7 +23,7 @@ export const HeaderHandoffFade = ({ children, className, onLayout }: Props) => {
         return {
             opacity: interpolate(
                 scrollY.get(),
-                [top - FADE_LEAD, top + height / 2],
+                [Math.max(0, top - FADE_LEAD), top + height / 2],
                 [1, SCREEN_READER_VISIBLE_OPACITY],
                 Extrapolation.CLAMP
             )
