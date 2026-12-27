@@ -76,18 +76,15 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
             const halves = yield* recordRepository.findByKeys(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
             const known = [...stored, ...(yield* decodePayloads(halves.map(({ payload }) => payload)))];
-            const isWhole =
-                !isDeletedHalfKept ||
-                isEmptyArray(linkIds) ||
-                known.some(({ recordType }) => recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
+            const isWhole = isEmptyArray(linkIds) || known.some(({ recordType }) => recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
             const deletedHalves = isWhole ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
-            const { joined, unmatched } = joinSplitTransactions([...known, ...deletedHalves]);
+            const { joined, unmatched } = joinSplitTransactions([...known, ...(isDeletedHalfKept ? deletedHalves : [])]);
 
-            return [...joined, ...unmatched].flatMap(({ rows }) => rows);
+            return { rows: [...joined, ...unmatched].flatMap(({ rows }) => rows), hasDeletedHalf: isNotEmptyArray(deletedHalves) };
         });
 
         const loadStoredTransaction = (name: string, isDeletedHalfKept = true) =>
-            loadStoredRows(keysOf(name, deriveTransactionLinkId(name)), isDeletedHalfKept);
+            Effect.map(loadStoredRows(keysOf(name, deriveTransactionLinkId(name)), isDeletedHalfKept), ({ rows }) => rows);
 
         const findCopies = (rows: readonly SyncRowInterface[], sourceName: string): SyncRowInterface[] => {
             const copies = rows.filter(
@@ -257,6 +254,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 baseRows: new Map(),
                 baseEntries,
                 isUploaded: true,
+                isHalfReturning: false,
                 isGated: true,
                 isMoved: true,
                 isParentTimingUnchanged: false
@@ -347,16 +345,18 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 yield* settleUnlistedSources(rows, [], { recordName: name, zone });
             }),
             loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
-                const rows = yield* loadStoredRows(
+                const hasHalf = sources.some(source => source.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG);
+                const { rows, hasDeletedHalf } = yield* loadStoredRows(
                     sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName })),
-                    true
+                    !hasHalf
                 );
                 const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
 
                 return {
                     baseRows: new Map(rows.map(row => [getSyncRowKey(row.tableName, row.syncId), row])),
                     baseEntries,
-                    isUploaded: isNotEmptyArray(rows)
+                    isUploaded: isNotEmptyArray(rows),
+                    isHalfReturning: hasHalf && hasDeletedHalf
                 };
             }),
             adopt: Effect.fn('SyncEntryApplyService.adopt')(function* (
@@ -428,7 +428,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     ...localRows.map(row => row['sync_id'])
                 ]);
                 const isReturned = (row: SyncRowInterface): boolean =>
-                    decoded.legCount === 0 && isDefined(decoded.linkId) && row.syncZone !== decoded.zone && !knownIds.has(row.syncId);
+                    (decoded.legCount === 0 || context.isHalfReturning) &&
+                    isDefined(decoded.linkId) &&
+                    row.syncZone !== decoded.zone &&
+                    !knownIds.has(row.syncId);
                 const everyOwnRow = findOwnEntries(serverRows);
                 const ownRows = everyOwnRow.filter(row => !isReturned(row));
                 const ownIds = new Set(everyOwnRow);

@@ -18,7 +18,8 @@ it.effect('readStoredMovedTo skips JSON parsing when movedTo marker is absent an
         expect(readStoredMovedTo(null)).toBeNull();
         expect(readStoredMovedTo('not-even-json-without-marker')).toBeNull();
         expect(readStoredMovedTo('{"encryptedFields":{"title":"Groceries"}}')).toBeNull();
-        expect(readStoredMovedTo('{"encryptedFields":{"movedTo":"Household"}}')).toBe('Household');
+        expect(readStoredMovedTo('{"encryptedFields":{"movedTo":"Household"}}')).toBeNull();
+        expect(readStoredMovedTo('{"encryptedFields":{"movedTo":"Household","deletedAt":1}}')).toBe('Household');
     })
 );
 

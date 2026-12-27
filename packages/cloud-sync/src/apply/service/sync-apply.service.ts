@@ -350,11 +350,9 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             const pausedZones = new Set((yield* findPausedZones).map(({ syncZone }) => syncZone));
             const fresh = yield* intakeBatch(batch.records, pausedZones, tracker);
 
-            yield* repository.removePendingBatch(
-                batch.deletions
-                    .filter(({ zone }) => !pausedZones.has(zone))
-                    .map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName }))
-            );
+            const deletions = batch.deletions.filter(({ zone }) => !pausedZones.has(zone));
+
+            yield* repository.removePendingBatch(deletions.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })));
 
             yield* passService.process(fresh, tracker);
             const waiting = yield* passService.loadWaitingFor(
@@ -367,7 +365,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             }
 
             const legs = yield* passService.loadLegsWithout(
-                batch.deletions.filter(({ zone }) => zone === PERSONAL_SYNC_ZONE).map(({ recordName }) => recordName)
+                deletions.filter(({ zone }) => zone === PERSONAL_SYNC_ZONE).map(({ recordName }) => recordName)
             );
 
             yield* passService.process([...waiting, ...legs], tracker);

@@ -262,7 +262,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
             const parentKey = getSyncRowKey(parentTable, parentRow.syncId);
             const parentLocalId = localParent.localRowId;
             const changedColumns = isDefined(outbox) ? readChangedColumns(outbox.changedColumns) : [];
-            const { baseRows, baseEntries, isUploaded } = yield* entryApplyService.loadBase(unit);
+            const { baseRows, baseEntries, isUploaded, isHalfReturning } = yield* entryApplyService.loadBase(unit);
             const localCells = toLocalCells(parentDescriptor, localParent);
             const baseParent = baseRows.get(parentKey);
             const baseCells = isDefined(baseParent) ? yield* childApplyService.toBaseCells(parentDescriptor, baseParent, unitIds) : null;
@@ -323,6 +323,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseRows,
                     baseEntries,
                     isUploaded,
+                    isHalfReturning,
                     isGated: isDefined(outbox) && !isDeletion && changedColumns.includes(tableName),
                     isMoved: true,
                     isParentTimingUnchanged: localCells['operatedAt'] === serverParentCells['operatedAt']
@@ -386,6 +387,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseRows: new Map(),
                     baseEntries: null,
                     isUploaded: false,
+                    isHalfReturning: false,
                     isGated: false,
                     isMoved: true,
                     isParentTimingUnchanged: false

@@ -390,12 +390,17 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
             })
         );
 
-        it.effect.each(briefRows)('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
+        it.effect.each(
+            briefRows.flatMap(row => [
+                { ...row, isUnshareSent: true },
+                { ...row, isUnshareSent: false }
+            ])
+        )('joins the halves when the payer edits theirs before the account is shared again: %j', row =>
             Effect.gen(function* () {
                 const { exchange, expectFamily, unshare, share, sendOther, runSteps, other } = yield* startWithTransfer(row);
 
                 yield* unshare;
-                yield* exchange;
+                yield* row.isUnshareSent ? exchange : Effect.andThen(sendOther, runSteps('P'));
                 yield* testDb.$client.unsafe(
                     `UPDATE transaction_entries SET amount = ? WHERE transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`,
                     [3 * PRECISION]
