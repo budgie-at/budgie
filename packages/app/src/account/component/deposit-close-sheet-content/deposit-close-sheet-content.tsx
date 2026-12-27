@@ -13,7 +13,7 @@ import { LoadingContent } from '../../../@generic/component/loading-content/load
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
 import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
-import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { dismissAllOrReplace } from '../../../@generic/utils/dismiss-all-or-replace.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
@@ -36,7 +36,7 @@ interface Props {
 
 export const DepositCloseSheetContent = ({ depositAccountId, destinationAccountId }: Props) => {
     const { t } = useLingui();
-    const { run, isLoading } = useSingleFlight();
+    const { finishWhenFocused, run, isLoading } = useScreenFlight();
     const { account: deposit } = useGetAccountByIdQuery(depositAccountId);
     const { account: destination } = useGetAccountByIdQuery(destinationAccountId);
     const { prefill, isLoading: isPrefillLoading } = useDepositClosePrefillQuery(depositAccountId);
@@ -49,7 +49,7 @@ export const DepositCloseSheetContent = ({ depositAccountId, destinationAccountI
     const handleClose = () => {
         void run(
             withDepositPayoutService(service => service.closeDepositTo(depositAccountId, destinationAccountId, amountReceived)).pipe(
-                Effect.andThen(Effect.sync(() => void dismissAllOrReplace('/'))),
+                Effect.andThen(finishWhenFocused(() => void dismissAllOrReplace('/'))),
                 toastOnFailure(t`Could not close deposit`)
             )
         );

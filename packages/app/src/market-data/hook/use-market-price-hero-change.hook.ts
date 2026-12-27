@@ -1,10 +1,10 @@
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { useFormatDigits } from '../../i18n/hook/use-format-digits.hook';
 import { useFormatGainPercent } from '../../i18n/hook/use-format-gain-percent.hook';
 import { getMarketChangeSign } from '../utils/get-market-change-sign.util';
 import { getMarketMoveClassName } from '../utils/get-market-move-class-name.util';
-import { roundHalfExpand } from '../utils/round-half-expand.util';
 
 const MIN_FRACTION_DIGITS = 2;
 

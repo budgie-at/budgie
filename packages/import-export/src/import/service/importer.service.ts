@@ -341,6 +341,7 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                 const normalizedRows = rows.map(row => normalizeRow(row, columnMap));
                 const { accountInputs, categoryInputs } = yield* collectEntities(rows, normalizedRows, instrumentsMap);
 
+                yield* settingsRepository.update({ defaultAccountId: null });
                 yield* Effect.all(
                     [
                         accountRepository.truncate,

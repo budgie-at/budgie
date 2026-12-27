@@ -3,7 +3,7 @@ import { getTransactionCategoryEntries } from '@budgie/ledger';
 import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 
-import { isDefined, isEmptyArray } from '@rnw-community/shared';
+import { emptyFn, isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { useOpenModal } from '../../@generic/hook/use-open-modal/use-open-modal.hook';
 import { showActionToast } from '../../@generic/utils/show-action-toast/show-action-toast';
@@ -29,19 +29,6 @@ export const useOpenConvertToInstallment = (transaction: TransactionWithRelation
         return null;
     }
 
-    const handleUndoPlan = (accountId: number) => () =>
-        void revert(
-            accountId,
-            () => {
-                if (router.canGoBack()) {
-                    router.back();
-                } else {
-                    router.replace('/');
-                }
-            },
-            false
-        );
-
     return () =>
         void openConvertToInstallment(
             {
@@ -52,10 +39,13 @@ export const useOpenConvertToInstallment = (transaction: TransactionWithRelation
                 accountTitle: sourceEntry.account.title,
                 operatedAt: transaction.operatedAt
             },
-            accountId => {
+            (accountId, wasOnTop) => {
                 if (isDefined(accountId)) {
-                    showActionToast(t`Plan created`, { label: t`Undo`, onPress: handleUndoPlan(accountId) });
-                    router.push({ pathname: '/account/[id]/details', params: { id: String(accountId) } });
+                    showActionToast(t`Plan created`, { label: t`Undo`, onPress: () => void revert(accountId, emptyFn, false) });
+
+                    if (wasOnTop) {
+                        router.push({ pathname: '/account/[id]/details', params: { id: String(accountId) } });
+                    }
                 }
             }
         );

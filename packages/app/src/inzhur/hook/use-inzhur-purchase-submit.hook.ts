@@ -6,7 +6,7 @@ import { useFormContext } from 'react-hook-form';
 import { isDefined } from '@rnw-community/shared';
 
 import { useProtectedAmountLabel } from '../../@generic/hook/use-protected-amount-label.hook';
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { goBackOrReplace } from '../../@generic/utils/go-back-or-replace.util';
 import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error-toast';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
@@ -17,7 +17,7 @@ import type { InzhurPurchaseFormValues } from '../constant/inzhur-purchase-form-
 
 export const useInzhurPurchaseSubmit = (topUpTransactionId: number) => {
     const { t } = useLingui();
-    const { isLoading, run } = useSingleFlight();
+    const { finishWhenFocused, isLoading, run } = useScreenFlight();
     const { handleSubmit, reset } = useFormContext<InzhurPurchaseFormValues>();
 
     const formatAmount = useProtectedAmountLabel();
@@ -44,7 +44,7 @@ export const useInzhurPurchaseSubmit = (topUpTransactionId: number) => {
     const handleSave = handleSubmit(values =>
         run(
             recordPurchase(values).pipe(
-                Effect.tap(() => Effect.sync(() => void goBackOrReplace('/'))),
+                Effect.tap(() => finishWhenFocused(() => void goBackOrReplace('/'))),
                 Effect.catchTags(purchaseFailureToasts),
                 toastOnFailure(title)
             )

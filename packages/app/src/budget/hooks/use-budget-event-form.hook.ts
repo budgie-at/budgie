@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { confirmAlert } from '../../@generic/utils/confirm-alert/confirm-alert.util';
 import { goBackOrReplace } from '../../@generic/utils/go-back-or-replace.util';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
@@ -44,7 +44,7 @@ const buildEventFormValues = (
 
 export const useBudgetEventForm = ({ defaultInstrumentId, editingId }: UseBudgetEventFormOptionsInterface) => {
     const { t } = useLingui();
-    const { run, isLoading: isSubmitting } = useSingleFlight();
+    const { finishWhenFocused, run, isLoading: isSubmitting } = useScreenFlight();
     const isEditing = isPositiveNumber(editingId);
     const { budget: event, isLoading: isEventLoading, isError: isEventError } = useGetEventBudgetQuery(isEditing ? editingId : 0);
     const {
@@ -79,7 +79,7 @@ export const useBudgetEventForm = ({ defaultInstrumentId, editingId }: UseBudget
                         yield* budgetService.createBudget(payload);
                     }
 
-                    goBackOrReplace(FALLBACK_ROUTE);
+                    yield* finishWhenFocused(() => void goBackOrReplace(FALLBACK_ROUTE));
                 }).pipe(toastOnFailure(isEditing ? t`Could not save event` : t`Could not create event`))
             )
         )();
@@ -107,7 +107,7 @@ export const useBudgetEventForm = ({ defaultInstrumentId, editingId }: UseBudget
                 const budgetService = yield* BudgetService;
 
                 yield* budgetService.deleteBudget(editingId);
-                router.dismissTo(FALLBACK_ROUTE);
+                yield* finishWhenFocused(() => void router.dismissTo(FALLBACK_ROUTE));
             }).pipe(toastOnFailure(t`Could not delete event`))
         );
 

@@ -42,25 +42,27 @@ export class TransactionEntryPositionRepository extends Context.Service<Transact
 
             const cashReturnMicrosSql = sql<number>`COALESCE(SUM(CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN ${TransactionEntryEntityTable.baseAmount} ELSE -${TransactionEntryEntityTable.baseAmount} END), 0)`;
 
+            const transferAccountIdSql = sql<number | null>`(
+                SELECT opposite.account_id FROM transaction_entries opposite
+                INNER JOIN accounts destination ON destination.id = opposite.account_id
+                WHERE ${TransactionEntityTable.type} = ${TransactionTypeEnum.TRANSFER}
+                  AND ${TransactionEntryEntityTable.type} IN (${TransactionEntryTypeEnum.DEBIT}, ${TransactionEntryTypeEnum.CREDIT})
+                  AND opposite.transaction_id = ${TransactionEntryEntityTable.transactionId}
+                  AND opposite.type IN (${TransactionEntryTypeEnum.DEBIT}, ${TransactionEntryTypeEnum.CREDIT})
+                  AND opposite.type != ${TransactionEntryEntityTable.type}
+                  AND opposite.deleted_at IS NULL AND opposite.original_transaction_id IS NULL
+                  AND destination.deleted_at IS NULL
+                  AND ${isUnitAccountSql(sql`destination.type`, sql`destination.instrument_id`)}
+                  AND destination.instrument_id = ${AccountEntityTable.instrumentId}
+                LIMIT 1
+            )`;
+
             const buildPositionFields = (baseInstrumentId: number) => ({
                 type: TransactionEntryEntityTable.type,
                 isAdjustment: sql<boolean>`${TransactionEntityTable.type} = ${TransactionTypeEnum.ADJUSTMENT}`.mapWith(Boolean),
                 accountId: AccountEntityTable.id,
                 isActive: AccountEntityTable.isActive,
-                transferAccountId: sql<number | null>`(
-                    SELECT opposite.account_id FROM transaction_entries opposite
-                    INNER JOIN accounts destination ON destination.id = opposite.account_id
-                    WHERE ${TransactionEntityTable.type} = ${TransactionTypeEnum.TRANSFER}
-                      AND ${TransactionEntryEntityTable.type} IN (${TransactionEntryTypeEnum.DEBIT}, ${TransactionEntryTypeEnum.CREDIT})
-                      AND opposite.transaction_id = ${TransactionEntryEntityTable.transactionId}
-                      AND opposite.type IN (${TransactionEntryTypeEnum.DEBIT}, ${TransactionEntryTypeEnum.CREDIT})
-                      AND opposite.type != ${TransactionEntryEntityTable.type}
-                      AND opposite.deleted_at IS NULL AND opposite.original_transaction_id IS NULL
-                      AND destination.deleted_at IS NULL
-                      AND ${isUnitAccountSql(sql`destination.type`, sql`destination.instrument_id`)}
-                      AND destination.instrument_id = ${AccountEntityTable.instrumentId}
-                    LIMIT 1
-                )`,
+                transferAccountId: transferAccountIdSql,
                 amount: TransactionEntryEntityTable.amount,
                 feeBaseAmount: sql<
                     number | null
@@ -97,7 +99,11 @@ export class TransactionEntryPositionRepository extends Context.Service<Transact
                     .orderBy(
                         asc(TransactionEntityTable.operatedAt),
                         sql`${TransactionEntityTable.type} != ${TransactionTypeEnum.ADJUSTMENT}`,
+                        sql`CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN 0 WHEN ${transferAccountIdSql} IS NOT NULL THEN 1 ELSE 2 END`,
+                        asc(TransactionEntityTable.createdAt),
+                        asc(TransactionEntityTable.syncId),
                         asc(TransactionEntityTable.id),
+                        asc(TransactionEntryEntityTable.syncId),
                         asc(TransactionEntryEntityTable.id)
                     );
 

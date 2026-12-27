@@ -4,6 +4,7 @@ import {
     AccountWithInstrumentEntityInterface,
     AiLanguageModelEnum,
     CategoryEntityInterface,
+    LanguageEnum,
     SettingsRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
@@ -74,10 +75,11 @@ const suggestCategoryFor = (description: string, categories: CategoryEntityInter
 
 const extractAndMapTransactions = Effect.fn('useLlmCategorization.extractAndMapTransactions')(function* (
     text: string,
+    language: LanguageEnum,
     accounts: AccountWithInstrumentEntityInterface[],
     categories: CategoryEntityInterface[]
 ) {
-    const extracted = yield* withVoiceLlmService(voiceLlmService => voiceLlmService.extractTransactions(text));
+    const extracted = yield* withVoiceLlmService(voiceLlmService => voiceLlmService.extractTransactions(text, language));
 
     if (!isNotEmptyArray(extracted)) {
         return yield* Effect.die(new Error('Failed to extract transactions from text'));
@@ -106,7 +108,7 @@ const runVoiceCategorization = (text: string, accounts: AccountWithInstrumentEnt
 
         return yield* Effect.acquireUseRelease(
             Effect.forEach(subsystems, subsystem => aiModelResidencyService.acquire(subsystem), { concurrency: 'unbounded' }),
-            () => extractAndMapTransactions(text, accounts, categories),
+            () => extractAndMapTransactions(text, settings.language, accounts, categories),
             () => Effect.forEach(subsystems, subsystem => aiModelResidencyService.release(subsystem), { discard: true })
         );
     });
