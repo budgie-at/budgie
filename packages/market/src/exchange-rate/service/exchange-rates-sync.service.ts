@@ -19,6 +19,7 @@ import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { MaxRetryAfter } from '../../@generic/constant/max-retry-after.constant';
 import { fetchJson } from '../../@generic/utils/fetch-json.util';
 import { HistoricalExchangeRateRepository } from '../../historical-exchange-rate/repository/historical-exchange-rate.repository';
 import { YahooMarketDataService } from '../../market-data/service/yahoo-market-data.service';
@@ -267,6 +268,7 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                     const syncedAtMs = yield* Clock.currentTimeMillis;
                     yield* Ref.set(lastSyncedAtMs, syncedAtMs);
                 },
+                Effect.provideService(MaxRetryAfter, fetchTimeoutMs),
                 syncPermit.withPermitsIfAvailable(1),
                 Effect.asVoid
             )
