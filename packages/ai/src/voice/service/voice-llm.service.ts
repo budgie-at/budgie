@@ -9,10 +9,12 @@ import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/sha
 
 import { ChatInvoker } from '../../chat/service/chat-invoker.service';
 import { ITEM_EXTRACTION_PROMPT, VOICE_EXTRACTION_GENERATION_OPTIONS } from '../constant/voice-prompt.constant';
+import { VOICE_WORD_PATTERN } from '../constant/voice-word-pattern.constant';
 import { ExtractedVoiceTransactionInterface } from '../interface/extracted-voice-transaction.interface';
 import { isCurrencyEnum } from '../type-guard/is-currency-enum.type-guard';
 import { convertNumberWords } from '../utils/convert-number-words.util';
-import { isNumberWord } from '../utils/is-number-word.util';
+import { getVoiceNumberTable } from '../utils/get-voice-number-tables.util';
+import { normalizeNumberWord } from '../utils/normalize-number-word.util';
 
 export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie/ai/VoiceLlmService', {
     make: Effect.gen(function* () {
@@ -86,6 +88,18 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             [LanguageEnum.FR]: ['et']
         };
 
+        const FRACTION_WORDS_BY_LANGUAGE: Record<LanguageEnum, readonly string[]> = {
+            [LanguageEnum.EN]: ['point', 'dot', 'comma', 'half', 'quarter', 'cent', 'cents'],
+            [LanguageEnum.UK]: ['кома', 'цілих', 'пів', 'половиною', 'копійка', 'копійки', 'копійок', 'цент', 'центи', 'центів'],
+            [LanguageEnum.DE]: ['punkt', 'komma', 'halb', 'halbe', 'cent', 'cents'],
+            [LanguageEnum.ES]: ['punto', 'coma', 'medio', 'media', 'céntimo', 'céntimos', 'centavo', 'centavos'],
+            [LanguageEnum.FR]: ['point', 'virgule', 'demi', 'demie', 'centime', 'centimes']
+        };
+
+        const SPANISH_DECIMAL_CONNECTOR = 'con';
+
+        const ALL_FRACTION_WORDS = new Set(Object.values(FRACTION_WORDS_BY_LANGUAGE).flat());
+
         const ALL_CURRENCY_TERMS = Object.values(CURRENCY_TERMS_BY_LANGUAGE).flatMap(byLanguage => Object.values(byLanguage).flat());
 
         const ALL_ITEM_SEPARATORS = Object.values(ITEM_SEPARATORS_BY_LANGUAGE).flat();
@@ -95,8 +109,6 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
         const ITEM_SEPARATOR_PATTERN = new RegExp(String.raw`;+|,(?!\d)|\s+(?:${buildAlternation(ALL_ITEM_SEPARATORS)})\s+`, 'iu');
 
         const DIGIT_PATTERN = /\d/u;
-
-        const WORD_PATTERN = /\d+(?:[.,]\d+)?|\p{L}+(?:['’ʼ]\p{L}+)*/gu;
 
         const NUMBER_PATTERN = /\d+(?:[.,]\d+)?/gu;
 
@@ -161,6 +173,9 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 .map(segment => parseVoiceSegment(segment))
                 .filter(isDefined);
 
+        const isNumberWord = (word: string): boolean =>
+            Object.values(LanguageEnum).some(language => getVoiceNumberTable(language).vocabulary.has(normalizeNumberWord(word, language)));
+
         const hasVoiceAmountSignal = (text: string): boolean => {
             if (!isNotEmptyString(text)) {
                 return false;
@@ -169,11 +184,23 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
                 return true;
             }
 
-            return (text.match(WORD_PATTERN) ?? []).some(isNumberWord);
+            return (text.match(VOICE_WORD_PATTERN) ?? []).some(isNumberWord);
         };
 
         const isNumberOnly = (description: string): boolean =>
             description.split(/[\s-]+/u).every(word => DIGIT_PATTERN.test(word) || isNumberWord(word));
+
+        const isPartlyRead = (text: string): boolean =>
+            text.split(ITEM_SEPARATOR_PATTERN).some(segment => {
+                const words = segment.toLowerCase().match(VOICE_WORD_PATTERN) ?? [];
+                const amountPosition = words.findIndex(word => DIGIT_PATTERN.test(word));
+                const unreadCandidates = amountPosition === -1 ? words : words.slice(Math.max(0, amountPosition - 1), amountPosition);
+
+                return (
+                    words.some(word => ALL_FRACTION_WORDS.has(word)) ||
+                    unreadCandidates.some(word => word === SPANISH_DECIMAL_CONNECTOR || isNumberWord(word))
+                );
+            });
 
         const hasSeveralNumbersInSegment = (text: string): boolean =>
             text.split(ITEM_SEPARATOR_PATTERN).some(segment => [...segment.matchAll(NUMBER_PATTERN)].length > 1);
@@ -237,8 +264,10 @@ export class VoiceLlmService extends Context.Service<VoiceLlmService>()('@budgie
             spokenText: string,
             language: LanguageEnum
         ) {
-            const text = convertNumberWords(spokenText, language, ALL_CURRENCY_TERMS);
-            const isAmbiguous = text !== spokenText && hasSeveralNumbersInSegment(text);
+            const convertedText = convertNumberWords(spokenText, language, ALL_CURRENCY_TERMS);
+            const isConverted = convertedText !== spokenText;
+            const text = isConverted && isPartlyRead(convertedText) ? spokenText : convertedText;
+            const isAmbiguous = isConverted && (text === spokenText || hasSeveralNumbersInSegment(text));
             const simpleTransactions = isAmbiguous ? [] : parseSimpleVoiceTransactions(text);
 
             if (isNotEmptyArray(simpleTransactions)) {

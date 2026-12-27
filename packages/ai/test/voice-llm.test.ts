@@ -8,25 +8,43 @@ import { VoiceLlmService } from '../src/voice/service/voice-llm.service';
 
 import { TestDbLayer } from './test-context';
 
-const extractWith = (response: string, text: string, language = LanguageEnum.EN) =>
-    Effect.flatMap(VoiceLlmService, voiceLlmService => voiceLlmService.extractTransactions(text, language)).pipe(
-        Effect.provide(
-            VoiceLlmService.layer.pipe(
-                Layer.provide(Layer.succeed(ChatInvoker, { isReady: Effect.succeed(true), generate: () => Effect.succeed(response) }))
-            )
-        )
-    );
-
-const extractWithoutModel = (text: string, language: LanguageEnum) =>
+const extractUsing = (generate: (text: string) => Effect.Effect<string>, text: string, language: LanguageEnum) =>
     Effect.flatMap(VoiceLlmService, voiceLlmService => voiceLlmService.extractTransactions(text, language)).pipe(
         Effect.provide(
             VoiceLlmService.layer.pipe(
                 Layer.provide(
-                    Layer.succeed(ChatInvoker, { isReady: Effect.succeed(true), generate: () => Effect.die('model must not be called') })
+                    Layer.succeed(ChatInvoker, {
+                        isReady: Effect.succeed(true),
+                        generate: (_systemPrompt: string, prompt: string) => generate(prompt)
+                    })
                 )
             )
         )
     );
+
+const extractWith = (response: string, text: string, language = LanguageEnum.EN) =>
+    extractUsing(() => Effect.succeed(response), text, language);
+
+const extractWithoutModel = (text: string, language: LanguageEnum) =>
+    extractUsing(() => Effect.die('model must not be called'), text, language);
+
+const promptFor = (text: string, language: LanguageEnum) =>
+    Effect.gen(function* () {
+        const prompts: string[] = [];
+
+        yield* extractUsing(
+            prompt =>
+                Effect.sync(() => {
+                    prompts.push(prompt);
+
+                    return '[{"description":"model","amount":1,"currency":null}]';
+                }),
+            text,
+            language
+        );
+
+        return prompts;
+    });
 
 const SPOKEN_AMOUNTS: readonly (readonly [LanguageEnum, string, string, number, CurrencyEnum | null])[] = [
     [LanguageEnum.UK, 'кава сто гривень', 'кава', 100, CurrencyEnum.UAH],
@@ -65,10 +83,36 @@ const SPOKEN_AMOUNTS: readonly (readonly [LanguageEnum, string, string, number, 
     [LanguageEnum.FR, 'un café vingt euros', 'un café', 20, CurrencyEnum.EUR],
     [LanguageEnum.DE, 'eine Pizza zwölf Euro', 'eine Pizza', 12, CurrencyEnum.EUR],
     [LanguageEnum.EN, 'one ticket fifty dollars', 'one ticket', 50, CurrencyEnum.USD],
+    [LanguageEnum.DE, 'Kaffee ein Euro', 'Kaffee', 1, CurrencyEnum.EUR],
+    [LanguageEnum.ES, 'café con leche veinte euros', 'café con leche', 20, CurrencyEnum.EUR],
+    [LanguageEnum.ES, 'café un euro', 'café', 1, CurrencyEnum.EUR],
+    [LanguageEnum.ES, 'cine veintiún euros', 'cine', 21, CurrencyEnum.EUR],
     [LanguageEnum.FR, 'vélo neuf 300 euros', 'vélo neuf', 300, CurrencyEnum.EUR],
     [LanguageEnum.EN, 'once a week cleaning 40', 'once a week cleaning', 40, null],
     [LanguageEnum.EN, 'bonbon 50 cents', 'bonbon cents', 50, null],
     [LanguageEnum.EN, 'second hand chair 15.50', 'second hand chair', 15.5, null]
+];
+
+const PARTLY_READ_PHRASES: readonly (readonly [LanguageEnum, string])[] = [
+    [LanguageEnum.EN, 'coffee twenty and tea five'],
+    [LanguageEnum.EN, 'coffee five and taxi twenty'],
+    [LanguageEnum.EN, 'coffee three fifty'],
+    [LanguageEnum.EN, 'coffee four ninety nine'],
+    [LanguageEnum.EN, 'parking two fifty dollars'],
+    [LanguageEnum.EN, 'five point five dollars coffee'],
+    [LanguageEnum.EN, 'coffee two point fifty'],
+    [LanguageEnum.EN, 'coffee five dollars and fifty cents'],
+    [LanguageEnum.EN, 'gum fifty cents'],
+    [LanguageEnum.EN, 'taxi twenty and a half euros'],
+    [LanguageEnum.UK, 'кава двадцять гривень і чай п’ять'],
+    [LanguageEnum.UK, 'кава п’ять гривень п’ятдесят копійок'],
+    [LanguageEnum.UK, 'таксі двадцять з половиною гривень'],
+    [LanguageEnum.DE, 'Kaffee fünf Komma fünf Euro'],
+    [LanguageEnum.DE, 'Kaffee drei fünfzig'],
+    [LanguageEnum.ES, 'café cuatro con cincuenta'],
+    [LanguageEnum.ES, 'café cuatro cincuenta'],
+    [LanguageEnum.FR, 'café quatre cinquante'],
+    [LanguageEnum.FR, 'café cinq euros et cinquante centimes']
 ];
 
 layer(TestDbLayer)('VoiceLlmService', it => {
@@ -80,11 +124,11 @@ layer(TestDbLayer)('VoiceLlmService', it => {
         })
     );
 
-    it.effect('keeps an ordinary word before a digit amount', () =>
+    it.effect('hands the model the spoken phrase when only a part of its amounts can be read', () =>
         Effect.gen(function* () {
-            expect(yield* extractWithoutModel('once a week cleaning 40', LanguageEnum.EN)).toEqual([
-                { description: 'once a week cleaning', amount: 40, currency: null }
-            ]);
+            for (const [language, text] of PARTLY_READ_PHRASES) {
+                expect(yield* promptFor(text, language)).toEqual([text]);
+            }
         })
     );
 
@@ -99,23 +143,7 @@ layer(TestDbLayer)('VoiceLlmService', it => {
 
     it.effect('hands the model digits when one segment holds several spoken amounts', () =>
         Effect.gen(function* () {
-            const prompts: string[] = [];
-            const generate = (_systemPrompt: string, text: string) =>
-                Effect.sync(() => {
-                    prompts.push(text);
-
-                    return '[{"description":"кава","amount":100,"currency":"UAH"},{"description":"таксі","amount":200,"currency":null}]';
-                });
-            const result = yield* Effect.flatMap(VoiceLlmService, voiceLlmService =>
-                voiceLlmService.extractTransactions('кава сто гривень таксі двісті', LanguageEnum.UK)
-            ).pipe(
-                Effect.provide(
-                    VoiceLlmService.layer.pipe(Layer.provide(Layer.succeed(ChatInvoker, { isReady: Effect.succeed(true), generate })))
-                )
-            );
-
-            expect(prompts).toEqual(['кава 100 гривень таксі 200']);
-            expect(result).toHaveLength(2);
+            expect(yield* promptFor('кава сто гривень таксі двісті', LanguageEnum.UK)).toEqual(['кава 100 гривень таксі 200']);
         })
     );
 

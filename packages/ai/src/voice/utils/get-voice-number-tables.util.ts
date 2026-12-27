@@ -31,7 +31,12 @@ const LANGUAGE_SOURCES: Record<
         connectors: ['and'],
         leadingOne: 'one'
     },
-    [LanguageEnum.DE]: { spell: value => [toGermanWords(value)], thousands: ['tausend'], connectors: [], leadingOne: 'ein' },
+    [LanguageEnum.DE]: {
+        spell: value => [toGermanWords(value), toGermanWords(value).replace(/eins$/u, 'ein')],
+        thousands: ['tausend'],
+        connectors: [],
+        leadingOne: 'ein'
+    },
     [LanguageEnum.UK]: {
         spell: value => {
             const feminine = toUkrainianWords(value, { gender: 'feminine' });
@@ -43,7 +48,11 @@ const LANGUAGE_SOURCES: Record<
         leadingOne: null
     },
     [LanguageEnum.ES]: {
-        spell: value => [toSpanishWords(value), toSpanishWords(value, { gender: 'feminine' })],
+        spell: value => {
+            const masculine = toSpanishWords(value);
+
+            return [masculine, masculine.replace(/uno$/u, 'un'), toSpanishWords(value, { gender: 'feminine' })];
+        },
         thousands: ['mil'],
         connectors: ['y'],
         leadingOne: null

@@ -2,12 +2,13 @@ import { LanguageEnum } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
+import { VOICE_WORD_PATTERN } from '../constant/voice-word-pattern.constant';
+
 import { getVoiceNumberTable } from './get-voice-number-tables.util';
 import { normalizeNumberWord } from './normalize-number-word.util';
 
 import type { VoiceNumberTokenInterface } from '../interface/voice-number-token.interface';
 
-const TOKEN_PATTERN = /\d+(?:[.,]\d+)?|\p{L}+(?:['’ʼ]\p{L}+)*/gu;
 const COMPOUND_THOUSAND_PATTERN = /(tausend)/iu;
 const DIGIT_PATTERN = /^\d/u;
 const REST_DIGITS_PATTERN = /^\d{3}$/u;
@@ -18,7 +19,7 @@ const SMALLEST_BARE_AMOUNT = 10;
 const AMBIGUOUS_WORDS = new Set(['cent', 'cents', 'elf', 'mil', 'once', 'seize']);
 
 const tokenize = (text: string): VoiceNumberTokenInterface[] => {
-    const words = [...text.matchAll(TOKEN_PATTERN)].flatMap(match => {
+    const words = [...text.matchAll(VOICE_WORD_PATTERN)].flatMap(match => {
         const parts = match[0].split(COMPOUND_THOUSAND_PATTERN).filter(isNotEmptyString);
 
         return parts.map((word, position) => ({ word, start: match.index + parts.slice(0, position).join('').length }));
