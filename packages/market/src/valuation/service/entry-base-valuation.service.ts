@@ -457,8 +457,6 @@ export class EntryBaseValuationService extends Context.Service<EntryBaseValuatio
                 (sourceInstrumentId: number, targetInstrumentId: number, operatedAt: Date) =>
                     resolveBaseExchangeRateOrNull(queryLookups, sourceInstrumentId, targetInstrumentId, formatUtcDay(operatedAt))
             ),
-            resolveHistoricalBaseExchangeRateForDay: (sourceInstrumentId: number, targetInstrumentId: number, rateDate: string) =>
-                resolveBaseExchangeRateOrNull(queryLookups, sourceInstrumentId, targetInstrumentId, rateDate),
             makeRangeRates: Effect.fn('EntryBaseValuationService.makeRangeRates')(function* (
                 fromDate: string,
                 toDate: string,

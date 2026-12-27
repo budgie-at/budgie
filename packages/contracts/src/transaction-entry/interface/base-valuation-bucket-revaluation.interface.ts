@@ -1,7 +1,5 @@
-export interface BaseValuationBucketRevaluationInterface {
-    readonly rateDate: string;
-    readonly sourceInstrumentId: number;
-    readonly baseInstrumentId: number;
+import type { BaseValuationBucketUpdateInterface } from './base-valuation-bucket-update.interface';
+
+export interface BaseValuationBucketRevaluationInterface extends BaseValuationBucketUpdateInterface {
     readonly previousBaseExchangeRate: number;
-    readonly baseExchangeRate: number;
 }

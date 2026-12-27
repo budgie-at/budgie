@@ -304,12 +304,8 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                         bucket.sourceInstrumentId !== baseInstrument.id &&
                         (instrument?.type === InstrumentTypeEnum.FIAT || bucket.sourceInstrumentId === job.instrumentId)
                 );
-                const resolveBucketRates = Effect.forEach(buckets, bucket =>
-                    entryBaseValuationService.resolveHistoricalBaseExchangeRateForDay(
-                        bucket.sourceInstrumentId,
-                        baseInstrument.id,
-                        bucket.rateDate
-                    )
+                const resolveBucketRates = Effect.flatMap(entryBaseValuationService.makeRangeRates(job.fromDate, job.toDate), ({ rate }) =>
+                    Effect.forEach(buckets, bucket => rate(bucket.sourceInstrumentId, baseInstrument.id, bucket.rateDate))
                 );
                 const previousRates = yield* resolveBucketRates;
 
@@ -317,25 +313,18 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
 
                 const nextRates = yield* resolveBucketRates;
 
-                yield* Effect.forEach(
-                    buckets,
-                    (bucket, index) => {
+                yield* transactionEntryBaseValuationRepository.revalueBaseValuationBuckets(
+                    baseInstrument.id,
+                    buckets.flatMap(({ rateDate, sourceInstrumentId }, index) => {
                         const previousBaseExchangeRate = previousRates[index];
                         const baseExchangeRate = nextRates[index];
 
                         return isDefined(previousBaseExchangeRate) &&
                             isDefined(baseExchangeRate) &&
                             previousBaseExchangeRate !== baseExchangeRate
-                            ? transactionEntryBaseValuationRepository.revalueBaseValuationBucket({
-                                  rateDate: bucket.rateDate,
-                                  sourceInstrumentId: bucket.sourceInstrumentId,
-                                  baseInstrumentId: baseInstrument.id,
-                                  previousBaseExchangeRate,
-                                  baseExchangeRate
-                              })
-                            : Effect.void;
-                    },
-                    { discard: true }
+                            ? [{ rateDate, sourceInstrumentId, previousBaseExchangeRate, baseExchangeRate }]
+                            : [];
+                    })
                 );
                 yield* transactionEntryBaseValuationRepository.rebaseSecurityTradeCosts(baseInstrument.id);
             });

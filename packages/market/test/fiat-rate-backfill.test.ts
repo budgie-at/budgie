@@ -1,6 +1,8 @@
+import { makeTestDatabase } from '@budgie-at/test-kit';
 import {
     AccountRepository,
     CurrencyEnum,
+    Db,
     HistoricalExchangeRateEntityTable,
     InstrumentMarketDataJobEntityTable,
     InstrumentMarketDataJobStatusEnum,
@@ -74,11 +76,21 @@ const prepareHryvniaAccount = Effect.fnUntraced(function* () {
     return { dollar, hryvnia, account };
 });
 
-const seedHistoryValuedExpense = Effect.fnUntraced(function* (accountId: number, baseInstrumentId: number, baseExchangeRate: number) {
+const resolveStaleRate = (sourceInstrumentId: number, targetInstrumentId: number) =>
+    Effect.flatMap(EntryBaseValuationService, service =>
+        service.resolveHistoricalBaseExchangeRateOrNull(sourceInstrumentId, targetInstrumentId, new Date('2026-06-01T12:00:00.000Z'))
+    ).pipe(Effect.flatMap(Effect.fromNullishOr));
+
+const seedHistoryValuedExpense = Effect.fnUntraced(function* (
+    accountId: number,
+    baseInstrumentId: number,
+    baseExchangeRate: number,
+    day = '2026-06-01'
+) {
     const transaction = yield* testSeedService.manualExpense({
         accountId,
         amount: 1000 * PRECISION,
-        operatedAt: new Date('2026-06-01T12:00:00.000Z')
+        operatedAt: new Date(`${day}T12:00:00.000Z`)
     });
 
     yield* testDb
@@ -131,14 +143,9 @@ const findBackfilledRates = (instrumentIds: number[]) =>
 describe('fiat rate backfill', () => {
     it.effect('fills the post-seed gap and revalues history-valued entries at their own day rate', () =>
         Effect.gen(function* () {
-            const entryBaseValuationService = yield* EntryBaseValuationService;
             const { dollar, hryvnia, account } = yield* prepareHryvniaAccount();
-            const staleRate = yield* entryBaseValuationService.resolveHistoricalBaseExchangeRateOrNull(
-                hryvnia.id,
-                dollar.id,
-                new Date('2026-06-01T12:00:00.000Z')
-            );
-            const historyValuedTransactionId = yield* seedHistoryValuedExpense(account.id, dollar.id, staleRate ?? 0);
+            const staleRate = yield* resolveStaleRate(hryvnia.id, dollar.id);
+            const historyValuedTransactionId = yield* seedHistoryValuedExpense(account.id, dollar.id, staleRate);
             const providedTransactionId = yield* seedHistoryValuedExpense(account.id, dollar.id, 0.03);
             const drained = yield* drainFiatJob();
             const rates = yield* findBackfilledRates([hryvnia.id]);
@@ -149,6 +156,25 @@ describe('fiat rate backfill', () => {
             expect((yield* findEntryValuation(historyValuedTransactionId)).baseExchangeRate).toBeCloseTo(0.025, 12);
             expect((yield* findEntryValuation(historyValuedTransactionId)).baseAmount).toBe(25 * PRECISION);
             expect(yield* findEntryValuation(providedTransactionId)).toStrictEqual({ baseExchangeRate: 0.03, baseAmount: 30 * PRECISION });
+        }).pipe(Effect.provide(FiatBackfillLayer))
+    );
+
+    it.effect('revalues every changed day with one entry update', () =>
+        Effect.gen(function* () {
+            const { dollar, hryvnia, account } = yield* prepareHryvniaAccount();
+            const staleRate = yield* resolveStaleRate(hryvnia.id, dollar.id);
+            const transactionIds = yield* Effect.forEach(backfilledDates, day =>
+                seedHistoryValuedExpense(account.id, dollar.id, staleRate, day)
+            );
+            const statements: string[] = [];
+            const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
+
+            yield* drainFiatJob().pipe(Effect.provideService(Db, observedDatabase));
+
+            expect(statements.filter(statement => statement.includes('SET base_exchange_rate'))).toHaveLength(1);
+            expect((yield* Effect.forEach(transactionIds, findEntryValuation)).map(valuation => valuation.baseAmount)).toStrictEqual(
+                backfilledDates.map(() => 25 * PRECISION)
+            );
         }).pipe(Effect.provide(FiatBackfillLayer))
     );
 
