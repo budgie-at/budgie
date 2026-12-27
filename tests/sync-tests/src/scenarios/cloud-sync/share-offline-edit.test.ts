@@ -46,7 +46,6 @@ interface CaseInterface {
     readonly balances: readonly number[];
     readonly isKnownGap?: (row: RowInterface) => boolean;
     readonly countWaiting?: (row: RowInterface, isOnTablet: boolean) => number;
-    readonly isVisibleAgain?: (row: RowInterface) => boolean;
 }
 
 const LUNCH = 'tx-expense';
@@ -473,7 +472,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 );
                 const visible = clouds.household.pull('new member').flatMap(({ records }) => records.map(openRecord));
 
-                expect(visible.some(({ recordName }) => privateIds.includes(recordName))).toBe(flow.isVisibleAgain?.(row) ?? false);
+                expect(visible.some(({ recordName }) => privateIds.includes(recordName))).toBe(false);
                 yield* expectLedgers(testDb, deviceB);
             })
         );
