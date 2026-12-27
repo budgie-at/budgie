@@ -25,6 +25,7 @@ import { BackgroundSyncSessionService } from '../../sync/service/background-sync
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
 import { appAtomRegistry } from '../constant/app-atom-registry.constant';
 import { splashScreenHiddenAtom } from '../constant/splash-screen-hidden-atom.constant';
+import { DatabaseChangeService } from '../drizzle/service/database-change.service';
 import { appRuntime, bootLoggerLayer } from '../runtime/app.runtime';
 import { BackgroundTaskCoordinatorService } from '../service/background-task-coordinator.service';
 import { Workload } from '../service/workload.service';
@@ -104,6 +105,7 @@ const startCloudServices = Effect.gen(function* () {
 
 const scheduleDeferredStartupTasks = Effect.gen(function* () {
     const workload = yield* Workload;
+    const databaseChangeService = yield* DatabaseChangeService;
 
     yield* workload.schedule(
         'category-icon-backfill',
@@ -121,6 +123,11 @@ const scheduleDeferredStartupTasks = Effect.gen(function* () {
             Effect.andThen(workload.run(withDatabaseMaintenanceService(service => service.compact()))),
             logAndContinue
         ),
+        { replace: true }
+    );
+    yield* workload.schedule(
+        'database-statistics-refresh',
+        logAndContinue(withDatabaseMaintenanceService(service => service.refreshStatisticsAfter(databaseChangeService.changes))),
         { replace: true }
     );
 });

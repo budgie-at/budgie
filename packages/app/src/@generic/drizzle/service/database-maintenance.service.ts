@@ -1,11 +1,13 @@
 /* oxlint-disable lingui/no-unlocalized-strings */
-import { Db, SyncRecordRepository, YIELD_TO_UI } from '@budgie/contracts';
+import { Db, logAndContinue, SyncRecordRepository, YIELD_TO_UI } from '@budgie/contracts';
 import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
+import * as Stream from 'effect/Stream';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -19,6 +21,7 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
         const vectorChunkSize = 1024;
         const minFreelistPages = 1024;
         const minFreelistRatio = 10;
+        const statisticsRefreshDebounce = Duration.seconds(5);
         const CountRowsSchema = Schema.Array(Schema.Struct({ count: Schema.Finite }));
 
         const readCount = Effect.fnUntraced(function* (query: string) {
@@ -72,18 +75,33 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
             yield* $primary.$client.unsafe('PRAGMA wal_checkpoint(TRUNCATE)').raw;
         });
 
+        const refreshStatistics = Effect.fn('DatabaseMaintenanceService.refreshStatistics')(function* () {
+            const { $primary, $replicas } = yield* Db;
+
+            yield* $primary.$client.unsafe('PRAGMA optimize').raw;
+            yield* Effect.forEach($replicas, ({ $client }) => $client.unsafe('PRAGMA writable_schema = RESET').raw, { discard: true });
+        }, SqliteClient.withAsyncQuery);
+
         return {
             compact: Effect.fn('DatabaseMaintenanceService.compact')(function* () {
-                const { $primary } = yield* Db;
+                yield* logAndContinue(refreshStatistics());
+
                 const vectorExit = yield* Effect.forEach(vectorTableNames, compactVectorTable, { discard: true }).pipe(
                     withFileTempStore,
                     Effect.exit
                 );
 
                 yield* withFileTempStore(vacuumWhenFragmented());
-                yield* $primary.$client.unsafe('PRAGMA optimize').raw;
                 yield* vectorExit;
             }, SqliteClient.withAsyncQuery),
+            refreshStatisticsAfter: (changes: Stream.Stream<ReadonlyArray<string>>) =>
+                changes.pipe(
+                    Stream.filter(tableNames => tableNames.includes('transactions')),
+                    Stream.debounce(statisticsRefreshDebounce),
+                    Stream.runForEach(() =>
+                        logAndContinue(Effect.andThen(workload.awaitBackgroundAllowed, workload.run(refreshStatistics())))
+                    )
+                ),
             packSyncRecords: Effect.fn('DatabaseMaintenanceService.packSyncRecords')(function* () {
                 let lastRowId: number | null = 0;
 
