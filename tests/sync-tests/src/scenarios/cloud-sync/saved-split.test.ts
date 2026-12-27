@@ -14,7 +14,7 @@ const SET_CATEGORY = `UPDATE transaction_entries SET category_id = (SELECT id FR
     WHERE sync_id LIKE '%-0'`;
 
 const cases = [
-    { name: 'two amount edits', leading: setAmounts([6, 2, 2]), trailing: setAmounts([5, 2, 3]), result: ['5 -', '2 -', '3 -'] },
+    { name: 'two amount edits', leading: setAmounts([6, 2, 2]), trailing: setAmounts([4, 3, 3]), result: ['4 -', '3 -', '3 -'] },
     { name: 'a category, then amounts', leading: SET_CATEGORY, trailing: setAmounts([4, 4, 2]), result: ['4 Custom', '4 -', '2 -'] },
     { name: 'amounts, then a category', leading: setAmounts([4, 4, 2]), trailing: SET_CATEGORY, result: ['4 Custom', '4 -', '2 -'] },
     {

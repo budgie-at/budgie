@@ -279,6 +279,10 @@ describe('cloud-sync/connecting a bank to a shared account', () => {
                     yield* linkKnownConnection;
                     yield* phone.run('UPDATE bank_integrations SET sync_zone = ?', tokenZone);
                     yield* phone.run(
+                        `INSERT INTO sync_outbox (record_type, sync_zone, sync_id) SELECT 'BankIntegration', sync_zone, sync_id FROM bank_integrations
+                            WHERE true ON CONFLICT DO NOTHING`
+                    );
+                    yield* phone.run(
                         `INSERT INTO bank_integrations (provider, token, label, sync_id, sync_zone, created_at, updated_at)
                             SELECT provider, 'synced-device-placeholder:' || sync_id, 'Copy', sync_id, ?, created_at, updated_at FROM bank_integrations`,
                         copyZone

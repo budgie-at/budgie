@@ -81,7 +81,8 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                                 (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, system_fields, payload)
                             SELECT r.sync_zone, r.sync_id, r.record_type, ?, ?, r.system_fields, r.payload
                             FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id
-                            WHERE t.id ${IN_IDS} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND r.payload IS NOT NULL`,
+                            WHERE t.id ${IN_IDS} AND t.sync_zone = '${PERSONAL_SYNC_ZONE}' AND r.payload IS NOT NULL
+                                AND (t.consolidation_type IS NULL OR json_extract(r.payload, '$.encryptedFields.consolidationType') IS NOT NULL)`,
                             [tableName, missingSyncId, JSON.stringify(ids)]
                         )
                     )

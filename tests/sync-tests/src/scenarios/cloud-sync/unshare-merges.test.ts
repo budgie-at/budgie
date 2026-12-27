@@ -625,7 +625,15 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                     yield* exchange;
                     yield* phone.save('top-up', { amounts: [7, 7] }, 60);
                     yield* replaceOnTablet(replaced);
-                    yield* phone.expectState({ balances: [-AMOUNT, AMOUNT], pending: 0, outbox: [], hollow: 0, entriesOfDeleted: 0 });
+                    const amount = 'order' in delivery ? AMOUNT : EDITED_AMOUNT;
+
+                    yield* phone.expectState({
+                        balances: [-amount, amount],
+                        pending: 0,
+                        outbox: [],
+                        hollow: 0,
+                        entriesOfDeleted: 0
+                    });
                     yield* expectSame(phone, tablet);
                 })
         );

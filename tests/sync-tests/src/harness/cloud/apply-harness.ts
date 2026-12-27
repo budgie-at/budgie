@@ -76,7 +76,7 @@ export const applyPulledBatches = (
         return results;
     });
 
-const uploadBatch = (database: DB, clouds: ShareCloudsInterface, unknownItems: Set<string>) =>
+const uploadBatch = (database: DB, clouds: ShareCloudsInterface, itemsForLater: Set<string>) =>
     onDevice(
         database,
         Effect.gen(function* () {
@@ -89,7 +89,7 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface, unknownItems: S
             const recordTypes = new Map(outbox.map(row => [`${row.syncZone}|${row.syncId}`, row.recordType]));
             const batch = yield* uploadService.pending(
                 10_000,
-                unknownItems,
+                itemsForLater,
                 [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE],
                 clouds.userName ?? null
             );
@@ -142,9 +142,17 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface, unknownItems: S
                 const { isUnknown, conflicts } = yield* findConflicts(save.records);
 
                 if (isUnknown) {
-                    unknownItems.add(`${save.syncZone}|${save.syncId}`);
+                    itemsForLater.add(`${save.syncZone}|${save.syncId}`);
                 } else if (isNotEmptyArray(conflicts)) {
                     yield* Effect.forEach(conflicts, conflict => applyService.resolveConflict(conflict), { discard: true });
+                    const waiting = yield* database.$client.unsafe(`SELECT 1 FROM sync_pending WHERE sync_zone = ? AND sync_id = ?`, [
+                        save.syncZone,
+                        save.syncId
+                    ]);
+
+                    if (isNotEmptyArray(waiting)) {
+                        itemsForLater.add(`${save.syncZone}|${save.syncId}`);
+                    }
                 } else {
                     acknowledgements.push(uploadSave(save));
                 }
@@ -180,8 +188,8 @@ const uploadBatch = (database: DB, clouds: ShareCloudsInterface, unknownItems: S
     );
 
 export const drainOutbox = Effect.fnUntraced(function* (database: DB, clouds: ShareCloudsInterface) {
-    const unknownItems = new Set<string>();
-    const first = yield* uploadBatch(database, clouds, unknownItems);
+    const itemsForLater = new Set<string>();
+    const first = yield* uploadBatch(database, clouds, itemsForLater);
     const saves = [...first.saves];
     const deletions = [...first.deletions];
     let batch = first;
@@ -190,7 +198,7 @@ export const drainOutbox = Effect.fnUntraced(function* (database: DB, clouds: Sh
     while (batch.saves.length + batch.deletions.length > 0) {
         rounds += 1;
         expect(rounds, 'the uploads never stop').toBeLessThan(100);
-        batch = yield* uploadBatch(database, clouds, unknownItems);
+        batch = yield* uploadBatch(database, clouds, itemsForLater);
         saves.push(...batch.saves);
         deletions.push(...batch.deletions);
     }

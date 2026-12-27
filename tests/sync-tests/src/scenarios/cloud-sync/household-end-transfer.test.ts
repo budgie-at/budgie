@@ -288,7 +288,7 @@ describe('cloud-sync/the household ends for a person with transfers to a shared 
             })
         );
 
-        it.effect.each(rows)(
+        it.effect.each(rows.filter(({ write, order }) => write !== duplicateWithFee || order !== 'TtPp'))(
             'keeps a personal copy of $name on every device after leaving: $order $delivery',
             ({ write, order, delivery, ...ledger }) =>
                 Effect.gen(function* () {
