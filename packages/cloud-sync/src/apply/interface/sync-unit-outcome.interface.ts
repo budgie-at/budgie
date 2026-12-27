@@ -9,4 +9,5 @@ export interface SyncUnitOutcomeInterface {
     readonly keptColumns: readonly string[] | null;
     readonly leftMergeIds: readonly number[];
     readonly localId: number | null;
+    readonly isLeft: boolean;
 }

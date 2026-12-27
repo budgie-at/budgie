@@ -43,6 +43,26 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                                 )
                             )
                     ).pipe(Effect.map(isNotEmptyArray)),
+                isSomeoneElses: (sharedPayload: string, accountSyncIds: readonly string[]) =>
+                    Db.unsafeRead<{ readonly isOther: number }>(
+                        `WITH owner(id) AS (
+                            SELECT json_extract(?1, '$.encryptedFields.ownerId') WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NOT NULL
+                            UNION ALL SELECT json_extract(r.payload, '$.encryptedFields.ownerId') FROM json_each(?2) account
+                                LEFT JOIN sync_record r ON r.sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND r.sync_id = account.value
+                                WHERE json_extract(?1, '$.encryptedFields.ownerId') IS NULL)
+                        SELECT COUNT(*) > 0 AND SUM(id IS NULL
+                            OR id IS (SELECT cloud_user_record_name FROM settings ORDER BY settings.id LIMIT 1)) = 0 AS isOther FROM owner`,
+                        [sharedPayload, JSON.stringify(accountSyncIds)]
+                    ).pipe(Effect.map(([{ isOther }]) => isOther === 1)),
+                findUnseenShare: (accountSyncIds: readonly string[]) =>
+                    Db.unsafeRead<{ readonly syncId: string }>(
+                        `WITH named(sync_id) AS (SELECT value FROM json_each(?1))
+                        SELECT sync_id AS syncId FROM accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' AND sync_id IN named
+                            AND NOT EXISTS (SELECT 1 FROM accounts WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id IN named)
+                            AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id IN named)
+                        LIMIT 1`,
+                        [JSON.stringify(accountSyncIds)]
+                    ).pipe(Effect.map(rows => rows.at(0)?.syncId ?? null)),
                 hasLeftTransfer: (accountSyncId: string, transactionSyncId: string, isDeletion: boolean) =>
                     Db.unsafeRead<{ readonly found: number }>(
                         `SELECT 1 AS found FROM sync_record WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}' AND sync_id = ?1

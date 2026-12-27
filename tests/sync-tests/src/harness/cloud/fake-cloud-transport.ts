@@ -1,6 +1,8 @@
+import { listClearedSyncFields } from '@budgie/cloud-sync';
+import { SyncRecordTypeEnum } from '@budgie/contracts';
 import * as Schema from 'effect/Schema';
 
-import { isRecord } from '@rnw-community/shared';
+import { isDefined, isRecord } from '@rnw-community/shared';
 
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { SyncApplyBatchInterface, SyncIncomingDeletionInterface, SyncIncomingRecordInterface } from '@budgie/cloud-sync';
@@ -22,6 +24,7 @@ const EnvelopeSchema = Schema.Struct({
     encryptedFields: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown))
 });
 const decodeEnvelope = Schema.decodeUnknownSync(EnvelopeSchema);
+const isSyncRecordType = Schema.is(Schema.Enum(SyncRecordTypeEnum));
 const cloneJson = (value: unknown): unknown => structuredClone(value);
 
 export class FakeCloudTransport {
@@ -49,7 +52,13 @@ export class FakeCloudTransport {
                 zone,
                 recordName,
                 recordType,
-                record: isRecord(envelope) ? { ...envelope, recordType } : envelope
+                record: isRecord(envelope)
+                    ? {
+                          ...envelope,
+                          recordType,
+                          encryptedFields: { ...encryptedFields, ...this.keptFields(zone, recordName, recordType, encryptedFields) }
+                      }
+                    : envelope
             });
 
             return this.systemFieldsFor(this.version);
@@ -159,6 +168,27 @@ export class FakeCloudTransport {
         const change = this.changes.get(`${zone}|${recordName}`);
 
         return change === undefined || change.record === null ? null : change.recordType;
+    }
+
+    private keptFields(
+        zone: string,
+        recordName: string,
+        recordType: string,
+        sentFields: Readonly<Record<string, unknown>>
+    ): Readonly<Record<string, unknown>> {
+        const stored = this.changes.get(`${zone}|${recordName}`)?.record;
+
+        if (!isDefined(stored) || !isSyncRecordType(recordType)) {
+            return {};
+        }
+
+        const cleared = listClearedSyncFields({ recordType, encryptedFields: sentFields });
+
+        return Object.fromEntries(
+            Object.entries(decodeEnvelope(stored).encryptedFields ?? {}).filter(
+                ([field]) => !(field in sentFields) && !cleared.includes(field)
+            )
+        );
     }
 
     private isVisible(zone: string, accountId: string | undefined): boolean {

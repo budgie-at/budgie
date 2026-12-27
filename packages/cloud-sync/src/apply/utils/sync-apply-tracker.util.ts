@@ -2,6 +2,7 @@ import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
 
+import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
 import type { SyncApplyResultInterface } from '../interface/sync-apply-result.interface';
 import type { SyncDerivedMergeInterface } from '../interface/sync-derived-merge.interface';
 import type { SyncOwnerTransferRetryInterface } from '../interface/sync-owner-transfer-retry.interface';
@@ -12,6 +13,7 @@ import type { SyncRejectedRecordInterface } from '../interface/sync-rejected-rec
 export class SyncApplyTracker {
     wakeBudget = SYNC_WAKE_LIMIT;
     readonly ownerTransferRetries: SyncOwnerTransferRetryInterface[] = [];
+    readonly leftRecords: Pick<DecodedSyncRecordInterface, 'recordType' | 'recordName' | 'zone'>[] = [];
     private readonly touchedByType = new Map<string, Set<string>>();
     private readonly touchedByTable = new Map<string, Set<string>>();
     private readonly deletedByType = new Map<string, Set<string>>();

@@ -420,23 +420,46 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 accountIds: [],
                 keptColumns: null,
                 leftMergeIds: [],
-                localId: null
+                localId: null,
+                isLeft: false
             };
 
             const queued = yield* repository.findOutbox(incoming.zone, incoming.recordName);
 
             if (isNotEmptyString(unit.movedTo)) {
-                const target = yield* repository.findRow(parentTable, unit.movedTo, incoming.recordName);
-                const missing = { column: '', tableName: parentTable, kind: SyncReferenceKindEnum.SYNC_ID, key: incoming.recordName };
                 const isMovedBack = readChangedColumns(queued?.changedColumns ?? '[]').includes(
                     `${SYNC_MOVED_FROM_MARKER_PREFIX}${unit.movedTo}`
                 );
+                const source = yield* repository.findRow(parentTable, incoming.zone, incoming.recordName);
 
-                return isDefined(target) || isMovedBack ? done : { ...done, missing };
+                if (isMovedBack || !isDefined(source)) {
+                    return done;
+                }
+
+                const target = yield* repository.findRow(parentTable, unit.movedTo, incoming.recordName);
+
+                if (isDefined(target)) {
+                    return { ...done, isLeft: incoming.recordType === SyncRecordTypeEnum.TRANSACTION };
+                }
+
+                const missing = { column: '', tableName: parentTable, kind: SyncReferenceKindEnum.SYNC_ID, key: incoming.recordName };
+
+                return !queue.isFetching && (yield* mergeRepository.isDeletedInCloud(incoming.recordName, unit.movedTo))
+                    ? { ...done, isLeft: true }
+                    : { ...done, missing };
             }
 
             if (queued?.operation === SyncOutboxOperationEnum.DELETE) {
                 return { ...done, ...(yield* entryApplyService.returnCopies(incoming)) };
+            }
+
+            const unseenAccount = yield* zoneMoveService.findUnseenShare(unit);
+
+            if (isDefined(unseenAccount)) {
+                return {
+                    ...done,
+                    missing: { column: '', tableName: 'accounts', kind: SyncReferenceKindEnum.SYNC_ID, key: unseenAccount }
+                };
             }
 
             const admission = yield* admit(unit, incoming, queued, queue);

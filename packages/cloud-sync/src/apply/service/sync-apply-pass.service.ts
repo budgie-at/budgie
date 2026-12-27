@@ -335,6 +335,10 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 tracker.addAccountIds(outcome.accountIds);
             }
 
+            if (outcome.isLeft) {
+                tracker.leftRecords.push(unit.decoded);
+            }
+
             tracker.addLeftMergeIds(outcome.leftMergeIds);
             tracker.addTransactionIds([outcome.localId].filter(isDefined));
 

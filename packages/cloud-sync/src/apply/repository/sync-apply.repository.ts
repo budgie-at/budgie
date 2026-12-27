@@ -6,9 +6,10 @@ import {
     SYNC_DELETED_RECORD_TYPE,
     SyncOutboxEntityTable,
     SyncPendingEntityTable,
+    SyncRecordEntityTable,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
-import { and, between, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, between, eq, inArray, like, ne, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -50,9 +51,14 @@ const IS_MISSING_ROW_PRESENT = [
     .join(' OR ');
 
 const isAwaitedIn = (syncZones: readonly string[]) =>
-    and(
-        eq(SyncPendingEntityTable.missingRecordType, SYNC_AWAITED_MISSING_RECORD_TYPE),
-        inArray(SyncPendingEntityTable.syncZone, syncZones)
+    or(
+        and(
+            eq(SyncPendingEntityTable.missingRecordType, SYNC_AWAITED_MISSING_RECORD_TYPE),
+            inArray(SyncPendingEntityTable.syncZone, syncZones)
+        ),
+        sql`EXISTS (SELECT 1 FROM sync_record gone WHERE gone.sync_id = ${SyncPendingEntityTable.syncId}
+            AND gone.record_type = ${SYNC_DELETED_RECORD_TYPE} AND ${inArray(sql`gone.sync_zone`, syncZones)}
+            AND gone.sync_zone = json_extract(${SyncPendingEntityTable.payload}, '$.encryptedFields.movedTo'))`
     );
 
 const findPendingPage = (condition: SQL | undefined, limit = Number.MAX_SAFE_INTEGER, afterId = 0, lastId = Number.MAX_SAFE_INTEGER) =>
@@ -263,6 +269,25 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
         ),
         findResolvablePending: (afterId: number, lastId: number, limit: number) =>
             findPendingPage(sql.raw(`(${IS_MISSING_ROW_PRESENT})`), limit, afterId, lastId),
+        findStaleMoves: Db.query(db =>
+            db
+                .select({
+                    syncZone: SyncRecordEntityTable.syncZone,
+                    syncId: SyncRecordEntityTable.syncId,
+                    recordType: SyncRecordEntityTable.recordType,
+                    systemFields: SyncRecordEntityTable.systemFields,
+                    payload: sql<string>`${SyncRecordEntityTable.payload}`
+                })
+                .from(SyncRecordEntityTable)
+                .where(
+                    and(
+                        eq(SyncRecordEntityTable.syncZone, PERSONAL_SYNC_ZONE),
+                        like(SyncRecordEntityTable.payload, '%"movedTo"%'),
+                        sql`json_extract(${SyncRecordEntityTable.payload}, '$.encryptedFields.movedTo') IS NOT NULL`,
+                        sql`json_extract(${SyncRecordEntityTable.payload}, '$.encryptedFields.deletedAt') IS NULL`
+                    )
+                )
+        ),
         findAwaited: (syncZones: readonly string[], afterId: number, lastId: number, limit: number) =>
             findPendingPage(isAwaitedIn(syncZones), limit, afterId, lastId),
         findTransactionsOfEntries: (entrySyncIds: readonly string[]) =>

@@ -19,6 +19,7 @@ import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.reposi
 import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
@@ -32,6 +33,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const repository = yield* SyncApplyRepository;
         const recordRepository = yield* SyncRecordRepository;
         const outboxRepository = yield* SyncOutboxRepository;
+        const leavingAccountRepository = yield* SyncLeavingAccountRepository;
         const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
 
         const mergeParentColumn = 'consolidation_parent_transaction_id';
@@ -84,13 +86,30 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             });
         });
 
+        const findSharedAccounts = ({ rows }: SyncApplyUnitInterface['decoded']) =>
+            rows.flatMap(({ references }) => references.filter(({ tableName }) => tableName === 'accounts').map(({ key }) => key));
+
+        const isSomeoneElses = Effect.fnUntraced(function* (unit: SyncApplyUnitInterface, storedPayload: string | null) {
+            const isIncomingShared = unit.decoded.zone === HOUSEHOLD_SYNC_ZONE;
+            const shared = isIncomingShared
+                ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName)
+                : yield* toStoredSyncApplyItem(storedPayload ?? '', null).pipe(Effect.orElseSucceed(() => null));
+
+            return (
+                isDefined(shared) &&
+                (yield* leavingAccountRepository.isSomeoneElses(
+                    shared.envelopeJson,
+                    findSharedAccounts(isIncomingShared ? unit.decoded : shared.decoded)
+                ))
+            );
+        });
+
         const rezoneMovedRow = Effect.fn('SyncZoneMoveService.rezoneMovedRow')(function* (unit: SyncApplyUnitInterface) {
             const { decoded } = unit;
             const otherZone = decoded.zone === PERSONAL_SYNC_ZONE ? HOUSEHOLD_SYNC_ZONE : PERSONAL_SYNC_ZONE;
-            const isMarkerOptional = [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.BANK_INTEGRATION].includes(decoded.recordType);
-            const movedFrom = isMarkerOptional ? otherZone : unit.movedFrom;
+            const movedFrom = unit.movedFrom ?? otherZone;
 
-            if (!isNotEmptyString(movedFrom)) {
+            if ([SyncRecordTypeEnum.CATEGORY, SyncRecordTypeEnum.TAG].includes(decoded.recordType)) {
                 return false;
             }
 
@@ -103,6 +122,10 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             }
 
             const stored = yield* recordRepository.find(movedFrom, decoded.recordName);
+
+            if (yield* isSomeoneElses(unit, stored?.payload ?? null)) {
+                return false;
+            }
 
             if (isDefined(stored?.payload) && !isNotEmptyString(readStoredMovedTo(stored.payload))) {
                 const { recordType, payload, schemaVersion } = stored;
@@ -119,7 +142,11 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
 
             yield* moveQueuedEdit(unit, movedFrom, stored?.payload ?? null);
 
-            if (!isNotEmptyString(unit.movedFrom) && isDefined(decoded.rows[0].values['deletedAt'])) {
+            if (
+                [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.BANK_INTEGRATION].includes(decoded.recordType) &&
+                !isNotEmptyString(unit.movedFrom) &&
+                isDefined(decoded.rows[0].values['deletedAt'])
+            ) {
                 yield* outboxRepository.enqueue({
                     recordType: decoded.recordType,
                     syncZone: movedFrom,
@@ -193,10 +220,27 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             return { ...unit, incoming: [redirected], sources: [redirected], decoded: redirected.decoded } satisfies SyncApplyUnitInterface;
         });
 
-        return { redirectMovedUnit, rezoneMovedRow };
+        const findUnseenShare = Effect.fn('SyncZoneMoveService.findUnseenShare')(function* ({ decoded }: SyncApplyUnitInterface) {
+            const { recordType, recordName, zone } = decoded;
+
+            if (recordType !== SyncRecordTypeEnum.TRANSACTION || zone !== HOUSEHOLD_SYNC_ZONE) {
+                return null;
+            }
+
+            const personal = yield* repository.findRow('transactions', PERSONAL_SYNC_ZONE, recordName);
+
+            return isDefined(personal) ? yield* leavingAccountRepository.findUnseenShare(findSharedAccounts(decoded)) : null;
+        });
+
+        return { findUnseenShare, redirectMovedUnit, rezoneMovedRow };
     })
 }) {
     static readonly layer = Layer.effect(SyncZoneMoveService, SyncZoneMoveService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncOutboxRepository.layer, SyncRecordRepository.layer])
+        Layer.provide([
+            SyncApplyRepository.layer,
+            SyncLeavingAccountRepository.layer,
+            SyncOutboxRepository.layer,
+            SyncRecordRepository.layer
+        ])
     );
 }

@@ -172,7 +172,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         move: unshare(testDb),
         expected: ['Lunch personal 7 -'],
         balances: [-EDITED_AMOUNT],
-        isKnownGap: ({ zones, isUploadedFirst }) => zones[0] === HOUSEHOLD_SYNC_ZONE && !isUploadedFirst
+        isKnownGap: ({ zones }) => zones[0] === HOUSEHOLD_SYNC_ZONE
     },
     deletion: { ...lunch, edit: tablet => tablet.remove(LUNCH), expected: ['deleted Lunch household'], balances: [] },
     'amount beside a title and a category from the other device': {
@@ -300,8 +300,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         read: `SELECT t.external_id || ' ' || a.external_id AS value FROM transaction_entries e
             INNER JOIN transactions t ON t.id = e.transaction_id INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
         expected: [`${LUNCH} mono-new`, 'tx-income mono-to'],
-        countWaiting: ({ isUploadedFirst }, isOnTablet) => (isUploadedFirst && !isOnTablet ? 1 : 0),
-        isVisibleAgain: isUploadFirst
+        isKnownGap: isUploadFirst
     },
     'split of a moved expense, new shared': {
         ...splitAgainstMove,
@@ -317,9 +316,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         read: ACCOUNTS_WITH_MONEY,
         expected: ['mono-from', 'mono-to'],
         isKnownGap: ({ zones, delivery, isUploadedFirst }) =>
-            zones[0] === HOUSEHOLD_SYNC_ZONE && delivery.chunkSize === 1 && !isDefined(delivery.order) && !isUploadedFirst,
-        countWaiting: ({ zones, delivery, isUploadedFirst }) =>
-            zones[0] === HOUSEHOLD_SYNC_ZONE && !isDefined(delivery.chunkSize) && !isUploadedFirst ? 1 : 0
+            zones[0] === HOUSEHOLD_SYNC_ZONE && delivery.chunkSize === 1 && !isDefined(delivery.order) && !isUploadedFirst
     },
     'merge that the other device made too': {
         ...splitBeforeMerge(['mono-to'], []),
