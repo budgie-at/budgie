@@ -9,6 +9,7 @@ import { LoadingContent } from '../../../@generic/component/loading-content/load
 import { ProgressTrack } from '../../../@generic/component/progress-track/progress-track';
 import { ProtectedMoney } from '../../../@generic/component/protected-money/protected-money';
 import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
+import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { dismissAllOrReplace } from '../../../@generic/utils/dismiss-all-or-replace.util';
 import { decimalPlacesAtom } from '../../../settings/constants/settings-atoms.constant';
 import { DEBT_SETTLED_LABEL } from '../../constant/debt-settled-label.constant';
@@ -29,9 +30,13 @@ interface Props {
 
 export const DebtAccountPaidOff = ({ accountId, debtType, instrumentSymbol, summary }: Props) => {
     const { t } = useLingui();
+    const runWhenFocused = useRunWhenFocused();
     const protectAmount = useProtectedAmountLabel();
     const decimalPlaces = useAtomValue(decimalPlacesAtom);
-    const { handleArchive, isLoading, isArchivable, isShareLoading } = useArchiveAccount(accountId, () => void dismissAllOrReplace('/'));
+    const { handleArchive, isLoading, isArchivable, isShareLoading } = useArchiveAccount(
+        accountId,
+        () => void runWhenFocused(() => void dismissAllOrReplace('/'))
+    );
 
     const { overpaidAmount, paidAmount, totalAmount } = summary;
     const { isOverpaid } = getDebtProgressDisplayState(summary, decimalPlaces);

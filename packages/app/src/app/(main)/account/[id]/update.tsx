@@ -1,9 +1,10 @@
 import { AccountDebtTypeEnum, AccountTypeEnum } from '@budgie/contracts';
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { EmptyScreen } from '../../../../@generic/component/empty-screen/empty-screen';
+import { useCloseMissingRoute } from '../../../../@generic/hook/use-close-missing-route.hook';
 import { IdParamInterface } from '../../../../@generic/interface/id-param.interface';
 import { UpdateDebtAccount } from '../../../../account/component/update-debt-account/update-debt-account';
 import { UpdateDepositAccount } from '../../../../account/component/update-deposit-account/update-deposit-account';
@@ -15,12 +16,10 @@ export default function UpdateAccount() {
     const { id } = useLocalSearchParams<IdParamInterface>();
     const { account, isLoading } = useGetAccountByIdQuery(Number(id));
 
-    if (isLoading) {
-        return <EmptyScreen />;
-    }
+    useCloseMissingRoute(!isDefined(account) && !isLoading);
 
     if (!isDefined(account)) {
-        return <Redirect href="/" />;
+        return <EmptyScreen />;
     }
 
     if (account.debtType === AccountDebtTypeEnum.INSTALLMENT) {

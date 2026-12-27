@@ -2,7 +2,7 @@ import { expect } from 'e2e';
 
 import { byId, byText, expectId, isIos, sleep, tapId, type Ctx } from './core.ts';
 import { BUNDLE_ID } from './fixtures.ts';
-import { openE2EFixturesFullPath } from './imports.ts';
+import { openE2EFixturesFullPath, pickerBackButton } from './imports.ts';
 
 /** The backup's system share sheet ("Save to Files"): swipe it down from that row, retried like the flow's `retry: maxRetries: 2`. */
 export async function dismissSaveToFilesSheet(ctx: Ctx): Promise<void> {
@@ -97,7 +97,7 @@ export async function cancelBackupFolderPicker(ctx: Ctx): Promise<void> {
     const cancel = screen.getByRole('button', { name: 'Cancel', exact: true }).first();
     await openFolderPickerBrowseTab(ctx);
     for (let step = 0; step < 4 && !(await cancel.isVisible()); step++) {
-        await byId(screen, 'BackButton').tap();
+        await pickerBackButton(ctx).tap();
         await sleep(800);
     }
     await cancel.tap();

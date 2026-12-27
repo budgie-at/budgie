@@ -38,6 +38,25 @@ test('17 security app lock', { tags: ['security'] }, async ({ budgie }) => {
         await b.expectId(ctx, 'SettingsPage.DataEncryption.State.On', 3_000);
     });
 
+    await b.phase('a screen opened while locked leaves no second PIN screen', async () => {
+        await sec.backgroundApp(ctx);
+        await b.openLink(ctx, 'budgie://categorize');
+        await pinPage();
+        if (!b.isIos(ctx)) {
+            await ctx.device.back();
+            await pinPage();
+        }
+        await sec.enterPin(ctx, '1111');
+        await b.expectText(ctx, 'Incorrect PIN');
+        await sec.enterPin(ctx, '1234');
+        await b.expectId(ctx, 'CategorizeInboxPage.Container', 10_000);
+        await b.sleep(1_500);
+        await b.expectNoId(ctx, 'PinPage.Container');
+        await b.tapId(ctx, 'PageHeader.BackButton');
+        await b.expectId(ctx, 'SettingsPage.Container', 10_000);
+        await b.expectNoId(ctx, 'PinPage.Container');
+    });
+
     await b.phase('a link opened while locked lands after unlock', async () => {
         await sec.backgroundApp(ctx);
         await b.openLink(ctx, 'budgie://');

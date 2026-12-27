@@ -10,6 +10,7 @@ import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
+import { HAS_NO_REMOVED_INCOME_SQL } from './removed-income-sql.factory';
 import { EXISTING_TRANSFER_INCOME_GUARD_SQL } from './transfer-pair-existing-transfer-income-guard-sql.factory';
 
 export const EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL = scopedSql`SELECT
@@ -82,6 +83,7 @@ export const EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL = scopedSql`SELECT
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
                     AND source_account.id != target_account.id
                     AND ${EXISTING_TRANSFER_INCOME_GUARD_SQL}
+                    AND ${HAS_NO_REMOVED_INCOME_SQL}
                     AND NOT EXISTS (
                         WITH RECURSIVE transfer_members(id) AS (VALUES (existing_transfer.id) UNION SELECT moved.original_transaction_id FROM transfer_members
                             CROSS JOIN transaction_entries moved INDEXED BY transaction_entries_refund_tx_idx ON

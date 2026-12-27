@@ -9,7 +9,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { PillButton } from '../../../@generic/component/pill-button/pill-button';
-import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { goBackOrReplace } from '../../../@generic/utils/go-back-or-replace.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
@@ -30,7 +30,7 @@ export const EnableBankingConnectAccountStep = ({ authorization, choices }: Prop
     const { t } = useLingui();
     const { token, accounts, previews } = authorization;
     const { formatMonthAndDay } = useFormatDate();
-    const { isLoading, run } = useSingleFlight();
+    const { finishWhenFocused, isLoading, run } = useScreenFlight();
     const [selectedExternalId, setSelectedExternalId] = useState(choices.suggestedExternalId);
 
     const accountHref = { pathname: '/account/[id]/update', params: { id: String(choices.accountId) } } as const;
@@ -55,9 +55,9 @@ export const EnableBankingConnectAccountStep = ({ authorization, choices }: Prop
                             type: 'success',
                             text1: isDefined(startDay) ? t`Syncing from ${startDay}` : t`Importing your bank history`
                         });
-                        router.dismissTo(accountHref);
                     });
                 }),
+                Effect.tap(() => finishWhenFocused(() => void router.dismissTo(accountHref))),
                 toastOnFailure(t`Could not connect the bank`)
             )
         );

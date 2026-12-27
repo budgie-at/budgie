@@ -240,6 +240,13 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         where: { integrationId, deletedAt: { isNull: true } },
                         with: { [AccountAssociationEnum.INSTRUMENT]: true }
                     })
+                ),
+            findByIntegrationIdIncludingArchived: (integrationId: number) =>
+                Db.query(db =>
+                    db.query.AccountEntityTable.findMany({
+                        where: { integrationId, isExternal: false },
+                        with: { [AccountAssociationEnum.INSTRUMENT]: true }
+                    })
                 )
         };
     })

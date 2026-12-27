@@ -8,7 +8,7 @@ import { View } from 'react-native';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../../@generic/hook/use-screen-flight.hook';
 import { goBackOrReplace } from '../../../@generic/utils/go-back-or-replace.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useEmbeddingGenerator } from '../../../ai/hook/use-embedding-generator.hook';
@@ -40,8 +40,7 @@ interface Props {
 const updateAdjustmentTransaction = (
     transactionId: number,
     updateInput: TransactionUpdateServiceInputInterface,
-    brokerageFundingTitle: string,
-    onUpdated: () => void
+    brokerageFundingTitle: string
 ) =>
     Effect.gen(function* () {
         const transactionService = yield* TransactionService;
@@ -52,7 +51,6 @@ const updateAdjustmentTransaction = (
                 .updateById(transactionId, updateInput)
                 .pipe(Effect.andThen(brokerageService.adoptFunding(transactionId, brokerageFundingTitle)))
         );
-        onUpdated();
     });
 
 export const UpdateAdjustmentTransaction = ({ transaction, transactionId, sync }: Props) => {
@@ -61,7 +59,7 @@ export const UpdateAdjustmentTransaction = ({ transaction, transactionId, sync }
     const amountDisplayRef = useRef<TransactionAmountDisplayRef | null>(null);
     const editing = useTransactionKeypadEditing(false);
     const details = getAdjustmentDetails(transaction, sync);
-    const { isLoading: isSubmitting, run } = useSingleFlight();
+    const { finishWhenFocused, isLoading: isSubmitting, run } = useScreenFlight();
     const input = useAdjustmentInput(details?.initialAmount ?? 0, details?.initialIsIncrease ?? true, transaction.comment);
 
     if (!isDefined(details)) {
@@ -82,12 +80,12 @@ export const UpdateAdjustmentTransaction = ({ transaction, transactionId, sync }
             updateAdjustmentTransaction(
                 transactionId,
                 buildAdjustmentUpdateInput({ ...transaction, comment: input.comment }, details, input.numericValue, input.isIncrease),
-                t(BROKERAGE_FUNDING_TITLE),
-                () => {
-                    markForEmbedding(transactionId);
-                    goBackOrReplace('/');
-                }
-            ).pipe(toastOnFailure(t`Could not update transaction.`))
+                t(BROKERAGE_FUNDING_TITLE)
+            ).pipe(
+                Effect.tap(() => Effect.sync(() => void markForEmbedding(transactionId))),
+                Effect.tap(() => finishWhenFocused(() => void goBackOrReplace('/'))),
+                toastOnFailure(t`Could not update transaction.`)
+            )
         );
     };
 

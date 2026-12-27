@@ -29,4 +29,25 @@ describe('ModalStore', () => {
             expect(modalStore.getParams('/tag-form')).toEqual({ defaultTitle: 'Trip' });
         })
     );
+
+    it.effect('tells the result callback whether the sheet closed from the top of the stack', () =>
+        Effect.sync(() => {
+            const modalStore = new ModalStore();
+            const onResult = vi.fn();
+            const open = () => void modalStore.opener('/account-selector')({}, onResult);
+
+            open();
+            modalStore.resolve('/account-selector', 1, () => true);
+            open();
+            modalStore.resolve('/account-selector', 1, () => false);
+            open();
+            modalStore.dismiss('/account-selector');
+
+            expect(onResult.mock.calls).toEqual([
+                [1, true],
+                [1, false],
+                [null, false]
+            ]);
+        })
+    );
 });

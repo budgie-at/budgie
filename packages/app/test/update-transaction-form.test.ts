@@ -25,7 +25,7 @@ vi.mock('../src/@generic/hook/use-vibration.hook', () => ({ useVibration: () => 
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('@lingui/react/macro', () => ({ useLingui: () => ({ t: (parts: TemplateStringsArray) => parts.join('') }) }));
-vi.mock('../src/@generic/hook/use-single-flight.hook', () => ({ useSingleFlight: () => ({ run: save }) }));
+vi.mock('../src/@generic/hook/use-screen-flight.hook', () => ({ useScreenFlight: () => ({ finishWhenFocused: vi.fn(), run: save }) }));
 vi.mock('../src/transaction/hook/use-delete-transaction.hook', () => ({ useDeleteTransaction: vi.fn() }));
 vi.mock('../src/@generic/utils/go-back-or-replace.util', () => ({ goBackOrReplace: vi.fn() }));
 vi.mock('../src/recurring/utils/schedule-recurring-refresh.util', () => ({ scheduleRecurringRefresh: () => Effect.void }));

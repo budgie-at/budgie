@@ -6,11 +6,11 @@ import { isNotEmptyString } from '@rnw-community/shared';
 import { PROTECTED_AMOUNT_CLASSNAME } from '../../@generic/constant/protected-amount-class-name.constant';
 import { PROTECTED_HERO_PLACEHOLDER } from '../../@generic/constant/protected-hero-placeholder.constant';
 import { useIsAmountProtected } from '../../@generic/hook/use-is-amount-protected.hook';
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { useDisplayFormatDigits } from '../../i18n/hook/use-display-format-digits.hook';
 import { getMarketChangeSign } from '../../market-data/utils/get-market-change-sign.util';
 import { getMarketMoveClassName } from '../../market-data/utils/get-market-move-class-name.util';
-import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
 
 import type { NetWorthPointInterface } from '@budgie/market';

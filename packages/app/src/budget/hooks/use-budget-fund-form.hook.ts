@@ -8,7 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { confirmAlert } from '../../@generic/utils/confirm-alert/confirm-alert.util';
 import { goBackOrReplace } from '../../@generic/utils/go-back-or-replace.util';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
@@ -41,7 +41,7 @@ const buildFundFormValues = (
 
 export const useBudgetFundForm = ({ budget, editingId }: UseBudgetFundFormOptionsInterface) => {
     const { t } = useLingui();
-    const { run, isLoading: isSubmitting } = useSingleFlight();
+    const { finishWhenFocused, run, isLoading: isSubmitting } = useScreenFlight();
     const isEditing = isPositiveNumber(editingId);
     const { funds, isLoading, isError } = useGetBudgetFundsQuery(budget.id);
     const editingFund = funds.find(fund => fund.id === editingId);
@@ -82,7 +82,7 @@ export const useBudgetFundForm = ({ budget, editingId }: UseBudgetFundFormOption
                         yield* budgetSinkingFundRepository.create(payload);
                     }
 
-                    goBackOrReplace(FALLBACK_ROUTE);
+                    yield* finishWhenFocused(() => void goBackOrReplace(FALLBACK_ROUTE));
                 }).pipe(toastOnFailure(isEditing ? t`Could not save fund` : t`Could not create fund`))
             )
         )();
@@ -106,7 +106,7 @@ export const useBudgetFundForm = ({ budget, editingId }: UseBudgetFundFormOption
                 const budgetSinkingFundRepository = yield* BudgetSinkingFundRepository;
 
                 yield* budgetSinkingFundRepository.delete(editingId);
-                goBackOrReplace(FALLBACK_ROUTE);
+                yield* finishWhenFocused(() => void goBackOrReplace(FALLBACK_ROUTE));
             }).pipe(toastOnFailure(t`Could not delete fund`))
         );
     };

@@ -1,4 +1,5 @@
-const STATEMENT_TIME_EXTERNAL_ID_SINCE = '2026-06-06';
+import { PRIVATBANK_STATEMENT_TIME_ID_SINCE } from '@budgie/contracts';
+
 const SAME_IMPORT_MAX_SECONDS = 600;
 
 const buildEntryMatchKeySql = (transaction: string, entry: string): string =>
@@ -32,7 +33,7 @@ matches AS (
     INNER JOIN payments other ON other.match_key = payment.match_key AND other.id <> payment.id
     WHERE payment.operated_at = other.operated_at OR (
         ABS(payment.operated_at - other.operated_at) BETWEEN 3590 AND 3610
-        AND MIN(payment.imported_at, other.imported_at) < unixepoch('${STATEMENT_TIME_EXTERNAL_ID_SINCE}')
+        AND MIN(payment.imported_at, other.imported_at) < unixepoch('${PRIVATBANK_STATEMENT_TIME_ID_SINCE}')
         AND ABS(payment.imported_at - other.imported_at) > ${SAME_IMPORT_MAX_SECONDS}
         AND (payment.import_fingerprint IS NULL OR other.import_fingerprint IS NULL)
     )

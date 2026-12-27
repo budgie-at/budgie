@@ -20,6 +20,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { ACCOUNT_TYPE } from '../../account/constant/account-type.constant';
 import { BUDGET_PACE_STATUS_LABEL } from '../../budget/constant/budget-pace-status-label.constant';
 import { BUDGET_PACE_VARIANT } from '../../budget/constant/budget-pace-variant.constant';
@@ -98,7 +99,9 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
                 }
 
                 return formatSymbolAmount(value, symbol, absolute =>
-                    getFormatters(context.locale, context.decimalPlaces).decimalFormatter.format(absolute)
+                    getFormatters(context.locale, context.decimalPlaces).decimalFormatter.format(
+                        roundHalfExpand(absolute, context.decimalPlaces)
+                    )
                 );
             };
 
