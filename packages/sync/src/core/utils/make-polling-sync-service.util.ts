@@ -1,4 +1,5 @@
 import { AccountRepository, SyncErrorCodeEnum, SyncModeEnum, SyncRepository, SyncStatusEnum, SyncWarningEnum } from '@budgie/contracts';
+import { startOfDay } from 'date-fns/startOfDay';
 import * as Cause from 'effect/Cause';
 import * as Clock from 'effect/Clock';
 import * as DateTime from 'effect/DateTime';
@@ -63,7 +64,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         Clock.currentTimeMillis,
         nowMs => definition.isRunDeferred?.() === true || nowMs >= runDeadlineAtMs || rateGate.isBackedOff(nowMs)
     );
-
     const resolveSyncToken = (sync: SyncEntityInterface) =>
         syncIntegrationTokenService.resolveAccountToken(definition.provider, sync.accountId);
 
@@ -237,7 +237,8 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         function* (deadlineAtMs: number, runProgress: typeof progress | null) {
             progress = runProgress ?? getScheduledProgress();
             if (!isDefined(runProgress)) {
-                progress.staleBeforeMs = (yield* Clock.currentTimeMillis) - forwardSyncStaleThresholdMs;
+                const now = yield* Clock.currentTimeMillis;
+                progress.staleBeforeMs = Math.max(now - forwardSyncStaleThresholdMs, startOfDay(now).getTime());
                 progress.retrySyncIds = new Set(progress.exhaustedSyncIds);
             }
             runDeadlineAtMs = deadlineAtMs;
@@ -245,7 +246,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             nextContinuationAtMs = null;
 
             const result = yield* runSyncLoop().pipe(Effect.ensuring(Effect.sync(() => definition.afterSyncRun?.())));
-
             const pending = isDefined(nextContinuationAtMs) && (isDefined(failedSyncId) || (yield* hasCandidates));
 
             return { result, continuationAtMs: pending ? nextContinuationAtMs : null };

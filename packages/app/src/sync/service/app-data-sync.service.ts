@@ -17,6 +17,7 @@ import { Workload } from '../../@generic/service/workload.service';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
 import { RecurringRefreshModeEnum } from '../../recurring/enum/recurring-refresh-mode.enum';
 import { RecurringReminderService } from '../../recurring/service/recurring-reminder.service';
+import { scheduleRecurringRefresh } from '../../recurring/utils/schedule-recurring-refresh.util';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { WalletCaptureImportService } from '../../wallet-capture/service/wallet-capture-import.service';
 import { WalletCaptureNativeService } from '../../wallet-capture/service/wallet-capture-native.service';
@@ -45,10 +46,7 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             yield* logAndContinue(walletCaptureImportService.drain());
             yield* logAndContinue(exchangeRateBackgroundService.sync);
             if (yield* workload.hasQueuedUserWork) {
-                const completion = yield* monobankSyncService.syncCompletion;
-                if (Effect.isEffect(completion)) {
-                    yield* monobankSyncService.requestSync();
-                }
+                yield* monobankSyncService.requestSync();
 
                 return false;
             }
@@ -68,13 +66,13 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             return true;
         });
 
-        const afterMonobank = (key: string) => {
+        const afterMonobank = (key: string, onFailure: Effect.Effect<unknown, never, Db> = Effect.void) => {
             let requested: Effect.Effect<unknown, never, Db> | null = null;
             const runIfReady = Effect.gen(function* () {
                 const completion = yield* monobankSyncService.syncCompletion;
                 if (!Effect.isEffect(completion)) {
-                    if (completion && isDefined(requested)) {
-                        yield* requested;
+                    if (isDefined(requested)) {
+                        yield* completion ? requested : onFailure;
                     }
                     requested = null;
                 }
@@ -100,15 +98,13 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             });
         };
 
-        const scheduleRefresh = afterMonobank('sync:catalogs-and-reminders');
-        const refreshCatalogsAndReminders = Effect.fnUntraced(function* (isComplete: boolean) {
+        const refreshCatalogsAndReminders = Effect.fnUntraced(function* (mode: RecurringRefreshModeEnum, isComplete: boolean) {
             yield* logAndContinue(siriCatalogService.publish());
-            const now = yield* DateTime.nowAsDate;
             yield* logAndContinue(
-                workload.schedule(
-                    `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
-                    recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
-                    { replace: true }
+                scheduleRecurringRefresh(mode).pipe(
+                    Effect.provideService(Workload, workload),
+                    Effect.provideService(RecurringRefreshService, recurringRefreshService),
+                    Effect.provideService(RecurringReminderService, recurringReminderService)
                 )
             );
             if (isComplete) {
@@ -116,6 +112,11 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                 yield* Ref.set(lastCompletedSyncAt, completedAt);
             }
         });
+
+        const scheduleRefresh = afterMonobank(
+            'sync:catalogs-and-reminders',
+            refreshCatalogsAndReminders(RecurringRefreshModeEnum.RECENT, false)
+        );
 
         return {
             closeDuePeriods: afterMonobank('sync:period-close')(
@@ -136,7 +137,7 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             sync: Effect.fn('AppDataSyncService.sync')(function* () {
                 const isComplete = yield* syncSources();
 
-                yield* scheduleRefresh(refreshCatalogsAndReminders(isComplete));
+                yield* scheduleRefresh(refreshCatalogsAndReminders(RecurringRefreshModeEnum.FULL, isComplete));
 
                 return isComplete;
             }),
