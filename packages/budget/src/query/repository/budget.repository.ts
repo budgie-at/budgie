@@ -225,7 +225,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                     WHEN ${AccountEntityTable.instrumentId} = ${baseInstrumentId} OR ${ExchangeRateEntityTable.rate} IS NULL
                     THEN ${amountSql}
                     ELSE (
-                        SELECT CAST(shifted AS INTEGER) - (shifted < CAST(shifted AS INTEGER))
+                        SELECT CAST(CAST(shifted AS INTEGER) - (shifted < CAST(shifted AS INTEGER)) AS INTEGER)
                         FROM (SELECT (${amountSql}) * ${ExchangeRateEntityTable.rate} + 0.5 AS shifted)
                     )
                 END`;

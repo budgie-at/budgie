@@ -71,24 +71,26 @@ layer(TestLayer)('budget spent by category SQL aggregation parity', it => {
                 rate,
                 source: 'test'
             });
-            const expected = yield* Effect.forEach([1, 2, 3, 4, -1, -2, -3, -4], amount =>
+            const expected = yield* Effect.forEach([[1], [2, 2], [3], [4], [-1], [-2, -2], [-3], [-4]], amounts =>
                 Effect.gen(function* () {
-                    const category = yield* testSeedService.category(`FX ${amount}`);
+                    const category = yield* testSeedService.category(`FX ${amounts.join(', ')}`);
 
-                    yield* testSeedService.manualExpense({
-                        accountId: account.id,
-                        amount,
-                        categoryId: category.id,
-                        operatedAt: new Date(2026, 5, 15)
-                    });
+                    for (const amount of amounts) {
+                        yield* testSeedService.manualExpense({
+                            accountId: account.id,
+                            amount,
+                            categoryId: category.id,
+                            operatedAt: new Date(2026, 5, 15)
+                        });
+                    }
 
-                    return { categoryId: category.id, spent: Math.round(amount * rate) };
+                    return { categoryId: category.id, spent: amounts.reduce((sum, amount) => sum + Math.round(amount * rate), 0) };
                 })
             );
             const spent = yield* repository.findBudgetSpentByCategory(PERIOD_START, NEXT_PERIOD_START, BASE_INSTRUMENT_ID);
 
             expect(spent.spentByCategory).toEqual(expect.arrayContaining(expected));
-            expect(spent.spentOverall).toBe(1);
+            expect(spent.spentOverall).toBe(2);
         })
     );
 
