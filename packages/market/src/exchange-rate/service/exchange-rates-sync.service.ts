@@ -8,14 +8,18 @@ import {
 } from '@budgie/contracts';
 import { subDays } from 'date-fns/subDays';
 import * as Arr from 'effect/Array';
+import * as Cause from 'effect/Cause';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
+import * as FiberMap from 'effect/FiberMap';
 import * as Headers from 'effect/http/Headers';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientResponse from 'effect/http/HttpClientResponse';
+import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 import * as Result from 'effect/Result';
@@ -24,7 +28,6 @@ import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
-import { MaxRetryAfter } from '../../@generic/constant/max-retry-after.constant';
 import { fetchJson } from '../../@generic/utils/fetch-json.util';
 import { HistoricalExchangeRateRepository } from '../../historical-exchange-rate/repository/historical-exchange-rate.repository';
 import { YahooMarketDataService } from '../../market-data/service/yahoo-market-data.service';
@@ -52,6 +55,8 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
         const fetchTimeoutMs = 5000;
         const httpFetchConcurrency = 4;
         const syncCooldownMs = 5 * 60 * 1000;
+        const failedSyncCooldownMs = 60 * 1000;
+        const firstFailedStatus = 300;
         const exchangeRateApiResponseSchema = Schema.Struct({
             base: Schema.String,
             date: Schema.String,
@@ -59,36 +64,59 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
         });
         const coinGeckoSimplePriceResponseSchema = Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Finite));
         const syncPermit = yield* Semaphore.make(1);
-        const lastSyncedAtMs = yield* Ref.make<number | null>(null);
+        const freshUntilMsByKey = new Map<string, number>();
+        const callerWaitMs = 2 * fetchTimeoutMs;
         const blockedUntilMsByHost = new Map<string, number>();
+        const pendingRefreshes = yield* FiberMap.make<string>();
+        const getElapsedMs = Effect.map(Clock.monotonicTimeNanos, nanos => Duration.toMillis(Duration.nanos(nanos)));
 
-        const getBlockedMs = (host: string) =>
-            Effect.map(Clock.currentTimeMillis, now => Math.max((blockedUntilMsByHost.get(host) ?? 0) - now, 0));
+        const getBlockedMs = (url: string) =>
+            Effect.map(getElapsedMs, now => Math.max((blockedUntilMsByHost.get(new URL(url).host) ?? 0) - now, 0));
 
-        const respectRetryAfter = (client: HttpClient.HttpClient) =>
+        const releaseCallerIfLong = (released: Latch.Latch, waitMs: number) => (waitMs > fetchTimeoutMs ? released.open : Effect.void);
+
+        const awaitHost = Effect.fnUntraced(function* (url: string, released: Latch.Latch) {
+            let blockedMs = yield* getBlockedMs(url);
+
+            while (isPositiveNumber(blockedMs)) {
+                yield* releaseCallerIfLong(released, blockedMs);
+                yield* Effect.sleep(blockedMs);
+                blockedMs = yield* getBlockedMs(url);
+            }
+        });
+
+        const respectRetryAfter = (released: Latch.Latch, hasFailed: Ref.Ref<boolean>) => (client: HttpClient.HttpClient) =>
             HttpClient.transform(client, (send, request) =>
                 Effect.gen(function* () {
-                    const { host } = new URL(request.url);
-                    let blockedMs = yield* getBlockedMs(host);
+                    let blockedMs = yield* getBlockedMs(request.url);
 
                     while (isPositiveNumber(blockedMs) && blockedMs <= fetchTimeoutMs) {
                         yield* Effect.sleep(blockedMs);
-                        blockedMs = yield* getBlockedMs(host);
+                        blockedMs = yield* getBlockedMs(request.url);
                     }
 
                     if (isPositiveNumber(blockedMs)) {
+                        yield* releaseCallerIfLong(released, blockedMs);
                         const headers = { 'retry-after': String(Math.ceil(blockedMs / 1000)) };
 
                         return HttpClientResponse.fromWeb(request, new Response(null, { status: 429, headers }));
                     }
 
-                    const response = yield* send;
+                    const response = yield* send.pipe(Effect.onError(() => Ref.set(hasFailed, true)));
+
+                    if (response.status >= firstFailedStatus) {
+                        yield* Ref.set(hasFailed, true);
+                    }
+
                     const retryAfter = Headers.parseRetryAfter(response.headers['retry-after'] ?? '');
 
                     if (HttpClient.isTransientResponse(response) && Result.isSuccess(retryAfter)) {
-                        const now = yield* Clock.currentTimeMillis;
-                        const blockedUntilMs = now + Duration.toMillis(Headers.retryAfterDelay(retryAfter.success, now));
+                        const wallNowMs = yield* Clock.currentTimeMillis;
+                        const delayMs = Duration.toMillis(Headers.retryAfterDelay(retryAfter.success, wallNowMs));
+                        const { host } = new URL(request.url);
+                        const blockedUntilMs = (yield* getElapsedMs) + delayMs;
                         blockedUntilMsByHost.set(host, Math.max(blockedUntilMs, blockedUntilMsByHost.get(host) ?? 0));
+                        yield* releaseCallerIfLong(released, delayMs);
                     }
 
                     return response;
@@ -178,22 +206,6 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
             });
         });
 
-        const fetchCryptoRates = Effect.fn('ExchangeRatesSyncService.fetchCryptoRates')(function* (
-            baseInstrument: InstrumentEntityInterface
-        ) {
-            const instruments = yield* instrumentRepository.findByTypeAndPriceProviderWithProviderInstrumentId(
-                InstrumentTypeEnum.CRYPTO,
-                InstrumentPriceProviderEnum.COINGECKO
-            );
-            const batches = yield* Effect.forEach(
-                Arr.chunksOf(instruments, cryptoRateSyncBatchSize),
-                batch => fetchCryptoRateBatch(baseInstrument, batch).pipe(Effect.tap(() => Effect.sleep(1))),
-                { concurrency: httpFetchConcurrency }
-            );
-
-            return batches.flat();
-        });
-
         const fetchYahooRates = Effect.fnUntraced(function* () {
             const accounts = yield* accountRepository.getAllActiveAccounts;
             const instruments = (yield* instrumentRepository.getAll).filter(
@@ -266,49 +278,145 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
             });
         });
 
+        const persistRates = Effect.fnUntraced(function* (
+            latestInputs: ExchangeRateCreateEntityInterface[],
+            historicalInputs: HistoricalExchangeRateEntityInterface[]
+        ) {
+            const [changedLatestInputs, changedHistoricalInputs] = yield* Effect.all([
+                filterChangedLatestInputs(deduplicateLatestInputs(latestInputs)),
+                filterChangedHistoricalInputs(historicalInputs)
+            ]);
+
+            if (isNotEmptyArray(changedLatestInputs) || isNotEmptyArray(changedHistoricalInputs)) {
+                yield* Db.transaction(
+                    Effect.all(
+                        [
+                            exchangeRateRepository.bulkUpsert(changedLatestInputs),
+                            historicalExchangeRateRepository.bulkUpsert(changedHistoricalInputs)
+                        ],
+                        { discard: true }
+                    )
+                );
+            }
+        });
+
+        const makeRateWriter = Effect.map(
+            Ref.make<readonly (readonly [ExchangeRateCreateEntityInterface[], HistoricalExchangeRateEntityInterface[]])[] | null>([]),
+            buffer => ({
+                write: (latestInputs: ExchangeRateCreateEntityInterface[], historicalInputs: HistoricalExchangeRateEntityInterface[]) =>
+                    Effect.flatten(
+                        Ref.modify(buffer, items =>
+                            isDefined(items)
+                                ? [Effect.void, [...items, [latestInputs, historicalInputs] as const]]
+                                : [persistRates(latestInputs, historicalInputs), null]
+                        )
+                    ),
+                flush: Ref.getAndSet(buffer, null).pipe(
+                    Effect.flatMap(items =>
+                        persistRates(
+                            (items ?? []).flatMap(([latestInputs]) => latestInputs),
+                            (items ?? []).flatMap(([, historicalInputs]) => historicalInputs)
+                        )
+                    ),
+                    Effect.onError(() =>
+                        Effect.sync(() => {
+                            freshUntilMsByKey.clear();
+                        })
+                    )
+                )
+            })
+        );
+
+        const refreshFiatRates = (baseInstrument: InstrumentEntityInterface, write: typeof persistRates) => (released: Latch.Latch) =>
+            awaitHost(exchangeRateApiUrl, released).pipe(
+                Effect.andThen(fetchFiatRates(baseInstrument)),
+                Effect.flatMap(rates => write(rates.latestInputs, rates.historicalInputs))
+            );
+
+        const refreshCryptoRates = (baseInstrument: InstrumentEntityInterface, write: typeof persistRates) =>
+            Effect.fn('ExchangeRatesSyncService.refreshCryptoRates')(function* (released: Latch.Latch) {
+                const instruments = yield* instrumentRepository.findByTypeAndPriceProviderWithProviderInstrumentId(
+                    InstrumentTypeEnum.CRYPTO,
+                    InstrumentPriceProviderEnum.COINGECKO
+                );
+                yield* Effect.forEach(
+                    Arr.chunksOf(instruments, cryptoRateSyncBatchSize),
+                    batch =>
+                        awaitHost(coingeckoSimplePriceApiUrl, released).pipe(
+                            Effect.andThen(fetchCryptoRateBatch(baseInstrument, batch)),
+                            Effect.flatMap(inputs => write(inputs, [])),
+                            Effect.andThen(Effect.sleep(1))
+                        ),
+                    { concurrency: httpFetchConcurrency, discard: true }
+                );
+            });
+
+        const startRefresh = Effect.fnUntraced(function* <E, R>(
+            key: string,
+            url: string | null,
+            refresh: (released: Latch.Latch) => Effect.Effect<void, E, R>
+        ) {
+            const released = yield* Latch.make();
+            const isFresh = (yield* Clock.currentTimeMillis) < (freshUntilMsByKey.get(key) ?? 0);
+            const blockedMs = isDefined(url) ? yield* getBlockedMs(url) : 0;
+
+            if (isFresh || (isPositiveNumber(blockedMs) && (yield* FiberMap.has(pendingRefreshes, key)))) {
+                return { released, fiber: null };
+            }
+
+            const hasFailed = yield* Ref.make(false);
+            const fiber = yield* FiberMap.run(
+                pendingRefreshes,
+                key,
+                refresh(released).pipe(
+                    Effect.updateService(HttpClient.HttpClient, respectRetryAfter(released, hasFailed)),
+                    Effect.andThen(
+                        Effect.gen(function* () {
+                            const cooldownMs = (yield* Ref.get(hasFailed)) ? failedSyncCooldownMs : syncCooldownMs;
+                            const now = yield* Clock.currentTimeMillis;
+                            freshUntilMsByKey.set(key, now + cooldownMs);
+                        })
+                    ),
+                    Effect.tapCause(cause => (released.isOpen() && !Cause.hasInterruptsOnly(cause) ? Effect.logError(cause) : Effect.void))
+                )
+            );
+
+            return { released, fiber };
+        });
+
         return {
             sync: Effect.fn('ExchangeRatesSyncService.sync')(
                 function* () {
-                    const lastSyncedAt = yield* Ref.get(lastSyncedAtMs);
-
-                    if (isDefined(lastSyncedAt) && (yield* Clock.currentTimeMillis) - lastSyncedAt < syncCooldownMs) {
-                        return;
-                    }
-
                     const baseInstrument = yield* exchangeRatesService.getBaseInstrument();
 
                     if (!isDefined(baseInstrument)) {
                         return;
                     }
 
-                    const [fiatRates, cryptoInputs, yahooInputs] = yield* Effect.all(
-                        [fetchFiatRates(baseInstrument), fetchCryptoRates(baseInstrument), fetchYahooRates()],
-                        { concurrency: 'unbounded' }
-                    );
-
-                    const mergedLatestInputs = deduplicateLatestInputs([...fiatRates.latestInputs, ...cryptoInputs, ...yahooInputs]);
-                    const [changedLatestInputs, changedHistoricalInputs] = yield* Effect.all([
-                        filterChangedLatestInputs(mergedLatestInputs),
-                        filterChangedHistoricalInputs(fiatRates.historicalInputs)
+                    const { write, flush } = yield* makeRateWriter;
+                    const refreshes = yield* Effect.all([
+                        startRefresh(`fiat:${baseInstrument.id}`, exchangeRateApiUrl, refreshFiatRates(baseInstrument, write)),
+                        startRefresh(`crypto:${baseInstrument.id}`, coingeckoSimplePriceApiUrl, refreshCryptoRates(baseInstrument, write)),
+                        startRefresh('yahoo', null, () => Effect.flatMap(fetchYahooRates(), inputs => write(inputs, [])))
                     ]);
 
-                    if (isNotEmptyArray(changedLatestInputs) || isNotEmptyArray(changedHistoricalInputs)) {
-                        yield* Db.transaction(
-                            Effect.all(
-                                [
-                                    exchangeRateRepository.bulkUpsert(changedLatestInputs),
-                                    historicalExchangeRateRepository.bulkUpsert(changedHistoricalInputs)
-                                ],
+                    yield* Effect.forEach(
+                        refreshes,
+                        ({ released, fiber }) => (isDefined(fiber) ? Effect.raceFirst(Fiber.join(fiber), released.await) : Effect.void),
+                        { concurrency: 'unbounded', discard: true }
+                    ).pipe(
+                        Effect.timeoutOption(callerWaitMs),
+                        Effect.onInterrupt(() =>
+                            Effect.forEach(
+                                refreshes,
+                                ({ released, fiber }) => (isDefined(fiber) && !released.isOpen() ? Fiber.interrupt(fiber) : Effect.void),
                                 { discard: true }
                             )
-                        );
-                    }
-
-                    const syncedAtMs = yield* Clock.currentTimeMillis;
-                    yield* Ref.set(lastSyncedAtMs, syncedAtMs);
+                        ),
+                        Effect.ensuring(Effect.forEach(refreshes, ({ released }) => released.open, { discard: true })),
+                        Effect.onExit(() => flush)
+                    );
                 },
-                Effect.provideService(MaxRetryAfter, fetchTimeoutMs),
-                Effect.updateService(HttpClient.HttpClient, respectRetryAfter),
                 syncPermit.withPermitsIfAvailable(1),
                 Effect.asVoid
             )
