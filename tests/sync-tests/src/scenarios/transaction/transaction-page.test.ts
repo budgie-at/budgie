@@ -9,10 +9,12 @@ import {
     TransactionTypeEnum,
     TransactionViewRepository
 } from '@budgie/contracts';
+import { TransactionService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import { eq, sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
+import { convertTransactionToInput } from '../../../../../packages/app/src/transaction/utils/convert-transaction-to-input.util';
 import { TestLayer } from '../../harness';
 import { insertOne } from '../../harness/db/insert-one';
 import { testDb } from '../../harness/scenario/test-db';
@@ -117,6 +119,33 @@ describe('transaction/transaction-page', () => {
             yield* testDb.run(sql`DROP INDEX transactions_visible_operated_idx`);
             expect(yield* readPageIds(2, { accountIds: [account.id] })).toEqual(expected.slice(0, 2));
             expect(yield* readPageIds(3, {})).toEqual([ids.foreign, ...expected.slice(0, 2)]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps tied rows 20 and 21 in order on expansion and shows the saved edit in both list and detail', () =>
+        Effect.gen(function* () {
+            const repository = yield* TransactionViewRepository;
+            const service = yield* TransactionService;
+            const account = yield* seed.account();
+            const tag = yield* seed.tag('Saved tag');
+            const expenses = yield* Effect.replicateEffect(
+                seed.manualExpense({ accountId: account.id, amount: PRECISION, operatedAt: TIED }),
+                22
+            );
+            const filter = { accountIds: [account.id] };
+            const firstWithLookahead = yield* readPage(21, filter);
+            const expanded = yield* readPage(41, filter);
+
+            expect(expanded.map(row => row.id)).toEqual(expenses.map(row => row.id).reverse());
+            expect(firstWithLookahead).toStrictEqual(expanded.slice(0, 21));
+
+            const [selected] = expanded.slice(20);
+            expect(yield* repository.getById(selected.id, LanguageEnum.EN)).toStrictEqual(selected);
+            yield* service.updateById(selected.id, { ...convertTransactionToInput(selected), operatedAt: NEWEST, tagIds: [tag.id] });
+
+            const [saved] = yield* readPage(21, filter);
+            expect(saved).toMatchObject({ id: selected.id, operatedAt: NEWEST, transactionTags: [{ tagId: tag.id }] });
+            expect(yield* repository.getById(selected.id, LanguageEnum.EN)).toStrictEqual(saved);
         }).pipe(Effect.provide(TestLayer))
     );
 

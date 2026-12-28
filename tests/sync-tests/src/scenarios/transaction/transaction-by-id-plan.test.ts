@@ -40,7 +40,7 @@ const copyDatabase = Effect.map(
             })
     ),
     directory => join(directory, 'budgie.db')
-).pipe(Effect.tap(path => testDb.$client.unsafe(`VACUUM INTO '${path}'`)));
+).pipe(Effect.tap(path => testDb.$client.unsafe('VACUUM INTO ?', [path])));
 
 const openDatabase = Effect.gen(function* () {
     const filename = yield* copyDatabase;
@@ -80,11 +80,10 @@ const readInline = (id: number, language: LanguageEnum) =>
         })
     );
 
-const watchCompilations = () => {
-    const build = vi.spyOn(SQLiteDialect.prototype, 'buildRelationalQuery');
-
-    return () => build.mock.calls.filter(([config]) => config.table === TransactionEntityTable).length;
-};
+const watchCompilations = Effect.acquireRelease(
+    Effect.sync(() => vi.spyOn(SQLiteDialect.prototype, 'buildRelationalQuery')),
+    build => Effect.sync(() => void build.mockRestore())
+).pipe(Effect.map(build => () => build.mock.calls.filter(([config]) => config.table === TransactionEntityTable).length));
 
 const seedExpenses = Effect.gen(function* () {
     const [translation] = yield* testDb.select().from(DefaultCategoryTranslationEntityTable).limit(1);
@@ -140,8 +139,9 @@ describe('transaction/transaction-by-id-plan', () => {
         Effect.gen(function* () {
             const { categoryId, firstId, secondId } = yield* seedExpenses;
             const { database } = yield* openDatabase;
-            const countCompilations = watchCompilations();
-            const readTitles = Effect.forEach(LANGUAGES, language =>
+            const countCompilations = yield* watchCompilations;
+            const languagesByReader = LANGUAGES.flatMap(language => database.$replicas.map(() => language));
+            const readTitles = Effect.forEach(languagesByReader, language =>
                 Effect.map(readById(firstId, language), transaction => transaction?.entries[0]?.category?.title)
             );
             const translations = yield* testDb
@@ -149,13 +149,11 @@ describe('transaction/transaction-by-id-plan', () => {
                 .from(DefaultCategoryTranslationEntityTable)
                 .where(eq(DefaultCategoryTranslationEntityTable.categoryId, categoryId))
                 .orderBy(asc(DefaultCategoryTranslationEntityTable.language));
-            const expected = LANGUAGES.map(language => translations.find(row => row.language === language)?.title);
+            const expected = languagesByReader.map(language => translations.find(row => row.language === language)?.title);
 
             yield* Effect.gen(function* () {
                 expect(new Set(expected).size).toBeGreaterThan(1);
                 expect(yield* readTitles).toStrictEqual(expected);
-                expect(yield* readTitles).toStrictEqual(expected);
-
                 expect(countCompilations()).toBe(LANGUAGES.length * database.$replicas.length);
 
                 expect(yield* readTitles).toStrictEqual(expected);
@@ -169,7 +167,7 @@ describe('transaction/transaction-by-id-plan', () => {
         Effect.gen(function* () {
             const { firstId } = yield* seedExpenses;
             const { database, statements, mutations } = yield* openDatabase;
-            const countCompilations = watchCompilations();
+            const countCompilations = yield* watchCompilations;
             const readTitle = Effect.map(readById(firstId, LanguageEnum.EN), transaction => transaction?.title);
             const connectionsOf = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
                 Effect.suspend(() => {
