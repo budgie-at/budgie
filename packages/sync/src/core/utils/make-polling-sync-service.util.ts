@@ -36,7 +36,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
     const makeProgress = (deferCooldown: boolean) => ({
         deferCooldown,
         settled: Latch.makeUnsafe(),
-        rateLimited: Latch.makeUnsafe(),
+        hasImports: false,
         staleBeforeMs: Number.NEGATIVE_INFINITY,
         retrySyncIds: new Set<number>(),
         visitedForwardIds: new Set<number>(),
@@ -112,6 +112,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
                     rateGate.recordCompletion(token, definition.rateLimitMs)
                 );
                 yield* applyProgressUpdate(pendingSync, result);
+                progress.hasImports = isNotEmptyArray(result.transactions);
                 if (pendingSync.mode === SyncModeEnum.FORWARD && result.completed) {
                     progress.visitedForwardIds.add(pendingSync.id);
                 }
@@ -146,8 +147,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             }
         }
 
-        const pending = yield* getCandidates;
-        const pendingSync = yield* rateGate.pickNext(pending, resolveSyncToken);
+        const pendingSync = yield* Effect.flatMap(getCandidates, pending => rateGate.pickNext(pending, resolveSyncToken));
         if (!isDefined(pendingSync) || !(yield* processPendingSync(pendingSync))) {
             return true;
         }
@@ -159,18 +159,15 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         const accounts = yield* accountRepository.findByIds(enabledSyncs.map(sync => sync.accountId));
         const integrationIdByAccountId = new Map(accounts.map(account => [account.id, account.integrationId]));
         const credentialGroupIntegrationId = integrationIdByAccountId.get(failed.accountId);
-        if (!isDefined(credentialGroupIntegrationId)) {
-            return [failed];
-        }
 
-        return enabledSyncs.filter(sync => integrationIdByAccountId.get(sync.accountId) === credentialGroupIntegrationId);
+        return isDefined(credentialGroupIntegrationId)
+            ? enabledSyncs.filter(sync => integrationIdByAccountId.get(sync.accountId) === credentialGroupIntegrationId)
+            : [failed];
     });
 
     const handleError = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
         const error = Cause.squash(cause);
         if (Schema.is(SyncRateLimitedError)(error)) {
-            yield* progress.rateLimited.open;
-
             return (yield* shouldYieldAfterBatch(error.retryAfterMs)) ? true : null;
         }
 
@@ -246,6 +243,10 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
 
             const result = yield* runSyncLoop().pipe(Effect.ensuring(Effect.sync(() => definition.afterSyncRun?.())));
             const pending = isDefined(nextContinuationAtMs) && (isDefined(failedSyncId) || (yield* hasCandidates));
+            if (pending && progress.deferCooldown && progress.hasImports) {
+                progress.hasImports = false;
+                yield* syncWorkload.enqueueRecentMatch;
+            }
 
             return { result, continuationAtMs: pending ? nextContinuationAtMs : null };
         },
@@ -291,7 +292,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         )),
         sync: (deadlineAtMs: number = Number.POSITIVE_INFINITY) => startSync(deadlineAtMs, false),
         syncAvailable,
-        awaitRateLimit: Effect.suspend(() => scheduledProgress?.rateLimited.await ?? Effect.never),
         syncCompletion: Effect.sync(() => scheduledProgress?.settled.await ?? lastScheduledResult),
         requestSync,
         updateAccountToken: (accountId: number, token: string) =>

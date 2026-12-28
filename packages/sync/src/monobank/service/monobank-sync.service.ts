@@ -412,15 +412,13 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
                 const midnight = startOfDay(now);
                 const enabled = yield* syncRepository.getEnabledByProvider(provider);
 
-                return (
-                    (yield* pollingSyncService.syncCompletion) === true &&
-                    enabled.every(
-                        sync =>
-                            sync.mode === SyncModeEnum.FORWARD &&
-                            sync.status === SyncStatusEnum.IDLE &&
-                            isDefined(sync.forwardSyncedAt) &&
-                            sync.forwardSyncedAt >= midnight
-                    )
+                return enabled.every(
+                    sync =>
+                        sync.mode === SyncModeEnum.FORWARD &&
+                        sync.status === SyncStatusEnum.IDLE &&
+                        sync.errorCount === 0 &&
+                        isDefined(sync.forwardSyncedAt) &&
+                        sync.forwardSyncedAt >= midnight
                 );
             }),
             updateAccountToken: Effect.fn('MonobankSyncService.updateAccountToken')(function* (accountId: number, token: string) {

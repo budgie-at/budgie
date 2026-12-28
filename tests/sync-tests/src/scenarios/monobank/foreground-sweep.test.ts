@@ -1,3 +1,5 @@
+import { DatabaseMigrationService } from '@app/@generic/drizzle/service/database-migration.service';
+import { BackgroundTaskCoordinatorService } from '@app/@generic/service/background-task-coordinator.service';
 import { RecurringReminderService } from '@app/recurring/service/recurring-reminder.service';
 import { SiriCatalogService } from '@app/siri/service/siri-catalog.service';
 import { AppDataSyncService } from '@app/sync/service/app-data-sync.service';
@@ -25,6 +27,7 @@ import { eq } from 'drizzle-orm';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
+import * as Queue from 'effect/Queue';
 import * as TestClock from 'effect/testing/TestClock';
 import { HttpResponse, http } from 'msw';
 
@@ -367,6 +370,103 @@ describe('monobank/foreground-sweep', () => {
         }).pipe(Effect.provide(TestClockLayer))
     );
 
+    it.effect.each(['failed', 'interrupted'])('closes April when background sync recovers after foreground sync was %s', reason =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const coordinator = yield* BackgroundTaskCoordinatorService;
+            const monobank = yield* MonobankSyncService;
+            const workload = yield* Workload;
+            const close = vi.spyOn(yield* BudgetPeriodCloseService, 'closeDuePeriods');
+            vi.spyOn(yield* DatabaseMigrationService, 'migrate').mockReturnValue(Effect.void);
+            const budgetId = yield* seedBudget;
+            const evening = new Date(2026, 3, 30, 23, 55);
+            yield* TestClock.setTime(evening.getTime());
+            if (reason === 'interrupted') {
+                yield* createSync('first', { forwardSyncFromAt: evening });
+            }
+            yield* createSync('paid', {
+                forwardSyncFromAt: evening,
+                forwardSyncedAt: new Date(2026, 3, 29),
+                errorCount: reason === 'failed' ? 3 : 0
+            });
+            mockStatements([], reason === 'failed' ? 4 : 0);
+            yield* launch;
+            yield* workload.interruptBackground;
+            const completion = yield* monobank.syncCompletion;
+            expect(reason === 'failed' ? completion === false : Effect.isEffect(completion)).toBe(true);
+            yield* TestClock.setTime(new Date(2026, 4, 1, 0, 10).getTime());
+            const payment = buildMonobank.transaction({
+                id: 'late',
+                time: new Date(2026, 3, 30, 23, 59, 30).getTime() / 1000,
+                amount: -2500,
+                hold: false
+            });
+            mockServer.use(http.get(statementEndpoint, ({ params }) => HttpResponse.json(params['account'] === 'paid' ? [payment] : [])));
+            const task = yield* Effect.forkChild(coordinator.run());
+            yield* advance(4);
+            yield* Fiber.join(task);
+            expect(yield* fetchPersistedMonobankTransactions).toHaveLength(1);
+            expect(close).toHaveBeenCalledTimes(1);
+            const [fund] = yield* (yield* BudgetSinkingFundRepository).getByBudget(budgetId);
+            const [snapshot] = yield* (yield* BudgetPeriodSnapshotRepository).findRecent(budgetId, 1);
+            expect([fund.fundedAmount, snapshot.otherFundCovered]).toEqual([75 * PRECISION, 25 * PRECISION]);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('matches payments from successive batches before a stalled account recovers', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const recurring = yield* RecurringService;
+            const refresh = vi.spyOn(yield* RecurringRefreshService, 'refresh');
+            const matches = yield* Queue.bounded<void>(2);
+            const awaitMatch = TestClock.withLive(Queue.take(matches).pipe(Effect.timeout('1 second')));
+            const reschedule = vi
+                .spyOn(yield* RecurringReminderService, 'reschedule')
+                .mockReturnValue(Effect.asVoid(Queue.offer(matches, undefined)));
+            for (const [index, title] of ['Insurance', 'Streaming'].entries()) {
+                yield* createSync(title, { forwardSyncedAt: new Date(yesterday.getTime() + index * 1000) });
+                yield* recurring.createManual({
+                    kind: RecurringSeriesKindEnum.EXPENSE,
+                    title,
+                    amount: (25 + index) * PRECISION,
+                    instrumentId: 1,
+                    cadenceUnit: RecurringCadenceUnitEnum.MONTH,
+                    cadenceInterval: 1,
+                    anchorDate: yesterday,
+                    reminderDaysBefore: 0
+                });
+            }
+            yield* createSync('offline', { forwardSyncedAt: new Date(yesterday.getTime() + 2000) });
+            mockServer.use(
+                http.get(statementEndpoint, ({ params }) => {
+                    const title = String(params['account']);
+
+                    return title === 'offline'
+                        ? new HttpResponse(null, { status: 429 })
+                        : HttpResponse.json([
+                              buildMonobank.transaction({
+                                  id: title,
+                                  description: title,
+                                  time: start / 1000 - 3600,
+                                  amount: title === 'Insurance' ? -2500 : -2600,
+                                  hold: false
+                              })
+                          ]);
+                })
+            );
+            yield* launch;
+            const links = Effect.suspend(() => testDb.select().from(RecurringSeriesTransactionEntityTable));
+            yield* awaitMatch;
+            expect(yield* links).toHaveLength(1);
+            yield* advance(1);
+            yield* awaitMatch;
+            expect(yield* links).toHaveLength(2);
+            yield* advance(3);
+            expect(reschedule).toHaveBeenCalledTimes(2);
+            expect(refresh).not.toHaveBeenCalled();
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
     it.effect.each([503, 429])('matches healthy payments during HTTP %i and closes only once on recovery', status =>
         Effect.gen(function* () {
             yield* initialize;
@@ -422,7 +522,7 @@ describe('monobank/foreground-sweep', () => {
             } else {
                 yield* run;
                 expect(publish).toHaveBeenCalledTimes(2);
-                expect(reschedule).toHaveBeenCalledTimes(2);
+                expect(reschedule).toHaveBeenCalledTimes(3);
             }
             expect(refresh).not.toHaveBeenCalled();
             expect(close).not.toHaveBeenCalled();

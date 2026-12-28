@@ -76,13 +76,13 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                 )
             );
 
-        const afterMonobank = (key: string, onFailure?: Effect.Effect<unknown, never, Db>) => {
+        const afterMonobank = (key: string, onFailure: Effect.Effect<unknown, never, Db> = Effect.void) => {
             let requested: Effect.Effect<unknown, never, Db> | null = null;
             const runIfReady = Effect.gen(function* () {
                 const completion = yield* monobankSyncService.syncCompletion;
                 if (!Effect.isEffect(completion)) {
                     if (isDefined(requested)) {
-                        yield* completion ? requested : (onFailure ?? Effect.void);
+                        yield* completion ? requested : onFailure;
                     }
                     requested = null;
                 }
@@ -97,12 +97,6 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                     yield* workload.scheduleBackground(
                         key,
                         Effect.gen(function* () {
-                            if (
-                                isDefined(onFailure) &&
-                                (yield* Effect.race(Effect.as(pending, false), Effect.as(monobankSyncService.awaitRateLimit, true)))
-                            ) {
-                                yield* refreshReminders(RecurringRefreshModeEnum.RECENT);
-                            }
                             let waiting: Effect.Effect<void> | boolean = pending;
                             while (Effect.isEffect(waiting)) {
                                 yield* waiting;
