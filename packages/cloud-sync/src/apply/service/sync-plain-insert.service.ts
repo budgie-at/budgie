@@ -1,12 +1,13 @@
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
+import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { SyncPlainInsertRepository } from '../repository/sync-plain-insert.repository';
 import { buildSyncInsertColumns } from '../utils/build-sync-insert-columns.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
@@ -24,6 +25,7 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
     make: Effect.gen(function* () {
         const repository = yield* SyncPlainInsertRepository;
         const childApplyService = yield* SyncChildApplyService;
+        const mergeRepository = yield* SyncMergeRepository;
         const transactionsTable = 'transactions';
         const entriesTable = 'transaction_entries';
         const plainTables = new Set([transactionsTable, entriesTable, 'transaction_tags']);
@@ -54,7 +56,6 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
             const [{ values }] = decoded.rows;
 
             return (
-                decoded.recordType === SyncRecordTypeEnum.TRANSACTION &&
                 decoded === sources[0].decoded &&
                 zones.has(decoded.zone) &&
                 ![movedTo, movedFrom, values['deletedAt'], values['consolidationType'], values['yieldKind']].some(isDefined) &&
@@ -155,11 +156,15 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
                     leftMergeIds: [],
                     localId: unitIds.get(getSyncRowKey(transactionsTable, decoded.recordName)) ?? null
                 }));
-            })
+            }),
+            confirm: (outcomes: readonly SyncUnitOutcomeInterface[]) =>
+                mergeRepository
+                    .findStaleHomes(outcomes.map(({ localId }) => localId).filter(isDefined))
+                    .pipe(Effect.filterOrFail(isEmptyArray))
         };
     })
 }) {
     static readonly layer = Layer.effect(SyncPlainInsertService, SyncPlainInsertService.make).pipe(
-        Layer.provide([SyncPlainInsertRepository.layer, SyncChildApplyService.layer])
+        Layer.provide([SyncPlainInsertRepository.layer, SyncChildApplyService.layer, SyncMergeRepository.layer])
     );
 }

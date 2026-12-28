@@ -271,8 +271,6 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             tracker: SyncApplyTracker,
             queue: SyncApplyQueueInterface
         ) {
-            yield* persistApplied(applied.map(([unit]) => unit));
-
             for (const [unit, outcome] of applied) {
                 unit.sources.forEach(source => {
                     held.delete(source);
@@ -340,6 +338,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 return;
             }
 
+            yield* persistApplied([unit]);
             yield* settleApplied([[unit, outcome]], held, tracker, queue);
         });
 
@@ -362,7 +361,14 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 const runEdits = run.map(unit => edits.get(unit)).filter(isDefined);
                 const applyEdits = isNotEmptyArray(runEdits) ? plainEditService.edit(runEdits) : null;
                 const applyRun = insertable.has(run[0]) ? plainInsertService.insert(run, resolutions) : applyEdits;
-                const attempt = isDefined(applyRun) ? yield* inSavepoint(applyRun) : null;
+                const attempt = isDefined(applyRun)
+                    ? yield* inSavepoint(
+                          applyRun.pipe(
+                              Effect.tap(() => persistApplied(run)),
+                              Effect.tap(outcomes => plainInsertService.confirm(outcomes))
+                          )
+                      )
+                    : null;
 
                 if (isDefined(attempt) && Result.isSuccess(attempt)) {
                     yield* settleApplied(Arr.zip(run, attempt.success), held, tracker, queue);
