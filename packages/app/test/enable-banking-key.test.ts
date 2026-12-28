@@ -61,12 +61,13 @@ it.effect('gives the same signature as node crypto for 2048, 3072 and 4096 bit k
             const key = generateKeyPairSync('rsa', { modulusLength }).privateKey;
             const expected = createSign('RSA-SHA256').update('header.payload-ü').sign(key, 'base64url');
             const pem = yield* parseEnableBankingPem(key.export({ type: 'pkcs8', format: 'pem' }));
+            expect((yield* parseEnableBankingPem(key.export({ type: 'pkcs1', format: 'pem' }))) === pem).toBe(true);
             const { parseKey, librarySign } = observeLibrarySigning(pem);
 
-            expect(yield* parseEnableBankingPem(key.export({ type: 'pkcs1', format: 'pem' }))).toBe(pem);
             expect(yield* signRs256(pem, 'header.payload-ü')).toBe(expected);
             expect(yield* signRs256(pem, 'header.payload-ü')).toBe(expected);
-            expect(parseKey).toHaveBeenLastCalledWith(pem);
+            expect(parseKey.mock.calls.length).toBe(1);
+            expect(parseKey.mock.calls[0]?.[0] === pem).toBe(true);
             expect(librarySign).not.toHaveBeenCalled();
 
             yield* restoreMocks;

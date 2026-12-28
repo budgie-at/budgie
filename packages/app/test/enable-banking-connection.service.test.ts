@@ -201,6 +201,18 @@ describe('EnableBankingConnectionService', () => {
         }).pipe(Effect.provide(makeConnectionLayer()))
     );
 
+    it.effect('opens authorization through Linking on Android', () =>
+        Effect.gen(function* () {
+            resetHarness({ platform: 'android' });
+            const connection = yield* EnableBankingConnectionService;
+
+            yield* connection.begin('app-1', BANK, null).pipe(Effect.asVoid);
+
+            expect(harness.openUrlCalls).toEqual([harness.authUrl]);
+            expect(harness.openBrowserCalls).toEqual([]);
+        }).pipe(Effect.provide(makeConnectionLayer()))
+    );
+
     it.effect('falls back to the default browser when the in-app browser fails', () =>
         Effect.gen(function* () {
             resetHarness({ failWebBrowser: true });
@@ -274,6 +286,10 @@ describe('EnableBankingConnectionService', () => {
 describe('syncRequestSignerLayer', () => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const keyName = 'enable-banking.key.app-signer';
+    const restoreSignerFixture = Effect.sync(() => {
+        secrets.delete(keyName);
+        resetHarness();
+    });
 
     it.effect('signs with the stored key and deletes it', () =>
         Effect.gen(function* () {
@@ -288,7 +304,7 @@ describe('syncRequestSignerLayer', () => {
             yield* signer.deleteKey('app-signer');
 
             expect(secrets.has(keyName)).toBe(false);
-        }).pipe(Effect.provide(syncRequestSignerLayer))
+        }).pipe(Effect.ensuring(restoreSignerFixture), Effect.provide(syncRequestSignerLayer))
     );
 
     it.effect('reports a missing or unusable key as unauthorized', () =>
@@ -305,7 +321,7 @@ describe('syncRequestSignerLayer', () => {
             expect(missing.message).toBe('signing-key-missing');
             expect(unusable).toBeInstanceOf(SyncUnauthorizedError);
             expect(unusable.message).toBe('signing-key-unusable');
-        }).pipe(Effect.provide(syncRequestSignerLayer))
+        }).pipe(Effect.ensuring(restoreSignerFixture), Effect.provide(syncRequestSignerLayer))
     );
 
     it.effect('defers when secure storage is unavailable', () =>
@@ -317,6 +333,6 @@ describe('syncRequestSignerLayer', () => {
 
             expect(error).toBeInstanceOf(SyncDeferredError);
             expect(error.message).toBe('secure-storage-unavailable');
-        }).pipe(Effect.provide(syncRequestSignerLayer))
+        }).pipe(Effect.ensuring(restoreSignerFixture), Effect.provide(syncRequestSignerLayer))
     );
 });

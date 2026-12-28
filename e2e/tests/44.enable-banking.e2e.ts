@@ -71,6 +71,17 @@ test('44 enable banking', { tags: ['sync'], platforms: ['ios'] }, async ({ budgi
         ).toBeVisible();
     });
 
+    await b.phase('connecting the same bank again renews the existing integration', async () => {
+        await b.openLink(ctx, 'budgie://create-account');
+        await b.scrollTo(ctx, 'CreateAccount.MoreBanks');
+        await b.tapId(ctx, 'CreateAccount.MoreBanks');
+        await b.expectId(ctx, 'EnableBankingBankRow.E2E Synthetic Bank', 15_000);
+        await b.tapId(ctx, 'EnableBankingBankRow.E2E Synthetic Bank');
+        await b.expectText(ctx, 'Bank authorized again', 30_000);
+        await b.expectId(ctx, 'BankIntegration.Page', 10_000);
+        await b.expectText(ctx, 'E2E Synthetic Bank');
+    });
+
     await b.phase('connect Wise from its own row: the saved key opens the authorization at once', async () => {
         await b.openLink(ctx, 'budgie://create-account');
         await b.scrollTo(ctx, 'CreateAccount.WISE');
@@ -203,5 +214,11 @@ test('44 enable banking', { tags: ['sync'], platforms: ['ios'] }, async ({ budgi
         await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
         await a.openArchivedAccounts(ctx);
         await b.expectId(ctx, `ArchivedAccountCard.${SYNTHETIC_ACCOUNT}`);
+    });
+
+    await b.phase('picking a valid key again updates it', async () => {
+        await openIntegration(94, 'E2E Keyless Bank');
+        await pickFile('EnableBankingConnectionCard.ChooseKey', THROWAWAY_KEY);
+        await b.expectText(ctx, 'Key updated', 30_000);
     });
 });
