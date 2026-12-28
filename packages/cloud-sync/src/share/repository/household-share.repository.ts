@@ -154,7 +154,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             findAlignmentTags: (transactionIds: readonly number[]) =>
                 selectChunked<HouseholdAlignmentTagInterface>(
                     transactionIds,
-                    marks => `SELECT tt.transaction_id AS transactionId, tt.rowid AS rowId, tt.tag_id AS tagId, g.sync_zone AS tagZone, tt.sync_zone AS rowZone
+                    marks => `SELECT tt.transaction_id AS transactionId, tt.rowid AS rowId, tt.tag_id AS tagId, g.sync_zone AS tagZone, tt.sync_zone AS rowZone, tt.is_primary AS isPrimary
                     FROM transaction_tags tt INNER JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id IN (${marks})`
                 ),
             findMergedSources: (transactionIds: readonly number[]) =>
@@ -182,6 +182,11 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     transactionId,
                     tagId,
                     keptRowId
+                ]),
+            setPrimaryTag: (transactionId: number, tagId: number) =>
+                execute(['transaction_tags'], `UPDATE transaction_tags SET is_primary = 1 WHERE transaction_id = ? AND tag_id = ?`, [
+                    transactionId,
+                    tagId
                 ]),
             findDebtEventsOnAccounts: (accountIds: readonly number[], zone: string) =>
                 selectChunked<HouseholdRowIdentityInterface>(

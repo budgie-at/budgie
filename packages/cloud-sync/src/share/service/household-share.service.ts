@@ -18,7 +18,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareStateEnum } from '../enum/household-share-state.enum';
@@ -254,6 +254,14 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                         for (const row of alignedTagRows) {
                             yield* repository.deleteDuplicateTag(transactionId, row[1], row[0]);
                             yield* repository.setTransactionTags([row]);
+                        }
+
+                        const primaryTag = transactionTags.find(({ isPrimary }) => isPositiveNumber(isPrimary));
+
+                        if (isDefined(primaryTag)) {
+                            const primaryTagId = yield* ensureAligned('tags', primaryTag.tagId, newHome);
+
+                            yield* repository.setPrimaryTag(transactionId, primaryTagId);
                         }
                     }
 

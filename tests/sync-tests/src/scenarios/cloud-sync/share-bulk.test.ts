@@ -1,7 +1,9 @@
 import { makeTestDatabase } from '@budgie-at/test-kit';
-import { HouseholdShareService } from '@budgie/cloud-sync';
+import { HouseholdShareService, SyncUploadService } from '@budgie/cloud-sync';
 import {
     Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
     SYNC_MOVED_FROM_MARKER_PREFIX,
     SYNC_MOVED_TO_MARKER_PREFIX,
     SyncZoneRoleEnum,
@@ -11,6 +13,7 @@ import {
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
+import * as Schema from 'effect/Schema';
 
 import { onShareDevice, prepareDevice, queryRows, reconcileDevice, testDb } from '../../harness';
 
@@ -62,6 +65,27 @@ const outboxOf = (recordTypes: string) =>
 
 const zonesOf = (table: string) =>
     queryRows(testDb, `SELECT sync_zone AS zone, COUNT(*) AS total FROM ${table} GROUP BY sync_zone ORDER BY sync_zone`);
+
+const UploadedTagsSchema = Schema.fromJsonString(Schema.Array(Schema.Struct({ syncId: Schema.String, isPrimary: Schema.Boolean })));
+
+const uploadedPrimaryLinks = (zone: string) =>
+    Effect.gen(function* () {
+        const { saves } = yield* onShareDevice(
+            testDb,
+            Effect.flatMap(SyncUploadService, service => service.pending(200, new Set(), [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE], null))
+        );
+        const payment = saves.flatMap(({ records }) => records).find(record => record.recordName === 'tx-1' && record.zone === zone);
+        const tags = yield* Schema.decodeUnknownEffect(UploadedTagsSchema)(payment?.encryptedFields['tags']);
+
+        return tags.filter(({ isPrimary }) => isPrimary).map(({ syncId }) => syncId);
+    });
+
+const PRIMARY_LINKS = [
+    { link: 'tag-of-1', primary: 'Trip' },
+    { link: 'second-tag', primary: 'Trip' },
+    { link: 'work-tag', primary: 'Work' },
+    { link: 'none', primary: null }
+];
 
 describe('cloud-sync/share-bulk', () => {
     it.effect('moves a batch of payments with a fixed number of statements', () =>
@@ -205,6 +229,51 @@ describe('cloud-sync/share-bulk', () => {
                 { row: 'household tx-2 DELETE []', revision: 1 }
             ]);
         })
+    );
+
+    it.effect.each([HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE].flatMap(zone => PRIMARY_LINKS.map(primaryLink => ({ ...primaryLink, zone }))))(
+        'keeps the primary tag of a payment whose tags merge while moving to $zone: $link',
+        ({ link, primary, zone }) =>
+            Effect.gen(function* () {
+                const isSharing = zone === HOUSEHOLD_SYNC_ZONE;
+
+                yield* seedPayments(1, [
+                    `INSERT INTO tags (id, title, title_search, sync_id) VALUES (3, 'Holiday', 'holiday', 'holiday'), (4, 'Work', 'work', 'work')`,
+                    `INSERT INTO transaction_tags (transaction_id, tag_id, sync_id) VALUES (1, 3, 'second-tag'), (1, 4, 'work-tag')`
+                ]);
+
+                if (!isSharing) {
+                    yield* (yield* shareJoint).exit;
+                }
+
+                yield* run([
+                    `UPDATE tags SET title = 'Trip', title_search = 'trip' WHERE title = 'Holiday' AND sync_zone <> '${zone}'`,
+                    `UPDATE transaction_tags SET is_primary = 1 WHERE sync_id = '${link}'`,
+                    `DELETE FROM sync_outbox WHERE record_type = 'Transaction'`
+                ]);
+
+                const { exit, statements } = yield* isSharing ? shareJoint : unshareJoint;
+
+                yield* exit;
+                expect(statements.filter(statement => statement.includes('OR REPLACE'))).toEqual([]);
+
+                const links = yield* queryRows<{
+                    readonly link: string;
+                    readonly tag: string;
+                    readonly zones: string;
+                    readonly isPrimary: number;
+                }>(
+                    testDb,
+                    `SELECT tt.sync_id AS link, g.title AS tag, g.sync_zone || ' ' || tt.sync_zone AS zones, tt.is_primary AS isPrimary
+                    FROM transaction_tags tt INNER JOIN tags g ON g.id = tt.tag_id ORDER BY g.title`
+                );
+
+                expect(links.map(({ tag, zones, isPrimary }) => ({ tag, zones, isPrimary }))).toEqual([
+                    { tag: 'Trip', zones: `${zone} ${zone}`, isPrimary: Number(primary === 'Trip') },
+                    { tag: 'Work', zones: `${zone} ${zone}`, isPrimary: Number(primary === 'Work') }
+                ]);
+                expect(yield* uploadedPrimaryLinks(zone)).toEqual(links.filter(({ tag }) => tag === primary).map(row => row.link));
+            })
     );
 
     it.effect('undoes only the interrupted batch and finishes the move later', () =>

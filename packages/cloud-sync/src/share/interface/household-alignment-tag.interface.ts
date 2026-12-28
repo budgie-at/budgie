@@ -4,4 +4,5 @@ export interface HouseholdAlignmentTagInterface {
     readonly tagId: number;
     readonly tagZone: string;
     readonly rowZone: string;
+    readonly isPrimary: number;
 }
