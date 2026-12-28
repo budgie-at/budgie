@@ -44,7 +44,8 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
             const readDigest = Effect.fnUntraced(function* (now: Date, since: Date, defaultInstrumentId: number | null) {
                 const detectorVersion = yield* RecurringDetectorVersion;
                 const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-                const context = `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${defaultInstrumentId ?? 'null'}`;
+                const day = startOfDay(now).getTime();
+                const context = `${detectorVersion}|${timeZone}|${day}|${now.getTime() === day}|${defaultInstrumentId ?? 'null'}`;
                 const recentCondition = gte(TransactionEntityTable.operatedAt, since);
 
                 const { content } = yield* Db.query(db => {
@@ -79,6 +80,15 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
             );
             const countWrites = Db.query(db => db.get<{ readonly count: number }>(sql`SELECT total_changes() AS count`));
 
+            const saveUnlessWritten = Effect.fnUntraced(function* (digest: number, writeCount: number) {
+                if ((yield* countWrites).count === writeCount) {
+                    yield* Db.query(db => db.run(sql.raw(`PRAGMA user_version = ${digest}`)));
+                }
+            });
+
+            const logFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+                effect.pipe(Effect.catch(error => Effect.as(Effect.logError(error), null)));
+
             return {
                 runIfChanged: Effect.fn('RecurringDetectionCheckRepository.runIfChanged')(function* <A, E, R>(
                     now: Date,
@@ -86,18 +96,20 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                     defaultInstrumentId: number | null,
                     detection: Effect.Effect<A, E, R>
                 ) {
-                    const digest = yield* readDigest(now, since, defaultInstrumentId).pipe(
-                        Effect.catch(error => Effect.as(Effect.logError(error), null))
+                    const check = yield* logFailure(
+                        Effect.all({
+                            digest: readDigest(now, since, defaultInstrumentId),
+                            verified: readVerifiedDigest,
+                            writes: countWrites
+                        })
                     );
-                    if (isDefined(digest) && digest === (yield* readVerifiedDigest).digest) {
+                    if (isDefined(check) && check.digest === check.verified.digest) {
                         return;
                     }
 
-                    const before = yield* countWrites;
                     yield* detection;
-                    const after = yield* countWrites;
-                    if (isDefined(digest) && before.count === after.count) {
-                        yield* Db.query(db => db.run(sql.raw(`PRAGMA user_version = ${digest}`)));
+                    if (isDefined(check)) {
+                        yield* logFailure(saveUnlessWritten(check.digest, check.writes.count));
                     }
                 })
             };

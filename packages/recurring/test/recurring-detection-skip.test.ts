@@ -159,9 +159,29 @@ describe('recurring detection on relaunch', () => {
             expect(yield* launch()).toBe(1);
             const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
             setTimeZone('Europe/Berlin');
-            const inAnotherZone = yield* launch();
-            setTimeZone(timeZone);
-            expect(inAnotherZone).toBe(1);
+            expect(yield* launch().pipe(Effect.ensuring(Effect.sync(() => void setTimeZone(timeZone))))).toBe(1);
+        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+    );
+
+    it.effect('runs later the same day after a check at exactly midnight', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            const midnight = new Date(2026, 5, 16);
+            yield* launch(midnight);
+
+            expect(yield* launch(midnight)).toBe(0);
+            expect(yield* launch(new Date(midnight.getTime() + HOUR_MS))).toBe(1);
+        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+    );
+
+    it.effect('still detects when the check cannot be saved', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            const blockWrites = execute('PRAGMA query_only = ON').pipe(Effect.provideService(Db, testDb), Effect.orDie, Effect.asVoid);
+            const launchBlocked = makeLauncher(blockWrites)().pipe(Effect.provideService(RecurringDetectorVersion, '9.9.9'));
+
+            expect(yield* launchBlocked.pipe(Effect.ensuring(Effect.ignore(execute('PRAGMA query_only = OFF'))))).toBe(1);
+            expect(yield* launch()).toBe(0);
         }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
     );
 
