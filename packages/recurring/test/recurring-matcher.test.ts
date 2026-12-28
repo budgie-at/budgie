@@ -263,5 +263,6 @@ it.effect('matches a charge without an identity by category only, keyed or not',
         );
 
         expect(matches).toEqual([{ seriesId: 1, transactionId: 1, cycleDate: new Date(2026, 5, 5), merchantKey: null }]);
+        expect(matchRecurringTransactions([anonymous], [entry(2, { merchantKey: '', categoryId: 7 })])).toHaveLength(1);
     })
 );

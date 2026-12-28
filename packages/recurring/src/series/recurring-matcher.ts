@@ -3,7 +3,7 @@ import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { isSameDay } from 'date-fns/isSameDay';
 import { startOfDay } from 'date-fns/startOfDay';
 
-import { isDefined, isEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { RECURRING_AMOUNT_RATIO } from '../constant/recurring-amount-ratio.constant';
 import { matchesRecurringTitle } from '../utils/matches-recurring-title.util';
@@ -32,11 +32,11 @@ const appendTo = <Key, Value>(map: Map<Key, Value[]>, key: Key, value: Value): v
 };
 
 const indexSeries = (entries: readonly RecurringMatchSeriesInterface[], merchantKeys: ReadonlyMap<number, string>) => {
-    const byIdentity = new Map<string, RecurringMatchSeriesInterface[]>();
+    const byIdentity = new Map<string, number[]>();
     const byCategory = new Map<number, RecurringMatchSeriesInterface[]>();
-    const keyless: { readonly entry: RecurringMatchSeriesInterface; readonly title: string }[] = [];
+    const keyless: { readonly position: number; readonly title: string }[] = [];
 
-    for (const entry of entries) {
+    for (const [position, entry] of entries.entries()) {
         const merchantKey = merchantKeys.get(entry.series.id);
 
         if (isDefined(entry.series.categoryId)) {
@@ -45,36 +45,38 @@ const indexSeries = (entries: readonly RecurringMatchSeriesInterface[], merchant
         if (isNotEmptyString(merchantKey)) {
             const merchantIdentity = merchantIdentityOf(merchantKey);
 
-            appendTo(byIdentity, merchantIdentity, entry);
+            appendTo(byIdentity, merchantIdentity, position);
             for (const linkedIdentity of entry.linkedIdentities) {
                 if (linkedIdentity !== merchantIdentity) {
-                    appendTo(byIdentity, linkedIdentity, entry);
+                    appendTo(byIdentity, linkedIdentity, position);
                 }
             }
         } else {
-            keyless.push({ entry, title: normalizeRecurringDescription(entry.series.title) });
+            keyless.push({ position, title: normalizeRecurringDescription(entry.series.title) });
         }
     }
 
-    return { byIdentity, byCategory, keyless };
+    return { entries, byIdentity, byCategory, keyless };
 };
 
 const findPayeeSeries = (
     charge: RecurringChargeInterface,
     chargeIdentity: string,
-    { byIdentity, byCategory, keyless }: ReturnType<typeof indexSeries>
+    { entries, byIdentity, byCategory, keyless }: ReturnType<typeof indexSeries>
 ): readonly RecurringMatchSeriesInterface[] => {
     if (!isNotEmptyString(chargeIdentity)) {
         return isDefined(charge.categoryId) ? (byCategory.get(charge.categoryId) ?? []) : [];
     }
-    const keyed = byIdentity.get(chargeIdentity) ?? [];
+    const positions = [...(byIdentity.get(chargeIdentity) ?? [])];
 
-    if (isEmptyArray(keyless)) {
-        return keyed;
+    if (isNotEmptyArray(keyless)) {
+        const chargeTitle = normalizeRecurringDescription(description(charge));
+
+        positions.push(...keyless.filter(({ title }) => matchesRecurringTitle(title, chargeTitle)).map(({ position }) => position));
+        positions.sort((first, second) => first - second);
     }
-    const chargeTitle = normalizeRecurringDescription(description(charge));
 
-    return [...keyed, ...keyless.filter(({ title }) => matchesRecurringTitle(title, chargeTitle)).map(({ entry }) => entry)];
+    return positions.map(position => entries[position]);
 };
 
 const rankCandidates = (charge: RecurringChargeInterface, chargeIdentity: string, index: ReturnType<typeof indexSeries>) => {
