@@ -210,11 +210,13 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     { discard: true }
                 ),
             setTransactionTag: (rowId: number, tagId: number, zone: string) =>
-                execute(['transaction_tags'], `UPDATE OR REPLACE transaction_tags SET tag_id = ?, sync_zone = ? WHERE rowid = ?`, [
-                    tagId,
-                    zone,
-                    rowId
-                ]),
+                execute(
+                    ['transaction_tags'],
+                    `UPDATE OR REPLACE transaction_tags SET tag_id = ?1, sync_zone = ?2, is_primary = is_primary OR EXISTS (
+                        SELECT 1 FROM transaction_tags same WHERE same.transaction_id = transaction_tags.transaction_id
+                            AND same.tag_id = ?1 AND same.is_primary = 1) WHERE rowid = ?3`,
+                    [tagId, zone, rowId]
+                ),
             findDebtEventsOnAccounts: (accountIds: readonly number[], zone: string) =>
                 selectChunked<HouseholdRowIdentityInterface>(
                     accountIds,

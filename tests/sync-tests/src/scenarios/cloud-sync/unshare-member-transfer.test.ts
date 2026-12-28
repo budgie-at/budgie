@@ -428,9 +428,10 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 yield* unshare;
 
                 if (row.unshared === 'known by its account only') {
-                    const [{ recordName }] = yield* queryRows<{ readonly recordName: string }>(
+                    const deleted = yield* queryRows<{ readonly recordType: string; readonly recordName: string }>(
                         testDb,
-                        'SELECT sync_id AS recordName FROM accounts WHERE title = ?',
+                        `SELECT 'Account' AS recordType, sync_id AS recordName FROM accounts WHERE title = ?
+                            UNION ALL SELECT 'Transaction', sync_id FROM transactions WHERE title = 'Bakery visit'`,
                         [SHARED]
                     );
 
@@ -438,7 +439,7 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                     yield* onDevice(
                         testDb,
                         Effect.flatMap(SyncApplyService, service =>
-                            service.apply({ records: [], deletions: [{ recordType: 'Account', recordName, zone: HOUSEHOLD_SYNC_ZONE }] })
+                            service.apply({ records: [], deletions: deleted.map(record => ({ ...record, zone: HOUSEHOLD_SYNC_ZONE })) })
                         )
                     );
                 } else {
