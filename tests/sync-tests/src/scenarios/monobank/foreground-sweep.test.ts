@@ -2,6 +2,7 @@ import { RecurringReminderService } from '@app/recurring/service/recurring-remin
 import { SiriCatalogService } from '@app/siri/service/siri-catalog.service';
 import { AppDataSyncService } from '@app/sync/service/app-data-sync.service';
 import { BackgroundSyncSessionService } from '@app/sync/service/background-sync-session.service';
+import { WalletCaptureImportService } from '@app/wallet-capture/service/wallet-capture-import.service';
 import { BudgetPeriodCloseService, BudgetService, BudgetSinkingFundRepository, BudgetPeriodSnapshotRepository } from '@budgie/budget';
 import {
     AccountTypeEnum,
@@ -9,6 +10,7 @@ import {
     MccCategoryEntityTable,
     PRECISION,
     ExternalSourceEnum,
+    SettingsRepository,
     SyncModeEnum,
     SyncRepository,
     SyncStatusEnum
@@ -17,12 +19,22 @@ import { RecurringRefreshService } from '@budgie/recurring';
 import { MONOBANK_RATE_LIMIT_MS, ResyncService } from '@budgie/sync';
 import { afterEach, describe, expect, it, vi } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
+import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as TestClock from 'effect/testing/TestClock';
 import { HttpResponse, http } from 'msw';
 
-import { buildMonobank, fetchPersistedMonobankTransactions, fetchSyncById, seed, testDb, TestClockLayer, Workload } from '../../harness';
+import {
+    buildMonobank,
+    fetchPersistedMonobankTransactions,
+    fetchSyncById,
+    MonobankSyncService,
+    seed,
+    testDb,
+    TestClockLayer,
+    Workload
+} from '../../harness';
 import { mockServer } from '../../harness/scenario/mock-server';
 
 const statementEndpoint = 'https://api.monobank.ua/personal/statement/:account/:from/:to';
@@ -55,6 +67,22 @@ const createSync = Effect.fnUntraced(function* (externalId: string, input: Parti
     const account = yield* seed.account({ type: AccountTypeEnum.BANK_SYNC, externalId, externalSource: ExternalSourceEnum.MONOBANK });
 
     return yield* seed.sync({ accountId: account.id, forwardSyncFromAt: yesterday, ...input });
+});
+
+const mockStatements = (events: string[], failures = 0) => {
+    mockServer.use(
+        http.get(statementEndpoint, ({ params }) => {
+            events.push(String(params['account']));
+
+            return events.length <= failures ? new HttpResponse(null, { status: 503 }) : HttpResponse.json([]);
+        })
+    );
+};
+
+const seedPair = Effect.fnUntraced(function* (events: string[]) {
+    yield* createSync('first');
+    yield* createSync('second', { forwardSyncedAt: yesterday });
+    mockStatements(events);
 });
 
 const seedBudget = Effect.gen(function* () {
@@ -107,6 +135,180 @@ describe('monobank/foreground-sweep', () => {
         vi.restoreAllMocks();
     });
 
+    it.effect('refreshes stale visited accounts after suspension before closing the previous month', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const workload = yield* Workload;
+            const service = yield* AppDataSyncService;
+            const budgetId = yield* seedBudget;
+            const funds = yield* BudgetSinkingFundRepository;
+            const snapshots = yield* BudgetPeriodSnapshotRepository;
+            const requests: string[] = [];
+            const evening = new Date(2026, 3, 30, 20);
+            yield* TestClock.setTime(evening.getTime());
+            yield* createSync('visited', { forwardSyncFromAt: evening });
+            yield* createSync('waiting', { forwardSyncedAt: new Date(2026, 3, 29), forwardSyncFromAt: evening });
+            mockServer.use(
+                http.get(statementEndpoint, ({ params }) => {
+                    requests.push(String(params['account']));
+                    const payment = buildMonobank.transaction({
+                        id: 'overnight',
+                        time: new Date(2026, 3, 30, 23).getTime() / 1000,
+                        amount: -2500,
+                        hold: false
+                    });
+
+                    return HttpResponse.json(params['account'] === 'visited' && Date.now() >= start ? [payment] : []);
+                })
+            );
+            yield* launch;
+            yield* workload.interruptBackground;
+            yield* TestClock.setTime(start);
+            yield* launch;
+            yield* workload.run(service.closeDuePeriods);
+            yield* advance(4);
+            const [fund] = yield* funds.getByBudget(budgetId);
+            const [snapshot] = yield* snapshots.findRecent(budgetId, 1);
+            expect({ requests, funded: fund.fundedAmount, covered: snapshot.otherFundCovered }).toEqual({
+                requests: ['visited', 'waiting', 'visited'],
+                funded: 75 * PRECISION,
+                covered: 25 * PRECISION
+            });
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('resumes a suspended sweep behind user work queued before Monobank', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const workload = yield* Workload;
+            const service = yield* AppDataSyncService;
+            const wallet = yield* WalletCaptureImportService;
+            const budget = yield* BudgetPeriodCloseService;
+            const siri = yield* SiriCatalogService;
+            const events: string[] = [];
+            yield* seedPair(events);
+            yield* launch;
+            yield* workload.interruptBackground;
+            const draining = yield* Deferred.make<void>();
+            vi.spyOn(wallet, 'drain').mockImplementationOnce(() =>
+                Deferred.succeed(draining, undefined).pipe(Effect.andThen(workload.awaitQueuedUserWork), Effect.as([]))
+            );
+            vi.spyOn(budget, 'closeDuePeriods').mockImplementation(() => Effect.sync(() => void events.push('close')));
+            vi.spyOn(siri, 'publish').mockImplementation(() => Effect.sync(() => void events.push('publish')));
+            const user = yield* Effect.forkChild(
+                Effect.andThen(Deferred.await(draining), workload.runUser(Effect.sync(() => events.push('user'))))
+            );
+            expect(yield* launch).toBe(false);
+            yield* Fiber.join(user);
+            yield* workload.run(service.closeDuePeriods);
+            yield* advance(3);
+            expect(events.slice(0, 3)).toEqual(['first', 'user', 'second']);
+            expect(events.slice(3).sort()).toEqual(['close', 'publish']);
+            expect(yield* service.isWithinForegroundCooldown).toBe(false);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('starts cooldown at successful continuation completion', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const service = yield* AppDataSyncService;
+            const events: string[] = [];
+            yield* seedPair(events);
+            yield* launch;
+            expect(yield* service.isWithinForegroundCooldown).toBe(false);
+            yield* advance(1);
+            expect(events).toEqual(['first', 'second']);
+            yield* advance(1, 59_000);
+            expect(yield* service.isWithinForegroundCooldown).toBe(true);
+            yield* advance(1, 1_000);
+            expect(yield* service.isWithinForegroundCooldown).toBe(false);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    for (const failure of ['setup', 'pending read']) {
+        it.effect(`releases waiters on a failed ${failure} without closing on a partial ledger`, () =>
+            Effect.gen(function* () {
+                yield* initialize;
+                const workload = yield* Workload;
+                const service = yield* AppDataSyncService;
+                const monobank = yield* MonobankSyncService;
+                const repository = yield* SyncRepository;
+                const settings = yield* SettingsRepository;
+                const budget = yield* BudgetPeriodCloseService;
+                const close = vi.spyOn(budget, 'closeDuePeriods');
+                const events: string[] = [];
+                yield* seedPair(events);
+                yield* launch;
+                yield* workload.run(service.closeDuePeriods);
+                const completion = yield* monobank.syncCompletion;
+                if (!Effect.isEffect(completion)) {
+                    return yield* Effect.die('Expected a pending foreground sweep');
+                }
+                const waiter = yield* Effect.forkChild(completion);
+                if (failure === 'setup') {
+                    vi.spyOn(settings, 'getSettings').mockReturnValueOnce(Effect.die('settings unavailable'));
+                } else {
+                    const { getPendingBackwardSync } = repository;
+                    vi.spyOn(repository, 'getPendingBackwardSync')
+                        .mockImplementationOnce(getPendingBackwardSync)
+                        .mockReturnValueOnce(Effect.die('pending read unavailable'));
+                }
+                yield* advance(2);
+                expect(waiter.pollUnsafe()).toBeDefined();
+                expect(yield* monobank.syncCompletion).toBe(false);
+                yield* workload.run(service.closeDuePeriods);
+                expect(close).not.toHaveBeenCalled();
+                expect(yield* service.isWithinForegroundCooldown).toBe(false);
+                yield* launch;
+                yield* workload.run(service.closeDuePeriods);
+                yield* advance(3);
+                expect(close).toHaveBeenCalledTimes(1);
+            }).pipe(Effect.provide(TestClockLayer))
+        );
+    }
+
+    it.effect('drains healthy credentials after a terminal rejection without closing partial results', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const workload = yield* Workload;
+            const service = yield* AppDataSyncService;
+            const budget = yield* BudgetPeriodCloseService;
+            const close = vi.spyOn(budget, 'closeDuePeriods');
+            const broken = yield* createSync('revoked', { token: 'revoked', errorCount: 3 });
+            const healthy = yield* createSync('healthy', { token: 'other', forwardSyncedAt: yesterday });
+            mockServer.use(
+                http.get(statementEndpoint, ({ params }) =>
+                    params['account'] === 'revoked' ? new HttpResponse(null, { status: 401 }) : HttpResponse.json([])
+                )
+            );
+            yield* launch;
+            yield* workload.run(service.closeDuePeriods);
+            yield* advance(2);
+            expect((yield* fetchSyncById(broken.id)).enabled).toBe(false);
+            expect((yield* fetchSyncById(healthy.id)).forwardSyncedAt?.getTime()).toBeGreaterThanOrEqual(start);
+            expect(close).not.toHaveBeenCalled();
+            expect(yield* service.isWithinForegroundCooldown).toBe(false);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('retries exhausted accounts only on a new foreground entry without starving unvisited rows', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const requests: string[] = [];
+            const broken = yield* createSync('offline', { errorCount: 3 });
+            yield* createSync('waiting', { forwardSyncedAt: yesterday });
+            yield* createSync('last', { forwardSyncedAt: new Date(yesterday.getTime() + 1000) });
+            mockStatements(requests, 4);
+            yield* launch;
+            yield* advance(1);
+            expect(requests).toEqual(['offline', 'offline', 'offline', 'offline', 'waiting']);
+            yield* launch;
+            yield* advance(5);
+            expect(requests.slice(4)).toEqual(['waiting', 'last', 'offline']);
+            expect((yield* fetchSyncById(broken.id)).status).toBe(SyncStatusEnum.IDLE);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
     it.effect('retains progress on a second token when another launch joins a live sweep', () =>
         Effect.gen(function* () {
             yield* initialize;
@@ -118,19 +320,36 @@ describe('monobank/foreground-sweep', () => {
                     forwardSyncedAt: new Date(yesterday.getTime() + index * 1000)
                 })
             );
-            mockServer.use(
-                http.get(statementEndpoint, ({ params }) => {
-                    requests.push(String(params['account']));
-
-                    return HttpResponse.json([]);
-                })
-            );
+            mockStatements(requests);
             expect(yield* launch).toBe(true);
             yield* advance(1, 5_000);
             expect(yield* launch).toBe(true);
             expect(requests).toEqual(accounts.slice(0, 2));
             yield* advance(7);
             expect(requests).toEqual(accounts);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('refreshes an independent stale token on reentry during a live backfill', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const requests: string[] = [];
+            yield* createSync('current', { token: 'independent' });
+            yield* createSync('history', {
+                token: 'history',
+                mode: SyncModeEnum.BACKWARD,
+                backwardSyncFromAt: new Date(start),
+                backwardSyncLimitAt: new Date(2025, 11, 1)
+            });
+            mockStatements(requests);
+            yield* launch;
+            yield* launch;
+            yield* advance(2);
+            expect(requests.filter(account => account === 'current')).toHaveLength(1);
+            yield* launch;
+            expect(requests.filter(account => account === 'current')).toHaveLength(2);
+            yield* advance(8);
+            expect(requests.filter(account => account === 'current')).toHaveLength(2);
         }).pipe(Effect.provide(TestClockLayer))
     );
 
@@ -148,13 +367,7 @@ describe('monobank/foreground-sweep', () => {
             };
             const broken = yield* createSync('broken', { ...history, errorCount: 3, status: SyncStatusEnum.FAILED });
             yield* createSync('history', history);
-            mockServer.use(
-                http.get(statementEndpoint, ({ params }) => {
-                    requests.push(String(params['account']));
-
-                    return requests.length <= 4 ? new HttpResponse(null, { status: 503 }) : HttpResponse.json([]);
-                })
-            );
+            mockStatements(requests, 4);
             yield* launch;
             expect(yield* fetchSyncById(broken.id)).toMatchObject({ status: SyncStatusEnum.FAILED, enabled: true, errorCount: 3 });
             yield* workload.runUser(resync.resync({ accountId: broken.accountId, sinceDays: 7 }));

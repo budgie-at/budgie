@@ -6,7 +6,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { SyncWorkload } from '../port/sync-workload.port';
 
-import type { Db, ExternalSourceEnum } from '@budgie/contracts';
+import type { Db, ExternalSourceEnum, SyncEntityInterface } from '@budgie/contracts';
 import type * as HttpClient from 'effect/http/HttpClient';
 
 const MAX_INLINE_WAIT_MS = 60_000;
@@ -24,7 +24,29 @@ export class PollingSyncRateGate extends Context.Service<PollingSyncRateGate>()(
         let backOffUntilMs = 0;
 
         return {
-            requestReadyAtMs: (token: string) => Effect.map(Clock.currentTimeMillis, nowMs => resolveNextRequestAtMs(token, nowMs)),
+            pickNext: Effect.fn('PollingSyncRateGate.pickNext')(function* <E>(
+                candidates: SyncEntityInterface[],
+                resolveToken: (sync: SyncEntityInterface) => Effect.Effect<string, E, Db>
+            ) {
+                const nowMs = yield* Clock.currentTimeMillis;
+                let pendingSync: SyncEntityInterface | null = null;
+                let earliestRequestAtMs = Number.POSITIVE_INFINITY;
+                for (const sync of candidates) {
+                    const token = yield* resolveToken(sync);
+                    const resolvedAtMs = yield* Clock.currentTimeMillis;
+                    const requestReadyAtMs = resolveNextRequestAtMs(token, resolvedAtMs);
+                    const requestAtMs = Math.max(nowMs, requestReadyAtMs);
+                    if (requestAtMs < earliestRequestAtMs) {
+                        pendingSync = sync;
+                        earliestRequestAtMs = requestAtMs;
+                    }
+                    if (requestAtMs === nowMs) {
+                        break;
+                    }
+                }
+
+                return pendingSync;
+            }),
             waitForRequest: Effect.fn('PollingSyncRateGate.waitForRequest')(function* (
                 token: string,
                 deadlineAtMs: number,

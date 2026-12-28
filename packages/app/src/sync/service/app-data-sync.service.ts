@@ -45,6 +45,11 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             yield* logAndContinue(walletCaptureImportService.drain());
             yield* logAndContinue(exchangeRateBackgroundService.sync);
             if (yield* workload.hasQueuedUserWork) {
+                const completion = yield* monobankSyncService.syncCompletion;
+                if (Effect.isEffect(completion)) {
+                    yield* monobankSyncService.requestSync();
+                }
+
                 return false;
             }
 
@@ -63,58 +68,57 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             return true;
         });
 
-        const afterMonobank = (key: string, action: Effect.Effect<unknown, never, Db>) => {
-            let requested = false;
+        const afterMonobank = (key: string) => {
+            let requested: Effect.Effect<unknown, never, Db> | null = null;
             const runIfReady = Effect.gen(function* () {
-                const pending = yield* monobankSyncService.pendingSync;
-                if (requested && !isDefined(pending)) {
-                    yield* action;
-                    requested = false;
+                const completion = yield* monobankSyncService.syncCompletion;
+                if (!Effect.isEffect(completion)) {
+                    if (completion && isDefined(requested)) {
+                        yield* requested;
+                    }
+                    requested = null;
                 }
 
-                return pending;
+                return completion;
             });
 
-            return Effect.gen(function* () {
-                requested = true;
+            return Effect.fnUntraced(function* (action: Effect.Effect<unknown, never, Db>) {
+                requested = action;
                 const pending = yield* runIfReady;
-                if (!isDefined(pending)) {
-                    return true;
+                if (Effect.isEffect(pending)) {
+                    yield* workload.scheduleBackground(
+                        key,
+                        Effect.gen(function* () {
+                            let waiting: Effect.Effect<void> | boolean = pending;
+                            while (Effect.isEffect(waiting)) {
+                                yield* waiting;
+                                waiting = yield* workload.run(runIfReady);
+                            }
+                        })
+                    );
                 }
-
-                yield* workload.scheduleBackground(
-                    key,
-                    Effect.gen(function* () {
-                        let waiting: Effect.Effect<boolean> | null = pending;
-                        while (isDefined(waiting)) {
-                            yield* waiting;
-                            waiting = yield* workload.run(runIfReady);
-                        }
-                    })
-                );
-
-                return false;
             });
         };
 
-        const refreshCatalogsAndReminders = afterMonobank(
-            'sync:catalogs-and-reminders',
-            Effect.gen(function* () {
-                yield* logAndContinue(siriCatalogService.publish());
-                const now = yield* DateTime.nowAsDate;
-                yield* logAndContinue(
-                    workload.schedule(
-                        `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
-                        recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
-                        { replace: true }
-                    )
-                );
-            })
-        );
+        const scheduleRefresh = afterMonobank('sync:catalogs-and-reminders');
+        const refreshCatalogsAndReminders = Effect.fnUntraced(function* (isComplete: boolean) {
+            yield* logAndContinue(siriCatalogService.publish());
+            const now = yield* DateTime.nowAsDate;
+            yield* logAndContinue(
+                workload.schedule(
+                    `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
+                    recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
+                    { replace: true }
+                )
+            );
+            if (isComplete) {
+                const completedAt = yield* Clock.currentTimeMillis;
+                yield* Ref.set(lastCompletedSyncAt, completedAt);
+            }
+        });
 
         return {
-            closeDuePeriods: afterMonobank(
-                'sync:period-close',
+            closeDuePeriods: afterMonobank('sync:period-close')(
                 Effect.flatMap(DateTime.nowAsDate, now => logAndContinue(budgetPeriodCloseService.closeDuePeriods(now)))
             ),
             isWithinForegroundCooldown: Effect.gen(function* () {
@@ -124,20 +128,15 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                     return false;
                 }
 
-                const pending = yield* monobankSyncService.pendingSync;
+                const completion = yield* monobankSyncService.syncCompletion;
                 const now = yield* Clock.currentTimeMillis;
 
-                return !isDefined(pending) && now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
+                return completion === true && now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
             }),
             sync: Effect.fn('AppDataSyncService.sync')(function* () {
                 const isComplete = yield* syncSources();
 
-                const completed = yield* refreshCatalogsAndReminders;
-                if (isComplete && completed) {
-                    const completedAt = yield* Clock.currentTimeMillis;
-
-                    yield* Ref.set(lastCompletedSyncAt, completedAt);
-                }
+                yield* scheduleRefresh(refreshCatalogsAndReminders(isComplete));
 
                 return isComplete;
             }),
