@@ -234,8 +234,10 @@ dependency), so a fixture that drifts from the live API shape surfaces as a comp
 
 ### Rate Limiting
 
-Monobank allows 1 request per minute per endpoint. `makePollingSyncService` sleeps `rateLimitMs`
-(`MONOBANK_RATE_LIMIT_MS`) between batches, or yields early when user work is queued.
+Monobank allows 1 request per minute per endpoint. Foreground sweeps release the shared workload
+between batches and resume after the cooldown. A sweep checks pre-midnight accounts even inside the
+usual two-minute freshness window. The per-token request limit still applies. Deadline-bound runs
+can return before all accounts are caught up.
 
 ## Generic Interfaces
 

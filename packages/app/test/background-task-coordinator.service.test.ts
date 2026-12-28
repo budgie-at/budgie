@@ -136,6 +136,7 @@ const makeCoordinatorLayer = (state: CallRecordInterface) => {
         Layer.mock(SyncRepository)({ getAllPendingBackwardSyncs: Effect.sync(() => state.pendingBackwardSyncs) }),
         Layer.mock(BackgroundSyncSessionService)({ isActive: Effect.sync(() => state.syncSessionActive) }),
         Layer.mock(MonobankSyncService)({
+            isCaughtUp: () => Effect.succeed(true),
             sync: deadlineAtMs =>
                 Effect.gen(function* () {
                     const startedAtMs = yield* Clock.currentTimeMillis;
@@ -263,6 +264,7 @@ describe('BackgroundTaskCoordinatorService', () => {
                     expect(state.monobankDeadlines).toHaveLength(1);
                     expect(state.monobankDeadlines[0].startedAtMs).toBe(20_000);
                     expect(state.monobankDeadlines[0].deadlineAtMs - state.monobankDeadlines[0].startedAtMs).toBe(130_000);
+                    expect(state.calls).toContain('budgetPeriodClose');
                     expect(state.calls.slice(0, 4)).toEqual(['migrate', 'monobank', 'binance', 'enableBanking']);
                 }).pipe(Effect.provide(layer));
             })
@@ -279,6 +281,7 @@ describe('BackgroundTaskCoordinatorService', () => {
 
             expect(result).toBe(backgroundTaskMocks.BackgroundTaskResult.Success);
             expect(state.calls).not.toContain('monobank');
+            expect(state.calls).not.toContain('budgetPeriodClose');
             expect(state.calls).toContain('binance');
             expect(state.calls).toContain('enableBanking');
             expect(state.calls).toContain('recurringRefresh');

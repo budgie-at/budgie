@@ -12,6 +12,7 @@ import {
     SettingsRepository,
     SyncModeEnum,
     SyncRepository,
+    SyncStatusEnum,
     TransactionRepository,
     UserIconNameEnum,
     convertToMicroUnits
@@ -29,6 +30,7 @@ import { fromUnixTime } from 'date-fns/fromUnixTime';
 import { getUnixTime } from 'date-fns/getUnixTime';
 import { max } from 'date-fns/max';
 import { min } from 'date-fns/min';
+import { startOfDay } from 'date-fns/startOfDay';
 import { subSeconds } from 'date-fns/subSeconds';
 import * as Cache from 'effect/Cache';
 import * as Context from 'effect/Context';
@@ -178,7 +180,9 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
 
         const updateProgressAndReconcile = Effect.fnUntraced(function* (sync: SyncEntityInterface, result: SyncBatchResultInterface) {
             const now = yield* DateTime.nowAsDate;
-            yield* syncRepository.update(sync.id, resolveSyncProgressUpdate(sync, result, now));
+            const syncedAt =
+                sync.mode === SyncModeEnum.FORWARD && result.completed && result.nextTo < startOfDay(now) ? result.nextTo : now;
+            yield* syncRepository.update(sync.id, resolveSyncProgressUpdate(sync, result, syncedAt));
             if (sync.mode === SyncModeEnum.FORWARD && result.completed && isDefined(result.balanceSnapshot)) {
                 yield* syncBalanceReconciliationService.reconcile(sync.accountId, result.balanceSnapshot);
             }
@@ -404,6 +408,21 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
 
         return {
             ...pollingSyncService,
+            isCaughtUp: Effect.fn('MonobankSyncService.isCaughtUp')(function* (now: Date) {
+                const midnight = startOfDay(now);
+                const enabled = yield* syncRepository.getEnabledByProvider(provider);
+
+                return (
+                    (yield* pollingSyncService.syncCompletion) === true &&
+                    enabled.every(
+                        sync =>
+                            sync.mode === SyncModeEnum.FORWARD &&
+                            sync.status === SyncStatusEnum.IDLE &&
+                            isDefined(sync.forwardSyncedAt) &&
+                            sync.forwardSyncedAt >= midnight
+                    )
+                );
+            }),
             updateAccountToken: Effect.fn('MonobankSyncService.updateAccountToken')(function* (accountId: number, token: string) {
                 yield* Db.transaction(
                     Effect.andThen(pollingSyncService.updateAccountToken(accountId, token), syncRepository.recoverByAccountId(accountId))

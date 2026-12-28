@@ -148,6 +148,19 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
                     workload.run(recurringRefreshService.matchRecent(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))))
                 );
 
+                if (monobankOk && !activeBackwardProviders.has(ExternalSourceEnum.MONOBANK)) {
+                    yield* logAndContinue(
+                        workload.run(
+                            Effect.gen(function* () {
+                                const closeAt = yield* DateTime.nowAsDate;
+                                if (yield* monobankSyncService.isCaughtUp(closeAt)) {
+                                    yield* budgetPeriodCloseService.closeDuePeriods(closeAt);
+                                }
+                            })
+                        )
+                    );
+                }
+
                 return monobankOk && binanceOk && enableBankingOk;
             });
 
@@ -225,8 +238,6 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
 
                             const isBankSyncSuccess = yield* runBankSyncs();
 
-                            const now = yield* DateTime.nowAsDate;
-                            yield* logAndContinue(budgetPeriodCloseService.closeDuePeriods(now));
                             yield* logAndContinue(budgetAlertMonitorService.run());
 
                             yield* runIfDue(

@@ -3,6 +3,7 @@ import { logAndContinue } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
 import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
+import { isSameDay } from 'date-fns/isSameDay';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as DateTime from 'effect/DateTime';
@@ -66,13 +67,22 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             return true;
         });
 
-        const afterMonobank = (key: string, onFailure: Effect.Effect<unknown, never, Db> = Effect.void) => {
+        const refreshReminders = (mode: RecurringRefreshModeEnum) =>
+            logAndContinue(
+                scheduleRecurringRefresh(mode).pipe(
+                    Effect.provideService(Workload, workload),
+                    Effect.provideService(RecurringRefreshService, recurringRefreshService),
+                    Effect.provideService(RecurringReminderService, recurringReminderService)
+                )
+            );
+
+        const afterMonobank = (key: string, onFailure?: Effect.Effect<unknown, never, Db>) => {
             let requested: Effect.Effect<unknown, never, Db> | null = null;
             const runIfReady = Effect.gen(function* () {
                 const completion = yield* monobankSyncService.syncCompletion;
                 if (!Effect.isEffect(completion)) {
                     if (isDefined(requested)) {
-                        yield* completion ? requested : onFailure;
+                        yield* completion ? requested : (onFailure ?? Effect.void);
                     }
                     requested = null;
                 }
@@ -87,6 +97,12 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                     yield* workload.scheduleBackground(
                         key,
                         Effect.gen(function* () {
+                            if (
+                                isDefined(onFailure) &&
+                                (yield* Effect.race(Effect.as(pending, false), Effect.as(monobankSyncService.awaitRateLimit, true)))
+                            ) {
+                                yield* refreshReminders(RecurringRefreshModeEnum.RECENT);
+                            }
                             let waiting: Effect.Effect<void> | boolean = pending;
                             while (Effect.isEffect(waiting)) {
                                 yield* waiting;
@@ -100,13 +116,7 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
 
         const refreshCatalogsAndReminders = Effect.fnUntraced(function* (mode: RecurringRefreshModeEnum, isComplete: boolean) {
             yield* logAndContinue(siriCatalogService.publish());
-            yield* logAndContinue(
-                scheduleRecurringRefresh(mode).pipe(
-                    Effect.provideService(Workload, workload),
-                    Effect.provideService(RecurringRefreshService, recurringRefreshService),
-                    Effect.provideService(RecurringReminderService, recurringReminderService)
-                )
-            );
+            yield* refreshReminders(mode);
             if (isComplete) {
                 const completedAt = yield* Clock.currentTimeMillis;
                 yield* Ref.set(lastCompletedSyncAt, completedAt);
@@ -120,7 +130,14 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
 
         return {
             closeDuePeriods: afterMonobank('sync:period-close')(
-                Effect.flatMap(DateTime.nowAsDate, now => logAndContinue(budgetPeriodCloseService.closeDuePeriods(now)))
+                logAndContinue(
+                    Effect.gen(function* () {
+                        const now = yield* DateTime.nowAsDate;
+                        if (yield* monobankSyncService.isCaughtUp(now)) {
+                            yield* budgetPeriodCloseService.closeDuePeriods(now);
+                        }
+                    })
+                )
             ),
             isWithinForegroundCooldown: Effect.gen(function* () {
                 const lastSyncAt = yield* Ref.get(lastCompletedSyncAt);
@@ -132,7 +149,9 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                 const completion = yield* monobankSyncService.syncCompletion;
                 const now = yield* Clock.currentTimeMillis;
 
-                return completion === true && now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
+                return (
+                    completion === true && now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs && isSameDay(now, lastSyncAt)
+                );
             }),
             sync: Effect.fn('AppDataSyncService.sync')(function* () {
                 const isComplete = yield* syncSources();
