@@ -13,6 +13,7 @@ import * as Notifications from 'expo-notifications';
 import { isEmptyArray, isDefined } from '@rnw-community/shared';
 
 import { ensureNotificationChannel } from '../../@generic/utils/ensure-notification-channel.util';
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { toNativeCallError } from '../../@generic/utils/to-native-call-error.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
@@ -169,7 +170,9 @@ export class RecurringReminderService extends Context.Service<RecurringReminderS
                     const decimalPlaces = settings.showCents ? DEFAULT_DECIMAL_PLACES : 0;
                     const numberFormatter = getCachedNumberFormat(languageToLocale(settings.language), decimalPlaces);
                     const formatAmount = (nativeAmount: number, symbol: string): string =>
-                        formatSymbolAmount(convertFromMicroUnits(nativeAmount), symbol, absolute => numberFormatter.format(absolute));
+                        formatSymbolAmount(convertFromMicroUnits(nativeAmount), symbol, absolute =>
+                            numberFormatter.format(roundHalfExpand(absolute, decimalPlaces))
+                        );
                     const seriesById = new Map(series.map(item => [item.id, item]));
                     const symbolCache = new Map<number, string>();
                     const notifications = (yield* Effect.forEach(plans, plan => {

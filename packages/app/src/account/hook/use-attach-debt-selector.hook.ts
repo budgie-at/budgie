@@ -20,7 +20,7 @@ export const useAttachDebtSelector = () => {
     return (
         borrowedIncome: BorrowedDebtIncomeInterface | null,
         excludeAccountId: number | null,
-        onSelect: (debtAccountId: number) => void
+        onSelect: (debtAccountId: number, wasOnTop: boolean) => void
     ): void => {
         const createAction = isDefined(borrowedIncome)
             ? {
@@ -58,9 +58,9 @@ export const useAttachDebtSelector = () => {
                 showDebtTotal: true,
                 ...(isDefined(createAction) && { createAction })
             },
-            debtAccountId => {
+            (debtAccountId, wasOnTop) => {
                 if (isDefined(debtAccountId)) {
-                    onSelect(debtAccountId);
+                    onSelect(debtAccountId, wasOnTop);
                 }
             }
         );

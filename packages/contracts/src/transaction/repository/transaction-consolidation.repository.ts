@@ -4,7 +4,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { LanguageEnum } from '../../@generic/enum/language.enum';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
@@ -214,7 +214,7 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                             .where(
                                 and(
                                     eq(TransactionEntityTable.id, transactionId),
-                                    isNull(TransactionEntityTable.consolidationParentTransactionId)
+                                    isDefined(type) ? isNull(TransactionEntityTable.consolidationParentTransactionId) : void 0
                                 )
                             )
                     ),

@@ -2,9 +2,9 @@ import { sampleChartPoints } from '@budgie/market';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { roundHalfExpand } from '../../../@generic/utils/round-half-expand.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../../i18n/constant/default-decimal-places.constant';
 import { MIN_CHART_POINTS } from '../../../market-data/constant/min-chart-points.constant';
-import { roundHalfExpand } from '../../../market-data/utils/round-half-expand.util';
 import { WealthHistoryStatusEnum } from '../../enum/wealth-history-status.enum';
 import { WealthRangeEnum } from '../../enum/wealth-range.enum';
 import { useWealthPeriodLabels } from '../../hook/use-wealth-period-labels.hook';

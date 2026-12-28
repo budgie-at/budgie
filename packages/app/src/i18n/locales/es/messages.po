@@ -1432,7 +1432,6 @@ msgstr "cuenta"
 #: src/rule/constant/rule-condition-field.constant.ts
 #: src/transaction/components/adjustment-account-summary/adjustment-account-summary.tsx
 #: src/transaction/components/create-transaction-menu/create-transaction-menu.tsx
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
 #: src/transaction/components/transaction-account-row/transaction-account-row.tsx
 #: src/transaction/components/transaction-info-account-rows/transaction-info-account-rows.tsx
 #: src/wallet-capture/component/wallet-capture-review-card/wallet-capture-review-card.tsx
@@ -5031,7 +5030,6 @@ msgstr "Editar comisión"
 msgid "Edit Income"
 msgstr "Editar ingreso"
 
-#: src/recurring/components/recurring-detail-edit-button/recurring-detail-edit-button.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
 msgid "Edit recurring payment"
 msgstr "Editar pago recurrente"
@@ -6809,10 +6807,6 @@ msgstr "Malta"
 msgid "Manage budget"
 msgstr "Gestionar presupuesto"
 
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
-msgid "Manage this refund from the original purchase."
-msgstr "Gestiona este reembolso desde la compra original."
-
 #: src/rule/constant/external-source.constant.ts
 msgid "Manual"
 msgstr "Manual"
@@ -8222,10 +8216,6 @@ msgstr "Organizador"
 msgid "Original expense"
 msgstr "Gasto original"
 
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
-msgid "Original purchase"
-msgstr "Compra original"
-
 #: src/transaction/components/consolidation-source-modal-content/consolidation-source-modal-content.tsx
 #: src/transaction/utils/get-consolidation-source-title.util.ts
 msgid "Original transaction"
@@ -9137,10 +9127,6 @@ msgstr "Ajustar"
 #: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
 msgid "Refund"
 msgstr "Reembolso"
-
-#: src/transaction/components/refund-transaction-info-content/refund-transaction-info-content.tsx
-msgid "Refund from {merchant}"
-msgstr "Reembolso de {merchant}"
 
 #: src/transaction/hook/use-refunded-label.hook.ts
 msgid "Refunded"

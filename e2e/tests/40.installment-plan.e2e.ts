@@ -33,4 +33,10 @@ test('40 installment plan', { tags: ['transactions'] }, async ({ budgie }) => {
         await b.tapId(ctx, 'ConvertToInstallment.CreateButton');
         await b.expectId(ctx, 'InstallmentPlanScheduleSummary.Progress.1_3', 10_000);
     });
+
+    await b.phase('undoing the new plan leaves its page', async () => {
+        await b.tapText(ctx, 'Undo');
+        await b.expectId(ctx, 'TransactionInfo.Page', 10_000);
+        await b.expectNoId(ctx, 'AccountDetails.Page');
+    });
 });

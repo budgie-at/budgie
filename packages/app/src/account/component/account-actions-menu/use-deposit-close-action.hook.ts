@@ -16,9 +16,12 @@ export const useDepositCloseAction = (accountId: number) => {
 
     const closeDeposit = Effect.gen(function* () {
         const destinationAccountId = yield* Effect.callback<number | null>(resume => {
-            openAccountSelector({ excludeAccountId: accountId, excludeAccountTypes: [AccountTypeEnum.DEBT] }, selectedAccountId => {
-                resume(Effect.succeed(selectedAccountId));
-            });
+            openAccountSelector(
+                { excludeAccountId: accountId, excludeAccountTypes: [AccountTypeEnum.DEBT] },
+                (selectedAccountId, wasOnTop) => {
+                    resume(Effect.succeed(wasOnTop ? selectedAccountId : null));
+                }
+            );
         });
 
         if (!isDefined(destinationAccountId)) {

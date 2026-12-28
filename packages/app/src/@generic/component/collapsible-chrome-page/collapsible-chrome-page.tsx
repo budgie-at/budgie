@@ -1,10 +1,9 @@
 import { Text, View } from 'react-native';
 
-import { BottomChromeInsetProvider, CollapsibleHeaderBackdrop, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
+import { BottomChromeInsetProvider, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { isDefined } from '@rnw-community/shared';
 
 import { CHROME_TITLE_TEXT_PROPS } from '../../constant/chrome-title-text-props.constant';
-import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../constant/screen-chrome-config.constant';
 import { SCREEN_CHROME_CONTENT_INSET_TOP } from '../../constant/screen-chrome-content-inset.constant';
 import { TestIDPartEnum } from '../../enum/test-id-part.enum';
 import { ScreenChromeThemeProvider } from '../../provider/screen-chrome-theme.provider';
@@ -12,6 +11,7 @@ import { cn } from '../../utils/cn.util';
 import { testID as testIDProps } from '../../utils/test-id.util';
 import { ChromeKeyboardScrollView } from '../chrome-keyboard-scroll-view/chrome-keyboard-scroll-view';
 import { CollapsibleChromeHeader } from '../collapsible-chrome-header/collapsible-chrome-header';
+import { ScreenHeaderBackdrop } from '../screen-header-backdrop/screen-header-backdrop';
 import { StickyFooterBand } from '../sticky-footer-band/sticky-footer-band';
 
 import type { ScreenChromeConfigOverridesInterface } from '@rnw-community/react-native-screen-chrome';
@@ -88,7 +88,7 @@ export const CollapsibleChromePage = ({
                         <View className={cn('px-5xl', contentClassName)}>{children}</View>
                     </ChromeKeyboardScrollView>
 
-                    <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
+                    <ScreenHeaderBackdrop />
 
                     <CollapsibleChromeHeader
                         {...testIDProps(testID, TestIDPartEnum.HEADER)}

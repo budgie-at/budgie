@@ -1,4 +1,4 @@
-import { roundHalfExpand } from './round-half-expand.util';
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 
 const MAX_FRACTION_DIGITS = 18;
 const MONEY_FRACTION_DIGITS = 2;

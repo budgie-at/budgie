@@ -86,12 +86,23 @@ async function prepareAndroid(api: SimlockApi, leaseId: string): Promise<string>
     return ANDROID_CONTAINER;
 }
 
+/** Puts the files into On My iPhone itself as well: the iOS 27.3 simulator's file picker cannot open an app's own folder there. */
+async function shareFixtures(api: SimlockApi, leaseId: string): Promise<void> {
+    const groups = await mustExec(api, leaseId, ['get_app_container', 'com.apple.DocumentsApp', 'groups']);
+    const storage = /^group\.com\.apple\.FileProvider\.LocalStorage\s+(.+)$/m.exec(groups)?.[1];
+    if (storage === undefined) {
+        throw new Error(`no On My iPhone storage in: ${groups}`);
+    }
+    await untar(api, leaseId, `${storage}/File Provider Storage`, stagedFixtures().files);
+}
+
 async function prepareIos(api: SimlockApi, leaseId: string): Promise<string> {
     const container = (await mustExec(api, leaseId, ['get_app_container', BUNDLE_ID, 'data'])).trim();
     if (!container.startsWith('/')) {
         throw new Error(`unexpected app data container for ${BUNDLE_ID}: ${container}`);
     }
     await untar(api, leaseId, container, stagedFixtures().files);
+    await shareFixtures(api, leaseId);
     await prepareSimulator(api, leaseId, container);
     return container;
 }
@@ -149,6 +160,25 @@ export async function seedDatabase(api: SimlockApi, leaseId: string, container: 
         throw new Error(`no staged fixture ${name}`);
     }
     await installDatabase(api, leaseId, container, database);
+}
+
+/** Puts `contents` beside the staged CSV fixtures and returns its file URI. */
+export async function stageImportFile(
+    api: SimlockApi,
+    leaseId: string,
+    container: string,
+    name: string,
+    contents: string
+): Promise<string> {
+    const path = `${documentsOf(container)}/E2ECsvFixtures/${name}`;
+    if (container === ANDROID_CONTAINER) {
+        const encoded = gzipSync(contents).toString('base64');
+        await androidShell(api, leaseId, `base64 -d | gunzip > ${path} && ${androidOwn(path)}`, encoded);
+    } else {
+        await writeFile(api, leaseId, path, Buffer.from(contents));
+    }
+
+    return `file://${path}`;
 }
 
 /** No database at all: the app starts as on first launch, fixtures still staged. */

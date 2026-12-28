@@ -13,7 +13,11 @@ export interface CategorizeInboxStrategyInterface {
     readonly chooseLabel: string;
     readonly writeFailed: string;
     readonly doneThisSession: (count: number) => string;
-    readonly pickLabels: (description: string, suggestedLabelIds: number[], onPicked: (labelIds: number[] | null) => void) => void;
+    readonly pickLabels: (
+        description: string,
+        suggestedLabelIds: number[],
+        onPicked: (labelIds: number[] | null, wasOnTop: boolean) => void
+    ) => void;
     readonly pickFollowUpTagIds:
         | ((
               assignment: Pick<CategorizeInboxAssignmentInterface, 'displayTitle' | 'rows'>,
