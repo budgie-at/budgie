@@ -4,6 +4,7 @@ import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-br
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
+import { scopedLiveEntryIndexSql } from '../../utils/scoped-live-entry-index-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
 export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
@@ -116,8 +117,8 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND bridge_income_tx.consolidation_parent_transaction_id IS NULL
                     AND bridge_income_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
-                    ${operatedAtScopeSql('bridge_income_tx.operated_at')}
-                INNER JOIN transaction_entries bridge_income_entry ON
+                    ${operatedAtScopeSql('+bridge_income_tx.operated_at')}
+                INNER JOIN transaction_entries bridge_income_entry${scopedLiveEntryIndexSql} ON
                     bridge_income_entry.transaction_id = bridge_income_tx.id
                     AND bridge_income_entry.deleted_at IS NULL
                     AND bridge_income_entry.original_transaction_id IS NULL
@@ -136,7 +137,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND bridge_expense_tx.consolidation_parent_transaction_id IS NULL
                     AND bridge_expense_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
-                    ${operatedAtScopeSql('bridge_expense_tx.operated_at')}
+                    ${operatedAtScopeSql('+bridge_expense_tx.operated_at')}
                 INNER JOIN transaction_entries bridge_expense_entry ON
                     bridge_expense_entry.transaction_id = bridge_expense_tx.id
                     AND bridge_expense_entry.deleted_at IS NULL
@@ -154,7 +155,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND target_income_tx.consolidation_parent_transaction_id IS NULL
                     AND target_income_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
-                    ${operatedAtScopeSql('target_income_tx.operated_at')}
+                    ${operatedAtScopeSql('+target_income_tx.operated_at')}
                 INNER JOIN transaction_entries target_income_entry ON
                     target_income_entry.transaction_id = target_income_tx.id
                     AND target_income_entry.deleted_at IS NULL

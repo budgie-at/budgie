@@ -130,7 +130,7 @@ export const buildTransferPairRankedCandidateBaseSql = scopedSql`
                     AND income_entry.exchange_rate > 0
                     AND NOT ${buildPrefixLikeSql('income_tx.title', [...REFUND_TITLE_PREFIXES.rejectedPaymentPrincipal, ...REFUND_TITLE_PREFIXES.rejectedPaymentFee])}
                     AND ${buildNoMovedSourceEntriesSql('income_tx')}
-                    ${operatedAtScopeSql('income_tx.operated_at')}
+                    ${operatedAtScopeSql('+income_tx.operated_at')}
             ),
             ${TRANSFER_PAIR_AVAILABLE_EXCHANGE_RATES_SQL}
             scored_pairs_base AS (

@@ -5,6 +5,7 @@ import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-br
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
+import { scopedLiveEntryIndexSql } from '../../utils/scoped-live-entry-index-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
 export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
@@ -22,7 +23,7 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                     target_account.id as targetAccountId,
                     ROUND(income_entry.amount / income_entry.exchange_rate) as sourceAmount,
                     ABS(income_tx.operated_at - expense_tx.operated_at) as timeDiff
-                FROM transaction_entries expense_entry
+                FROM transaction_entries expense_entry${scopedLiveEntryIndexSql}
                 INNER JOIN transactions expense_tx ON
                     expense_entry.transaction_id = expense_tx.id
                     AND expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
@@ -38,8 +39,8 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND income_tx.consolidation_parent_transaction_id IS NULL
                     AND income_tx.operated_at BETWEEN expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
-                    ${operatedAtScopeSql('income_tx.operated_at')}
-                INNER JOIN transaction_entries income_entry ON
+                    ${operatedAtScopeSql('+income_tx.operated_at')}
+                INNER JOIN transaction_entries income_entry${scopedLiveEntryIndexSql} ON
                     income_entry.transaction_id = income_tx.id
                     AND income_entry.deleted_at IS NULL
                     AND income_entry.original_transaction_id IS NULL
