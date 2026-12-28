@@ -11,7 +11,7 @@ import {
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { onDevice, seed, testDb, OPERATED_AT } from '../../harness';
+import { explainQueryPlan, onDevice, seed, testDb, OPERATED_AT } from '../../harness';
 
 import type { SyncUploadSaveInterface } from '@budgie/cloud-sync';
 
@@ -48,6 +48,16 @@ describe('cloud-sync/upload-service', () => {
                 expect(released.rejections).toHaveLength(1);
             })
         )
+    );
+
+    it.effect('reads the next pending rows in outbox order without sorting the whole outbox', () =>
+        Effect.gen(function* () {
+            const outbox = yield* SyncOutboxRepository;
+            const plan = yield* explainQueryPlan(outbox.findPending(200, [PERSONAL_SYNC_ZONE]));
+
+            expect(plan.length).toBeGreaterThan(0);
+            expect(plan.filter(step => step.includes('ORDER BY'))).toEqual([]);
+        }).pipe(Effect.provide(SyncOutboxRepository.layer))
     );
 
     it.effect('returns one record per changed aggregate in the aggregate zone', () =>
