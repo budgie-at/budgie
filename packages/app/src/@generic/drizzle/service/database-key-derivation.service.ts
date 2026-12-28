@@ -18,8 +18,8 @@ import { Workload } from '../../service/workload.service';
 import { waitForIdle } from '../../utils/wait-for-idle.util';
 import { DB_NAME } from '../constant/db-name.constant';
 import { advancePbkdf2 } from '../utils/advance-pbkdf2.util';
+import { databaseKeyCache } from '../utils/database-key-cache.util';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
-import { readDatabaseKey } from '../utils/read-database-key.util';
 import { startPbkdf2 } from '../utils/start-pbkdf2.util';
 import { toSqlcipherRawKey } from '../utils/to-sqlcipher-raw-key.util';
 
@@ -71,31 +71,28 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                 return state;
             });
 
-            const runToCompletionInLane = (effect: Effect.Effect<void>) =>
+            const runToCompletionInLane = <A>(effect: Effect.Effect<A>): Effect.Effect<A> =>
                 workload.awaitBackgroundAllowed.pipe(
                     Effect.andThen(workload.run(Effect.uninterruptible(effect))),
-                    Effect.as(true),
-                    Effect.catchCauseIf(Cause.hasInterruptsOnly, () => Effect.succeed(false)),
-                    Effect.repeat({ until: isCompleted => isCompleted })
+                    Effect.catchCauseIf(Cause.hasInterruptsOnly, () => runToCompletionInLane(effect))
                 );
 
-            const storeWhenItOpensDatabase = (salt: string, key: string) =>
-                rawDatabaseKeyStore
-                    .write({ salt, key: null })
-                    .pipe(
-                        Effect.andThen(
-                            openSqliteClient(DB_NAME, toSqlcipherRawKey(key, salt)).pipe(
-                                Effect.scoped,
-                                Effect.provideService(Reactivity.Reactivity, reactivity)
-                            )
-                        ),
-                        Effect.andThen(rawDatabaseKeyStore.write({ salt, key })),
-                        Effect.catchTags({ DatabaseOpenError: () => Effect.logWarning('database-key-derivation:key-rejected') })
-                    );
+            const storeWhenItOpensDatabase = Effect.fnUntraced(
+                function* (publish: Effect.Success<typeof databaseKeyCache.acquire>['publish'], salt: string, key: string) {
+                    if (yield* publish(rawDatabaseKeyStore.write({ salt, key: null }))) {
+                        yield* openSqliteClient(DB_NAME, toSqlcipherRawKey(key, salt)).pipe(
+                            Effect.scoped,
+                            Effect.provideService(Reactivity.Reactivity, reactivity)
+                        );
+                        yield* publish(rawDatabaseKeyStore.write({ salt, key }));
+                    }
+                },
+                Effect.catchTags({ DatabaseOpenError: () => Effect.logWarning('database-key-derivation:key-rejected') })
+            );
 
             return {
                 derive: Effect.fn('DatabaseKeyDerivationService.derive')(function* () {
-                    const pin = yield* readDatabaseKey;
+                    const { pin, publish } = yield* databaseKeyCache.acquire;
                     const salt = yield* readSalt();
 
                     if (!isNotEmptyString(pin) || !isDefined(salt)) {
@@ -125,18 +122,20 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                         state = yield* runStep(keyedPin, state);
 
                         if (state.completedRounds % roundsPerCheckpoint === 0) {
-                            yield* runToCompletionInLane(
-                                rawDatabaseKeyStore.write({
-                                    salt,
-                                    completedRounds: state.completedRounds,
-                                    chain: bytesToHex(state.chain),
-                                    accumulator: bytesToHex(state.accumulator)
-                                })
-                            );
+                            const writeProgress = rawDatabaseKeyStore.write({
+                                salt,
+                                completedRounds: state.completedRounds,
+                                chain: bytesToHex(state.chain),
+                                accumulator: bytesToHex(state.accumulator)
+                            });
+
+                            if (!(yield* runToCompletionInLane(publish(writeProgress)))) {
+                                return;
+                            }
                         }
                     }
 
-                    yield* runToCompletionInLane(storeWhenItOpensDatabase(salt, bytesToHex(state.accumulator)));
+                    yield* runToCompletionInLane(storeWhenItOpensDatabase(publish, salt, bytesToHex(state.accumulator)));
                 })
             };
         })
