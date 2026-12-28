@@ -275,12 +275,13 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
 
                 isRetypedTransfer: (transactionId: number) =>
                     Db.unsafeRead<{ readonly id: number }>(RETYPED_TRANSFER_SQL, [transactionId]).pipe(Effect.map(isNotEmptyArray)),
-                clearConsolidationParent: (canonicalTransactionId: number) =>
+
+                clearConsolidationParents: (canonicalIds: number[]) =>
                     Db.query(db =>
                         db
                             .update(TransactionEntityTable)
                             .set({ consolidationParentTransactionId: null })
-                            .where(eq(TransactionEntityTable.consolidationParentTransactionId, canonicalTransactionId))
+                            .where(inArray(TransactionEntityTable.consolidationParentTransactionId, canonicalIds))
                     )
             };
         })

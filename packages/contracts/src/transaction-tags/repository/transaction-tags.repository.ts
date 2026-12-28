@@ -82,6 +82,9 @@ export class TransactionTagsRepository extends Context.Service<TransactionTagsRe
             );
         }),
 
+        deleteByTransactionIds: (ids: number[]) =>
+            Db.query(db => db.delete(TransactionTagsEntityTable).where(inArray(TransactionTagsEntityTable.transactionId, ids))),
+
         deleteByTransactionId: (id: number) =>
             Db.query(db => db.delete(TransactionTagsEntityTable).where(eq(TransactionTagsEntityTable.transactionId, id))),
 

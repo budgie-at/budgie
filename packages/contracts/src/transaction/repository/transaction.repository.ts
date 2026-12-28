@@ -438,6 +438,36 @@ export class TransactionRepository extends Context.Service<TransactionRepository
 
             findByIdsWithRefundConsolidationHistory: (ids: number[]) => findByIdsWithEntriesWhere(ids, NOT_DELETED_ENTRY_RELATION_WHERE),
 
+            areIndependentTransferPairs: (canonicalIds: readonly number[]) =>
+                Db.unsafeRead<{ readonly id: number }>(
+                    `WITH batch AS (SELECT value FROM json_each(?))
+                     SELECT canonical.id
+                     FROM transactions canonical
+                     JOIN transaction_entries entry ON entry.transaction_id = canonical.id
+                     LEFT JOIN transactions source ON source.id = entry.original_transaction_id
+                        AND source.consolidation_parent_transaction_id = canonical.id
+                        AND source.consolidation_type IS NULL AND source.deleted_at IS NULL
+                     WHERE canonical.id IN batch
+                        AND canonical.consolidation_type = ? AND canonical.type = 'TRANSFER'
+                        AND canonical.external_id IS NULL AND canonical.external_source IS NULL
+                        AND canonical.deleted_at IS NULL AND canonical.consolidation_parent_transaction_id IS NULL
+                        AND NOT EXISTS (
+                            SELECT 1 FROM debt_events debt
+                            WHERE debt.transaction_id IN batch
+                               OR debt.transaction_entry_id IN (SELECT id FROM transaction_entries WHERE transaction_id IN batch)
+                        )
+                        AND NOT EXISTS (SELECT 1 FROM transaction_entries held WHERE held.original_transaction_id = canonical.id)
+                        AND (SELECT COUNT(*) FROM transactions child WHERE child.consolidation_parent_transaction_id = canonical.id) = 2
+                     GROUP BY canonical.id
+                     HAVING COUNT(*) = 4 AND COUNT(entry.deleted_at) = 0 AND COUNT(entry.sync_id) = 4
+                        AND COUNT(entry.original_transaction_id) = 2 AND COUNT(DISTINCT source.id) = 2
+                        AND COUNT(*) FILTER (WHERE entry.kind = 'PRIMARY' AND entry.type = 'CREDIT') = 2
+                        AND COUNT(*) FILTER (WHERE entry.kind = 'PRIMARY' AND entry.type = 'DEBIT') = 2
+                        AND COUNT(*) FILTER (WHERE source.id IS NOT NULL AND entry.type = 'CREDIT') = 1
+                        AND COUNT(*) FILTER (WHERE source.id IS NOT NULL AND entry.type = 'DEBIT') = 1`,
+                    [JSON.stringify(canonicalIds), TransactionConsolidationTypeEnum.TRANSFER_PAIR]
+                ).pipe(Effect.map(rows => rows.length === canonicalIds.length)),
+
             findUnconsolidatedTransferLegs: Effect.fn('TransactionRepository.findUnconsolidatedTransferLegs')(function* (
                 accountId: number,
                 externalSource: ExternalSourceEnum
@@ -698,6 +728,8 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             touchUpdatedAt: (id: number) =>
                 Db.query(db => db.update(TransactionEntityTable).set({ updatedAt: new Date() }).where(eq(TransactionEntityTable.id, id))),
 
+            deleteByIds: (ids: number[]) =>
+                Db.query(db => db.delete(TransactionEntityTable).where(inArray(TransactionEntityTable.id, ids))),
             deleteById: (id: number) => Db.query(db => db.delete(TransactionEntityTable).where(eq(TransactionEntityTable.id, id))),
 
             findVisibleForRuleMatchingAfter: (cursorId: number | null, limit: number) =>

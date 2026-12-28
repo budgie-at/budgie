@@ -15,6 +15,7 @@ import {
     TransactionTagsRepository,
     YIELD_TO_UI
 } from '@budgie/contracts';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -133,6 +134,12 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             return isPreExistingCanonical(canonical) || (yield* transactionConsolidationRepository.isRetypedTransfer(canonical.id));
         });
 
+        const deleteCanonicals = Effect.fnUntraced(function* (ids: number[]) {
+            yield* transactionTagsRepository.deleteByTransactionIds(ids);
+            yield* transactionEntryRepository.deleteLiveLedgerByTransactionIds(ids);
+            yield* transactionRepository.deleteByIds(ids);
+        });
+
         const unconsolidateCanonical = Effect.fnUntraced(function* (canonical: TransactionEntityInterface) {
             if (canonical.consolidationType === TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE) {
                 yield* restoreManualExpenseDuplicateUserData(canonical.id);
@@ -141,7 +148,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             const isKept = yield* isRetained(canonical);
 
             yield* returnEntries(canonical.id);
-            yield* transactionConsolidationRepository.clearConsolidationParent(canonical.id);
+            yield* transactionConsolidationRepository.clearConsolidationParents([canonical.id]);
 
             if (isKept) {
                 yield* transactionConsolidationRepository.setConsolidationType(canonical.id, null);
@@ -149,9 +156,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                 return;
             }
 
-            yield* transactionTagsRepository.deleteByTransactionId(canonical.id);
-            yield* transactionEntryRepository.deleteLedgerByTransactionId(canonical.id);
-            yield* transactionRepository.deleteById(canonical.id);
+            yield* deleteCanonicals([canonical.id]);
         });
 
         const yieldBatchSize = 25;
@@ -212,6 +217,18 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             },
             effect => Db.transaction(effect)
         );
+
+        const unconsolidateBatch = Effect.fnUntraced(function* (ids: number[], isAccountOperation: boolean) {
+            if (isAccountOperation && ids.length > 1 && (yield* transactionRepository.areIndependentTransferPairs(ids))) {
+                yield* Effect.forEach(ids, transactionEntryRepository.moveBackToOriginalTransactions, { discard: true });
+                yield* transactionConsolidationRepository.clearConsolidationParents(ids);
+                yield* deleteCanonicals(ids);
+
+                return;
+            }
+
+            yield* Effect.forEach(ids, unconsolidateById, { discard: true });
+        });
 
         const findMergesAround = Effect.fnUntraced(function* (source: TransactionEntityInterface | undefined) {
             const merges: TransactionEntityInterface[] = [];
@@ -298,10 +315,8 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                 let canonicals = yield* fetchCanonicals;
 
                 while (isNotEmptyArray(canonicals)) {
-                    const impact = yield* collectBatchImpact(
-                        canonicals.map(canonical => canonical.id),
-                        excludedRestoredAccountId
-                    );
+                    const ids = canonicals.map(canonical => canonical.id);
+                    const impact = yield* collectBatchImpact(ids, excludedRestoredAccountId);
 
                     for (const accountId of impact.affectedAccountIds) {
                         affectedAccountIds.add(accountId);
@@ -311,11 +326,15 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                         restoredTransactionIds.add(transactionId);
                     }
 
-                    for (const [index, canonical] of canonicals.entries()) {
-                        seenIds.add(canonical.id);
-                        yield* unconsolidateById(canonical.id);
+                    for (const id of ids) {
+                        seenIds.add(id);
+                    }
 
-                        if ((index + 1) % yieldBatchSize === 0 && index + 1 < canonicals.length) {
+                    const batches = Arr.chunksOf(ids, yieldBatchSize);
+                    for (const [index, batch] of batches.entries()) {
+                        yield* unconsolidateBatch(batch, isDefined(excludedRestoredAccountId));
+
+                        if (index + 1 < batches.length) {
                             yield* YIELD_TO_UI;
                         }
                     }
