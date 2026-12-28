@@ -30,8 +30,7 @@ const EMPTY_CLUSTERS: Omit<CategorizeInboxClustersDataInterface, 'context'> = {
 const EMPTY_TRANSACTION_IDS: number[] = [];
 
 const keepPresentTransactionIds = (transactionIds: Set<number>, rows: CategorizeInboxRowInterface[]): Set<number> => {
-    const presentTransactionIds = new Set(rows.map(row => row.transactionId));
-    const keptTransactionIds = new Set([...transactionIds].filter(transactionId => presentTransactionIds.has(transactionId)));
+    const keptTransactionIds = new Set(rows.filter(row => transactionIds.has(row.transactionId)).map(row => row.transactionId));
 
     return keptTransactionIds.size === transactionIds.size ? transactionIds : keptTransactionIds;
 };
@@ -74,13 +73,15 @@ const reducer = (state: CategorizeInboxStateInterface, action: CategorizeInboxAc
             excluded.add(action.transactionId);
         }
 
-        return { ...state, excluded };
+        return { ...state, excluded: keepPresentTransactionIds(excluded, state.rows) };
     }
     if (action.type === CategorizeInboxActionTypeEnum.EXCLUSION_SET) {
-        return { ...state, excluded: setExclusion(state.excluded, action.transactionIds, action.isExcluded) };
+        const excluded = setExclusion(state.excluded, action.transactionIds, action.isExcluded);
+
+        return { ...state, excluded: keepPresentTransactionIds(excluded, state.rows) };
     }
     if (action.type === CategorizeInboxActionTypeEnum.TRANSACTIONS_HIDDEN) {
-        return { ...state, hidden: new Set([...state.hidden, ...action.transactionIds]) };
+        return { ...state, hidden: keepPresentTransactionIds(new Set([...state.hidden, ...action.transactionIds]), state.rows) };
     }
     if (action.type === CategorizeInboxActionTypeEnum.TRANSACTIONS_SHOWN) {
         return { ...state, hidden: new Set([...state.hidden].filter(transactionId => !action.transactionIds.includes(transactionId))) };
