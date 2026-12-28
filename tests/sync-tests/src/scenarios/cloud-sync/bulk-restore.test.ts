@@ -91,7 +91,7 @@ const observe = (database: DB) =>
         const observed = yield* makeTestDatabase(
             database.$client,
             statement => statements.push(statement),
-            ({ tables }) => Effect.sync(() => void tables.forEach(table => mutated.add(table)))
+            ({ type, tables }) => Effect.sync(() => void tables.forEach(table => mutated.add(`${type}:${table}`)))
         );
 
         return { statements, mutated, observed };
@@ -177,11 +177,23 @@ const restore = (
         const device = yield* startDevice(parents);
         yield* prepare(device);
 
-        const results = yield* Effect.forEach(batches, records => apply(device, records));
+        const applied = yield* Effect.forEach(batches, records =>
+            Effect.gen(function* () {
+                const { statements, mutated, observed } = yield* observe(device);
+
+                return { result: yield* apply(observed, records), statements, mutated };
+            })
+        );
 
         yield* assertStoredBalancesMatchLedger(device);
 
-        return { device, results, state: yield* readState(device) };
+        return {
+            device,
+            results: applied.map(({ result }) => result),
+            mutations: applied.map(({ mutated }) => mutated),
+            bulkEdits: applied.flatMap(({ statements }) => statements).filter(statement => statement.includes(') edits WHERE')).length,
+            state: yield* readState(device)
+        };
     });
 
 describe('cloud-sync/bulk restore', () => {
@@ -198,7 +210,12 @@ describe('cloud-sync/bulk restore', () => {
                 expect(yield* countRows(device, 'transaction_tags')).toBe(75);
                 expect(statements.length).toBeLessThan(120);
                 expect([...mutated]).toEqual(
-                    expect.arrayContaining(['transactions', 'transaction_entries', 'transaction_tags', 'sync_record', 'account_balances'])
+                    expect.arrayContaining([
+                        'insert:transactions',
+                        'insert:transaction_entries',
+                        'insert:transaction_tags',
+                        'insert:sync_record'
+                    ])
                 );
                 yield* expectNothingQueued(device);
             })
@@ -284,8 +301,8 @@ describe('cloud-sync/bulk restore', () => {
                 expect(touched['Transaction']).toHaveLength(plain.length);
                 expect(accountIds).toHaveLength(2);
                 expect(statements.length).toBeLessThan(80);
-                expect([...mutated]).toEqual(expect.arrayContaining(['transactions', 'transaction_entries', 'sync_record']));
-                expect(mutated).not.toContain('transaction_tags');
+                expect([...mutated]).toEqual(expect.arrayContaining(['update:transactions', 'update:transaction_entries']));
+                expect([...mutated].filter(mutation => mutation.endsWith(':transaction_tags'))).toEqual([]);
                 expect(
                     yield* countRows(
                         device,
@@ -311,6 +328,8 @@ describe('cloud-sync/bulk restore', () => {
                     history.transactions.filter(record => 'entries' in openRecord(record).encryptedFields)
                 );
                 const [amount, category, account, , locallyEdited, , marked, received, rejected] = titled(history.transactions, 'Expense');
+                const [owing, held, holder, copied, source] = titled(history.transactions, 'Expense').slice(19);
+                const copyOfSource = yield* editFirstEntry(source, { amount: 1, originalTransactionSyncId: openRecord(source).recordName });
                 const markedRecord = openRecord(marked);
                 const editsLocally = (device: DB) =>
                     Effect.gen(function* () {
@@ -326,14 +345,29 @@ describe('cloud-sync/bulk restore', () => {
                             SELECT id, '["other"]', '[]' FROM transactions WHERE sync_id = ?`,
                             [openRecord(rejected).recordName]
                         );
+                        yield* device.$client.unsafe(
+                            `INSERT INTO debt_events (debt_account_id, transaction_id, direction, source, amount, operated_at)
+                            SELECT from_account_id, id, 'OPEN', 'MANUAL', 1, 1 FROM transactions WHERE sync_id = ?`,
+                            [openRecord(owing).recordName]
+                        );
+                        yield* device.$client.unsafe(
+                            `UPDATE transaction_entries SET original_transaction_id = (SELECT id FROM transactions WHERE sync_id = ?)
+                            WHERE transaction_id = (SELECT id FROM transactions WHERE sync_id = ?)`,
+                            [openRecord(held).recordName, openRecord(holder).recordName]
+                        );
+                        yield* device.$client.unsafe(
+                            `UPDATE sync_record SET payload = json_set(payload, '$.encryptedFields.entries', ?) WHERE sync_id = ?`,
+                            [String(openRecord(copyOfSource).encryptedFields['entries']), openRecord(copied).recordName]
+                        );
                         yield* device.$client.unsafe('DELETE FROM sync_outbox');
                         yield* device.$client.unsafe(`UPDATE transactions SET title = 'Here' WHERE sync_id = ?`, [
                             openRecord(locallyEdited).recordName
                         ]);
                     });
-                const batches = Arr.chunksOf(
+                const keptApart = new Set([marked, copied, source].map(record => openRecord(record).recordName));
+                const chunks = Arr.chunksOf(
                     [
-                        ...edited.filter(record => openRecord(record).recordName !== markedRecord.recordName),
+                        ...edited.filter(record => !keptApart.has(openRecord(record).recordName)),
                         {
                             systemFields: 'unmarked',
                             record: {
@@ -352,6 +386,12 @@ describe('cloud-sync/bulk restore', () => {
                     ],
                     size
                 );
+                const batches = [
+                    ...chunks,
+                    [editRecord(owing, { comment: 'Owed' })],
+                    [editRecord(held, { comment: 'Held' })],
+                    [source, copied].map(record => editRecord(record, { comment: 'Copied' }))
+                ];
                 const oneByOne = yield* restore(known, batches, device =>
                     editsLocally(device).pipe(Effect.andThen(linkDeletedDebts(device)))
                 );
@@ -360,6 +400,9 @@ describe('cloud-sync/bulk restore', () => {
                 expect(yield* countRows(bulk.device, `transaction_entries WHERE category_source = 'AI'`)).toBeGreaterThan(10);
                 expect(bulk.state).toEqual(oneByOne.state);
                 expect(bulk.results).toEqual(oneByOne.results);
+                expect(bulk.mutations).toEqual(oneByOne.mutations);
+                expect(oneByOne.bulkEdits).toBe(0);
+                expect(bulk.bulkEdits).toBeGreaterThan(0);
                 expect(yield* countRows(bulk.device, `sync_outbox WHERE sync_id = '${markedRecord.recordName}'`)).toBe(1);
             })
         );
