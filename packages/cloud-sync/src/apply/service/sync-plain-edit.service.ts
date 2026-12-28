@@ -38,10 +38,11 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
         const identityOf = (tableName: string, syncZone: unknown, syncId: unknown): string =>
             getSyncRowKey(tableName, `${String(syncZone)}|${String(syncId)}`);
 
-        const loadRows = Effect.fnUntraced(function* (units: readonly SyncApplyUnitInterface[]) {
-            const transactions = yield* repository.findSettled(
-                units.map(({ decoded }) => ({ syncZone: decoded.zone, syncId: decoded.recordName }))
-            );
+        const keysOf = (units: readonly SyncApplyUnitInterface[]) =>
+            units.map(({ decoded }) => ({ syncZone: decoded.zone, syncId: decoded.recordName }));
+
+        const loadRows = Effect.fnUntraced(function* (keys: ReturnType<typeof keysOf>, isReadback: boolean) {
+            const transactions = yield* repository.findSettled(keys, isReadback);
             const ids = transactions.map(({ localRowId }) => localRowId);
             const children = isEmptyArray(ids)
                 ? []
@@ -120,7 +121,7 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
         };
 
         const findEdits = Effect.fn('SyncPlainEditService.findEdits')(function* (units: readonly SyncApplyUnitInterface[]) {
-            const localRows = groupByTransaction(isEmptyArray(units) ? [] : yield* loadRows(units));
+            const localRows = groupByTransaction(isEmptyArray(units) ? [] : yield* loadRows(keysOf(units), false));
             const candidates = units.flatMap(unit => {
                 const local = localRows.get(identityOf(transactionsTable, unit.decoded.zone, unit.decoded.recordName));
 
@@ -165,9 +166,14 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
                     }
                 }
 
-                yield* loadRows(units).pipe(Effect.filterOrFail(stored => isSameStoredRows(expected, stored)));
+                const keys = keysOf(units);
 
-                return unitEdits.map(({ outcome }) => outcome);
+                yield* repository.findBlocked(keys).pipe(Effect.filterOrFail(isEmptyArray));
+
+                return {
+                    outcomes: unitEdits.map(({ outcome }) => outcome),
+                    verify: loadRows(keys, true).pipe(Effect.filterOrFail(stored => isSameStoredRows(expected, stored)))
+                };
             })
         };
     })

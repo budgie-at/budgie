@@ -168,11 +168,11 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
                 );
                 const expected = inserted.flat();
 
-                yield* loadRows(inserted[0].map(([, { localRowId }]) => localRowId)).pipe(
+                const verify = loadRows(inserted[0].map(([, { localRowId }]) => localRowId)).pipe(
                     Effect.filterOrFail(stored => expected.length === rows.length && isSameStoredRows(expected, stored))
                 );
 
-                return units.map(({ decoded }): SyncUnitOutcomeInterface => ({
+                const outcomes = units.map(({ decoded }): SyncUnitOutcomeInterface => ({
                     missing: null,
                     isLocalKept: false,
                     isWritten: true,
@@ -186,6 +186,8 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
                     leftMergeIds: [],
                     localId: unitIds.get(getSyncRowKey(transactionsTable, decoded.recordName)) ?? null
                 }));
+
+                return { outcomes, verify };
             })
         };
     })

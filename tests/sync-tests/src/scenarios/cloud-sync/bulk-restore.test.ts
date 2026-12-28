@@ -318,6 +318,61 @@ const startRestore = Effect.gen(function* () {
 
 describe('cloud-sync/bulk restore', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('a new device', it => {
+        it.effect.each(
+            [
+                {
+                    field: 'amount',
+                    spoil: 'UPDATE transaction_entries SET amount = 99 WHERE transaction_id = (SELECT id FROM transactions WHERE sync_id = NEW.sync_id)'
+                },
+                {
+                    field: 'base amount',
+                    spoil: 'UPDATE transaction_entries SET base_amount = 99 WHERE transaction_id = (SELECT id FROM transactions WHERE sync_id = NEW.sync_id)'
+                },
+                { field: 'system fields', spoil: "UPDATE sync_record SET system_fields = 'wrong' WHERE sync_id = NEW.sync_id" },
+                { field: 'schema version', spoil: 'UPDATE sync_record SET schema_version = 37 WHERE sync_id = NEW.sync_id' },
+                { field: 'record type', spoil: "UPDATE sync_record SET record_type = 'Account' WHERE sync_id = NEW.sync_id" },
+                { field: 'payload', spoil: "UPDATE sync_record SET payload = '{}' WHERE sync_id = NEW.sync_id" }
+            ].flatMap(fault => ['INSERT', 'UPDATE'].map(operation => ({ ...fault, operation })))
+        )('rolls back a grouped $operation when saving metadata changes the $field', ({ operation, spoil }) =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(3);
+                const expenses = yield* Effect.forEach(titled(history.transactions, 'Expense'), record =>
+                    editFirstEntry(record, { amount: 5, baseAmount: undefined })
+                );
+                const editing = operation === 'UPDATE';
+                const original = editing ? expenses.map(inHousehold).reverse() : expenses;
+                const parents = editing ? [...history.parents.map(inHousehold), ...original] : history.parents;
+                const records = original.map((record, index) => editRecord(record, { title: `Received ${index}` }));
+                const replay = (individual: boolean) =>
+                    Effect.gen(function* () {
+                        const device = yield* startDevice(parents);
+                        const { observed, statements } = yield* observe(device, individual);
+                        yield* device.$client.unsafe(`CREATE TEMP TRIGGER spoil_record AFTER ${operation} ON sync_record
+                            WHEN EXISTS (SELECT 1 FROM transactions WHERE sync_id = NEW.sync_id AND title = 'Received 0')
+                            AND EXISTS (SELECT 1 FROM transactions WHERE title = 'Received 2')
+                            BEGIN ${spoil}; END`);
+                        const result = yield* apply(observed, records);
+                        yield* device.$client.unsafe('DROP TRIGGER spoil_record');
+
+                        expect(yield* queryRows(device, 'SELECT amount, base_amount FROM transaction_entries ORDER BY id')).toEqual(
+                            records.map(() => ({ amount: 5, base_amount: null }))
+                        );
+                        expect(yield* queryRows(device, 'SELECT SUM(amount) AS total FROM account_balances')).toEqual([{ total: -15 }]);
+                        yield* expectNothingQueued(device);
+                        expect(statements.filter(statement => statement === 'ROLLBACK TO sync_apply_unit')).toHaveLength(1);
+                        expect(statements.filter(statement => statement.startsWith('insert into "sync_record"'))).toHaveLength(
+                            individual ? 3 : 4
+                        );
+                        expect(result.touched['Transaction']).toHaveLength(3);
+
+                        return { result, state: yield* readState(device) };
+                    });
+
+                const control = yield* replay(true);
+                expect(yield* replay(false)).toEqual(control);
+            })
+        );
+
         it.effect.each([
             { operation: 'taken id read', prefix: CLASSIFICATION_READ },
             { operation: 'account read', prefix: 'SELECT rowid AS localId, sync_zone AS syncZone' },
@@ -329,8 +384,10 @@ describe('cloud-sync/bulk restore', () => {
             { operation: 'entry insert', prefix: 'INSERT INTO "transaction_entries"' },
             { operation: 'inserted row check', prefix: 'SELECT rowid AS localRowId, * FROM "transactions" WHERE "id" IN' },
             { operation: 'entry update', prefix: 'UPDATE "transaction_entries" SET' },
+            { operation: 'hold and merge check', prefix: 'SELECT 1 AS blocked FROM' },
             { operation: 'edited row check', prefix: 'SELECT t.rowid AS localRowId, t.* FROM json_each(?) ids', occurrence: 2 },
-            { operation: 'record save', prefix: 'insert into "sync_record"' }
+            { operation: 'record save', prefix: 'insert into "sync_record"' },
+            { operation: 'pending deletion', prefix: 'delete from "sync_pending"', occurrence: 2 }
         ])('applies mixed records individually if the bulk $operation fails', ({ prefix, occurrence }) =>
             Effect.gen(function* () {
                 const history = yield* uploadHistory(3);
@@ -402,6 +459,11 @@ describe('cloud-sync/bulk restore', () => {
                 expect(Exit.isFailure(result)).toBe(true);
                 expect(statements[failed + 1]).toBe('ROLLBACK TO sync_apply_unit');
                 expect(statements.slice(failed)).not.toContain('SAVEPOINT sync_apply_unit');
+                expect(
+                    statements
+                        .slice(failed + 1)
+                        .filter(statement => /^(insert|update|delete)/iu.test(statement) && !statement.includes('sync_apply_state'))
+                ).toEqual([]);
                 expect(yield* readState(device)).toEqual(before);
                 yield* apply(observed, records);
                 expect(yield* readState(device)).toEqual(expected.state);
@@ -409,10 +471,13 @@ describe('cloud-sync/bulk restore', () => {
             })
         );
 
-        it.effect('leaves nothing behind when it is interrupted inside a bulk insert, and finishes on the next pass', () =>
+        it.effect.each([
+            { operation: 'insert', prefix: 'INSERT INTO "transaction_entries"' },
+            { operation: 'final readback', prefix: 'SELECT rowid AS localRowId, * FROM "transaction_tags" WHERE "transaction_id" IN' }
+        ])('leaves nothing behind when interrupted during bulk $operation and finishes on retry', ({ prefix }) =>
             Effect.gen(function* () {
                 const { records, expected, device, before } = yield* startRestore;
-                const { recovery, database } = yield* failStatement(device, 'INSERT INTO "transaction_entries"', () => Effect.interrupt);
+                const { recovery, database } = yield* failStatement(device, prefix, () => Effect.interrupt);
                 const result = yield* Effect.exit(apply(database, records));
 
                 expect(Exit.hasInterrupts(result)).toBe(true);

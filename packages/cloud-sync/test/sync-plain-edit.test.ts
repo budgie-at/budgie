@@ -196,6 +196,15 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain edit'
     );
 
     it.effect.each([
+        {
+            name: 'pending status',
+            spoil: `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                VALUES ('personal', 'first', 'Transaction', 'accounts', 'missing', '{}')`
+        },
+        {
+            name: 'merge status',
+            spoil: `UPDATE sync_record SET payload = json_set(payload, '$.encryptedFields.consolidationParentTransactionSyncId', 'merge') WHERE sync_id = 'first'`
+        },
         { name: 'title', spoil: `UPDATE transactions SET title = 'spoiled' WHERE id = NEW.transaction_id` },
         { name: 'comment', spoil: `UPDATE transactions SET comment = 'spoiled' WHERE sync_id = 'last'` },
         { name: 'date', spoil: `UPDATE transactions SET operated_at = 1 WHERE id = NEW.transaction_id` },
@@ -225,6 +234,15 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain edit'
             expect(rowsPerUpdateOf('transactions')).toEqual([3]);
             expect(yield* rowsOf(EDITED_ROWS)).toEqual(KNOWN.map(editedRow));
             expect(yield* rowsOf('SELECT * FROM sync_outbox')).toEqual([]);
+        })
+    );
+
+    it.effect('checks the previous merge status even when an incoming title contains TransactionSyncId', () =>
+        Effect.gen(function* () {
+            const { rowsPerUpdateOf, rollbackCount } = yield* applyEdits(KNOWN.map(name => toEdit(name, { title: 'TransactionSyncId' })));
+
+            expect(rowsPerUpdateOf('transactions')).toEqual([3]);
+            expect(rollbackCount).toBe(0);
         })
     );
 

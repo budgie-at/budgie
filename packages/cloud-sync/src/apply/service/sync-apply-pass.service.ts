@@ -391,7 +391,15 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             for (const run of runs) {
                 const applyEdits = edits.has(run[0]) ? plainEditService.edit(run, edits) : null;
                 const applyRun = insertable.has(run[0]) ? plainInsertService.insert(run, resolutions) : applyEdits;
-                const attempt = isDefined(applyRun) ? yield* inSavepoint(applyRun.pipe(Effect.tap(() => persistPlain(run)))) : null;
+                const attempt = isDefined(applyRun)
+                    ? yield* inSavepoint(
+                          applyRun.pipe(
+                              Effect.tap(() => persistPlain(run)),
+                              Effect.tap(({ verify }) => verify),
+                              Effect.map(({ outcomes }) => outcomes)
+                          )
+                      )
+                    : null;
 
                 if (isDefined(attempt) && Result.isSuccess(attempt)) {
                     yield* settleApplied(Arr.zip(run, attempt.success), held, tracker, queue);
