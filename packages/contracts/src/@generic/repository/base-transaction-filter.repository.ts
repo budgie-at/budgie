@@ -41,10 +41,14 @@ class BaseTransactionFilterRepository {
         const conditions: SQL[] = [
             this.buildVisibleTransactionCondition(),
             ...this.buildAccountCondition(accountIds),
-            ...(isDefined(categoryIds) ? [this.buildCategoryCondition(categoryIds, this.buildTransactionIdOperand(tagIds))] : []),
-            ...(isDefined(tagIds) ? [this.buildTagCondition(tagIds)] : []),
+            ...(isDefined(categoryIds) && isEmptyArray(categoryIds) ? [this.buildUncategorizedCondition()] : []),
+            ...(isDefined(tagIds) && isEmptyArray(tagIds) ? [this.buildUntaggedCondition()] : []),
+            ...this.buildTransactionIdListCondition([
+                ...(isNotEmptyArray(categoryIds) ? [this.buildCategoryTransactionIdsQuery(categoryIds)] : []),
+                ...(isNotEmptyArray(tagIds) ? [this.buildTagTransactionIdsQuery(tagIds)] : [])
+            ]),
             ...(isDefined(date) ? [this.buildDateCondition(date)] : []),
-            ...(isDefined(amount) ? [this.buildAmountCondition(amount, this.buildTransactionIdOperand(categoryIds, tagIds))] : [])
+            ...(isDefined(amount) ? [this.buildAmountCondition(amount, this.buildAmountIdOperand(categoryIds, tagIds))] : [])
         ].filter(isDefined);
 
         // eslint-disable-next-line no-undefined
@@ -173,22 +177,6 @@ class BaseTransactionFilterRepository {
         );
     }
 
-    private buildCategoryCondition(categoryIds: number[], transactionId: SQLWrapper) {
-        if (isEmptyArray(categoryIds)) {
-            return this.buildUncategorizedCondition();
-        }
-
-        return this.buildSelectedCategoryCondition(categoryIds, transactionId);
-    }
-
-    private buildTagCondition(tagIds: number[]) {
-        if (isEmptyArray(tagIds)) {
-            return this.buildUntaggedCondition();
-        }
-
-        return this.buildSelectedTagCondition(tagIds);
-    }
-
     private buildDateCondition({ from, to }: DateRangeInterface) {
         const parts: SQL[] = [];
 
@@ -237,28 +225,36 @@ class BaseTransactionFilterRepository {
         );
     }
 
-    private buildTransactionIdOperand(...precedingIdFilters: (number[] | null)[]) {
-        return precedingIdFilters.some(isNotEmptyArray) ? sql`+${TransactionEntityTable.id}` : TransactionEntityTable.id;
+    private buildAmountIdOperand(categoryIds: number[] | null, tagIds: number[] | null) {
+        return isNotEmptyArray(categoryIds) || isNotEmptyArray(tagIds) ? sql`+${TransactionEntityTable.id}` : TransactionEntityTable.id;
     }
 
-    private buildSelectedCategoryCondition(categoryIds: number[], transactionId: SQLWrapper) {
-        return inArray(
-            transactionId,
-            this.queryBuilder
-                .select({ transactionId: TransactionEntryEntityTable.transactionId })
-                .from(TransactionEntryEntityTable)
-                .where(and(inArray(TransactionEntryEntityTable.categoryId, categoryIds), this.buildPrimaryLedgerEntryCondition()))
-        );
+    private buildTransactionIdListCondition(transactionIdQueries: SQLWrapper[]) {
+        return isNotEmptyArray(transactionIdQueries)
+            ? [
+                  inArray(
+                      TransactionEntityTable.id,
+                      sql`(${sql.join(
+                          transactionIdQueries.map(query => query.getSQL()),
+                          sql` intersect `
+                      )})`
+                  )
+              ]
+            : [];
     }
 
-    private buildSelectedTagCondition(tagIds: number[]) {
-        return inArray(
-            TransactionEntityTable.id,
-            this.queryBuilder
-                .select({ transactionId: TransactionTagsEntityTable.transactionId })
-                .from(TransactionTagsEntityTable)
-                .where(inArray(TransactionTagsEntityTable.tagId, tagIds))
-        );
+    private buildCategoryTransactionIdsQuery(categoryIds: number[]) {
+        return this.queryBuilder
+            .select({ transactionId: TransactionEntryEntityTable.transactionId })
+            .from(TransactionEntryEntityTable)
+            .where(and(inArray(TransactionEntryEntityTable.categoryId, categoryIds), this.buildPrimaryLedgerEntryCondition()));
+    }
+
+    private buildTagTransactionIdsQuery(tagIds: number[]) {
+        return this.queryBuilder
+            .select({ transactionId: TransactionTagsEntityTable.transactionId })
+            .from(TransactionTagsEntityTable)
+            .where(inArray(TransactionTagsEntityTable.tagId, tagIds));
     }
 
     private buildTransactionIdsByEntryAccountIdsQuery(accountIds: number[]) {
