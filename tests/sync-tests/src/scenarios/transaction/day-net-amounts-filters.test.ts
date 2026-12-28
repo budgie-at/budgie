@@ -1,13 +1,13 @@
 import {
     AccountTypeEnum,
     ExternalSourceEnum,
-    PRECISION,
     TransactionConsolidationTypeEnum,
     TransactionDayNetAmountRepository,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    convertToMicroUnits
 } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
@@ -45,11 +45,11 @@ const insertEntry = (
         transactionId,
         accountId,
         type: TransactionEntryTypeEnum.CREDIT,
-        amount: units * PRECISION,
+        amount: convertToMicroUnits(units),
         exchangeRate: 1,
         baseInstrumentId: 1,
         baseExchangeRate: 1,
-        baseAmount: units * PRECISION,
+        baseAmount: convertToMicroUnits(units),
         toIban: null,
         categoryId: null,
         mccCategoryId: null,
@@ -138,9 +138,9 @@ describe('transaction/day-net-amounts filters', () => {
             const [filtered] = yield* getDayNetAmounts([account.id]);
             const [global] = yield* getDayNetAmounts(null);
 
-            expect(filtered).toMatchObject({ day: '2026-03-10', amount: (512 - 2 - 32) * PRECISION, unvaluedCount: 0 });
+            expect(filtered).toMatchObject({ day: '2026-03-10', amount: convertToMicroUnits(512 - 2 - 32), unvaluedCount: 0 });
             expect(filtered.baseAmount).toBe(filtered.amount);
-            expect(global.amount).toBe((512 + 131_072 - 2 - 32 - 256) * PRECISION);
+            expect(global.amount).toBe(convertToMicroUnits(512 + 131_072 - 2 - 32 - 256));
             expect(other.id).not.toBe(account.id);
         }).pipe(Effect.provide(TestLayer))
     );
