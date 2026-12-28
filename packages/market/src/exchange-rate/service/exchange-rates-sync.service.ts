@@ -19,6 +19,7 @@ import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { ResponseBodyTimeout } from '../../@generic/constant/response-body-timeout.constant';
 import { fetchJson } from '../../@generic/utils/fetch-json.util';
 import { HistoricalExchangeRateRepository } from '../../historical-exchange-rate/repository/historical-exchange-rate.repository';
 import { YahooMarketDataService } from '../../market-data/service/yahoo-market-data.service';
@@ -108,10 +109,19 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                     latestInputs: buildLatestFiatRateInputs(baseInstrument, instruments, apiData.rates),
                     historicalInputs: buildHistoricalEuroRateInputs(euroInstrument, instruments, apiData.rates, apiData.date)
                 })),
-                Effect.orElseSucceed(() => ({
-                    latestInputs: buildLatestFiatRateInputs(baseInstrument, instruments, { USD: 1 }),
-                    historicalInputs: []
-                }))
+                Effect.catch(() =>
+                    Effect.map(exchangeRateRepository.findAllPairs, pairs => ({
+                        latestInputs: buildLatestFiatRateInputs(baseInstrument, instruments, { USD: 1 }).filter(
+                            input =>
+                                !pairs.some(
+                                    pair =>
+                                        pair.baseInstrumentId === input.baseInstrumentId &&
+                                        pair.quoteInstrumentId === input.quoteInstrumentId
+                                )
+                        ),
+                        historicalInputs: []
+                    }))
+                )
             );
         });
 
@@ -267,6 +277,7 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                     const syncedAtMs = yield* Clock.currentTimeMillis;
                     yield* Ref.set(lastSyncedAtMs, syncedAtMs);
                 },
+                Effect.provideService(ResponseBodyTimeout, '60 seconds'),
                 syncPermit.withPermitsIfAvailable(1),
                 Effect.asVoid
             )

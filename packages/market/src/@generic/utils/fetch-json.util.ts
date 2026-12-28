@@ -3,6 +3,8 @@ import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import * as Schedule from 'effect/Schedule';
 
+import { ResponseBodyTimeout } from '../constant/response-body-timeout.constant';
+
 import type * as Schema from 'effect/Schema';
 
 export const fetchJson = Effect.fn('fetchJson')(function* <S extends Schema.ConstraintDecoder<unknown>>(
@@ -18,5 +20,7 @@ export const fetchJson = Effect.fn('fetchJson')(function* <S extends Schema.Cons
     );
     const response = yield* client.get(url, { urlParams });
 
-    return yield* HttpClientResponse.schemaBodyJson(schema)(response);
+    const bodyTimeout = yield* ResponseBodyTimeout;
+
+    return yield* HttpClientResponse.schemaBodyJson(schema)(response).pipe(Effect.timeout(bodyTimeout));
 });
