@@ -23,8 +23,41 @@ export class TransactionDayNetAmountRepository extends Context.Service<Transacti
     '@budgie/contracts/TransactionDayNetAmountRepository',
     {
         make: Effect.sync(() => {
-            const buildEntryAccountConditions = (accountIds: number[] | null) =>
-                isNotEmptyArray(accountIds) ? [inArray(TransactionEntryEntityTable.accountId, accountIds)] : [];
+            const buildEntryAccountConditions = (accountIds: number[] | null, isAccountDriven: boolean) => {
+                const accountId = isAccountDriven
+                    ? sql`${TransactionEntryEntityTable.accountId}`
+                    : sql`+${TransactionEntryEntityTable.accountId}`;
+
+                return isNotEmptyArray(accountIds) ? [inArray(accountId, accountIds)] : [];
+            };
+
+            const accountEntryReadCost = 4;
+
+            const isCheaperToReadByAccount = Effect.fnUntraced(function* (accountIds: number[], from: Date, to: Date) {
+                const rangeCount = yield* Db.query(db =>
+                    db.$count(
+                        TransactionEntityTable,
+                        and(
+                            isNull(TransactionEntityTable.deletedAt),
+                            gte(TransactionEntityTable.operatedAt, from),
+                            lte(TransactionEntityTable.operatedAt, to)
+                        )
+                    )
+                );
+                const entryLimit = Math.ceil(rangeCount / accountEntryReadCost);
+                const entryCount = yield* Db.query(db =>
+                    db.$count(
+                        db
+                            .select({ id: TransactionEntryEntityTable.id })
+                            .from(TransactionEntryEntityTable)
+                            .where(inArray(TransactionEntryEntityTable.accountId, accountIds))
+                            .limit(entryLimit)
+                            .as('account_entries')
+                    )
+                );
+
+                return entryCount < entryLimit;
+            });
 
             const buildDayNetAmountFields = (operatedAt: SQLWrapper, defaultInstrumentId: number) => {
                 const signSql = sql`CASE ${TransactionEntryEntityTable.type} WHEN ${TransactionEntryTypeEnum.DEBIT} THEN 1 ELSE -1 END`;
@@ -71,28 +104,33 @@ export class TransactionDayNetAmountRepository extends Context.Service<Transacti
                     }
 
                     const originalTransaction = alias(TransactionEntityTable, 'original_transaction');
-                    const rows = yield* Db.query(db =>
-                        unionAll(
-                            db
-                                .select(buildDayNetAmountFields(TransactionEntityTable.operatedAt, defaultInstrumentId))
-                                .from(TransactionEntryEntityTable)
+                    const isAccountDriven = isNotEmptyArray(accountIds) && (yield* isCheaperToReadByAccount(accountIds, from, to));
+                    const rows = yield* Db.query(db => {
+                        const ledgerFields = buildDayNetAmountFields(TransactionEntityTable.operatedAt, defaultInstrumentId);
+                        const refundFields = buildDayNetAmountFields(originalTransaction.operatedAt, defaultInstrumentId);
+                        const ledger = isAccountDriven
+                            ? db.select(ledgerFields).from(TransactionEntryEntityTable).crossJoin(TransactionEntityTable)
+                            : db.select(ledgerFields).from(TransactionEntityTable).crossJoin(TransactionEntryEntityTable);
+                        const refunds = isAccountDriven
+                            ? db.select(refundFields).from(TransactionEntryEntityTable).crossJoin(originalTransaction)
+                            : db.select(refundFields).from(originalTransaction).crossJoin(TransactionEntryEntityTable);
+
+                        return unionAll(
+                            ledger
                                 .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId))
                                 .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, AccountEntityTable.instrumentId))
-                                .innerJoin(TransactionEntityTable, eq(TransactionEntityTable.id, TransactionEntryEntityTable.transactionId))
                                 .where(
                                     and(
+                                        eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id),
                                         transactionFilters.buildLedgerEntryCondition(),
                                         transactionFilters.buildVisibleTransactionCondition(),
                                         gte(TransactionEntityTable.operatedAt, from),
                                         lte(TransactionEntityTable.operatedAt, to),
-                                        ...buildEntryAccountConditions(accountIds)
+                                        ...buildEntryAccountConditions(accountIds, isAccountDriven)
                                     )
                                 )
                                 .groupBy(sql`day`, AccountEntityTable.instrumentId),
-                            db
-                                .select(buildDayNetAmountFields(originalTransaction.operatedAt, defaultInstrumentId))
-                                .from(originalTransaction)
-                                .crossJoin(TransactionEntryEntityTable)
+                            refunds
                                 .crossJoin(TransactionEntityTable)
                                 .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, TransactionEntryEntityTable.accountId))
                                 .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, AccountEntityTable.instrumentId))
@@ -106,12 +144,12 @@ export class TransactionDayNetAmountRepository extends Context.Service<Transacti
                                         eq(TransactionEntityTable.id, TransactionEntryEntityTable.transactionId),
                                         transactionFilters.buildVisibleTransactionCondition(),
                                         eq(TransactionEntityTable.consolidationType, TransactionConsolidationTypeEnum.REFUND),
-                                        ...buildEntryAccountConditions(accountIds)
+                                        ...buildEntryAccountConditions(accountIds, isAccountDriven)
                                     )
                                 )
                                 .groupBy(sql`day`, AccountEntityTable.instrumentId)
-                        )
-                    );
+                        );
+                    });
 
                     const instrumentIdsByDay = new Map<string, Set<number>>();
                     const days = new Map<string, TransactionDayNetAmountRowInterface>();

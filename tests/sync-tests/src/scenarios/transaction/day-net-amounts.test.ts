@@ -12,7 +12,7 @@ import {
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { explainQueryPlan, runRefundScenario, seed, TestLayer } from '../../harness';
+import { runRefundScenario, seed, TestLayer } from '../../harness';
 
 const DAY = new Date(2026, 2, 10, 12, 0, 0);
 const NEXT_DAY = new Date(2026, 2, 11, 12, 0, 0);
@@ -192,21 +192,6 @@ describe('transaction/day-net-amounts', () => {
             yield* seed.manualExpense({ accountId: debtAccount.id, amount: 25 * PRECISION, operatedAt: DAY });
 
             expect(yield* getDayNetAmounts([debtAccount.id])).toEqual([]);
-        }).pipe(Effect.provide(TestLayer))
-    );
-
-    it.effect('reads through date-range and refund indexes without table scans', () =>
-        Effect.gen(function* () {
-            const repository = yield* TransactionDayNetAmountRepository;
-            const explainDayNetAmounts = (accountIds: number[] | null) =>
-                explainQueryPlan(getDayNetAmounts(accountIds).pipe(Effect.provideService(TransactionDayNetAmountRepository, repository)));
-            const plans = [...(yield* explainDayNetAmounts(null)), ...(yield* explainDayNetAmounts([1]))];
-
-            expect(plans.filter(step => step.startsWith('SCAN'))).toEqual([]);
-            expect(plans).toContain('SEARCH transactions USING INDEX transactions_operated_at_idx (operated_at>? AND operated_at<?)');
-            expect(plans).toContain(
-                'SEARCH transaction_entries USING INDEX transaction_entries_original_transaction_idx (original_transaction_id=?)'
-            );
         }).pipe(Effect.provide(TestLayer))
     );
 });

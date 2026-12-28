@@ -353,6 +353,12 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
         const buildStatisticsLedgerWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
             and(buildStatisticsWhere(filters), transactionFilters.buildPrimaryLedgerEntryCondition(), extraCondition);
 
+        const buildLedgerTransactionJoin = ({ categoryIds }: Pick<TransactionFilterInterface, 'categoryIds'>) =>
+            eq(
+                TransactionEntryEntityTable.transactionId,
+                categoryIds?.length === 1 ? sql`+${TransactionEntityTable.id}` : TransactionEntityTable.id
+            );
+
         const buildPeriodComparisonQuery = (
             db: DB,
             fields: Record<'currentIncome' | 'currentExpense' | 'previousIncome' | 'previousExpense', SQL.Aliased<number>>,
@@ -361,7 +367,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             db
                 .select(fields)
                 .from(TransactionEntryEntityTable)
-                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                .innerJoin(TransactionEntityTable, buildLedgerTransactionJoin(filters))
                 .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
                 .where(buildStatisticsLedgerWhere(filters));
 
@@ -454,7 +460,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             getTotalIncomeAndExpenseQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db =>
                     buildLedgerEntriesQuery(db, buildIncomeExpenseFields(defaultInstrumentId))
-                        .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                        .innerJoin(TransactionEntityTable, buildLedgerTransactionJoin(filters))
                         .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
                         .where(buildStatisticsLedgerWhere(filters))
                 ),
