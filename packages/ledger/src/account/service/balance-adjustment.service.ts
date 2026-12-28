@@ -1,5 +1,6 @@
 import {
     AccountBalanceRepository,
+    Db,
     SyncRepository,
     TransactionEntryRepository,
     TransactionEntryTypeEnum,
@@ -13,9 +14,15 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
-import type { SyncEntityInterface, TransactionCreateEntityInterface, TransactionWithEntriesEntityInterface } from '@budgie/contracts';
+import type {
+    SyncEntityInterface,
+    TransactionCreateEntityInterface,
+    TransactionCreateInputInterface,
+    TransactionWithEntriesEntityInterface
+} from '@budgie/contracts';
+import type { EntryBaseValuationInterface } from '@budgie/market';
 
 export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentService>()('@budgie/ledger/BalanceAdjustmentService', {
     make: Effect.gen(function* () {
@@ -29,18 +36,19 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
         const create = Effect.fn('BalanceAdjustmentService.create')(function* (
             accountId: number,
             delta: number,
-            operatedAt: Date,
-            metadata: Pick<TransactionCreateEntityInterface, 'title' | 'comment' | 'externalSource'>
+            metadata: Pick<TransactionCreateEntityInterface, 'title' | 'comment' | 'externalSource' | 'operatedAt'>,
+            preparedValuation?: EntryBaseValuationInterface
         ) {
             const isIncome = isPositiveNumber(delta);
             const amount = Math.abs(delta);
-            const valuation = yield* entryBaseValuationService.valueMicroUnitEntry({ accountId, amount, operatedAt });
+            const valuation =
+                preparedValuation ??
+                (yield* entryBaseValuationService.valueMicroUnitEntry({ accountId, amount, operatedAt: metadata.operatedAt }));
 
             const transaction = yield* transactionRepository.create({
                 type: TransactionTypeEnum.ADJUSTMENT,
                 ...metadata,
                 externalId: null,
-                operatedAt,
                 exchangeRate: valuation.baseExchangeRate ?? 1,
                 fromAccountId: isIncome ? null : accountId,
                 toAccountId: isIncome ? accountId : null,
@@ -100,7 +108,8 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
             const nextTransactionId =
                 targetAmount === 0
                     ? null
-                    : yield* create(accountId, targetAmount, operatedAt, {
+                    : yield* create(accountId, targetAmount, {
+                          operatedAt,
                           title: adjustment?.title ?? '',
                           comment: adjustment?.comment ?? '',
                           externalSource: null
@@ -111,13 +120,36 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
 
         return {
             create: (accountId: number, delta: number, operatedAt: Date, title: string = '') =>
-                create(accountId, delta, operatedAt, { title, comment: '', externalSource: null }),
+                create(accountId, delta, { operatedAt, title, comment: '', externalSource: null }),
             createFromSource: (
                 accountId: number,
                 delta: number,
                 operatedAt: Date,
                 metadata: Pick<TransactionCreateEntityInterface, 'title' | 'externalSource'>
-            ) => create(accountId, delta, operatedAt, { ...metadata, comment: '' }),
+            ) => create(accountId, delta, { ...metadata, operatedAt, comment: '' }),
+            createManyFromSource: Effect.fn('BalanceAdjustmentService.createManyFromSource')(
+                function* (
+                    accountId: number,
+                    adjustments: readonly Pick<TransactionCreateInputInterface, 'amount' | 'operatedAt'>[],
+                    metadata: Pick<TransactionCreateEntityInterface, 'title' | 'externalSource'>
+                ) {
+                    if (isEmptyArray(adjustments)) {
+                        return;
+                    }
+
+                    const valuations = yield* entryBaseValuationService.valueMicroUnitEntries(
+                        adjustments.map(({ amount, operatedAt }) => ({ accountId, amount: Math.abs(amount), operatedAt }))
+                    );
+
+                    yield* Effect.forEach(
+                        adjustments,
+                        ({ amount, operatedAt }, index) =>
+                            create(accountId, amount, { ...metadata, operatedAt, comment: '' }, valuations[index]),
+                        { discard: true }
+                    );
+                },
+                effect => Db.transaction(effect)
+            ),
             rebaseReconciliations: Effect.fn('BalanceAdjustmentService.rebaseReconciliations')(function* (accountIds: number[]) {
                 const reconciledSyncs = yield* syncRepository.findReconciledByAccountIds(accountIds);
                 yield* Effect.forEach(reconciledSyncs, rebase, { discard: true });

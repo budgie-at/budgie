@@ -30,7 +30,15 @@ import * as Effect from 'effect/Effect';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { fetchAccountBalance, fetchBalanceAdjustments, fetchExpenseEntries, requireInstrument, seed, TestLayer } from '../../harness';
+import {
+    fetchAccountBalance,
+    fetchBalanceAdjustments,
+    fetchExpenseEntries,
+    requireInstrument,
+    seed,
+    seedHistoricalRate,
+    TestLayer
+} from '../../harness';
 import { createBrokerageWithBalance } from '../../harness/brokerage/create-brokerage-with-balance';
 import { testDb } from '../../harness/scenario/test-db';
 
@@ -47,7 +55,8 @@ const fundingIds = Effect.map(
     testDb
         .select({ id: TransactionEntityTable.id })
         .from(TransactionEntityTable)
-        .where(eq(TransactionEntityTable.externalSource, ExternalSourceEnum.BROKERAGE_FUNDING)),
+        .where(eq(TransactionEntityTable.externalSource, ExternalSourceEnum.BROKERAGE_FUNDING))
+        .orderBy(TransactionEntityTable.id),
     rows => rows.map(row => row.id)
 );
 const replayFundingMigration = testDb.$client.unsafe(
@@ -715,6 +724,30 @@ describe('market-data/brokerage-trades', () => {
             yield* expectFunding(1_200_000_000);
             yield* brokerageService.update(buyId, buyTen(80, MARCH(2)), FUNDING_TITLE);
             yield* expectFunding(800_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('values missing deposits on their own UTC days and keeps the repaired transaction IDs', () =>
+        Effect.gen(function* () {
+            const { brokerageService, cash, dollar } = yield* createBrokerage;
+            const euro = yield* requireInstrument('EUR');
+            const adjustments = yield* BalanceAdjustmentService;
+
+            yield* testDb.$client.unsafe('UPDATE settings SET default_instrument_id = ?', [euro.id]);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2026-03-01', 0.8);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2026-03-02', 0.9);
+            yield* adjustments.create(cash.id, -20_000_000, MARCH(2));
+            yield* adjustments.create(cash.id, -10_000_000, new Date('2026-03-02T00:00:00Z'));
+
+            expect(yield* reconciledBalance(brokerageService, cash.id)).toBe(0);
+            const ids = yield* fundingIds;
+
+            expect(yield* Effect.forEach(ids, fetchExpenseEntries)).toMatchObject([
+                [{ amount: 10_000_000, baseInstrumentId: euro.id, baseExchangeRate: 0.8, baseAmount: 8_000_000 }],
+                [{ amount: 20_000_000, baseInstrumentId: euro.id, baseExchangeRate: 0.9, baseAmount: 18_000_000 }]
+            ]);
+            yield* brokerageService.reconcileFunding(FUNDING_TITLE);
+            expect(yield* fundingIds).toEqual(ids);
         }).pipe(Effect.provide(TestLayer))
     );
 

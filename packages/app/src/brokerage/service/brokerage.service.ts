@@ -205,15 +205,10 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             }
 
             yield* Effect.forEach(staleFundings, funding => transactionRepository.deleteById(funding.transactionId), { discard: true });
-            yield* Effect.forEach(
-                missingDeposits,
-                deposit =>
-                    balanceAdjustmentService.createFromSource(cashAccountId, deposit.amount, deposit.operatedAt, {
-                        title: fundingTitle,
-                        externalSource: ExternalSourceEnum.BROKERAGE_FUNDING
-                    }),
-                { discard: true }
-            );
+            yield* balanceAdjustmentService.createManyFromSource(cashAccountId, missingDeposits, {
+                title: fundingTitle,
+                externalSource: ExternalSourceEnum.BROKERAGE_FUNDING
+            });
             yield* accountBalanceIncrementalService.updateBalancesByAccountIds([cashAccountId]);
         });
 
