@@ -372,6 +372,25 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         expected: ['Edited offline New'],
         balances: [-AMOUNT]
     },
+    'main tag with a name that both devices added': {
+        ...lunch,
+        edit: tablet =>
+            Effect.all([
+                tablet.run(`INSERT INTO tags (sync_id, title, created_at) VALUES ('tablet-work', 'Work', 5), ('tablet-food', 'Food', 5)`),
+                tablet.run(TAG_LUNCH, 'Food'),
+                tablet.run(TAG_LUNCH, 'Work'),
+                tablet.run(`UPDATE transaction_tags SET is_primary = 1 WHERE sync_id = 'link-tablet-work'`)
+            ]),
+        otherEdit: phone =>
+            Effect.all([
+                phone.run(`INSERT INTO tags (sync_id, title, created_at) VALUES ('phone-food', 'Food', 9)`),
+                phone.run(TAG_LUNCH, 'Food'),
+                phone.run('UPDATE transaction_tags SET is_primary = 1')
+            ]),
+        read: 'SELECT CAST(SUM(is_primary) AS TEXT) AS value FROM transaction_tags',
+        expected: ['1'],
+        balances: [-AMOUNT]
+    },
     'import of the same transaction': {
         ...lunch,
         seed: () => Effect.void,

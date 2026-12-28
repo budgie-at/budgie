@@ -146,7 +146,7 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
         findCopyId: (tableName: string, localId: number) =>
             Db.unsafeRead<SyncLocalIdInterface>(
                 `SELECT copy.rowid AS localId FROM "${tableName}" source INNER JOIN "${tableName}" copy ON copy.sync_zone <> source.sync_zone
-                    AND (copy.sync_id = source.sync_id OR (copy.title = source.title AND copy.created_at = source.created_at))
+                    AND (copy.sync_id = source.sync_id OR (copy.title = source.title AND copy.deleted_at IS NULL${tableName === 'categories' ? ' AND copy.is_default = source.is_default' : ''}))
                     WHERE source.rowid = ?`,
                 [localId]
             ).pipe(Effect.map(rows => (rows.length === 1 ? rows[0].localId : null))),
