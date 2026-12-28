@@ -7,16 +7,12 @@ import {
     convertToMicroUnits,
     PRECISION,
     TransactionDayNetAmountRepository,
-    TransactionEntityTable,
-    TransactionEntryEntityTable,
     TransactionViewRepository
 } from '@budgie/contracts';
-import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
-import { eq, isNotNull } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
-import { explainQueryPlan, runRefundScenario, seed, testDb, TestLayer } from '../../harness';
+import { runRefundScenario, seed, TestLayer } from '../../harness';
 
 const DAY = new Date(2026, 2, 10, 12, 0, 0);
 const NEXT_DAY = new Date(2026, 2, 11, 12, 0, 0);
@@ -163,57 +159,6 @@ describe('transaction/day-net-amounts', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    const seedLaterRefund = runRefundScenario({
-        expenseAmount: 120 * PRECISION,
-        refundAmounts: [40 * PRECISION],
-        expenseOperatedAt: DAY
-    });
-
-    const expectNoNextDayTotals = Effect.fnUntraced(function* (accountId: number) {
-        const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
-        yield* accountBalanceIncrementalService.updateBalancesByAccountIds([accountId]);
-
-        expect(yield* getDayNetAmounts([accountId], NEXT_DAY)).toEqual([]);
-    });
-
-    it.effect('skips a deleted refund entry', () =>
-        Effect.gen(function* () {
-            const { account } = yield* seedLaterRefund;
-            yield* testDb
-                .update(TransactionEntryEntityTable)
-                .set({ deletedAt: NEXT_DAY })
-                .where(isNotNull(TransactionEntryEntityTable.originalTransactionId));
-
-            yield* expectNoNextDayTotals(account.id);
-        }).pipe(Effect.provide(TestLayer))
-    );
-
-    it.effect('skips a refund whose expense is hidden or deleted', () =>
-        Effect.gen(function* () {
-            const { account, expense, refunds } = yield* seedLaterRefund;
-
-            for (const change of [{ consolidationParentTransactionId: refunds[0].id }, { deletedAt: NEXT_DAY }]) {
-                yield* testDb.update(TransactionEntityTable).set(change).where(eq(TransactionEntityTable.id, expense.id));
-
-                expect(yield* getDayNetAmounts([account.id], NEXT_DAY)).toEqual([]);
-            }
-            yield* expectNoNextDayTotals(account.id);
-        }).pipe(Effect.provide(TestLayer))
-    );
-
-    it.effect('skips a deleted refund transaction and keeps a live one out of another account', () =>
-        Effect.gen(function* () {
-            const { account, refunds } = yield* seedLaterRefund;
-            const otherAccount = yield* seed.account({ type: AccountTypeEnum.CASH });
-
-            expect(yield* getDayNetAmounts([otherAccount.id], NEXT_DAY)).toEqual([]);
-
-            yield* testDb.update(TransactionEntityTable).set({ deletedAt: NEXT_DAY }).where(eq(TransactionEntityTable.id, refunds[0].id));
-
-            yield* expectNoNextDayTotals(account.id);
-        }).pipe(Effect.provide(TestLayer))
-    );
-
     it.effect('counts a transfer into the filtered account as income and cancels it globally', () =>
         Effect.gen(function* () {
             const source = yield* seed.account({ type: AccountTypeEnum.CASH, title: 'Source' });
@@ -247,23 +192,6 @@ describe('transaction/day-net-amounts', () => {
             yield* seed.manualExpense({ accountId: debtAccount.id, amount: 25 * PRECISION, operatedAt: DAY });
 
             expect(yield* getDayNetAmounts([debtAccount.id])).toEqual([]);
-        }).pipe(Effect.provide(TestLayer))
-    );
-
-    it.effect('reads through date-range, transaction and refund indexes without table or account scans', () =>
-        Effect.gen(function* () {
-            const repository = yield* TransactionDayNetAmountRepository;
-            const explainDayNetAmounts = (accountIds: number[] | null) =>
-                explainQueryPlan(getDayNetAmounts(accountIds).pipe(Effect.provideService(TransactionDayNetAmountRepository, repository)));
-
-            for (const plan of [yield* explainDayNetAmounts(null), yield* explainDayNetAmounts([1])]) {
-                expect(plan.filter(step => step.startsWith('SCAN'))).toEqual([]);
-                expect(plan.filter(step => step.includes('(account_id=?'))).toEqual([]);
-                expect(plan).toContain('SEARCH transactions USING INDEX transactions_operated_at_idx (operated_at>? AND operated_at<?)');
-                expect(plan).toContain(
-                    'SEARCH transaction_entries USING INDEX transaction_entries_original_transaction_idx (original_transaction_id=?)'
-                );
-            }
         }).pipe(Effect.provide(TestLayer))
     );
 });

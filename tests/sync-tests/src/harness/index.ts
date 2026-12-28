@@ -4,6 +4,7 @@ export { setupBackwardSweepFixture } from './monobank/setup-backward-sweep-fixtu
 export { setupTransientFailureFixture } from './monobank/setup-transient-failure-fixture';
 export { seedMonobankTokenAccount } from './monobank/seed-monobank-token-account';
 export { seed } from './seed/seed';
+export { insertOne } from './db/insert-one';
 export { seedBankPair } from './seed/seed-bank-pair';
 export { seedBitcoinCryptoAccount } from './seed/seed-bitcoin-crypto-account';
 export { seedLedgerBalance } from './seed/seed-ledger-balance';
