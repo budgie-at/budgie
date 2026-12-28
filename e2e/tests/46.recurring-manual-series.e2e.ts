@@ -78,6 +78,7 @@ test('46 recurring manual series', { tags: ['recurring'] }, async ({ budgie }) =
         await b.scrollTo(ctx, 'TransactionActionsMenu.ViewRecurringButton');
         await b.tapId(ctx, 'TransactionActionsMenu.ViewRecurringButton');
         await b.expectId(ctx, 'RecurringDetail.Page', 10_000);
+        await expect(b.byId(ctx.screen, 'RecurringDetail.Amount')).toHaveText(/^\$\s*15$/u);
         const historyRow = ctx.screen.getByTestId(/^RecurringDetail\.HistoryRow\.\d+$/u).first();
         await scrollTo(ctx.screen, historyRow, 'down');
         await expect(historyRow).toBeVisible({ timeout: 5_000 });

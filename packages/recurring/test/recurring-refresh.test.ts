@@ -412,6 +412,8 @@ layer(TestLayer)('recurringRefreshService', it => {
                 [manual.id, excludedId, RecurringMatchSourceEnum.USER, true]
             ]);
             expect(yield* liveLinks).toEqual(firstLinks);
+            expect(detail.series.nativeAmount).toBe(13 * PRECISION);
+            expect([...calendar.forecastedEntriesByDay.values()].flat().filter(item => item.seriesId === manual.id)).toEqual([]);
             expect(detail.history.map(item => [item.transactionId, item.isExcluded])).toEqual([
                 [excludedId, true],
                 [ids[1], false],
