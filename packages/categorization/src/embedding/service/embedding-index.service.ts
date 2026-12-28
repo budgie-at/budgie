@@ -3,7 +3,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { TransactionCategorizeInboxRepository } from '../../inbox/repository/transaction-categorize-inbox.repository';
 import { EmbeddingSuggestionService } from '../../suggestion/service/embedding-suggestion.service';
@@ -21,7 +21,6 @@ import { buildMerchantContext } from '../utils/build-merchant-context.util';
 import { buildTransactionContext } from '../utils/build-transaction-context.util';
 import { serializeEmbedding } from '../utils/serialize-embedding.util';
 
-import { EmbeddingInvoker } from './embedding-invoker.service';
 import { EmbeddingService } from './embedding.service';
 
 import type { AutoCategoryCandidateInterface } from '../interface/auto-category-candidate.interface';
@@ -35,7 +34,6 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
         const commentEmbeddingRepository = yield* CommentEmbeddingRepository;
         const transactionEmbeddingRepository = yield* TransactionEmbeddingRepository;
         const transactionCategorizeInboxRepository = yield* TransactionCategorizeInboxRepository;
-        const embeddingInvoker = yield* EmbeddingInvoker;
         const embeddingService = yield* EmbeddingService;
         const embeddingSuggestionService = yield* EmbeddingSuggestionService;
 
@@ -71,24 +69,45 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
             source: EmbeddingIndexSourceInterface<TContext>,
             replaceTagsBatch: (entries: readonly (readonly [number, readonly number[]])[]) => Effect.Effect<void, DbError, Db>
         ) => {
-            const embeddedContexts: (readonly [number, TContext])[] = [];
+            const embeddedContexts: (readonly [TContext, Float32Array | null])[] = [];
 
             const indexContext = Effect.fnUntraced(function* (context: TContext) {
-                const embeddingId = isDefined(context.existingEmbeddingId)
-                    ? context.existingEmbeddingId
-                    : yield* embeddingInvoker
-                          .embed(`${EMBEDDING_DOCUMENT_PREFIX}${source.buildPrompt(context)}`)
-                          .pipe(
-                              Effect.flatMap(rawEmbedding =>
-                                  isNotEmptyArray(rawEmbedding)
-                                      ? source.upsert(context, serializeEmbedding(new Float32Array(rawEmbedding)), rawEmbedding.length)
-                                      : Effect.succeed(null)
-                              )
-                          );
+                const vector = isDefined(context.existingEmbeddingId)
+                    ? null
+                    : yield* embeddingService.generateEmbedding(`${EMBEDDING_DOCUMENT_PREFIX}${source.buildPrompt(context)}`);
 
-                if (isDefined(embeddingId)) {
-                    embeddedContexts.push([embeddingId, context]);
+                if (isDefined(context.existingEmbeddingId) || isDefined(vector)) {
+                    embeddedContexts.push([context, vector]);
                 }
+            });
+
+            const settle = Effect.fnUntraced(function* (batch: typeof embeddedContexts) {
+                const ids = [...new Set(batch.flatMap(([context]) => context.transactionIds))];
+                const vectors = new Map(batch.map(([context, vector]) => [source.key(context), vector]));
+                const selected = yield* source.fetchPending(batch.length, ids);
+                const hasUnselectedSibling = selected.some(
+                    context => isDefined(context.existingEmbeddingId) && !vectors.has(source.key(context))
+                );
+                const current = hasUnselectedSibling ? yield* source.fetchPending(batch.length, ids, true) : selected;
+                const incomplete = new Set<number>();
+                const completed: (readonly [number, TContext])[] = [];
+
+                for (const context of current) {
+                    const vector = vectors.get(source.key(context));
+                    const embeddingId =
+                        context.existingEmbeddingId ??
+                        (isDefined(vector) ? yield* source.upsert(context, serializeEmbedding(vector), vector.length) : null);
+
+                    if (isDefined(embeddingId)) {
+                        completed.push([embeddingId, context]);
+                    } else {
+                        context.transactionIds.forEach(id => incomplete.add(id));
+                    }
+                }
+
+                const settled = completed.filter(([, context]) => !context.transactionIds.some(id => incomplete.has(id)));
+                yield* replaceTagsBatch(settled.map(([embeddingId, context]) => [embeddingId, context.tagIds] as const));
+                yield* transactionEmbeddingRepository.clearNeedsEmbedding(settled.flatMap(([, context]) => context.transactionIds));
             });
 
             return {
@@ -97,24 +116,14 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
                 flush: Effect.suspend(() => {
                     const batch = embeddedContexts.splice(0);
 
-                    return isEmptyArray(batch)
-                        ? Effect.void
-                        : Db.transaction(
-                              replaceTagsBatch(batch.map(([embeddingId, context]) => [embeddingId, context.tagIds] as const)).pipe(
-                                  Effect.andThen(
-                                      transactionEmbeddingRepository.clearNeedsEmbedding(
-                                          batch.flatMap(([, context]) => context.transactionIds)
-                                      )
-                                  )
-                              )
-                          );
+                    return isEmptyArray(batch) ? Effect.void : Db.transaction(settle(batch));
                 })
             };
         };
 
         const merchant = makeIndex(
             {
-                fetchPending: limit => merchantEmbeddingRepository.findPendingMerchantContexts(limit),
+                fetchPending: merchantEmbeddingRepository.findPendingMerchantContexts,
                 countPending: merchantEmbeddingRepository.countPendingMerchantContexts,
                 buildPrompt: context => buildMerchantContext(context.title, context.mccDescription),
                 upsert: (context, embedding, dimensions) =>
@@ -126,14 +135,14 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
                         embedding,
                         dimensions
                     }),
-                replaceTags: (embeddingId, tagIds) => merchantEmbeddingRepository.replaceTags(embeddingId, tagIds)
+                key: context => JSON.stringify([context.title, context.mccDescription, context.categoryId])
             },
             entries => merchantEmbeddingRepository.replaceTagsBatch(entries)
         );
 
         const comment = makeIndex(
             {
-                fetchPending: limit => commentEmbeddingRepository.findPendingCommentContexts(limit),
+                fetchPending: commentEmbeddingRepository.findPendingCommentContexts,
                 countPending: commentEmbeddingRepository.countPendingCommentContexts,
                 buildPrompt: context => buildCommentContext(context.comment),
                 upsert: (context, embedding, dimensions) =>
@@ -143,7 +152,7 @@ export class EmbeddingIndexService extends Context.Service<EmbeddingIndexService
                         embedding,
                         dimensions
                     }),
-                replaceTags: (embeddingId, tagIds) => commentEmbeddingRepository.replaceTags(embeddingId, tagIds)
+                key: context => JSON.stringify([context.comment, context.categoryId])
             },
             entries => commentEmbeddingRepository.replaceTagsBatch(entries)
         );

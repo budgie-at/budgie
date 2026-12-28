@@ -11,6 +11,7 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { useProcessingHaptic } from '../../../@generic/hook/use-processing-haptic.hook';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
+import { AiRebuildResultEnum } from '../../enum/ai-rebuild-result.enum';
 import { AiSubsystemCardStateEnum } from '../../enum/ai-subsystem-card-state.enum';
 import { useLongPressHold } from '../../hook/use-long-press-hold.hook';
 import { AiSubsystemStatusSnapshotInterface } from '../../interface/ai-subsystem-status-snapshot.interface';
@@ -25,7 +26,7 @@ interface Props {
     readonly rebuildAlertTitle: string;
     readonly rebuildAlertMessage: string;
     readonly rebuildLogKey: string;
-    readonly onRebuild: Effect.Effect<void, Cause.YieldableError, AppServices>;
+    readonly onRebuild: Effect.Effect<AiRebuildResultEnum, Cause.YieldableError, AppServices>;
 }
 
 export const AiSubsystemStatusCardLayout = (props: Props) => {
@@ -42,7 +43,11 @@ export const AiSubsystemStatusCardLayout = (props: Props) => {
         hapticImpact(ImpactFeedbackStyle.Heavy);
         void run(
             onRebuild.pipe(
-                Effect.tap(() => Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success))),
+                Effect.tap(result =>
+                    result === AiRebuildResultEnum.COMPLETED
+                        ? Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success))
+                        : Effect.void
+                ),
                 Effect.catch(error =>
                     Effect.sync(() => void hapticNotification(NotificationFeedbackType.Error)).pipe(
                         Effect.andThen(Effect.logError(rebuildLogKey, { errorMessage: getErrorMessage(error) }))
@@ -62,7 +67,7 @@ export const AiSubsystemStatusCardLayout = (props: Props) => {
     const { holdProgress, pressScale, handlePressIn, handlePressOut } = useLongPressHold({
         onPress: emptyFn,
         onLongPressComplete: handleLongPressComplete,
-        disabled: isRebuilding || isHidden
+        disabled: isRebuilding || isHidden || (snapshot.isRebuilding === true && snapshot.state !== AiSubsystemCardStateEnum.ERROR)
     });
 
     const scaleStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressScale.get() }] }));

@@ -4,9 +4,12 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { buildVecNeighboursSql } from '../utils/build-vec-neighbours-sql.util';
 import { makeEmbeddingRepository } from '../utils/make-embedding-repository.util';
 import { parsePendingContextBaseFields } from '../utils/parse-pending-context-base-fields.util';
+import { pendingContextParams } from '../utils/pending-context-params.util';
 
 import type { UpsertCommentEmbeddingParamsInterface } from '../interface/upsert-comment-embedding-params.interface';
 
@@ -33,8 +36,8 @@ const SIMILAR_TAGS_QUERY = `
     LIMIT ?
 `;
 
-const PENDING_COMMENT_SOURCE = `
-    FROM transactions t INDEXED BY transactions_pending_comment_idx
+const pendingCommentSource = (forBatch: boolean) => `
+    FROM ${forBatch ? 'json_each(?) batch CROSS JOIN transactions t ON t.id = batch.value' : 'transactions t INDEXED BY transactions_pending_comment_idx'}
     INNER JOIN transaction_entries te ON te.transaction_id = t.id AND te.deleted_at IS NULL
     LEFT JOIN transaction_tags tt ON tt.transaction_id = t.id
     WHERE t.deleted_at IS NULL
@@ -44,7 +47,7 @@ const PENDING_COMMENT_SOURCE = `
       AND +te.category_id IS NOT NULL
 `;
 
-const PENDING_COMMENT_CONTEXTS_QUERY = `
+const pendingCommentContextsQuery = (forBatch: boolean, includePeers: boolean) => `
     WITH pending_contexts AS (
         SELECT
             t.comment AS comment,
@@ -52,7 +55,8 @@ const PENDING_COMMENT_CONTEXTS_QUERY = `
             GROUP_CONCAT(DISTINCT t.id) AS transactionIdsCsv,
             GROUP_CONCAT(DISTINCT tt.tag_id) AS tagIdsCsv,
             MAX(t.operated_at) AS maxOperatedAt
-        ${PENDING_COMMENT_SOURCE}
+        ${pendingCommentSource(forBatch && !includePeers)}
+        ${includePeers ? 'AND t.comment IN (SELECT peer.comment FROM json_each(?) batch CROSS JOIN transactions peer ON peer.id = batch.value)' : ''}
         GROUP BY t.comment, te.category_id
     )
     SELECT
@@ -65,13 +69,12 @@ const PENDING_COMMENT_CONTEXTS_QUERY = `
     LEFT JOIN comment_embeddings ce ON ce.comment = pc.comment
         AND ce.category_id = pc.categoryId
         AND ce.deleted_at IS NULL
-    ORDER BY pc.maxOperatedAt DESC
-    LIMIT ?
+    ${forBatch ? '' : 'ORDER BY ce.id IS NULL DESC, pc.maxOperatedAt DESC LIMIT ?'}
 `;
 
 const PENDING_COMMENT_COUNT_QUERY = `
     SELECT COUNT(*) AS count
-    FROM (SELECT DISTINCT t.comment, te.category_id ${PENDING_COMMENT_SOURCE})
+    FROM (SELECT DISTINCT t.comment, te.category_id ${pendingCommentSource(false)})
 `;
 
 export class CommentEmbeddingRepository extends Context.Service<CommentEmbeddingRepository>()(
@@ -103,14 +106,21 @@ export class CommentEmbeddingRepository extends Context.Service<CommentEmbedding
                         })
                         .returning({ id: CommentEmbeddingEntityTable.id })
             }),
-            findPendingCommentContexts: Effect.fn('CommentEmbeddingRepository.findPendingCommentContexts')(function* (limit: number) {
+            findPendingCommentContexts: Effect.fn('CommentEmbeddingRepository.findPendingCommentContexts')(function* (
+                limit: number,
+                transactionIds?: readonly number[],
+                includePeers?: boolean
+            ) {
                 const rows = yield* Db.unsafeRead<{
                     comment: string;
                     categoryId: number;
                     transactionIdsCsv: string;
                     tagIdsCsv: string | null;
                     existingEmbeddingId: number | null;
-                }>(PENDING_COMMENT_CONTEXTS_QUERY, [limit]);
+                }>(
+                    pendingCommentContextsQuery(isDefined(transactionIds), isDefined(transactionIds) && includePeers === true),
+                    pendingContextParams(limit, transactionIds)
+                );
 
                 return rows.map(row => ({
                     comment: row.comment,

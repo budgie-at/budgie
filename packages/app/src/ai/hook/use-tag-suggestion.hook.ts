@@ -10,6 +10,7 @@ import { useGetMccCategoryByIdQuery } from '../../mcc-category/query/use-get-mcc
 import { useSearchTagsQuery } from '../../tag/query/use-search-tags.query';
 import { embeddingModelSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
 import { AiSubsystemStatusEnum } from '../enum/ai-subsystem-status.enum';
+import { getSuggestionSourceKey } from '../utils/get-suggestion-source-key.util';
 
 import { useSuggestionBase } from './use-suggestion-base.hook';
 
@@ -48,7 +49,7 @@ export const useTagSuggestion = (params: UseTagSuggestionParams): UseSuggestionR
         enabled,
         readyChecks: [embeddingReady, !isMccLoading, !isTagsLoading, hasTagsLoaded],
         scopeKeyParts: [transactionTitle, categoryId, mccCategoryId, mccDescription, aiContext, enabled, embeddingReady],
-        source: allTags,
+        sourceKey: getSuggestionSourceKey(allTags),
         comment,
         fetchSuggestions
     });

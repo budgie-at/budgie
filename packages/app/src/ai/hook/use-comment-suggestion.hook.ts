@@ -25,18 +25,16 @@ export const useCommentSuggestion = (params: UseCommentSuggestionParams): UseSug
     const embeddingReady = embeddingStatus === AiSubsystemStatusEnum.READY;
     const { mccCategory, isLoading: isMccLoading } = useGetMccCategoryByIdQuery(mccCategoryId);
 
-    const fetchSuggestions = () => {
-        const mccDescription = mccCategory?.fullDescription ?? null;
-
-        return Effect.flatMap(EmbeddingSuggestionService, embeddingSuggestionService =>
+    const mccDescription = mccCategory?.fullDescription ?? null;
+    const fetchSuggestions = () =>
+        Effect.flatMap(EmbeddingSuggestionService, embeddingSuggestionService =>
             embeddingSuggestionService.suggestComments(categoryId, transactionTitle, mccDescription, comment, aiContext)
         );
-    };
 
     const { status, suggestions } = useSuggestionBase({
         enabled,
         readyChecks: [embeddingReady, !isMccLoading],
-        scopeKeyParts: [transactionTitle, categoryId, mccCategoryId, aiContext, enabled, embeddingReady],
+        scopeKeyParts: [transactionTitle, categoryId, mccCategoryId, mccDescription, aiContext, enabled, embeddingReady],
         comment,
         fetchSuggestions
     });

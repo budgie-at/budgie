@@ -40,31 +40,6 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                 )
             `;
 
-            const ALREADY_INDEXED_CONDITION = sql`
-                (title != '' AND EXISTS (
-                    SELECT 1 FROM transaction_entries te
-                    LEFT JOIN mcc_categories mcc ON mcc.id = te.mcc_category_id
-                    JOIN merchant_embeddings me
-                      ON me.title = transactions.title
-                      AND me.mcc_description = COALESCE(mcc.full_description, '')
-                      AND me.category_id = te.category_id
-                      AND me.deleted_at IS NULL
-                    WHERE te.transaction_id = transactions.id
-                      AND te.deleted_at IS NULL
-                      AND te.category_id IS NOT NULL
-                ))
-                OR (title = '' AND comment != '' AND EXISTS (
-                    SELECT 1 FROM transaction_entries te
-                    JOIN comment_embeddings ce
-                      ON ce.comment = transactions.comment
-                      AND ce.category_id = te.category_id
-                      AND ce.deleted_at IS NULL
-                    WHERE te.transaction_id = transactions.id
-                      AND te.deleted_at IS NULL
-                      AND te.category_id IS NOT NULL
-                ))
-            `;
-
             const AUTO_CATEGORIZABLE_TRANSACTION_CONDITION = and(
                 isNull(TransactionEntityTable.updatedBy),
                 or(ne(TransactionEntityTable.title, ''), ne(TransactionEntityTable.comment, '')),
@@ -166,11 +141,7 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                 clearNonIndexableFlags: clearFlagsWhere(or(NON_INDEXABLE_CONDITION, UNCATEGORIZED_CONDITION)),
 
                 clearStaleFlags: clearFlagsWhere(
-                    or(
-                        NON_INDEXABLE_CONDITION,
-                        and(UNCATEGORIZED_CONDITION, sql`NOT (${AUTO_CATEGORIZABLE_TRANSACTION_CONDITION})`),
-                        ALREADY_INDEXED_CONDITION
-                    )
+                    or(NON_INDEXABLE_CONDITION, and(UNCATEGORIZED_CONDITION, sql`NOT (${AUTO_CATEGORIZABLE_TRANSACTION_CONDITION})`))
                 ),
 
                 findAwaitingAutoCategory: (limit: number) =>

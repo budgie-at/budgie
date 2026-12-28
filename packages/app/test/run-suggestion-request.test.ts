@@ -4,6 +4,7 @@ import * as TestClock from 'effect/testing/TestClock';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { getSuggestionSourceKey } from '../src/ai/utils/get-suggestion-source-key.util';
 import { resolveSuggestionResult } from '../src/ai/utils/resolve-suggestion-result.util';
 import { runSuggestionRequest } from '../src/ai/utils/run-suggestion-request.util';
 
@@ -21,9 +22,9 @@ const makeForm = (suggest: (comment: string) => string[] | null = comment => [co
 
     return {
         started,
-        change: (scopeKey: string, comment: string, source: readonly string[] | null = null) =>
+        change: (scopeKey: string, comment: string, sourceKey: string | null = null) =>
             Effect.gen(function* () {
-                const next = { scopeKey, comment, source };
+                const next = { scopeKey, comment, sourceKey };
                 const fetchSuggestions = Effect.suspend(() => {
                     started.push(comment);
 
@@ -42,7 +43,7 @@ const makeForm = (suggest: (comment: string) => string[] | null = comment => [co
                 request = next;
             }),
         read: () => {
-            const { status, suggestions } = resolveSuggestionResult(result, request ?? { scopeKey: '', comment: '', source: null });
+            const { status, suggestions } = resolveSuggestionResult(result, request ?? { scopeKey: '', comment: '', sourceKey: null });
 
             return { status, suggestions };
         }
@@ -103,15 +104,32 @@ describe('runSuggestionRequest', () => {
         })
     );
 
+    it.effect('keeps the typing delay across translation-only metadata writes', () =>
+        Effect.gen(function* () {
+            const form = makeForm();
+            const tag = { id: 1, title: 'Dinner', titleEn: null };
+            const translated = { ...tag, titleEn: 'Dinner', titleTags: 'meal', tagsGeneratedAt: new Date(1) };
+            yield* form.change('store', '', getSuggestionSourceKey([tag]));
+            yield* TestClock.adjust(EMBED_MILLIS);
+            yield* form.change('store', 'new', getSuggestionSourceKey([translated]));
+            yield* TestClock.adjust(299);
+            expect(form.started).toEqual(['']);
+            expect(form.read().suggestions).toEqual(['']);
+            yield* TestClock.adjust(1);
+            expect(form.started).toEqual(['', 'new']);
+            yield* TestClock.adjust(EMBED_MILLIS);
+        })
+    );
+
     it.effect('drops removed suggestions and fetches immediately when an equally sized list replaces the source while typing', () =>
         Effect.gen(function* () {
             const form = makeForm();
-            const original = ['removed'];
+            const original = getSuggestionSourceKey([{ id: 1, title: 'removed' }]);
             yield* form.change('store', 'old', original);
             yield* TestClock.adjust(EMBED_MILLIS);
             yield* form.change('store', 'typing', original);
             expect(form.read().suggestions).toEqual(['old']);
-            yield* form.change('store', 'new', ['replacement']);
+            yield* form.change('store', 'new', getSuggestionSourceKey([{ id: 2, title: 'replacement' }]));
             expect(form.read()).toStrictEqual({ status: 'loading', suggestions: [] });
             expect(form.started).toEqual(['old', 'new']);
             yield* TestClock.adjust(EMBED_MILLIS);

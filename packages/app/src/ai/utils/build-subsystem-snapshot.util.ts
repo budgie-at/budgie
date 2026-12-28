@@ -18,10 +18,8 @@ export const buildSubsystemSnapshot = (
     labels: Labels,
     blockedMessage: string | null = null
 ): AiSubsystemStatusSnapshotInterface => {
-    const base = { percent: progress.percent, pending: progress.pending, total: progress.total };
-
     if (isDefined(blockedMessage) && progress.pending > 0) {
-        return { state: AiSubsystemCardStateEnum.ERROR, statusText: blockedMessage, errorMessage: blockedMessage, ...base };
+        return { state: AiSubsystemCardStateEnum.ERROR, statusText: blockedMessage, errorMessage: blockedMessage, ...progress };
     }
 
     if (drainer.state === DrainerStateEnum.ERROR) {
@@ -29,17 +27,17 @@ export const buildSubsystemSnapshot = (
             state: AiSubsystemCardStateEnum.ERROR,
             statusText: drainer.errorMessage ?? '',
             errorMessage: drainer.errorMessage,
-            ...base
+            ...progress
         };
     }
 
     if (drainer.state === DrainerStateEnum.BOOSTING) {
-        return { state: AiSubsystemCardStateEnum.BOOSTING, statusText: labels.boosting, errorMessage: null, ...base };
+        return { state: AiSubsystemCardStateEnum.BOOSTING, statusText: labels.boosting, errorMessage: null, ...progress };
     }
 
-    if (progress.pending > 0) {
-        return { state: AiSubsystemCardStateEnum.WORKING, statusText: labels.working, errorMessage: null, ...base };
+    if (progress.pending > 0 || progress.isRebuilding) {
+        return { state: AiSubsystemCardStateEnum.WORKING, statusText: labels.working, errorMessage: null, ...progress };
     }
 
-    return { state: AiSubsystemCardStateEnum.READY, statusText: labels.ready, errorMessage: null, ...base };
+    return { state: AiSubsystemCardStateEnum.READY, statusText: labels.ready, errorMessage: null, ...progress };
 };

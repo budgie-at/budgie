@@ -24,10 +24,7 @@ export class EmbeddingDrainerService extends Context.Service<EmbeddingDrainerSer
         const embeddingIndexService = yield* EmbeddingIndexService;
         const embeddingProgressStore = yield* EmbeddingProgressStore;
         const aiModelResidencyService = yield* AiModelResidencyService;
-        const clearStaleFlagsOnce = yield* Effect.ignore(embeddingIndexService.clearStaleFlags, { log: true }).pipe(
-            Effect.forkDetach,
-            Effect.cached
-        );
+        const clearStaleFlagsOnce = yield* Effect.cached(Effect.ignore(embeddingIndexService.clearStaleFlags, { log: true }));
 
         const createDrainer = (index: typeof embeddingIndexService.merchant, snapshot: Atom.Writable<DrainerSnapshotInterface>) =>
             makeDrainer<DbError | AiInvokeError>(
@@ -40,7 +37,8 @@ export class EmbeddingDrainerService extends Context.Service<EmbeddingDrainerSer
                     snapshot,
                     fetchPending: index.next,
                     countPending: index.countPending,
-                    afterBatch: Effect.uninterruptible(index.flush).pipe(Effect.andThen(embeddingProgressStore.refresh()))
+                    progress: embeddingProgressStore,
+                    afterBatch: Effect.uninterruptible(index.flush)
                 },
                 aiModelResidencyService
             );
@@ -52,19 +50,16 @@ export class EmbeddingDrainerService extends Context.Service<EmbeddingDrainerSer
         return {
             drainers,
             start: Effect.fn('EmbeddingDrainerService.start')(function* () {
+                yield* clearStaleFlagsOnce;
                 yield* merchant.start();
                 yield* comment.start();
-                yield* clearStaleFlagsOnce;
             }),
-            boost: Effect.fn('EmbeddingDrainerService.boost')(
-                function* () {
-                    yield* merchant.boost();
-                    if (appAtomRegistry.get(comment.snapshot).state !== DrainerStateEnum.PAUSED) {
-                        yield* comment.boost();
-                    }
-                },
-                Effect.ensuring(Effect.ignore(embeddingProgressStore.refreshPending()))
-            ),
+            boost: Effect.fn('EmbeddingDrainerService.boost')(function* () {
+                yield* merchant.boost();
+                if (appAtomRegistry.get(comment.snapshot).state !== DrainerStateEnum.PAUSED) {
+                    yield* comment.boost();
+                }
+            }),
             pause: Effect.fn('EmbeddingDrainerService.pause')(function* () {
                 yield* Effect.forEach(drainers, drainer => drainer.pause(), { concurrency: 'unbounded', discard: true });
             }),

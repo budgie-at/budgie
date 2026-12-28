@@ -1,6 +1,7 @@
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
 
 import type { DrainerModelLeaseEnum } from '../enum/drainer-model-lease.enum';
+import type { ProgressStore } from '../store/progress.store';
 import type { DrainerSnapshotInterface } from './drainer-snapshot.interface';
 import type { Db } from '@budgie/contracts';
 import type * as Effect from 'effect/Effect';
@@ -15,6 +16,7 @@ export interface DrainerConfigInterface<E> {
     readonly yieldEveryRows: number;
     readonly fetchPending: (limit: number) => Effect.Effect<Effect.Effect<void, E, Db>[], E, Db>;
     readonly countPending: Effect.Effect<number, E, Db>;
+    readonly progress?: ProgressStore;
     readonly afterBatch: Effect.Effect<void, E, Db>;
     readonly snapshot: Atom.Writable<DrainerSnapshotInterface>;
 }

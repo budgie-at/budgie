@@ -15,7 +15,7 @@ export const runSuggestionRequest = <T, E, R>(
 ): Effect.Effect<void, never, R> => {
     const isCommentChange =
         previousRequest?.scopeKey === request.scopeKey &&
-        previousRequest.source === request.source &&
+        previousRequest.sourceKey === request.sourceKey &&
         previousRequest.comment !== request.comment;
     const run = Effect.sync(() => {
         updateResult(previous =>

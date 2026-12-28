@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { SharedValue } from 'react-native-reanimated';
 
 import { AI_SUBSYSTEM_CARD_VISUALS } from '../../constant/ai-subsystem-card-visuals.constant';
+import { AiRebuildResultEnum } from '../../enum/ai-rebuild-result.enum';
 import { AiSubsystemStatusSnapshotInterface } from '../../interface/ai-subsystem-status-snapshot.interface';
 import { AiSubsystemIcon } from '../ai-subsystem-icon/ai-subsystem-icon';
 import { AiSubsystemStatusCardLayout } from '../ai-subsystem-status-card-layout/ai-subsystem-status-card-layout';
@@ -21,7 +22,7 @@ interface Props {
     readonly rebuildAlertTitle: string;
     readonly rebuildAlertMessage: string;
     readonly rebuildLogKey: string;
-    readonly onRebuild: Effect.Effect<void, Cause.YieldableError, AppServices>;
+    readonly onRebuild: Effect.Effect<AiRebuildResultEnum, Cause.YieldableError, AppServices>;
 }
 
 export const AiSubsystemCard = ({ snapshot, icon, title, rebuildAlertTitle, rebuildAlertMessage, rebuildLogKey, onRebuild }: Props) => {

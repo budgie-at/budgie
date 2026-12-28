@@ -15,17 +15,11 @@ export class AiTranslationStatusService extends Context.Service<AiTranslationSta
         const translationProgressStore = yield* TranslationProgressStore;
 
         return {
-            rebuild: Effect.fn('AiTranslationStatusService.rebuild')(
-                function* () {
-                    yield* translationDrainerService.pause();
-                    yield* Effect.ensuring(
-                        Effect.all([categoryRepository.resetAllTranslations, tagRepository.resetAllTranslations]),
-                        translationDrainerService.resume()
-                    );
-                    yield* translationProgressStore.refresh();
-                    yield* translationDrainerService.boost();
-                },
-                effect => Effect.onError(effect, () => translationDrainerService.resume())
+            rebuild: Effect.fn('AiTranslationStatusService.rebuild')(() =>
+                translationProgressStore.rebuild(
+                    Effect.all([categoryRepository.resetAllTranslations, tagRepository.resetAllTranslations]),
+                    translationDrainerService
+                )
             )
         };
     })

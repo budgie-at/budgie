@@ -87,13 +87,14 @@ describe('embedding/embedding-flag-refresh', () => {
         Effect.gen(function* () {
             const transactionEmbeddingRepository = yield* TransactionEmbeddingRepository;
             const [firstId, secondId, thirdId] = yield* seedFlaggedExpenses(3);
+            yield* testDb.update(TransactionEntityTable).set({ title: '', comment: '' }).where(eq(TransactionEntityTable.id, thirdId));
             const changes = yield* collectChanges;
 
             yield* transactionEmbeddingRepository.clearNeedsEmbedding([firstId]);
             expect(yield* transactionEmbeddingRepository.countPending).toBe(2);
 
             yield* transactionEmbeddingRepository.clearStaleFlags;
-            expect(yield* transactionEmbeddingRepository.countPending).toBe(0);
+            expect(yield* transactionEmbeddingRepository.countPending).toBe(1);
 
             yield* transactionEmbeddingRepository.clearNeedsEmbedding([secondId, thirdId]);
             yield* advance(1000);

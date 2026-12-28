@@ -42,15 +42,7 @@ export class AiEmbeddingStatusService extends Context.Service<AiEmbeddingStatusS
                 yield* Effect.promise(() => getStorage().setItem(embeddingModelStorageKey, embeddingIndexVersion));
             }),
             forgetModel: Effect.promise(() => getStorage().removeItem(embeddingModelStorageKey)),
-            rebuild: Effect.fn('AiEmbeddingStatusService.rebuild')(
-                function* () {
-                    yield* embeddingDrainerService.pause();
-                    yield* Effect.ensuring(reset, embeddingDrainerService.resume());
-                    yield* embeddingProgressStore.refresh();
-                    yield* embeddingDrainerService.boost();
-                },
-                effect => Effect.onError(effect, () => embeddingDrainerService.resume())
-            )
+            rebuild: Effect.fn('AiEmbeddingStatusService.rebuild')(() => embeddingProgressStore.rebuild(reset, embeddingDrainerService))
         };
     })
 }) {

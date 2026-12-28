@@ -20,7 +20,7 @@ import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import { AppState } from 'react-native';
 
-import { isEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
 import { DatabaseChangeService } from '../../@generic/drizzle/service/database-change.service';
@@ -102,9 +102,31 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         return pending;
     });
 
-    const boostPending = refreshPending(Effect.retry(config.countPending, { times: 2, schedule: Schedule.spaced(countRetryDelayMs) }));
+    const retryCount = <T>(count: Effect.Effect<number, T, Db>) =>
+        Effect.retry(count, { times: 2, schedule: Schedule.spaced(countRetryDelayMs) });
+    const boostPending = refreshPending(retryCount(config.countPending));
     const settleBatch = Effect.ignore(config.afterBatch);
-    const finalizeBatch = settleBatch.pipe(Effect.andThen(refreshPending(config.countPending)), Effect.andThen(YIELD_TO_UI));
+    const reportProgress = config.progress?.refresh() ?? Effect.void;
+    let progressDue = false;
+    const fetchBatch = (limit: number) =>
+        Effect.map(config.fetchPending(limit), rows => {
+            progressDue ||= isDefined(config.progress) && isNotEmptyArray(rows);
+
+            return rows;
+        });
+    const finalizeBatch = Effect.gen(function* () {
+        yield* settleBatch;
+        yield* refreshPending(config.countPending);
+        if (progressDue && isDefined(config.progress)) {
+            progressDue = !(yield* Effect.isSuccess(retryCount(config.progress.refreshPending())));
+            if (progressDue) {
+                yield* Ref.set(pollDelay, config.relaxedIntervalMs);
+            }
+        } else {
+            yield* reportProgress;
+        }
+        yield* YIELD_TO_UI;
+    });
 
     const withModel = (use: Effect.Effect<void, E, Db>): Effect.Effect<boolean, E, Db> =>
         Effect.acquireUseRelease(
@@ -167,7 +189,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
 
     const relaxedTick = Effect.fn('Drainer.relaxedTick')(function* (retry: Effect.Effect<void, never, Db>) {
         const outcome = yield* modelResidency.drainLock.withPermitsIfAvailable(1)(
-            config.fetchPending(config.relaxedBatchSize).pipe(
+            fetchBatch(config.relaxedBatchSize).pipe(
                 Effect.flatMap(rows => (isEmptyArray(rows) ? Effect.succeed(true) : withModel(processRows(rows, retry)))),
                 Effect.tapCause(Effect.logError),
                 Effect.orElseSucceed(() => true),
@@ -221,7 +243,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         }
         let lowestPending = initialPending.value;
         while (stalledBatches < maxStalledBoostBatches && (yield* isBoosting)) {
-            const rows = yield* config.fetchPending(config.boostBatchSize);
+            const rows = yield* fetchBatch(config.boostBatchSize);
             if (isEmptyArray(rows)) {
                 return;
             }
@@ -234,6 +256,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
                 yield* processed % config.yieldEveryRows === 0 ? YIELD_TO_UI : Effect.void;
             }
             yield* settleBatch;
+            yield* reportProgress;
             const pending = yield* boostPending;
             if (Option.isNone(pending)) {
                 return;
@@ -244,6 +267,9 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     });
 
     const runBoost = Effect.fn('Drainer.runBoost')(function* () {
+        if (!(yield* isSafe) || readState() === DrainerStateEnum.PAUSED) {
+            return;
+        }
         yield* Ref.set(consecutiveFailures, 0);
         patchAtom(snapshot, { state: DrainerStateEnum.BOOSTING, errorMessage: null });
         yield* withModel(boostRows()).pipe(Effect.ensuring(finalizeBatch));

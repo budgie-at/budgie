@@ -10,10 +10,13 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { buildVecNeighboursSql } from '../utils/build-vec-neighbours-sql.util';
 import { convertEmbeddingToJson } from '../utils/convert-embedding-to-json.util';
 import { makeEmbeddingRepository } from '../utils/make-embedding-repository.util';
 import { parsePendingContextBaseFields } from '../utils/parse-pending-context-base-fields.util';
+import { pendingContextParams } from '../utils/pending-context-params.util';
 
 import type { CommentDistanceResultInterface } from '../interface/comment-distance-result.interface';
 import type { SimilarCommentsParamsInterface } from '../interface/similar-comments-params.interface';
@@ -54,8 +57,8 @@ const SIMILAR_COMMENTS_QUERY = `
     LIMIT ?
 `;
 
-const PENDING_MERCHANT_SOURCE = `
-    FROM transactions t INDEXED BY transactions_pending_merchant_idx
+const pendingMerchantSource = (forBatch: boolean) => `
+    FROM ${forBatch ? 'json_each(?) batch CROSS JOIN transactions t ON t.id = batch.value' : 'transactions t INDEXED BY transactions_pending_merchant_idx'}
     INNER JOIN transaction_entries te ON te.transaction_id = t.id AND te.deleted_at IS NULL
     LEFT JOIN mcc_categories mcc ON mcc.id = te.mcc_category_id
     LEFT JOIN transaction_tags tt ON tt.transaction_id = t.id
@@ -65,7 +68,7 @@ const PENDING_MERCHANT_SOURCE = `
       AND +te.category_id IS NOT NULL
 `;
 
-const PENDING_MERCHANT_CONTEXTS_QUERY = `
+const pendingMerchantContextsQuery = (forBatch: boolean, includePeers: boolean) => `
     WITH pending_contexts AS (
         SELECT
             t.title AS title,
@@ -75,7 +78,8 @@ const PENDING_MERCHANT_CONTEXTS_QUERY = `
             GROUP_CONCAT(DISTINCT t.id) AS transactionIdsCsv,
             GROUP_CONCAT(DISTINCT tt.tag_id) AS tagIdsCsv,
             MAX(t.operated_at) AS maxOperatedAt
-        ${PENDING_MERCHANT_SOURCE}
+        ${pendingMerchantSource(forBatch && !includePeers)}
+        ${includePeers ? 'AND t.title IN (SELECT peer.title FROM json_each(?) batch CROSS JOIN transactions peer ON peer.id = batch.value)' : ''}
         GROUP BY t.title, COALESCE(mcc.full_description, ''), te.category_id
     )
     SELECT
@@ -91,13 +95,12 @@ const PENDING_MERCHANT_CONTEXTS_QUERY = `
         AND me.mcc_description = pc.mccDescription
         AND me.category_id = pc.categoryId
         AND me.deleted_at IS NULL
-    ORDER BY pc.maxOperatedAt DESC
-    LIMIT ?
+    ${forBatch ? '' : 'ORDER BY me.id IS NULL DESC, pc.maxOperatedAt DESC LIMIT ?'}
 `;
 
 const PENDING_MERCHANT_COUNT_QUERY = `
     SELECT COUNT(*) AS count
-    FROM (SELECT DISTINCT t.title, COALESCE(mcc.full_description, ''), te.category_id ${PENDING_MERCHANT_SOURCE})
+    FROM (SELECT DISTINCT t.title, COALESCE(mcc.full_description, ''), te.category_id ${pendingMerchantSource(false)})
 `;
 
 export class MerchantEmbeddingRepository extends Context.Service<MerchantEmbeddingRepository>()(
@@ -144,7 +147,11 @@ export class MerchantEmbeddingRepository extends Context.Service<MerchantEmbeddi
                     categoryId,
                     commentLimit
                 ]),
-            findPendingMerchantContexts: Effect.fn('MerchantEmbeddingRepository.findPendingMerchantContexts')(function* (limit: number) {
+            findPendingMerchantContexts: Effect.fn('MerchantEmbeddingRepository.findPendingMerchantContexts')(function* (
+                limit: number,
+                transactionIds?: readonly number[],
+                includePeers?: boolean
+            ) {
                 const rows = yield* Db.unsafeRead<{
                     title: string;
                     mccDescription: string;
@@ -153,7 +160,10 @@ export class MerchantEmbeddingRepository extends Context.Service<MerchantEmbeddi
                     transactionIdsCsv: string;
                     tagIdsCsv: string | null;
                     existingEmbeddingId: number | null;
-                }>(PENDING_MERCHANT_CONTEXTS_QUERY, [limit]);
+                }>(
+                    pendingMerchantContextsQuery(isDefined(transactionIds), isDefined(transactionIds) && includePeers === true),
+                    pendingContextParams(limit, transactionIds)
+                );
 
                 return rows.map(row => ({
                     title: row.title,

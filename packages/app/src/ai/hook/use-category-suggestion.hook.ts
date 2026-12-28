@@ -10,6 +10,7 @@ import { useNonSystemCategoriesQuery } from '../../category/query/use-non-system
 import { useGetMccCategoryByIdQuery } from '../../mcc-category/query/use-get-mcc-category-by-id.query';
 import { embeddingModelSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
 import { AiSubsystemStatusEnum } from '../enum/ai-subsystem-status.enum';
+import { getSuggestionSourceKey } from '../utils/get-suggestion-source-key.util';
 
 import { useSuggestionBase } from './use-suggestion-base.hook';
 
@@ -41,7 +42,7 @@ export const useCategorySuggestion = (params: UseCategorySuggestionParams): UseS
         enabled,
         readyChecks: [embeddingReady, !isMccLoading, !isCategoriesLoading, hasCategoriesLoaded],
         scopeKeyParts: [transactionTitle, mccCategoryId, mccDescription, aiContext, enabled, embeddingReady],
-        source: categories,
+        sourceKey: getSuggestionSourceKey(categories),
         comment,
         fetchSuggestions
     });

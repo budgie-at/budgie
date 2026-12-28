@@ -8,7 +8,7 @@ export const resolveSuggestionResult = <T>(
     request: SuggestionRequestInterface
 ): SuggestionResultInterface<T> =>
     result.request?.scopeKey === request.scopeKey &&
-    result.request.source === request.source &&
+    result.request.sourceKey === request.sourceKey &&
     (result.request.comment === request.comment || result.status === 'error' || isNotEmptyArray(result.suggestions))
         ? result
         : { request, status: 'idle', suggestions: [] };

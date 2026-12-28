@@ -1,5 +1,5 @@
 export interface SuggestionRequestInterface {
     readonly scopeKey: string;
-    readonly source: readonly unknown[] | null;
+    readonly sourceKey: string | null;
     readonly comment: string;
 }
