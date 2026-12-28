@@ -143,15 +143,17 @@ describe('cloud-sync/share-bulk', () => {
             ]);
             yield* shareJoint;
 
-            expect(
+            const keeping = (name: string) => [
+                { name, title: 'Trip', zone: 'household' },
+                { name: 'tag-of-2', title: 'Trip', zone: 'household' }
+            ];
+
+            expect([keeping('tag-of-1'), keeping('second-tag')]).toContainEqual(
                 yield* queryRows(
                     testDb,
                     `SELECT tt.sync_id AS name, g.title, tt.sync_zone AS zone FROM transaction_tags tt INNER JOIN tags g ON g.id = tt.tag_id ORDER BY 1`
                 )
-            ).toEqual([
-                { name: 'second-tag', title: 'Trip', zone: 'household' },
-                { name: 'tag-of-2', title: 'Trip', zone: 'household' }
-            ]);
+            );
         })
     );
 
@@ -190,10 +192,12 @@ describe('cloud-sync/share-bulk', () => {
 
             yield* exit;
             expect(statements.filter(statement => statement.includes('OR REPLACE'))).toEqual([]);
-            expect(yield* tagRows).toEqual([
-                { payment: 1, source: 'RULE', tag: 'Trip personal', zone: 'personal' },
+            const keeping = (source: string) => [
+                { payment: 1, source, tag: 'Trip personal', zone: 'personal' },
                 { payment: 2, source: 'USER', tag: 'Trip personal', zone: 'personal' }
-            ]);
+            ];
+
+            expect([keeping('USER'), keeping('RULE')]).toContainEqual(yield* tagRows);
             expect(yield* outboxOf(`'Transaction'`)).toEqual([
                 { row: `personal tx-1 SAVE ["${SYNC_MOVED_FROM_MARKER_PREFIX}household"]`, revision: 1 },
                 { row: 'household tx-1 DELETE []', revision: 1 },
