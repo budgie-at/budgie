@@ -10,7 +10,7 @@ import {
     TransactionViewRepository
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { TestLayer } from '../../harness';
@@ -112,6 +112,11 @@ describe('transaction/transaction-page', () => {
             }
 
             expect(yield* readPageIds(20, {})).toEqual([ids.foreign, ...expected]);
+
+            yield* testDb.run(sql`DROP INDEX transactions_operated_at_idx`);
+            yield* testDb.run(sql`DROP INDEX transactions_visible_operated_idx`);
+            expect(yield* readPageIds(2, { accountIds: [account.id] })).toEqual(expected.slice(0, 2));
+            expect(yield* readPageIds(3, {})).toEqual([ids.foreign, ...expected.slice(0, 2)]);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -127,6 +132,7 @@ describe('transaction/transaction-page', () => {
                 ids.adjustment,
                 ids.older
             ]);
+            expect(yield* readPageIds(20, { amount: { from: null, to: 5 } })).toEqual([ids.adjustment, ids.transfer]);
             expect(
                 yield* readPageIds(20, {
                     accountIds: [account.id],
@@ -151,8 +157,15 @@ describe('transaction/transaction-page', () => {
                 transactionTags: [{ tag: { id: tag.id } }]
             });
 
-            const uncategorized = yield* repository.getUncategorized(1, DEFAULT_TRANSACTION_FILTER, LanguageEnum.EN);
-            expect(uncategorized.map(transaction => transaction.id)).toEqual([ids.foreign]);
+            const uncategorized = yield* repository.getUncategorized(20, DEFAULT_TRANSACTION_FILTER, LanguageEnum.EN);
+            expect(uncategorized.map(transaction => transaction.id)).toEqual([ids.foreign, ids.tiedSecond]);
+            expect(
+                yield* repository.getUncategorized(
+                    20,
+                    { ...DEFAULT_TRANSACTION_FILTER, types: [TransactionTypeEnum.INCOME] },
+                    LanguageEnum.EN
+                )
+            ).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );
 });
