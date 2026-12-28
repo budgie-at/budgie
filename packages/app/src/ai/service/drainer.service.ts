@@ -51,7 +51,7 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     const consecutiveFailures = yield* Ref.make(0);
     const { snapshot } = config;
     const maxConsecutiveFailures = 5;
-    const progressRefreshEvery = 25;
+    const maxStalledBoostBatches = 2;
     const idleIntervalMs = 300_000;
     const drainLockBusyRescheduleMs = 1_000;
     const errorAutoRetryMs = 30_000;
@@ -65,7 +65,9 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
 
     const readState = (): DrainerStateEnum => appAtomRegistry.get(snapshot).state;
 
-    const relaxedDelay = (): number => (appAtomRegistry.get(snapshot).pending === 0 ? idleIntervalMs : config.relaxedIntervalMs);
+    const readPending = (): number => appAtomRegistry.get(snapshot).pending;
+
+    const relaxedDelay = (): number => (readPending() === 0 ? idleIntervalMs : config.relaxedIntervalMs);
 
     const isSafe = Effect.gen(function* () {
         const isForegroundIdle = (yield* SubscriptionRef.get(workload.foregroundCount)) === 0;
@@ -97,7 +99,9 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         })
     );
 
-    const finalizeBatch = Effect.ignore(config.afterBatch).pipe(Effect.andThen(refreshPending), Effect.andThen(YIELD_TO_UI));
+    const settleBatch = Effect.andThen(Effect.ignore(config.afterBatch), refreshPending);
+
+    const finalizeBatch = Effect.andThen(settleBatch, YIELD_TO_UI);
 
     const withModel = (use: Effect.Effect<void, E, Db>): Effect.Effect<boolean, E, Db> =>
         Effect.acquireUseRelease(
@@ -206,7 +210,9 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
 
     const boostRows = Effect.fnUntraced(function* () {
         let processed = 0;
-        while (yield* isBoosting) {
+        let stalledBatches = 0;
+        while (stalledBatches < maxStalledBoostBatches && (yield* isBoosting)) {
+            const pendingBefore = readPending();
             const rows = yield* config.fetchPending(config.boostBatchSize);
             if (isEmptyArray(rows)) {
                 return;
@@ -218,8 +224,9 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
                 yield* runRow(row, retry());
                 processed += 1;
                 yield* processed % config.yieldEveryRows === 0 ? YIELD_TO_UI : Effect.void;
-                yield* processed % progressRefreshEvery === 0 ? refreshPending : Effect.void;
             }
+            yield* settleBatch;
+            stalledBatches = readPending() < pendingBefore ? 0 : stalledBatches + 1;
         }
     });
 

@@ -69,13 +69,17 @@ interface HarnessOptions {
     readonly pending?: number;
     readonly relaxedIntervalMs?: number;
     readonly modelLeaseMode?: Effect.Effect<DrainerModelLeaseEnum>;
+    readonly countPending?: Effect.Effect<number>;
+    readonly afterBatch?: Effect.Effect<void>;
 }
 
 const makeHarness = Effect.fnUntraced(function* ({
     rows = () => [],
     pending = 0,
     relaxedIntervalMs = 1000,
-    modelLeaseMode
+    modelLeaseMode,
+    countPending,
+    afterBatch = Effect.void
 }: HarnessOptions = {}) {
     const service = yield* ResidencyTestService;
     const workload = yield* Workload;
@@ -97,8 +101,8 @@ const makeHarness = Effect.fnUntraced(function* ({
 
                     return rows(fetches.length, limit);
                 }),
-            countPending: Effect.sync(() => counter.pending),
-            afterBatch: Effect.void
+            countPending: countPending ?? Effect.sync(() => counter.pending),
+            afterBatch
         },
         service
     );
@@ -121,6 +125,39 @@ const makeGatedRow = Effect.fnUntraced(function* (onDone: () => void) {
         started: Deferred.await(started),
         open: Deferred.succeed(gate, undefined)
     };
+});
+
+const makeFlaggedBacklog = Effect.fnUntraced(function* (size: number, flush: (flagged: Set<number>, embedded: number[]) => void) {
+    const flagged = new Set(Array.from({ length: size }, (_, index) => index));
+    const embedded: number[] = [];
+    const embeds: number[] = [];
+    const harness = yield* makeHarness({
+        pending: size,
+        rows: (_, limit) =>
+            [...flagged].slice(0, limit).map(id =>
+                Effect.sync(() => {
+                    embeds.push(id);
+                    embedded.push(id);
+                })
+            ),
+        countPending: Effect.sync(() => flagged.size),
+        afterBatch: Effect.sync(() => {
+            flush(flagged, embedded.splice(0));
+        })
+    });
+    yield* harness.drainer.start();
+
+    return { ...harness, flagged, embeds };
+});
+
+const clearFlags = (flagged: Set<number>, embedded: number[]): void => {
+    embedded.forEach(id => flagged.delete(id));
+};
+
+const boostToEnd = Effect.fnUntraced(function* (boost: Effect.Effect<void, never, Db>) {
+    const boosting = yield* Effect.forkChild(boost);
+    yield* advance(1);
+    expect(boosting.pollUnsafe()).toBeDefined();
 });
 
 const startFailingDrainer = Effect.fnUntraced(function* (failures: number) {
@@ -453,18 +490,54 @@ describe('DrainerService failures', () => {
 describe('DrainerService boost', () => {
     it.effect('drains boost batches until empty, then returns to relaxed polling', () =>
         Effect.gen(function* () {
-            const { drainer, fetches, snapshot } = yield* makeHarness({
-                pending: 3,
-                rows: call => (call <= 2 ? [Effect.void, Effect.void, Effect.void] : [])
-            });
-            yield* drainer.start();
-            const boosting = yield* Effect.forkChild(drainer.boost());
-            yield* advance(1);
-            yield* Fiber.await(boosting);
+            const { drainer, fetches, flagged, embeds, snapshot } = yield* makeFlaggedBacklog(6, clearFlags);
+            yield* boostToEnd(drainer.boost());
             expect(fetches).toEqual([3, 3, 3]);
-            expect(readState(snapshot)).toBe(DrainerStateEnum.IDLE);
-            yield* advance(1000);
+            expect(embeds).toEqual([0, 1, 2, 3, 4, 5]);
+            expect(readSnapshot(snapshot)).toMatchObject({ state: DrainerStateEnum.IDLE, pending: 0 });
+            flagged.add(6);
+            yield* advance(300_000);
             expect(fetches).toEqual([3, 3, 3, 5]);
+        }).pipe(provide)
+    );
+
+    it.effect('embeds each row once when flags are only cleared after a batch and the backlog is not a multiple of the batch size', () =>
+        Effect.gen(function* () {
+            const { drainer, fetches, flagged, embeds } = yield* makeFlaggedBacklog(8, clearFlags);
+            yield* boostToEnd(drainer.boost());
+            expect(embeds).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+            expect(fetches).toEqual([3, 3, 3, 3]);
+            expect(flagged.size).toBe(0);
+        }).pipe(provide)
+    );
+
+    it.effect('ends a boost after two batches without progress and hands over to the relaxed interval', () =>
+        Effect.gen(function* () {
+            const { drainer, fetches, snapshot } = yield* makeFlaggedBacklog(8, () => undefined);
+            yield* boostToEnd(drainer.boost());
+            expect(fetches).toEqual([3, 3]);
+            expect(residency.releases).toBe(1);
+            expect(readSnapshot(snapshot)).toMatchObject({ state: DrainerStateEnum.IDLE, errorMessage: null, pending: 8 });
+            yield* advance(999);
+            expect(fetches).toEqual([3, 3]);
+            yield* advance(1);
+            expect(fetches).toEqual([3, 3, 5]);
+            yield* advance(999);
+            expect(fetches).toEqual([3, 3, 5]);
+        }).pipe(provide)
+    );
+
+    it.effect('keeps boosting past a single batch that leaves the pending count unchanged', () =>
+        Effect.gen(function* () {
+            let flushes = 0;
+            const { drainer, flagged } = yield* makeFlaggedBacklog(8, (pendingRows, embedded) => {
+                flushes += 1;
+                if (flushes % 2 === 0) {
+                    clearFlags(pendingRows, embedded);
+                }
+            });
+            yield* boostToEnd(drainer.boost());
+            expect(flagged.size).toBe(0);
         }).pipe(provide)
     );
 
