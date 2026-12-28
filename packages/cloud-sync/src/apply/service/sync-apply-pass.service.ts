@@ -43,6 +43,7 @@ import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interf
 import type { SyncReenqueuedRecordInterface } from '../interface/sync-reenqueued-record.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
 import type { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
+import type { SyncRecordCreateEntityInterface } from '@budgie/contracts';
 
 export class SyncApplyPassService extends Context.Service<SyncApplyPassService>()('@budgie/cloud-sync/SyncApplyPassService', {
     make: Effect.gen(function* () {
@@ -144,20 +145,42 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             );
 
         const persistApplied = Effect.fnUntraced(function* (units: readonly SyncApplyUnitInterface[]) {
-            const sources = units.flatMap(unit => unit.sources);
-
-            yield* recordRepository.bulkUpsert(
-                sources.map(source => ({
+            const records = units
+                .flatMap(unit => unit.sources)
+                .map((source): SyncRecordCreateEntityInterface => ({
                     syncZone: source.decoded.zone,
                     syncId: source.decoded.recordName,
                     recordType: source.decoded.recordType,
                     systemFields: source.systemFields,
                     payload: source.envelopeJson,
                     schemaVersion: SYNC_RECORD_SCHEMA_VERSION
-                }))
-            );
-            yield* repository.removePendingBatch(
-                sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
+                }));
+
+            yield* recordRepository.bulkUpsert(records);
+            yield* repository.removePendingBatch(records.map(({ syncZone, syncId }) => ({ syncZone, syncId })));
+
+            return records;
+        });
+
+        const persistPlain = Effect.fnUntraced(function* (units: readonly SyncApplyUnitInterface[]) {
+            const records = yield* persistApplied(units);
+
+            yield* recordRepository.findByKeys(records).pipe(
+                Effect.filterOrFail(stored => {
+                    const byKey = new Map(stored.map(row => [`${row.syncZone}|${row.syncId}`, row]));
+
+                    return records.every(record => {
+                        const row = byKey.get(`${record.syncZone}|${record.syncId}`);
+
+                        return (
+                            isDefined(row) &&
+                            row.payload === record.payload &&
+                            row.systemFields === record.systemFields &&
+                            row.recordType === record.recordType &&
+                            row.schemaVersion === record.schemaVersion
+                        );
+                    });
+                })
             );
         });
 
@@ -368,14 +391,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             for (const run of runs) {
                 const applyEdits = edits.has(run[0]) ? plainEditService.edit(run, edits) : null;
                 const applyRun = insertable.has(run[0]) ? plainInsertService.insert(run, resolutions) : applyEdits;
-                const attempt = isDefined(applyRun)
-                    ? yield* inSavepoint(
-                          applyRun.pipe(
-                              Effect.tap(() => persistApplied(run)),
-                              Effect.tap(outcomes => plainInsertService.confirm(outcomes))
-                          )
-                      )
-                    : null;
+                const attempt = isDefined(applyRun) ? yield* inSavepoint(applyRun.pipe(Effect.tap(() => persistPlain(run)))) : null;
 
                 if (isDefined(attempt) && Result.isSuccess(attempt)) {
                     yield* settleApplied(Arr.zip(run, attempt.success), held, tracker, queue);

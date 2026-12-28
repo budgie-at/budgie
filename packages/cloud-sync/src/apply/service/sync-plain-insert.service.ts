@@ -4,10 +4,9 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
-import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
-import { SyncMergeRepository } from '../repository/sync-merge.repository';
+import { SYNC_TABLE_DESCRIPTORS, SYNC_TRANSACTION_CHILD_TABLES } from '../constant/sync-table-descriptors.constant';
 import { SyncPlainEditRepository } from '../repository/sync-plain-edit.repository';
 import { SyncPlainInsertRepository } from '../repository/sync-plain-insert.repository';
 import { buildSyncInsertColumns } from '../utils/build-sync-insert-columns.util';
@@ -30,11 +29,11 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
         const repository = yield* SyncPlainInsertRepository;
         const editRepository = yield* SyncPlainEditRepository;
         const childApplyService = yield* SyncChildApplyService;
-        const mergeRepository = yield* SyncMergeRepository;
         const transactionsTable = 'transactions';
         const entriesTable = 'transaction_entries';
         const plainTables = new Set([transactionsTable, entriesTable, 'transaction_tags']);
         const zones = new Set<string>([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]);
+        const unitsPerWindow = 200;
         const rowsPerInsert = 50;
         const absentReferences = new Map(
             Arr.fromIterable(plainTables).map(tableName => {
@@ -102,7 +101,7 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
         });
 
         const loadRows = (transactionIds: readonly number[]) =>
-            Effect.forEach(plainTables, tableName =>
+            Effect.forEach([transactionsTable, ...SYNC_TRANSACTION_CHILD_TABLES], tableName =>
                 editRepository
                     .findRows(tableName, tableName === transactionsTable ? 'id' : 'transaction_id', transactionIds)
                     .pipe(Effect.map(rows => rows.map((row): SyncStoredRowType => [tableName, row])))
@@ -118,14 +117,21 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
                     const isUnitPlain = isPlain(unit, keys);
                     const current = segments.at(-1);
 
-                    if (isDefined(current) && current.isPlain === isUnitPlain && !(isUnitPlain && keys.some(key => seen.has(key)))) {
+                    if (
+                        isDefined(current) &&
+                        current.isPlain === isUnitPlain &&
+                        current.units.length < unitsPerWindow &&
+                        !keys.some(key => seen.has(key))
+                    ) {
                         current.units.push(unit);
                     } else {
                         seen.clear();
                         segments.push({ isPlain: isUnitPlain, units: [unit] });
                     }
 
-                    keys.forEach(key => seen.add(key));
+                    if (isUnitPlain) {
+                        keys.forEach(key => seen.add(key));
+                    }
                 }
 
                 return segments;
@@ -180,20 +186,11 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
                     leftMergeIds: [],
                     localId: unitIds.get(getSyncRowKey(transactionsTable, decoded.recordName)) ?? null
                 }));
-            }),
-            confirm: (outcomes: readonly SyncUnitOutcomeInterface[]) =>
-                mergeRepository
-                    .findStaleHomes(outcomes.map(({ localId }) => localId).filter(isDefined))
-                    .pipe(Effect.filterOrFail(isEmptyArray))
+            })
         };
     })
 }) {
     static readonly layer = Layer.effect(SyncPlainInsertService, SyncPlainInsertService.make).pipe(
-        Layer.provide([
-            SyncPlainInsertRepository.layer,
-            SyncPlainEditRepository.layer,
-            SyncChildApplyService.layer,
-            SyncMergeRepository.layer
-        ])
+        Layer.provide([SyncPlainInsertRepository.layer, SyncPlainEditRepository.layer, SyncChildApplyService.layer])
     );
 }

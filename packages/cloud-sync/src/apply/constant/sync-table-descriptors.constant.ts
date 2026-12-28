@@ -12,3 +12,7 @@ export const SYNC_TABLE_DESCRIPTORS: Record<string, SyncTableDescriptorInterface
 );
 
 export const SYNC_SEARCH_TITLE_TABLES: ReadonlySet<string> = new Set(['accounts', 'categories', 'tags']);
+
+export const SYNC_TRANSACTION_CHILD_TABLES = SYNC_RECORD_DEFINITIONS[SyncRecordTypeEnum.TRANSACTION].children.map(
+    ({ descriptor }) => descriptor.tableName
+);

@@ -1,4 +1,3 @@
-import { SyncRecordTypeEnum } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -6,8 +5,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNumber } from '@rnw-community/shared';
 
-import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
-import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
+import { SYNC_TABLE_DESCRIPTORS, SYNC_TRANSACTION_CHILD_TABLES } from '../constant/sync-table-descriptors.constant';
 import { SyncPlainEditRepository } from '../repository/sync-plain-edit.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
@@ -31,7 +29,6 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
         const childApplyService = yield* SyncChildApplyService;
         const transactionsTable = 'transactions';
         const entriesTable = 'transaction_entries';
-        const childTables = SYNC_RECORD_DEFINITIONS[SyncRecordTypeEnum.TRANSACTION].children.map(({ descriptor }) => descriptor.tableName);
         const rowsPerUpdate = 200;
         const editableProperties = new Map<string, readonly string[]>([
             [transactionsTable, ['title', 'comment', 'updatedAt', 'updatedBy']],
@@ -48,7 +45,7 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
             const ids = transactions.map(({ localRowId }) => localRowId);
             const children = isEmptyArray(ids)
                 ? []
-                : yield* Effect.forEach(childTables, tableName =>
+                : yield* Effect.forEach(SYNC_TRANSACTION_CHILD_TABLES, tableName =>
                       repository
                           .findRows(tableName, 'transaction_id', ids)
                           .pipe(Effect.map(rows => rows.map((row): SyncStoredRowType => [tableName, row])))
@@ -154,7 +151,7 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
                 units: readonly SyncApplyUnitInterface[],
                 edits: ReadonlyMap<SyncApplyUnitInterface, SyncPlainEditInterface>
             ) {
-                const unitEdits = units.map(unit => edits.get(unit)).filter(isDefined);
+                const unitEdits = yield* Effect.forEach(units, unit => Effect.fromNullishOr(edits.get(unit)));
                 const rows = unitEdits.flatMap(unitEdit => unitEdit.rows);
                 const changed = rows.filter(({ isChanged }) => isChanged);
                 const expected = rows.map((row): SyncStoredRowType => [row.tableName, row.expected]);

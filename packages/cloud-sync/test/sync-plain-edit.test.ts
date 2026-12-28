@@ -228,6 +228,25 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain edit'
         })
     );
 
+    it.effect('retries when a title edit silently leaves the old sync record', () =>
+        Effect.gen(function* () {
+            const { rollbackCount } = yield* applyEdits(
+                KNOWN.map(name => toRecord(name, { title: `${name} edited` })),
+                [
+                    `CREATE TEMP TRIGGER spoil BEFORE UPDATE ON sync_record
+                WHEN NEW.sync_id = 'first' AND (SELECT title FROM transactions WHERE sync_id = 'last') = 'last edited'
+                BEGIN SELECT RAISE(IGNORE); END`
+                ]
+            );
+
+            expect(
+                yield* rowsOf(`SELECT json_extract(payload, '$.encryptedFields.title') AS title FROM sync_record WHERE sync_id = 'first'`)
+            ).toEqual([{ title: 'first edited' }]);
+            expect(rollbackCount).toBe(1);
+            expect(yield* rowsOf('SELECT * FROM sync_outbox')).toEqual([]);
+        })
+    );
+
     it.effect('keeps the values an older record leaves out', () =>
         Effect.gen(function* () {
             const { rowsPerUpdateOf, rollbackCount } = yield* applyEdits(

@@ -291,6 +291,14 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain inser
             name: 'extra entry',
             spoil: `INSERT INTO transaction_entries (type, account_id, transaction_id, amount, sync_id) VALUES ('CREDIT', NEW.account_id, NEW.transaction_id, 1, 'extra')`
         },
+        {
+            name: 'extra receipt',
+            spoil: `INSERT INTO transaction_receipts (transaction_id, fingerprint, scanned_at) SELECT id, 'receipt', 1 FROM transactions WHERE sync_id = 'second'`
+        },
+        {
+            name: 'extra rejected group',
+            spoil: `INSERT INTO transaction_rejected_groups (transaction_id, member_sync_ids, transfer_member_sync_ids) SELECT id, '["other"]', '[]' FROM transactions WHERE sync_id = 'second'`
+        },
         { name: 'missing tag', table: 'transaction_tags', spoil: 'DELETE FROM transaction_tags WHERE sync_id = NEW.sync_id' },
         {
             name: 'omitted tag source',
@@ -314,6 +322,8 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain inser
                 expect(rollbackCount).toBe(1);
                 expect(rowsPerInsertOf('transactions')).toEqual([2]);
                 expect(yield* read(RESTORED_ROWS)).toEqual([restoredRow('first'), restoredRow('second')]);
+                expect(yield* read('SELECT * FROM transaction_receipts')).toEqual([]);
+                expect(yield* read('SELECT * FROM transaction_rejected_groups')).toEqual([]);
                 expect(yield* read('SELECT * FROM sync_outbox')).toEqual([]);
             })
     );
@@ -358,6 +368,23 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain inser
             expect(bulkCount).toBe(120);
             expect(rollbackCount).toBe(rollbacks);
             expect(yield* read(RESTORED_ROWS)).toEqual(names.map(name => restoredRow(name)));
+        })
+    );
+
+    it.effect('retries when an insert silently skips a sync record', () =>
+        Effect.gen(function* () {
+            const { rollbackCount } = yield* applyRecords(
+                [incoming('first'), incoming('second')],
+                [
+                    `CREATE TEMP TRIGGER spoil_entry BEFORE INSERT ON sync_record
+                WHEN NEW.sync_id = 'first' AND EXISTS (SELECT 1 FROM transactions WHERE sync_id = 'second')
+                BEGIN SELECT RAISE(IGNORE); END`
+                ]
+            );
+
+            expect(yield* read('SELECT sync_id FROM sync_record ORDER BY sync_id')).toEqual([{ sync_id: 'first' }, { sync_id: 'second' }]);
+            expect(rollbackCount).toBe(1);
+            expect(yield* read('SELECT * FROM sync_outbox')).toEqual([]);
         })
     );
 
