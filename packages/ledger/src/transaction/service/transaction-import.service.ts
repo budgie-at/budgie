@@ -5,12 +5,15 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryRepository,
     TransactionRepository,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    isTransactionEntryUnchanged
 } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
+import * as Struct from 'effect/Struct';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
@@ -30,12 +33,13 @@ import { TransactionDebtSettlementService } from './transaction-debt-settlement.
 import { TransactionDepositSafetyService } from './transaction-deposit-safety.service';
 
 import type { ImportedBatchPreparationInterface } from '../interface/imported-batch-preparation.interface';
+import type { ImportedEntryReplacementInterface } from '../interface/imported-entry-replacement.interface';
 import type { ImportedUpsertResultInterface } from '../interface/imported-upsert-result.interface';
 import type { TransactionImportOptionsInterface } from '../interface/transaction-import-options.interface';
 import type {
     TransactionCreateInputInterface,
     TransactionEntityInterface,
-    TransactionEntryCreateEntityInterface,
+    TransactionUpdateInputInterface,
     TransactionWithEntriesEntityInterface
 } from '@budgie/contracts';
 
@@ -217,15 +221,15 @@ export class TransactionImportService extends Context.Service<TransactionImportS
             );
         });
 
-        const updateImportedTransactionRow = Effect.fnUntraced(function* (
+        const buildImportedRowUpdate = (
             input: TransactionCreateInputInterface,
             existingTransaction: TransactionWithEntriesEntityInterface,
             refreshMode: ImportedTransactionRefreshModeEnum
-        ) {
+        ): TransactionUpdateInputInterface => {
             const importFingerprint = importedBatchNormalizerService.buildImportFingerprint(input);
             const shouldKeepAppValues = refreshMode === ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES;
 
-            return yield* transactionRepository.updateById(existingTransaction.id, {
+            return {
                 title: input.title,
                 comment: isNotEmptyString(existingTransaction.comment) ? existingTransaction.comment : input.comment,
                 operatedAt: input.operatedAt,
@@ -241,12 +245,36 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                     toAccountId: input.toAccountId,
                     exchangeRate: input.exchangeRate
                 })
-            });
-        });
+            };
+        };
 
-        const applyImportedEntriesBatch = Effect.fnUntraced(function* (
-            replacements: readonly { readonly transactionId: number; readonly entries: readonly TransactionEntryCreateEntityInterface[] }[]
-        ) {
+        const findChangedTransactionIds = (
+            rowUpdates: readonly {
+                readonly existingTransaction: TransactionWithEntriesEntityInterface;
+                readonly rowUpdate: TransactionUpdateInputInterface;
+            }[],
+            entryReplacements: readonly ImportedEntryReplacementInterface[],
+            existingTransactionsMap: ReadonlyMap<number, TransactionWithEntriesEntityInterface>
+        ): ReadonlySet<number> => {
+            const changedRows = rowUpdates.filter(
+                ({ existingTransaction, rowUpdate }) => !Equal.equals(Struct.pick(existingTransaction, Struct.keys(rowUpdate)), rowUpdate)
+            );
+            const changedReplacements = entryReplacements.filter(({ transactionId, entries }) => {
+                const storedEntries = existingTransactionsMap.get(transactionId)?.entries ?? [];
+
+                return (
+                    entries.length !== storedEntries.length ||
+                    entries.some((entry, index) => !isTransactionEntryUnchanged(storedEntries[index], entry))
+                );
+            });
+
+            return new Set([
+                ...changedRows.map(({ existingTransaction }) => existingTransaction.id),
+                ...changedReplacements.map(({ transactionId }) => transactionId)
+            ]);
+        };
+
+        const applyImportedEntriesBatch = Effect.fnUntraced(function* (replacements: readonly ImportedEntryReplacementInterface[]) {
             if (!isNotEmptyArray(replacements)) {
                 return;
             }
@@ -301,9 +329,10 @@ export class TransactionImportService extends Context.Service<TransactionImportS
 
             yield* detachRefilledSources(batchRefilledTransactions);
 
-            const updatedTransactions = yield* Effect.forEach(refreshParams, ({ input, existingTransaction }, index) =>
-                updateImportedTransactionRow(input, existingTransaction, refreshModes[index])
-            );
+            const rowUpdates = refreshParams.map(({ input, existingTransaction }, index) => ({
+                existingTransaction,
+                rowUpdate: buildImportedRowUpdate(input, existingTransaction, refreshModes[index])
+            }));
             const entryReplacements = yield* refreshedImportedEntriesService.buildBatch(
                 refreshParams.map(({ input, existingTransaction }, index) => ({
                     shouldRebuild: refreshModes[index] !== ImportedTransactionRefreshModeEnum.KEEP_APP_VALUES,
@@ -313,7 +342,14 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                 }))
             );
 
-            yield* applyImportedEntriesBatch(entryReplacements);
+            const changedTransactionIds = findChangedTransactionIds(rowUpdates, entryReplacements, existingTransactionsMap);
+            const updatedTransactions = yield* Effect.forEach(rowUpdates, ({ existingTransaction, rowUpdate }) =>
+                changedTransactionIds.has(existingTransaction.id)
+                    ? transactionRepository.updateById(existingTransaction.id, rowUpdate)
+                    : Effect.succeed<TransactionEntityInterface>(existingTransaction)
+            );
+
+            yield* applyImportedEntriesBatch(entryReplacements.filter(({ transactionId }) => changedTransactionIds.has(transactionId)));
 
             yield* transactionDebtSettlementService.resyncTransactions(
                 refreshParams

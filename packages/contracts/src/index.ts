@@ -223,6 +223,7 @@ export { TRANSACTION_COMMENT_MAX_LENGTH } from './transaction/constant/transacti
 export { TransactionCreateInputSchema } from './transaction/schema/transaction-create-input.schema';
 
 export type { TransactionCreateInputInterface } from './transaction/input/transaction-create-input.interface';
+export type { TransactionUpdateInputInterface } from './transaction/input/transaction-update-input.interface';
 
 export type { TransactionUpdateServiceInputInterface } from './transaction/input/transaction-update-service-input.interface';
 export type { ConsolidationScanScopeInterface } from './transaction/interface/consolidation-scan-scope.interface';
@@ -300,6 +301,7 @@ export { CategorySourceEnum } from './transaction-entry/enum/category-source.enu
 export { TransactionEntryKindEnum } from './transaction-entry/enum/transaction-entry-kind.enum';
 export { TransactionEntryTypeEnum } from './transaction-entry/enum/transaction-entry-type.enum';
 export { buildSpendingEntryCondition } from './transaction-entry/utils/build-spending-entry-condition.util';
+export { isTransactionEntryUnchanged } from './transaction-entry/utils/is-transaction-entry-unchanged.util';
 export { isOutflowEntryType } from './transaction-entry/utils/is-outflow-entry-type.util';
 export { TransactionEntryAssociationEnum } from './transaction-entry/enum/transaction-entry-association.enum';
 
