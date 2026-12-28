@@ -3,7 +3,6 @@ import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
-    SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
     SyncApplyStateRepository,
     SyncRecordRepository
@@ -234,13 +233,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     isDefined(homeRow) &&
                     (yield* repository.hasEntryInZone(homeRow.localRowId, zone))
                 ) {
-                    yield* outboxRepository.enqueue({
-                        recordType: SyncRecordTypeEnum.TRANSACTION,
-                        syncZone: home.syncZone,
-                        syncId: home.syncId,
-                        operation: SyncOutboxOperationEnum.SAVE,
-                        changedColumns: '[]'
-                    });
+                    yield* outboxRepository.enqueueTransactionSaves([home]);
                 }
             }
         });
