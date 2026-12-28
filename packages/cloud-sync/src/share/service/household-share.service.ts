@@ -179,6 +179,29 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
         });
 
+        const moveTransaction = Effect.fnUntraced(function* (transactionId: number, syncId: string, from: string, to: string) {
+            const takenById = yield* repository.findIdByIdentity('transactions', to, syncId);
+
+            if (isDefined(takenById)) {
+                const newSyncId = generateSyncId();
+
+                yield* repository.setTransactionSyncId(transactionId, newSyncId);
+                yield* outboxRepository.enqueue({
+                    recordType: SyncRecordTypeEnum.TRANSACTION,
+                    syncZone: from,
+                    syncId,
+                    operation: SyncOutboxOperationEnum.DELETE,
+                    changedColumns: '[]'
+                });
+                yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, to, newSyncId, []);
+            } else {
+                yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, syncId, from, to);
+            }
+
+            yield* repository.setTransactionChildrenZone(transactionId, to);
+            yield* outboxRepository.enqueueSourcesOf(transactionId);
+        });
+
         const alignBatch = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
             const entries = yield* repository.findAlignmentEntries(transactionIds);
             const tags = yield* repository.findAlignmentTags(transactionIds);
@@ -225,13 +248,12 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
                     const isEntryChanged = isNotEmptyArray(misplacedEntries) || isNotEmptyArray(recategorized) || isNotEmptyArray(retagged);
 
-                    if (oldHome !== newHome || isRejectedGroupMisaligned || transactionTags.some(tag => tag.rowZone !== newHome)) {
+                    if (oldHome === newHome && (isRejectedGroupMisaligned || transactionTags.some(tag => tag.rowZone !== newHome))) {
                         yield* repository.setTransactionChildrenZone(transactionId, newHome);
                     }
 
                     if (oldHome !== newHome) {
-                        yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, first.transactionSyncId, oldHome, newHome);
-                        yield* outboxRepository.enqueueSourcesOf(transactionId);
+                        yield* moveTransaction(transactionId, first.transactionSyncId, oldHome, newHome);
                     } else if (isEntryChanged || isRejectedGroupMisaligned) {
                         yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, newHome, first.transactionSyncId, [
                             ...(isEntryChanged ? ['transaction_entries'] : []),

@@ -189,6 +189,8 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                 ),
             setEntryCategory: (entryId: number, categoryId: number) =>
                 execute(['transaction_entries'], `UPDATE transaction_entries SET category_id = ? WHERE id = ?`, [categoryId, entryId]),
+            setTransactionSyncId: (transactionId: number, syncId: string) =>
+                execute(['transactions'], `UPDATE transactions SET sync_id = ? WHERE id = ?`, [syncId, transactionId]),
             setTransactionChildrenZone: (transactionId: number, zone: string) =>
                 Effect.all(
                     [

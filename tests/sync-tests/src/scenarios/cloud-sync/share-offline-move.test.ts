@@ -422,6 +422,41 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
+        it.effect.each(orders)('keeps both when the second person shares too: $zones $delivery', order =>
+            Effect.gen(function* () {
+                const { phone, tablet, fresh, bob } = yield* start(order);
+                const everyone = [phone, bob, tablet];
+                const mineId = yield* seedAccount(testDb, 'Mine', 8);
+                const bobAccountId = yield* seedAccount(bobDb, 'Bobs', 3);
+
+                yield* giveSameIds(testDb, false);
+                yield* giveSameIds(bobDb, false);
+                yield* Effect.forEach(everyone, ({ sync }) => sync);
+                yield* shareAccount(bobDb, bobAccountId);
+                yield* Effect.forEach([bob, ...everyone], ({ sync }) => sync);
+                yield* shareAccount(testDb, mineId);
+                yield* Effect.forEach([...everyone, ...everyone, fresh, fresh], ({ sync }) => sync);
+
+                for (const { database } of [...everyone, fresh]) {
+                    yield* expectAccounts(database, [
+                        { title: 'Bobs', zone: HOUSEHOLD_SYNC_ZONE, amount: -3 },
+                        { title: 'Mine', zone: HOUSEHOLD_SYNC_ZONE, amount: -8 }
+                    ]);
+                }
+
+                yield* unshareAccount(testDb, mineId);
+                yield* Effect.forEach([...everyone, ...everyone, fresh, fresh], ({ sync }) => sync);
+                yield* expectAccounts(bobDb, [{ title: 'Bobs', zone: HOUSEHOLD_SYNC_ZONE, amount: -3 }]);
+
+                for (const { database } of [phone, tablet, fresh]) {
+                    yield* expectAccounts(database, [
+                        { title: 'Bobs', zone: HOUSEHOLD_SYNC_ZONE, amount: -3 },
+                        { title: 'Mine', zone: PERSONAL_SYNC_ZONE, amount: -8 }
+                    ]);
+                }
+            })
+        );
+
         it.effect('keeps my unsent transfer to their account when they stop sharing it', () =>
             Effect.gen(function* () {
                 const { phone, bob } = yield* start(orders[0]);
