@@ -251,7 +251,10 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                     if (tagIds.size === transactionTags.length + alignedTagRows.length) {
                         tagRows.push(...alignedTagRows);
                     } else {
-                        yield* Effect.forEach(alignedTagRows, row => repository.setTransactionTags([row]), { discard: true });
+                        for (const row of alignedTagRows) {
+                            yield* repository.deleteDuplicateTag(transactionId, row[1], row[0]);
+                            yield* repository.setTransactionTags([row]);
+                        }
                     }
 
                     const isEntryChanged = isNotEmptyArray(misplacedEntries) || isNotEmptyArray(recategorized) || isNotEmptyArray(retagged);

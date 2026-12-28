@@ -199,10 +199,16 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             setTransactionTags: (rows: readonly (readonly [rowId: number, tagId: number, zone: string])[]) =>
                 executeRows(
                     'transaction_tags',
-                    `UPDATE OR REPLACE transaction_tags SET tag_id = aligned.value ->> 1, sync_zone = aligned.value ->> 2
+                    `UPDATE transaction_tags SET tag_id = aligned.value ->> 1, sync_zone = aligned.value ->> 2
                     FROM json_each(?) aligned WHERE transaction_tags.rowid = aligned.value ->> 0`,
                     rows
                 ),
+            deleteDuplicateTag: (transactionId: number, tagId: number, keptRowId: number) =>
+                execute(['transaction_tags'], `DELETE FROM transaction_tags WHERE transaction_id = ? AND tag_id = ? AND rowid <> ?`, [
+                    transactionId,
+                    tagId,
+                    keptRowId
+                ]),
             findDebtEventsOnAccounts: (accountIds: readonly number[], zone: string) =>
                 selectChunked<HouseholdRowIdentityInterface>(
                     accountIds,
