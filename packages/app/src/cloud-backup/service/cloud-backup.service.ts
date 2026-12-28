@@ -8,6 +8,7 @@ import {
     SyncZoneRoleEnum
 } from '@budgie/contracts';
 import * as schema from '@budgie/contracts/schema';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import { getTableConfig } from 'drizzle-orm/sqlite-core';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
@@ -142,6 +143,7 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
                     databaseRekeyService
                         .exportEncryptedCopy(temporaryPath, backupKey, [...scrubStatements, ...PORTABLE_COPY_STATEMENTS])
                         .pipe(
+                            SqliteClient.withAsyncQuery,
                             Effect.andThen(
                                 cloudTransport.saveBackup(
                                     temporaryFile.uri,

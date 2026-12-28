@@ -1,3 +1,4 @@
+import { CloudSyncStateStore } from '@budgie/cloud-sync';
 import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
 import * as DocumentPicker from 'expo-document-picker';
@@ -5,6 +6,7 @@ import { File } from 'expo-file-system';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
+import { IMPORTED_CLOUD_SYNC_STATE } from '../../../cloud-sync/constant/imported-cloud-sync-state.constant';
 import { reloadApp } from '../../utils/reload-app.util';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
 import { DB_NAME } from '../constant/db-name.constant';
@@ -59,6 +61,7 @@ const replaceDatabaseFromUri = Effect.fn('restoreDatabaseFromPickedBackup.replac
     yield* Effect.forEach(['', '-wal', '-shm'], suffix => moveIfExists(`${DB_NAME}${suffix}`, `${unopenableName}${suffix}`), {
         discard: true
     });
+    yield* (yield* CloudSyncStateStore).update(IMPORTED_CLOUD_SYNC_STATE);
     yield* moveIfExists(probeDatabaseName, DB_NAME);
 }, Effect.scoped);
 

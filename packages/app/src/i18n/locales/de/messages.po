@@ -10726,8 +10726,8 @@ msgid "Tap to open Settings and allow notifications."
 msgstr "Tippe, um die Einstellungen zu öffnen und Mitteilungen zu erlauben."
 
 #: src/sync/component/account-sync-problem-row/account-sync-problem-row.tsx
-msgid "Tap to retry"
-msgstr "Tippen zum Wiederholen"
+msgid "Tap to retry. Reason: {lastError}"
+msgstr "Tippen zum Wiederholen. Grund: {lastError}"
 
 #: src/sync/component/file-upload-step/file-upload-step.tsx
 msgid "Tap to select"
@@ -12383,6 +12383,10 @@ msgstr "Dein Guthaben ist bereits unter null."
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "Your bank consent has expired. Authorize this bank again to keep syncing."
 msgstr "Deine Bankeinwilligung ist abgelaufen. Autorisiere diese Bank erneut, um weiter zu synchronisieren."
+
+#: src/sync/constant/sync-error-label.constant.ts
+msgid "Your bank is not answering right now. Sync will retry automatically."
+msgstr "Deine Bank antwortet gerade nicht. Die Synchronisierung wird automatisch wiederholt."
 
 #: src/budget/service/budget-alert-monitor.service.ts
 msgid "Your budget is ahead of pace"

@@ -1,4 +1,5 @@
 import { SettingsRepository } from '@budgie/contracts';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import { format } from 'date-fns/format';
 import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
@@ -38,7 +39,10 @@ export class DatabaseExportService extends Context.Service<DatabaseExportService
                 databaseCopy =>
                     databaseRekeyService
                         .exportEncryptedCopy(toNativePath(databaseCopy.uri), key, PORTABLE_COPY_STATEMENTS)
-                        .pipe(Effect.andThen(Effect.promise(() => zip([toNativePath(databaseCopy.uri)], toNativePath(archive.uri))))),
+                        .pipe(
+                            SqliteClient.withAsyncQuery,
+                            Effect.andThen(Effect.promise(() => zip([toNativePath(databaseCopy.uri)], toNativePath(archive.uri))))
+                        ),
                 removeCacheFile
             );
         });

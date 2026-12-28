@@ -81,6 +81,7 @@ describe('enable-banking/consent', () => {
         { name: 'REVOKED_SESSION', stub: stubSessionError('REVOKED_SESSION') },
         { name: 'CLOSED_SESSION', stub: stubSessionError('CLOSED_SESSION') },
         { name: 'SESSION_DOES_NOT_EXIST', stub: stubSessionError('SESSION_DOES_NOT_EXIST') },
+        { name: 'ASPSP_PSU_ACTION_REQUIRED', stub: stubSessionError('ASPSP_PSU_ACTION_REQUIRED') },
         { name: 'WRONG_SESSION_STATUS', stub: stubSessionError('WRONG_SESSION_STATUS') },
         {
             name: 'a non-AUTHORIZED status',

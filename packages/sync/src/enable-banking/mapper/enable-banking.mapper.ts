@@ -60,7 +60,7 @@ class EnableBankingMapper {
         identificationHash: string,
         currencyCode: string,
         transactions: readonly EnableBankingTransactionApiInterface[],
-        snapshotAt: Date
+        snapshotAt: Date | null
     ): SyncTransactionInterface[] | null {
         const rows = transactions
             .filter(transaction => transaction.status === EnableBankingMapper.BOOKED_STATUS)
@@ -102,14 +102,14 @@ class EnableBankingMapper {
         };
     }
 
-    private buildRow(transaction: EnableBankingTransactionApiInterface, snapshotAt: Date): EnableBankingDatedRowInterface | null {
+    private buildRow(transaction: EnableBankingTransactionApiInterface, snapshotAt: Date | null): EnableBankingDatedRowInterface | null {
         const bookedOn = transaction.booking_date ?? transaction.value_date;
         const dayStartMs = isNotEmptyString(bookedOn) ? Date.parse(`${bookedOn}T00:00:00.000Z`) : Number.NaN;
         if (!isNotEmptyString(bookedOn) || !EnableBankingMapper.DATE_PATTERN.test(bookedOn) || !Number.isFinite(dayStartMs)) {
             return null;
         }
 
-        const snapshotAtMs = snapshotAt.getTime();
+        const snapshotAtMs = snapshotAt?.getTime() ?? dayStartMs;
         const noonMs = dayStartMs + EnableBankingMapper.NOON_OFFSET_MS;
 
         return {
