@@ -98,18 +98,16 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             const waiting = yield* pendingRepository.findPendingByKeys(
                 [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => stored.map(({ syncId }) => ({ syncZone, syncId })))
             );
-            const unlinked = (yield* decodeStored(waiting)).filter(({ decoded }) => decoded.linkId !== linkId);
-            const newer = new Set(
-                [...items, ...unlinked].flatMap(({ decoded, movedFrom }) =>
-                    [decoded.zone, movedFrom].map(zone => `${zone}|${decoded.recordName}`)
-                )
+            const replaced = new Set(
+                [...items, ...(yield* decodeStored(waiting))]
+                    .filter(({ decoded, movedTo }) => decoded.linkId !== linkId && movedTo !== PERSONAL_SYNC_ZONE)
+                    .map(({ decoded }) => decoded.recordName)
             );
+            const known = new Set(items.map(getSyncItemKey));
             const homes = [
-                ...queued
-                    .map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName, isPending: 1 }))
-                    .filter(({ syncId }) => syncId !== linkId),
-                ...stored.filter(({ syncZone, syncId }) => !newer.has(`${syncZone}|${syncId}`))
-            ];
+                ...queued.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName, isPending: 1 })),
+                ...stored.filter(({ syncZone, syncId }) => !known.has(`${syncZone}|${syncId}`))
+            ].filter(({ syncId }) => syncId !== linkId && !replaced.has(syncId));
 
             if (isEmptyArray(homes)) {
                 return false;

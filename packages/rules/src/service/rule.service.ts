@@ -109,7 +109,7 @@ export class RuleService extends Context.Service<RuleService>()('@budgie/rules/R
             const { keptIds, changed, added } = matchSavedRows(
                 storedConditions,
                 conditions.map(condition => ({ ...condition, ruleId: id })),
-                () => ''
+                ({ field }) => field
             );
 
             yield* ruleConditionRepository.deleteByRuleId(id, keptIds);

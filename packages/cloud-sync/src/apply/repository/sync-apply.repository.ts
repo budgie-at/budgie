@@ -1,11 +1,4 @@
-import {
-    Db,
-    HOUSEHOLD_SYNC_ZONE,
-    InstrumentEntityTable,
-    PERSONAL_SYNC_ZONE,
-    SyncOutboxEntityTable,
-    SyncRecordTypeEnum
-} from '@budgie/contracts';
+import { Db, InstrumentEntityTable, SyncOutboxEntityTable, SyncRecordTypeEnum } from '@budgie/contracts';
 import { and, eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -24,7 +17,6 @@ import type { SyncCellType } from '../type/sync-cell.type';
 
 const SAVEPOINT = 'sync_apply_unit';
 const IS_FAMILY_TYPE = `record_type IN ('${SyncRecordTypeEnum.TRANSACTION}', '${SyncRecordTypeEnum.TRANSACTION_LEG}')`;
-const SYNC_ZONES = [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE];
 
 export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()('@budgie/cloud-sync/SyncApplyRepository', {
     make: Effect.succeed({
@@ -193,9 +185,9 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
         hasSplitLeg: (linkId: string) =>
             Db.unsafeRead<{ readonly found: number }>(
                 `SELECT 1 AS found FROM sync_record WHERE sync_id = ? AND record_type = ?
-                    UNION ALL SELECT 1 FROM sync_pending WHERE sync_zone IN (?, ?) AND sync_id = ? AND record_type = ?
+                    UNION ALL SELECT 1 FROM sync_pending WHERE ${SYNC_ANY_ZONE_SQL} AND sync_id = ? AND record_type = ?
                     LIMIT 1`,
-                [linkId, SyncRecordTypeEnum.TRANSACTION_LEG, ...SYNC_ZONES, linkId, SyncRecordTypeEnum.TRANSACTION_LEG]
+                [linkId, SyncRecordTypeEnum.TRANSACTION_LEG, linkId, SyncRecordTypeEnum.TRANSACTION_LEG]
             ).pipe(Effect.map(isNotEmptyArray)),
         savepoint: Db.query(db => db.$client.unsafe(`SAVEPOINT ${SAVEPOINT}`)),
         releaseSavepoint: Db.query(db => db.$client.unsafe(`RELEASE ${SAVEPOINT}`)),

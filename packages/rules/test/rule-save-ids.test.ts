@@ -80,4 +80,38 @@ layer(TestLayer)('rule save', it => {
             expect(yield* testDb.$client.unsafe('SELECT 1 FROM sync_outbox')).toHaveLength(isWritten ? 1 : 0);
         })
     );
+
+    it.effect('keeps the id of a changed amount when the title before it is removed', () =>
+        Effect.gen(function* () {
+            const ruleService = yield* RuleService;
+            const ruleRepository = yield* RuleRepository;
+            const amountOver = (value: string) => ({
+                field: RuleConditionFieldEnum.AMOUNT,
+                operator: RuleConditionOperatorEnum.GREATER_THAN,
+                value,
+                secondaryValue: null
+            });
+            const title = {
+                field: RuleConditionFieldEnum.TITLE,
+                operator: RuleConditionOperatorEnum.CONTAINS,
+                value: 'Coffee',
+                secondaryValue: null
+            };
+            const { id } = yield* ruleService.create({
+                enabled: true,
+                conditionMatchType: RuleConditionMatchTypeEnum.ALL,
+                conditions: [title, amountOver('10')],
+                actions: []
+            });
+            const before = yield* Effect.fromNullishOr(yield* ruleRepository.findByIdWithRelations(id));
+
+            yield* ruleService.updateById(id, { conditions: [amountOver('20')] });
+
+            const after = yield* Effect.fromNullishOr(yield* ruleRepository.findByIdWithRelations(id));
+
+            expect(after.conditions.map(({ syncId, value }) => ({ syncId, value }))).toEqual([
+                { syncId: before.conditions[1].syncId, value: '20' }
+            ]);
+        })
+    );
 });

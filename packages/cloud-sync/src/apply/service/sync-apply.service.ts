@@ -371,13 +371,13 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             }
 
             yield* passService.process(waiting, tracker);
+            yield* removeLeftRecords(tracker);
             const halves = yield* passService.loadHomelessHalves([
-                ...deletions.map(({ recordName }) => recordName),
+                ...[...deletions, ...tracker.leftRecords].map(({ recordName }) => recordName),
                 ...tracker.touchedSyncIds(SyncRecordTypeEnum.TRANSACTION)
             ]);
 
             yield* passService.process(halves, tracker);
-            yield* removeLeftRecords(tracker);
         });
 
         const applyOnce = Effect.fn('SyncApplyService.applyOnce')(
