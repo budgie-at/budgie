@@ -421,6 +421,9 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
 
             return {
                 enqueueAccounts,
+                hasClaimableJob: Effect.flatMap(getStaleLockedBefore, staleLockedBefore =>
+                    instrumentMarketDataJobRepository.hasClaimable(maxAttempts, staleLockedBefore)
+                ),
                 claimNextJob: Effect.flatMap(getStaleLockedBefore, staleLockedBefore =>
                     instrumentMarketDataJobRepository.claimNext(maxAttempts, staleLockedBefore)
                 ),

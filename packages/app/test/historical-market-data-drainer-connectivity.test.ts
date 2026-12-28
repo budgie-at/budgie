@@ -1,11 +1,12 @@
 import { vi } from 'bun:test';
 
-import { AccountRepository, InstrumentMarketDataJobStatusEnum, InstrumentRepository } from '@budgie/contracts';
+import { AccountRepository, InstrumentMarketDataJobStatusEnum } from '@budgie/contracts';
 import { SplitAdjustmentService } from '@budgie/ledger';
-import { HistoricalMarketDataService, InstrumentMarketDataJobRepository, MarketPricedRevaluationService } from '@budgie/market';
+import { HistoricalMarketDataService, MarketPricedRevaluationService } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
+import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
 import * as TestClock from 'effect/testing/TestClock';
 
@@ -41,6 +42,8 @@ vi.mock('expo-network', () => ({
     }
 }));
 
+const reconnect = setConnected(true).pipe(Effect.andThen(TestClock.adjust('1 minute')));
+
 const makeJob = (id: number): InstrumentMarketDataJobEntityInterface => ({
     id,
     instrumentId: id,
@@ -59,14 +62,20 @@ const makeJob = (id: number): InstrumentMarketDataJobEntityInterface => ({
     deletedAt: null
 });
 
-const makeHarness = (jobCount: number, failure: Effect.Effect<void>) => {
+const makeHarness = (
+    jobCount: number,
+    failure: Effect.Effect<void>,
+    reconcile: (call: number) => Effect.Effect<void> = () => Effect.void
+) => {
     const queue = Array.from({ length: jobCount }, (_, id) => makeJob(id));
     const stored: number[] = [];
     const reconciliations: number[] = [];
+    const valuationSteps: number[] = [];
     const layer = Layer.effect(HistoricalMarketDataDrainerService, HistoricalMarketDataDrainerService.make).pipe(
         Layer.provide([
             Layer.mock(HistoricalMarketDataService)({
                 enqueueAccounts: () => Effect.void,
+                hasClaimableJob: Effect.sync(() => queue.length > 0),
                 claimNextJob: Effect.sync(() => {
                     const job = queue.shift();
 
@@ -79,23 +88,34 @@ const makeHarness = (jobCount: number, failure: Effect.Effect<void>) => {
                 storeJobData: job => Effect.sync(() => void stored.push(job.id)),
                 failJob: job => Effect.sync(() => void (job.attempts < 3 && queue.push(job)))
             }),
-            Layer.mock(InstrumentRepository)({ getAll: Effect.succeed([]) }),
-            Layer.mock(InstrumentMarketDataJobRepository)({ hasActiveForInstruments: () => Effect.sync(() => queue.length > 0) }),
             Layer.mock(AccountRepository)({}),
-            Layer.mock(MarketPricedRevaluationService)({ runCryptoStrictValuationStep: () => Effect.void }),
-            Layer.mock(SplitAdjustmentService)({ reconcile: () => Effect.sync(() => void reconciliations.push(stored.length)) })
+            Layer.mock(MarketPricedRevaluationService)({
+                runCryptoStrictValuationStep: () => Effect.sync(() => void valuationSteps.push(stored.length))
+            }),
+            Layer.mock(SplitAdjustmentService)({
+                reconcile: () =>
+                    Effect.suspend(() => {
+                        reconciliations.push(stored.length);
+
+                        return reconcile(reconciliations.length);
+                    })
+            })
         ]),
-        Layer.provide(NetworkService.layer),
+        Layer.provideMerge(NetworkService.layer),
         Layer.provideMerge(Workload.layer),
         Layer.provide([inertDbLayer, FetchHttpClient.layer])
     );
     const drain = Effect.gen(function* () {
         const drainer = yield* HistoricalMarketDataDrainerService;
+        const networkService = yield* NetworkService;
+        yield* networkService.current;
+        yield* TestClock.adjust('0 millis');
+        expect(network.listeners.size).toBe(1);
         yield* drainer.scheduleDrain();
         yield* TestClock.adjust('1 minute');
     });
 
-    return { queue, stored, reconciliations, layer, drain };
+    return { queue, stored, reconciliations, valuationSteps, layer, drain };
 };
 
 describe('HistoricalMarketDataDrainerService connectivity', () => {
@@ -108,22 +128,30 @@ describe('HistoricalMarketDataDrainerService connectivity', () => {
             yield* harness.drain;
 
             expect(harness.queue.map(job => job.attempts)).toEqual([0, 0, 0]);
-            expect(harness.reconciliations).toEqual([]);
+            expect(harness.reconciliations).toEqual([0]);
+            expect(harness.valuationSteps).toEqual([]);
 
-            yield* setConnected(true);
-            yield* TestClock.adjust('1 minute');
+            yield* reconnect;
 
             expect(harness.stored).toEqual([0, 1, 2]);
-            expect(harness.reconciliations).toEqual([3]);
+            expect(harness.reconciliations).toEqual([0, 3]);
+            expect(harness.valuationSteps).toEqual([3]);
         }).pipe(Effect.provide(harness.layer));
     });
 
     it.effect('spends only the in-flight attempt when the connection drops during a job', () => {
+        let hasDropped = false;
         const harness = makeHarness(
             3,
-            Effect.suspend(() =>
-                harness.stored.length === 1 ? emitConnected(false).pipe(Effect.andThen(Effect.die('lost'))) : Effect.void
-            )
+            Effect.suspend(() => {
+                if (hasDropped || harness.stored.length !== 1) {
+                    return Effect.void;
+                }
+
+                hasDropped = true;
+
+                return emitConnected(false).pipe(Effect.andThen(Effect.die('lost')));
+            })
         );
 
         return Effect.gen(function* () {
@@ -131,23 +159,14 @@ describe('HistoricalMarketDataDrainerService connectivity', () => {
             yield* harness.drain;
 
             expect(harness.queue.map(job => job.attempts)).toEqual([0, 1]);
-            expect(harness.reconciliations).toEqual([]);
-        }).pipe(Effect.provide(harness.layer));
-    });
+            expect(harness.reconciliations).toEqual([1]);
+            expect(harness.valuationSteps).toEqual([]);
 
-    it.effect('does not resume a cancelled drain on reconnect', () => {
-        const harness = makeHarness(2, Effect.void);
+            yield* reconnect;
 
-        return Effect.gen(function* () {
-            const drainer = yield* HistoricalMarketDataDrainerService;
-            yield* setConnected(false);
-            yield* harness.drain;
-            yield* drainer.cancelScheduledDrain;
-            yield* setConnected(true);
-            yield* TestClock.adjust('1 minute');
-
-            expect(harness.stored).toEqual([]);
-            expect(harness.reconciliations).toEqual([]);
+            expect(harness.stored).toEqual([0, 2, 1]);
+            expect(harness.reconciliations).toEqual([1, 3]);
+            expect(harness.valuationSteps).toEqual([3]);
         }).pipe(Effect.provide(harness.layer));
     });
 
@@ -159,8 +178,62 @@ describe('HistoricalMarketDataDrainerService connectivity', () => {
             yield* harness.drain;
 
             expect(harness.reconciliations).toEqual([0]);
+            expect(harness.valuationSteps).toEqual([0]);
         }).pipe(Effect.provide(harness.layer));
     });
+
+    it.effect('keeps waiting for the connection when the offline pass fails', () => {
+        const harness = makeHarness(2, Effect.void, call => (call === 1 ? Effect.die('locked') : Effect.void));
+
+        return Effect.gen(function* () {
+            yield* setConnected(false);
+            yield* harness.drain;
+            yield* reconnect;
+
+            expect(harness.stored).toEqual([0, 1]);
+            expect(harness.reconciliations).toEqual([0, 2]);
+        }).pipe(Effect.provide(harness.layer));
+    });
+
+    it.effect('keeps waiting for the connection when the queued offline pass is interrupted', () => {
+        const harness = makeHarness(2, Effect.void);
+
+        return Effect.gen(function* () {
+            const workload = yield* Workload;
+            const laneHeld = yield* Latch.make(false);
+            yield* Effect.forkChild(workload.runUser(laneHeld.await));
+            yield* setConnected(false);
+            yield* harness.drain;
+            yield* workload.interruptBackground;
+            yield* laneHeld.open;
+            yield* reconnect;
+
+            expect(harness.stored).toEqual([0, 1]);
+            expect(harness.reconciliations).toEqual([2]);
+        }).pipe(Effect.provide(harness.layer));
+    });
+
+    for (const [moment, offlinePass] of [
+        ['while waiting', Effect.void],
+        ['during the offline pass', Effect.never]
+    ] as const) {
+        it.effect(`does not resume a drain cancelled ${moment}`, () => {
+            const harness = makeHarness(2, Effect.void, () => offlinePass);
+
+            return Effect.gen(function* () {
+                const drainer = yield* HistoricalMarketDataDrainerService;
+                const workload = yield* Workload;
+                yield* setConnected(false);
+                yield* harness.drain;
+                yield* drainer.cancelScheduledDrain;
+                yield* reconnect;
+                yield* workload.run(Effect.void);
+
+                expect(harness.stored).toEqual([]);
+                expect(harness.reconciliations).toEqual([0]);
+            }).pipe(Effect.provide(harness.layer));
+        });
+    }
 
     it.effect('keeps retrying provider failures while connected', () => {
         const harness = makeHarness(2, Effect.die('503'));

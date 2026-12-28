@@ -46,6 +46,40 @@ const findJob = (jobId: number) =>
     testDb.select().from(InstrumentMarketDataJobEntityTable).where(eq(InstrumentMarketDataJobEntityTable.id, jobId)).get();
 
 describe('market data job queue', () => {
+    it.effect('reports claimable work for pending, retryable and stale jobs only', () =>
+        Effect.gen(function* () {
+            const jobRepository = yield* InstrumentMarketDataJobRepository;
+            const hasClaimable = (nowMs: number) => jobRepository.hasClaimable(maxAttempts, new Date(nowMs - staleLockMs));
+
+            expect(yield* hasClaimable(startTime)).toBe(false);
+
+            yield* enqueueDollarJob();
+            expect(yield* hasClaimable(startTime)).toBe(true);
+
+            const first = yield* claim(startTime);
+            expect(yield* hasClaimable(startTime)).toBe(false);
+            expect(yield* hasClaimable(startTime + staleLockMs + 1000)).toBe(true);
+
+            yield* jobRepository.markFailed(first, 'provider failure');
+            expect(yield* hasClaimable(startTime)).toBe(true);
+
+            yield* jobRepository.markFailed(yield* claim(startTime), 'provider failure');
+            yield* jobRepository.markFailed(yield* claim(startTime), 'provider failure');
+            expect(yield* hasClaimable(startTime)).toBe(false);
+
+            yield* jobRepository.enqueueMany([
+                {
+                    instrumentId: first.instrumentId,
+                    quoteInstrumentId: first.quoteInstrumentId,
+                    fromDate: '2026-06-04',
+                    toDate: '2026-06-05'
+                }
+            ]);
+            yield* jobRepository.markCompleted(yield* claim(startTime));
+            expect(yield* hasClaimable(startTime)).toBe(false);
+        }).pipe(Effect.provide(JobQueueLayer))
+    );
+
     it.effect('ignores a terminal write from a worker whose stale claim was reclaimed', () =>
         Effect.gen(function* () {
             const jobRepository = yield* InstrumentMarketDataJobRepository;

@@ -169,6 +169,14 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
 
                     return jobs.at(0);
                 }),
+                hasClaimable: (maxAttempts: number, staleLockedBefore: Date) =>
+                    Db.query(db =>
+                        db
+                            .select({ id: InstrumentMarketDataJobEntityTable.id })
+                            .from(InstrumentMarketDataJobEntityTable)
+                            .where(buildClaimableCondition(maxAttempts, staleLockedBefore))
+                            .limit(1)
+                    ).pipe(Effect.map(isNotEmptyArray)),
                 isClaimOwner: (job: Pick<InstrumentMarketDataJobEntityInterface, 'id' | 'attempts' | 'lockedAt'>) =>
                     Db.query(db =>
                         db
