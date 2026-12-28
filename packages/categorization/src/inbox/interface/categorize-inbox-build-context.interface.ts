@@ -3,6 +3,7 @@ import { CategorizeInboxLabelKindEnum } from '../enum/categorize-inbox-label-kin
 import { LabelEvidenceRowInterface } from './label-evidence-row.interface';
 
 export interface CategorizeInboxBuildContextInterface {
+    readonly evidence: LabelEvidenceRowInterface[];
     readonly exact: ReadonlyMap<string, LabelEvidenceRowInterface[]>;
     readonly merchant: ReadonlyMap<string, LabelEvidenceRowInterface[]>;
     readonly brand: ReadonlyMap<string, LabelEvidenceRowInterface[]>;

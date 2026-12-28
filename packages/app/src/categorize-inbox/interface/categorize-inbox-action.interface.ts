@@ -1,6 +1,6 @@
 import { CategorizeInboxActionTypeEnum } from '../enum/categorize-inbox-action-type.enum';
 
-import type { CategorizeInboxRowInterface, CategorizeInboxSessionInterface } from '@budgie/categorization';
+import type { CategorizeInboxStateInterface } from './categorize-inbox-state.interface';
 
 export type CategorizeInboxActionInterface =
     | { readonly type: CategorizeInboxActionTypeEnum.EXCLUSION_TOGGLED; readonly transactionId: number }
@@ -11,5 +11,8 @@ export type CategorizeInboxActionInterface =
       }
     | { readonly type: CategorizeInboxActionTypeEnum.TRANSACTIONS_HIDDEN; readonly transactionIds: readonly number[] }
     | { readonly type: CategorizeInboxActionTypeEnum.TRANSACTIONS_SHOWN; readonly transactionIds: readonly number[] }
-    | { readonly type: CategorizeInboxActionTypeEnum.ROWS_CHANGED; readonly rows: CategorizeInboxRowInterface[] }
-    | { readonly type: CategorizeInboxActionTypeEnum.SESSION_SYNCED; readonly session: CategorizeInboxSessionInterface };
+    | ({ readonly type: CategorizeInboxActionTypeEnum.ROWS_CHANGED } & Pick<
+          CategorizeInboxStateInterface,
+          'rows' | 'hidden' | 'excluded' | 'placed'
+      >)
+    | ({ readonly type: CategorizeInboxActionTypeEnum.SESSION_SYNCED } & Pick<CategorizeInboxStateInterface, 'session' | 'placed'>);

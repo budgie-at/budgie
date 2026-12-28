@@ -27,14 +27,17 @@ export { CategorizeInboxLabelKindEnum } from './inbox/enum/categorize-inbox-labe
 export { CategorizeInboxSectionEnum } from './inbox/enum/categorize-inbox-section.enum';
 export { CategorizeInboxService } from './inbox/service/categorize-inbox.service';
 export { categorizeInboxEngineService } from './inbox/service/categorize-inbox-engine.service';
+export { categorizeInboxReuseService } from './inbox/service/categorize-inbox-reuse.service';
 export { TransactionCategorizeInboxRepository } from './inbox/repository/transaction-categorize-inbox.repository';
 export { selectAcceptableAssignments } from './inbox/utils/select-acceptable-assignments.util';
 export { buildRulePrefillActions } from './inbox/utils/build-rule-prefill-actions.util';
 export type { CategorizeInboxAssignmentInterface } from './inbox/interface/categorize-inbox-assignment.interface';
+export type { CategorizeInboxBuildContextInterface } from './inbox/interface/categorize-inbox-build-context.interface';
 export type { CategorizeInboxClusterInterface } from './inbox/interface/categorize-inbox-cluster.interface';
 export type { CategorizeInboxPrefixHeaderItemInterface } from './inbox/interface/categorize-inbox-prefix-header-item.interface';
 export type { CategorizeInboxSectionHeaderItemInterface } from './inbox/interface/categorize-inbox-section-header-item.interface';
 export type { CategorizeInboxRowInterface } from './inbox/interface/categorize-inbox-row.interface';
 export type { CategorizeInboxSessionInterface } from './inbox/interface/categorize-inbox-session.interface';
+export type { CategorizeInboxViewInterface } from './inbox/interface/categorize-inbox-view.interface';
 export type { LabelEvidenceRowInterface } from './inbox/interface/label-evidence-row.interface';
 export type { CategorizeInboxListItemType } from './inbox/type/categorize-inbox-list-item.type';

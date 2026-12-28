@@ -13,8 +13,11 @@ import { isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '
 import { CategorizeInboxLabelKindEnum } from '../enum/categorize-inbox-label-kind.enum';
 import { CategorizeInboxSectionEnum } from '../enum/categorize-inbox-section.enum';
 
+import { categorizeInboxReuseService } from './categorize-inbox-reuse.service';
+
 import type { CategorizeInboxBuildContextInterface } from '../interface/categorize-inbox-build-context.interface';
 import type { CategorizeInboxClusterInterface } from '../interface/categorize-inbox-cluster.interface';
+import type { CategorizeInboxPreviousBuildInterface } from '../interface/categorize-inbox-previous-build.interface';
 import type { CategorizeInboxRowInterface } from '../interface/categorize-inbox-row.interface';
 import type { CategorizeInboxScoreInterface } from '../interface/categorize-inbox-score.interface';
 import type { CategorizeInboxSessionInterface } from '../interface/categorize-inbox-session.interface';
@@ -178,22 +181,28 @@ class CategorizeInboxEngineService {
             }
         }
 
-        return { exact, merchant, brand, mcc, defaultInstrumentId, labelKind };
+        return { evidence, exact, merchant, brand, mcc, defaultInstrumentId, labelKind };
     }
 
     buildClusters(
         rows: CategorizeInboxRowInterface[],
         context: CategorizeInboxBuildContextInterface,
-        now: Date
+        now: Date,
+        previous: CategorizeInboxPreviousBuildInterface | null = null
     ): CategorizeInboxClusterInterface[] {
         const cutoff = new Date(now);
         cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
         const uniqueRows = [...new Map(rows.map(row => [row.transactionId, row])).values()];
-        const clusterGroups = this.groupBy(uniqueRows, row => this.clusterKey(row, cutoff));
+        const previousClusters = isDefined(previous) && previous.now.getTime() === now.getTime() ? previous.clusters : [];
+        const previousClusterByRow = new Map(previousClusters.flatMap(cluster => cluster.rows.map(row => [row, cluster] as const)));
+        const clusterGroups = this.groupBy(uniqueRows, row => previousClusterByRow.get(row)?.key ?? this.clusterKey(row, cutoff));
 
-        return [...clusterGroups]
-            .map(([key, groupRows]) => this.buildCluster(key, groupRows, context))
-            .sort((left, right) => this.compareClusters(left, right));
+        return categorizeInboxReuseService.rebuildClusters(
+            previous?.context === context ? previousClusters : [],
+            clusterGroups,
+            (key, groupRows) => this.buildCluster(key, groupRows, context),
+            this.compareClusters
+        );
     }
 
     placeClusters(
@@ -296,15 +305,11 @@ class CategorizeInboxEngineService {
         return isNotEmptyArray(rows) ? { ...cluster, rows, totalBaseAmount: this.sumBaseAmounts(rows, defaultInstrumentId) } : null;
     }
 
-    private compareClusters(left: CategorizeInboxClusterInterface, right: CategorizeInboxClusterInterface): number {
-        const { SECTION_ORDER } = CategorizeInboxEngineService;
-
-        return (
-            SECTION_ORDER.indexOf(left.section) - SECTION_ORDER.indexOf(right.section) ||
-            this.computeSortScore(right) - this.computeSortScore(left) ||
-            left.key.localeCompare(right.key)
-        );
-    }
+    private readonly compareClusters = (left: CategorizeInboxClusterInterface, right: CategorizeInboxClusterInterface): number =>
+        CategorizeInboxEngineService.SECTION_ORDER.indexOf(left.section) -
+            CategorizeInboxEngineService.SECTION_ORDER.indexOf(right.section) ||
+        this.computeSortScore(right) - this.computeSortScore(left) ||
+        left.key.localeCompare(right.key);
 
     private placeNewClusters(
         clusters: readonly CategorizeInboxClusterInterface[],

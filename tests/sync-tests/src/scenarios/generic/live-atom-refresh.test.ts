@@ -19,6 +19,7 @@ import { budgetProjectionAtom } from '@app/budget/query/use-get-budget-projectio
 import { budgetSpentAtom } from '@app/budget/query/use-get-budget-spent.query';
 import {
     atmCashWithdrawalTransactionIdsAtom,
+    categorizeInboxClustersAtom,
     categoryEvidenceAtom,
     tagEvidenceAtom,
     uncategorizedRowsAtom,
@@ -77,6 +78,12 @@ import { yieldPeriodEarnedFamily } from '@app/yield/constant/yield-period-earned
 import { yieldPriceJobsFamily } from '@app/yield/constant/yield-price-jobs-family-atom.constant';
 import { yieldSummaryFamily } from '@app/yield/constant/yield-summary-family-atom.constant';
 import {
+    categorizeInboxEngineService,
+    CategorizeInboxLabelKindEnum,
+    CategorizeInboxService,
+    TransactionCategorizeInboxRepository
+} from '@budgie/categorization';
+import {
     AccountDebtTypeEnum,
     AccountEntityTable,
     AccountTypeEnum,
@@ -91,6 +98,7 @@ import {
     PERSONAL_SYNC_ZONE,
     RunwayDriverDimensionEnum,
     TransactionEntityTable,
+    TransactionTagsEntityTable,
     TransactionTypeEnum,
     YieldKindEnum
 } from '@budgie/contracts';
@@ -211,7 +219,7 @@ const liveAtoms = ({
     untaggedRows: untaggedRowsAtom(DEFAULT_TRANSACTION_FILTER),
     categoryEvidence: categoryEvidenceAtom,
     tagEvidence: tagEvidenceAtom,
-    atmCashWithdrawalTransactionIds: atmCashWithdrawalTransactionIdsAtom([expense.id], []),
+    atmCashWithdrawalTransactionIds: atmCashWithdrawalTransactionIdsAtom([[expense.id], []]),
     categoryById: categoryByIdAtom([category.id, EN]),
     nonSystemCategories: nonSystemCategoriesAtom([EN, PERSONAL_SYNC_ZONE]),
     searchCategories: searchCategoriesAtom(['', true, EN, PERSONAL_SYNC_ZONE]),
@@ -444,6 +452,78 @@ describe('generic/live-atom-refresh', () => {
                 expect((yield* read(settingsResultAtom))?.showCents).toBe(false);
                 expect(yield* read(inactiveAccountsAtom)).toEqual([]);
                 expect((yield* read(searchTagsAtom(''))).map(({ title }) => title)).toEqual(['travel']);
+            })
+        ).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('regroups only the assigned payments and matches a full rebuild', () =>
+        withLiveRegistry(registry =>
+            Effect.gen(function* () {
+                const { TAG } = CategorizeInboxLabelKindEnum;
+                const account = yield* seed.account({ title: 'Inbox card' });
+                const tag = yield* seed.tag('inbox');
+                const expense = (title: string) =>
+                    seed.manualExpense({ accountId: account.id, amount: 5_000_000, operatedAt: new Date(NOW), title });
+
+                yield* Effect.forEach(['Billa', 'Billa', 'Hofer', 'Spar'], expense, { discard: true });
+
+                const clustersAtom = categorizeInboxClustersAtom(TAG, DEFAULT_TRANSACTION_FILTER, NOW);
+                const read = Effect.andThen(
+                    TestClock.adjust(FLUSH_WAIT),
+                    AtomRegistry.getResult(registry, clustersAtom, { suspendOnWaiting: true })
+                );
+                registry.mount(clustersAtom);
+                const before = yield* read;
+
+                yield* inLiveRuntime(registry, touch(TransactionEntityTable));
+                expect(yield* read).toBe(before);
+
+                const [assigned] = before.clusters.filter(({ displayTitle }) => displayTitle === 'Billa');
+                yield* inLiveRuntime(
+                    registry,
+                    Effect.flatMap(CategorizeInboxService, inbox => inbox.assign(TAG, [{ ...assigned, labelId: tag.id }]))
+                );
+                const after = yield* read;
+                const rows = yield* inLiveRuntime(
+                    registry,
+                    Effect.flatMap(TransactionCategorizeInboxRepository, repository =>
+                        repository.findUntaggedRows(DEFAULT_TRANSACTION_FILTER)
+                    )
+                );
+
+                expect(after.clusters).toEqual(categorizeInboxEngineService.buildClusters(rows, after.context, new Date(NOW)));
+                expect(after.clusters.map(({ displayTitle }) => displayTitle).sort()).toEqual(['Hofer', 'Spar']);
+                expect(after.clusters.every(cluster => before.clusters.includes(cluster))).toBe(true);
+
+                yield* inLiveRuntime(registry, seed.transactionTag((yield* expense('Spar')).id, tag.id));
+                yield* inLiveRuntime(registry, touch(TransactionTagsEntityTable));
+                expect((yield* read).clusters.find(({ displayTitle }) => displayTitle === 'Spar')?.candidateLabelIds).toEqual([tag.id]);
+
+                yield* inLiveRuntime(registry, updateSettingsMutation({ defaultInstrumentId: 2 }));
+                expect((yield* read).context.defaultInstrumentId).toBe(2);
+            })
+        ).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('stops the cash withdrawal lookup for payment lists that left the screen', () =>
+        withLiveRegistry(registry =>
+            Effect.gen(function* () {
+                const { expense } = yield* inLiveRuntime(registry, seedFixture);
+                const lookupAtom = atmCashWithdrawalTransactionIdsAtom([[expense.id], [expense.id]]);
+                const unmount = registry.mount(lookupAtom);
+
+                yield* settle(registry, [lookupAtom]);
+                unmount();
+                yield* Effect.callback<void>(resume => {
+                    setImmediate(() => {
+                        resume(Effect.void);
+                    });
+                });
+                liveStatements.length = 0;
+                yield* inLiveRuntime(registry, touch(AccountEntityTable));
+                yield* TestClock.adjust(FLUSH_WAIT);
+
+                expect(liveStatements.filter(statement => statement.includes('active_cash_accounts'))).toEqual([]);
             })
         ).pipe(Effect.provide(TestClockLayer))
     );

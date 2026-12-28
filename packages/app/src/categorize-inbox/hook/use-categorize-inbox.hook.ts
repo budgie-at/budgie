@@ -4,6 +4,8 @@ import { startOfDay } from 'date-fns/startOfDay';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import { useReducer } from 'react';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
 import { useToday } from '../../@generic/hook/use-today.hook';
 import { defaultInstrumentIdAtom } from '../../settings/constants/settings-atoms.constant';
@@ -13,12 +15,13 @@ import { CategorizeInboxActionTypeEnum } from '../enum/categorize-inbox-action-t
 import type { CategorizeInboxActionInterface } from '../interface/categorize-inbox-action.interface';
 import type { CategorizeInboxClustersDataInterface } from '../interface/categorize-inbox-clusters-data.interface';
 import type { CategorizeInboxDataInterface } from '../interface/categorize-inbox-data.interface';
+import type { CategorizeInboxPlacedInterface } from '../interface/categorize-inbox-placed.interface';
 import type { CategorizeInboxStateInterface } from '../interface/categorize-inbox-state.interface';
 import type { CategorizeInboxStrategyInterface } from '../interface/categorize-inbox-strategy.interface';
-import type { CategorizeInboxRowInterface } from '@budgie/categorization';
+import type { CategorizeInboxClusterInterface, CategorizeInboxRowInterface } from '@budgie/categorization';
 import type { TransactionFilterInterface } from '@budgie/contracts';
 
-const EMPTY_CLUSTERS: CategorizeInboxClustersDataInterface = {
+const EMPTY_CLUSTERS: Omit<CategorizeInboxClustersDataInterface, 'context'> = {
     rows: [],
     transactionIds: [],
     titleMatchedTransactionIds: [],
@@ -37,6 +40,31 @@ const setExclusion = (excluded: Set<number>, transactionIds: readonly number[], 
     isExcluded
         ? new Set([...excluded, ...transactionIds])
         : new Set([...excluded].filter(transactionId => !transactionIds.includes(transactionId)));
+
+const placeInbox = (
+    state: CategorizeInboxStateInterface,
+    rows: CategorizeInboxRowInterface[],
+    clusters: CategorizeInboxClusterInterface[],
+    defaultInstrumentId: number
+): Pick<CategorizeInboxStateInterface, 'hidden' | 'excluded'> & { readonly placed: CategorizeInboxPlacedInterface } => {
+    const isSameRows = state.rows === rows;
+    const hidden = isSameRows ? state.hidden : keepPresentTransactionIds(state.hidden, rows);
+    const excluded = isSameRows ? state.excluded : keepPresentTransactionIds(state.excluded, rows);
+    const { placed, session } = state;
+
+    if (
+        isDefined(placed) &&
+        placed.clusters === clusters &&
+        placed.hidden === hidden &&
+        placed.defaultInstrumentId === defaultInstrumentId
+    ) {
+        return { hidden, excluded, placed };
+    }
+
+    const view = categorizeInboxEngineService.placeClusters(clusters, session, hidden, defaultInstrumentId);
+
+    return { hidden, excluded, placed: { clusters, hidden, defaultInstrumentId, view } };
+};
 
 const reducer = (state: CategorizeInboxStateInterface, action: CategorizeInboxActionInterface): CategorizeInboxStateInterface => {
     if (action.type === CategorizeInboxActionTypeEnum.EXCLUSION_TOGGLED) {
@@ -58,15 +86,10 @@ const reducer = (state: CategorizeInboxStateInterface, action: CategorizeInboxAc
         return { ...state, hidden: new Set([...state.hidden].filter(transactionId => !action.transactionIds.includes(transactionId))) };
     }
     if (action.type === CategorizeInboxActionTypeEnum.ROWS_CHANGED) {
-        return {
-            ...state,
-            rows: action.rows,
-            hidden: keepPresentTransactionIds(state.hidden, action.rows),
-            excluded: keepPresentTransactionIds(state.excluded, action.rows)
-        };
+        return { ...state, rows: action.rows, hidden: action.hidden, excluded: action.excluded, placed: action.placed };
     }
 
-    return { ...state, session: action.session };
+    return { ...state, session: action.session, placed: action.placed };
 };
 
 export const useCategorizeInbox = (
@@ -78,31 +101,33 @@ export const useCategorizeInbox = (
     const clustersResult = useLiveAtomValue(categorizeInboxClustersAtom(labelKind, filters, startOfDay(now).getTime()));
     const isLoading = AsyncResult.isInitial(clustersResult);
     const { rows, transactionIds, titleMatchedTransactionIds, clusters } = AsyncResult.getOrElse(clustersResult, () => EMPTY_CLUSTERS);
-    const cashWithdrawalResult = useLiveAtomValue(atmCashWithdrawalTransactionIdsAtom(transactionIds, titleMatchedTransactionIds));
+    const cashWithdrawalResult = useLiveAtomValue(atmCashWithdrawalTransactionIdsAtom([transactionIds, titleMatchedTransactionIds]));
     const [state, dispatch] = useReducer(reducer, {
         session: { placements: new Map(), clustersByKey: new Map(), peakRowCount: 0 },
+        placed: null,
         rows,
         hidden: new Set<number>(),
         excluded: new Set<number>()
     });
-    const { session, hidden, excluded } = state;
-    const { items, remainingCount, placements, clustersByKey } = categorizeInboxEngineService.placeClusters(
-        clusters,
-        session,
-        hidden,
-        defaultInstrumentId
-    );
-    const peakRowCount = Math.max(session.peakRowCount, transactionIds.length);
+    const { hidden, excluded, placed } = placeInbox(state, rows, clusters, defaultInstrumentId);
+    const { items, remainingCount, placements, clustersByKey } = placed.view;
+    const peakRowCount = Math.max(state.session.peakRowCount, transactionIds.length);
 
     if (state.rows !== rows) {
-        dispatch({ type: CategorizeInboxActionTypeEnum.ROWS_CHANGED, rows });
+        dispatch({ type: CategorizeInboxActionTypeEnum.ROWS_CHANGED, rows, hidden, excluded, placed });
     }
 
     if (
         !isLoading &&
-        (placements !== session.placements || clustersByKey !== session.clustersByKey || peakRowCount !== session.peakRowCount)
+        (placements !== state.session.placements ||
+            clustersByKey !== state.session.clustersByKey ||
+            peakRowCount !== state.session.peakRowCount)
     ) {
-        dispatch({ type: CategorizeInboxActionTypeEnum.SESSION_SYNCED, session: { placements, clustersByKey, peakRowCount } });
+        dispatch({
+            type: CategorizeInboxActionTypeEnum.SESSION_SYNCED,
+            session: { placements, clustersByKey, peakRowCount },
+            placed
+        });
     }
 
     return {
