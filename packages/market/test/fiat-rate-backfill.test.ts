@@ -159,7 +159,7 @@ describe('fiat rate backfill', () => {
         }).pipe(Effect.provide(FiatBackfillLayer))
     );
 
-    it.effect('revalues every changed day with one entry update', () =>
+    it.effect('revalues every changed day with one entry update that never walks the whole base currency', () =>
         Effect.gen(function* () {
             const { dollar, hryvnia, account } = yield* prepareHryvniaAccount();
             const staleRate = yield* resolveStaleRate(hryvnia.id, dollar.id);
@@ -169,9 +169,14 @@ describe('fiat rate backfill', () => {
             const statements: string[] = [];
             const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
 
+            yield* testDb.$client.unsafe('ANALYZE');
             yield* drainFiatJob().pipe(Effect.provideService(Db, observedDatabase));
 
-            expect(statements.filter(statement => statement.includes('SET base_exchange_rate'))).toHaveLength(1);
+            const updates = statements.filter(statement => statement.includes('SET base_exchange_rate'));
+            const plan = yield* testDb.$client.unsafe<{ readonly detail: string }>(`EXPLAIN QUERY PLAN ${updates[0]}`);
+
+            expect(updates).toHaveLength(1);
+            expect(plan.filter(step => step.detail.includes('transaction_entries_base_valuation_idx'))).toStrictEqual([]);
             expect((yield* Effect.forEach(transactionIds, findEntryValuation)).map(valuation => valuation.baseAmount)).toStrictEqual(
                 backfilledDates.map(() => 25 * PRECISION)
             );

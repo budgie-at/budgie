@@ -290,7 +290,7 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                     updateBucketEntries(
                         buckets,
                         sql`base_exchange_rate = valued.rate, base_amount = ROUND(amount * valued.rate)`,
-                        sql`te.base_instrument_id = ${baseInstrumentId} AND ABS(te.base_exchange_rate - bucket.previous_rate) <= bucket.previous_rate * 1e-9`
+                        sql`+te.base_instrument_id = ${baseInstrumentId} AND ABS(te.base_exchange_rate - bucket.previous_rate) <= bucket.previous_rate * 1e-9`
                     )
             };
         })
