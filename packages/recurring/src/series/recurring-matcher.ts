@@ -39,7 +39,7 @@ const indexSeries = (entries: readonly RecurringMatchSeriesInterface[], merchant
     for (const [position, entry] of entries.entries()) {
         const merchantKey = merchantKeys.get(entry.series.id);
 
-        if (isDefined(entry.series.categoryId)) {
+        if (isDefined(entry.series.categoryId) && !Number.isNaN(entry.series.categoryId)) {
             appendTo(byCategory, entry.series.categoryId, entry);
         }
         if (isNotEmptyString(merchantKey)) {
@@ -72,7 +72,11 @@ const findPayeeSeries = (
     if (isNotEmptyArray(keyless)) {
         const chargeTitle = normalizeRecurringDescription(description(charge));
 
-        positions.push(...keyless.filter(({ title }) => matchesRecurringTitle(title, chargeTitle)).map(({ position }) => position));
+        for (const { position, title } of keyless) {
+            if (matchesRecurringTitle(title, chargeTitle)) {
+                positions.push(position);
+            }
+        }
         positions.sort((first, second) => first - second);
     }
 

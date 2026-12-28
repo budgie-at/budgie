@@ -266,3 +266,37 @@ it.effect('matches a charge without an identity by category only, keyed or not',
         expect(matchRecurringTransactions([anonymous], [entry(2, { merchantKey: '', categoryId: 7 })])).toHaveLength(1);
     })
 );
+
+it.effect('never matches a category id that is not equal to itself', () =>
+    Effect.sync(() => {
+        const anonymous = { ...charge(1, June(5), 12, ''), categoryId: Number.NaN };
+
+        expect(matchRecurringTransactions([anonymous], [entry(1, { categoryId: Number.NaN })])).toEqual([]);
+    })
+);
+
+it.effect('ranks title-matched and keyed series in their input order', () =>
+    Effect.sync(() => {
+        const keyless = entry(2, { merchantKey: '', title: 'Netflix' });
+        const keyed = entry(1, { source: RecurringSeriesSourceEnum.DETECTED, defaultAmount: Number.NaN }, { isVariable: true });
+
+        expect(matchRecurringTransactions([charge(1, June(5), 12)], [keyless, keyed]).map(match => match.seriesId)).toEqual([2]);
+    })
+);
+
+it.effect('applies normalization, comments and exclusions on the title and category fallbacks', () =>
+    Effect.sync(() => {
+        const keyless = entry(1, { merchantKey: '', title: 'Kyivstar', categoryId: 7 });
+        const cyrillic = charge(1, June(5), 12, 'Київстар');
+        const commented = { ...charge(1, June(5), 12, ''), comment: 'Київстар' };
+        const anonymous = { ...charge(1, June(5), 12, ''), categoryId: 7 };
+        const excluded = { ...keyless, excludedTransactionIds: new Set([1]) };
+        const linked = { ...keyless, linkedIdentities: new Set(['EXPENSE|1|NETFLIX']) };
+
+        expect(matchRecurringTransactions([cyrillic], [keyless]).map(match => match.merchantKey)).toEqual(['EXPENSE|1|KYIVSTAR']);
+        expect(matchRecurringTransactions([commented], [keyless])).toHaveLength(1);
+        expect(matchRecurringTransactions([cyrillic], [excluded])).toEqual([]);
+        expect(matchRecurringTransactions([anonymous], [excluded])).toEqual([]);
+        expect(matchRecurringTransactions([charge(1, June(5), 12)], [linked])).toEqual([]);
+    })
+);
