@@ -23,6 +23,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared'
 import { RECURRING_ACTIVE_CONFIDENCE } from '../constant/recurring-active-confidence.constant';
 import { RECURRING_AMOUNT_RATIO } from '../constant/recurring-amount-ratio.constant';
 import { RECURRING_HISTORY_MONTHS } from '../constant/recurring-history-months.constant';
+import { RECURRING_STORED_HISTORY_MONTHS } from '../constant/recurring-stored-history-months.constant';
 import { RECURRING_TRACKED_KINDS } from '../constant/recurring-tracked-kinds.constant';
 import { RecurringAdoptionEnum } from '../enum/recurring-adoption.enum';
 import { RecurringDetectionCheckRepository } from '../repository/recurring-detection-check.repository';
@@ -59,7 +60,6 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             row.source === RecurringSeriesSourceEnum.MANUAL || row.userState === RecurringSeriesUserStateEnum.CONFIRMED;
 
         const STREAM_PERIOD_RATIO = 1.25;
-        const STORED_HISTORY_MONTHS = 12;
         const VARIABLE_CHARGE_COUNT = 3;
 
         const isSameStream = (owner: RecurringSeriesEntityInterface, series: RecurringSeriesInterface): boolean => {
@@ -343,7 +343,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 }).length >
                 series.events.length / 2;
             const isCurrent = (series: RecurringSeriesInterface): boolean =>
-                new Date(series.lastSeenTimestamp) >= subMonths(now, STORED_HISTORY_MONTHS) &&
+                new Date(series.lastSeenTimestamp) >= subMonths(now, RECURRING_STORED_HISTORY_MONTHS) &&
                 (series.confidence >= RECURRING_ACTIVE_CONFIDENCE || isSeriesActive(series, now));
             const storable = [...detected.entries()].filter(
                 ([index, series]) => isCurrent(series) && (resolved.has(index) || !isOwnedByUser(series))

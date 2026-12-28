@@ -6,6 +6,7 @@ import {
     TransactionEntityTable
 } from '@budgie/contracts';
 import { startOfDay } from 'date-fns/startOfDay';
+import { subMonths } from 'date-fns/subMonths';
 import { and, getTableColumns, gte, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -14,6 +15,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined } from '@rnw-community/shared';
 
 import { RecurringDetectorVersion } from '../constant/recurring-detector-version.constant';
+import { RECURRING_STORED_HISTORY_MONTHS } from '../constant/recurring-stored-history-months.constant';
 import { RECURRING_TRACKED_KINDS } from '../constant/recurring-tracked-kinds.constant';
 
 import { chargeKindConditions, currentChargeCondition, liveLinkedTransactionCondition, selectCharges } from './recurring-charge-query';
@@ -44,8 +46,9 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
             const readDigest = Effect.fnUntraced(function* (now: Date, since: Date, defaultInstrumentId: number | null) {
                 const detectorVersion = yield* RecurringDetectorVersion;
                 const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-                const day = startOfDay(now).getTime();
-                const context = `${detectorVersion}|${timeZone}|${day}|${now.getTime() === day}|${defaultInstrumentId ?? 'null'}`;
+                const storedSince = subMonths(now, RECURRING_STORED_HISTORY_MONTHS);
+                const isOldestDayStored = startOfDay(storedSince) >= storedSince;
+                const context = `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${isOldestDayStored}|${defaultInstrumentId ?? 'null'}`;
                 const recentCondition = gte(TransactionEntityTable.operatedAt, since);
 
                 const { content } = yield* Db.query(db => {

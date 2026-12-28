@@ -174,6 +174,21 @@ describe('recurring detection on relaunch', () => {
         }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
     );
 
+    it.effect('runs again when a day that began at 01:00 a year ago leaves the stored history', () =>
+        Effect.gen(function* () {
+            const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+            setTimeZone('Africa/Cairo');
+            yield* Effect.gen(function* () {
+                yield* seedSettled;
+                const lastStoredMoment = new Date(2026, 3, 25, 1);
+                yield* launch(lastStoredMoment);
+
+                expect(yield* launch(lastStoredMoment)).toBe(0);
+                expect(yield* launch(new Date(lastStoredMoment.getTime() + 60_000))).toBe(1);
+            }).pipe(Effect.ensuring(Effect.sync(() => void setTimeZone(timeZone))));
+        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+    );
+
     it.effect('still detects when the check cannot be saved', () =>
         Effect.gen(function* () {
             yield* seedSettled;

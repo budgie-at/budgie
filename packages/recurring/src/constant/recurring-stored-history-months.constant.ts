@@ -1,0 +1,1 @@
+export const RECURRING_STORED_HISTORY_MONTHS = 12;
