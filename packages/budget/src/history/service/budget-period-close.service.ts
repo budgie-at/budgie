@@ -11,7 +11,6 @@ import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw
 import { NO_FUND_COVERED } from '../../fund/constant/no-fund-covered.constant';
 import { BudgetSinkingFundRepository } from '../../fund/repository/budget-sinking-fund.repository';
 import { BudgetFundSpendService } from '../../fund/service/budget-fund-spend.service';
-import { applyFundDraws } from '../../fund/utils/apply-fund-draws.util';
 import { computeFundCovered } from '../../fund/utils/compute-fund-covered.util';
 import { computeFundDueWindow } from '../../fund/utils/compute-fund-due-window.util';
 import { contributeToFund } from '../../fund/utils/contribute-to-fund.util';
@@ -33,6 +32,7 @@ import { buildPeriodSnapshotRows } from '../utils/build-period-snapshot-rows.uti
 
 import type { BudgetFundCloseStateInterface } from '../../fund/interface/budget-fund-close-state.interface';
 import type { BudgetFundDrawInterface } from '../../fund/interface/budget-fund-draw.interface';
+import type { BudgetFundMatchInterface } from '../../fund/interface/budget-fund-match.interface';
 import type { BudgetPeriodWindowInterface } from '../../period/interface/budget-period-window.interface';
 import type { BudgetCarryOutsInterface } from '../../rollover/interface/budget-carry-outs.interface';
 import type {
@@ -77,66 +77,13 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             return resolveBudgetOverallLimit(budget.limitSource, budget.overallLimit, incomeReceived, incomeReceived);
         });
 
-        const loadReconstructedDraws = Effect.fnUntraced(function* (
-            budget: Pick<BudgetEntityInterface, 'instrumentId' | 'syncZone'>,
-            window: BudgetPeriodWindowInterface,
-            states: readonly BudgetFundCloseStateInterface[],
-            openDueStarts: ReadonlyMap<number, number>
-        ) {
-            const funds = states.flatMap(({ fund, consumed }) => {
-                const due = computeFundDueWindow(fund.dueAt);
-                const from = Math.max(window.periodStart.getTime(), due.periodStart.getTime(), fund.createdAt.getTime());
-                const until = Math.min(
-                    window.nextPeriodStart.getTime(),
-                    due.nextPeriodStart.getTime(),
-                    openDueStarts.get(fund.categoryId) ?? Infinity
-                );
-                const fundedAmount = fund.fundedAmount - consumed;
-
-                return from < until && isPositiveNumber(fundedAmount) ? [{ fund: { ...fund, fundedAmount }, from, until }] : [];
-            });
-
-            if (isEmptyArray(funds)) {
-                return null;
-            }
-
-            const rows = yield* budgetRepository.findBudgetSpentEntries(
-                window.periodStart,
-                window.nextPeriodStart,
-                budget.instrumentId,
-                budget.syncZone
-            );
-            const entries = toBudgetCurrencyEntries(rows, budget.instrumentId);
-            const draws: BudgetFundDrawInterface[] = [];
-
-            for (const { fund, from, until } of funds.sort((first, second) => first.fund.dueAt.getTime() - second.fund.dueAt.getTime())) {
-                const eligible = entries.filter(
-                    entry =>
-                        entry.categoryId === fund.categoryId && entry.operatedAt.getTime() >= from && entry.operatedAt.getTime() < until
-                );
-
-                draws.push(...matchFundSpend(applyFundDraws(eligible, draws), [fund]));
-            }
-
-            return { entries, draws };
-        });
-
         const loadClosedSpend = (
             budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId' | 'syncZone'>,
             limitedCategoryIds: ReadonlySet<number>,
-            openDueStarts: ReadonlyMap<number, number> | null
+            isReconstructed: boolean
         ) =>
-            Effect.fnUntraced(function* (window: BudgetPeriodWindowInterface, states: readonly BudgetFundCloseStateInterface[]) {
-                const detail = isDefined(openDueStarts)
-                    ? yield* loadReconstructedDraws(budget, window, states, openDueStarts)
-                    : yield* budgetFundSpendService.findSpentWithDrawsAgainst(
-                          budget,
-                          states.map(state => state.fund),
-                          window.periodStart,
-                          window.nextPeriodStart
-                      );
-
-                if (!isDefined(detail)) {
+            Effect.fnUntraced(function* (window: BudgetPeriodWindowInterface, funds: readonly BudgetFundMatchInterface[]) {
+                if (isReconstructed) {
                     const spent = yield* budgetRepository.findBudgetSpentByCategory(
                         window.periodStart,
                         window.nextPeriodStart,
@@ -147,7 +94,12 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                     return { spent, fundCovered: NO_FUND_COVERED, draws: [] };
                 }
 
-                const { entries, draws } = detail;
+                const { entries, draws } = yield* budgetFundSpendService.findSpentWithDrawsAgainst(
+                    budget,
+                    funds,
+                    window.periodStart,
+                    window.nextPeriodStart
+                );
 
                 return {
                     spent: computeSpent(entries, budget.instrumentId),
@@ -162,17 +114,16 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 'id' | 'instrumentId' | 'overallLimit' | 'otherLimit' | 'otherRolloverMode' | 'limitSource' | 'syncZone'
             >,
             categoryLimits: readonly BudgetCategoryLimitEntityInterface[],
-            openDueStarts: ReadonlyMap<number, number> | null
+            isReconstructed: boolean
         ) => {
-            const isReconstructed = isDefined(openDueStarts);
-            const loadSpend = loadClosedSpend(budget, new Set(categoryLimits.map(limit => limit.categoryId)), openDueStarts);
+            const loadSpend = loadClosedSpend(budget, new Set(categoryLimits.map(limit => limit.categoryId)), isReconstructed);
 
             return Effect.fnUntraced(function* (
                 window: BudgetPeriodWindowInterface,
                 carryIn: BudgetCarryOutsInterface,
-                states: readonly BudgetFundCloseStateInterface[]
+                funds: readonly BudgetFundMatchInterface[]
             ) {
-                const { spent, fundCovered, draws } = yield* loadSpend(window, states);
+                const { spent, fundCovered, draws } = yield* loadSpend(window, funds);
                 const overallLimit = yield* resolveOverallLimit(budget, window);
                 const limits = isReconstructed
                     ? categoryLimits.map(limit => ({ ...limit, rolloverMode: BudgetRolloverModeEnum.NONE }))
@@ -355,22 +306,6 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             return { fund: { ...state.fund, fundedAmount, dueAt }, consumed, isFinished: false };
         };
 
-        const getOpenDueStarts = (states: readonly BudgetFundCloseStateInterface[], closedThrough: Date) => {
-            const starts = new Map<number, number>();
-
-            for (const state of states) {
-                const { fund, isFinished } = settleClosedFund(state, closedThrough);
-
-                if (!isFinished) {
-                    const start = computeFundDueWindow(fund.dueAt).periodStart.getTime();
-
-                    starts.set(fund.categoryId, Math.min(starts.get(fund.categoryId) ?? Infinity, start));
-                }
-            }
-
-            return starts;
-        };
-
         const advanceFundsThroughWindow = (
             states: readonly BudgetFundCloseStateInterface[],
             budget: BudgetEntityInterface,
@@ -516,6 +451,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 yield* Db.transaction(
                     Effect.gen(function* () {
                         const categoryLimits = yield* budgetCategoryLimitRepository.getByBudget(budget.id);
+                        const snapshotPeriod = makeSnapshotPeriod(budget, categoryLimits, !isDefined(latestSnapshot));
                         const originalFunds = yield* budgetSinkingFundRepository.getByBudget(budget.id);
                         const [firstWindow] = windows;
                         const initialStates = yield* Effect.forEach(
@@ -529,12 +465,6 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                             { concurrency: 'unbounded' }
                         );
 
-                        const lastClosedWindow = windows[windows.length - 1];
-                        const snapshotPeriod = makeSnapshotPeriod(
-                            budget,
-                            categoryLimits,
-                            isDefined(latestSnapshot) ? null : getOpenDueStarts(initialStates, lastClosedWindow.nextPeriodStart)
-                        );
                         const closed = yield* Effect.reduce(
                             windows,
                             () => ({ carryIn: computeSnapshotCarryOuts(latestSnapshot), states: initialStates }),
@@ -543,7 +473,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                                     snapshotPeriod(
                                         window,
                                         accumulator.carryIn,
-                                        accumulator.states.filter(state => !state.isFinished)
+                                        accumulator.states.filter(state => !state.isFinished).map(state => state.fund)
                                     ),
                                     ({ carryOuts, draws }) => ({
                                         carryIn: carryOuts,
@@ -557,7 +487,11 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                         yield* refreshRecentPeriods(budget, updatedSnapshots);
                         yield* persistFunds(originalFunds, closed.states);
 
-                        yield* tuneLimits(budget, categoryLimits, lastClosedWindow, now);
+                        const lastClosedWindow = windows.at(-1);
+
+                        if (isDefined(lastClosedWindow)) {
+                            yield* tuneLimits(budget, categoryLimits, lastClosedWindow, now);
+                        }
                     })
                 );
             })
