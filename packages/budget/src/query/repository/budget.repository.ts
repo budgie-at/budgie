@@ -167,13 +167,13 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
             findMain: Db.query(db =>
                 db.query.BudgetEntityTable.findFirst({
                     where: { deletedAt: { isNull: true }, kind: BudgetKindEnum.MAIN },
-                    orderBy: { updatedAt: 'desc' }
+                    orderBy: { updatedAt: 'desc', id: 'asc' }
                 })
             ),
             findAllMain: Db.query(db =>
                 db.query.BudgetEntityTable.findMany({
                     where: { deletedAt: { isNull: true }, kind: BudgetKindEnum.MAIN },
-                    orderBy: { updatedAt: 'desc' }
+                    orderBy: { updatedAt: 'desc', id: 'asc' }
                 })
             ),
             findActiveEvents: (now: Date) =>
@@ -188,7 +188,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                                 gte(BudgetEntityTable.endsAt, startOfDay(now))
                             )
                         )
-                        .orderBy(asc(BudgetEntityTable.startsAt))
+                        .orderBy(asc(BudgetEntityTable.startsAt), asc(BudgetEntityTable.id))
                 ),
             findEvent: (id: number) =>
                 Db.query(db =>

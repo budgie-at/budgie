@@ -83,7 +83,7 @@ export class SyncRepository extends Context.Service<SyncRepository>()('@budgie/c
                                 or(isNull(SyncEntityTable.forwardSyncedAt), lt(SyncEntityTable.forwardSyncedAt, staleTime))
                             )
                         )
-                        .orderBy(asc(SyncEntityTable.forwardSyncedAt))
+                        .orderBy(asc(SyncEntityTable.forwardSyncedAt), asc(SyncEntityTable.id))
                 );
             }),
             recordError: Effect.fn('SyncRepository.recordError')(function* (id: number, error: string) {
@@ -164,7 +164,8 @@ export class SyncRepository extends Context.Service<SyncRepository>()('@budgie/c
             getByProvider: (provider: ExternalSourceEnum) =>
                 Db.query(db =>
                     db.query.SyncEntityTable.findMany({
-                        where: { provider, deletedAt: { isNull: true } }
+                        where: { provider, deletedAt: { isNull: true } },
+                        orderBy: { id: 'asc' }
                     })
                 ),
             findReconciledByAccountIds: (accountIds: number[]) =>
@@ -185,7 +186,9 @@ export class SyncRepository extends Context.Service<SyncRepository>()('@budgie/c
                 const ownership = yield* buildOwnershipCondition();
 
                 return yield* Db.query(db =>
-                    selectWithActiveAccount(db).where(and(...buildEnabledProviderConditions(provider), ownership))
+                    selectWithActiveAccount(db)
+                        .where(and(...buildEnabledProviderConditions(provider), ownership))
+                        .orderBy(asc(SyncEntityTable.id))
                 );
             }),
             getPendingBackwardSync: Effect.fn('SyncRepository.getPendingBackwardSync')(function* (provider: ExternalSourceEnum) {

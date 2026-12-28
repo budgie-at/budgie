@@ -98,6 +98,9 @@ export class TransactionRepository extends Context.Service<TransactionRepository
 
         const TransferCounterpartAccountTable = alias(AccountEntityTable, 'transfer_counterpart_account');
         const NOT_DELETED_ENTRY_RELATION_WHERE = { deletedAt: { isNull: true } } as const;
+        const LEDGER_ENTRIES_RELATION = {
+            [TransactionAssociationEnum.ENTRIES]: { where: transactionFilters.ledgerEntryFilter, orderBy: { id: 'asc' } }
+        } as const;
         const ENTRIES_WITH_MCC_CATEGORY_RELATIONS = {
             [TransactionAssociationEnum.ENTRIES]: {
                 where: transactionFilters.ledgerEntryFilter,
@@ -113,7 +116,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             Db.query(db =>
                 db.query.TransactionEntityTable.findMany({
                     where: { ...where, deletedAt: { isNull: true }, consolidationParentTransactionId: { isNull: true } },
-                    with: { [TransactionAssociationEnum.ENTRIES]: { where: transactionFilters.ledgerEntryFilter } },
+                    with: LEDGER_ENTRIES_RELATION,
                     ...(isDefined(orderBy) && { orderBy })
                 })
             );
@@ -173,9 +176,11 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 return yield* Db.query(db =>
                     db.query.TransactionEntityTable.findMany({
                         where: { id: { in: ids } },
+                        orderBy: { id: 'asc' },
                         with: {
                             [TransactionAssociationEnum.ENTRIES]: {
-                                where: entriesWhere
+                                where: entriesWhere,
+                                orderBy: { id: 'asc' }
                             }
                         }
                     })
@@ -317,6 +322,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                 )
                             )
                         )
+                        .orderBy(asc(TransactionEntityTable.id))
                 );
                 const duplicate = candidates.find(candidate => candidate.title.trim().toLocaleLowerCase() === input.normalizedTitle);
 
@@ -375,11 +381,8 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                             externalSource: { in: [...externalSources] },
                             ...(isDefined(transactionIds) && { id: { in: [...transactionIds] } })
                         },
-                        with: {
-                            [TransactionAssociationEnum.ENTRIES]: {
-                                where: transactionFilters.ledgerEntryFilter
-                            }
-                        }
+                        orderBy: { operatedAt: 'asc', id: 'asc' },
+                        with: LEDGER_ENTRIES_RELATION
                     })
                 );
             }),
@@ -421,7 +424,8 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                             }
                                         }
                                     ]
-                                }
+                                },
+                                orderBy: { id: 'asc' }
                             }
                         },
                         orderBy: (transaction, { desc }) => [desc(transaction.id)],
@@ -600,7 +604,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         Db.query(db =>
                             db.query.TransactionEntityTable.findMany({
                                 where: { syncId: { in: chunk } },
-                                with: { [TransactionAssociationEnum.ENTRIES]: true }
+                                with: { [TransactionAssociationEnum.ENTRIES]: { orderBy: { id: 'asc' } } }
                             })
                         )
                     ),
@@ -649,7 +653,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             FROM signals
             WHERE category_id IS NOT NULL
             GROUP BY category_id
-            ORDER BY COUNT(*) DESC
+            ORDER BY COUNT(*) DESC, category_id
             LIMIT ?`,
                     [mccCategoryId, mccCategoryId, limit]
                 ),
@@ -721,11 +725,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 Db.query(db =>
                     db.query.TransactionEntityTable.findFirst({
                         where: { id },
-                        with: {
-                            [TransactionAssociationEnum.ENTRIES]: {
-                                where: transactionFilters.ledgerEntryFilter
-                            }
-                        }
+                        with: LEDGER_ENTRIES_RELATION
                     })
                 ),
 

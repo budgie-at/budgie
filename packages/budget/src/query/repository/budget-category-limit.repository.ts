@@ -122,7 +122,8 @@ export class BudgetCategoryLimitRepository extends Context.Service<BudgetCategor
                 getByBudget: (budgetId: number) =>
                     Db.query(db =>
                         db.query.BudgetCategoryLimitEntityTable.findMany({
-                            where: { budgetId, deletedAt: { isNull: true } }
+                            where: { budgetId, deletedAt: { isNull: true } },
+                            orderBy: { categoryId: 'asc' }
                         })
                     )
             };

@@ -27,7 +27,7 @@ export class BudgetSinkingFundRepository extends Context.Service<BudgetSinkingFu
                 Db.query(db =>
                     db.query.BudgetSinkingFundEntityTable.findMany({
                         where: { budgetId, deletedAt: { isNull: true } },
-                        orderBy: { dueAt: 'asc' }
+                        orderBy: { dueAt: 'asc', id: 'asc' }
                     })
                 )
         })

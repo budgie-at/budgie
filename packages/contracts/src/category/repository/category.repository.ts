@@ -150,9 +150,9 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                 ),
             findAllNonSystemLocalized: (language: LanguageEnum, syncZone: string = PERSONAL_SYNC_ZONE) =>
                 Db.query(db =>
-                    buildLocalizedCategoryBaseQuery(db, language).where(
-                        and(eq(CategoryEntityTable.isSystemCategory, false), eq(CategoryEntityTable.syncZone, syncZone))
-                    )
+                    buildLocalizedCategoryBaseQuery(db, language)
+                        .where(and(eq(CategoryEntityTable.isSystemCategory, false), eq(CategoryEntityTable.syncZone, syncZone)))
+                        .orderBy(asc(CategoryEntityTable.id))
                 ),
             findBySearchQuery: (search: string, includeDefault: boolean, language: LanguageEnum, syncZone: string = PERSONAL_SYNC_ZONE) => {
                 const trimmed = search.trim();
@@ -217,7 +217,8 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                 Db.query(db => buildLocalizedCategoryBaseQuery(db, language).where(inArray(CategoryEntityTable.id, ids))),
             findAllNonSystem: Db.query(db =>
                 db.query.CategoryEntityTable.findMany({
-                    where: { isSystemCategory: false }
+                    where: { isSystemCategory: false },
+                    orderBy: { id: 'asc' }
                 })
             )
         };

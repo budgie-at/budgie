@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- File owns the single multi-stage statistics SQL aggregation pipeline that must stay together */
-import { SQL, and, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import { SQL, and, asc, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -171,7 +171,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .where(where)
                 .groupBy(TransactionEntryEntityTable.categoryId, categoryTitleSql)
                 .having(ne(amountSql, 0))
-                .orderBy(desc(amountSql));
+                .orderBy(desc(amountSql), asc(TransactionEntryEntityTable.categoryId));
         };
 
         const buildTagBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
@@ -183,7 +183,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .where(where)
                 .groupBy(TagEntityTable.id)
                 .having(ne(amountSql, 0))
-                .orderBy(desc(amountSql));
+                .orderBy(desc(amountSql), asc(TagEntityTable.id));
         };
 
         const buildMerchantBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
@@ -194,7 +194,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .where(where)
                 .groupBy(titleSql)
                 .having(ne(amountSql, 0))
-                .orderBy(desc(amountSql));
+                .orderBy(desc(amountSql), asc(titleSql));
         };
 
         const buildAccountBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
@@ -204,7 +204,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .where(where)
                 .groupBy(AccountEntityTable.id)
                 .having(ne(amountSql, 0))
-                .orderBy(desc(amountSql));
+                .orderBy(desc(amountSql), asc(AccountEntityTable.id));
         };
 
         const escapeLikePattern = (value: string) => value.replaceAll(/[\\%_]/gu, match => `\\${match}`);
@@ -415,7 +415,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(language))
                 .where(where)
                 .groupBy(CategoryEntityTable.id, categoryTitleSql, monthSql)
-                .orderBy(monthSql, desc(amountSql));
+                .orderBy(monthSql, desc(amountSql), asc(CategoryEntityTable.id));
         };
 
         const buildRunwayTagDriverSeriesQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
@@ -428,7 +428,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .leftJoin(TagEntityTable, eq(TransactionTagsEntityTable.tagId, TagEntityTable.id))
                 .where(where)
                 .groupBy(TagEntityTable.id, tagTitleSql, monthSql)
-                .orderBy(monthSql, desc(amountSql));
+                .orderBy(monthSql, desc(amountSql), asc(TagEntityTable.id));
         };
 
         return {

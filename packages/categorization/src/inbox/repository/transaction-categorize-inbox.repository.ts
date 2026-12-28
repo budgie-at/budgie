@@ -142,7 +142,7 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
                             )
                         )
                         .where(where)
-                        .orderBy(desc(TransactionEntityTable.operatedAt))
+                        .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
                 );
 
             const selectEvidence = (db: DB, labelId: SQL<number>) =>

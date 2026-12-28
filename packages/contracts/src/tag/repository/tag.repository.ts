@@ -1,4 +1,4 @@
-import { and, count, countDistinct, desc, eq, gte, isNull, max } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, gte, isNull, max } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -104,15 +104,21 @@ export class TagRepository extends Context.Service<TagRepository>()('@budgie/con
                     )
                     .groupBy(TagEntityTable.id)
                     .having(gte(countDistinct(TransactionEntityTable.id), 2))
-                    .orderBy(desc(countDistinct(TransactionEntityTable.id)), desc(max(TransactionEntityTable.operatedAt)))
+                    .orderBy(
+                        desc(countDistinct(TransactionEntityTable.id)),
+                        desc(max(TransactionEntityTable.operatedAt)),
+                        asc(TagEntityTable.id)
+                    )
                     .limit(limit)
             ),
-        findByIds: (ids: number[]) => Db.query(db => db.query.TagEntityTable.findMany({ where: { id: { in: ids } } })),
+        findByIds: (ids: number[]) =>
+            Db.query(db => db.query.TagEntityTable.findMany({ where: { id: { in: ids } }, orderBy: { id: 'asc' } })),
         findBySearchQuery: (search: string) => {
             const pattern = `%${search.trim().toLowerCase()}%`;
 
             return Db.query(db =>
                 db.query.TagEntityTable.findMany({
+                    orderBy: { id: 'asc' },
                     ...(isNotEmptyString(search.trim()) && {
                         where: {
                             OR: [

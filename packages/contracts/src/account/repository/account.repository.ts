@@ -1,4 +1,4 @@
-import { and, count, eq, getTableColumns, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, getTableColumns, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -53,7 +53,8 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         id: { in: ids },
                         deletedAt: { isNull: true },
                         ...(isNotEmptyArray(excludedTypes) && { NOT: { type: { in: excludedTypes } } })
-                    }
+                    },
+                    orderBy: { id: 'asc' }
                 })
             );
         });
@@ -73,7 +74,8 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
 
                 return yield* Db.query(db =>
                     db.query.AccountEntityTable.findMany({
-                        where: { externalId: { in: externalIds }, deletedAt: { isNull: true } }
+                        where: { externalId: { in: externalIds }, deletedAt: { isNull: true } },
+                        orderBy: { id: 'asc' }
                     })
                 );
             }),
@@ -84,7 +86,8 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
 
                 return yield* Db.query(db =>
                     db.query.AccountEntityTable.findMany({
-                        where: { iban: { in: ibans }, deletedAt: { isNull: true } }
+                        where: { iban: { in: ibans }, deletedAt: { isNull: true } },
+                        orderBy: { isActive: 'asc', id: 'asc' }
                     })
                 );
             }),
@@ -96,7 +99,10 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 }
 
                 return yield* Db.query(db =>
-                    db.query.AccountEntityTable.findMany({ where: { OR: [{ externalId: { in: keys } }, { iban: { in: keys } }] } })
+                    db.query.AccountEntityTable.findMany({
+                        where: { OR: [{ externalId: { in: keys } }, { iban: { in: keys } }] },
+                        orderBy: { id: 'asc' }
+                    })
                 );
             }),
             findExternalIdAliases: Effect.fn('AccountRepository.findExternalIdAliases')(function* (externalIds: string[]) {
@@ -110,6 +116,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         .from(AccountExternalIdEntityTable)
                         .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, AccountExternalIdEntityTable.accountId))
                         .where(inArray(AccountExternalIdEntityTable.externalId, externalIds))
+                        .orderBy(asc(AccountEntityTable.id))
                 );
             }),
             addExternalIdAlias: (externalId: string, accountId: number) =>
@@ -158,10 +165,13 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 ),
             findExternal: Db.query(db => db.query.AccountEntityTable.findMany({ where: { isExternal: true } })),
             deleteById: (id: number) => Db.query(db => db.delete(AccountEntityTable).where(eq(AccountEntityTable.id, id))),
-            getAllActiveAccounts: Db.query(db => db.select().from(AccountEntityTable).where(isNull(AccountEntityTable.deletedAt))),
+            getAllActiveAccounts: Db.query(db =>
+                db.select().from(AccountEntityTable).where(isNull(AccountEntityTable.deletedAt)).orderBy(asc(AccountEntityTable.id))
+            ),
             findActiveInstallmentAccounts: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
-                    where: { deletedAt: { isNull: true }, debtType: AccountDebtTypeEnum.INSTALLMENT }
+                    where: { deletedAt: { isNull: true }, debtType: AccountDebtTypeEnum.INSTALLMENT },
+                    orderBy: { id: 'asc' }
                 })
             ),
             getAllActiveAccountsExceptBankAuthoritative: Db.query(db =>
@@ -173,7 +183,8 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
             getAll: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
                     where: { parentId: { isNull: true }, deletedAt: { isNull: true } },
-                    with: { [AccountAssociationEnum.INSTRUMENT]: true }
+                    with: { [AccountAssociationEnum.INSTRUMENT]: true },
+                    orderBy: { id: 'asc' }
                 })
             ),
             findByIdIncludingArchived: (id: number) =>
@@ -186,7 +197,8 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
             findByExternalSource: (externalSource: ExternalSourceEnum) =>
                 Db.query(db =>
                     db.query.AccountEntityTable.findMany({
-                        where: { externalSource, deletedAt: { isNull: true } }
+                        where: { externalSource, deletedAt: { isNull: true } },
+                        orderBy: { id: 'asc' }
                     })
                 ),
             bulkCreate,
@@ -200,6 +212,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 Db.query(db =>
                     db.query.AccountEntityTable.findMany({
                         where: buildSearchWhereClause(search, filter),
+                        orderBy: { id: 'asc' },
                         with: { [AccountAssociationEnum.INSTRUMENT]: true }
                     })
                 ),
@@ -208,23 +221,25 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                     db.query.AccountEntityTable.findMany({
                         where: buildSearchWhereClause(search, filter),
                         with: { [AccountAssociationEnum.INSTRUMENT]: true },
-                        orderBy: (table, { desc: descending, sql: rawSql }) => [
+                        orderBy: (table, { asc: ascending, desc: descending, sql: rawSql }) => [
                             descending(table.isActive),
-                            descending(rawSql`COALESCE((SELECT amount FROM account_balances WHERE account_id = ${table.id}), 0)`)
+                            descending(rawSql`COALESCE((SELECT amount FROM account_balances WHERE account_id = ${table.id}), 0)`),
+                            ascending(table.id)
                         ]
                     })
                 ),
             getAllInactive: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
                     where: { parentId: { isNull: true }, deletedAt: { isNull: true }, isActive: false },
-                    with: { [AccountAssociationEnum.INSTRUMENT]: true }
+                    with: { [AccountAssociationEnum.INSTRUMENT]: true },
+                    orderBy: { id: 'asc' }
                 })
             ),
             getAllArchived: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
                     where: { parentId: { isNull: true }, deletedAt: { isNotNull: true } },
                     with: { [AccountAssociationEnum.INSTRUMENT]: true },
-                    orderBy: (table, { desc: descending }) => [descending(table.deletedAt)]
+                    orderBy: { deletedAt: 'desc', id: 'asc' }
                 })
             ),
             findById: (id: number) =>
@@ -238,7 +253,8 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 Db.query(db =>
                     db.query.AccountEntityTable.findMany({
                         where: { integrationId, deletedAt: { isNull: true } },
-                        with: { [AccountAssociationEnum.INSTRUMENT]: true }
+                        with: { [AccountAssociationEnum.INSTRUMENT]: true },
+                        orderBy: { id: 'asc' }
                     })
                 )
         };

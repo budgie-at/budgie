@@ -6,7 +6,7 @@ import * as Layer from 'effect/Layer';
 
 import type { LanguageEnum, RuleCreateEntityInterface, RuleUpdateEntityInterface } from '@budgie/contracts';
 
-const ACTIVE_CHILD_WHERE = { deletedAt: { isNull: true } } as const;
+const ACTIVE_CHILDREN = { where: { deletedAt: { isNull: true } }, orderBy: { id: 'asc' } } as const;
 
 export class RuleRepository extends Context.Service<RuleRepository>()('@budgie/rules/RuleRepository', {
     make: Effect.succeed({
@@ -21,7 +21,7 @@ export class RuleRepository extends Context.Service<RuleRepository>()('@budgie/r
                 where: { deletedAt: { isNull: true } },
                 orderBy: { id: 'asc' },
                 with: {
-                    conditions: { where: ACTIVE_CHILD_WHERE }
+                    conditions: ACTIVE_CHILDREN
                 }
             })
         ),
@@ -42,8 +42,8 @@ export class RuleRepository extends Context.Service<RuleRepository>()('@budgie/r
                 where: { enabled: true, deletedAt: { isNull: true } },
                 orderBy: { id: 'asc' },
                 with: {
-                    conditions: { where: ACTIVE_CHILD_WHERE },
-                    actions: { where: ACTIVE_CHILD_WHERE }
+                    conditions: ACTIVE_CHILDREN,
+                    actions: ACTIVE_CHILDREN
                 }
             })
         ),
@@ -52,8 +52,8 @@ export class RuleRepository extends Context.Service<RuleRepository>()('@budgie/r
                 db.query.RuleEntityTable.findFirst({
                     where: { id, deletedAt: { isNull: true } },
                     with: {
-                        conditions: { where: ACTIVE_CHILD_WHERE },
-                        actions: { where: ACTIVE_CHILD_WHERE }
+                        conditions: ACTIVE_CHILDREN,
+                        actions: ACTIVE_CHILDREN
                     }
                 })
             ),
@@ -63,9 +63,9 @@ export class RuleRepository extends Context.Service<RuleRepository>()('@budgie/r
                     where: { deletedAt: { isNull: true } },
                     orderBy: { id: 'asc' },
                     with: {
-                        conditions: { where: ACTIVE_CHILD_WHERE },
+                        conditions: ACTIVE_CHILDREN,
                         actions: {
-                            where: ACTIVE_CHILD_WHERE,
+                            ...ACTIVE_CHILDREN,
                             with: {
                                 category: buildTranslatedCategoryRelation(language),
                                 tag: true,

@@ -96,7 +96,12 @@ export class TransactionPatternRepository extends Context.Service<TransactionPat
                         .innerJoin(TransactionEntryEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                         .where(buildPatternLookupWhere(patterns, groupColumn))
                         .groupBy(TransactionEntryEntityTable.categoryId, titleSource, TransactionTagsEntityTable.tagId)
-                        .orderBy(TransactionEntryEntityTable.categoryId, titleSource, desc(sql`COUNT(${TransactionTagsEntityTable.tagId})`))
+                        .orderBy(
+                            TransactionEntryEntityTable.categoryId,
+                            titleSource,
+                            desc(sql`COUNT(${TransactionTagsEntityTable.tagId})`),
+                            TransactionTagsEntityTable.tagId
+                        )
                 );
 
                 const patternKeys = new Set(patterns.map(pattern => `${pattern.categoryId}-${pattern.title}`));

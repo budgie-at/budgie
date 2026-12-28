@@ -43,14 +43,14 @@ export class BudgetPeriodSnapshotRepository extends Context.Service<BudgetPeriod
                         where: { budgetId, deletedAt: { isNull: true } },
                         orderBy: { periodStart: 'desc' },
                         limit,
-                        with: { categories: { where: { deletedAt: { isNull: true } } } }
+                        with: { categories: { where: { deletedAt: { isNull: true } }, orderBy: { categoryId: 'asc' } } }
                     })
                 ),
             findById: (id: number) =>
                 Db.query(db =>
                     db.query.BudgetPeriodSnapshotEntityTable.findFirst({
                         where: { id, deletedAt: { isNull: true } },
-                        with: { categories: { where: { deletedAt: { isNull: true } } } }
+                        with: { categories: { where: { deletedAt: { isNull: true } }, orderBy: { categoryId: 'asc' } } }
                     })
                 ),
             updateSnapshot: (id: number, input: BudgetPeriodSnapshotUpdateInterface) =>

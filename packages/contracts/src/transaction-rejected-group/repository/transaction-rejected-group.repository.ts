@@ -39,7 +39,8 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                             externalId: true,
                             externalSource: true
                         },
-                        where: { deletedAt: { isNull: true }, consolidationParentTransactionId: { in: [...parentIds] } }
+                        where: { deletedAt: { isNull: true }, consolidationParentTransactionId: { in: [...parentIds] } },
+                        orderBy: { id: 'asc' }
                     })
                 );
 

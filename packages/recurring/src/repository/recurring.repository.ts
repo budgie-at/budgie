@@ -129,13 +129,16 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                                 or(ne(TransactionEntityTable.title, ''), ne(TransactionEntityTable.comment, ''), categorizedTransactions),
                                 filter
                             )
-                        );
+                        )
+                        .orderBy(asc(TransactionEntityTable.id), asc(TransactionEntryEntityTable.id));
                 }).pipe(Effect.map(mergeChargeEntries));
         const liveLinkedTransactions = sql`${TransactionEntityTable.id} IN (SELECT ${RecurringSeriesTransactionEntityTable.transactionId} FROM ${RecurringSeriesTransactionEntityTable} WHERE ${RecurringSeriesTransactionEntityTable.deletedAt} IS NULL)`;
         const updateSeriesDeletedAt = (condition: SQL | undefined, deletedAt: Date | null) =>
             Db.query(db => db.update(RecurringSeriesEntityTable).set({ deletedAt, updatedAt: new Date() }).where(condition).returning());
         const findLinksWhere = (condition: SQL | undefined) =>
-            Db.query(db => db.select().from(RecurringSeriesTransactionEntityTable).where(condition));
+            Db.query(db =>
+                db.select().from(RecurringSeriesTransactionEntityTable).where(condition).orderBy(RecurringSeriesTransactionEntityTable.id)
+            );
 
         return Effect.succeed({
             findCharges: (defaultInstrumentId: number | null, since: Date, kind = RecurringSeriesKindEnum.EXPENSE) =>

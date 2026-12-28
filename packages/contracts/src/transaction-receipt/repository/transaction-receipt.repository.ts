@@ -1,4 +1,4 @@
-import { and, between, count, desc, eq, inArray, isNotNull, isNull, notExists, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, between, count, desc, eq, inArray, isNotNull, isNull, notExists, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -44,6 +44,7 @@ export class TransactionReceiptRepository extends Context.Service<TransactionRec
                         .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, AccountExternalIdEntityTable.accountId))
                         .innerJoin(InstrumentEntityTable, eq(InstrumentEntityTable.id, AccountEntityTable.instrumentId))
                         .where(and(eq(AccountExternalIdEntityTable.externalId, cardExternalId), buildActiveAccountCondition(currency)))
+                        .orderBy(asc(AccountEntityTable.id))
                 ).pipe(Effect.map(rows => rows.at(0)?.accountId ?? null));
 
             const findLatestExpenseAccountId = (currency: CurrencyEnum) =>
@@ -74,7 +75,11 @@ export class TransactionReceiptRepository extends Context.Service<TransactionRec
                         .leftJoin(TransactionReceiptEntityTable, eq(TransactionReceiptEntityTable.transactionId, TransactionEntityTable.id))
                         .where(and(expenseEntryCondition, isNotNull(TransactionEntryEntityTable.categoryId), merchantCondition))
                         .groupBy(TransactionEntryEntityTable.categoryId)
-                        .orderBy(desc(count()), desc(sql`max(${TransactionEntityTable.operatedAt})`))
+                        .orderBy(
+                            desc(count()),
+                            desc(sql`max(${TransactionEntityTable.operatedAt})`),
+                            asc(TransactionEntryEntityTable.categoryId)
+                        )
                         .limit(1)
                 ).pipe(Effect.map(rows => rows.at(0)?.categoryId ?? null));
 

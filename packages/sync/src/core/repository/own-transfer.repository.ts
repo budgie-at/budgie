@@ -88,7 +88,7 @@ export class OwnTransferRepository extends Context.Service<OwnTransferRepository
                         ...(!isDefined(transactionIds) && { externalSource: { isNotNull: true } }),
                         type: { in: [TransactionTypeEnum.EXPENSE, TransactionTypeEnum.INCOME] }
                     },
-                    with: { entries: { where: transactionFilters.ledgerEntryFilter } }
+                    with: { entries: { where: transactionFilters.ledgerEntryFilter, orderBy: { id: 'asc' } } }
                 })
             );
 
@@ -123,9 +123,8 @@ export class OwnTransferRepository extends Context.Service<OwnTransferRepository
                         },
                         with: {
                             entries: {
-                                where: {
-                                    ...transactionFilters.ledgerEntryFilter
-                                },
+                                where: transactionFilters.ledgerEntryFilter,
+                                orderBy: { id: 'asc' },
                                 with: { account: { columns: { externalId: true } } }
                             }
                         }

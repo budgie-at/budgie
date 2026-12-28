@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNotNull, isNull, min, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, min, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -95,13 +95,15 @@ export class DebtEventRepository extends Context.Service<DebtEventRepository>()(
         findByAccountId: (accountId: number) =>
             Db.query(db =>
                 db.query.DebtEventEntityTable.findMany({
-                    where: { debtAccountId: accountId, deletedAt: { isNull: true } }
+                    where: { debtAccountId: accountId, deletedAt: { isNull: true } },
+                    orderBy: { id: 'asc' }
                 })
             ),
         findByAccountIdAndSource: (accountId: number, source: DebtEventSourceEnum) =>
             Db.query(db =>
                 db.query.DebtEventEntityTable.findMany({
-                    where: { debtAccountId: accountId, source, deletedAt: { isNull: true } }
+                    where: { debtAccountId: accountId, source, deletedAt: { isNull: true } },
+                    orderBy: { id: 'asc' }
                 })
             ),
         findByAccountIdsAndSource: (accountIds: readonly number[], source: DebtEventSourceEnum) =>
@@ -117,6 +119,7 @@ export class DebtEventRepository extends Context.Service<DebtEventRepository>()(
                                   isNull(DebtEventEntityTable.deletedAt)
                               )
                           )
+                          .orderBy(asc(DebtEventEntityTable.id))
                   )
                 : Effect.succeed([]),
         updateById: (

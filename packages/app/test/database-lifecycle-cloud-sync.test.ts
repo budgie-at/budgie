@@ -1,23 +1,32 @@
 import { vi } from 'bun:test';
 
 import { CloudSyncService } from '@budgie/cloud-sync';
-import { Db } from '@budgie/contracts';
+import { Db, SyncRecordRepository } from '@budgie/contracts';
 import { TransferConsolidationDrainerService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
+import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
+import * as Fiber from 'effect/Fiber';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
+import * as Queue from 'effect/Queue';
+import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as Stream from 'effect/Stream';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { DatabaseLifecycleOperationEnum } from '../src/@generic/drizzle/enum/database-lifecycle-operation.enum';
 import { DatabaseConnectionService } from '../src/@generic/drizzle/service/database-connection.service';
 import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/database-lifecycle.service';
+import { DatabaseMaintenanceService } from '../src/@generic/drizzle/service/database-maintenance.service';
 import { Workload } from '../src/@generic/service/workload.service';
 import { HistoricalMarketDataDrainerService } from '../src/market-data/service/historical-market-data-drainer.service';
 import { RuleApplicationDrainerService } from '../src/rule/service/rule-application-drainer.service';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
+import { makeRecordingDatabase } from './fixture/make-recording-database';
 
+vi.mock('@effect/sql-sqlite-react-native/SqliteClient', async () => ({ withAsyncQuery: (await import('effect/Function')).identity }));
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('../src/@generic/drizzle/service/database-connection.service', async () => {
     const Context = await import('effect/Context');
@@ -36,7 +45,7 @@ vi.mock('../src/market-data/service/historical-market-data-drainer.service', asy
 });
 vi.mock('../src/sync/layer/transfer-consolidation-drainer.layer', () => ({ transferConsolidationDrainerLayer: undefined }));
 
-const makeHarness = (wasSyncRunning: boolean) => {
+const makeHarness = (wasSyncRunning: boolean, databaseLayer: Layer.Layer<Db> = inertDbLayer) => {
     const events: string[] = [];
     const record = (event: string) => Effect.sync(() => void events.push(event));
     const dependencies = Layer.mergeAll(
@@ -45,8 +54,8 @@ const makeHarness = (wasSyncRunning: boolean) => {
         Layer.mock(TransferConsolidationDrainerService)({ cancelPending: () => Effect.void }),
         Layer.mock(RuleApplicationDrainerService)({ cancelPending: () => Effect.void }),
         Layer.mock(HistoricalMarketDataDrainerService)({ cancelScheduledDrain: Effect.void })
-    ).pipe(Layer.provideMerge(Layer.mergeAll(inertDbLayer, FetchHttpClient.layer)));
-    const lifecycleLayer = Layer.effect(DatabaseLifecycleService, DatabaseLifecycleService.make).pipe(Layer.provide(dependencies));
+    ).pipe(Layer.provideMerge(Layer.mergeAll(databaseLayer, FetchHttpClient.layer)));
+    const lifecycleLayer = Layer.effect(DatabaseLifecycleService, DatabaseLifecycleService.make).pipe(Layer.provideMerge(dependencies));
     const cloudSyncLayer = Layer.mock(CloudSyncService)({
         stop: () => record('stop').pipe(Effect.as(wasSyncRunning)),
         start: () => record('start')
@@ -122,5 +131,37 @@ describe('database lifecycle cloud sync', () => {
 
             expect(harness.events).toEqual(['close']);
         })
+    );
+    it.effect('replaces the database only after a running statistics refresh ends, and starts no refresh afterwards', () =>
+        Effect.gen(function* () {
+            const { client, layer, statements: events } = yield* makeRecordingDatabase;
+            const changes = yield* Queue.unbounded<ReadonlyArray<string>>();
+            const isWriterReleased = yield* Deferred.make<void>();
+            const importPayments = Effect.andThen(Queue.offer(changes, ['transactions']), TestClock.adjust('6 seconds'));
+
+            yield* Effect.gen(function* () {
+                const lifecycle = yield* DatabaseLifecycleService;
+                const maintenance = yield* DatabaseMaintenanceService.make;
+
+                yield* Effect.forkChild(maintenance.refreshStatisticsAfter(Stream.fromQueue(changes)));
+                yield* Effect.forkChild(client.withTransaction(Deferred.await(isWriterReleased)));
+                yield* importPayments;
+
+                const replacement = yield* Effect.forkChild(
+                    lifecycle.run(
+                        DatabaseLifecycleOperationEnum.IMPORT,
+                        Effect.sync(() => void events.push('replace'))
+                    )
+                );
+
+                yield* TestClock.adjust('1 second');
+                expect(events).toEqual(['BEGIN']);
+
+                yield* Deferred.succeed(isWriterReleased, void 0);
+                yield* Fiber.join(replacement);
+                yield* importPayments;
+                expect(events).toEqual(['BEGIN', 'COMMIT', 'PRAGMA optimize', 'PRAGMA writable_schema = RESET', 'replace']);
+            }).pipe(Effect.provide([makeHarness(false, layer).lifecycleLayer, Layer.mock(SyncRecordRepository)({})]));
+        }).pipe(Effect.provide(Reactivity.layer))
     );
 });

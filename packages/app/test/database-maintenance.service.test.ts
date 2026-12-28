@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { Db, makeEffectSqliteClientDatabase, SyncRecordRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
+import * as Context from 'effect/Context';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -24,6 +25,7 @@ import { Workload } from '../src/@generic/service/workload.service';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 import { makeInertSqlClient } from './fixture/inert-sql-client';
+import { makeRecordingDatabase } from './fixture/make-recording-database';
 
 vi.mock('@effect/sql-sqlite-react-native/SqliteClient', async () => ({ withAsyncQuery: (await import('effect/Function')).identity }));
 
@@ -118,6 +120,8 @@ describe('DatabaseMaintenanceService.packSyncRecords', () => {
     });
 });
 
+const REFRESH_STATEMENTS = ['PRAGMA optimize', 'PRAGMA writable_schema = RESET'];
+
 const openDatabaseFile = Effect.acquireRelease(
     Effect.sync(() => {
         const directory = mkdtempSync(join(tmpdir(), 'budgie-maintenance-'));
@@ -141,7 +145,7 @@ const readPlan = (connection: DatabaseSync): string =>
     JSON.stringify(connection.prepare('EXPLAIN QUERY PLAN SELECT * FROM payments WHERE account = 1 AND category = 1').all());
 
 const setupPayments = Effect.gen(function* () {
-    const { writer, readers } = yield* openDatabaseFile;
+    const { directory, writer, readers } = yield* openDatabaseFile;
 
     writer.exec(`
         PRAGMA journal_mode = WAL;
@@ -171,7 +175,7 @@ const setupPayments = Effect.gen(function* () {
         ANALYZE sqlite_schema;
     `);
 
-    return { writer, readers };
+    return { directory, writer, readers };
 }).pipe(Effect.orDie);
 
 const compact = Effect.flatMap(DatabaseMaintenanceService.make, service => service.compact()).pipe(
@@ -232,36 +236,87 @@ describe('DatabaseMaintenanceService.compact', () => {
     });
 });
 
-describe('DatabaseMaintenanceService.refreshStatisticsAfter', () => {
-    it.effect('refreshes once after an import settles, not once per batch', () =>
-        Effect.gen(function* () {
-            const statements: string[] = [];
-            const database = yield* makeDatabase(sql => {
-                statements.push(sql);
+const startRefreshing = Effect.fnUntraced(function* (databaseLayer: Layer.Layer<Db>) {
+    const changes = yield* Queue.unbounded<ReadonlyArray<string>>();
+    const context = yield* Layer.build(Workload.layer.pipe(Layer.provideMerge(Layer.merge(databaseLayer, FetchHttpClient.layer))));
 
-                return [];
-            });
-            const changes = yield* Queue.unbounded<ReadonlyArray<string>>();
-            const layer = Workload.layer.pipe(
-                Layer.provideMerge(Layer.mergeAll(Layer.succeed(Db, withReplicas(database, [database])), FetchHttpClient.layer))
-            );
-
-            yield* Effect.forkChild(
-                Effect.flatMap(DatabaseMaintenanceService.make, service => service.refreshStatisticsAfter(Stream.fromQueue(changes))).pipe(
-                    Effect.provide(layer)
-                )
-            );
-            yield* Queue.offer(changes, ['settings']);
-            yield* TestClock.adjust('1 minute');
-            expect(statements).toEqual([]);
-
-            yield* Effect.forEach([1, 2, 3], () =>
-                Effect.andThen(Queue.offer(changes, ['transactions', 'transaction_entries']), TestClock.adjust('1 second'))
-            );
-            expect(statements).toEqual([]);
-
-            yield* TestClock.adjust('1 minute');
-            expect(statements).toEqual(['PRAGMA optimize', 'PRAGMA writable_schema = RESET']);
-        }).pipe(Effect.provide(Layer.merge(Layer.mock(SyncRecordRepository)({}), Reactivity.layer)))
+    yield* Effect.forkChild(
+        Effect.flatMap(DatabaseMaintenanceService.make, service => service.refreshStatisticsAfter(Stream.fromQueue(changes))).pipe(
+            Effect.provide(context)
+        )
     );
+
+    return {
+        workload: Context.get(context, Workload),
+        importPayments: Effect.andThen(Queue.offer(changes, ['transactions', 'transaction_entries']), TestClock.adjust('1 second')),
+        changeSettings: Queue.offer(changes, ['settings'])
+    };
+});
+
+describe('DatabaseMaintenanceService.refreshStatisticsAfter', () => {
+    it.layer(Layer.merge(Layer.mock(SyncRecordRepository)({}), Reactivity.layer))('after imports', it => {
+        it.effect('refreshes once after an import settles, not once per batch', () =>
+            Effect.gen(function* () {
+                const { statements, layer } = yield* makeRecordingDatabase;
+                const { changeSettings, importPayments } = yield* startRefreshing(layer);
+
+                yield* changeSettings;
+                yield* TestClock.adjust('1 minute');
+                expect(statements).toEqual([]);
+
+                yield* Effect.repeat(importPayments, { times: 2 });
+                expect(statements).toEqual([]);
+
+                yield* TestClock.adjust('1 minute');
+                expect(statements).toEqual(REFRESH_STATEMENTS);
+            })
+        );
+
+        it.effect('keeps the old statistics while the database is busy and refreshes after the next import', () =>
+            Effect.gen(function* () {
+                const { directory, writer, readers } = yield* setupPayments;
+                const { importPayments } = yield* startRefreshing(yield* provideConnections(writer, readers));
+                const otherWriter = yield* Effect.acquireRelease(
+                    Effect.sync(() => new DatabaseSync(join(directory, 'budgie.db'))),
+                    connection => Effect.sync(() => void connection.close())
+                );
+
+                writer.exec('PRAGMA busy_timeout = 10');
+                otherWriter.exec('BEGIN IMMEDIATE');
+                yield* importPayments;
+                yield* TestClock.adjust('1 minute');
+                readers.forEach(reader => {
+                    expect(readPlan(reader)).toContain('payments_category_idx');
+                });
+
+                otherWriter.exec('COMMIT');
+                yield* importPayments;
+                yield* TestClock.adjust('1 minute');
+                readers.forEach(reader => {
+                    expect(readPlan(reader)).toContain('payments_account_idx');
+                });
+            })
+        );
+
+        it.effect('waits in the background and refreshes once work is allowed again', () =>
+            Effect.gen(function* () {
+                const { statements, layer } = yield* makeRecordingDatabase;
+                const { importPayments, workload } = yield* startRefreshing(layer);
+                const isReleased = yield* Deferred.make<void>();
+
+                yield* Effect.forkChild(workload.run(Deferred.await(isReleased)));
+                yield* importPayments;
+                yield* TestClock.adjust('1 minute');
+                yield* workload.interruptBackground;
+                yield* Deferred.succeed(isReleased, void 0);
+                yield* importPayments;
+                yield* TestClock.adjust('1 minute');
+                expect(statements).toEqual([]);
+
+                yield* workload.run(Effect.void);
+                yield* TestClock.adjust('1 minute');
+                expect(statements).toEqual(REFRESH_STATEMENTS);
+            })
+        );
+    });
 });
