@@ -218,33 +218,33 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             effect => Db.transaction(effect)
         );
 
-        const tryUnconsolidateTransferPairs = Effect.fnUntraced(
+        const tryUnconsolidateTransferPairs = Effect.fnUntraced(function* (ids: number[]) {
+            if (!(yield* transactionRepository.areIndependentTransferPairs(ids))) {
+                return false;
+            }
+
+            yield* Effect.forEach(ids, id => transactionEntryRepository.moveBackToOriginalTransactions(id), { discard: true });
+            yield* transactionConsolidationRepository.clearConsolidationParents(ids);
+            yield* deleteCanonicals(ids);
+
+            return true;
+        });
+
+        const unconsolidateAccountBatch = Effect.fnUntraced(
             function* (ids: number[]) {
-                if (!(yield* transactionRepository.areIndependentTransferPairs(ids))) {
-                    return false;
+                const mixedBatchSize = 5;
+                if (ids.length > mixedBatchSize && (yield* tryUnconsolidateTransferPairs(ids))) {
+                    return;
                 }
 
-                yield* Effect.forEach(ids, id => transactionEntryRepository.moveBackToOriginalTransactions(id), { discard: true });
-                yield* transactionConsolidationRepository.clearConsolidationParents(ids);
-                yield* deleteCanonicals(ids);
-
-                return true;
+                for (const group of Arr.chunksOf(ids, mixedBatchSize)) {
+                    if (group.length === 1 || !(yield* tryUnconsolidateTransferPairs(group))) {
+                        yield* Effect.forEach(group, unconsolidateById, { discard: true });
+                    }
+                }
             },
             effect => Db.transaction(effect)
         );
-
-        const unconsolidateAccountBatch = Effect.fnUntraced(function* (ids: number[]) {
-            const mixedBatchSize = 5;
-            if (ids.length > mixedBatchSize && (yield* tryUnconsolidateTransferPairs(ids))) {
-                return;
-            }
-
-            for (const group of Arr.chunksOf(ids, mixedBatchSize)) {
-                if (group.length === 1 || !(yield* tryUnconsolidateTransferPairs(group))) {
-                    yield* Effect.forEach(group, unconsolidateById, { discard: true });
-                }
-            }
-        });
 
         const findMergesAround = Effect.fnUntraced(function* (source: TransactionEntityInterface | undefined) {
             const merges: TransactionEntityInterface[] = [];

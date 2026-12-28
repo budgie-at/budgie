@@ -230,10 +230,13 @@ describe('account/unconsolidate-transfer-pairs', () => {
         }).pipe(effect => Db.transaction(effect), Effect.provide([TransactionRepository.layer, UnconsolidationService.layer, TestLayer]))
     );
 
-    it.effect('rolls back a direct account batch interrupted after moving the original entries', () =>
+    it.effect.each([2, 6])('rolls back a direct account batch interrupted after moving the original entries for %i pairs', count =>
         Effect.gen(function* () {
             const service = yield* UnconsolidationService;
-            const { sender, merges } = yield* seedTransferPairs(2);
+            const { sender, merges } = yield* seedTransferPairs(count);
+            if (count === 6) {
+                yield* attachDebts([merges[5].id]);
+            }
             yield* testDb.delete(SyncOutboxEntityTable);
             const before = yield* snapshot;
             yield* testDb.run(
