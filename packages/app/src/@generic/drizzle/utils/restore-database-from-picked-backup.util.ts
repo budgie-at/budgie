@@ -56,12 +56,13 @@ const replaceDatabaseFromUri = Effect.fn('restoreDatabaseFromPickedBackup.replac
         )
     );
 
+    yield* (yield* CloudSyncStateStore).update(IMPORTED_CLOUD_SYNC_STATE);
+
     const unopenableName = `${DB_NAME}.unopenable-${yield* Clock.currentTimeMillis}`;
 
     yield* Effect.forEach(['', '-wal', '-shm'], suffix => moveIfExists(`${DB_NAME}${suffix}`, `${unopenableName}${suffix}`), {
         discard: true
     });
-    yield* (yield* CloudSyncStateStore).update(IMPORTED_CLOUD_SYNC_STATE);
     yield* moveIfExists(probeDatabaseName, DB_NAME);
 }, Effect.scoped);
 
