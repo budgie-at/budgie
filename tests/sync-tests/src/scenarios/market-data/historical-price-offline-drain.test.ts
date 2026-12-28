@@ -21,6 +21,7 @@ import * as Effect from 'effect/Effect';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientError from 'effect/http/HttpClientError';
 import * as HttpClientResponse from 'effect/http/HttpClientResponse';
+import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
@@ -107,49 +108,66 @@ const readStoredState = Effect.all({
         .pipe(Effect.map(([row]) => row.version))
 });
 
+const makeHarness = (initial: NetworkTypeEnum, dropsAtRequest: number) =>
+    Effect.gen(function* () {
+        const networkType = yield* SubscriptionRef.make(initial);
+        const requests: number[] = [];
+        const client = Layer.succeed(
+            HttpClient.HttpClient,
+            HttpClient.make((request, url) =>
+                Effect.gen(function* () {
+                    if (url.hostname === 'query1.finance.yahoo.com') {
+                        requests.push(requests.length + 1);
+                    }
+
+                    if (requests.length === dropsAtRequest) {
+                        yield* SubscriptionRef.set(networkType, NetworkTypeEnum.OFFLINE);
+                    }
+
+                    if ((yield* SubscriptionRef.get(networkType)) === NetworkTypeEnum.OFFLINE) {
+                        return yield* new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) });
+                    }
+
+                    return HttpClientResponse.fromWeb(
+                        request,
+                        new Response(chart, { status: url.hostname === 'query1.finance.yahoo.com' ? 200 : 404 })
+                    );
+                })
+            )
+        );
+        const layer = Layer.effect(HistoricalMarketDataDrainerService, HistoricalMarketDataDrainerService.make).pipe(
+            Layer.provideMerge(
+                Layer.mergeAll(
+                    AccountRepository.layer,
+                    InstrumentRepository.layer,
+                    HistoricalMarketDataService.layer,
+                    MarketPricedRevaluationService.layer,
+                    SplitAdjustmentService.layer,
+                    Layer.mock(NetworkService)({
+                        current: SubscriptionRef.get(networkType),
+                        changes: SubscriptionRef.changes(networkType)
+                    })
+                )
+            ),
+            Layer.provideMerge(Workload.layer),
+            Layer.provideMerge(Layer.mergeAll(Layer.succeed(Db, testDb), client))
+        );
+
+        return { networkType, requests, layer };
+    });
+
+const LAST_ATTEMPTS = {
+    failed: "UPDATE instrument_market_data_jobs SET status = 'FAILED', attempts = 2",
+    expiring: `UPDATE instrument_market_data_jobs SET status = 'RUNNING', attempts = 2, locked_at = ${NOW / 1000 - 298}`
+};
+
+const keepStockJobs =
+    "DELETE FROM instrument_market_data_jobs WHERE instrument_id NOT IN (SELECT id FROM instruments WHERE code LIKE 'YAHOO:%')";
+
 describe('historical price drain offline', () => {
     it.effect('applies the splits of received quotes before the connection returns', () =>
         Effect.gen(function* () {
-            const networkType = yield* SubscriptionRef.make(NetworkTypeEnum.WIFI);
-            let requests = 0;
-            const client = Layer.succeed(
-                HttpClient.HttpClient,
-                HttpClient.make((request, url) =>
-                    Effect.gen(function* () {
-                        requests += 1;
-
-                        if (requests === 2) {
-                            yield* SubscriptionRef.set(networkType, NetworkTypeEnum.OFFLINE);
-                        }
-
-                        if ((yield* SubscriptionRef.get(networkType)) === NetworkTypeEnum.OFFLINE) {
-                            return yield* new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) });
-                        }
-
-                        return HttpClientResponse.fromWeb(
-                            request,
-                            new Response(chart, { status: url.hostname === 'query1.finance.yahoo.com' ? 200 : 404 })
-                        );
-                    })
-                )
-            );
-            const layer = Layer.effect(HistoricalMarketDataDrainerService, HistoricalMarketDataDrainerService.make).pipe(
-                Layer.provideMerge(
-                    Layer.mergeAll(
-                        AccountRepository.layer,
-                        InstrumentRepository.layer,
-                        HistoricalMarketDataService.layer,
-                        MarketPricedRevaluationService.layer,
-                        SplitAdjustmentService.layer,
-                        Layer.mock(NetworkService)({
-                            current: SubscriptionRef.get(networkType),
-                            changes: SubscriptionRef.changes(networkType)
-                        })
-                    )
-                ),
-                Layer.provideMerge(Workload.layer),
-                Layer.provideMerge(Layer.mergeAll(Layer.succeed(Db, testDb), client))
-            );
+            const { networkType, layer } = yield* makeHarness(NetworkTypeEnum.WIFI, 2);
 
             yield* Effect.gen(function* () {
                 const drainer = yield* HistoricalMarketDataDrainerService;
@@ -176,4 +194,45 @@ describe('historical price drain offline', () => {
             }).pipe(Effect.provide(layer));
         })
     );
+
+    for (const [situation, initial, seededJobs] of [
+        ['loses the connection', NetworkTypeEnum.WIFI, LAST_ATTEMPTS.failed],
+        ['sees a lock expire while offline', NetworkTypeEnum.OFFLINE, LAST_ATTEMPTS.expiring]
+    ] as const) {
+        it.effect(`keeps the last attempt when it ${situation} with the claim queued`, () =>
+            Effect.gen(function* () {
+                const { networkType, requests, layer } = yield* makeHarness(initial, 0);
+
+                yield* Effect.gen(function* () {
+                    const drainer = yield* HistoricalMarketDataDrainerService;
+                    const workload = yield* Workload;
+                    const laneHeld = yield* Latch.make(false);
+
+                    yield* TestClock.setTime(NOW);
+                    yield* seedHoldings;
+                    yield* Effect.forkChild(workload.runUser(laneHeld.await));
+                    yield* drainer.enqueueActiveAccounts();
+                    yield* testDb.$client.unsafe(keepStockJobs);
+                    yield* testDb.$client.unsafe(seededJobs);
+                    yield* TestClock.adjust('1 second');
+                    yield* SubscriptionRef.set(networkType, NetworkTypeEnum.OFFLINE);
+                    yield* TestClock.adjust('2 seconds');
+                    yield* laneHeld.open;
+                    yield* TestClock.adjust('1 minute');
+
+                    expect(requests).toEqual([]);
+                    expect((yield* readStoredState).attempts).toEqual([2, 2]);
+
+                    yield* SubscriptionRef.set(networkType, NetworkTypeEnum.WIFI);
+                    yield* TestClock.adjust('1 minute');
+
+                    expect(yield* readStoredState).toEqual({
+                        attempts: [3, 3],
+                        shares: [convertToMicroUnits(40), convertToMicroUnits(40)],
+                        valuationVersion: 1
+                    });
+                }).pipe(Effect.provide(layer));
+            })
+        );
+    }
 });

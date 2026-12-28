@@ -8,6 +8,7 @@ import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
 import * as TestClock from 'effect/testing/TestClock';
 
 import { isDefined } from '@rnw-community/shared';
@@ -20,7 +21,11 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 
 import type { InstrumentMarketDataJobEntityInterface } from '@budgie/contracts';
 
-const network = { isConnected: true, listeners: new Set<(state: object) => void>() };
+const network = {
+    isConnected: true,
+    listeners: new Set<(state: object) => void>(),
+    pendingRead: Option.none<Promise<object>>()
+};
 const toNetworkState = () => ({ type: network.isConnected ? 'WIFI' : 'NONE', isConnected: network.isConnected });
 const emitConnected = (isConnected: boolean) =>
     Effect.sync(() => {
@@ -34,7 +39,7 @@ const setConnected = (isConnected: boolean) => emitConnected(isConnected).pipe(E
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-network', () => ({
     NetworkStateType: { NONE: 'NONE', WIFI: 'WIFI', ETHERNET: 'ETHERNET', CELLULAR: 'CELLULAR', UNKNOWN: 'UNKNOWN' },
-    getNetworkStateAsync: () => Promise.resolve(toNetworkState()),
+    getNetworkStateAsync: () => Option.getOrElse(network.pendingRead, () => Promise.resolve(toNetworkState())),
     addNetworkStateListener: (listener: (state: object) => void) => {
         network.listeners.add(listener);
 
@@ -43,6 +48,14 @@ vi.mock('expo-network', () => ({
 }));
 
 const reconnect = setConnected(true).pipe(Effect.andThen(TestClock.adjust('1 minute')));
+
+const holdLane = Effect.gen(function* () {
+    const workload = yield* Workload;
+    const laneHeld = yield* Latch.make(false);
+    yield* Effect.forkChild(workload.runUser(laneHeld.await));
+
+    return laneHeld;
+});
 
 const makeJob = (id: number): InstrumentMarketDataJobEntityInterface => ({
     id,
@@ -71,11 +84,12 @@ const makeHarness = (
     const stored: number[] = [];
     const reconciliations: number[] = [];
     const valuationSteps: number[] = [];
+    const hooks: { onEligibilityCheck: Effect.Effect<unknown> } = { onEligibilityCheck: Effect.void };
     const layer = Layer.effect(HistoricalMarketDataDrainerService, HistoricalMarketDataDrainerService.make).pipe(
         Layer.provide([
             Layer.mock(HistoricalMarketDataService)({
                 enqueueAccounts: () => Effect.void,
-                hasClaimableJob: Effect.sync(() => queue.length > 0),
+                hasClaimableJob: Effect.suspend(() => hooks.onEligibilityCheck).pipe(Effect.andThen(Effect.sync(() => queue.length > 0))),
                 claimNextJob: Effect.sync(() => {
                     const job = queue.shift();
 
@@ -115,7 +129,7 @@ const makeHarness = (
         yield* TestClock.adjust('1 minute');
     });
 
-    return { queue, stored, reconciliations, valuationSteps, layer, drain };
+    return { queue, stored, reconciliations, valuationSteps, hooks, layer, drain };
 };
 
 describe('HistoricalMarketDataDrainerService connectivity', () => {
@@ -170,6 +184,82 @@ describe('HistoricalMarketDataDrainerService connectivity', () => {
         }).pipe(Effect.provide(harness.layer));
     });
 
+    for (const [moment, jobCount, lateJobs] of [
+        ['loses the connection while the claim is queued', 2, 0],
+        ['adds a job to an empty queue while already offline', 0, 2]
+    ] as const) {
+        it.effect(`spends no attempt when it ${moment}`, () => {
+            const harness = makeHarness(jobCount, Effect.void);
+
+            return Effect.gen(function* () {
+                const laneHeld = yield* holdLane;
+                yield* setConnected(lateJobs === 0);
+                yield* harness.drain;
+                yield* setConnected(false);
+                harness.queue.push(...Array.from({ length: lateJobs }, (_, id) => makeJob(id)));
+                yield* laneHeld.open;
+                yield* TestClock.adjust('1 minute');
+
+                expect(harness.queue.map(job => job.attempts)).toEqual([0, 0]);
+                expect(harness.reconciliations).toEqual([0]);
+
+                yield* reconnect;
+
+                expect(harness.stored).toEqual([0, 1]);
+            }).pipe(Effect.provide(harness.layer));
+        });
+    }
+
+    it.effect('fetches when a reconnect arrives while the initial network read is pending', () => {
+        const harness = makeHarness(1, Effect.void);
+        const read = Promise.withResolvers<object>();
+
+        return Effect.gen(function* () {
+            const drainer = yield* HistoricalMarketDataDrainerService;
+            network.isConnected = false;
+            network.pendingRead = Option.some(read.promise);
+            const stale = toNetworkState();
+            yield* drainer.scheduleDrain();
+            yield* TestClock.adjust('510 millis');
+            yield* setConnected(true);
+            read.resolve(stale);
+            yield* Effect.promise(() => read.promise);
+            yield* TestClock.adjust('1 minute');
+
+            expect(harness.stored).toEqual([0]);
+        }).pipe(Effect.ensuring(Effect.sync(() => void (network.pendingRead = Option.none()))), Effect.provide(harness.layer));
+    });
+
+    it.effect('keeps waiting when background work is interrupted while the lane is busy and already offline', () => {
+        const harness = makeHarness(2, Effect.void);
+
+        return Effect.gen(function* () {
+            const workload = yield* Workload;
+            const laneHeld = yield* holdLane;
+            yield* setConnected(false);
+            yield* harness.drain;
+            yield* workload.interruptBackground;
+            yield* laneHeld.open;
+            yield* reconnect;
+
+            expect(harness.stored).toEqual([0, 1]);
+        }).pipe(Effect.provide(harness.layer));
+    });
+
+    it.effect('claims as soon as the connection returns, within a short reconnect window', () => {
+        const harness = makeHarness(1, Effect.sleep('800 millis'));
+
+        return Effect.gen(function* () {
+            yield* setConnected(false);
+            yield* harness.drain;
+            yield* setConnected(true);
+            yield* TestClock.adjust('1 second');
+            yield* setConnected(false);
+
+            expect(harness.stored).toEqual([0]);
+        }).pipe(Effect.provide(harness.layer));
+    });
+
     it.effect('reconciles offline when no price job is waiting', () => {
         const harness = makeHarness(0, Effect.void);
 
@@ -201,9 +291,10 @@ describe('HistoricalMarketDataDrainerService connectivity', () => {
         return Effect.gen(function* () {
             const workload = yield* Workload;
             const laneHeld = yield* Latch.make(false);
-            yield* Effect.forkChild(workload.runUser(laneHeld.await));
+            harness.hooks.onEligibilityCheck = Effect.forkDetach(workload.runUser(laneHeld.await), { startImmediately: true });
             yield* setConnected(false);
             yield* harness.drain;
+            expect(harness.reconciliations).toEqual([]);
             yield* workload.interruptBackground;
             yield* laneHeld.open;
             yield* reconnect;
