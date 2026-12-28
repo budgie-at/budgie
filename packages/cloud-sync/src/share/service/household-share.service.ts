@@ -255,26 +255,36 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         });
 
         const renameTakenTransactions = Effect.fnUntraced(function* () {
+            const replacedIds = new Set<number>();
+
             for (const { id, syncId, accountSyncId } of yield* takenTransactionRepository.findTaken) {
                 const newSyncId = deriveSyncId(TAKEN_TRANSACTION_NAMESPACE, `${accountSyncId}:${syncId}`);
+                const arrivedId = yield* repository.findIdByIdentity('transactions', HOUSEHOLD_SYNC_ZONE, newSyncId);
 
-                yield* takenTransactionRepository.rename(id, syncId, newSyncId);
-                yield* outboxRepository.enqueue({
-                    recordType: SyncRecordTypeEnum.TRANSACTION,
-                    syncZone: PERSONAL_SYNC_ZONE,
-                    syncId,
-                    operation: SyncOutboxOperationEnum.DELETE,
-                    changedColumns: '[]'
-                });
+                if (isDefined(arrivedId)) {
+                    replacedIds.add(id);
+                } else {
+                    yield* takenTransactionRepository.rename(id, syncId, newSyncId);
+                    yield* outboxRepository.enqueue({
+                        recordType: SyncRecordTypeEnum.TRANSACTION,
+                        syncZone: PERSONAL_SYNC_ZONE,
+                        syncId,
+                        operation: SyncOutboxOperationEnum.DELETE,
+                        changedColumns: '[]'
+                    });
 
-                for (const reference of yield* takenTransactionRepository.findReferences(id, newSyncId)) {
-                    yield* enqueueSave(reference.recordType, reference.syncZone, reference.syncId, [reference.columnName]);
+                    for (const reference of yield* takenTransactionRepository.findReferences(id, newSyncId)) {
+                        yield* enqueueSave(reference.recordType, reference.syncZone, reference.syncId, [reference.columnName]);
+                    }
                 }
             }
+
+            return replacedIds;
         });
 
-        const alignTransactionIds = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
-            yield* applyStateRepository.withoutTriggers(renameTakenTransactions());
+        const alignTransactionIds = Effect.fnUntraced(function* (misalignedIds: readonly number[], memo: LabeledMemoType) {
+            const replacedIds = yield* applyStateRepository.withoutTriggers(renameTakenTransactions());
+            const transactionIds = misalignedIds.filter(id => !replacedIds.has(id));
 
             for (let offset = 0; offset < transactionIds.length; offset += ALIGNMENT_BATCH_SIZE) {
                 yield* applyStateRepository.withoutTriggers(alignBatch(transactionIds.slice(offset, offset + ALIGNMENT_BATCH_SIZE), memo));

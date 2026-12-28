@@ -19,6 +19,7 @@ import { SyncMergeService } from '../../apply/service/sync-merge.service';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareService } from '../../share/service/household-share.service';
+import { buildRemappedMembersSql } from '../../share/utils/build-remapped-members-sql.util';
 import { buildHouseholdRemovalStatements } from '../utils/build-household-removal-statements.util';
 
 export class HouseholdMembershipService extends Context.Service<HouseholdMembershipService>()(
@@ -86,13 +87,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 )
             );
 
-            const remapSyncIdsSql = (column: string) => `(
-                SELECT json_group_array(value) FROM (
-                    SELECT COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value) AS value
-                    FROM json_each(rejected_group.${column}) member
-                    ORDER BY value
-                )
-            )`;
+            const remappedMemberSql = `COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value)`;
 
             const findRemappedGroupOwners = Db.query(db =>
                 db.$client.unsafe<{ readonly syncId: string; readonly syncZone: string }>(
@@ -107,7 +102,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 { type: 'update', tables: [rejectedGroupsTable] },
                 Effect.forEach(
                     [
-                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = ${remapSyncIdsSql('member_sync_ids')}, transfer_member_sync_ids = ${remapSyncIdsSql('transfer_member_sync_ids')} WHERE ${hasCapturedMemberSql}`,
+                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = ${buildRemappedMembersSql('member_sync_ids', remappedMemberSql)}, transfer_member_sync_ids = ${buildRemappedMembersSql('transfer_member_sync_ids', remappedMemberSql)} WHERE ${hasCapturedMemberSql}`,
                         `DROP TABLE household_transaction_sync_ids`
                     ],
                     statement => Db.query(db => db.$client.unsafe(statement)),

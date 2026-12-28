@@ -3,14 +3,15 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { buildRemappedMembersSql } from '../utils/build-remapped-members-sql.util';
+
 import type { HouseholdTransactionReferenceInterface } from '../interface/household-transaction-reference.interface';
 
 export class HouseholdTakenTransactionRepository extends Context.Service<HouseholdTakenTransactionRepository>()(
     '@budgie/cloud-sync/HouseholdTakenTransactionRepository',
     {
         make: Effect.sync(() => {
-            const renamedSql = (column: string) => `(SELECT json_group_array(value) FROM (
-                SELECT IIF(value = ?1, ?2, value) AS value FROM json_each(rejected_group.${column}) ORDER BY 1))`;
+            const renamedMemberSql = 'IIF(member.value = ?1, ?2, member.value)';
 
             return {
                 findTaken: Db.unsafeRead<{ readonly id: number; readonly syncId: string; readonly accountSyncId: string }>(
@@ -31,8 +32,8 @@ export class HouseholdTakenTransactionRepository extends Context.Service<Househo
                             Db.query(db =>
                                 db.$client.unsafe(
                                     `UPDATE OR IGNORE transaction_rejected_groups AS rejected_group
-                                    SET member_sync_ids = ${renamedSql('member_sync_ids')},
-                                        transfer_member_sync_ids = ${renamedSql('transfer_member_sync_ids')}
+                                    SET member_sync_ids = ${buildRemappedMembersSql('member_sync_ids', renamedMemberSql)},
+                                        transfer_member_sync_ids = ${buildRemappedMembersSql('transfer_member_sync_ids', renamedMemberSql)}
                                     WHERE EXISTS (SELECT 1 FROM json_each(rejected_group.member_sync_ids) WHERE value = ?1)
                                         AND (SELECT sync_zone FROM transactions WHERE id = rejected_group.transaction_id) = ?3`,
                                     [from, to, PERSONAL_SYNC_ZONE]

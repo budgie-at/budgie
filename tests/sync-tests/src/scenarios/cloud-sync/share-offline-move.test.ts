@@ -468,9 +468,9 @@ describe('cloud-sync/moves the other device did not see', () => {
             })
         );
 
-        it.effect.each(orders.flatMap(order => [true, false].map(isAccountFirst => ({ ...order, isAccountFirst }))))(
-            'keeps my debt and my undone merge when I share second, account arrives first: $isAccountFirst $zones $delivery',
-            ({ isAccountFirst, ...order }) =>
+        it.effect.each(orders.flatMap(order => ['nothing', 'account', 'household'].map(early => ({ ...order, early }))))(
+            'keeps my debt and my undone merge when I share second, arrives early: $early $zones $delivery',
+            ({ early, ...order }) =>
                 Effect.gen(function* () {
                     const { phone, tablet, fresh, bob, clouds } = yield* start(order);
                     const seed = new TestSeedService(testDb);
@@ -492,14 +492,18 @@ describe('cloud-sync/moves the other device did not see', () => {
                     yield* shareAccount(testDb, mineId);
                     yield* phone.upload;
 
-                    if (isAccountFirst) {
+                    if (early !== 'nothing') {
                         yield* onShareDevice(
                             tabletDb,
                             applyPulledBatches(clouds.household, 'tablet-early', {}, ({ records }) => ({
-                                records: records.filter(record => openRecord(record).recordType === accountRecordType),
+                                records: records.filter(
+                                    record => early === 'household' || openRecord(record).recordType === accountRecordType
+                                ),
                                 deletions: []
                             }))
                         );
+                        yield* tablet.upload;
+                        yield* tablet.upload;
                     }
 
                     yield* Effect.forEach([tablet, phone, tablet, phone, bob, fresh, fresh], ({ sync }) => sync);
