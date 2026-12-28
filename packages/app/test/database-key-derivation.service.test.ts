@@ -62,10 +62,12 @@ const buildProgress = (completedRounds: number) => {
 const finishedKey = JSON.stringify({ salt, key });
 const nearlyDone = JSON.stringify(buildProgress(255_936));
 const progressOfAnotherFile = JSON.stringify({ ...buildProgress(64_000), salt: 'ab'.repeat(16) });
-const makeCountingClock = (millisPerRead: number, pauses: number[]): Clock.Clock => {
+const makeCountingClock = (millisPerRead: number, pauses: number[], jumpInFirstStep = 0): Clock.Clock => {
     let now = 0;
+    let reads = 0;
     const readMillis = () => {
-        now += millisPerRead;
+        reads += 1;
+        now += millisPerRead + (reads === 2 ? jumpInFirstStep : 0);
 
         return now;
     };
@@ -202,6 +204,21 @@ describe('DatabaseKeyDerivationService.derive', () => {
             const clock = makeCountingClock(millisPerClockRead, pauses);
 
             yield* derive.pipe(Effect.provideService(Clock.Clock, clock));
+
+            expect(pauses).toEqual(expectedPauses);
+            expect(readRecord()).toEqual({ salt, key });
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect.each([
+        { change: 'jumps ahead 8 hours while the app is suspended', jump: 28_800_000, expectedPauses: [1_000, 16, 16] },
+        { change: 'is set back 8 hours', jump: -28_800_000, expectedPauses: [16, 16] }
+    ])('never rests longer than a second when the clock $change inside a step', ({ jump, expectedPauses }) =>
+        Effect.gen(function* () {
+            secrets.set(RAW_KEY_ENTRY, nearlyDone);
+            const pauses: number[] = [];
+
+            yield* derive.pipe(Effect.provideService(Clock.Clock, makeCountingClock(0, pauses, jump)));
 
             expect(pauses).toEqual(expectedPauses);
             expect(readRecord()).toEqual({ salt, key });

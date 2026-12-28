@@ -41,6 +41,7 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
             const roundsPerCheckpoint = 2_048;
             const minPauseMillis = 16;
             const pausePerStepMillis = 4;
+            const maxPauseMillis = 1_000;
             const SaltRowsSchema = Schema.Array(Schema.Struct({ cipher_salt: Schema.String }));
 
             const readSalt = Effect.fnUntraced(function* () {
@@ -59,7 +60,12 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                 } while (state.completedRounds % maxRoundsPerStep !== 0 && (yield* Clock.currentTimeMillis) - startedAt < maxStepMillis);
 
                 yield* Effect.sleep(
-                    Duration.millis(Math.max(minPauseMillis, pausePerStepMillis * ((yield* Clock.currentTimeMillis) - startedAt)))
+                    Duration.millis(
+                        Math.min(
+                            maxPauseMillis,
+                            Math.max(minPauseMillis, pausePerStepMillis * ((yield* Clock.currentTimeMillis) - startedAt))
+                        )
+                    )
                 );
 
                 return state;
