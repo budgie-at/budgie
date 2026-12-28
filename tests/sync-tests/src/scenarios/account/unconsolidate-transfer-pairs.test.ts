@@ -19,7 +19,7 @@ import {
 } from '@budgie/contracts';
 import { AccountArchiveService } from '@budgie/ledger';
 import { describe, expect, it, vi } from '@effect/vitest';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {
@@ -176,15 +176,24 @@ describe('account/unconsolidate-transfer-pairs', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('matches individual undo around an entry debt, an unsynced leg and a nested source', () =>
+    it.effect('matches individual undo around live and archived debts, an unsynced leg and a nested source', () =>
         Effect.gen(function* () {
             const service = yield* UnconsolidationService;
             const repository = yield* TransactionRepository;
             const { sender, merges } = yield* seedTransferPairs(10);
-            const [linked, unsynced, nested, plain] = merges;
-            const [entry] = yield* fetchExpenseEntries(linked.id);
-            yield* attachDebts([linked.id]);
-            yield* testDb.update(DebtEventEntityTable).set({ transactionId: null, transactionEntryId: entry.id });
+            const [linked, archivedTransaction, archivedEntry, unsynced, nested, plain] = merges;
+            yield* attachDebts([linked.id, archivedTransaction.id, archivedEntry.id]);
+            yield* testDb
+                .update(DebtEventEntityTable)
+                .set({ deletedAt: new Date(2026, 2, 15) })
+                .where(inArray(DebtEventEntityTable.transactionId, [archivedTransaction.id, archivedEntry.id]));
+            for (const merge of [linked, archivedEntry]) {
+                const [entry] = yield* fetchExpenseEntries(merge.id);
+                yield* testDb
+                    .update(DebtEventEntityTable)
+                    .set({ transactionId: null, transactionEntryId: entry.id })
+                    .where(eq(DebtEventEntityTable.transactionId, merge.id));
+            }
             const [leg] = yield* fetchExpenseEntries(unsynced.id);
             yield* testDb.update(TransactionEntryEntityTable).set({ syncId: null }).where(eq(TransactionEntryEntityTable.id, leg.id));
             yield* testDb
@@ -196,10 +205,10 @@ describe('account/unconsolidate-transfer-pairs', () => {
                         eq(TransactionEntityTable.fromAccountId, sender.id)
                     )
                 );
-            for (const merge of [linked, unsynced, nested]) {
+            for (const merge of [linked, archivedTransaction, archivedEntry, unsynced, nested]) {
                 expect(yield* repository.areIndependentTransferPairs([merge.id, plain.id])).toBe(false);
             }
-            expect(yield* repository.areIndependentTransferPairs(merges.slice(3).map(merge => merge.id))).toBe(true);
+            expect(yield* repository.areIndependentTransferPairs(merges.slice(5).map(merge => merge.id))).toBe(true);
             yield* testDb.delete(SyncOutboxEntityTable);
             const undo = Effect.fnUntraced(function* (excludedAccountId?: number) {
                 const impact = yield* service.unconsolidateAllNested(Effect.succeed(merges), excludedAccountId);
