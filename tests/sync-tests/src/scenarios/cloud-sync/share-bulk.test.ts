@@ -1,6 +1,13 @@
 import { makeTestDatabase } from '@budgie-at/test-kit';
 import { HouseholdShareService } from '@budgie/cloud-sync';
-import { SYNC_MOVED_FROM_MARKER_PREFIX, SYNC_MOVED_TO_MARKER_PREFIX, SyncZoneRoleEnum } from '@budgie/contracts';
+import {
+    Db,
+    SYNC_MOVED_FROM_MARKER_PREFIX,
+    SYNC_MOVED_TO_MARKER_PREFIX,
+    SyncZoneRoleEnum,
+    TagSourceEnum,
+    TransactionTagsRepository
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -33,16 +40,17 @@ const seedPayments = (count: number, extra: readonly string[] = []) =>
         ])
     );
 
-const shareJoint = Effect.gen(function* () {
-    const statements: string[] = [];
-    const observed = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
-    const exit = yield* onShareDevice(
-        observed,
-        Effect.flatMap(HouseholdShareService, service => service.shareAccount(1))
-    ).pipe(Effect.exit);
+const observe = <A, E>(move: Effect.Effect<A, E, Db | HouseholdShareService>) =>
+    Effect.gen(function* () {
+        const statements: string[] = [];
+        const observed = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
+        const exit = yield* onShareDevice(observed, move).pipe(Effect.exit);
 
-    return { exit, statements };
-});
+        return { exit, statements };
+    });
+
+const shareJoint = observe(Effect.flatMap(HouseholdShareService, service => service.shareAccount(1)));
+const unshareJoint = observe(Effect.flatMap(HouseholdShareService, service => service.unshareAccounts([1])));
 
 const outboxOf = (recordTypes: string) =>
     queryRows(
@@ -143,6 +151,54 @@ describe('cloud-sync/share-bulk', () => {
             ).toEqual([
                 { name: 'second-tag', title: 'Trip', zone: 'household' },
                 { name: 'tag-of-2', title: 'Trip', zone: 'household' }
+            ]);
+        })
+    );
+
+    it.effect('unshares a payment tagged after sharing with a second tag of the same name', () =>
+        Effect.gen(function* () {
+            yield* seedPayments(2, [
+                `INSERT INTO tags (id, title, title_search, sync_id) VALUES (3, 'Holiday', 'holiday', 'holiday')`,
+                `UPDATE transaction_tags SET tag_id = 3 WHERE transaction_id = 2`
+            ]);
+            yield* shareJoint;
+
+            const [{ id }] = yield* queryRows<{ readonly id: number }>(
+                testDb,
+                `SELECT id FROM tags WHERE title = 'Holiday' AND sync_zone = 'household'`
+            );
+
+            yield* run([`UPDATE tags SET title = 'Trip', title_search = 'trip' WHERE id = ${id}`]);
+            yield* Effect.flatMap(TransactionTagsRepository, repository =>
+                repository.addTagByTransactionIds([1], id, TagSourceEnum.RULE)
+            ).pipe(Effect.provide(TransactionTagsRepository.layer), Effect.provideService(Db, testDb));
+            yield* run([`DELETE FROM sync_outbox WHERE record_type = 'Transaction'`]);
+
+            const tagRows = queryRows(
+                testDb,
+                `SELECT tt.transaction_id AS payment, tt.source, g.title || ' ' || g.sync_zone AS tag, tt.sync_zone AS zone
+                FROM transaction_tags tt INNER JOIN tags g ON g.id = tt.tag_id ORDER BY 1, 2 DESC`
+            );
+
+            expect(yield* tagRows).toEqual([
+                { payment: 1, source: 'USER', tag: 'Trip household', zone: 'household' },
+                { payment: 1, source: 'RULE', tag: 'Trip household', zone: 'personal' },
+                { payment: 2, source: 'USER', tag: 'Trip household', zone: 'household' }
+            ]);
+
+            const { exit, statements } = yield* unshareJoint;
+
+            yield* exit;
+            expect(statements.filter(statement => statement.includes('OR REPLACE'))).toEqual([]);
+            expect(yield* tagRows).toEqual([
+                { payment: 1, source: 'RULE', tag: 'Trip personal', zone: 'personal' },
+                { payment: 2, source: 'USER', tag: 'Trip personal', zone: 'personal' }
+            ]);
+            expect(yield* outboxOf(`'Transaction'`)).toEqual([
+                { row: `personal tx-1 SAVE ["${SYNC_MOVED_FROM_MARKER_PREFIX}household"]`, revision: 1 },
+                { row: 'household tx-1 DELETE []', revision: 1 },
+                { row: `personal tx-2 SAVE ["${SYNC_MOVED_FROM_MARKER_PREFIX}household"]`, revision: 1 },
+                { row: 'household tx-2 DELETE []', revision: 1 }
             ]);
         })
     );
