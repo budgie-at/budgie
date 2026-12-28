@@ -221,6 +221,7 @@ describe('HistoricalMarketDataDrainerService connectivity', () => {
             const stale = toNetworkState();
             yield* drainer.scheduleDrain();
             yield* TestClock.adjust('510 millis');
+            network.pendingRead = Option.none();
             yield* setConnected(true);
             read.resolve(stale);
             yield* Effect.promise(() => read.promise);

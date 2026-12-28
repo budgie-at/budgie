@@ -35,29 +35,52 @@ export class NetworkService extends Context.Service<NetworkService>()('@budgie/a
         const networkEvents = yield* Queue.unbounded<NetworkState>();
 
         const subscribe = Effect.acquireRelease(
-            Effect.sync(() =>
-                addNetworkStateListener(state => {
-                    Queue.offerUnsafe(networkEvents, state);
-                })
-            ),
+            Effect.try({
+                try: () =>
+                    addNetworkStateListener(state => {
+                        Queue.offerUnsafe(networkEvents, state);
+                    }),
+                catch: cause => NativeCallError.make({ cause })
+            }),
             subscription =>
                 Effect.sync(() => {
                     subscription.remove();
                 })
-        ).pipe(Scope.provide(layerScope));
+        ).pipe(Scope.provide(layerScope), Effect.option);
 
-        const readInitialState = Effect.tryPromise({
+        const readState = Effect.tryPromise({
             try: () => getNetworkStateAsync(),
             catch: cause => NativeCallError.make({ cause })
         }).pipe(Effect.timeout(Duration.seconds(1)), Effect.option);
 
-        const startObserving = Effect.gen(function* () {
-            yield* subscribe;
-            const initialState = yield* readInitialState;
-            const latestState = Option.orElse(Option.fromNullishOr((yield* Queue.clear(networkEvents)).at(-1)), () => initialState);
+        const takeLatestEvent = Effect.map(Queue.clear(networkEvents), events => Option.fromNullishOr(events.at(-1)));
 
-            if (Option.isSome(latestState)) {
-                yield* publishNetworkState(latestState.value);
+        const readInitialState = Effect.gen(function* () {
+            const read = yield* readState;
+            const event = yield* takeLatestEvent;
+            const isContradicted =
+                Option.isSome(event) && Option.exists(read, state => toNetworkType(state) !== toNetworkType(event.value));
+
+            if (!isContradicted) {
+                return Option.orElse(event, () => read);
+            }
+
+            const freshRead = yield* readState;
+            const laterEvent = yield* takeLatestEvent;
+
+            return Option.orElse(laterEvent, () => Option.orElse(freshRead, () => event));
+        });
+
+        const startObserving = Effect.gen(function* () {
+            const subscription = yield* subscribe;
+            const settledState = yield* readInitialState;
+            const initialState = Option.filter(
+                settledState,
+                state => Option.isSome(subscription) || toNetworkType(state) !== NetworkTypeEnum.OFFLINE
+            );
+
+            if (Option.isSome(initialState)) {
+                yield* publishNetworkState(initialState.value);
             }
 
             yield* Effect.forkIn(Stream.runForEach(Stream.fromQueue(networkEvents), publishNetworkState), layerScope);

@@ -14,19 +14,25 @@ const wifi = { type: 'WIFI', isConnected: true };
 const network = {
     listeners: new Set<(state: object) => void>(),
     registrations: 0,
-    reads: 0,
-    sample: Promise.withResolvers<object>()
+    isRegistrationFailing: false,
+    reads: new Array<PromiseWithResolvers<object>>()
 };
 
 vi.mock('expo-network', () => ({
     NetworkStateType: { NONE: 'NONE', WIFI: 'WIFI', ETHERNET: 'ETHERNET', CELLULAR: 'CELLULAR', UNKNOWN: 'UNKNOWN' },
     getNetworkStateAsync: () => {
-        network.reads += 1;
+        const read = Promise.withResolvers<object>();
+        network.reads.push(read);
 
-        return network.sample.promise;
+        return read.promise;
     },
     addNetworkStateListener: (listener: (state: object) => void) => {
         network.registrations += 1;
+
+        if (network.isRegistrationFailing) {
+            throw new Error('registration failed');
+        }
+
         network.listeners.add(listener);
 
         return { remove: () => void network.listeners.delete(listener) };
@@ -40,15 +46,14 @@ const emit = (state: object) =>
         });
     }).pipe(Effect.andThen(TestClock.adjust('0 millis')));
 
-const resolveSample = (state: object) =>
+const resolveRead = (index: number, state: object) =>
     Effect.sync(() => {
-        network.sample.resolve(state);
-    }).pipe(Effect.andThen(Effect.promise(() => network.sample.promise)));
+        network.reads[index].resolve(state);
+    }).pipe(Effect.andThen(Effect.promise(() => network.reads[index].promise)), Effect.andThen(TestClock.adjust('0 millis')));
 
 const startPending = Effect.gen(function* () {
     network.registrations = 0;
-    network.reads = 0;
-    network.sample = Promise.withResolvers<object>();
+    network.reads.length = 0;
     const service = yield* NetworkService;
     const first = yield* Effect.forkChild(service.current);
     yield* TestClock.adjust('0 millis');
@@ -67,32 +72,91 @@ const provide = <A, E>(effect: Effect.Effect<A, E, NetworkService>) =>
     );
 
 describe('NetworkService startup', () => {
-    it.effect('keeps an event published while the initial read is pending over the late stale state', () =>
+    for (const [moment, event, firstRead, secondRead, expected] of [
+        ['Wi-Fi returns after a loss event', offline, wifi, wifi, NetworkTypeEnum.WIFI],
+        ['the first Wi-Fi read is stale after a loss event', offline, wifi, offline, NetworkTypeEnum.OFFLINE],
+        ['the first offline read is stale after a Wi-Fi event', wifi, offline, wifi, NetworkTypeEnum.WIFI],
+        ['the connection drops again after a Wi-Fi event', wifi, offline, offline, NetworkTypeEnum.OFFLINE]
+    ] as const) {
+        it.effect(`reads once more when ${moment}`, () =>
+            Effect.gen(function* () {
+                const { first } = yield* startPending;
+
+                expect(network.listeners.size).toBe(1);
+
+                yield* emit(event);
+                yield* resolveRead(0, firstRead);
+                yield* resolveRead(1, secondRead);
+
+                expect(yield* Fiber.join(first)).toBe(expected);
+                expect([network.registrations, network.reads.length]).toEqual([1, 2]);
+            }).pipe(provide)
+        );
+    }
+
+    it.effect('reads once when the first event agrees with the read', () =>
         Effect.gen(function* () {
-            const { service, first } = yield* startPending;
-
-            expect(network.listeners.size).toBe(1);
-
+            const { first } = yield* startPending;
             yield* emit(wifi);
-            yield* resolveSample(offline);
+            yield* resolveRead(0, wifi);
 
             expect(yield* Fiber.join(first)).toBe(NetworkTypeEnum.WIFI);
-            expect(yield* service.current).toBe(NetworkTypeEnum.WIFI);
+            expect(network.reads.length).toBe(1);
         }).pipe(provide)
     );
+
+    it.effect('prefers an event published during the second read', () =>
+        Effect.gen(function* () {
+            const { first } = yield* startPending;
+            yield* emit(offline);
+            yield* resolveRead(0, wifi);
+            yield* emit(wifi);
+            yield* resolveRead(1, offline);
+
+            expect(yield* Fiber.join(first)).toBe(NetworkTypeEnum.WIFI);
+        }).pipe(provide)
+    );
+
+    it.effect('keeps the event when the second read times out', () =>
+        Effect.gen(function* () {
+            const { first } = yield* startPending;
+            yield* emit(offline);
+            yield* resolveRead(0, wifi);
+            yield* TestClock.adjust('1 second');
+
+            expect(yield* Fiber.join(first)).toBe(NetworkTypeEnum.OFFLINE);
+        }).pipe(provide)
+    );
+
+    for (const [read, state, expected] of [
+        ['a Wi-Fi read', wifi, NetworkTypeEnum.WIFI],
+        ['an offline read that no event could ever replace', offline, NetworkTypeEnum.UNKNOWN]
+    ] as const) {
+        it.effect(`stays usable after a failed listener registration with ${read}`, () =>
+            Effect.gen(function* () {
+                network.isRegistrationFailing = true;
+                const { service, first } = yield* startPending;
+                yield* resolveRead(0, state);
+
+                expect(yield* Fiber.join(first)).toBe(expected);
+                expect(yield* service.current).toBe(expected);
+                expect([network.listeners.size, network.reads.length]).toEqual([0, 1]);
+            }).pipe(provide, Effect.ensuring(Effect.sync(() => void (network.isRegistrationFailing = false))))
+        );
+    }
 
     it.effect('publishes the initial state and later events through one subscription', () =>
         Effect.gen(function* () {
             const { service, first } = yield* startPending;
             const second = yield* Effect.forkChild(service.current);
-            yield* resolveSample(offline);
+            yield* resolveRead(0, offline);
 
             expect([yield* Fiber.join(first), yield* Fiber.join(second)]).toEqual([NetworkTypeEnum.OFFLINE, NetworkTypeEnum.OFFLINE]);
 
             yield* emit(wifi);
 
             expect(yield* service.current).toBe(NetworkTypeEnum.WIFI);
-            expect([network.registrations, network.reads]).toEqual([1, 1]);
+            expect([network.registrations, network.reads.length]).toEqual([1, 1]);
         }).pipe(provide)
     );
 
@@ -115,10 +179,10 @@ describe('NetworkService startup', () => {
             yield* Fiber.interrupt(first);
             const second = yield* Effect.forkChild(service.current);
             yield* TestClock.adjust('0 millis');
-            yield* resolveSample(offline);
+            yield* resolveRead(0, offline);
 
             expect(yield* Fiber.join(second)).toBe(NetworkTypeEnum.OFFLINE);
-            expect([network.registrations, network.reads]).toEqual([1, 1]);
+            expect([network.registrations, network.reads.length]).toEqual([1, 1]);
         }).pipe(provide)
     );
 });
