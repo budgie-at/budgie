@@ -6,6 +6,7 @@ import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import { identity } from 'effect/Function';
 import * as Layer from 'effect/Layer';
+import * as Ref from 'effect/Ref';
 import * as Scope from 'effect/Scope';
 import { File } from 'expo-file-system';
 
@@ -33,6 +34,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         const databaseSwapService = yield* DatabaseSwapService;
         const vectorTableNames = ['merchant_embedding_vec', 'comment_embedding_vec'];
         const scope = yield* Scope.make();
+        const isClosed = yield* Ref.make(false);
 
         yield* Effect.addFinalizer(exit => Scope.close(scope, exit));
 
@@ -163,7 +165,13 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             { concurrency: 'unbounded', discard: true }
         );
 
-        const primary = yield* makeEffectSqliteClientDatabase(writer, { onMutate: databaseChangeService.record, runQuery: identity });
+        yield* Scope.addFinalizer(scope, Effect.andThen(Ref.set(isClosed, true), databaseChangeService.discardPending));
+
+        const primary = yield* makeEffectSqliteClientDatabase(writer, {
+            onMutate: mutation =>
+                Effect.flatMap(Ref.get(isClosed), closed => (closed ? Effect.void : databaseChangeService.record(mutation))),
+            runQuery: identity
+        });
         const createReplica = (reader: SqlClient.SqlClient) =>
             makeEffectSqliteClientDatabase(reader, { runQuery: SqliteClient.withAsyncQuery });
         const [replicaPrimary, replicaSecondary] = yield* Effect.all([createReplica(readerPrimary), createReplica(readerSecondary)], {

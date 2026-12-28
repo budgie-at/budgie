@@ -1,12 +1,14 @@
 import { beforeEach, vi } from 'bun:test';
 
 import { CloudSyncRestorePhaseEnum, CloudSyncStateStore } from '@budgie/cloud-sync';
-import { SettingsRepository } from '@budgie/contracts';
+import { Db, SettingsEntityTable, SettingsRepository, TagEntityTable } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as Stream from 'effect/Stream';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../src/@generic/drizzle/service/database-connection.service';
@@ -180,6 +182,108 @@ const startup = DatabaseConnectionService.make.pipe(
     Effect.provide(Layer.mergeAll(DatabaseChangeService.layer, DatabaseSwapService.layer).pipe(Layer.provideMerge(Reactivity.layer))),
     Effect.scoped
 );
+
+const connectionDependencies = Layer.mergeAll(DatabaseChangeService.layer, DatabaseSwapService.layer).pipe(
+    Layer.provideMerge(Reactivity.layer)
+);
+const writeSettings = Db.query(db => db.update(SettingsEntityTable).set({ showCents: true }));
+const writeTagsRaw = Effect.ignore(Db.mutation({ type: 'update', tables: ['tags'] }, Effect.fail('database is closed')));
+const trackAnnouncements = Effect.gen(function* () {
+    const reactivity = yield* Reactivity.Reactivity;
+    const databaseChangeService = yield* DatabaseChangeService;
+    const announcements = { refreshed: new Array<string>(), published: new Array<string>() };
+
+    ['settings', 'tags'].forEach(table => reactivity.registerUnsafe([table], () => void announcements.refreshed.push(table)));
+    yield* Stream.runForEach(databaseChangeService.changes, tables => Effect.sync(() => void announcements.published.push(...tables))).pipe(
+        Effect.forkScoped
+    );
+    yield* Effect.yieldNow;
+
+    return announcements;
+});
+
+describe('connection close', () => {
+    beforeEach(() => {
+        resetStorage();
+        secrets.clear();
+        capturedStatements.current = null;
+    });
+
+    it.effect.each(['background', 'user'])('drops the waiting refresh of a %s write when the connection closes', origin =>
+        Effect.gen(function* () {
+            const { db, close } = yield* DatabaseConnectionService.make;
+            const announcements = yield* trackAnnouncements;
+            const write = writeSettings.pipe(
+                Effect.provideService(Db, db),
+                Effect.provideService(DatabaseChangeService.IsBackgroundWrite, origin === 'background')
+            );
+
+            yield* Effect.andThen(write, TestClock.adjust('100 millis'));
+            yield* Effect.andThen(write, TestClock.adjust('60 millis'));
+            yield* write;
+            const refreshedBeforeClose = [...announcements.refreshed];
+            const publishedBeforeClose = [...announcements.published];
+
+            yield* close;
+            yield* close;
+            yield* TestClock.adjust('5 seconds');
+
+            expect(refreshedBeforeClose).toHaveLength(origin === 'background' ? 1 : 2);
+            expect(announcements.refreshed).toEqual(refreshedBeforeClose);
+            expect(announcements.published).toEqual(publishedBeforeClose);
+        }).pipe(Effect.scoped, Effect.provide(connectionDependencies))
+    );
+
+    it.effect('ignores writes through a closed connection, also inside a transaction it closed under', () =>
+        Effect.gen(function* () {
+            const { db, close } = yield* DatabaseConnectionService.make;
+            const { transactionBoundary } = yield* DatabaseChangeService;
+            const announcements = yield* trackAnnouncements;
+
+            yield* transactionBoundary(writeSettings.pipe(Effect.andThen(close), Effect.andThen(writeTagsRaw))).pipe(
+                Effect.provideService(Db, db)
+            );
+            yield* writeTagsRaw.pipe(Effect.provideService(Db, db));
+            yield* TestClock.adjust('5 seconds');
+
+            expect(announcements).toEqual({ refreshed: [], published: [] });
+        }).pipe(Effect.scoped, Effect.provide(connectionDependencies))
+    );
+
+    it.effect('refreshes writes of the next connection while the closed one stays silent', () =>
+        Effect.gen(function* () {
+            const closed = yield* DatabaseConnectionService.make;
+            const announcements = yield* trackAnnouncements;
+
+            yield* writeSettings.pipe(Effect.provideService(Db, closed.db));
+            yield* closed.close;
+
+            const reopened = yield* DatabaseConnectionService.make;
+
+            yield* Db.query(db => db.insert(TagEntityTable).values({ title: 'synthetic' })).pipe(Effect.provideService(Db, reopened.db));
+            yield* closed.close;
+            yield* TestClock.adjust('49 millis');
+            expect(announcements.refreshed).toEqual([]);
+
+            yield* TestClock.adjust('1 millis');
+            expect(announcements).toEqual({ refreshed: ['tags'], published: ['tags'] });
+        }).pipe(Effect.scoped, Effect.provide(connectionDependencies))
+    );
+
+    it.effect('keeps a waiting refresh when opening another connection fails', () =>
+        Effect.gen(function* () {
+            const { db } = yield* DatabaseConnectionService.make;
+            const announcements = yield* trackAnnouncements;
+
+            yield* writeSettings.pipe(Effect.provideService(Db, db));
+            storage.files.set('documents/SQLite/budgie.db', 'encrypted@pin');
+            expect((yield* Effect.flip(Effect.scoped(DatabaseConnectionService.make)))._tag).toBe('DatabaseOpenError');
+            yield* TestClock.adjust('50 millis');
+
+            expect(announcements).toEqual({ refreshed: ['settings'], published: ['settings'] });
+        }).pipe(Effect.scoped, Effect.provide(connectionDependencies))
+    );
+});
 
 describe('connection startup recovery', () => {
     beforeEach(() => {

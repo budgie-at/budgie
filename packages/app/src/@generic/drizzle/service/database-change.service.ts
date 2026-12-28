@@ -124,6 +124,14 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
 
         return {
             changes: Stream.fromPubSub(changes),
+            discardPending: Effect.sync(() => {
+                changedTableNames.clear();
+                deletedTableNames.clear();
+                staleTableNames.clear();
+                hasUserChange = false;
+                isFlushScheduled = false;
+                isCoolingDown = false;
+            }).pipe(Effect.andThen(FiberHandle.clear(flushHandle)), Effect.andThen(FiberHandle.clear(cooldownHandle))),
             refreshWhenIdle: (activeWorkCount: Stream.Stream<number>) =>
                 activeWorkCount.pipe(
                     Stream.debounce(Duration.millis(100)),

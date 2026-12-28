@@ -320,4 +320,51 @@ describe('DatabaseChangeService', () => {
             }).pipe(Effect.provideContext(context));
         })
     );
+
+    it.effect('discards waiting refreshes and unpublished changes, then refreshes the next write as usual', () =>
+        Effect.gen(function* () {
+            const databaseChangeService = yield* DatabaseChangeService;
+            const refreshes = yield* trackRefreshes;
+            const published: Array<ReadonlyArray<string>> = [];
+
+            yield* Stream.runForEach(databaseChangeService.changes, tables => Effect.sync(() => void published.push(tables))).pipe(
+                Effect.forkScoped
+            );
+            yield* Effect.yieldNow;
+            yield* Effect.andThen(recordBackgroundWrite, TestClock.adjust('100 millis')).pipe(Effect.repeat({ times: 1 }));
+            yield* recordUserWrite;
+            yield* databaseChangeService.discardPending;
+            yield* databaseChangeService.discardPending;
+            yield* TestClock.adjust('5 seconds');
+            expect(refreshes).toEqual([{ table: 'transactions', at: 50 }]);
+            expect(published).toEqual([['transactions'], ['transactions']]);
+
+            yield* recordBackgroundWrite;
+            yield* databaseChangeService.discardPending;
+            yield* recordBackgroundWrite;
+            yield* Effect.andThen(TestClock.adjust('100 millis'), recordBackgroundWrite);
+            yield* TestClock.adjust('5 seconds');
+            expect(refreshes.map(({ at }) => at)).toEqual([50, 5250, 6250]);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('discards changes of a transaction that is still open and keeps holding refreshes until it ends', () =>
+        Effect.gen(function* () {
+            const databaseChangeService = yield* DatabaseChangeService;
+            const refreshes = yield* trackRefreshes;
+
+            yield* databaseChangeService.transactionBoundary(
+                Effect.gen(function* () {
+                    yield* recordUserWrite;
+                    yield* databaseChangeService.discardPending;
+                    yield* recordBackgroundWrite;
+                    yield* TestClock.adjust('2 seconds');
+                    expect(refreshes).toEqual([]);
+                })
+            );
+            yield* TestClock.adjust('50 millis');
+
+            expect(refreshes).toEqual([{ table: 'transactions', at: 2050 }]);
+        }).pipe(Effect.provide(testLayer))
+    );
 });
