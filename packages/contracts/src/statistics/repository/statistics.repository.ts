@@ -231,8 +231,8 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 buildSelectedCategoryEntryCondition(filters)
             );
 
-        const buildStatisticsWhere = (filters: TransactionFilterInterface, transactionWhereFilters = filters) => {
-            const baseWhere = transactionFilters.buildFilterWhere(transactionWhereFilters);
+        const buildStatisticsWhere = (filters: TransactionFilterInterface) => {
+            const baseWhere = transactionFilters.buildFilterWhere(filters);
 
             return and(
                 baseWhere,
@@ -350,15 +350,14 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             amount: amountSql.as('amount')
         });
 
-        const buildStatisticsLedgerWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) => {
-            const isCategoryOnlyIdList = isNotEmptyArray(filters.categoryIds) && !isDefined(filters.tagIds) && !isDefined(filters.amount);
+        const buildStatisticsLedgerWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
+            and(buildStatisticsWhere(filters), transactionFilters.buildPrimaryLedgerEntryCondition(), extraCondition);
 
-            return and(
-                buildStatisticsWhere(filters, isCategoryOnlyIdList ? { ...filters, categoryIds: null } : filters),
-                transactionFilters.buildPrimaryLedgerEntryCondition(),
-                extraCondition
+        const buildLedgerTransactionJoin = ({ categoryIds }: Pick<TransactionFilterInterface, 'categoryIds'>) =>
+            eq(
+                TransactionEntryEntityTable.transactionId,
+                categoryIds?.length === 1 ? sql`+${TransactionEntityTable.id}` : TransactionEntityTable.id
             );
-        };
 
         const buildPeriodComparisonQuery = (
             db: DB,
@@ -368,7 +367,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             db
                 .select(fields)
                 .from(TransactionEntryEntityTable)
-                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                .innerJoin(TransactionEntityTable, buildLedgerTransactionJoin(filters))
                 .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
                 .where(buildStatisticsLedgerWhere(filters));
 
@@ -461,7 +460,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             getTotalIncomeAndExpenseQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db =>
                     buildLedgerEntriesQuery(db, buildIncomeExpenseFields(defaultInstrumentId))
-                        .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                        .innerJoin(TransactionEntityTable, buildLedgerTransactionJoin(filters))
                         .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
                         .where(buildStatisticsLedgerWhere(filters))
                 ),

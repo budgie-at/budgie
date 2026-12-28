@@ -1,11 +1,20 @@
 import { SpendingQueryService } from '@app/finance-query/service/spending-query.service';
-import { LanguageEnum, SpendingKindEnum, StatisticsRepository, convertToMicroUnits } from '@budgie/contracts';
+import {
+    ACCOUNT_DELETED_TRANSFER_CATEGORY_ID,
+    LanguageEnum,
+    SpendingKindEnum,
+    StatisticsRepository,
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
+    TransactionEntryKindEnum,
+    TransactionTypeEnum,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
+import { and, eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
-import { DEFAULT_INSTRUMENT_ID, explainQueryPlan, JUNE_FILTERS, juneAt, seed, spend, TestLayer } from '../../harness';
-
-const EVERY_AMOUNT = { from: 0, to: 1_000_000 };
+import { DEFAULT_INSTRUMENT_ID, explainQueryPlan, JUNE_FILTERS, juneAt, seed, spend, testDb, TestLayer } from '../../harness';
 
 const seedSplitExpense = Effect.fnUntraced(function* () {
     const account = yield* seed.account({ title: 'Card' });
@@ -53,46 +62,72 @@ describe('category filter on a split transaction', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('matches the totals from filtering by transaction id', () =>
+    it.effect('counts only the visible live primary spending entries of the selected category', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
-            const { accountId, foodId, householdId } = yield* seedSplitExpense();
-
-            yield* spend(accountId, 25, 'Bakery', juneAt(4), { categoryId: foodId });
-            yield* spend(accountId, 7, 'Cash', juneAt(5));
-
-            const expected = [
-                { categoryIds: [foodId], expense: convertToMicroUnits(85) },
-                { categoryIds: [foodId, householdId], expense: convertToMicroUnits(125) },
-                { categoryIds: [householdId + 1], expense: 0 }
+            const { accountId, foodId } = yield* seedSplitExpense();
+            const spendFood = (categoryId: number) => spend(accountId, 25, 'Bakery', juneAt(4), { categoryId });
+            const kept = yield* spendFood(foodId);
+            const hiddenTransactions = [
+                { deletedAt: juneAt(5) },
+                { consolidationParentTransactionId: kept.id },
+                { type: TransactionTypeEnum.ADJUSTMENT }
+            ];
+            const hiddenEntries = [
+                { deletedAt: juneAt(5) },
+                { kind: TransactionEntryKindEnum.DEBT_SETTLEMENT },
+                { originalTransactionId: kept.id }
             ];
 
-            yield* Effect.forEach(expected, ({ categoryIds, expense }) =>
-                Effect.gen(function* () {
-                    const filters = { ...JUNE_FILTERS, categoryIds };
-                    const categoryOnly = yield* statisticsRepository.getTotalIncomeAndExpenseQuery(filters, DEFAULT_INSTRUMENT_ID);
-                    const byTransactionId = yield* statisticsRepository.getTotalIncomeAndExpenseQuery(
-                        { ...filters, amount: EVERY_AMOUNT },
-                        DEFAULT_INSTRUMENT_ID
-                    );
-
-                    expect(categoryOnly).toEqual(byTransactionId);
-                    expect(categoryOnly).toEqual([{ income: 0, expense }]);
-                })
+            yield* Effect.forEach(hiddenTransactions, change =>
+                Effect.flatMap(spendFood(foodId), ({ id }) =>
+                    testDb.update(TransactionEntityTable).set(change).where(eq(TransactionEntityTable.id, id))
+                )
             );
+            yield* Effect.forEach(hiddenEntries, change =>
+                Effect.flatMap(
+                    seed.manualExpense({
+                        accountId,
+                        amount: convertToMicroUnits(1025),
+                        operatedAt: juneAt(4),
+                        entries: [
+                            { amount: convertToMicroUnits(25), categoryId: foodId },
+                            { amount: convertToMicroUnits(1000), categoryId: foodId }
+                        ]
+                    }),
+                    ({ id }) =>
+                        testDb
+                            .update(TransactionEntryEntityTable)
+                            .set(change)
+                            .where(
+                                and(
+                                    eq(TransactionEntryEntityTable.transactionId, id),
+                                    eq(TransactionEntryEntityTable.amount, convertToMicroUnits(1000))
+                                )
+                            )
+                )
+            );
+            yield* spendFood(ACCOUNT_DELETED_TRANSFER_CATEGORY_ID);
+
+            const filters = { ...JUNE_FILTERS, categoryIds: [foodId, ACCOUNT_DELETED_TRANSFER_CATEGORY_ID] };
+            const totals = yield* statisticsRepository.getTotalIncomeAndExpenseQuery(filters, DEFAULT_INSTRUMENT_ID);
+
+            expect(totals).toEqual([{ income: 0, expense: convertToMicroUnits(160) }]);
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('avoids rereading category transaction ids for every transaction', () =>
+    it.effect('does not reread the category transaction ids for every transaction', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
             const { foodId } = yield* seedSplitExpense();
+            const filters = { ...JUNE_FILTERS, categoryIds: [foodId] };
 
-            const plan = yield* explainQueryPlan(
-                statisticsRepository.getTotalIncomeAndExpenseQuery({ ...JUNE_FILTERS, categoryIds: [foodId] }, DEFAULT_INSTRUMENT_ID)
-            );
+            const plans = yield* Effect.all([
+                explainQueryPlan(statisticsRepository.getTotalIncomeAndExpenseQuery(filters, DEFAULT_INSTRUMENT_ID)),
+                explainQueryPlan(statisticsRepository.getPeriodComparisonIncomeAndExpenseQuery(filters, null, DEFAULT_INSTRUMENT_ID))
+            ]);
 
-            expect(plan.filter(detail => detail.includes('LIST SUBQUERY'))).toEqual([]);
+            expect(plans.map(plan => plan.filter(detail => detail.includes('REUSE LIST SUBQUERY')))).toEqual([[], []]);
         }).pipe(Effect.provide(TestLayer))
     );
 });
