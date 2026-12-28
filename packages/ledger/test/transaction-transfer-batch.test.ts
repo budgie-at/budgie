@@ -1,8 +1,10 @@
 import {
+    AccountBalanceRepository,
     AccountTypeEnum,
     Db,
     SyncEntityTable,
     TransactionEntryEntityTable,
+    TransactionEntryTypeEnum,
     TransactionRepository,
     TransactionTypeEnum,
     convertToMicroUnits
@@ -33,7 +35,7 @@ const seedIncomeAndExpense = (targetType: AccountTypeEnum) =>
         );
         yield* accountBalanceIncrementalService.updateBalancesByAccountIds([source.id, target.id]);
 
-        return { testSeedService, target, expense, income };
+        return { testSeedService, source, target, expense, income };
     });
 
 const seedReconciledTarget = Effect.gen(function* () {
@@ -55,7 +57,13 @@ const convert = (transactionIds: readonly number[], targetAccountId: number) =>
     );
 
 const isRefused = (transactionIds: readonly number[], targetAccountId: number) =>
-    Effect.map(Effect.exit(convert(transactionIds, targetAccountId)), Exit.isFailure);
+    convert(transactionIds, targetAccountId).pipe(
+        Effect.as(false),
+        Effect.catchTag('TransferBatchOrderDependentError', () => Effect.succeed(true))
+    );
+
+const isRolledBack = (transactionIds: readonly number[], targetAccountId: number) =>
+    Effect.map(Effect.exit(convert(transactionIds, targetAccountId)), Exit.hasDies);
 
 const readTypes = (transactionIds: readonly number[]) =>
     Effect.gen(function* () {
@@ -90,23 +98,68 @@ describe('TransactionTransferBatchService', () => {
         }).pipe(Effect.provide(BatchTestLayer))
     );
 
-    it.effect('refuses while the target balance is already out of step with the bank', () =>
+    it.effect('rolls back while the target balance is already out of step with the bank', () =>
         Effect.gen(function* () {
             const { target, expense, income, reconcile } = yield* seedReconciledTarget;
             yield* reconcile(beforeOperatedAt, amount);
 
-            expect(yield* isRefused([expense.id, income.id], target.id)).toBe(true);
+            expect(yield* isRolledBack([expense.id, income.id], target.id)).toBe(true);
         }).pipe(Effect.provide(BatchTestLayer))
     );
 
-    it.effect('refuses an entry booked on another account than its transaction', () =>
+    it.effect('refuses a payment whose entry is booked on another account or against its direction', () =>
         Effect.gen(function* () {
             const db = yield* Db;
-            const { testSeedService, target, expense } = yield* seedIncomeAndExpense(AccountTypeEnum.BANK);
+            const { testSeedService, source, target, expense } = yield* seedIncomeAndExpense(AccountTypeEnum.BANK);
             const stray = yield* testSeedService.account({ type: AccountTypeEnum.BANK });
-            yield* db.update(TransactionEntryEntityTable).set({ accountId: stray.id });
 
-            expect(yield* isRefused([expense.id], target.id)).toBe(true);
+            yield* db.update(TransactionEntryEntityTable).set({ accountId: stray.id });
+            const isRefusedOnAnotherAccount = yield* isRefused([expense.id], target.id);
+            yield* db.update(TransactionEntryEntityTable).set({ accountId: source.id, type: TransactionEntryTypeEnum.DEBIT });
+            const isRefusedAgainstDirection = yield* isRefused([expense.id], target.id);
+            yield* db.update(TransactionEntryEntityTable).set({ type: TransactionEntryTypeEnum.CREDIT });
+
+            expect(isRefusedOnAnotherAccount).toBe(true);
+            expect(isRefusedAgainstDirection).toBe(true);
+            expect(yield* convert([expense.id], target.id)).toEqual([expense.id]);
         }).pipe(Effect.provide(BatchTestLayer))
+    );
+
+    it.effect('never converts to or from a debt account and takes the next target', () =>
+        Effect.gen(function* () {
+            const { testSeedService, target, expense } = yield* seedIncomeAndExpense(AccountTypeEnum.CASH);
+            const debt = yield* testSeedService.account({ type: AccountTypeEnum.DEBT });
+            const debtPayment = yield* testSeedService.manualExpense({ accountId: debt.id, amount, operatedAt });
+            const convertToFirst = Effect.flatMap(TransactionTransferBatchService, service =>
+                service.convertToFirstTransferAccount(new Map([expense.id, debtPayment.id].map(id => [id, [debt.id, target.id]])))
+            );
+
+            expect(yield* convertToFirst).toEqual([expense.id]);
+            const transactionRepository = yield* TransactionRepository;
+            const [converted, kept] = yield* transactionRepository.findByIds([expense.id, debtPayment.id]);
+
+            expect(converted).toMatchObject({ type: TransactionTypeEnum.TRANSFER, toAccountId: target.id });
+            expect(kept.type).toBe(TransactionTypeEnum.EXPENSE);
+        }).pipe(Effect.provide(BatchTestLayer))
+    );
+
+    it.effect.each([AccountTypeEnum.BANK, AccountTypeEnum.CRYPTO_SYNC])(
+        'rolls back when a balance differs from the plan of a %s target',
+        targetType =>
+            Effect.gen(function* () {
+                const db = yield* Db;
+                const { source, target, expense, income } = yield* seedIncomeAndExpense(targetType);
+                const readBalances = Effect.flatMap(AccountBalanceRepository, repository =>
+                    repository.getByAccountIds([source.id, target.id])
+                );
+                const balances = yield* readBalances;
+                yield* db.$client.unsafe(
+                    `CREATE TRIGGER skew_entry AFTER INSERT ON transaction_entries WHEN NEW.type = 'DEBIT' BEGIN UPDATE transaction_entries SET amount = amount + 1 WHERE id = NEW.id; END`
+                );
+
+                expect(yield* isRolledBack([expense.id], target.id)).toBe(true);
+                expect(yield* readTypes([expense.id, income.id])).toEqual([TransactionTypeEnum.EXPENSE, TransactionTypeEnum.INCOME]);
+                expect(yield* readBalances).toEqual(balances);
+            }).pipe(Effect.provide(BatchTestLayer))
     );
 });

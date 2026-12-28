@@ -112,12 +112,29 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
                 yield* assertDepositBalancesNotWorsened(balancesToInsert, previousDepositBalances);
             });
 
-            const canApplyChangesAtOnce = Effect.fn('AccountBalanceIncrementalService.canApplyChangesAtOnce')(function* (
-                changes: readonly BalanceChangeInterface[]
-            ) {
-                const accounts = yield* accountRepository.findByIdsExceptBankAuthoritative([
-                    ...new Set(changes.map(({ accountId }) => accountId))
-                ]);
+            const updateBalancesByAccountIds = Effect.fn('AccountBalanceIncrementalService.updateBalancesByAccountIds')(
+                function* (accountIds: number[]) {
+                    const uniqueAccountIds = [...new Set(accountIds)];
+
+                    if (isEmptyArray(uniqueAccountIds)) {
+                        return;
+                    }
+
+                    const accounts = yield* accountRepository.findByIdsExceptBankAuthoritative(uniqueAccountIds);
+                    if (isEmptyArray(accounts)) {
+                        return;
+                    }
+
+                    const previousDepositBalances = yield* getPreviousDepositBalances(accounts);
+
+                    yield* upsertLatestBalances(accounts, false, previousDepositBalances);
+                },
+                effect => Db.transaction(effect)
+            );
+
+            const planBalances = Effect.fnUntraced(function* (changes: readonly BalanceChangeInterface[]) {
+                const accountIds = [...new Set(changes.map(({ accountId }) => accountId))];
+                const accounts = yield* accountRepository.findByIdsExceptBankAuthoritative(accountIds);
                 const previousDepositBalances = yield* getPreviousDepositBalances(accounts);
                 const reconciledSyncs = yield* syncRepository.findReconciledByAccountIds(accounts.map(({ id }) => id));
                 const rebasesReconciliation = reconciledSyncs.some(
@@ -129,32 +146,55 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
                             ))
                 );
 
-                if (rebasesReconciliation || (yield* balanceAdjustmentService.hasPendingRebase(reconciledSyncs))) {
-                    return false;
+                if (rebasesReconciliation) {
+                    return null;
                 }
 
-                const depositLedgerBalances = yield* accountBalanceRepository.getLedgerBalances([...previousDepositBalances.keys()]);
+                const ledgerBalances = yield* accountBalanceRepository.getLedgerBalances(accountIds);
 
                 for (const { accountId, amount } of changes) {
-                    const previousBalance = previousDepositBalances.get(accountId);
+                    const balance = (ledgerBalances.get(accountId) ?? 0) + amount;
+                    const previousDepositBalance = previousDepositBalances.get(accountId);
 
-                    if (isDefined(previousBalance)) {
-                        const balance = (depositLedgerBalances.get(accountId) ?? 0) + amount;
+                    ledgerBalances.set(accountId, balance);
 
-                        if (isDepositOverdraftWorsened(previousBalance, balance)) {
-                            return false;
+                    if (isDefined(previousDepositBalance)) {
+                        if (isDepositOverdraftWorsened(previousDepositBalance, balance)) {
+                            return null;
                         }
 
-                        depositLedgerBalances.set(accountId, balance);
                         previousDepositBalances.set(accountId, balance);
                     }
                 }
 
-                return true;
+                return ledgerBalances;
             });
 
+            const applyChangesAtOnce = Effect.fn('AccountBalanceIncrementalService.applyChangesAtOnce')(
+                function* <WriteError>(changes: readonly BalanceChangeInterface[], write: Effect.Effect<void, WriteError, Db>) {
+                    const plannedBalances = yield* planBalances(changes);
+
+                    if (!isDefined(plannedBalances)) {
+                        return false;
+                    }
+
+                    const accountIds = [...plannedBalances.keys()];
+
+                    yield* write;
+                    yield* updateBalancesByAccountIds(accountIds);
+
+                    const ledgerBalances = yield* accountBalanceRepository.getLedgerBalances(accountIds);
+                    const isAsPlanned = [...plannedBalances].every(
+                        ([accountId, balance]) => (ledgerBalances.get(accountId) ?? 0) === balance
+                    );
+
+                    return isAsPlanned ? true : yield* Effect.die(new Error('Balances differ from the planned changes'));
+                },
+                effect => Db.transaction(effect)
+            );
+
             return {
-                canApplyChangesAtOnce,
+                applyChangesAtOnce,
                 updateAllBalances: Effect.fn('AccountBalanceIncrementalService.updateAllBalances')(
                     function* (truncate: boolean) {
                         const accounts = yield* accountRepository.getAllActiveAccountsExceptBankAuthoritative;
@@ -164,25 +204,7 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
                     },
                     effect => Db.transaction(effect)
                 ),
-                updateBalancesByAccountIds: Effect.fn('AccountBalanceIncrementalService.updateBalancesByAccountIds')(
-                    function* (accountIds: number[]) {
-                        const uniqueAccountIds = [...new Set(accountIds)];
-
-                        if (isEmptyArray(uniqueAccountIds)) {
-                            return;
-                        }
-
-                        const accounts = yield* accountRepository.findByIdsExceptBankAuthoritative(uniqueAccountIds);
-                        if (isEmptyArray(accounts)) {
-                            return;
-                        }
-
-                        const previousDepositBalances = yield* getPreviousDepositBalances(accounts);
-
-                        yield* upsertLatestBalances(accounts, false, previousDepositBalances);
-                    },
-                    effect => Db.transaction(effect)
-                )
+                updateBalancesByAccountIds
             };
         })
     }

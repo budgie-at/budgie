@@ -159,9 +159,6 @@ export class TransactionTransferBatchService extends Context.Service<Transaction
 
                 yield* transactionEntryRepository.deleteLiveLedgerByTransactionIds(transactionIds);
                 yield* transactionEntryRepository.bulkCreate(drafts.map(({ entry }, index) => ({ ...entry, ...valuations[index] })));
-                yield* accountBalanceIncrementalService.updateBalancesByAccountIds(drafts.map(({ entry }) => entry.accountId));
-
-                return transactionIds;
             });
 
             return {
@@ -173,11 +170,14 @@ export class TransactionTransferBatchService extends Context.Service<Transaction
                             return [];
                         }
 
-                        if (!(yield* accountBalanceIncrementalService.canApplyChangesAtOnce(conversions.flatMap(buildBalanceChanges)))) {
-                            return yield* TransferBatchOrderDependentError.make();
-                        }
+                        const isApplied = yield* accountBalanceIncrementalService.applyChangesAtOnce(
+                            conversions.flatMap(buildBalanceChanges),
+                            persistConversions(conversions)
+                        );
 
-                        return yield* persistConversions(conversions);
+                        return isApplied
+                            ? conversions.map(({ transactionId }) => transactionId)
+                            : yield* TransferBatchOrderDependentError.make();
                     },
                     effect => Db.transaction(effect)
                 )

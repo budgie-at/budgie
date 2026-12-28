@@ -26,7 +26,11 @@ import { expect, layer } from '@effect/vitest';
 import { asc, eq, inArray } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
+import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
+
+import { emptyFn } from '@rnw-community/shared';
 
 import { testDb, TestLayer, testSeedService } from './context';
 
@@ -57,9 +61,15 @@ const transferTo = (accountId: number) => ({ ...emptyAction, type: RuleActionTyp
 const applyRule = (ruleId: number) =>
     Effect.flatMap(RuleEngineService, ruleEngineService => ruleEngineService.applyRuleToMatchingTransactions(ruleId));
 
-const countStatements = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
+const countStatements = Effect.fnUntraced(function* <A, E, R>(
+    effect: Effect.Effect<A, E, R>,
+    onStatement: (count: number) => void = emptyFn
+) {
     const statements: string[] = [];
-    const countingDatabase = yield* makeTestDatabase(testDb.$client, queryText => statements.push(queryText));
+    const countingDatabase = yield* makeTestDatabase(testDb.$client, queryText => {
+        statements.push(queryText);
+        onStatement(statements.length);
+    });
     const result = yield* effect.pipe(Effect.provideService(Db, countingDatabase));
 
     return { result, statementCount: statements.length };
@@ -287,6 +297,48 @@ layer(TestLayer.pipe(Layer.provideMerge(AccountBalanceIncrementalService.layer),
                     .where(eq(TransactionEntityTable.id, payments[0].id));
 
                 expect(converted).toMatchObject({ type: TransactionTypeEnum.TRANSFER, toAccountId: target.id });
+            })
+        );
+
+        it.effect('converts every payment when one of them does not fit a batch', () =>
+            Effect.gen(function* () {
+                const { payments, rule } = yield* seedPayments;
+                const stray = yield* testSeedService.account({ type: AccountTypeEnum.BANK });
+                yield* testDb
+                    .update(TransactionEntryEntityTable)
+                    .set({ accountId: stray.id })
+                    .where(eq(TransactionEntryEntityTable.transactionId, payments[0].id));
+
+                expect(yield* applyRule(rule.id)).toEqual({ applied: PAYMENT_COUNT, failed: 0, total: PAYMENT_COUNT });
+                expect(
+                    yield* testDb.select().from(TransactionEntityTable).where(eq(TransactionEntityTable.type, TransactionTypeEnum.TRANSFER))
+                ).toHaveLength(PAYMENT_COUNT);
+            })
+        );
+
+        it.effect('converts nothing when interrupted before the batch commits, and everything on the next run', () =>
+            Effect.gen(function* () {
+                const { rule } = yield* seedPayments;
+                const initialSnapshot = yield* snapshot;
+
+                for (const interruptedStatement of [8, 16, 24]) {
+                    let interrupt: () => void = emptyFn;
+                    const fiber = yield* Effect.forkChild(
+                        countStatements(applyRule(rule.id), count => {
+                            if (count === interruptedStatement) {
+                                interrupt();
+                            }
+                        })
+                    );
+                    interrupt = () => {
+                        fiber.interruptUnsafe();
+                    };
+
+                    expect(Exit.isFailure(yield* Fiber.await(fiber))).toBe(true);
+                    expect(yield* snapshot).toEqual(initialSnapshot);
+                }
+
+                expect(yield* applyRule(rule.id)).toEqual({ applied: PAYMENT_COUNT, failed: 0, total: PAYMENT_COUNT });
             })
         );
 

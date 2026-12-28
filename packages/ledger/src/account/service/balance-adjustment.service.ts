@@ -74,14 +74,10 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
                       .reduce((sum, entry) => sum + (entry.type === TransactionEntryTypeEnum.DEBIT ? entry.amount : -entry.amount), 0)
                 : 0;
 
-        const findRebase = Effect.fnUntraced(function* ({
-            accountId,
-            reconciledAt,
-            reconciledBalance,
-            reconciliationTransactionId
-        }: SyncEntityInterface) {
+        const rebase = Effect.fnUntraced(function* (sync: SyncEntityInterface) {
+            const { accountId, reconciledAt, reconciledBalance, reconciliationTransactionId } = sync;
             if (!isDefined(reconciledAt) || !isDefined(reconciledBalance)) {
-                return null;
+                return;
             }
 
             const adjustment = isDefined(reconciliationTransactionId)
@@ -91,20 +87,9 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
             const targetAmount =
                 reconciledBalance - (yield* accountBalanceRepository.getLedgerBalanceUntil(accountId, reconciledAt)) + countedAmount;
 
-            return targetAmount === countedAmount && (targetAmount !== 0 || !isDefined(adjustment))
-                ? null
-                : { adjustment, reconciledAt, targetAmount };
-        });
-
-        const rebase = Effect.fnUntraced(function* (sync: SyncEntityInterface) {
-            const pendingRebase = yield* findRebase(sync);
-
-            if (!isDefined(pendingRebase)) {
+            if (targetAmount === countedAmount && (targetAmount !== 0 || !isDefined(adjustment))) {
                 return;
             }
-
-            const { accountId } = sync;
-            const { adjustment, reconciledAt, targetAmount } = pendingRebase;
 
             if (isDefined(adjustment)) {
                 yield* transactionRepository.deleteById(adjustment.id);
@@ -133,9 +118,6 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
                 operatedAt: Date,
                 metadata: Pick<TransactionCreateEntityInterface, 'title' | 'externalSource'>
             ) => create(accountId, delta, operatedAt, { ...metadata, comment: '' }),
-            hasPendingRebase: Effect.fn('BalanceAdjustmentService.hasPendingRebase')(function* (reconciledSyncs: SyncEntityInterface[]) {
-                return (yield* Effect.forEach(reconciledSyncs, findRebase)).some(isDefined);
-            }),
             rebaseReconciliations: Effect.fn('BalanceAdjustmentService.rebaseReconciliations')(function* (accountIds: number[]) {
                 const reconciledSyncs = yield* syncRepository.findReconciledByAccountIds(accountIds);
                 yield* Effect.forEach(reconciledSyncs, rebase, { discard: true });

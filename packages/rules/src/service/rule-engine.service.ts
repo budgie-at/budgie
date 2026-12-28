@@ -113,19 +113,16 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
 
             const settleTransfers = (getTransactionId: (item: Item) => number) => (batch: Item[]) => {
                 const applySmallBatches = applyChunks(batch, RULE_BATCH_SIZE, settleOneByOne);
+                const hasSeveralDistinctPayments = batch.length > 1 && new Set(batch.map(getTransactionId)).size === batch.length;
 
-                return canConvertAtOnce && new Set(batch.map(getTransactionId)).size === batch.length
+                return canConvertAtOnce && hasSeveralDistinctPayments
                     ? applyBatch(batch, convertAtOnce).pipe(
                           Effect.as(0),
-                          Effect.catchCause(cause => {
-                              if (Cause.hasInterrupts(cause)) {
-                                  return Effect.interrupt;
-                              }
-
-                              return Schema.is(TransferBatchOrderDependentError)(Cause.squash(cause))
+                          Effect.catchCause(cause =>
+                              Schema.is(TransferBatchOrderDependentError)(Cause.squash(cause))
                                   ? applySmallBatches
-                                  : Effect.andThen(Effect.logError(cause), applySmallBatches);
-                          })
+                                  : Effect.andThen(Effect.logError(cause), applySmallBatches)
+                          )
                       )
                     : applySmallBatches;
             };
