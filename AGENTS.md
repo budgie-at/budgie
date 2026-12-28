@@ -124,7 +124,12 @@ hand the result to the e2e suite, which drives simulators leased from the Mac
 Studio simlock farm from a Linux runner. No Mac runner slot is claimed. A Mac build happens only for
 a key nothing has published a base for.
 
-Android follows the same path: `pr.yml`'s `android-e2e` job repacks the
+Android runs only on a pull request with the `android-e2e` label
+(`.github/workflows/android-e2e.yml`), because the farm fits one Android suite at
+a time. Add the label once the pull request is otherwise ready to merge (iOS
+green, reviews done), and merge an app change only after it passes; every push
+after the label runs it again. It is not part of `Required CI`, so check it
+yourself. It follows the same path as iOS: the job repacks the
 published Android base (`arm64-v8a`, the ABI of the farm's emulators) and runs
 the same suite with `E2E_PLATFORM=android` against emulators leased from the
 same farm. A missing Android base is built by Gradle on the Linux pool, never on
@@ -150,7 +155,7 @@ value compiled into the binary that was rotated.
 Three rules hold this together, and breaking any one of them silently makes every
 pull request build natively again (or, worse, test the wrong binary):
 
-- **`fingerprint-env` is one address.** `pr.yml` (both e2e jobs), `media-smoke.yml`,
+- **`fingerprint-env` is one address.** `pr.yml`, `android-e2e.yml`, `media-smoke.yml`,
   `store-screenshots.yml` and `ios-native-cache.yml` pass byte-identical
   `APP_VARIANT=e2e` + `EXPO_PUBLIC_AI_DISABLE=true` +
   `EXPO_PUBLIC_LOGGING_DISABLE=true`. A single differing byte and the warm-up
