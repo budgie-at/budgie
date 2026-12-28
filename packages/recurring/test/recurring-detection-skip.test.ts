@@ -94,6 +94,30 @@ const copyToFile = Effect.gen(function* () {
     };
 });
 
+const useTimeZone = Effect.fnUntraced(function* (zone: string) {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    yield* Effect.acquireRelease(
+        Effect.sync(() => void setTimeZone(zone)),
+        () => Effect.sync(() => void setTimeZone(timeZone))
+    );
+});
+
+const liveRows = execute(`SELECT
+    (SELECT COUNT(*) FROM recurring_series WHERE deleted_at IS NULL) AS series,
+    (SELECT COUNT(*) FROM recurring_series_transaction WHERE deleted_at IS NULL) AS links`);
+
+const seedAnnualCharges = Effect.flatMap(seedCharges(), seed => seedMonthlyCharges(seed, 'INSURANCE CO', [39, 27, 15], 30, 120));
+
+const forceAnnualDetection = Effect.fnUntraced(function* (now: Date) {
+    const { fileDb } = yield* copyToFile;
+
+    return yield* launch(now).pipe(
+        Effect.provideService(RecurringDetectionCheckStore, { read: Effect.succeed(null), save: () => Effect.void }),
+        Effect.andThen(liveRows),
+        Effect.provideService(Db, fileDb)
+    );
+});
+
 const seedSettled = Effect.gen(function* () {
     const seed = yield* seedCharges();
     yield* seedMonthlyCharges(seed, 'NETFLIX', [6, 5, 4, 3, 2, 1], 5, 12);
@@ -258,33 +282,50 @@ describe('recurring detection on relaunch', () => {
         ['America/Nuuk', 29, 22, 30, 60]
     ] as const)('expires the annual suggestion when the stored history advances in %s', ([zone, day, hour, minute, elapsedMinutes]) =>
         Effect.gen(function* () {
-            const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-            yield* Effect.acquireRelease(
-                Effect.sync(() => void setTimeZone(zone)),
-                () => Effect.sync(() => void setTimeZone(timeZone))
-            );
+            yield* useTimeZone(zone);
             const early = new Date(2026, 2, day, hour, minute);
             const late = new Date(early.getTime() + elapsedMinutes * 60_000);
-            const liveRows = execute(`SELECT
-                (SELECT COUNT(*) FROM recurring_series WHERE deleted_at IS NULL) AS series,
-                (SELECT COUNT(*) FROM recurring_series_transaction WHERE deleted_at IS NULL) AS links`);
-            yield* seedMonthlyCharges(yield* seedCharges(), 'INSURANCE CO', [39, 27, 15], 30, 120);
+            yield* seedAnnualCharges;
             yield* launch(early);
             yield* launch(early);
             expect(yield* launch(early)).toBe(0);
             expect(yield* liveRows).toEqual([{ series: 1, links: 3 }]);
 
-            const { fileDb } = yield* copyToFile;
-            const forced = yield* launch(late).pipe(
-                Effect.provideService(RecurringDetectionCheckStore, { read: Effect.succeed(null), save: () => Effect.void }),
-                Effect.andThen(liveRows),
-                Effect.provideService(Db, fileDb)
-            );
+            const forced = yield* forceAnnualDetection(late);
             expect(forced).toEqual([{ series: 0, links: 0 }]);
             expect(yield* launch(late)).toBe(1);
             expect(yield* liveRows).toEqual(forced);
             yield* launch(late);
             expect(yield* launch(late)).toBe(0);
+        }).pipe(Effect.scoped, Effect.provide(platformLayer))
+    );
+
+    it.effect.each([
+        ['after the refresh', false],
+        ['during the second pause', true]
+    ] as const)('rejects detection in a different time zone even when the zone returns %s', ([, returnDuringPause]) =>
+        Effect.gen(function* () {
+            yield* useTimeZone('America/Nuuk');
+            const early = new Date(2026, 2, 29, 22, 30);
+            yield* seedAnnualCharges;
+            yield* execute('UPDATE transactions SET comment = hex(zeroblob(70000)) WHERE id = (SELECT MIN(id) FROM transactions)');
+            const refresh = yield* Effect.forkChild(launch(early));
+            yield* TestClock.adjust(0);
+            setTimeZone('Europe/Vienna');
+            yield* TestClock.adjust(1);
+            if (returnDuringPause) {
+                setTimeZone('America/Nuuk');
+            }
+            yield* TestClock.adjust(1);
+            expect(yield* Fiber.join(refresh)).toBe(1);
+            expect(yield* liveRows).toEqual([{ series: 0, links: 0 }]);
+            setTimeZone('America/Nuuk');
+            const later = new Date(early.getTime() + 60_000);
+            const forced = yield* TestClock.withLive(forceAnnualDetection(later));
+            expect(forced).toEqual([{ series: 1, links: 3 }]);
+            expect(yield* TestClock.withLive(launch(later))).toBe(1);
+            expect(yield* liveRows).toEqual(forced);
+            expect(yield* Effect.flatMap(RecurringDetectionCheckStore, store => store.read)).toBeNull();
         }).pipe(Effect.scoped, Effect.provide(platformLayer))
     );
 
@@ -405,9 +446,18 @@ describe('recurring detection on relaunch', () => {
             yield* seedSettled;
             for (const prefix of ['A', 'B']) {
                 yield* execute(updateCharge(`comment = '${prefix}' || hex(zeroblob(70000))`));
-                const refresh = yield* Effect.forkChild(launch());
-                yield* TestClock.adjust('1 second');
+                const started = yield* Latch.make();
+                const { read } = yield* RecurringDetectionCheckStore;
+                const previous = yield* read;
+                const refresh = yield* Effect.forkChild(makeLauncher(Effect.asVoid(started.open))());
+                yield* TestClock.adjust(0);
+                expect(started.isOpen()).toBe(false);
+                yield* TestClock.adjust(1);
+                expect(started.isOpen()).toBe(true);
+                expect(yield* read).toBe(previous);
+                yield* TestClock.adjust(1);
                 expect(yield* Fiber.join(refresh)).toBe(1);
+                expect(yield* read).not.toBe(previous);
                 expect(yield* launch()).toBe(0);
             }
         }).pipe(Effect.provide(platformLayer))

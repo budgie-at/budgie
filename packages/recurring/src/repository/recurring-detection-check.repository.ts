@@ -51,11 +51,18 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                 };
             };
 
+            const readCalendarKey = (now: Date) =>
+                Effect.sync(() => {
+                    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+                    const storedSince = subMonths(now, RECURRING_STORED_HISTORY_MONTHS);
+                    const oldestDay = startOfDay(storedSince);
+
+                    return `${timeZone}|${startOfDay(now).getTime()}|${oldestDay.getTime()}|${oldestDay >= storedSince}`;
+                });
+
             const readInputs = Effect.fnUntraced(function* (now: Date, since: Date, defaultInstrumentId: number | null) {
                 const detectorVersion = yield* RecurringDetectorVersion;
-                const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-                const storedSince = subMonths(now, RECURRING_STORED_HISTORY_MONTHS);
-                const oldestDay = startOfDay(storedSince);
+                const calendarKey = yield* readCalendarKey(now);
                 const recentCondition = gte(TransactionEntityTable.operatedAt, since);
 
                 const { content, writes } = yield* Db.query(db => {
@@ -88,10 +95,11 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                     );
                 });
 
-                return isDefined(content)
+                return isDefined(content) && calendarKey === (yield* readCalendarKey(now))
                     ? {
                           writes,
-                          inputs: `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${oldestDay.getTime()}|${oldestDay >= storedSince}|${defaultInstrumentId ?? 'null'}|${content}`
+                          calendarKey,
+                          inputs: `${detectorVersion}|${calendarKey}|${defaultInstrumentId ?? 'null'}|${content}`
                       }
                     : null;
             });
@@ -135,9 +143,23 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
 
                     const pause = before.inputs.length >= yieldThresholdChars ? YIELD_TO_UI : Effect.void;
                     yield* pause;
-                    const writesAfter = yield* Db.transaction(Effect.andThen(detection, countWrites));
-                    if (writesAfter === before.writes) {
-                        yield* pause;
+                    const { writesAfter, sameCalendar } = yield* Db.transaction(
+                        Effect.gen(function* () {
+                            const atStart = yield* nullOnFailure(readCalendarKey(now));
+                            yield* detection;
+                            const atEnd = yield* nullOnFailure(readCalendarKey(now));
+
+                            return {
+                                writesAfter: yield* countWrites,
+                                sameCalendar: atStart === before.calendarKey && atEnd === before.calendarKey
+                            };
+                        })
+                    );
+                    if (writesAfter !== before.writes) {
+                        return;
+                    }
+                    yield* pause;
+                    if (sameCalendar) {
                         yield* nullOnFailure(
                             Effect.suspend(() => store.save(computedCheck ?? buildCheck(before.inputs))).pipe(Effect.timeout(storeTimeout))
                         );

@@ -12,16 +12,20 @@ test('20 recurring calendar', { tags: ['recurring'] }, async ({ budgie }) => {
         await b.scrollTo(ctx, 'RecurringCalendar.MonthLabel', 'up');
     };
 
-    await budgie.start({ fixture: '20.db' });
-
-    await b.phase('open recurring calendar', async () => {
+    const openCalendar = async () => {
         await t.navigateToTransactions(ctx);
         await b.tapId(ctx, 'TransactionsPage.Tab.Recurring');
         await b.expectId(ctx, 'RecurringPane.List', 5_000);
+        await b.expectId(ctx, 'RecurringPane.Row.E2E_Recurring_Rent', 10_000);
+        await b.expectId(ctx, 'RecurringPane.Row.E2E_Recurring_Gym');
         await b.tapId(ctx, 'RecurringPane.CalendarModeButton');
         await b.expectId(ctx, 'RecurringCalendar.Container', 5_000);
         await expectExpectedAndRecordedRows();
-    });
+    };
+
+    await budgie.start({ fixture: '20.db' });
+
+    await b.phase('open recurring calendar', openCalendar);
 
     await b.phase('select and deselect day 19', async () => {
         await b.tapId(ctx, 'RecurringCalendar.Day.CurrentMonth.19');
@@ -67,5 +71,11 @@ test('20 recurring calendar', { tags: ['recurring'] }, async ({ budgie }) => {
         await b.expectId(ctx, 'RecurringPane.Row.E2E_Recurring_Gym');
         await b.tapId(ctx, 'RecurringPane.Row.E2E_Recurring_Rent');
         await b.expectId(ctx, 'RecurringDetail.Page', 5_000);
+    });
+
+    await b.phase('expected and recorded payments survive a same-day relaunch', async () => {
+        await ctx.app.restart();
+        await b.expectId(ctx, 'TabBar.Home', 30_000);
+        await openCalendar();
     });
 });
