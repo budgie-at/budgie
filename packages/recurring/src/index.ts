@@ -2,6 +2,7 @@ export { RecurringService } from './service/recurring.service';
 export { RecurringRefreshService } from './service/recurring-refresh.service';
 export { RecurringRepository } from './repository/recurring.repository';
 export { RecurringAlertEnum } from './enum/recurring-alert.enum';
+export { RecurringDetectorVersion } from './constant/recurring-detector-version.constant';
 export { RECURRING_ACTIVE_CONFIDENCE } from './constant/recurring-active-confidence.constant';
 export { buildRecurringActiveCondition } from './utils/build-recurring-active-condition.util';
 export { isSeriesEnded } from './series/recurring-state';

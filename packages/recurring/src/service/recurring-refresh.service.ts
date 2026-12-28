@@ -25,6 +25,7 @@ import { RECURRING_AMOUNT_RATIO } from '../constant/recurring-amount-ratio.const
 import { RECURRING_HISTORY_MONTHS } from '../constant/recurring-history-months.constant';
 import { RECURRING_TRACKED_KINDS } from '../constant/recurring-tracked-kinds.constant';
 import { RecurringAdoptionEnum } from '../enum/recurring-adoption.enum';
+import { RecurringDetectionCheckRepository } from '../repository/recurring-detection-check.repository';
 import { RecurringRepository } from '../repository/recurring.repository';
 import { resolveKeyedRows } from '../series/recurring-adoption';
 import { buildDetectedSchedule } from '../series/recurring-detected-schedule';
@@ -107,6 +108,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             );
 
         const recurringRepository = yield* RecurringRepository;
+        const recurringDetectionCheckRepository = yield* RecurringDetectionCheckRepository;
         const settingsRepository = yield* SettingsRepository;
         const permit = yield* Semaphore.make(1);
         const lastDetectionAt = yield* Ref.make<number | null>(null);
@@ -239,7 +241,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
                 : yield* recurringRepository.updateSeries(row.id, facts);
         });
 
-        const detectInTransaction = Effect.fnUntraced(function* (now: Date, defaultInstrumentId: number | null) {
+        const detectInTransaction = Effect.fnUntraced(function* (now: Date, since: Date, defaultInstrumentId: number | null) {
             const rows = yield* recurringRepository.findAllSeries;
             const linkedCharges = yield* loadLinkedCharges(defaultInstrumentId);
             const storedLinks = yield* recurringRepository.findLinks;
@@ -252,7 +254,6 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             const excludedOnly = new Set(
                 links.filter(link => link.isExcluded && !liveByTransaction.has(link.transactionId)).map(link => link.transactionId)
             );
-            const since = subMonths(now, RECURRING_HISTORY_MONTHS);
             const charges = (yield* Effect.forEach(
                 RECURRING_TRACKED_KINDS,
                 kind => recurringRepository.findCharges(defaultInstrumentId, since, kind),
@@ -502,7 +503,9 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
 
         const detectUnlocked = Effect.fnUntraced(function* (now: Date) {
             const { defaultInstrumentId } = yield* settingsRepository.getSettings();
-            yield* Db.transaction(detectInTransaction(now, defaultInstrumentId));
+            const since = subMonths(now, RECURRING_HISTORY_MONTHS);
+            const detection = detectInTransaction(now, since, defaultInstrumentId);
+            yield* Db.transaction(recurringDetectionCheckRepository.runIfChanged(now, since, defaultInstrumentId, detection));
             yield* Ref.set(lastDetectionAt, now.getTime());
             yield* Ref.set(isInitialDone, true);
         });
@@ -542,6 +545,6 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
     })
 }) {
     static readonly layer = Layer.effect(RecurringRefreshService, RecurringRefreshService.make).pipe(
-        Layer.provide([RecurringRepository.layer, SettingsRepository.layer])
+        Layer.provide([RecurringRepository.layer, RecurringDetectionCheckRepository.layer, SettingsRepository.layer])
     );
 }

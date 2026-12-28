@@ -7,6 +7,7 @@ import {
     SettingsRepository,
     StatisticsRepository
 } from '@budgie/contracts';
+import { RecurringDetectorVersion } from '@budgie/recurring';
 import { installE2eFakeApi } from '@budgie/sync/e2e';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -44,6 +45,7 @@ const platformLayer = Layer.mergeAll(
     syncRequestSignerLayer,
     bootLoggerLayer,
     Layer.succeed(References.TracerEnabled, isLoggingEnabled()),
+    Layer.succeed(RecurringDetectorVersion, Constants.expoConfig?.version ?? ''),
     Layer.succeed(Layer.CurrentMemoMap, appMemoMap),
     Layer.effect(LazyServiceScope, Effect.scope),
     Layer.effect(

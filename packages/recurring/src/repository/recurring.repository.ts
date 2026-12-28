@@ -1,11 +1,7 @@
 import {
-    getExchangeRateWithHistoricalFallbackSql,
     buildCategoryTranslationJoinCondition,
-    buildSpendingEntryCondition,
     RecurringSeriesKindEnum,
-    AccountEntityTable,
     BudgetSinkingFundEntityTable,
-    transactionFilters,
     CategoryEntityTable,
     DefaultCategoryTranslationEntityTable,
     Db,
@@ -13,26 +9,28 @@ import {
     RecurringMatchSourceEnum,
     RecurringSeriesEntityTable,
     RecurringSeriesTransactionEntityTable,
-    TransactionEntityTable,
-    TransactionEntryEntityTable,
-    TransactionConsolidationTypeEnum,
-    TransactionEntryTypeEnum,
-    TransactionTypeEnum,
-    YieldKindEnum
+    TransactionEntityTable
 } from '@budgie/contracts';
-import { and, asc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray } from '@rnw-community/shared';
+import { isEmptyArray } from '@rnw-community/shared';
 
 import { RECURRING_TRACKED_KINDS } from '../constant/recurring-tracked-kinds.constant';
+
+import {
+    buildInstrumentRatesCte,
+    chargeKindConditions,
+    currentChargeCondition,
+    liveLinkedTransactionCondition,
+    selectCharges
+} from './recurring-charge-query';
 
 import type { RecurringChargeInterface } from '../interface/recurring-charge.interface';
 import type { RecurringSeriesRowInterface } from '../interface/recurring-series-row.interface';
 import type {
-    DB,
     RecurringSeriesCreateEntityInterface,
     RecurringSeriesTransactionCreateEntityInterface,
     RecurringSeriesTransactionEntityInterface
@@ -41,43 +39,6 @@ import type { SQL } from 'drizzle-orm';
 
 export class RecurringRepository extends Context.Service<RecurringRepository>()('@budgie/recurring/RecurringRepository', {
     make: Effect.suspend(() => {
-        const buildInstrumentRatesCte = (
-            db: DB,
-            defaultInstrumentId: number | null,
-            fromTable: typeof AccountEntityTable | typeof RecurringSeriesEntityTable,
-            where?: SQL
-        ) => {
-            const distinct = db
-                .$with('distinct_recurring_instruments')
-                .as(db.selectDistinct({ instrumentId: fromTable.instrumentId }).from(fromTable).where(where));
-            const rate = isDefined(defaultInstrumentId)
-                ? sql<number>`COALESCE(${getExchangeRateWithHistoricalFallbackSql(defaultInstrumentId, sql.raw('distinct_recurring_instruments.instrument_id'))}, 1.0)`
-                : sql<number>`1.0`;
-            const rates = db.$with('recurring_instrument_rates').as(
-                db
-                    .select({ instrumentId: distinct.instrumentId, rate: rate.as('rate') })
-                    .from(distinct)
-                    .groupBy(distinct.instrumentId)
-            );
-
-            return [distinct, rates] as const;
-        };
-        const kindConditions = {
-            [RecurringSeriesKindEnum.EXPENSE]: [
-                eq(TransactionEntityTable.type, TransactionTypeEnum.EXPENSE),
-                eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.CREDIT)
-            ],
-            [RecurringSeriesKindEnum.INCOME]: [
-                eq(TransactionEntityTable.type, TransactionTypeEnum.INCOME),
-                eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT),
-                or(isNull(TransactionEntityTable.yieldKind), eq(TransactionEntityTable.yieldKind, YieldKindEnum.NONE)),
-                or(
-                    isNull(TransactionEntityTable.consolidationType),
-                    ne(TransactionEntityTable.consolidationType, TransactionConsolidationTypeEnum.REFUND)
-                )
-            ]
-        } as const;
-
         const mergeChargeEntries = (charges: readonly RecurringChargeInterface[]): RecurringChargeInterface[] => {
             const grouped = new Map<string, RecurringChargeInterface[]>();
             for (const charge of charges) {
@@ -93,45 +54,16 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                 defaultAmount: entries.reduce((total, entry) => total + entry.defaultAmount, 0)
             }));
         };
-        const categorizedTransactions = sql`${TransactionEntityTable.id} IN (SELECT ${TransactionEntryEntityTable.transactionId} FROM ${TransactionEntryEntityTable} WHERE ${TransactionEntryEntityTable.categoryId} IS NOT NULL AND ${TransactionEntryEntityTable.deletedAt} IS NULL)`;
         const queryCharges =
             (historical: boolean, defaultInstrumentId: number | null, kind: RecurringSeriesKindEnum) => (filter: SQL | undefined) =>
-                Db.query(db => {
-                    const [distinct, rates] = buildInstrumentRatesCte(db, defaultInstrumentId, AccountEntityTable);
-
-                    return db
-                        .with(distinct, rates)
-                        .select({
-                            transactionId: TransactionEntityTable.id,
-                            operatedAt: TransactionEntityTable.operatedAt,
-                            title: TransactionEntityTable.title,
-                            comment: TransactionEntityTable.comment,
-                            defaultAmount: sql<number>`${TransactionEntryEntityTable.amount} * COALESCE(${rates.rate}, 1.0)`,
-                            kind: sql<RecurringSeriesKindEnum>`${kind}`,
-                            nativeAmount: TransactionEntryEntityTable.amount,
-                            instrumentId: AccountEntityTable.instrumentId,
-                            counterpartyIban: TransactionEntryEntityTable.toIban,
-                            accountId: AccountEntityTable.id,
-                            categoryId: TransactionEntryEntityTable.categoryId
-                        })
-                        .from(TransactionEntityTable)
-                        .innerJoin(TransactionEntryEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                        .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                        .leftJoin(rates, eq(rates.instrumentId, AccountEntityTable.instrumentId))
-                        .where(
-                            and(
-                                ...kindConditions[kind],
-                                transactionFilters.buildVisibleTransactionCondition(),
-                                transactionFilters.buildCategorizableEntryCondition(),
-                                transactionFilters.buildNonDebtAccountCondition(),
-                                ...(historical ? [] : [buildSpendingEntryCondition(), eq(AccountEntityTable.isActive, true)]),
-                                gt(TransactionEntryEntityTable.amount, 0),
-                                or(ne(TransactionEntityTable.title, ''), ne(TransactionEntityTable.comment, ''), categorizedTransactions),
-                                filter
-                            )
-                        );
-                }).pipe(Effect.map(mergeChargeEntries));
-        const liveLinkedTransactions = sql`${TransactionEntityTable.id} IN (SELECT ${RecurringSeriesTransactionEntityTable.transactionId} FROM ${RecurringSeriesTransactionEntityTable} WHERE ${RecurringSeriesTransactionEntityTable.deletedAt} IS NULL)`;
+                Db.query(db =>
+                    selectCharges(
+                        db,
+                        defaultInstrumentId,
+                        sql<RecurringSeriesKindEnum>`${kind}`,
+                        and(...chargeKindConditions[kind], ...(historical ? [] : [currentChargeCondition]), filter)
+                    )
+                ).pipe(Effect.map(mergeChargeEntries));
         const updateSeriesDeletedAt = (condition: SQL | undefined, deletedAt: Date | null) =>
             Db.query(db => db.update(RecurringSeriesEntityTable).set({ deletedAt, updatedAt: new Date() }).where(condition).returning());
         const findLinksWhere = (condition: SQL | undefined) =>
@@ -143,9 +75,13 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
             findHistoricalCharges: (defaultInstrumentId: number | null, since: Date, kind = RecurringSeriesKindEnum.EXPENSE) =>
                 queryCharges(true, defaultInstrumentId, kind)(gte(TransactionEntityTable.operatedAt, since)),
             findLinkedCharges: (defaultInstrumentId: number | null) =>
-                Effect.forEach(RECURRING_TRACKED_KINDS, kind => queryCharges(true, defaultInstrumentId, kind)(liveLinkedTransactions), {
-                    concurrency: 'unbounded'
-                }).pipe(Effect.map(charges => charges.flat())),
+                Effect.forEach(
+                    RECURRING_TRACKED_KINDS,
+                    kind => queryCharges(true, defaultInstrumentId, kind)(liveLinkedTransactionCondition),
+                    {
+                        concurrency: 'unbounded'
+                    }
+                ).pipe(Effect.map(charges => charges.flat())),
             findChargeByTransactionId: (defaultInstrumentId: number | null, kind: RecurringSeriesKindEnum, transactionId: number) =>
                 queryCharges(
                     true,
