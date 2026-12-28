@@ -698,6 +698,11 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             touchUpdatedAt: (id: number) =>
                 Db.query(db => db.update(TransactionEntityTable).set({ updatedAt: new Date() }).where(eq(TransactionEntityTable.id, id))),
 
+            touchUpdatedAtByIds: (ids: number[]) =>
+                Db.query(db =>
+                    db.update(TransactionEntityTable).set({ updatedAt: new Date() }).where(inArray(TransactionEntityTable.id, ids))
+                ),
+
             deleteById: (id: number) => Db.query(db => db.delete(TransactionEntityTable).where(eq(TransactionEntityTable.id, id))),
 
             findVisibleForRuleMatchingAfter: (cursorId: number | null, limit: number) =>

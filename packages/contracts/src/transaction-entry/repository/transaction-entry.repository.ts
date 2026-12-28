@@ -130,6 +130,8 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
 
                     return transactionEntry;
                 }),
+                updateByIds: (ids: number[], input: TransactionEntryUpdateInputInterface) =>
+                    Db.query(db => db.update(TransactionEntryEntityTable).set(input).where(inArray(TransactionEntryEntityTable.id, ids))),
                 findByExternalIdsAndAccountId: Effect.fn('TransactionEntryRepository.findByExternalIdsAndAccountId')(function* (
                     externalIds: string[],
                     accountId: number
