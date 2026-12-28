@@ -1,12 +1,15 @@
-import { AccountRepository } from '@budgie/contracts';
+import { AccountRepository, InstrumentRepository } from '@budgie/contracts';
 import { SplitAdjustmentService } from '@budgie/ledger';
-import { HistoricalMarketDataService, MarketPricedRevaluationService } from '@budgie/market';
+import { HistoricalMarketDataService, InstrumentMarketDataJobRepository, MarketPricedRevaluationService } from '@budgie/market';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { NetworkTypeEnum } from '../../@generic/enum/network-type.enum';
+import { NetworkService } from '../../@generic/service/network.service';
 import { Workload } from '../../@generic/service/workload.service';
 import { waitForIdle } from '../../@generic/utils/wait-for-idle.util';
 
@@ -21,10 +24,30 @@ export class HistoricalMarketDataDrainerService extends Context.Service<Historic
             const historicalMarketDataService = yield* HistoricalMarketDataService;
             const marketPricedRevaluationService = yield* MarketPricedRevaluationService;
             const splitAdjustmentService = yield* SplitAdjustmentService;
+            const networkService = yield* NetworkService;
+            const instrumentRepository = yield* InstrumentRepository;
+            const instrumentMarketDataJobRepository = yield* InstrumentMarketDataJobRepository;
             const drainDelayMs = 500;
             const drainKey = 'historical-market-data';
 
+            const awaitConnectivityForOpenJobs = Effect.fn('HistoricalMarketDataDrainerService.awaitConnectivityForOpenJobs')(function* () {
+                if ((yield* networkService.current) !== NetworkTypeEnum.OFFLINE) {
+                    return;
+                }
+
+                const instruments = yield* instrumentRepository.getAll;
+
+                if (yield* instrumentMarketDataJobRepository.hasActiveForInstruments(instruments.map(instrument => instrument.id))) {
+                    yield* networkService.changes.pipe(
+                        Stream.takeUntil(networkType => networkType !== NetworkTypeEnum.OFFLINE),
+                        Stream.runDrain
+                    );
+                }
+            });
+
             const drainNextJob = Effect.fn('HistoricalMarketDataDrainerService.drainNextJob')(function* () {
+                yield* awaitConnectivityForOpenJobs();
+
                 const job = yield* workload.run(historicalMarketDataService.claimNextJob);
 
                 if (!isDefined(job)) {
@@ -82,7 +105,10 @@ export class HistoricalMarketDataDrainerService extends Context.Service<Historic
             AccountRepository.layer,
             HistoricalMarketDataService.layer,
             MarketPricedRevaluationService.layer,
-            SplitAdjustmentService.layer
+            SplitAdjustmentService.layer,
+            NetworkService.layer,
+            InstrumentRepository.layer,
+            InstrumentMarketDataJobRepository.layer
         ])
     );
 }
