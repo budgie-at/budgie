@@ -40,6 +40,7 @@ import type { SyncApplyQueueInterface } from '../interface/sync-apply-queue.inte
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncReenqueuedRecordInterface } from '../interface/sync-reenqueued-record.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
+import type { SyncResolutionsType } from '../type/sync-resolutions.type';
 import type { SyncApplyTracker } from '../utils/sync-apply-tracker.util';
 
 export class SyncApplyPassService extends Context.Service<SyncApplyPassService>()('@budgie/cloud-sync/SyncApplyPassService', {
@@ -269,8 +270,6 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             tracker: SyncApplyTracker,
             queue: SyncApplyQueueInterface
         ) {
-            yield* persistApplied(applied.map(([unit]) => unit));
-
             for (const [unit, outcome] of applied) {
                 unit.sources.forEach(source => {
                     held.delete(source);
@@ -338,8 +337,15 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 return;
             }
 
+            yield* persistApplied([unit]);
             yield* settleApplied([[unit, outcome]], held, tracker, queue);
         });
+
+        const insertPlain = (units: readonly SyncApplyUnitInterface[], resolutions: SyncResolutionsType) =>
+            plainInsertService.insert(units, resolutions).pipe(
+                Effect.tap(() => persistApplied(units)),
+                Effect.tap(outcomes => plainInsertService.confirm(outcomes))
+            );
 
         const applyPlainUnits = Effect.fnUntraced(function* (
             units: readonly SyncApplyUnitInterface[],
@@ -353,7 +359,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 : [];
 
             for (const run of runs) {
-                const attempt = insertable.has(run[0]) ? yield* inSavepoint(plainInsertService.insert(run, resolutions)) : null;
+                const attempt = insertable.has(run[0]) ? yield* inSavepoint(insertPlain(run, resolutions)) : null;
 
                 if (isDefined(attempt) && Result.isSuccess(attempt)) {
                     yield* settleApplied(Arr.zip(run, attempt.success), held, tracker, queue);
