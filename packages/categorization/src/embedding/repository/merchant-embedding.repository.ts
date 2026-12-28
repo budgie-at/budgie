@@ -54,28 +54,30 @@ const SIMILAR_COMMENTS_QUERY = `
     LIMIT ?
 `;
 
-const PENDING_MERCHANT_CONTEXTS_BASE = `
-    SELECT
-        t.title AS title,
-        COALESCE(mcc.full_description, '') AS mccDescription,
-        te.category_id AS categoryId,
-        MAX(t.comment) AS comment,
-        GROUP_CONCAT(DISTINCT t.id) AS transactionIdsCsv,
-        GROUP_CONCAT(DISTINCT tt.tag_id) AS tagIdsCsv,
-        MAX(t.operated_at) AS maxOperatedAt
-    FROM transactions t
+const PENDING_MERCHANT_SOURCE = `
+    FROM transactions t INDEXED BY transactions_pending_merchant_idx
     INNER JOIN transaction_entries te ON te.transaction_id = t.id AND te.deleted_at IS NULL
     LEFT JOIN mcc_categories mcc ON mcc.id = te.mcc_category_id
     LEFT JOIN transaction_tags tt ON tt.transaction_id = t.id
     WHERE t.deleted_at IS NULL
       AND t.needs_embedding = 1
       AND t.title != ''
-      AND te.category_id IS NOT NULL
-    GROUP BY t.title, COALESCE(mcc.full_description, ''), te.category_id
+      AND +te.category_id IS NOT NULL
 `;
 
 const PENDING_MERCHANT_CONTEXTS_QUERY = `
-    WITH pending_contexts AS (${PENDING_MERCHANT_CONTEXTS_BASE})
+    WITH pending_contexts AS (
+        SELECT
+            t.title AS title,
+            COALESCE(mcc.full_description, '') AS mccDescription,
+            te.category_id AS categoryId,
+            MAX(t.comment) AS comment,
+            GROUP_CONCAT(DISTINCT t.id) AS transactionIdsCsv,
+            GROUP_CONCAT(DISTINCT tt.tag_id) AS tagIdsCsv,
+            MAX(t.operated_at) AS maxOperatedAt
+        ${PENDING_MERCHANT_SOURCE}
+        GROUP BY t.title, COALESCE(mcc.full_description, ''), te.category_id
+    )
     SELECT
         pc.title AS title,
         pc.mccDescription AS mccDescription,
@@ -91,6 +93,11 @@ const PENDING_MERCHANT_CONTEXTS_QUERY = `
         AND me.deleted_at IS NULL
     ORDER BY pc.maxOperatedAt DESC
     LIMIT ?
+`;
+
+const PENDING_MERCHANT_COUNT_QUERY = `
+    SELECT COUNT(*) AS count
+    FROM (SELECT DISTINCT t.title, COALESCE(mcc.full_description, ''), te.category_id ${PENDING_MERCHANT_SOURCE})
 `;
 
 export class MerchantEmbeddingRepository extends Context.Service<MerchantEmbeddingRepository>()(
@@ -155,10 +162,9 @@ export class MerchantEmbeddingRepository extends Context.Service<MerchantEmbeddi
                     ...parsePendingContextBaseFields(row)
                 }));
             }),
-            countPendingMerchantContexts: Db.unsafeRead<{ count: number }>(
-                `SELECT COUNT(*) AS count FROM (${PENDING_MERCHANT_CONTEXTS_BASE})`,
-                []
-            ).pipe(Effect.map(([row]) => row.count))
+            countPendingMerchantContexts: Db.unsafeRead<{ count: number }>(PENDING_MERCHANT_COUNT_QUERY, []).pipe(
+                Effect.map(([row]) => row.count)
+            )
         })
     }
 ) {

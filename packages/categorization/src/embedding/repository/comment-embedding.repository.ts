@@ -33,26 +33,28 @@ const SIMILAR_TAGS_QUERY = `
     LIMIT ?
 `;
 
-const PENDING_COMMENT_CONTEXTS_BASE = `
-    SELECT
-        t.comment AS comment,
-        te.category_id AS categoryId,
-        GROUP_CONCAT(DISTINCT t.id) AS transactionIdsCsv,
-        GROUP_CONCAT(DISTINCT tt.tag_id) AS tagIdsCsv,
-        MAX(t.operated_at) AS maxOperatedAt
-    FROM transactions t
+const PENDING_COMMENT_SOURCE = `
+    FROM transactions t INDEXED BY transactions_pending_comment_idx
     INNER JOIN transaction_entries te ON te.transaction_id = t.id AND te.deleted_at IS NULL
     LEFT JOIN transaction_tags tt ON tt.transaction_id = t.id
     WHERE t.deleted_at IS NULL
       AND t.needs_embedding = 1
       AND t.title = ''
       AND t.comment != ''
-      AND te.category_id IS NOT NULL
-    GROUP BY t.comment, te.category_id
+      AND +te.category_id IS NOT NULL
 `;
 
 const PENDING_COMMENT_CONTEXTS_QUERY = `
-    WITH pending_contexts AS (${PENDING_COMMENT_CONTEXTS_BASE})
+    WITH pending_contexts AS (
+        SELECT
+            t.comment AS comment,
+            te.category_id AS categoryId,
+            GROUP_CONCAT(DISTINCT t.id) AS transactionIdsCsv,
+            GROUP_CONCAT(DISTINCT tt.tag_id) AS tagIdsCsv,
+            MAX(t.operated_at) AS maxOperatedAt
+        ${PENDING_COMMENT_SOURCE}
+        GROUP BY t.comment, te.category_id
+    )
     SELECT
         pc.comment AS comment,
         pc.categoryId AS categoryId,
@@ -65,6 +67,11 @@ const PENDING_COMMENT_CONTEXTS_QUERY = `
         AND ce.deleted_at IS NULL
     ORDER BY pc.maxOperatedAt DESC
     LIMIT ?
+`;
+
+const PENDING_COMMENT_COUNT_QUERY = `
+    SELECT COUNT(*) AS count
+    FROM (SELECT DISTINCT t.comment, te.category_id ${PENDING_COMMENT_SOURCE})
 `;
 
 export class CommentEmbeddingRepository extends Context.Service<CommentEmbeddingRepository>()(
@@ -110,10 +117,9 @@ export class CommentEmbeddingRepository extends Context.Service<CommentEmbedding
                     ...parsePendingContextBaseFields(row)
                 }));
             }),
-            countPendingCommentContexts: Db.unsafeRead<{ count: number }>(
-                `SELECT COUNT(*) AS count FROM (${PENDING_COMMENT_CONTEXTS_BASE})`,
-                []
-            ).pipe(Effect.map(([row]) => row.count))
+            countPendingCommentContexts: Db.unsafeRead<{ count: number }>(PENDING_COMMENT_COUNT_QUERY, []).pipe(
+                Effect.map(([row]) => row.count)
+            )
         })
     }
 ) {
