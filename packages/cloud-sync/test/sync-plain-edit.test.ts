@@ -1,9 +1,8 @@
 import { makeTestDatabase, makeTestDbLayer } from '@budgie-at/test-kit';
-import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
+import { Db, PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
-import * as Layer from 'effect/Layer';
 
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
@@ -11,8 +10,6 @@ import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-
 
 const KNOWN = ['first', 'odd', 'last'];
 const EDITED_AT = 1_790_000_900_000;
-
-const refresher = Layer.succeed(SyncAccountBalanceRefresher, SyncAccountBalanceRefresher.of({ refresh: () => Effect.void }));
 
 const toEntry = (recordName: string) => ({ syncId: `${recordName}-entry`, type: 'CREDIT', accountSyncId: 'cash', amount: 5 });
 
@@ -82,7 +79,7 @@ const applyEdits = (
         const rollbacks = statements.filter(statement => statement.startsWith('ROLLBACK TO'));
 
         return { outcome, rowsPerUpdateOf, rollbackCount: rollbacks.length };
-    }).pipe(Effect.provide(SyncApplyService.layer.pipe(Layer.provide(refresher))));
+    }).pipe(Effect.provide(SyncApplyService.layer), Effect.provideService(SyncAccountBalanceRefresher, { refresh: () => Effect.void }));
 
 const idOf = (name: string) => `(SELECT id FROM transactions WHERE sync_id = '${name}')`;
 
@@ -225,7 +222,7 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain edit'
             yield* applyEdits(
                 [toEdit('odd')],
                 [
-                    `INSERT INTO transactions (type, title, operated_at, exchange_rate, sync_id, sync_zone) VALUES ('EXPENSE', 'shared', 1, 1, 'odd', '${HOUSEHOLD_SYNC_ZONE}')`
+                    `INSERT INTO transactions (type, title, operated_at, exchange_rate, sync_id, sync_zone) VALUES ('EXPENSE', 'shared', 1, 1, 'odd', 'household')`
                 ]
             );
 
