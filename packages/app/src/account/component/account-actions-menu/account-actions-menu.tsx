@@ -7,6 +7,7 @@ import { isDefined } from '@rnw-community/shared';
 import { ActionsMenuItem } from '../../../@generic/component/actions-menu-item/actions-menu-item';
 import { ActionsMenu } from '../../../@generic/component/actions-menu/actions-menu';
 import { Icon } from '../../../@generic/component/icon/icon';
+import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { dismissAllOrReplace } from '../../../@generic/utils/dismiss-all-or-replace.util';
 import { AccountDetailsSelector } from '../../../app/(main)/account/[id]/account-details.selector';
 import { BrokerageSelector } from '../../../brokerage/selector/brokerage.selector';
@@ -28,13 +29,14 @@ interface Props {
 export const AccountActionsMenu = ({ account }: Props) => {
     const { t } = useLingui();
     const router = useRouter();
+    const runWhenFocused = useRunWhenFocused();
     const closeAction = useDepositCloseAction(account.id);
-    const archiveAction = useArchiveAccount(account.id, () => void dismissAllOrReplace('/'));
+    const archiveAction = useArchiveAccount(account.id, () => void runWhenFocused(() => void dismissAllOrReplace('/')));
     const revertAction = useRevertInstallmentPlan();
 
     const handleEdit = () => void router.navigate({ pathname: '/account/[id]/update', params: { id: String(account.id) } });
     const handleSell = () => void router.navigate({ pathname: '/securities/sell/[id]', params: { id: String(account.id) } });
-    const handleRevert = () => void revertAction.revert(account.id, () => void dismissAllOrReplace('/'));
+    const handleRevert = () => void revertAction.revert(account.id, () => void runWhenFocused(() => void dismissAllOrReplace('/')));
 
     const isBusy = closeAction.isLoading || archiveAction.isLoading || revertAction.isLoading;
     const isBrokeragePosition = isDefined(account.integrationId) && isListedSecurityType(account.instrument.type);

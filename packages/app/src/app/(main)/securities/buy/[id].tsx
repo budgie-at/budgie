@@ -6,7 +6,6 @@ import { useState } from 'react';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { useGetAccountsByIntegrationIdQuery } from '../../../../account/query/use-get-accounts-by-integration-id.query';
 import { SecurityPickerRow } from '../../../../brokerage/component/security-picker-row/security-picker-row';
 import { SecurityTradeForm } from '../../../../brokerage/component/security-trade-form/security-trade-form';
 import { BROKERAGE_FUNDING_TITLE } from '../../../../brokerage/constant/brokerage-funding-title.constant';
@@ -22,7 +21,6 @@ export default function BuySecurity() {
     const { t } = useLingui();
     const params = useLocalSearchParams<SecurityBuyParamsType>();
     const integrationId = Number(params.id);
-    const { accounts } = useGetAccountsByIntegrationIdQuery(integrationId);
     const [listing, setListing] = useState<YahooListingInterface | null>(() =>
         isNotEmptyString(params.symbol)
             ? {
@@ -33,7 +31,7 @@ export default function BuySecurity() {
               }
             : null
     );
-    const suggestedPrice = useSecurityPriceQuery(listing?.symbol ?? '', accounts ?? [], null);
+    const suggestedPrice = useSecurityPriceQuery(listing?.symbol ?? '', integrationId, null);
 
     const handleSubmit = (values: SecurityTradeFormValues) =>
         isDefined(listing)

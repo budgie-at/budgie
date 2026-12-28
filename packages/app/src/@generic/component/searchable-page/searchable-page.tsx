@@ -1,16 +1,16 @@
 import { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { CollapsibleHeaderBackdrop, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
+import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { EmptyFn } from '@rnw-community/shared';
 
 import { READABLE_CONTENT_CLASSNAME } from '../../constant/readable-content-classname.constant';
-import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../constant/screen-chrome-config.constant';
 import { STACKED_TITLE_CHROME_CONFIG } from '../../constant/stacked-title-chrome-config.constant';
 import { ScreenChromeThemeProvider } from '../../provider/screen-chrome-theme.provider';
 import { cn } from '../../utils/cn.util';
 import { CollapsibleChromeHeader } from '../collapsible-chrome-header/collapsible-chrome-header';
 import { GoBackButton } from '../go-back-button/go-back-button';
+import { ScreenHeaderBackdrop } from '../screen-header-backdrop/screen-header-backdrop';
 import { SearchablePageSearchInput } from '../searchable-page-search-input/searchable-page-search-input';
 import { StackedLargeTitle } from '../stacked-large-title/stacked-large-title';
 import { StackedSmallTitle } from '../stacked-small-title/stacked-small-title';
@@ -37,7 +37,7 @@ export const SearchablePage = (props: Props) => {
                         {children}
                     </View>
 
-                    <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
+                    <ScreenHeaderBackdrop />
 
                     <CollapsibleChromeHeader
                         leading={<GoBackButton onPress={onGoBack} />}

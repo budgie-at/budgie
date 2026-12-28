@@ -13,6 +13,8 @@ export { ConsolidationRepairExecutorService } from './executor/service/consolida
 export { P2pTransferTitleResolver } from './executor/service/p2p-transfer-title-resolver.service';
 export { ConsolidationCandidateRepository } from './query/repository/consolidation-candidate.repository';
 export { RefundPairRepository } from './query/repository/refund-pair.repository';
+export { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from './shared/constant/existing-transfer-duplicate-time-window.constant';
+export { RemovedIncomeRepository } from './query/repository/removed-income.repository';
 export { RefundAlreadyConsolidatedError } from './refund/error/refund-already-consolidated.error';
 export { RefundExceedsExpenseError } from './refund/error/refund-exceeds-expense.error';
 export { RefundNotFromIncomeError } from './refund/error/refund-not-from-income.error';

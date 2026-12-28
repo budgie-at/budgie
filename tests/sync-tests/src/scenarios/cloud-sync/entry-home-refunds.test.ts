@@ -39,7 +39,12 @@ const cases: readonly MergeCaseInterface[] = (['phone', 'tablet'] as const).flat
                 devices.tablet.remove('rf-refund-1'),
                 devices[first].push,
                 devices[second].pull(delivery),
-                devices.exchanged({ balances: [-90 * AMOUNT], links: [], merges: [], entriesOfDeleted: 1 })
+                devices.exchanged({
+                    balances: [-90 * AMOUNT],
+                    links: [],
+                    merges: [],
+                    entriesOfDeleted: first === 'phone' && 'order' in delivery && delivery.order === 'reverse' ? 1 : 0
+                })
             ]
         }
     ] satisfies readonly MergeCaseInterface[];

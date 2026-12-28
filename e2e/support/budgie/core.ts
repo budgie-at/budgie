@@ -16,7 +16,7 @@ import { expect } from 'e2e';
 
 import { runOptions } from '../config.ts';
 
-import { BUNDLE_ID, clearDatabase, documentsOf, ensureFixtures, seedDatabase } from './fixtures.ts';
+import { BUNDLE_ID, clearDatabase, documentsOf, ensureFixtures, seedDatabase, stageImportFile } from './fixtures.ts';
 
 import type { Device } from '@e2e-dev/mobile';
 import type { App, Locator, Screen } from 'e2e';
@@ -249,6 +249,10 @@ export class Budgie {
 
     async fixturesUri(): Promise<string> {
         return `file://${documentsOf(await this.container())}/E2EFixtures`;
+    }
+
+    async stageImportFile(name: string, contents: string): Promise<string> {
+        return stageImportFile(this.api, await this.lease(), await this.container(), name, contents);
     }
 
     async start(options: StartOptions = {}): Promise<void> {

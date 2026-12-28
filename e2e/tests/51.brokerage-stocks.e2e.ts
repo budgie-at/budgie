@@ -161,4 +161,36 @@ test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie 
         await core.scrollTo(ctx, 'CurrencyMarket.Holdings.Value.BGEU');
         await core.expectText(ctx, /At €120\.00 ≈ \$/, 10_000);
     });
+
+    await core.phase('selling a restored position brings its archived cash account back', async () => {
+        await core.openLink(ctx, 'budgie://institution/1');
+        await core.expectId(ctx, 'Institution.Page', 10_000);
+        await core.scrollTo(ctx, 'AccountCard.Cash');
+        await core.tapUntil(ctx, 'AccountCard.Cash', () => core.expectId(ctx, 'AccountDetails.Page', 5_000));
+        await core.tapUntil(ctx, 'AccountDetails.ActionsButton', () => core.expectId(ctx, 'AccountDetails.ArchiveMenuButton', 5_000));
+        await core.tapId(ctx, 'AccountDetails.ArchiveMenuButton');
+        await core.expectId(ctx, 'HomePage.TotalBalance', 15_000);
+        await accounts.openArchivedAccounts(ctx);
+        await core.expectId(ctx, 'ArchivedAccountCard.E2E Broker');
+        await core.scrollTo(ctx, 'ArchivedAccountCard.RestoreButton.Budgie Example Holdings');
+        await core.tapId(ctx, 'ArchivedAccountCard.RestoreButton.Budgie Example Holdings');
+        await core.expectNoId(ctx, 'ArchivedAccountCard.RestoreButton.Budgie Example Holdings', 10_000);
+        await core.openLink(ctx, 'budgie://institution/1');
+        await core.scrollTo(ctx, position);
+        await core.tapUntil(ctx, position, () => core.expectId(ctx, 'CurrencyMarket.Header.BGTX', 10_000));
+        const heldIn = screen.getByRole('button', { name: /^E2E Broker/ }).first();
+        await scrollTo(screen, heldIn);
+        await heldIn.tap();
+        await core.expectId(ctx, 'AccountDetails.Page', 10_000);
+        await core.tapUntil(ctx, 'AccountDetails.ActionsButton', () => core.expectId(ctx, 'Brokerage.SellButton', 5_000));
+        await core.tapId(ctx, 'Brokerage.SellButton');
+        await core.expectId(ctx, 'Brokerage.TradePage', 10_000);
+        await typeDigits('Brokerage.QuantityInput', '1');
+        await expect(core.byId(screen, 'Brokerage.PriceInput')).toHaveValue('120', { timeout: 10_000 });
+        await expect(core.byId(screen, 'Brokerage.SaveButton')).toHaveText(/Sell · \$120/, { timeout: 3_000 });
+        await saveTrade('AccountDetails.Page');
+        await accounts.openArchivedAccounts(ctx);
+        await core.expectId(ctx, 'ArchivedAccountCard.Budgie Euro Fund');
+        await core.expectNoId(ctx, 'ArchivedAccountCard.E2E Broker');
+    });
 });

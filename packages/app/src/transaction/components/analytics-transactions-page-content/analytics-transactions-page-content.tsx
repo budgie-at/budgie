@@ -1,13 +1,13 @@
 import { Text, View } from 'react-native';
 
-import { CollapsibleHeaderBackdrop, ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
+import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { CollapsibleChromeLegendList } from '../../../@generic/component/collapsible-chrome-legend-list/collapsible-chrome-legend-list';
 import { GroupedSurface } from '../../../@generic/component/grouped-surface/grouped-surface';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
+import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-font-size-multiplier.constant';
-import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../../@generic/constant/screen-chrome-config.constant';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
 import { useTransactionFilterPageTitle } from '../../hook/use-transaction-filter-page-title.hook';
 import { TransactionSectionsList } from '../transaction-sections-list/transaction-sections-list';
@@ -67,7 +67,7 @@ export const AnalyticsTransactionsPageContent = ({ headerProps, summary, emptySt
                         />
                     </View>
 
-                    <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
+                    <ScreenHeaderBackdrop />
 
                     <CollapsibleChromeHeader leading={<HeaderBackButton />} expandedTitle={expandedTitle} collapsedTitle={collapsedTitle} />
                 </ScreenChromeFrame>

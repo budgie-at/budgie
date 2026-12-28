@@ -8,5 +8,5 @@ export const useProtectedWholeAmountLabel = (): ((amount: number, instrumentSymb
     const formatDigits = useFormatDigits(0);
 
     return (amount: number, instrumentSymbol = '') =>
-        isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : formatDigits(Math.round(amount), instrumentSymbol);
+        isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : formatDigits(amount, instrumentSymbol);
 };

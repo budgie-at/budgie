@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 
 import { isPositiveNumber } from '@rnw-community/shared';
 
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { goBackOrReplace } from '../../@generic/utils/go-back-or-replace.util';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
@@ -60,13 +60,6 @@ const updateTransactionEffect = (
         yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
     });
 
-const deleteAndGoBack = <E, R>(deleteEffect: Effect.Effect<boolean, E, R>) =>
-    Effect.gen(function* () {
-        if (yield* deleteEffect) {
-            goBackOrReplace('/');
-        }
-    });
-
 export const useUpdateTransactionForm = ({
     id,
     schema,
@@ -77,7 +70,7 @@ export const useUpdateTransactionForm = ({
 }: UseTransactionFormConfig) => {
     const { t } = useLingui();
     const deleteTransaction = useDeleteTransaction();
-    const { run } = useSingleFlight();
+    const { finishWhenFocused, run } = useScreenFlight();
     const [hapticNotification] = useVibration();
 
     const form = useForm({
@@ -92,6 +85,8 @@ export const useUpdateTransactionForm = ({
         )
     });
 
+    const handleGoBack = () => void goBackOrReplace('/');
+
     const handleSubmit = (data: TransactionCreateInputInterface) =>
         run(
             updateTransactionEffect(id, transaction, data, receipt).pipe(
@@ -99,14 +94,21 @@ export const useUpdateTransactionForm = ({
                     Effect.sync(() => {
                         onAfterSubmit?.(data);
                         hapticNotification(NotificationFeedbackType.Success);
-                        goBackOrReplace('/');
                     })
                 ),
+                Effect.tap(() => finishWhenFocused(handleGoBack)),
                 toastOnFailure(t`Could not update transaction.`)
             )
         );
 
-    const handleDelete = () => run(deleteAndGoBack(deleteTransaction(id)));
+    const handleDelete = () =>
+        run(
+            Effect.gen(function* () {
+                if (yield* deleteTransaction(id)) {
+                    yield* finishWhenFocused(handleGoBack);
+                }
+            })
+        );
 
     return {
         form,

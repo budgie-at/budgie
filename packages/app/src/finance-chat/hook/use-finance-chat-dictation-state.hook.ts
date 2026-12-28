@@ -1,5 +1,6 @@
 import { FinanceChatPhaseEnum, financeChatPhaseAtom } from '@budgie/finance-chat';
-import { useAtomValue } from '@effect/atom-react/Hooks';
+import { useAtom, useAtomValue } from '@effect/atom-react/Hooks';
+import * as Atom from 'effect/reactivity/Atom';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -12,16 +13,17 @@ import { useFinanceChatReadiness } from './use-finance-chat-readiness.hook';
 import { useIsFinanceChatVoiceAvailable } from './use-is-finance-chat-voice-available.hook';
 
 const SPOKEN_WORD_PATTERN = /[\p{L}\p{N}]/u;
+const handledVoiceRequestsAtom = Atom.keepAlive(Atom.make<ReadonlySet<string>>(new Set<string>()));
 
 export const useFinanceChatDictationState = () => {
     const { voice = '' } = useLocalSearchParams<{ voice?: string }>();
     const [isDictating, setIsDictating] = useState(false);
-    const [handledVoiceRequest, setHandledVoiceRequest] = useState('');
+    const [handledVoiceRequests, setHandledVoiceRequests] = useAtom(handledVoiceRequestsAtom);
     const [isVoiceMissed, setIsVoiceMissed] = useState(false);
     const isAnswering = useAtomValue(financeChatPhaseAtom) === FinanceChatPhaseEnum.ANSWERING;
     const isVoiceAvailable = useIsFinanceChatVoiceAvailable();
     const isReady = useFinanceChatReadiness() === FinanceChatReadinessEnum.READY;
-    const isVoiceRequested = isNotEmptyString(voice) && voice !== handledVoiceRequest;
+    const isVoiceRequested = isNotEmptyString(voice) && !handledVoiceRequests.has(voice);
     const isListening = isDictating || (isVoiceRequested && isVoiceAvailable && isReady && !isAnswering);
 
     const handleTyping = () => {
@@ -33,9 +35,13 @@ export const useFinanceChatDictationState = () => {
         setIsDictating(true);
     };
 
+    const consumeVoiceRequest = () => {
+        setHandledVoiceRequests(requests => new Set(requests).add(voice));
+    };
+
     const handleCancel = () => {
         setIsDictating(false);
-        setHandledVoiceRequest(voice);
+        consumeVoiceRequest();
     };
 
     const handleFinish = (transcript: string) => {
@@ -43,7 +49,7 @@ export const useFinanceChatDictationState = () => {
         const spokenQuestion = SPOKEN_WORD_PATTERN.test(trimmedTranscript) ? trimmedTranscript : '';
 
         setIsDictating(false);
-        setHandledVoiceRequest(voice);
+        consumeVoiceRequest();
         setIsVoiceMissed(!isNotEmptyString(spokenQuestion));
 
         if (isNotEmptyString(spokenQuestion)) {

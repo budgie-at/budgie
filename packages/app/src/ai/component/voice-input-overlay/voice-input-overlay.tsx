@@ -28,7 +28,7 @@ export const VoiceInputOverlay = ({ onClose }: { readonly onClose: () => void })
         isLiveRef.current = true;
 
         const runOnce = (): void => {
-            const handleReviewResult = (result: ModalResult<'/voice-review'> | null): void => {
+            const handleReviewResult = (result: ModalResult<'/voice-review'> | null, wasOnTop: boolean): void => {
                 if (!isLiveRef.current) {
                     return;
                 }
@@ -38,14 +38,14 @@ export const VoiceInputOverlay = ({ onClose }: { readonly onClose: () => void })
                     return;
                 }
                 if (result?.kind === 'saved' && isNotEmptyArray(result.transactionIds)) {
-                    const hasSingleSavedTransaction = result.transactionIds.length === 1;
                     onClose();
-                    if (hasSingleSavedTransaction) {
-                        router.push({ pathname: '/transactions/[id]/expense', params: { id: String(result.transactionIds[0]) } });
-
-                        return;
+                    if (wasOnTop) {
+                        router.push(
+                            result.transactionIds.length === 1
+                                ? { pathname: '/transactions/[id]/expense', params: { id: String(result.transactionIds[0]) } }
+                                : { pathname: '/account/[id]/details', params: { id: String(result.accountId) } }
+                        );
                     }
-                    router.push({ pathname: '/account/[id]/details', params: { id: String(result.accountId) } });
 
                     return;
                 }

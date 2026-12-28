@@ -8,9 +8,9 @@ import type { ModalRoute } from '../../type/modal-route.type';
 
 const openOutsideProvider = <TRoute extends ModalRoute>(
     _params?: ModalParams<TRoute>,
-    onResult?: (result: ModalResult<TRoute> | null) => void
+    onResult?: (result: ModalResult<TRoute> | null, wasOnTop: boolean) => void
 ) => {
-    onResult?.(null);
+    onResult?.(null, false);
 };
 
 export const useOpenModal = <TRoute extends ModalRoute>(route: TRoute) => use(ModalContext)?.opener(route) ?? openOutsideProvider;

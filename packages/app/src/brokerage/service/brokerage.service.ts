@@ -34,10 +34,10 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { roundHalfExpand } from '../../@generic/utils/round-half-expand.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { isSecurityInstrumentType } from '../../instrument/utils/is-security-instrument-type.util';
 import { HistoricalMarketDataDrainerService } from '../../market-data/service/historical-market-data-drainer.service';
-import { roundHalfExpand } from '../../market-data/utils/round-half-expand.util';
 import { InsufficientSecurityHoldingError } from '../error/insufficient-security-holding.error';
 import { findBrokerageCashAccount } from '../utils/find-brokerage-cash-account.util';
 import { isBrokerageCashAccount } from '../utils/is-brokerage-cash-account.util';
@@ -82,16 +82,6 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             toIban: null
         });
 
-        const findIntegrationAccounts = (integrationId: number | null) =>
-            isDefined(integrationId) ? accountRepository.findByIntegrationId(integrationId) : Effect.succeed([]);
-
-        const findCashAccount = Effect.fnUntraced(function* ({ integrationId, instrument }: AccountWithInstrumentEntityInterface) {
-            const accounts = yield* findIntegrationAccounts(integrationId);
-            const cashAccount = findBrokerageCashAccount(accounts, instrument.quoteInstrumentId);
-
-            return cashAccount ?? (yield* Effect.die(new Error('Brokerage cash account not found')));
-        });
-
         const findOrRestoreAccount = Effect.fnUntraced(function* (accountId: number) {
             const active = yield* accountRepository.findById(accountId);
 
@@ -104,15 +94,22 @@ export class BrokerageService extends Context.Service<BrokerageService>()('@budg
             return yield* accountRepository.findById(accountId);
         });
 
+        const findCashAccount = Effect.fnUntraced(function* ({ integrationId, instrument }: AccountWithInstrumentEntityInterface) {
+            const accounts = isDefined(integrationId) ? yield* accountRepository.findByIntegrationIdIncludingArchived(integrationId) : [];
+            const cashAccount = findBrokerageCashAccount(accounts, instrument.quoteInstrumentId);
+            const restored = isDefined(cashAccount) ? yield* findOrRestoreAccount(cashAccount.id) : cashAccount;
+
+            return restored ?? (yield* Effect.die(new Error('Brokerage cash account not found')));
+        });
+
         const findTradeCashAccount = Effect.fnUntraced(function* (
             security: AccountWithInstrumentEntityInterface,
             storedCashId: number,
             cashInstrumentId: number | null
         ) {
             const stored = yield* findOrRestoreAccount(storedCashId);
-            const replacement = (yield* findIntegrationAccounts(security.integrationId)).find(
-                account => account.instrumentId === cashInstrumentId && isBrokerageCashAccount(account)
-            );
+            const accounts = isDefined(security.integrationId) ? yield* accountRepository.findByIntegrationId(security.integrationId) : [];
+            const replacement = accounts.find(account => account.instrumentId === cashInstrumentId && isBrokerageCashAccount(account));
 
             return stored ?? replacement ?? (yield* Effect.die(new Error('Brokerage cash account not found')));
         });

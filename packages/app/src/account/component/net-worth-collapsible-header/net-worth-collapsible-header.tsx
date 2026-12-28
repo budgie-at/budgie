@@ -4,13 +4,11 @@ import { useLingui } from '@lingui/react/macro';
 import { useIsFocused } from 'expo-router';
 import { View } from 'react-native';
 
-import { CollapsibleHeaderBackdrop } from '@rnw-community/react-native-screen-chrome';
-
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
-import { SCREEN_CHROME_HEADER_SCROLL_ANIMATION } from '../../../@generic/constant/screen-chrome-config.constant';
+import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { toTrueMinus } from '../../../@generic/utils/to-true-minus.util';
 import { HomePageSelector } from '../../../app/(tabs)/home-page.selector';
@@ -100,7 +98,7 @@ export const NetWorthCollapsibleHeader = ({ netWorth, liquidBalanceMicroUnits, c
 
     return (
         <>
-            <CollapsibleHeaderBackdrop scrollAnimation={SCREEN_CHROME_HEADER_SCROLL_ANIMATION} />
+            <ScreenHeaderBackdrop />
             <CollapsibleChromeHeader
                 testID={HomePageSelector.TotalBalance}
                 expandedTitle={expandedContent}

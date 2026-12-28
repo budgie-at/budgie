@@ -23,7 +23,8 @@
     "dependencies": {
         "@budgie/contracts": "workspace:^",
         "@rnw-community/shared": "^3.5.1",
-        "effect": "4.2.1"
+        "effect": "4.2.1",
+        "n2words": "6.5.0"
     },
     "devDependencies": {
         "@budgie-at/test-kit": "workspace:*",

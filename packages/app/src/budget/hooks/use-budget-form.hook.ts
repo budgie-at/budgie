@@ -10,7 +10,7 @@ import * as ReactHookForm from 'react-hook-form';
 
 import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
-import { useSingleFlight } from '../../@generic/hook/use-single-flight.hook';
+import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useToday } from '../../@generic/hook/use-today.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { confirmAlert } from '../../@generic/utils/confirm-alert/confirm-alert.util';
@@ -123,7 +123,7 @@ const areBudgetFormValuesEqual = (left: BudgetFormValues, right: BudgetFormValue
 export const useBudgetForm = ({ defaultInstrumentId, editingId, templateKind = null }: UseBudgetFormOptionsInterface) => {
     const { t } = useLingui();
     const [, hapticImpact] = useVibration();
-    const { run, isLoading: isSubmitting } = useSingleFlight();
+    const { finishWhenFocused, run, isLoading: isSubmitting } = useScreenFlight();
     const today = useToday();
     const isEditing = isPositiveNumber(editingId);
     const hasAsyncTemplate = isDefined(templateKind) && templateKind !== BudgetTemplateKindEnum.EMPTY;
@@ -213,7 +213,7 @@ export const useBudgetForm = ({ defaultInstrumentId, editingId, templateKind = n
                 const budgetService = yield* BudgetService;
 
                 yield* budgetService.deleteBudget(budget.id);
-                router.dismissTo('/');
+                yield* finishWhenFocused(() => void router.dismissTo('/'));
             }).pipe(toastOnFailure(t`Could not delete budget`))
         );
 
@@ -243,7 +243,7 @@ export const useBudgetForm = ({ defaultInstrumentId, editingId, templateKind = n
                     }
 
                     const fallbackRoute = isEditing ? EDITING_FALLBACK_ROUTE : DEFAULT_FALLBACK_ROUTE;
-                    goBackOrReplace(fallbackRoute);
+                    yield* finishWhenFocused(() => void goBackOrReplace(fallbackRoute));
                 }).pipe(toastOnFailure(isEditing ? t`Could not save budget` : t`Could not create budget`))
             )
         )();

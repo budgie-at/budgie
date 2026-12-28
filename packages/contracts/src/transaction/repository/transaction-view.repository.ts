@@ -15,6 +15,7 @@ import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionFilterInterface } from '../interface/transaction-filter.interface';
 import { TransactionEntityTable } from '../table/transaction-entity.table';
 
+import type { DB } from '../../@generic/type/db.type';
 import type { SimilarTransactionMonthRowInterface } from '../interface/similar-transaction-month-row.interface';
 import type { SimilarTransactionStatsQueryInterface } from '../interface/similar-transaction-stats-query.interface';
 
@@ -93,6 +94,26 @@ export class TransactionViewRepository extends Context.Service<TransactionViewRe
             }
 
             return params;
+        };
+
+        const prepareById = (connection: DB['query'], language: LanguageEnum) =>
+            connection.TransactionEntityTable.findFirst({
+                where: { id: sql.placeholder('id'), deletedAt: { isNull: true } },
+                with: transactionFilters.buildFullTransactionRelations(language)
+            }).prepare();
+
+        const readerPlans = new WeakMap<DB['query'], Map<LanguageEnum, ReturnType<typeof prepareById>>>();
+
+        const resolveByIdPlan = (db: DB, language: LanguageEnum) => {
+            const connection = db.query;
+            const plans = readerPlans.get(connection) ?? new Map<LanguageEnum, ReturnType<typeof prepareById>>();
+            const plan = plans.get(language) ?? prepareById(connection, language);
+
+            if (connection !== db.$primary.query) {
+                readerPlans.set(connection, plans.set(language, plan));
+            }
+
+            return plan;
         };
 
         const buildAdjustmentCondition = (type: TransactionEntryTypeEnum) =>
@@ -196,13 +217,7 @@ export class TransactionViewRepository extends Context.Service<TransactionViewRe
                         .where(buildUncategorizedWhere(filter))
                 ),
 
-            getById: (id: number, language: LanguageEnum) =>
-                Db.query(db =>
-                    db.query.TransactionEntityTable.findFirst({
-                        where: { id, deletedAt: { isNull: true } },
-                        with: transactionFilters.buildFullTransactionRelations(language)
-                    })
-                ),
+            getById: (id: number, language: LanguageEnum) => Db.query(db => resolveByIdPlan(db, language).execute({ id })),
 
             getByIds: (ids: readonly number[], language: LanguageEnum) =>
                 Db.query(db =>
