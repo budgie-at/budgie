@@ -47,7 +47,8 @@ export const useTagSuggestion = (params: UseTagSuggestionParams): UseSuggestionR
     const { status, suggestions } = useSuggestionBase({
         enabled,
         readyChecks: [embeddingReady, !isMccLoading, !isTagsLoading, hasTagsLoaded],
-        requestKeyParts: [transactionTitle, categoryId, mccCategoryId, comment, aiContext, enabled, embeddingReady, allTags?.length ?? 0],
+        scopeKeyParts: [transactionTitle, categoryId, mccCategoryId, aiContext, enabled, embeddingReady, allTags?.length ?? 0],
+        comment,
         fetchSuggestions
     });
 

@@ -562,7 +562,7 @@ Family keys are structural, so pass filter objects directly.
 ### Effects and transactions
 
 - Service IO methods are `Effect.fn('Owner.method')` fields in the object returned by `make`. Repository methods are Effects over `Db.query(db => builder)`; atomic work uses `Db.transaction(effect)`; nested transactions reuse the outer one, so there are no `tx` parameters.
-- Drizzle builder writes are tracked by the Drizzle adapter. Every raw (non-builder) write (`db.run(sql...)`, `$client.unsafe`) is wrapped in `Db.mutation({ type, tables: [...tables] }, effect)`.
+- Drizzle builder writes are tracked by the Drizzle adapter. Every raw (non-builder) write (`db.run(sql...)`, `$client.unsafe`) is wrapped in `Db.mutation({ type, tables: [...tables] }, effect)`. A write that changes only bookkeeping columns no reader or change subscriber depends on (clearing `needs_embedding`) runs as `db.run(builder)` with `tables: []`, so it refreshes nothing.
 - Long-lived fibers owned by a service are forked in `make` (`Effect.forkScoped`, `FiberSet`), never with `appRuntime.runFork` inside a service.
 - Resources that must close on failure (temp SQLite handles, attached databases) use `Effect.acquireUseRelease` / `Effect.ensuring`.
 - `appRuntime` (`@generic/runtime/app.runtime.ts`) provides `Db`, `HttpClient`, the logger layer, `Reactivity` and every service layer. HTTP calls use `HttpClient` with `retryTransient` + `Schedule`, a per-attempt `Effect.timeout` and `HttpClientResponse.schemaBodyJson`.

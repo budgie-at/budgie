@@ -36,7 +36,8 @@ export const useCommentSuggestion = (params: UseCommentSuggestionParams): UseSug
     const { status, suggestions } = useSuggestionBase({
         enabled,
         readyChecks: [embeddingReady, !isMccLoading],
-        requestKeyParts: [transactionTitle, categoryId, mccCategoryId, comment, aiContext, enabled, embeddingReady],
+        scopeKeyParts: [transactionTitle, categoryId, mccCategoryId, aiContext, enabled, embeddingReady],
+        comment,
         fetchSuggestions
     });
 

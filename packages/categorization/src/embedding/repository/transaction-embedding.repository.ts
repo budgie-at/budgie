@@ -90,6 +90,12 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
             const updateInChunks = (ids: number[], update: (chunk: number[]) => Effect.Effect<unknown, DbError, Db>) =>
                 Effect.forEach(Arr.chunksOf(ids, CHUNK_SIZE), update, { discard: true });
 
+            const clearFlags = (condition: SQL | undefined) =>
+                Db.mutation(
+                    { type: 'update', tables: [] },
+                    Db.query(db => db.run(db.update(TransactionEntityTable).set({ needsEmbedding: false }).where(condition)))
+                );
+
             const clearFlagsWhere = Effect.fnUntraced(function* (condition: SQL | undefined) {
                 const flaggedCondition = and(
                     sql`${TransactionEntityTable.needsEmbedding} = 1`,
@@ -104,7 +110,7 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                     return;
                 }
 
-                yield* Db.query(db => db.update(TransactionEntityTable).set({ needsEmbedding: false }).where(flaggedCondition));
+                yield* clearFlags(flaggedCondition);
             });
 
             const hasAnyPendingEmbedding = Db.unsafeRead<{ readonly hasAny: number }>(
@@ -154,12 +160,7 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
 
                 clearNeedsEmbedding: (ids: number[]) =>
                     updateInChunks(ids, chunk =>
-                        Db.query(db =>
-                            db
-                                .update(TransactionEntityTable)
-                                .set({ needsEmbedding: false })
-                                .where(and(eq(TransactionEntityTable.needsEmbedding, true), inArray(TransactionEntityTable.id, chunk)))
-                        )
+                        clearFlags(and(eq(TransactionEntityTable.needsEmbedding, true), inArray(TransactionEntityTable.id, chunk)))
                     ),
 
                 clearNonIndexableFlags: clearFlagsWhere(or(NON_INDEXABLE_CONDITION, UNCATEGORIZED_CONDITION)),
