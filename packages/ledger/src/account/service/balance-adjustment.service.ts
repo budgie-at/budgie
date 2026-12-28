@@ -17,9 +17,9 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import type {
+    LedgerMovementInterface,
     SyncEntityInterface,
     TransactionCreateEntityInterface,
-    TransactionCreateInputInterface,
     TransactionWithEntriesEntityInterface
 } from '@budgie/contracts';
 import type { EntryBaseValuationInterface } from '@budgie/market';
@@ -130,19 +130,19 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
             createManyFromSource: Effect.fn('BalanceAdjustmentService.createManyFromSource')(
                 function* (
                     accountId: number,
-                    adjustments: readonly Pick<TransactionCreateInputInterface, 'amount' | 'operatedAt'>[],
+                    microUnitAdjustments: readonly Pick<LedgerMovementInterface, 'amount' | 'operatedAt'>[],
                     metadata: Pick<TransactionCreateEntityInterface, 'title' | 'externalSource'>
                 ) {
-                    if (isEmptyArray(adjustments)) {
+                    if (isEmptyArray(microUnitAdjustments)) {
                         return;
                     }
 
                     const valuations = yield* entryBaseValuationService.valueMicroUnitEntries(
-                        adjustments.map(({ amount, operatedAt }) => ({ accountId, amount: Math.abs(amount), operatedAt }))
+                        microUnitAdjustments.map(({ amount, operatedAt }) => ({ accountId, amount: Math.abs(amount), operatedAt }))
                     );
 
                     yield* Effect.forEach(
-                        adjustments,
+                        microUnitAdjustments,
                         ({ amount, operatedAt }, index) =>
                             create(accountId, amount, { ...metadata, operatedAt, comment: '' }, valuations[index]),
                         { discard: true }

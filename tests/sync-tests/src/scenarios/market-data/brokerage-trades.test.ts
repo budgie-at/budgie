@@ -12,6 +12,7 @@ import {
     InstrumentMarketEventTypeEnum,
     InstrumentTypeEnum,
     LanguageEnum,
+    SyncOutboxEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionEntryPositionRepository,
@@ -748,6 +749,37 @@ describe('market-data/brokerage-trades', () => {
             ]);
             yield* brokerageService.reconcileFunding(FUNDING_TITLE);
             expect(yield* fundingIds).toEqual(ids);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rolls back the funding batch and sync writes when the second entry fails', () =>
+        Effect.gen(function* () {
+            const { cash } = yield* createBrokerage;
+            const adjustments = yield* BalanceAdjustmentService;
+            const outbox = testDb.select().from(SyncOutboxEntityTable).orderBy(SyncOutboxEntityTable.id);
+            const before = yield* outbox;
+
+            yield* testDb.$client.unsafe(
+                `CREATE TEMP TRIGGER reject_second_funding BEFORE INSERT ON transaction_entries
+                 WHEN EXISTS (SELECT 1 FROM transaction_entries WHERE account_id = NEW.account_id)
+                 BEGIN SELECT RAISE(ABORT, 'second funding entry failed'); END`
+            );
+            const failure = yield* adjustments
+                .createManyFromSource(
+                    cash.id,
+                    [
+                        { amount: 10_000_000, operatedAt: MARCH(1) },
+                        { amount: 20_000_000, operatedAt: MARCH(2) }
+                    ],
+                    { title: FUNDING_TITLE, externalSource: ExternalSourceEnum.BROKERAGE_FUNDING }
+                )
+                .pipe(Effect.flip);
+            yield* testDb.$client.unsafe('DROP TRIGGER reject_second_funding');
+
+            expect(failure._tag).toBe('DbError');
+            expect(yield* fundingIds).toEqual([]);
+            expect(yield* findTradeIds(cash.id)).toEqual([]);
+            expect(yield* outbox).toEqual(before);
         }).pipe(Effect.provide(TestLayer))
     );
 
