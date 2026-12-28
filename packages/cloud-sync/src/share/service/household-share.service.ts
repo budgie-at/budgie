@@ -10,6 +10,7 @@ import {
     SyncApplyStateRepository,
     SyncZoneRegistryRepository,
     TransactionYieldRepository,
+    deriveSyncId,
     generateSyncId,
     SYNC_MOVED_FROM_MARKER_PREFIX,
     SYNC_MOVED_TO_MARKER_PREFIX
@@ -23,12 +24,14 @@ import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared'
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareStateEnum } from '../enum/household-share-state.enum';
 import { HouseholdShareRepository } from '../repository/household-share.repository';
+import { HouseholdTakenTransactionRepository } from '../repository/household-taken-transaction.repository';
 
 import type { HouseholdShareEverythingStateInterface } from '../interface/household-share-everything-state.interface';
 import type { HouseholdShareStatusInterface } from '../interface/household-share-status.interface';
 import type { DbError } from '@budgie/contracts';
 
 const ALIGNMENT_BATCH_SIZE = 100;
+const TAKEN_TRANSACTION_NAMESPACE = '63223f2a-9706-4646-8d17-4edc649fbb8b';
 const BUDGET_CHILD_TABLES = ['budget_category_limits', 'budget_sinking_funds', 'budget_limit_changes'] as const;
 
 type LabeledTableType = 'categories' | 'tags';
@@ -37,6 +40,7 @@ type LabeledMemoType = Map<string, number>;
 export class HouseholdShareService extends Context.Service<HouseholdShareService>()('@budgie/cloud-sync/HouseholdShareService', {
     make: Effect.gen(function* () {
         const repository = yield* HouseholdShareRepository;
+        const takenTransactionRepository = yield* HouseholdTakenTransactionRepository;
         const outboxRepository = yield* SyncOutboxRepository;
         const applyStateRepository = yield* SyncApplyStateRepository;
         const zoneRegistryRepository = yield* SyncZoneRegistryRepository;
@@ -179,29 +183,6 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
         });
 
-        const moveTransaction = Effect.fnUntraced(function* (transactionId: number, syncId: string, from: string, to: string) {
-            const takenById = yield* repository.findIdByIdentity('transactions', to, syncId);
-
-            if (isDefined(takenById)) {
-                const newSyncId = generateSyncId();
-
-                yield* repository.setTransactionSyncId(transactionId, newSyncId);
-                yield* outboxRepository.enqueue({
-                    recordType: SyncRecordTypeEnum.TRANSACTION,
-                    syncZone: from,
-                    syncId,
-                    operation: SyncOutboxOperationEnum.DELETE,
-                    changedColumns: '[]'
-                });
-                yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, to, newSyncId, []);
-            } else {
-                yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, syncId, from, to);
-            }
-
-            yield* repository.setTransactionChildrenZone(transactionId, to);
-            yield* outboxRepository.enqueueSourcesOf(transactionId);
-        });
-
         const alignBatch = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
             const entries = yield* repository.findAlignmentEntries(transactionIds);
             const tags = yield* repository.findAlignmentTags(transactionIds);
@@ -248,12 +229,13 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
                     const isEntryChanged = isNotEmptyArray(misplacedEntries) || isNotEmptyArray(recategorized) || isNotEmptyArray(retagged);
 
-                    if (oldHome === newHome && (isRejectedGroupMisaligned || transactionTags.some(tag => tag.rowZone !== newHome))) {
+                    if (oldHome !== newHome || isRejectedGroupMisaligned || transactionTags.some(tag => tag.rowZone !== newHome)) {
                         yield* repository.setTransactionChildrenZone(transactionId, newHome);
                     }
 
                     if (oldHome !== newHome) {
-                        yield* moveTransaction(transactionId, first.transactionSyncId, oldHome, newHome);
+                        yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, first.transactionSyncId, oldHome, newHome);
+                        yield* outboxRepository.enqueueSourcesOf(transactionId);
                     } else if (isEntryChanged || isRejectedGroupMisaligned) {
                         yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, newHome, first.transactionSyncId, [
                             ...(isEntryChanged ? ['transaction_entries'] : []),
@@ -272,7 +254,28 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
         });
 
+        const renameTakenTransactions = Effect.fnUntraced(function* () {
+            for (const { id, syncId, accountSyncId } of yield* takenTransactionRepository.findTaken) {
+                const newSyncId = deriveSyncId(TAKEN_TRANSACTION_NAMESPACE, `${accountSyncId}:${syncId}`);
+
+                yield* takenTransactionRepository.rename(id, syncId, newSyncId);
+                yield* outboxRepository.enqueue({
+                    recordType: SyncRecordTypeEnum.TRANSACTION,
+                    syncZone: PERSONAL_SYNC_ZONE,
+                    syncId,
+                    operation: SyncOutboxOperationEnum.DELETE,
+                    changedColumns: '[]'
+                });
+
+                for (const reference of yield* takenTransactionRepository.findReferences(id, newSyncId)) {
+                    yield* enqueueSave(reference.recordType, reference.syncZone, reference.syncId, [reference.columnName]);
+                }
+            }
+        });
+
         const alignTransactionIds = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
+            yield* applyStateRepository.withoutTriggers(renameTakenTransactions());
+
             for (let offset = 0; offset < transactionIds.length; offset += ALIGNMENT_BATCH_SIZE) {
                 yield* applyStateRepository.withoutTriggers(alignBatch(transactionIds.slice(offset, offset + ALIGNMENT_BATCH_SIZE), memo));
                 yield* YIELD_TO_UI;
@@ -577,6 +580,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
     static readonly layer = Layer.effect(HouseholdShareService, HouseholdShareService.make).pipe(
         Layer.provide([
             HouseholdShareRepository.layer,
+            HouseholdTakenTransactionRepository.layer,
             SyncOutboxRepository.layer,
             SyncApplyStateRepository.layer,
             SyncZoneRegistryRepository.layer,

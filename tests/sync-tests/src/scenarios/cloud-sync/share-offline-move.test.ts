@@ -1,6 +1,15 @@
 import { assertStoredBalancesMatchLedger, buildTestDb, TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
-import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PRECISION, RuleActionTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    PRECISION,
+    RuleActionTypeEnum,
+    SyncRecordTypeEnum,
+    SyncZoneRoleEnum
+} from '@budgie/contracts';
 import { AccountArchiveService, LedgerWorkload } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -21,6 +30,7 @@ import {
     testDb,
     uploadDevice
 } from '../../harness';
+import { applyPulledBatches } from '../../harness/cloud/apply-harness';
 import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
 import { FakeCloudTransport } from '../../harness/cloud/fake-cloud-transport';
 import { ORDERS } from '../../harness/cloud/merge-devices';
@@ -31,6 +41,7 @@ import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 import type { DB } from '@budgie/contracts';
 
 const [tabletDb, freshDb, bobDb] = [await buildTestDb(null), await buildTestDb(null), await buildTestDb(null)];
+const accountRecordType: string = SyncRecordTypeEnum.ACCOUNT;
 const [MINE, THEIRS] = ['my-user', 'bob-user'];
 const householdFirst = [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE] as const;
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -455,6 +466,64 @@ describe('cloud-sync/moves the other device did not see', () => {
                     ]);
                 }
             })
+        );
+
+        it.effect.each(orders.flatMap(order => [true, false].map(isAccountFirst => ({ ...order, isAccountFirst }))))(
+            'keeps my debt and my undone merge when I share second, account arrives first: $isAccountFirst $zones $delivery',
+            ({ isAccountFirst, ...order }) =>
+                Effect.gen(function* () {
+                    const { phone, tablet, fresh, bob, clouds } = yield* start(order);
+                    const seed = new TestSeedService(testDb);
+                    const mineId = yield* seedAccount(testDb, 'Mine', 8);
+                    const bobAccountId = yield* seedAccount(bobDb, 'Bobs', 3);
+
+                    yield* giveSameIds(testDb, false);
+                    yield* giveSameIds(bobDb, false);
+                    yield* seedAccount(testDb, 'Cash', 8);
+
+                    const [cash, mine] = yield* queryRows<{ readonly id: number }>(testDb, 'SELECT id FROM transactions ORDER BY title');
+                    const debt = yield* seed.account({ title: 'Debt', type: AccountTypeEnum.DEBT });
+
+                    yield* seed.debtEvent(mine.id, debt.id, PRECISION);
+                    yield* seed.rejectedGroup([mine.id, cash.id]);
+                    yield* Effect.forEach([phone, bob, tablet], ({ sync }) => sync);
+                    yield* shareAccount(bobDb, bobAccountId);
+                    yield* Effect.forEach([bob, phone, bob, tablet], ({ sync }) => sync);
+                    yield* shareAccount(testDb, mineId);
+                    yield* phone.upload;
+
+                    if (isAccountFirst) {
+                        yield* onShareDevice(
+                            tabletDb,
+                            applyPulledBatches(clouds.household, 'tablet-early', {}, ({ records }) => ({
+                                records: records.filter(record => openRecord(record).recordType === accountRecordType),
+                                deletions: []
+                            }))
+                        );
+                    }
+
+                    yield* Effect.forEach([tablet, phone, tablet, phone, bob, fresh, fresh], ({ sync }) => sync);
+
+                    for (const database of [testDb, tabletDb, freshDb]) {
+                        yield* assertStoredBalancesMatchLedger(database);
+                        expect(
+                            yield* queryRows(
+                                database,
+                                `SELECT t.title, t.sync_zone AS zone, (SELECT COUNT(*) FROM debt_events d WHERE d.transaction_id = t.id) AS debts,
+                                    (SELECT COUNT(*) FROM transaction_rejected_groups g, json_each(g.member_sync_ids) m
+                                        INNER JOIN transactions o ON o.sync_id = m.value AND o.title <> 'Bobs lunch'
+                                        WHERE g.transaction_id = t.id) AS separated,
+                                    (SELECT COUNT(*) FROM transaction_entries e WHERE e.transaction_id = t.id) AS entries
+                                FROM transactions t ORDER BY t.title`
+                            )
+                        ).toEqual([
+                            { title: 'Bobs lunch', zone: HOUSEHOLD_SYNC_ZONE, debts: 0, separated: 0, entries: 1 },
+                            { title: 'Cash lunch', zone: PERSONAL_SYNC_ZONE, debts: 0, separated: 2, entries: 1 },
+                            { title: 'Mine lunch', zone: HOUSEHOLD_SYNC_ZONE, debts: 1, separated: 2, entries: 1 }
+                        ]);
+                        expect(yield* countRows(database, 'sync_pending')).toBe(0);
+                    }
+                })
         );
 
         it.effect('keeps my unsent transfer to their account when they stop sharing it', () =>
