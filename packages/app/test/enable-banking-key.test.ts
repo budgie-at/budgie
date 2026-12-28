@@ -1,7 +1,8 @@
-import { createVerify, generateKeyPairSync } from 'node:crypto';
+import { createSign, createVerify, generateKeyPairSync } from 'node:crypto';
 
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import { jsbn, pki } from 'node-forge';
 
 import { EnableBankingSetupErrorReasonEnum } from '../src/sync/enum/enable-banking-setup-error-reason.enum';
 import { parseEnableBankingApplicationId } from '../src/sync/utils/parse-enable-banking-application-id.util';
@@ -41,6 +42,39 @@ it.effect('accepts PKCS#8 and PKCS#1 keys and signs RS256 like node crypto', () 
         expect(
             createVerify('RSA-SHA256').update(`${signingInput}.second`).verify(publicKey, Buffer.from(repeatedSignature, 'base64url'))
         ).toBe(true);
+    })
+);
+
+it.effect('gives the same signature as node crypto for 2048 and 3072 bit keys', () =>
+    Effect.gen(function* () {
+        for (const key of [privateKey, generateKeyPairSync('rsa', { modulusLength: 3072 }).privateKey]) {
+            for (const type of ['pkcs1', 'pkcs8'] as const) {
+                const pem = yield* parseEnableBankingPem(key.export({ type, format: 'pem' }));
+
+                expect(yield* signRs256(pem, 'header.payload-ü')).toBe(
+                    createSign('RSA-SHA256').update('header.payload-ü').sign(key, 'base64url')
+                );
+            }
+        }
+    })
+);
+
+it.effect('leaves a key with a broken CRT value to the blinded node-forge signing', () =>
+    Effect.gen(function* () {
+        const forgeKey = pki.privateKeyFromPem(privateKey.export({ type: 'pkcs1', format: 'pem' }));
+        const brokenPem = pki.privateKeyToPem({ ...forgeKey, qInv: forgeKey.qInv.add(jsbn.BigInteger.ONE) });
+        const signatures = [yield* signRs256(brokenPem, 'header.payload'), yield* signRs256(brokenPem, 'header.payload')];
+
+        expect(new Set(signatures).size).toBe(2);
+    })
+);
+
+it.effect('rejects a key too small for the padding', () =>
+    Effect.gen(function* () {
+        const { ONE } = jsbn.BigInteger;
+        const smallPem = pki.privateKeyToPem(pki.setRsaPrivateKey(ONE, ONE, ONE, ONE, ONE, ONE, ONE, ONE));
+
+        expect((yield* Effect.flip(signRs256(smallPem, 'header.payload'))).reason).toBe(EnableBankingSetupErrorReasonEnum.INVALID_FORMAT);
     })
 );
 
