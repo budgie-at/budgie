@@ -43,6 +43,10 @@ const withDatabaseMaintenanceService = createLazyServiceLoader(
     () => import('../drizzle/service/database-maintenance.service'),
     ({ DatabaseMaintenanceService }) => ({ service: DatabaseMaintenanceService, layer: DatabaseMaintenanceService.layer })
 );
+const withDatabaseKeyDerivationService = createLazyServiceLoader(
+    () => import('../drizzle/service/database-key-derivation.service'),
+    ({ DatabaseKeyDerivationService }) => ({ service: DatabaseKeyDerivationService, layer: DatabaseKeyDerivationService.layer })
+);
 const withEnableBankingTitleRepairService = createLazyServiceLoader(
     () => import('@budgie/sync'),
     ({ EnableBankingTitleRepairService }) => ({
@@ -51,6 +55,7 @@ const withEnableBankingTitleRepairService = createLazyServiceLoader(
     })
 );
 
+const KEY_DERIVATION_DELAY_MS = 5_000;
 const ICON_BACKFILL_DELAY_MS = 10_000;
 const MAINTENANCE_DELAY_MS = 15_000;
 const STARTUP_SERVICE_DELAY_MS = 1_000;
@@ -105,6 +110,14 @@ const startCloudServices = Effect.gen(function* () {
 const scheduleDeferredStartupTasks = Effect.gen(function* () {
     const workload = yield* Workload;
 
+    yield* workload.schedule(
+        'database-key-derivation',
+        Effect.andThen(
+            Effect.sleep(KEY_DERIVATION_DELAY_MS),
+            withDatabaseKeyDerivationService(service => service.derive())
+        ).pipe(logAndContinue),
+        { replace: true }
+    );
     yield* workload.schedule(
         'category-icon-backfill',
         Effect.andThen(

@@ -13,6 +13,8 @@ import { AuthService } from '../src/auth/service/auth.service';
 import { PinAttemptService } from '../src/auth/service/pin-attempt.service';
 import { WidgetSnapshotService } from '../src/widget/service/widget-snapshot.service';
 
+import { secrets } from './fixture/expo-secure-store-fake';
+
 const biometrics = vi.hoisted(() => {
     const defaults = {
         hasHardware: true,
@@ -40,7 +42,7 @@ vi.mock('react-native', () => ({
         }
     }
 }));
-vi.mock('expo-secure-store', () => ({ AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0 }));
+vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 vi.mock('../src/@generic/drizzle/service/database-lifecycle.service', async () => {
     const Context = await import('effect/Context');
@@ -141,6 +143,20 @@ describe('AuthService biometric capability and prompt', () => {
 
             expect(yield* authenticate).toBe(false);
             expect(biometrics.resetCount).toBe(0);
+        }).pipe(Effect.provide(authServiceLayer))
+    );
+});
+
+describe('AuthService.ensurePinBackgroundAccessibility', () => {
+    it.effect('stores the same PIN again without dropping the cached database key', () =>
+        Effect.gen(function* () {
+            secrets.set('user_pin', '1234');
+            secrets.set('database_raw_key', 'cached');
+
+            yield* Effect.flatMap(AuthService, authService => authService.ensurePinBackgroundAccessibility());
+
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: '1234', database_raw_key: 'cached' });
+            secrets.clear();
         }).pipe(Effect.provide(authServiceLayer))
     );
 });

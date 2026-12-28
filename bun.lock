@@ -96,6 +96,7 @@
         "@legendapp/list": "^3.10.0",
         "@lingui/core": "6.13.0",
         "@lingui/react": "6.13.0",
+        "@noble/hashes": "^2.5.1",
         "@op-engineering/op-sqlite": "18.2.5",
         "@rnw-community/react-native-collapsible-header": "^3.5.1",
         "@rnw-community/react-native-screen-chrome": "^3.5.6",

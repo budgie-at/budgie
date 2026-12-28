@@ -1,15 +1,17 @@
 import { makeEffectSqliteClientDatabase } from '@budgie/contracts';
 import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import { identity } from 'effect/Function';
 import * as Layer from 'effect/Layer';
 import * as Scope from 'effect/Scope';
-import { File } from 'expo-file-system';
+import { File, FileMode } from 'expo-file-system';
 
-import { getErrorMessage, isDefined } from '@rnw-community/shared';
+import { getErrorMessage, isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { recoverInterruptedRestore } from '../../../cloud-backup/utils/recover-interrupted-restore.util';
 import { deleteIfExists } from '../../utils/delete-if-exists.util';
@@ -20,9 +22,11 @@ import { DatabaseOpenError } from '../error/database-open.error';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
 import { persistDatabaseKey } from '../utils/persist-database-key.util';
 import { readDatabaseKey } from '../utils/read-database-key.util';
+import { toSqlcipherRawKey } from '../utils/to-sqlcipher-raw-key.util';
 
 import { DatabaseChangeService } from './database-change.service';
 import { DatabaseSwapService } from './database-swap.service';
+import { RawDatabaseKeyStore } from './raw-database-key-store.service';
 
 import type * as SqlClient from 'effect/sql/SqlClient';
 import type { SqlError } from 'effect/sql/SqlError';
@@ -31,6 +35,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
     make: Effect.gen(function* () {
         const databaseChangeService = yield* DatabaseChangeService;
         const databaseSwapService = yield* DatabaseSwapService;
+        const rawDatabaseKeyStore = yield* RawDatabaseKeyStore;
         const vectorTableNames = ['merchant_embedding_vec', 'comment_embedding_vec'];
         const scope = yield* Scope.make();
 
@@ -110,6 +115,44 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 return [writer, readerPrimary, readerSecondary] as const;
             });
 
+        const openConnectionsInOwnScope = (databaseKey: string | null) =>
+            Effect.flatMap(Scope.fork(scope), ownScope =>
+                openConnections(databaseKey, ownScope).pipe(Effect.onError(() => Scope.close(ownScope, Exit.void)))
+            );
+
+        const readFileSalt = Effect.acquireUseRelease(
+            Effect.sync(() => new File(DATABASE_DIRECTORY, DB_NAME).open(FileMode.ReadOnly)),
+            handle => Effect.promise(() => handle.readBytes(16)),
+            handle =>
+                Effect.sync(() => {
+                    handle.close();
+                })
+        ).pipe(
+            Effect.map(bytesToHex),
+            Effect.catchDefect(() => Effect.succeed(null))
+        );
+
+        const openWithPinOrRawKey = Effect.fnUntraced(function* (pin: string | null) {
+            const openWithPin = openConnections(pin, scope);
+            const record = isNotEmptyString(pin) ? yield* rawDatabaseKeyStore.read : null;
+
+            if (!isDefined(record) || !('key' in record) || !isDefined(record.key) || record.salt !== (yield* readFileSalt)) {
+                return yield* openWithPin;
+            }
+
+            return yield* openConnectionsInOwnScope(toSqlcipherRawKey(record.key, record.salt)).pipe(
+                Effect.catchCauseIf(
+                    cause => !Cause.hasInterrupts(cause),
+                    () =>
+                        Effect.tap(openWithPin, () =>
+                            rawDatabaseKeyStore
+                                .write({ salt: record.salt, key: null })
+                                .pipe(Effect.andThen(Effect.logWarning('sqlite:raw-key-rejected')), Effect.ignoreCause)
+                        )
+                )
+            );
+        });
+
         if (!DATABASE_DIRECTORY.exists) {
             yield* persistDatabaseKey(null).pipe(Effect.catchCause(Effect.logError));
         }
@@ -124,11 +167,9 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             isLiveBeforeRecovery && isDefined(pendingSwap) && new File(DATABASE_DIRECTORY, pendingSwap.backupName).exists
                 ? pendingSwap
                 : null;
-        const openWithStoredKey = openConnections(storedKey, scope);
+        const openWithStoredKey = openWithPinOrRawKey(storedKey);
         const [writer, readerPrimary, readerSecondary] = yield* isDefined(finishedSwap)
-            ? Effect.flatMap(Scope.fork(scope), swapScope =>
-                  openConnections(finishedSwap.key, swapScope).pipe(Effect.onError(() => Scope.close(swapScope, Exit.void)))
-              ).pipe(
+            ? openConnectionsInOwnScope(finishedSwap.key).pipe(
                   Effect.tap(() => databaseSwapService.commit(finishedSwap)),
                   Effect.tap(() =>
                       Effect.sync(() => {
@@ -178,6 +219,6 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
 }) {
     static readonly layer = Layer.effect(DatabaseConnectionService, DatabaseConnectionService.make).pipe(
         Layer.orDie,
-        Layer.provide([DatabaseChangeService.layer, DatabaseSwapService.layer])
+        Layer.provide([DatabaseChangeService.layer, DatabaseSwapService.layer, RawDatabaseKeyStore.layer])
     );
 }

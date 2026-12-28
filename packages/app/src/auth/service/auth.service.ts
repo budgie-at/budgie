@@ -85,7 +85,7 @@ export class AuthService extends Context.Service<AuthService>()('@budgie/app/Aut
                 const pin = yield* getPin();
 
                 if (isNotEmptyString(pin)) {
-                    yield* persistDatabaseKey(pin);
+                    yield* Effect.promise(() => SecureStore.setItemAsync(PIN_KEY, pin, PIN_SECURE_STORE_OPTIONS));
                 }
             }),
             getBiometricTypes: Effect.fn('AuthService.getBiometricTypes')(

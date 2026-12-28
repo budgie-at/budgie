@@ -13,7 +13,9 @@ import { DatabaseConnectionService } from '../src/@generic/drizzle/service/datab
 import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/database-lifecycle.service';
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { DatabaseSwapService } from '../src/@generic/drizzle/service/database-swap.service';
+import { RawDatabaseKeyStore } from '../src/@generic/drizzle/service/raw-database-key-store.service';
 import { openSqliteClient } from '../src/@generic/drizzle/utils/open-sqlite-client.util';
+import { persistDatabaseKey } from '../src/@generic/drizzle/utils/persist-database-key.util';
 import { setAsideUnopenableDatabase } from '../src/@generic/drizzle/utils/set-aside-unopenable-database.util';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
 
@@ -21,6 +23,7 @@ import { resetStorage, storage } from './fixture/expo-file-system-fake';
 import { secrets } from './fixture/expo-secure-store-fake';
 import { importDependenciesLayer } from './fixture/import-dependencies-layer';
 import { inertDbLayer } from './fixture/inert-db-layer';
+import { deriveRawKeyWithNode, readFakeSalt } from './fixture/raw-database-key';
 
 import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
@@ -63,6 +66,7 @@ vi.mock('../src/auth/service/auth.service', async () => {
 vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
     const Effect = await import('effect/Effect');
     const { makeInertSqlClient, openSqliteFileClient } = await import('./fixture/inert-sql-client');
+    const { opensFakeDatabase } = await import('./fixture/raw-database-key');
     const { storage: files } = await import('./fixture/expo-file-system-fake');
     const { DatabaseOpenError } = await import('../src/@generic/drizzle/error/database-open.error');
 
@@ -85,7 +89,7 @@ vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
                 });
             }
 
-            return (files.files.get(`documents/SQLite/${filename}`)?.split('@').at(1) ?? null) === key
+            return opensFakeDatabase(files.files.get(`documents/SQLite/${filename}`), key)
                 ? openSqliteFileClient(filename)
                 : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' }));
         })
@@ -177,7 +181,11 @@ const expectBoot = (files: Record<string, string>, pin: string) =>
     });
 
 const startup = DatabaseConnectionService.make.pipe(
-    Effect.provide(Layer.mergeAll(DatabaseChangeService.layer, DatabaseSwapService.layer).pipe(Layer.provideMerge(Reactivity.layer))),
+    Effect.provide(
+        Layer.mergeAll(DatabaseChangeService.layer, DatabaseSwapService.layer, RawDatabaseKeyStore.layer).pipe(
+            Layer.provideMerge(Reactivity.layer)
+        )
+    ),
     Effect.scoped
 );
 
@@ -564,6 +572,184 @@ describe('database swap recovery after a kill', () => {
             expect(Exit.isSuccess(yield* changePin(storePin))).toBe(true);
             expect(databaseFiles()).toEqual({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' });
             expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'new-pin' });
+        })
+    );
+});
+
+describe('raw key cache', () => {
+    const databasePath = 'documents/SQLite/budgie.db';
+    const contents = 'a-database-with-salt@old-pin';
+    const salt = readFakeSalt(contents).toString('hex');
+    const key = deriveRawKeyWithNode('old-pin', readFakeSalt(contents));
+    const cachedKey = JSON.stringify({ salt, key });
+    const wrongKey = 'ab'.repeat(32);
+    const wrongCachedKey = JSON.stringify({ salt, key: wrongKey });
+    const readRecord = (): unknown => JSON.parse(secrets.get('database_raw_key') ?? 'null');
+    const openedKeys = () => vi.mocked(openSqliteClient).mock.calls.map(([, databaseKey]) => databaseKey);
+    const writerAndReaders = (databaseKey: string | null) => [databaseKey, databaseKey];
+    const expectBootWithPinOnly = (liveContents: string, pin: string) =>
+        Effect.gen(function* () {
+            vi.mocked(openSqliteClient).mockClear();
+            yield* expectBoot({ [databasePath]: liveContents }, pin);
+            expect(openedKeys()).toEqual(writerAndReaders(pin));
+        });
+
+    beforeEach(() => {
+        resetStorage();
+        secrets.clear();
+        closeWrites.clear();
+        capturedStatements.current = null;
+        secrets.set('user_pin', 'old-pin');
+        secrets.set('database_raw_key', cachedKey);
+        storage.files.set(databasePath, contents);
+        storage.files.set('backup', 'another-database-file@backup-pin');
+        vi.mocked(openSqliteClient).mockClear();
+    });
+
+    it.effect('opens the writer and the readers with the cached key', () =>
+        Effect.gen(function* () {
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+
+            expect(openedKeys()).toEqual(writerAndReaders(`x'${key}${salt}'`));
+            expect(secrets.get('database_raw_key')).toBe(cachedKey);
+        })
+    );
+
+    it.effect.each([
+        ['missing', null],
+        ['not JSON', 'garbage'],
+        ['truncated', JSON.stringify({ salt, key: key.slice(2) })],
+        ['not hex', JSON.stringify({ salt, key: `'${key.slice(1)}` })],
+        ['for another salt', JSON.stringify({ salt: 'ab'.repeat(16), key })],
+        ['rejected before', JSON.stringify({ salt, key: null })],
+        ['still being derived', JSON.stringify({ salt, completedRounds: 8000, chain: key + key, accumulator: key })]
+    ])('opens with the PIN only when the cached key is %s', ([, record]) =>
+        Effect.gen(function* () {
+            secrets.delete('database_raw_key');
+            if (record !== null) {
+                secrets.set('database_raw_key', record);
+            }
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('falls back to the PIN once when a well-formed cached key is wrong and never tries it again', () =>
+        Effect.gen(function* () {
+            secrets.set('database_raw_key', wrongCachedKey);
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual([`x'${wrongKey}${salt}'`, ...writerAndReaders('old-pin')]);
+            expect(readRecord()).toEqual({ salt, key: null });
+            expect(secrets.get('user_pin')).toBe('old-pin');
+            expect(databaseFiles()).toEqual({ [databasePath]: contents });
+
+            vi.mocked(openSqliteClient).mockClear();
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('falls back to the PIN when opening with the cached key crashes', () =>
+        Effect.gen(function* () {
+            vi.mocked(openSqliteClient).mockImplementationOnce(() => Effect.die('native crash'));
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys().slice(1)).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('fails as before, without touching anything, when neither the cached key nor the PIN opens the file', () =>
+        Effect.gen(function* () {
+            storage.files.set(databasePath, contents.replace('old-pin', 'unknown-pin'));
+
+            expect(Exit.isFailure(yield* boot)).toBe(true);
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin', database_raw_key: cachedKey });
+            expect(storage.deleted).toEqual([]);
+        })
+    );
+
+    it.effect('ignores a cached key when no PIN is stored', () =>
+        Effect.gen(function* () {
+            secrets.delete('user_pin');
+            storage.files.set(databasePath, 'a-database-with-salt');
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders(null));
+        })
+    );
+
+    it.effect('drops the cached key left in the keychain by an earlier install', () =>
+        Effect.gen(function* () {
+            storage.files.clear();
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(secrets.size).toBe(0);
+        })
+    );
+
+    it.effect.each(['new-pin', null])('drops the cached key when the PIN becomes %s', nextPin =>
+        Effect.gen(function* () {
+            yield* persistDatabaseKey(nextPin);
+
+            expect(secrets.has('database_raw_key')).toBe(false);
+        })
+    );
+
+    it.effect('opens the rekeyed file with the new PIN after a PIN change', () =>
+        Effect.gen(function* () {
+            closeWrites.set('documents/SQLite/auth-migration.db', 'rekeyed@new-pin');
+
+            expect(Exit.isSuccess(yield* changePin(persistDatabaseKey('new-pin')))).toBe(true);
+            expect(secrets.has('database_raw_key')).toBe(false);
+
+            yield* expectBootWithPinOnly('rekeyed@new-pin', 'new-pin');
+        })
+    );
+
+    it.effect('opens the old file with the old PIN after a PIN change rolls back', () =>
+        Effect.gen(function* () {
+            const failAfterCommit = persistDatabaseKey('new-pin').pipe(Effect.andThen(Effect.die('after commit')));
+
+            expect(Exit.isFailure(yield* changePin(failAfterCommit))).toBe(true);
+
+            yield* expectBootWithPinOnly(contents, 'old-pin');
+        })
+    );
+
+    it.effect('ignores the cached key when a PIN change was killed before the new PIN was stored', () =>
+        Effect.gen(function* () {
+            yield* killBeforeStoringPin;
+            expect(secrets.get('database_raw_key')).toBe(cachedKey);
+
+            yield* expectBootWithPinOnly('rekeyed@new-pin', 'new-pin');
+        })
+    );
+
+    it.effect('ignores the cached key after a backup with another PIN is imported', () =>
+        Effect.gen(function* () {
+            expect(Exit.isSuccess(yield* importBackup('backup-pin'))).toBe(true);
+            expect(secrets.has('database_raw_key')).toBe(false);
+
+            yield* expectBootWithPinOnly('another-database-file@backup-pin', 'backup-pin');
+        })
+    );
+
+    it.effect('ignores the cached key after the file is replaced without a PIN change', () =>
+        Effect.gen(function* () {
+            storage.files.set(databasePath, 'a-picked-backup-file@old-pin');
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('drops the cached key when an unopenable database is set aside', () =>
+        Effect.gen(function* () {
+            yield* setAsideUnopenableDatabase.pipe(Effect.provide(importDependenciesLayer));
+
+            expect(secrets.size).toBe(0);
         })
     );
 });

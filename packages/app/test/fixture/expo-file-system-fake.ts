@@ -7,6 +7,8 @@ import { emptyFn, isDefined, isString } from '@rnw-community/shared';
 
 export const storage = new FileSystemStorage();
 
+export const FileMode = { ReadOnly: 'r' };
+
 export class File {
     uri: string;
 
@@ -41,6 +43,12 @@ export class File {
         }
 
         return contents;
+    }
+
+    open() {
+        const bytes = new TextEncoder().encode(this.textSync());
+
+        return { readBytes: (length: number) => Promise.resolve(bytes.slice(0, length)), close: emptyFn };
     }
 
     writeSync(contents: string) {
