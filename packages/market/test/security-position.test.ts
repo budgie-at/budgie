@@ -177,3 +177,25 @@ it.effect('sells the oldest open lots through a long interleaved history without
         expect(calculateInstrumentPosition(entries)).toMatchObject(expected);
     })
 );
+
+it.effect('sells the earlier moved part of a split purchase first, to the last float digit', () =>
+    Effect.sync(() => {
+        const move = { accountId: 1, transferAccountId: 2, type: TransactionEntryTypeEnum.CREDIT, amount: PRECISION, baseAmount: 0 };
+        expect(
+            calculateInstrumentPosition(
+                [
+                    { accountId: 1, type: TransactionEntryTypeEnum.DEBIT, amount: 3 * PRECISION, baseAmount: 100 * PRECISION },
+                    move,
+                    move,
+                    { accountId: 2, type: TransactionEntryTypeEnum.CREDIT, amount: PRECISION, baseAmount: 100 * PRECISION }
+                ],
+                [2]
+            )
+        ).toStrictEqual({
+            amount: 1,
+            realizedProfitLoss: 66.66666666666667,
+            costBasis: 33.333333333333336,
+            averageCost: 33.333333333333336
+        });
+    })
+);
