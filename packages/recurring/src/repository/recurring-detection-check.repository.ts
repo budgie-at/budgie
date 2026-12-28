@@ -8,10 +8,11 @@ import {
 } from '@budgie/contracts';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subMonths } from 'date-fns/subMonths';
-import { and, getColumns, gte, or, sql } from 'drizzle-orm';
+import { and, Column, getColumns, gte, is, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -29,12 +30,21 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
     {
         make: Effect.sync(() => {
             const maxContentBytes = 4_194_304;
+            const maxEscapedBytes = 6;
+            const storeTimeout = '2 seconds';
 
             const buildRows = (columns: Record<string, SQLWrapper>, source: SQLWrapper | Table) => {
                 const row = sql`json_array(${sql.join(Object.values(columns), sql`, `)})`;
+                const rawBytes = sql.join(
+                    Object.values(columns)
+                        .filter(column => is(column, Column))
+                        .map(column => sql`COALESCE(octet_length(${column}), 0)`),
+                    sql` + `
+                );
+                const rowBytes = sql`CASE WHEN (${rawBytes}) * ${maxEscapedBytes} > ${maxContentBytes} THEN ${maxContentBytes + 1} ELSE octet_length(${row}) END`;
 
                 return {
-                    bytes: sql`(SELECT TOTAL(octet_length(${row})) FROM ${source})`,
+                    bytes: sql`(SELECT TOTAL(${rowBytes}) FROM ${source})`,
                     content: sql`(SELECT json_group_array(${row}) FROM ${source})`
                 };
             };
@@ -46,7 +56,7 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                 const isOldestDayStored = startOfDay(storedSince) >= storedSince;
                 const recentCondition = gte(TransactionEntityTable.operatedAt, since);
 
-                const { content } = yield* Db.query(db => {
+                const { content, writes } = yield* Db.query(db => {
                     const charges = selectCharges(
                         db,
                         defaultInstrumentId,
@@ -71,13 +81,16 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                         sql` || `
                     );
 
-                    return db.get<{ readonly content: string | null }>(
-                        sql`SELECT CASE WHEN ${bytes} <= ${maxContentBytes} THEN ${allContent} END AS content`
+                    return db.$primary.get<{ readonly content: string | null; readonly writes: number }>(
+                        sql`SELECT total_changes() AS writes, CASE WHEN ${bytes} <= ${maxContentBytes} THEN ${allContent} END AS content`
                     );
                 });
 
                 return isDefined(content)
-                    ? `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${isOldestDayStored}|${defaultInstrumentId ?? 'null'}|${content}`
+                    ? {
+                          writes,
+                          inputs: `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${isOldestDayStored}|${defaultInstrumentId ?? 'null'}|${content}`
+                      }
                     : null;
             });
 
@@ -91,21 +104,6 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
             const isVerified = (savedCheck: string, inputs: string): boolean =>
                 savedCheck.startsWith(`${inputs.length}:`) && savedCheck === buildCheck(inputs);
 
-            const detectIfChanged = Effect.fnUntraced(function* <A, E, R>(
-                savedCheck: string | null,
-                readCurrentInputs: ReturnType<typeof readInputs>,
-                detection: Effect.Effect<A, E, R>
-            ) {
-                const before = yield* nullOnFailure(Effect.all({ inputs: readCurrentInputs, writes: countWrites }));
-                if (isDefined(before?.inputs) && isDefined(savedCheck) && isVerified(savedCheck, before.inputs)) {
-                    return null;
-                }
-
-                yield* detection;
-
-                return isDefined(before) && before.writes === (yield* nullOnFailure(countWrites)) ? before.inputs : null;
-            });
-
             return {
                 runIfChanged: Effect.fn('RecurringDetectionCheckRepository.runIfChanged')(function* <A, E, R>(
                     now: Date,
@@ -113,13 +111,31 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                     defaultInstrumentId: number | null,
                     detection: Effect.Effect<A, E, R>
                 ) {
+                    const db = yield* Db;
+                    const callerTransaction = yield* Effect.serviceOption(db.$client.transactionService);
+                    if (Option.isSome(callerTransaction)) {
+                        yield* detection;
+
+                        return;
+                    }
+
                     const store = yield* RecurringDetectionCheckStore;
-                    const savedCheck = yield* nullOnFailure(store.read);
-                    const verifiedInputs = yield* Db.transaction(
-                        detectIfChanged(savedCheck, readInputs(now, since, defaultInstrumentId), detection)
-                    );
-                    if (isDefined(verifiedInputs)) {
-                        yield* nullOnFailure(Effect.suspend(() => store.save(buildCheck(verifiedInputs))));
+                    const savedCheck = yield* nullOnFailure(store.read.pipe(Effect.timeout(storeTimeout)));
+                    const before = yield* nullOnFailure(readInputs(now, since, defaultInstrumentId));
+                    if (!isDefined(before)) {
+                        yield* Db.transaction(detection);
+
+                        return;
+                    }
+                    if (isDefined(savedCheck) && isVerified(savedCheck, before.inputs)) {
+                        return;
+                    }
+
+                    const writesAfter = yield* Db.transaction(Effect.andThen(detection, countWrites));
+                    if (writesAfter === before.writes) {
+                        yield* nullOnFailure(
+                            Effect.suspend(() => store.save(buildCheck(before.inputs))).pipe(Effect.timeout(storeTimeout))
+                        );
                     }
                 })
             };

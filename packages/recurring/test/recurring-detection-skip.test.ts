@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { buildTestDb, makeTestPlatformLayer, resetTestDb } from '@budgie-at/test-kit';
+import { buildTestDb, makeTestDatabase, makeTestPlatformLayer, resetTestDb } from '@budgie-at/test-kit';
 import { Db, SettingsRepository } from '@budgie/contracts';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -11,6 +11,7 @@ import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { RecurringDetectionCheckStore, RecurringDetectorVersion, RecurringRefreshService } from '../src/index';
 import { RecurringDetectionCheckRepository } from '../src/repository/recurring-detection-check.repository';
@@ -37,7 +38,7 @@ const platformLayer = Layer.merge(
     })
 );
 
-const makeLauncher = (beforeCharges: Effect.Effect<void> = Effect.void) => {
+const makeLauncher = (beforeCharges: Effect.Effect<void> = Effect.void, afterCreate: Effect.Effect<void> = Effect.void) => {
     let detections = 0;
     const countedRepositoryLayer = Layer.effect(
         RecurringRepository,
@@ -45,6 +46,8 @@ const makeLauncher = (beforeCharges: Effect.Effect<void> = Effect.void) => {
             ...repository,
             findCharges: (...args: Parameters<typeof repository.findCharges>) =>
                 beforeCharges.pipe(Effect.andThen(repository.findCharges(...args))),
+            createSeries: (...args: Parameters<typeof repository.createSeries>) =>
+                repository.createSeries(...args).pipe(Effect.tap(() => afterCreate)),
             findEverLinkedSeriesIds: Effect.suspend(() => {
                 detections += 1;
 
@@ -285,6 +288,92 @@ describe('recurring detection on relaunch', () => {
         }).pipe(Effect.provide(platformLayer))
     );
 
+    it.effect.each([
+        ['read', Effect.never, Effect.void],
+        ['save', Effect.succeed(null), Effect.never],
+        ['read and save', Effect.never, Effect.never]
+    ] as const)('finishes the refresh and frees later work when the check %s never settles', ([, read, save]) =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            yield* execute(updateCharge(`comment = 'yearly plan'`));
+            const finished: string[] = [];
+            const finish = (name: string) => Effect.sync(() => void finished.push(name));
+            const work = yield* Effect.gen(function* () {
+                const service = yield* RecurringRefreshService;
+                const refresh = yield* Effect.forkChild(service.refresh(LATER).pipe(Effect.andThen(finish('reminder'))));
+                yield* Effect.yieldNow;
+                const match = yield* Effect.forkChild(service.matchRecent(LATER).pipe(Effect.andThen(finish('match'))));
+                const initial = yield* Effect.forkChild(service.ensureInitial(LATER).pipe(Effect.andThen(finish('initial'))));
+                yield* TestClock.adjust('5 seconds');
+
+                return yield* Effect.all([Fiber.join(refresh), Fiber.join(match), Fiber.join(initial)]);
+            }).pipe(
+                Effect.provide(Layer.fresh(RecurringRefreshService.layer)),
+                Effect.provideService(RecurringDetectionCheckStore, { read, save: () => save })
+            );
+
+            expect(work).toHaveLength(3);
+            expect(finished.toSorted()).toEqual(['initial', 'match', 'reminder']);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect.each([
+        ['fails', Effect.die('failed')],
+        ['is interrupted', Effect.interrupt]
+    ] as const)('keeps no partial series when reading the inputs ends the transaction and the detection %s', ([, stop]) =>
+        Effect.gen(function* () {
+            const seed = yield* seedCharges();
+            yield* seedMonthlyCharges(seed, 'NETFLIX', [6, 5, 4, 3, 2, 1], 5, 12);
+            yield* seedMonthlyCharges(seed, 'SPOTIFY', [6, 5, 4, 3, 2, 1], 9, 7);
+            const { $client } = testDb;
+            const abortingClient = new Proxy($client, {
+                get: (target, property, receiver): unknown =>
+                    property === 'unsafe'
+                        ? (query: string, params?: readonly unknown[]) =>
+                              target.unsafe(
+                                  query.includes('octet_length') ? 'ROLLBACK' : query,
+                                  query.includes('octet_length') ? [] : params
+                              )
+                        : Reflect.get(target, property, receiver)
+            });
+            const abortingDb = yield* makeTestDatabase(abortingClient);
+            const findSeriesIds = execute('SELECT id FROM recurring_series');
+
+            const failed = yield* Effect.exit(makeLauncher(Effect.void, stop)().pipe(Effect.provideService(Db, abortingDb)));
+            expect(Exit.isFailure(failed)).toBe(true);
+            expect(yield* findSeriesIds).toEqual([]);
+
+            expect(yield* launch().pipe(Effect.provideService(Db, abortingDb))).toBe(1);
+            expect(yield* findSeriesIds).toHaveLength(2);
+            expect(yield* Effect.flatMap(RecurringDetectionCheckStore, store => store.read)).toBeNull();
+            yield* launch();
+            expect(yield* launch()).toBe(0);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect('saves no check when a charge changes between the check and the detection', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            const { read } = yield* RecurringDetectionCheckStore;
+            const checkBefore = yield* read;
+            yield* execute(updateCharge(`comment = 'yearly plan'`));
+            const change = execute(updateCharge(`comment = comment || '!'`)).pipe(Effect.provideService(Db, testDb), Effect.orDie);
+
+            expect(yield* launch().pipe(Effect.provideService(Db.TransactionBoundary, effect => Effect.andThen(change, effect)))).toBe(1);
+            expect(yield* read).toBe(checkBefore);
+            expect(yield* launch()).toBe(1);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect('always runs inside a transaction of the caller', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+
+            expect(yield* Db.transaction(launch())).toBe(1);
+            expect(yield* launch()).toBe(0);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
     it.effect('writes nothing to the database to save the check', () =>
         Effect.gen(function* () {
             yield* seedSettled;
@@ -340,10 +429,13 @@ describe('recurring detection on relaunch', () => {
         }).pipe(Effect.provide(platformLayer))
     );
 
-    it.effect('always runs while its inputs are too large to check', () =>
+    it.effect.each([
+        ['many long comments', `UPDATE transactions SET comment = hex(zeroblob(300000))`],
+        ['one comment that grows when escaped', updateCharge(`comment = replace(hex(zeroblob(400000)), '0', char(1))`)]
+    ] as const)('always runs while its inputs are too large to check: %s', ([, change]) =>
         Effect.gen(function* () {
             yield* seedSettled;
-            yield* execute(`UPDATE transactions SET comment = hex(zeroblob(300000))`);
+            yield* execute(change);
             yield* launch();
             yield* launch();
 
