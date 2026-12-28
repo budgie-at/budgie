@@ -4,6 +4,7 @@ import { TagSourceEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 
@@ -95,6 +96,33 @@ const observe = (database: DB) =>
         );
 
         return { statements, mutated, observed };
+    });
+
+const failClassification = (device: DB, prefix: string, rollback = false) =>
+    Effect.gen(function* () {
+        const failedReads: string[] = [];
+        const recovery: string[] = [];
+        const client = new Proxy(device.$client, {
+            get: (target, property, receiver): unknown =>
+                property === 'unsafe'
+                    ? (statement: string, params?: ReadonlyArray<unknown>) => {
+                          if (failedReads.length > 0) {
+                              recovery.push(statement);
+                          }
+
+                          if (!statement.startsWith(prefix)) {
+                              return target.unsafe(statement, params);
+                          }
+
+                          failedReads.push(statement);
+                          const failure = target.unsafe('SELECT * FROM missing_classification_table');
+
+                          return rollback ? target.unsafe('ROLLBACK').pipe(Effect.andThen(failure)) : failure;
+                      }
+                    : Reflect.get(target, property, receiver)
+        });
+
+        return { failedReads, recovery, database: yield* makeTestDatabase(client) };
     });
 
 const uploadHistory = (expenseCount: number) =>
@@ -198,6 +226,48 @@ const restore = (
 
 describe('cloud-sync/bulk restore', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('a new device', it => {
+        it.effect.each([
+            { operation: 'insert', prefix: 'SELECT ids.value AS syncId FROM json_each(?) ids' },
+            { operation: 'edit', prefix: 'SELECT t.rowid AS localRowId, t.* FROM json_each(?) ids' }
+        ])('applies mixed records individually if the bulk $operation classification read fails', ({ prefix }) =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(3);
+                const [first, known, last] = titled(history.transactions, 'Expense');
+                const initial = { ...history, parents: [...history.parents, known] };
+                const records = [first, editRecord(known, { title: 'Edited' }), last];
+                const expected = yield* restore(initial, [records]);
+                const device = yield* startDevice(initial.parents);
+                const { failedReads, database } = yield* failClassification(device, prefix);
+                const result = yield* apply(database, records);
+
+                expect(failedReads).toHaveLength(1);
+                expect(result.touched['Transaction']).toHaveLength(3);
+                expect(result).toEqual(expected.results[0]);
+                expect(yield* readState(device)).toEqual(expected.state);
+                yield* expectNothingQueued(device);
+            })
+        );
+
+        it.effect('never retries outside the transaction when a classification read loses its savepoint', () =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(3);
+                const device = yield* startDevice(history.parents);
+                const before = yield* readState(device);
+                const { failedReads, recovery, database } = yield* failClassification(
+                    device,
+                    'SELECT ids.value AS syncId FROM json_each(?) ids',
+                    true
+                );
+                const result = yield* Effect.exit(apply(database, titled(history.transactions, 'Expense')));
+
+                expect(failedReads).toHaveLength(1);
+                expect(Exit.isFailure(result)).toBe(true);
+                expect(yield* readState(device)).toEqual(before);
+                expect(recovery[0]).toBe('ROLLBACK TO sync_apply_unit');
+                expect(recovery).not.toContain('SAVEPOINT sync_apply_unit');
+            })
+        );
+
         it.effect('restores plain transactions with a bounded number of statements', () =>
             Effect.gen(function* () {
                 const history = yield* uploadHistory(150);

@@ -342,14 +342,26 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             yield* settleApplied([[unit, outcome]], held, tracker, queue);
         });
 
+        const classifyPlainUnits = Effect.fnUntraced(function* (units: readonly SyncApplyUnitInterface[]) {
+            const { insertable, resolutions } = yield* plainInsertService.findInsertable(units);
+            const edits = yield* plainEditService.findEdits(units.filter(unit => !insertable.has(unit)));
+
+            return { insertable, resolutions, edits };
+        });
+
         const applyPlainUnits = Effect.fnUntraced(function* (
             units: readonly SyncApplyUnitInterface[],
             held: SyncHeldQueue,
             tracker: SyncApplyTracker,
             queue: SyncApplyQueueInterface
         ) {
-            const { insertable, resolutions } = yield* plainInsertService.findInsertable(units);
-            const edits = yield* plainEditService.findEdits(units.filter(unit => !insertable.has(unit)));
+            const classification = yield* inSavepoint(classifyPlainUnits(units));
+
+            if (Result.isFailure(classification)) {
+                return yield* Effect.forEach(units, unit => applyUnit(unit, held, tracker, queue), { discard: true });
+            }
+
+            const { insertable, resolutions, edits } = classification.success;
             const runs = Arr.isReadonlyArrayNonEmpty(units)
                 ? Arr.groupWith(
                       units,
