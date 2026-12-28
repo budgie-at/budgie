@@ -6,6 +6,9 @@ import { isDefined } from '@rnw-community/shared';
 
 import { SyncWorkload } from '../port/sync-workload.port';
 
+import type { Db, ExternalSourceEnum } from '@budgie/contracts';
+import type * as HttpClient from 'effect/http/HttpClient';
+
 const MAX_INLINE_WAIT_MS = 60_000;
 
 export class PollingSyncRateGate extends Context.Service<PollingSyncRateGate>()('@budgie/sync/PollingSyncRateGate', {
@@ -70,6 +73,23 @@ export class PollingSyncRateGate extends Context.Service<PollingSyncRateGate>()(
                     duration: rateLimitMs,
                     orElse: () => Effect.succeed(false)
                 });
+            }),
+            scheduleContinuation: Effect.fn('PollingSyncRateGate.scheduleContinuation')(function* <E>(
+                provider: ExternalSourceEnum,
+                firstRequestAtMs: number,
+                resume: Effect.Effect<number | null, E, Db | HttpClient.HttpClient>
+            ) {
+                const runWhenReady = Effect.gen(function* () {
+                    let requestAtMs: number | null = firstRequestAtMs;
+                    while (isDefined(requestAtMs)) {
+                        yield* Effect.sleep(Math.max(0, requestAtMs - (yield* Clock.currentTimeMillis)));
+                        requestAtMs = yield* syncWorkload.runScheduled(
+                            Effect.flatMap(syncWorkload.hasQueuedUserWork, queued => (queued ? Clock.currentTimeMillis : resume))
+                        );
+                    }
+                });
+
+                yield* syncWorkload.schedule(`sync:${provider}`, runWhenReady.pipe(Effect.ignoreCause({ log: true })));
             }),
             lastRequestReadyAtMs: Effect.sync(() => lastRequestReadyAtMs),
             isBackedOff: (nowMs: number) => nowMs < backOffUntilMs

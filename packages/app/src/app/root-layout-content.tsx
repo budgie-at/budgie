@@ -1,8 +1,6 @@
 import { logAndContinue } from '@budgie/contracts';
 /* eslint-disable react/jsx-max-depth */
-import { BudgetPeriodCloseService } from '@budgie/budget';
 import { I18nProvider as LinguiProvider } from '@lingui/react';
-import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import { Stack, type NativeStackNavigationOptions } from 'expo-router';
@@ -139,7 +137,6 @@ const handleAppStateChange = (isActive: boolean): void => {
             }
 
             const appDataSyncService = yield* AppDataSyncService;
-            const budgetPeriodCloseService = yield* BudgetPeriodCloseService;
 
             if (!(yield* appDataSyncService.isWithinForegroundCooldown)) {
                 const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
@@ -155,8 +152,7 @@ const handleAppStateChange = (isActive: boolean): void => {
                 );
             }
 
-            const now = yield* DateTime.nowAsDate;
-            yield* logAndContinue(workload.run(budgetPeriodCloseService.closeDuePeriods(now)));
+            yield* logAndContinue(workload.run(appDataSyncService.closeDuePeriods));
         })
     );
 };

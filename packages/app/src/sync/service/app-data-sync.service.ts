@@ -1,3 +1,4 @@
+import { BudgetPeriodCloseService } from '@budgie/budget';
 import { logAndContinue } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
@@ -20,9 +21,12 @@ import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { WalletCaptureImportService } from '../../wallet-capture/service/wallet-capture-import.service';
 import { WalletCaptureNativeService } from '../../wallet-capture/service/wallet-capture-native.service';
 
+import type { Db } from '@budgie/contracts';
+
 export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@budgie/app/AppDataSyncService', {
     make: Effect.gen(function* () {
         const workload = yield* Workload;
+        const budgetPeriodCloseService = yield* BudgetPeriodCloseService;
         const recurringRefreshService = yield* RecurringRefreshService;
         const recurringReminderService = yield* RecurringReminderService;
         const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
@@ -41,25 +45,78 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             yield* logAndContinue(walletCaptureImportService.drain());
             yield* logAndContinue(exchangeRateBackgroundService.sync);
             if (yield* workload.hasQueuedUserWork) {
-                return null;
+                return false;
             }
 
-            const monobankComplete = yield* logAndContinue(monobankSyncService.syncAvailable);
+            yield* logAndContinue(monobankSyncService.syncAvailable);
             if (yield* workload.hasQueuedUserWork) {
-                return null;
+                return false;
             }
 
             yield* logAndContinue(binanceSyncService.sync());
             if (yield* workload.hasQueuedUserWork) {
-                return null;
+                return false;
             }
 
             yield* logAndContinue(enableBankingSyncService.sync());
 
-            return { hasContinuation: monobankComplete === false };
+            return true;
         });
 
+        const afterMonobank = (key: string, action: Effect.Effect<unknown, never, Db>) => {
+            let requested = false;
+            const runIfReady = Effect.gen(function* () {
+                const pending = yield* monobankSyncService.pendingSync;
+                if (requested && !isDefined(pending)) {
+                    yield* action;
+                    requested = false;
+                }
+
+                return pending;
+            });
+
+            return Effect.gen(function* () {
+                requested = true;
+                const pending = yield* runIfReady;
+                if (!isDefined(pending)) {
+                    return true;
+                }
+
+                yield* workload.scheduleBackground(
+                    key,
+                    Effect.gen(function* () {
+                        let waiting: Effect.Effect<boolean> | null = pending;
+                        while (isDefined(waiting)) {
+                            yield* waiting;
+                            waiting = yield* workload.run(runIfReady);
+                        }
+                    })
+                );
+
+                return false;
+            });
+        };
+
+        const refreshCatalogsAndReminders = afterMonobank(
+            'sync:catalogs-and-reminders',
+            Effect.gen(function* () {
+                yield* logAndContinue(siriCatalogService.publish());
+                const now = yield* DateTime.nowAsDate;
+                yield* logAndContinue(
+                    workload.schedule(
+                        `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
+                        recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
+                        { replace: true }
+                    )
+                );
+            })
+        );
+
         return {
+            closeDuePeriods: afterMonobank(
+                'sync:period-close',
+                Effect.flatMap(DateTime.nowAsDate, now => logAndContinue(budgetPeriodCloseService.closeDuePeriods(now)))
+            ),
             isWithinForegroundCooldown: Effect.gen(function* () {
                 const lastSyncAt = yield* Ref.get(lastCompletedSyncAt);
 
@@ -67,33 +124,22 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                     return false;
                 }
 
+                const pending = yield* monobankSyncService.pendingSync;
                 const now = yield* Clock.currentTimeMillis;
 
-                return now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
+                return !isDefined(pending) && now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
             }),
             sync: Effect.fn('AppDataSyncService.sync')(function* () {
-                const sourceResult = yield* syncSources();
+                const isComplete = yield* syncSources();
 
-                yield* logAndContinue(siriCatalogService.publish());
-                yield* logAndContinue(
-                    DateTime.nowAsDate.pipe(
-                        Effect.flatMap(now =>
-                            workload.schedule(
-                                `recurring-refresh-${RecurringRefreshModeEnum.FULL}`,
-                                recurringRefreshService.refresh(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))),
-                                { replace: true }
-                            )
-                        )
-                    )
-                );
-
-                if (sourceResult?.hasContinuation === false) {
+                const completed = yield* refreshCatalogsAndReminders;
+                if (isComplete && completed) {
                     const completedAt = yield* Clock.currentTimeMillis;
 
                     yield* Ref.set(lastCompletedSyncAt, completedAt);
                 }
 
-                return isDefined(sourceResult);
+                return isComplete;
             }),
             drainWalletCapturesOnInvocation: Stream.runForEach(walletCaptureNativeService.captureInvocations, () =>
                 logAndContinue(walletCaptureImportService.drain())
@@ -104,6 +150,7 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
     static readonly layer = Layer.effect(AppDataSyncService, AppDataSyncService.make).pipe(
         Layer.provide([
             Workload.layer,
+            BudgetPeriodCloseService.layer,
             AccountBalanceIncrementalService.layer,
             ExchangeRateBackgroundService.layer,
             MonobankSyncService.layer,
