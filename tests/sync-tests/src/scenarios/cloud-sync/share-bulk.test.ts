@@ -1,0 +1,177 @@
+import { makeTestDatabase } from '@budgie-at/test-kit';
+import { HouseholdShareService } from '@budgie/cloud-sync';
+import { SYNC_MOVED_FROM_MARKER_PREFIX, SYNC_MOVED_TO_MARKER_PREFIX, SyncZoneRoleEnum } from '@budgie/contracts';
+import { describe, expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
+
+import { onShareDevice, prepareDevice, queryRows, reconcileDevice, testDb } from '../../harness';
+
+const IDS = (from: number, to: number) => `WITH RECURSIVE ids(id) AS (SELECT ${from} UNION ALL SELECT id + 1 FROM ids WHERE id < ${to})`;
+const MOVED_IN = `["${SYNC_MOVED_FROM_MARKER_PREFIX}personal"]`;
+const MOVED_OUT = `["${SYNC_MOVED_TO_MARKER_PREFIX}household"]`;
+
+const run = (statements: readonly string[]) => Effect.forEach(statements, statement => testDb.$client.unsafe(statement), { discard: true });
+
+const seedPayments = (count: number, extra: readonly string[] = []) =>
+    Effect.andThen(
+        prepareDevice(testDb, SyncZoneRoleEnum.OWNER),
+        run([
+            `INSERT INTO accounts (id, title, title_search, type, instrument_id, sync_id) VALUES (1, 'Joint', 'joint', 'CASH', 1, 'joint'), (2, 'Own', 'own', 'CASH', 1, 'own')`,
+            `INSERT INTO categories (id, title, title_search, icon, sync_id) VALUES (9001, 'Food', 'food', 'Home', 'food'), (9002, 'Fun', 'fun', 'Home', 'fun')`,
+            `INSERT INTO tags (id, title, title_search, sync_id) VALUES (1, 'Trip', 'trip', 'trip'), (2, 'Trip', 'trip', 'trip-again')`,
+            `${IDS(1, count)} INSERT INTO transactions (id, type, title, operated_at, from_account_id, exchange_rate, external_source, sync_id)
+                SELECT id, 'EXPENSE', 'payment', 1790000000, 1, 1, 'MANUAL', 'tx-' || id FROM ids`,
+            `INSERT INTO transaction_entries (type, account_id, category_id, transaction_id, amount, exchange_rate, sync_id)
+                SELECT 'CREDIT', 1, 9001, id, 5, 1, 'entry-' || id FROM transactions`,
+            `INSERT INTO transaction_tags (transaction_id, tag_id, sync_id) SELECT id, 1, 'tag-of-' || id FROM transactions`,
+            `INSERT INTO transaction_receipts (transaction_id, fingerprint, sync_id) SELECT id, 'print-' || id, 'receipt-' || id FROM transactions`,
+            `INSERT INTO transaction_rejected_groups (transaction_id, member_sync_ids, transfer_member_sync_ids, sync_id)
+                SELECT id, json_array(sync_id), '[]', 'group-' || id FROM transactions`,
+            'DELETE FROM sync_outbox',
+            ...extra
+        ])
+    );
+
+const shareJoint = Effect.gen(function* () {
+    const statements: string[] = [];
+    const observed = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
+    const exit = yield* onShareDevice(
+        observed,
+        Effect.flatMap(HouseholdShareService, service => service.shareAccount(1))
+    ).pipe(Effect.exit);
+
+    return { exit, statements };
+});
+
+const outboxOf = (recordTypes: string) =>
+    queryRows(
+        testDb,
+        `SELECT o.sync_zone || ' ' || COALESCE(c.title, g.title, o.sync_id) || ' ' || o.operation || ' ' || o.changed_columns AS row, o.sync_revision AS revision
+        FROM sync_outbox o LEFT JOIN categories c ON c.sync_id = o.sync_id AND c.sync_zone = o.sync_zone
+        LEFT JOIN tags g ON g.sync_id = o.sync_id AND g.sync_zone = o.sync_zone WHERE o.record_type IN (${recordTypes}) ORDER BY o.id`
+    );
+
+const zonesOf = (table: string) =>
+    queryRows(testDb, `SELECT sync_zone AS zone, COUNT(*) AS total FROM ${table} GROUP BY sync_zone ORDER BY sync_zone`);
+
+describe('cloud-sync/share-bulk', () => {
+    it.effect('moves a batch of payments with a fixed number of statements', () =>
+        Effect.gen(function* () {
+            yield* seedPayments(5);
+            const few = yield* shareJoint;
+
+            yield* seedPayments(100);
+            const many = yield* shareJoint;
+
+            expect(many.statements).toHaveLength(few.statements.length);
+            expect(many.statements.length).toBeLessThan(60);
+
+            for (const table of [
+                'transactions',
+                'transaction_entries',
+                'transaction_tags',
+                'transaction_receipts',
+                'transaction_rejected_groups'
+            ]) {
+                expect(yield* zonesOf(table)).toEqual([{ zone: 'household', total: 100 }]);
+            }
+
+            expect(
+                yield* queryRows(
+                    testDb,
+                    `SELECT DISTINCT c.title AS category, c.sync_zone AS categoryZone, g.title AS tag, g.sync_zone AS tagZone FROM transaction_entries e
+                    INNER JOIN categories c ON c.id = e.category_id INNER JOIN transaction_tags tt ON tt.transaction_id = e.transaction_id INNER JOIN tags g ON g.id = tt.tag_id`
+                )
+            ).toEqual([{ category: 'Food', categoryZone: 'household', tag: 'Trip', tagZone: 'household' }]);
+        })
+    );
+
+    it.effect('queues a new category or tag before the payment that needs it and after the earlier payments', () =>
+        Effect.gen(function* () {
+            yield* seedPayments(2, [
+                `UPDATE transaction_entries SET category_id = 9002 WHERE transaction_id = 2`,
+                'DELETE FROM sync_outbox',
+                `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, operation, changed_columns, sync_revision) VALUES ('Transaction', 'personal', 'tx-2', 'SAVE', '["title"]', 4)`
+            ]);
+            yield* shareJoint;
+
+            expect(yield* outboxOf(`'Category', 'Tag', 'Transaction'`)).toEqual([
+                { row: `personal tx-2 DELETE ${MOVED_OUT}`, revision: 5 },
+                { row: 'household Food SAVE []', revision: 1 },
+                { row: 'household Trip SAVE []', revision: 1 },
+                { row: `household tx-1 SAVE ${MOVED_IN}`, revision: 1 },
+                { row: `personal tx-1 DELETE ${MOVED_OUT}`, revision: 1 },
+                { row: 'household Fun SAVE []', revision: 1 },
+                { row: `household tx-2 SAVE ${MOVED_IN}`, revision: 1 }
+            ]);
+        })
+    );
+
+    it.effect('queues the payments merged into a moved one without changing the ones already waiting', () =>
+        Effect.gen(function* () {
+            yield* seedPayments(3, [
+                `UPDATE transaction_entries SET original_transaction_id = transaction_id, transaction_id = 1 WHERE transaction_id > 1`,
+                `UPDATE transactions SET consolidation_parent_transaction_id = 1 WHERE id > 1`,
+                'DELETE FROM sync_outbox',
+                `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, operation, changed_columns, sync_revision) VALUES ('Transaction', 'personal', 'tx-3', 'DELETE', '[]', 4)`
+            ]);
+            yield* shareJoint;
+
+            expect(yield* outboxOf(`'Transaction'`)).toEqual([
+                { row: 'personal tx-3 DELETE []', revision: 4 },
+                { row: `household tx-1 SAVE ${MOVED_IN}`, revision: 1 },
+                { row: `personal tx-1 DELETE ${MOVED_OUT}`, revision: 1 },
+                { row: 'personal tx-2 SAVE []', revision: 1 }
+            ]);
+        })
+    );
+
+    it.effect('keeps one tag when two tags of a payment have the same name', () =>
+        Effect.gen(function* () {
+            yield* seedPayments(2, [
+                `INSERT INTO transaction_tags (transaction_id, tag_id, sync_id) VALUES (1, 2, 'second-tag')`,
+                `UPDATE transaction_tags SET rowid = rowid + 100 WHERE sync_id = 'tag-of-1'`
+            ]);
+            yield* shareJoint;
+
+            expect(
+                yield* queryRows(
+                    testDb,
+                    `SELECT tt.sync_id AS name, g.title, tt.sync_zone AS zone FROM transaction_tags tt INNER JOIN tags g ON g.id = tt.tag_id ORDER BY 1`
+                )
+            ).toEqual([
+                { name: 'second-tag', title: 'Trip', zone: 'household' },
+                { name: 'tag-of-2', title: 'Trip', zone: 'household' }
+            ]);
+        })
+    );
+
+    it.effect('undoes only the interrupted batch and finishes the move later', () =>
+        Effect.gen(function* () {
+            yield* seedPayments(150, [
+                `CREATE TRIGGER interrupt BEFORE UPDATE OF sync_zone ON transactions WHEN new.id = 120 BEGIN SELECT RAISE(ABORT, 'interrupted'); END`
+            ]);
+
+            expect(Exit.isFailure((yield* shareJoint).exit)).toBe(true);
+            expect(yield* zonesOf('transactions')).toEqual([
+                { zone: 'household', total: 100 },
+                { zone: 'personal', total: 50 }
+            ]);
+            expect(yield* zonesOf('transaction_entries')).toEqual(yield* zonesOf('transactions'));
+            expect(yield* zonesOf(`sync_outbox WHERE record_type = 'Transaction'`)).toEqual([
+                { zone: 'household', total: 100 },
+                { zone: 'personal', total: 100 }
+            ]);
+
+            yield* run(['DROP TRIGGER interrupt']);
+            yield* reconcileDevice(testDb);
+
+            for (const table of ['transactions', 'transaction_entries', 'transaction_tags']) {
+                expect(yield* zonesOf(table)).toEqual([{ zone: 'household', total: 150 }]);
+            }
+
+            expect(yield* outboxOf(`'Transaction'`)).toHaveLength(300);
+        })
+    );
+});

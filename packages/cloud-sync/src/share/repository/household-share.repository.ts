@@ -47,6 +47,9 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             params: readonly (string | number | null)[] = []
         ) => Effect.forEach(chunked(ids), chunk => execute(tables, build(placeholders(chunk)), [...params, ...chunk]), { discard: true });
 
+        const executeRows = (table: string, sqlText: string, rows: readonly (readonly (string | number)[])[]) =>
+            Effect.forEach(chunked(rows), chunk => execute([table], sqlText, [JSON.stringify(chunk)]), { discard: true });
+
         const findFamilyAccountIds = (accountIds: readonly number[], sourceZone?: string) =>
             isEmptyArray(accountIds)
                 ? Effect.succeed<readonly number[]>([])
@@ -180,41 +183,26 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     marks => `SELECT tt.transaction_id AS transactionId, tt.rowid AS rowId, tt.tag_id AS tagId, g.sync_zone AS tagZone, tt.sync_zone AS rowZone
                     FROM transaction_tags tt INNER JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id IN (${marks})`
                 ),
-            setEntryZone: (entryIds: readonly number[], zone: string) =>
-                executeChunked(
-                    ['transaction_entries'],
-                    entryIds,
-                    marks => `UPDATE transaction_entries SET sync_zone = ? WHERE id IN (${marks})`,
-                    [zone]
+            findMergedSources: (transactionIds: readonly number[]) =>
+                selectChunked<Pick<HouseholdRowIdentityInterface, 'syncId' | 'syncZone'> & { readonly mergeId: number }>(
+                    transactionIds,
+                    marks => `SELECT sync_id AS syncId, sync_zone AS syncZone, consolidation_parent_transaction_id AS mergeId
+                    FROM transactions WHERE consolidation_parent_transaction_id IN (${marks})`
                 ),
-            setEntryCategory: (entryId: number, categoryId: number) =>
-                execute(['transaction_entries'], `UPDATE transaction_entries SET category_id = ? WHERE id = ?`, [categoryId, entryId]),
-            setTransactionChildrenZone: (transactionId: number, zone: string) =>
-                Effect.all(
-                    [
-                        execute(['transactions'], `UPDATE transactions SET sync_zone = ? WHERE id = ?`, [zone, transactionId]),
-                        execute(['transaction_tags'], `UPDATE transaction_tags SET sync_zone = ? WHERE transaction_id = ?`, [
-                            zone,
-                            transactionId
-                        ]),
-                        execute(['transaction_receipts'], `UPDATE transaction_receipts SET sync_zone = ? WHERE transaction_id = ?`, [
-                            zone,
-                            transactionId
-                        ]),
-                        execute(
-                            ['transaction_rejected_groups'],
-                            `UPDATE transaction_rejected_groups SET sync_zone = ? WHERE transaction_id = ?`,
-                            [zone, transactionId]
-                        )
-                    ],
-                    { discard: true }
+            setEntryCategories: (categoryIds: ReadonlyMap<number, number>) =>
+                executeRows(
+                    'transaction_entries',
+                    `UPDATE transaction_entries SET category_id = aligned.value ->> 1
+                    FROM json_each(?) aligned WHERE transaction_entries.id = aligned.value ->> 0`,
+                    [...categoryIds]
                 ),
-            setTransactionTag: (rowId: number, tagId: number, zone: string) =>
-                execute(['transaction_tags'], `UPDATE OR REPLACE transaction_tags SET tag_id = ?, sync_zone = ? WHERE rowid = ?`, [
-                    tagId,
-                    zone,
-                    rowId
-                ]),
+            setTransactionTags: (rows: readonly (readonly [rowId: number, tagId: number, zone: string])[]) =>
+                executeRows(
+                    'transaction_tags',
+                    `UPDATE OR REPLACE transaction_tags SET tag_id = aligned.value ->> 1, sync_zone = aligned.value ->> 2
+                    FROM json_each(?) aligned WHERE transaction_tags.rowid = aligned.value ->> 0`,
+                    rows
+                ),
             findDebtEventsOnAccounts: (accountIds: readonly number[], zone: string) =>
                 selectChunked<HouseholdRowIdentityInterface>(
                     accountIds,
