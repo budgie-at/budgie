@@ -7,7 +7,8 @@ import {
     TransactionRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
-import { EntryBaseValuationService } from '@budgie/market';
+import { EntryBaseValuationService, formatUtcDay } from '@budgie/market';
+import { millisecondsInDay } from 'date-fns/constants';
 import { min } from 'date-fns/min';
 import { subMilliseconds } from 'date-fns/subMilliseconds';
 import * as Context from 'effect/Context';
@@ -31,6 +32,7 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
         const transactionRepository = yield* TransactionRepository;
         const transactionEntryRepository = yield* TransactionEntryRepository;
         const entryBaseValuationService = yield* EntryBaseValuationService;
+        const maximumValuationGapDays = 31;
         const millisecondsBeforeOldestEntry = 1_000;
 
         const create = Effect.fn('BalanceAdjustmentService.create')(function* (
@@ -133,22 +135,31 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
                     microUnitAdjustments: readonly Pick<LedgerMovementInterface, 'amount' | 'operatedAt'>[],
                     metadata: Pick<TransactionCreateEntityInterface, 'title' | 'externalSource'>
                 ) {
-                    if (isEmptyArray(microUnitAdjustments)) {
-                        return;
+                    const utcDays = microUnitAdjustments.map(({ operatedAt }) => Date.parse(formatUtcDay(operatedAt)) / millisecondsInDay);
+                    let start = 0;
+
+                    while (start < utcDays.length) {
+                        let end = start + 1;
+
+                        while (end < utcDays.length && Math.abs(utcDays[end] - utcDays[end - 1]) <= maximumValuationGapDays) {
+                            end += 1;
+                        }
+
+                        const group = microUnitAdjustments.slice(start, end);
+                        const valuations = yield* entryBaseValuationService.valueMicroUnitEntries(
+                            group.map(({ amount, operatedAt }) => ({ accountId, amount: Math.abs(amount), operatedAt }))
+                        );
+
+                        yield* Effect.forEach(
+                            group,
+                            ({ amount, operatedAt }, index) =>
+                                create(accountId, amount, { ...metadata, operatedAt, comment: '' }, valuations[index]),
+                            { discard: true }
+                        );
+                        start = end;
                     }
-
-                    const valuations = yield* entryBaseValuationService.valueMicroUnitEntries(
-                        microUnitAdjustments.map(({ amount, operatedAt }) => ({ accountId, amount: Math.abs(amount), operatedAt }))
-                    );
-
-                    yield* Effect.forEach(
-                        microUnitAdjustments,
-                        ({ amount, operatedAt }, index) =>
-                            create(accountId, amount, { ...metadata, operatedAt, comment: '' }, valuations[index]),
-                        { discard: true }
-                    );
                 },
-                effect => Db.transaction(effect)
+                (effect, _accountId, microUnitAdjustments) => (isEmptyArray(microUnitAdjustments) ? Effect.void : Db.transaction(effect))
             ),
             rebaseReconciliations: Effect.fn('BalanceAdjustmentService.rebaseReconciliations')(function* (accountIds: number[]) {
                 const reconciledSyncs = yield* syncRepository.findReconciledByAccountIds(accountIds);

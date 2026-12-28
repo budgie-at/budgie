@@ -4,8 +4,10 @@ import { resolve } from 'node:path';
 import { BrokerageService } from '@app/brokerage/service/brokerage.service';
 import { getSecurityTrade } from '@app/transaction/utils/get-security-trade.util';
 import { sumEntryAmounts } from '@app/transaction/utils/sum-entry-amounts.util';
+import { makeTestDatabase } from '@budgie-at/test-kit';
 import {
     AccountBalanceRepository,
+    Db,
     AccountRepository,
     ExternalSourceEnum,
     AccountTypeEnum,
@@ -23,7 +25,13 @@ import {
     UserIconNameEnum,
     convertFromMicroUnits
 } from '@budgie/contracts';
-import { AccountArchiveService, AccountService, BalanceAdjustmentService, TransactionService } from '@budgie/ledger';
+import {
+    AccountArchiveService,
+    AccountBalanceIncrementalService,
+    AccountService,
+    BalanceAdjustmentService,
+    TransactionService
+} from '@budgie/ledger';
 import { InstrumentDailyMarketPriceRepository, InstrumentMarketEventRepository, calculateInstrumentPosition } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
 import { and, eq } from 'drizzle-orm';
@@ -49,6 +57,7 @@ const LISTING = { symbol: 'BGTX', name: 'Budgie Example Holdings', exchange: 'E2
 const OTHER_LISTING = { ...LISTING, symbol: 'BGTY', name: 'Budgie Other Holdings' } as const;
 const TRADE_DAY = new Date('2026-03-02T12:00:00.000Z');
 const FUNDING_TITLE = 'Deposit';
+const FUNDING_METADATA = { title: FUNDING_TITLE, externalSource: ExternalSourceEnum.BROKERAGE_FUNDING } as const;
 const MARCH = (day: number) => new Date(`2026-03-${String(day).padStart(2, '0')}T12:00:00.000Z`);
 const justBefore = (date: Date) => new Date(date.getTime() - 1_000);
 const LEGACY_CASH_CREATED_AT = 1_794_548_699;
@@ -752,7 +761,66 @@ describe('market-data/brokerage-trades', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('rolls back the funding batch and sync writes when the second entry fails', () =>
+    it.effect('skips the write transaction for an empty funding batch', () =>
+        Effect.gen(function* () {
+            const { cash } = yield* createBrokerage;
+            const adjustments = yield* BalanceAdjustmentService;
+
+            yield* adjustments
+                .createManyFromSource(cash.id, [], FUNDING_METADATA)
+                .pipe(Effect.provideService(Db.TransactionBoundary, () => Effect.die('Unexpected funding transaction')));
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('splits funding history at gaps over 31 UTC days without reordering deposits', () =>
+        Effect.gen(function* () {
+            const { cash, dollar } = yield* createBrokerage;
+            const euro = yield* requireInstrument('EUR');
+            const adjustments = yield* BalanceAdjustmentService;
+            const balances = yield* AccountBalanceIncrementalService;
+            const ranges: unknown[][] = [];
+            const database = yield* makeTestDatabase(testDb.$client, (statement, parameters) => {
+                if (statement.includes('"historical_exchange_rates"') && statement.includes('>=') && isDefined(parameters)) {
+                    ranges.push(parameters.slice(-2));
+                }
+            });
+
+            yield* testDb.$client.unsafe('UPDATE settings SET default_instrument_id = ?', [euro.id]);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2018-01-01', 0.7);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2018-01-02', 0.75);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2026-01-01', 0.8);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2026-02-01', 0.82);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2026-02-02', 0.85);
+            yield* seedHistoricalRate(dollar.id, euro.id, '2026-03-06', 0.9);
+
+            yield* adjustments
+                .createManyFromSource(
+                    cash.id,
+                    [
+                        { amount: 100, operatedAt: new Date('2026-01-01T00:01:00Z') },
+                        { amount: 200, operatedAt: new Date('2026-02-01T23:59:00Z') },
+                        { amount: 300, operatedAt: new Date('2026-02-02T23:59:00Z') },
+                        { amount: 400, operatedAt: new Date('2026-03-06T00:01:00Z') },
+                        { amount: 500, operatedAt: new Date('2018-01-02T00:00:00Z') },
+                        { amount: 600, operatedAt: new Date('2018-01-01T00:00:00Z') }
+                    ],
+                    FUNDING_METADATA
+                )
+                .pipe(Effect.provideService(Db, database));
+            yield* balances.updateBalancesByAccountIds([cash.id]);
+
+            expect(ranges).toEqual([
+                ['2026-01-01', '2026-02-02'],
+                ['2026-03-06', '2026-03-06'],
+                ['2018-01-01', '2018-01-02']
+            ]);
+            const entries = yield* Effect.forEach(yield* fundingIds, fetchExpenseEntries);
+
+            expect(entries.flat().map(entry => entry.baseAmount)).toEqual([80, 164, 255, 360, 375, 420]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rolls back earlier funding groups and sync writes when the second entry fails', () =>
         Effect.gen(function* () {
             const { cash } = yield* createBrokerage;
             const adjustments = yield* BalanceAdjustmentService;
@@ -769,9 +837,9 @@ describe('market-data/brokerage-trades', () => {
                     cash.id,
                     [
                         { amount: 10_000_000, operatedAt: MARCH(1) },
-                        { amount: 20_000_000, operatedAt: MARCH(2) }
+                        { amount: 20_000_000, operatedAt: new Date('2026-05-01T12:00:00Z') }
                     ],
-                    { title: FUNDING_TITLE, externalSource: ExternalSourceEnum.BROKERAGE_FUNDING }
+                    FUNDING_METADATA
                 )
                 .pipe(Effect.flip);
             yield* testDb.$client.unsafe('DROP TRIGGER reject_second_funding');
