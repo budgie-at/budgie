@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
+import { UnconsolidationService } from '@budgie/consolidation';
 import {
     AccountEntityTable,
     AccountTypeEnum,
@@ -158,6 +159,51 @@ describe('account/unconsolidate-transfer-pairs', () => {
             const linkedIndex = pending.findIndex(record => record.syncId === linked.syncId);
             expect(pending[linkedIndex]).toMatchObject({ operation: SyncOutboxOperationEnum.DELETE });
             expect(pending[linkedIndex + 2]).toMatchObject({ syncId: `debt-${linked.id}`, operation: SyncOutboxOperationEnum.DELETE });
+            yield* assertStoredBalancesMatchLedger(testDb);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rolls back a direct account batch interrupted after moving the original entries', () =>
+        Effect.gen(function* () {
+            const service = yield* UnconsolidationService;
+            const { sender, merges } = yield* seedTransferPairs(2);
+            yield* testDb.delete(SyncOutboxEntityTable);
+            const before = yield* snapshot;
+            yield* testDb.run(
+                sql.raw(
+                    "CREATE TRIGGER fail_clear BEFORE UPDATE OF consolidation_parent_transaction_id ON transactions BEGIN SELECT RAISE(ABORT, 'interrupted'); END"
+                )
+            );
+            const undo = service.unconsolidateAllNested(Effect.succeed(merges), sender.id);
+            yield* undo.pipe(Effect.flip, Effect.ensuring(testDb.run(sql.raw('DROP TRIGGER fail_clear')).pipe(Effect.orDie)));
+
+            expect(yield* snapshot).toEqual(before);
+            yield* assertStoredBalancesMatchLedger(testDb);
+            yield* undo;
+            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toEqual([]);
+            yield* assertStoredBalancesMatchLedger(testDb);
+        }).pipe(Effect.provide([UnconsolidationService.layer, TestLayer]))
+    );
+
+    it.effect('keeps an external transfer when undoing it alongside a generated pair', () =>
+        Effect.gen(function* () {
+            const archive = yield* AccountArchiveService;
+            const { sender, receiver, merges, total } = yield* seedTransferPairs(2);
+            const [retained, generated] = merges;
+            const [retainedEntry] = yield* fetchExpenseEntries(retained.id);
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ externalId: 'bank-transfer' })
+                .where(eq(TransactionEntityTable.id, retained.id));
+            yield* archive.archiveById(sender.id);
+
+            expect(yield* testQueryService.fetchTransactionById(retained.id)).toMatchObject({
+                externalId: 'bank-transfer',
+                consolidationType: null,
+                deletedAt: null
+            });
+            expect(yield* testQueryService.findTransactionById(generated.id)).toBeUndefined();
+            expect(yield* fetchCachedBalanceAmount(receiver.id)).toBe(total + retainedEntry.amount);
             yield* assertStoredBalancesMatchLedger(testDb);
         }).pipe(Effect.provide(TestLayer))
     );

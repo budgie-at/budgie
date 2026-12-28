@@ -8,10 +8,12 @@ import { onDevice, readOutboxRows } from '../../harness/cloud/apply-harness';
 import { separate, startWith } from '../../harness/cloud/merge-devices';
 import { AMOUNT } from '../../harness/cloud/merge-edits';
 
+const amounts = Array.from({ length: 27 }, (_, index) => (index + 1) * AMOUNT);
+const total = amounts.reduce((sum, amount) => sum + amount, 0);
 const transfers = startWith(device =>
-    [1, 2, 3].flatMap(index => [
-        device.bank(`tx-expense-${index}`, { amount: index * AMOUNT, mcc: '4829', seconds: index * 3600 }),
-        device.bank(`tx-income-${index}`, { amount: index * AMOUNT, mcc: '4829', seconds: index * 3600 + 5 })
+    amounts.flatMap((amount, index) => [
+        device.bank(`tx-expense-${index}`, { amount, mcc: '4829', seconds: index * 3600 }),
+        device.bank(`tx-income-${index}`, { amount, mcc: '4829', seconds: index * 3600 + 5 })
     ])
 );
 
@@ -23,7 +25,7 @@ describe('account/archive interrupted upload', () => {
                 cloud.isStrict = true;
                 const delivery = { chunkSize: 1, isDuplicated: true };
                 yield* phone.consolidate;
-                expect((yield* phone.state).merges).toHaveLength(3);
+                expect((yield* phone.state).merges).toHaveLength(amounts.length);
                 if (uploaded) {
                     yield* phone.push;
                     yield* tablet.pull(delivery);
@@ -36,7 +38,7 @@ describe('account/archive interrupted upload', () => {
                 );
                 const before = yield* readOutboxRows(phone.database);
                 expect(pending.rejections).toEqual([]);
-                expect(pending.deletions).toHaveLength(3);
+                expect(pending.deletions).toHaveLength(amounts.length);
                 const transactions = pending.saves.filter(save => save.records[0].recordType === SyncRecordTypeEnum.TRANSACTION);
                 expect(transactions.length).toBeGreaterThan(1);
 
@@ -50,7 +52,7 @@ describe('account/archive interrupted upload', () => {
                 yield* tablet.pull(delivery);
                 yield* exchange;
                 yield* tablet.restore('mono-from');
-                yield* exchanged(separate([-6 * AMOUNT, 6 * AMOUNT]), delivery);
+                yield* exchanged(separate([-total, total]), delivery);
             })
         );
     });

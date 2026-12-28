@@ -218,17 +218,20 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             effect => Db.transaction(effect)
         );
 
-        const unconsolidateBatch = Effect.fnUntraced(function* (ids: number[], isAccountOperation: boolean) {
-            if (isAccountOperation && ids.length > 1 && (yield* transactionRepository.areIndependentTransferPairs(ids))) {
-                yield* Effect.forEach(ids, transactionEntryRepository.moveBackToOriginalTransactions, { discard: true });
+        const tryUnconsolidateTransferPairs = Effect.fnUntraced(
+            function* (ids: number[]) {
+                if (!(yield* transactionRepository.areIndependentTransferPairs(ids))) {
+                    return false;
+                }
+
+                yield* Effect.forEach(ids, id => transactionEntryRepository.moveBackToOriginalTransactions(id), { discard: true });
                 yield* transactionConsolidationRepository.clearConsolidationParents(ids);
                 yield* deleteCanonicals(ids);
 
-                return;
-            }
-
-            yield* Effect.forEach(ids, unconsolidateById, { discard: true });
-        });
+                return true;
+            },
+            effect => Db.transaction(effect)
+        );
 
         const findMergesAround = Effect.fnUntraced(function* (source: TransactionEntityInterface | undefined) {
             const merges: TransactionEntityInterface[] = [];
@@ -332,7 +335,11 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
 
                     const batches = Arr.chunksOf(ids, yieldBatchSize);
                     for (const [index, batch] of batches.entries()) {
-                        yield* unconsolidateBatch(batch, isDefined(excludedRestoredAccountId));
+                        const batched =
+                            isDefined(excludedRestoredAccountId) && batch.length > 1 && (yield* tryUnconsolidateTransferPairs(batch));
+                        if (!batched) {
+                            yield* Effect.forEach(batch, unconsolidateById, { discard: true });
+                        }
 
                         if (index + 1 < batches.length) {
                             yield* YIELD_TO_UI;
