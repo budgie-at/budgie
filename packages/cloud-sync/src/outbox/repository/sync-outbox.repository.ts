@@ -111,9 +111,8 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                 Db.query(db =>
                     db.query.SyncOutboxEntityTable.findMany({
                         where: {
-                            syncZone: { in: [...sendableZones] },
                             RAW: table =>
-                                sql`(${table.operation} <> ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
+                                sql`+${table.syncZone} IN ${[...sendableZones]} AND (${table.operation} <> ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
                                     SELECT 1 FROM sync_outbox destination, json_each(destination.changed_columns) marker
                                     WHERE destination.sync_zone IN (${PERSONAL_SYNC_ZONE}, ${HOUSEHOLD_SYNC_ZONE})
                                         AND destination.sync_id = ${table.syncId}
