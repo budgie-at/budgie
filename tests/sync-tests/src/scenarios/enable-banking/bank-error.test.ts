@@ -56,7 +56,7 @@ describe('enable-banking/bank-error', () => {
             enableBankingStub.transactions(UID, () => ({ transactions: [buildEnableBankingTransaction()] }));
             yield* service.sync();
 
-            expect(yield* fetchSyncById(sync.id)).toMatchObject({ status: SyncStatusEnum.IDLE, lastError: null });
+            expect(yield* fetchSyncById(sync.id)).toMatchObject({ status: SyncStatusEnum.IDLE, lastError: null, lastErrorCode: null });
             expect(yield* fetchEnableBankingTransactions()).toHaveLength(1);
         }).pipe(Effect.provide(TestLayer))
     );
