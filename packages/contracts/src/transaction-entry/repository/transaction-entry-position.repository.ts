@@ -66,7 +66,7 @@ export class TransactionEntryPositionRepository extends Context.Service<Transact
                 amount: TransactionEntryEntityTable.amount,
                 feeBaseAmount: sql<
                     number | null
-                >`(SELECT SUM(fee.base_amount) FROM transaction_entries fee INNER JOIN accounts fee_account ON fee_account.id = fee.account_id WHERE fee.transaction_id = ${TransactionEntryEntityTable.transactionId} AND fee.type = ${TransactionEntryTypeEnum.FEE} AND fee.base_instrument_id = ${baseInstrumentId} AND fee.deleted_at IS NULL AND fee.original_transaction_id IS NULL AND fee_account.instrument_id != ${AccountEntityTable.instrumentId})`,
+                >`(SELECT SUM(fee.base_amount) FROM transaction_entries fee INNER JOIN accounts fee_account ON fee_account.id = fee.account_id WHERE fee.transaction_id = ${TransactionEntryEntityTable.transactionId} AND fee.type = ${TransactionEntryTypeEnum.FEE} AND +fee.base_instrument_id = ${baseInstrumentId} AND fee.deleted_at IS NULL AND fee.original_transaction_id IS NULL AND fee_account.instrument_id != ${AccountEntityTable.instrumentId})`,
                 baseAmount: sql<InstrumentPositionEntryRowInterface['baseAmount']>`
                     CASE
                         WHEN ${TransactionEntityTable.type} = ${TransactionTypeEnum.ADJUSTMENT}
