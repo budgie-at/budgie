@@ -76,6 +76,7 @@ class BaseTransactionFilterRepository {
             [TransactionAssociationEnum.RECEIPT]: true,
             [TransactionAssociationEnum.ENTRIES]: {
                 where: this.ledgerEntryFilter,
+                orderBy: { id: 'asc' },
                 with: {
                     [TransactionEntryAssociationEnum.ACCOUNT]: {
                         with: {
@@ -87,12 +88,14 @@ class BaseTransactionFilterRepository {
                 }
             },
             [TransactionAssociationEnum.TRANSACTION_TAGS]: {
+                orderBy: { tagId: 'asc' },
                 with: {
                     [TransactionTagsAssociationEnum.TAG]: true
                 }
             },
             [TransactionAssociationEnum.DEBT_EVENTS]: {
                 where: { deletedAt: { isNull: true } },
+                orderBy: { id: 'asc' },
                 with: {
                     [DebtEventAssociationEnum.DEBT_ACCOUNT]: {
                         with: {
