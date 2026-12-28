@@ -19,6 +19,24 @@ const isChosen = (cells: Readonly<Record<string, SyncCellType>>): boolean => isU
 const pick = (cells: Readonly<Record<string, SyncCellType>>, properties: readonly string[]) =>
     Object.fromEntries(properties.map(property => [property, cells[property] ?? null]));
 
+const isSplitTwice = (
+    base: SyncEntrySetInputInterface['local'],
+    local: SyncEntrySetInputInterface['local'],
+    server: SyncEntrySetInputInterface['local']
+): boolean =>
+    base.some(({ type, kind }) => {
+        const parts = base.filter(row => row['type'] === type && row['kind'] === kind);
+        const amounts = new Map(parts.map(({ syncId, amount }) => [syncId, amount]));
+
+        return (
+            parts.length > 1 &&
+            server.some(
+                ({ syncId, amount }) => amounts.has(syncId) && local.some(row => row['syncId'] === syncId && row['amount'] !== amount)
+            ) &&
+            [local, server].every(rows => rows.some(({ syncId, amount }) => amounts.has(syncId) && amounts.get(syncId) !== amount))
+        );
+    });
+
 const isServerCategory = (
     base: SyncEntrySetInputInterface['local'],
     local: SyncEntrySetInputInterface['local'],
@@ -36,7 +54,7 @@ const decideKnownBase = (
         !isCategory(property) && !isBankCategory(property) && !(isSingle && isSameCurrency && isAccount(property));
     const isServerSet = isSameEntryContent(local, base, isRest) && !isSameEntryContent(server, base, isRest);
     const [isMovedHere, isMovedThere] = [local, server].map(rows => !isSameEntryContent(rows, base, isAccount));
-    const isMergeable = isSameIds && (isSameCurrency || !(isMovedHere || isMovedThere));
+    const isMergeable = isSameIds && !isSplitTwice(base, local, server) && (isSameCurrency || !(isMovedHere || isMovedThere));
     const changedSet = isServerSet ? SERVER : LOCAL;
     const decision = isMergeable ? MERGE : changedSet;
 

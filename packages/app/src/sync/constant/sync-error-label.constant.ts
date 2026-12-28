@@ -11,5 +11,6 @@ export const SYNC_ERROR_LABEL: Record<SyncErrorCodeEnum, MessageDescriptor> = {
     [SyncErrorCodeEnum.CLOCK_SKEW]: msg`Your device clock is out of sync. Enable automatic date and time, then try again.`,
     [SyncErrorCodeEnum.NETWORK]: msg`Could not reach the server. Check your connection; sync will retry automatically.`,
     [SyncErrorCodeEnum.CONSENT_EXPIRED]: msg`Your bank consent has expired. Authorize this bank again to keep syncing.`,
-    [SyncErrorCodeEnum.ACCOUNT_NOT_LINKED]: msg`This account is not linked to the bank authorization. Link it in Enable Banking, then authorize again.`
+    [SyncErrorCodeEnum.ACCOUNT_NOT_LINKED]: msg`This account is not linked to the bank authorization. Link it in Enable Banking, then authorize again.`,
+    [SyncErrorCodeEnum.BANK_UNAVAILABLE]: msg`Your bank is not answering right now. Sync will retry automatically.`
 };

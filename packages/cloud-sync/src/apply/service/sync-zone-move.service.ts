@@ -1,6 +1,7 @@
 import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
+    SYNC_MOVED_FROM_MARKER_PREFIX,
     SyncOutboxOperationEnum,
     SyncRecordRepository,
     SyncRecordTypeEnum
@@ -13,14 +14,18 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
+import { SYNC_LABEL_RECORD_TYPES } from '../../mapping/constant/sync-label-record-types.constant';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
+import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
-import { SYNC_ADD_ONLY_CHILD_TABLES } from '../constant/sync-add-only-child-tables.constant';
+import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
+import { SyncAccountOwnershipRepository } from '../repository/sync-account-ownership.repository';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
+import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
@@ -30,7 +35,12 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const repository = yield* SyncApplyRepository;
         const recordRepository = yield* SyncRecordRepository;
         const outboxRepository = yield* SyncOutboxRepository;
+        const ownershipRepository = yield* SyncAccountOwnershipRepository;
         const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
+
+        const mergeParentColumn = 'consolidation_parent_transaction_id';
+        const mergeParentProperty = 'consolidationParentTransactionId';
+        const accountColumns = ['from_account_id', 'to_account_id'];
 
         const redirectToZone = Effect.fnUntraced(function* (item: SyncApplyItemInterface, zone: string) {
             const envelope = Option.getOrElse(Schema.decodeOption(jsonRecord)(item.envelopeJson), () => ({}));
@@ -43,13 +53,91 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             } satisfies SyncApplyItemInterface;
         });
 
+        const findAccounts = ({ rows }: SyncApplyUnitInterface['decoded']) =>
+            rows.flatMap(({ references }) => references.filter(({ tableName }) => tableName === 'accounts').map(({ key }) => key));
+
+        const moveQueuedEdit = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            movedFrom: string,
+            base: Pick<SyncApplyItemInterface, 'decoded'> | null,
+            sourceLocalId: number
+        ) {
+            const { recordType, recordName: syncId, zone: syncZone } = unit.decoded;
+            const queued = yield* repository.findOutbox(movedFrom, syncId);
+
+            if (queued?.operation !== SyncOutboxOperationEnum.SAVE) {
+                return;
+            }
+
+            yield* repository.removeOutbox(movedFrom, syncId);
+
+            if (!isDefined(base)) {
+                return;
+            }
+
+            const [before, after] = [base, unit].map(
+                item => new Map(item.decoded.rows[0].references.map(({ column, key }) => [column, key]))
+            );
+            const isReferenceChanged = (property: string) => before.get(property) !== after.get(property);
+            const editedColumns = readChangedColumns(queued.changedColumns);
+            const isMergedElsewhere = after.has(mergeParentProperty) && isReferenceChanged(mergeParentProperty);
+            const isAccountEdited = accountColumns.some(column => editedColumns.includes(column));
+            const isMoneyOvertaken = ['fromAccountId', 'toAccountId'].some(isReferenceChanged) || (isMergedElsewhere && isAccountEdited);
+            const isKeptPrivate =
+                recordType === SyncRecordTypeEnum.RULE &&
+                syncZone === HOUSEHOLD_SYNC_ZONE &&
+                (yield* ownershipRepository.hasPrivateDestination(sourceLocalId, findAccounts(unit.decoded)));
+
+            yield* outboxRepository.enqueue({
+                recordType,
+                syncZone,
+                syncId,
+                operation: queued.operation,
+                changedColumns: yield* stringifySyncJson(
+                    editedColumns.filter(
+                        column =>
+                            !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
+                            !(isMergedElsewhere && column === mergeParentColumn) &&
+                            !(isKeptPrivate && column === 'rule_actions') &&
+                            (!isMoneyOvertaken || ['title', 'comment'].includes(column))
+                    )
+                )
+            });
+        });
+
+        const isSomeoneElses = Effect.fnUntraced(function* (
+            unit: SyncApplyUnitInterface,
+            sourceLocalId: number,
+            stored: SyncApplyItemInterface | null
+        ) {
+            const isIncomingShared = unit.decoded.zone === HOUSEHOLD_SYNC_ZONE;
+            const shared = isIncomingShared ? unit.sources.find(({ decoded }) => decoded.recordName === unit.decoded.recordName) : stored;
+            const incomingAccounts = findAccounts(unit.decoded);
+            const localAccounts =
+                unit.decoded.recordType === SyncRecordTypeEnum.TRANSACTION
+                    ? yield* ownershipRepository.findAccountsOf(sourceLocalId)
+                    : incomingAccounts;
+            const storedAccounts = isDefined(stored) ? findAccounts(stored.decoded) : localAccounts;
+            const [sharedAccounts, personalAccounts] = isIncomingShared
+                ? [incomingAccounts, storedAccounts]
+                : [storedAccounts, incomingAccounts];
+            const isEachAccountChecked = isIncomingShared || unit.movedFrom !== HOUSEHOLD_SYNC_ZONE;
+
+            return yield* ownershipRepository.isSomeoneElses(
+                shared?.envelopeJson ?? '{}',
+                sharedAccounts,
+                personalAccounts,
+                isEachAccountChecked
+            );
+        });
+
         const rezoneMovedRow = Effect.fn('SyncZoneMoveService.rezoneMovedRow')(function* (unit: SyncApplyUnitInterface) {
             const { decoded } = unit;
             const otherZone = decoded.zone === PERSONAL_SYNC_ZONE ? HOUSEHOLD_SYNC_ZONE : PERSONAL_SYNC_ZONE;
-            const movedFrom = decoded.recordType === SyncRecordTypeEnum.TRANSACTION ? otherZone : unit.movedFrom;
+            const movedFrom = unit.movedFrom ?? otherZone;
 
-            if (!isNotEmptyString(movedFrom)) {
-                return;
+            if (SYNC_LABEL_RECORD_TYPES.includes(decoded.recordType)) {
+                return false;
             }
 
             const parentTable = SYNC_RECORD_DEFINITIONS[decoded.recordType].parent.tableName;
@@ -57,10 +145,38 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const source = isDefined(existing) ? null : yield* repository.findRow(parentTable, movedFrom, decoded.recordName);
 
             if (!isDefined(source)) {
-                return;
+                return false;
             }
 
-            if (!isNotEmptyString(unit.movedFrom) && isDefined(decoded.rows[0].values['deletedAt'])) {
+            const stored = yield* recordRepository.find(movedFrom, decoded.recordName);
+
+            const storedItem = yield* toStoredSyncApplyItem(stored?.payload ?? '', null).pipe(Effect.orElseSucceed(() => null));
+            const isRule = decoded.recordType === SyncRecordTypeEnum.RULE;
+
+            if (!isRule && (yield* isSomeoneElses(unit, source.localRowId, storedItem))) {
+                return false;
+            }
+
+            if (isDefined(stored?.payload) && !isNotEmptyString(readStoredMovedTo(stored.payload))) {
+                const { recordType, payload, schemaVersion } = stored;
+
+                yield* recordRepository.upsert({
+                    syncZone: decoded.zone,
+                    syncId: decoded.recordName,
+                    recordType,
+                    systemFields: null,
+                    payload,
+                    schemaVersion
+                });
+            }
+
+            yield* moveQueuedEdit(unit, movedFrom, isDefined(stored?.payload) ? (storedItem ?? unit) : null, source.localRowId);
+
+            if (
+                [SyncRecordTypeEnum.TRANSACTION, SyncRecordTypeEnum.BANK_INTEGRATION].includes(decoded.recordType) &&
+                !isNotEmptyString(unit.movedFrom) &&
+                isDefined(decoded.rows[0].values['deletedAt'])
+            ) {
                 yield* outboxRepository.enqueue({
                     recordType: decoded.recordType,
                     syncZone: movedFrom,
@@ -86,13 +202,15 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                 );
 
                 for (const localRow of localRows.filter(
-                    candidate => SYNC_ADD_ONLY_CHILD_TABLES.has(tableName) || incomingZones.has(String(candidate['sync_id']))
+                    candidate => tableName !== 'transaction_entries' || incomingZones.has(String(candidate['sync_id']))
                 )) {
                     yield* repository.updateRow(tableName, localRow.localRowId, {
                         sync_zone: incomingZones.get(String(localRow['sync_id'])) ?? decoded.zone
                     });
                 }
             }
+
+            return true;
         });
 
         const redirectMovedUnit = Effect.fn('SyncZoneMoveService.redirectMovedUnit')(function* (unit: SyncApplyUnitInterface) {
@@ -132,10 +250,35 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             return { ...unit, incoming: [redirected], sources: [redirected], decoded: redirected.decoded } satisfies SyncApplyUnitInterface;
         });
 
-        return { redirectMovedUnit, rezoneMovedRow };
+        const findUnseenShare = Effect.fn('SyncZoneMoveService.findUnseenShare')(function* (
+            { decoded }: SyncApplyUnitInterface,
+            isFetching: boolean
+        ) {
+            const { recordType, recordName, zone } = decoded;
+
+            if (recordType !== SyncRecordTypeEnum.TRANSACTION || zone !== HOUSEHOLD_SYNC_ZONE) {
+                return null;
+            }
+
+            const personal = yield* repository.findRow('transactions', PERSONAL_SYNC_ZONE, recordName);
+
+            const unseen = yield* ownershipRepository.findUnseenShare(findAccounts(decoded));
+            const isAwaited = !isDefined(personal) || unseen?.isUnshared === 1;
+
+            return isDefined(unseen) && (isFetching || !isAwaited)
+                ? { column: '', tableName: 'accounts', kind: SyncReferenceKindEnum.SYNC_ID, key: unseen.syncId, isAwaited }
+                : null;
+        });
+
+        return { findUnseenShare, redirectMovedUnit, rezoneMovedRow };
     })
 }) {
     static readonly layer = Layer.effect(SyncZoneMoveService, SyncZoneMoveService.make).pipe(
-        Layer.provide([SyncApplyRepository.layer, SyncOutboxRepository.layer, SyncRecordRepository.layer])
+        Layer.provide([
+            SyncApplyRepository.layer,
+            SyncAccountOwnershipRepository.layer,
+            SyncOutboxRepository.layer,
+            SyncRecordRepository.layer
+        ])
     );
 }

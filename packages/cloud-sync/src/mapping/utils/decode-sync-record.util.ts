@@ -13,6 +13,8 @@ import { SyncReferenceKindEnum } from '../enum/sync-reference-kind.enum';
 import { SyncRecordInvalidError } from '../error/sync-record-invalid.error';
 import { SyncSchemaVersionUnsupportedError } from '../error/sync-schema-version-unsupported.error';
 
+import { findSyncContentType } from './find-sync-content-type.util';
+
 import type { DecodedSyncColumnInterface } from '../interface/decoded-sync-column.interface';
 import type { DecodedSyncRecordInterface } from '../interface/decoded-sync-record.interface';
 import type { SyncChildDefinitionInterface } from '../interface/sync-child-definition.interface';
@@ -130,7 +132,7 @@ export const decodeSyncRecord = Effect.fnUntraced(function* (input: unknown) {
         });
     }
 
-    const decoder = SYNC_RECORD_DECODERS.get(recordType);
+    const decoder = SYNC_RECORD_DECODERS.get(findSyncContentType(recordType, recordName, envelope.encryptedFields));
 
     if (!isDefined(decoder)) {
         return yield* SyncRecordInvalidError.make({ recordType, recordName, reason: 'Unknown record type' });

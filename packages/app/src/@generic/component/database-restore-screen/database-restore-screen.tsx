@@ -50,7 +50,7 @@ export const DatabaseRestoreScreen = () => {
                 }),
                 Effect.orElseSucceed(() => t`This backup could not be opened with your current PIN.`),
                 Effect.tap(nextBackupError => Effect.sync(() => void setBackupError(nextBackupError))),
-                Effect.provide([makeLoggerLayer(isLoggingEnabled()), Reactivity.layer]),
+                Effect.provide([makeLoggerLayer(isLoggingEnabled()), Reactivity.layer, cloudSyncStateStoreLayer]),
                 Effect.ensuring(Effect.sync(() => void setIsLoading(false)))
             )
         );

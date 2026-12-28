@@ -1,4 +1,4 @@
-import { CloudSyncRestorePhaseEnum, CloudSyncStateStore } from '@budgie/cloud-sync';
+import { CloudSyncStateStore } from '@budgie/cloud-sync';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -7,6 +7,7 @@ import * as Schema from 'effect/Schema';
 import * as SecureStore from 'expo-secure-store';
 
 import { PIN_SECURE_STORE_OPTIONS } from '../../../auth/constant/pin-secure-store-options.constant';
+import { IMPORTED_CLOUD_SYNC_STATE } from '../../../cloud-sync/constant/imported-cloud-sync-state.constant';
 import { cloudSyncStateStoreLayer } from '../../../cloud-sync/layer/cloud-sync-state-store.layer';
 import { persistDatabaseKey } from '../utils/persist-database-key.util';
 
@@ -34,12 +35,7 @@ export class DatabaseSwapService extends Context.Service<DatabaseSwapService>()(
                 yield* persistDatabaseKey(swap.key);
 
                 if (swap.isImport) {
-                    yield* cloudSyncStateStore.update({
-                        stateSerialization: null,
-                        sharedStateSerialization: null,
-                        resolvedLineageId: null,
-                        restorePhase: CloudSyncRestorePhaseEnum.PENDING
-                    });
+                    yield* cloudSyncStateStore.update(IMPORTED_CLOUD_SYNC_STATE);
                 }
             }),
             end: Effect.promise(() => SecureStore.deleteItemAsync(swapKey, PIN_SECURE_STORE_OPTIONS))

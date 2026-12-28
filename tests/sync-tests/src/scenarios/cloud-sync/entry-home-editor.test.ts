@@ -79,7 +79,7 @@ const cases: readonly EditorCaseInterface[] = [
         one: { amounts: [4, 8] },
         other: CUSTOM,
         amounts: [4, 8],
-        categories: ['Other USER', 'Other USER']
+        categories: ['Custom USER', 'Custom USER']
     }
 ];
 

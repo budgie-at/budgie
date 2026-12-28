@@ -1,9 +1,16 @@
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SyncRecordRepository } from '@budgie/contracts';
+import {
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SYNC_DELETED_HALF_FIELD,
+    SyncRecordRepository,
+    SyncRecordTypeEnum
+} from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
@@ -20,6 +27,7 @@ import { decideEntrySet } from '../utils/decide-entry-set.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
 import { isSameEntryContent } from '../utils/is-same-entry-content.util';
+import { readMovedField } from '../utils/read-moved-field.util';
 import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 
@@ -31,6 +39,7 @@ import type { ChildSyncContextInterface } from '../interface/child-sync-context.
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncMergeSourceInterface } from '../interface/sync-merge-source.interface';
+import type { SyncCellType } from '../type/sync-cell.type';
 import type { Db, DbError } from '@budgie/contracts';
 
 export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService>()('@budgie/cloud-sync/SyncEntryApplyService', {
@@ -44,24 +53,41 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         const mergeParentProperty = 'consolidationParentTransactionId';
         const descriptor = SYNC_TABLE_DESCRIPTORS[entriesTable];
 
-        const decodeStoredRecords = Effect.fnUntraced(function* (keys: Parameters<typeof recordRepository.findByKeys>[0]) {
-            const stored = yield* recordRepository.findByKeys(keys);
-            const records = yield* Effect.forEach(
-                stored.filter(({ payload }) => !isNotEmptyString(readStoredMovedTo(payload))),
-                ({ payload }) =>
+        const decodePayloads = (payloads: readonly (string | null)[]) =>
+            Effect.forEach(
+                payloads.filter(payload => !isNotEmptyString(readStoredMovedTo(payload))),
+                payload =>
                     Effect.option(Schema.decodeEffect(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? '').pipe(Effect.andThen(decodeSyncRecord)))
-            );
-            const { joined, unmatched } = joinSplitTransactions(Arr.getSomes(records));
+            ).pipe(Effect.map(Arr.getSomes));
+
+        const readDeletedHalf = (payload: string | null) =>
+            readMovedField(Option.getOrNull(Schema.decodeOption(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? '')), SYNC_DELETED_HALF_FIELD);
+
+        const keysOf = (...names: readonly string[]) =>
+            [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => names.map(syncId => ({ syncZone, syncId })));
+
+        const loadStoredRows = Effect.fnUntraced(function* (
+            keys: readonly { readonly syncZone: string; readonly syncId: string }[],
+            isDeletedHalfKept: boolean
+        ) {
+            const records = yield* recordRepository.findByKeys(keys);
+            const payloads = records.map(({ payload }) => payload);
+            const names = new Set(records.map(({ syncId }) => syncId));
+            const stored = yield* decodePayloads(payloads);
+            const linkIds = stored.map(({ linkId }) => linkId).filter(isDefined);
+            const halfRecords = yield* recordRepository.findByKeys(keysOf(...linkIds.filter(linkId => !names.has(linkId))));
+            const halves = yield* decodePayloads(halfRecords.map(({ payload }) => payload));
+            const known = [...stored, ...halves];
+            const isWhole = linkIds.every(linkId => known.some(({ recordName }) => recordName === linkId));
+            const deletedHalves =
+                isWhole || !isDeletedHalfKept ? [] : yield* decodePayloads(payloads.map(readDeletedHalf).filter(isDefined));
+            const { joined, unmatched } = joinSplitTransactions([...known, ...deletedHalves]);
 
             return [...joined, ...unmatched].flatMap(({ rows }) => rows);
         });
 
-        const loadStoredTransaction = (name: string) =>
-            decodeStoredRecords(
-                [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone =>
-                    [name, deriveTransactionLinkId(name)].map(syncId => ({ syncZone, syncId }))
-                )
-            );
+        const loadStoredTransaction = (name: string, isDeletedHalfKept = true) =>
+            loadStoredRows(keysOf(name, deriveTransactionLinkId(name)), isDeletedHalfKept);
 
         const findCopies = (rows: readonly SyncRowInterface[], sourceName: string): SyncRowInterface[] => {
             const copies = rows.filter(
@@ -112,7 +138,12 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
         });
 
         const toEntryCells = (rows: readonly SyncRowInterface[]) =>
-            Effect.forEach(rows, row => childApplyService.toBaseCells(descriptor, row, new Map()));
+            Effect.forEach(rows, row =>
+                Effect.map(childApplyService.toBaseCells(descriptor, row, new Map()), (cells): Record<string, SyncCellType> => ({
+                    ...cells,
+                    syncId: row.syncId
+                }))
+            );
 
         const isUnsent = Effect.fnUntraced(function* (
             localRows: readonly SyncLocalRowInterface[],
@@ -229,6 +260,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 baseRows: new Map(),
                 baseEntries,
                 isUploaded: true,
+                isHalfReturning: false,
                 isGated: true,
                 isMoved: true,
                 isParentTimingUnchanged: false
@@ -318,17 +350,29 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
                 yield* settleUnlistedSources(rows, [], { recordName: name, zone });
             }),
-            loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* ({ sources, decoded }: SyncApplyUnitInterface) {
-                const rows = yield* decodeStoredRecords(
-                    sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName }))
+            loadBase: Effect.fn('SyncEntryApplyService.loadBase')(function* (
+                { sources, decoded }: SyncApplyUnitInterface,
+                isLocalHalf: boolean
+            ) {
+                const isHalfReturning =
+                    isLocalHalf &&
+                    sources.some(
+                        source =>
+                            source.decoded.recordType === SyncRecordTypeEnum.TRANSACTION_LEG &&
+                            source.decoded.recordName !== decoded.recordName
+                    );
+                const rows = yield* loadStoredRows(
+                    sources.map(source => ({ syncZone: source.decoded.zone, syncId: source.decoded.recordName })),
+                    !isHalfReturning
                 );
-
-                const baseEntries = yield* findBaseEntries(rows, decoded.recordName);
+                const ownRows = rows.filter(({ syncZone }) => !isHalfReturning || syncZone === decoded.zone);
+                const baseEntries = yield* findBaseEntries(ownRows, decoded.recordName);
 
                 return {
                     baseRows: new Map(rows.map(row => [getSyncRowKey(row.tableName, row.syncId), row])),
                     baseEntries,
-                    isUploaded: isNotEmptyArray(rows)
+                    isUploaded: isNotEmptyArray(rows),
+                    isHalfReturning
                 };
             }),
             adopt: Effect.fn('SyncEntryApplyService.adopt')(function* (
@@ -346,7 +390,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                     isNotEmptyArray(findOwnEntries(decoded.rows)) || (!isDefined(waitingRows) && (yield* isInMerge(decoded)));
                 const rows = isComplete
                     ? decoded.rows
-                    : [...decoded.rows, ...findCopies(waitingRows ?? (yield* loadStoredTransaction(mergeName)), decoded.recordName)];
+                    : [...decoded.rows, ...findCopies(waitingRows ?? (yield* loadStoredTransaction(mergeName, false)), decoded.recordName)];
                 const isSeparated = isDefined(waitingRows) && isNotEmptyArray(findOwnEntries(rows));
 
                 return {
@@ -394,9 +438,13 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 context: ChildSyncContextInterface
             ) {
                 const serverRows = decoded.rows.filter(row => row.tableName === entriesTable);
-                const ownRows = findOwnEntries(serverRows);
-                const ownIds = new Set(ownRows);
                 const localRows = yield* mergeRepository.findOwnedEntries(parentLocalId);
+                const localIds = new Set(localRows.map(row => row['sync_id']));
+                const isReturned = (row: SyncRowInterface): boolean =>
+                    context.isHalfReturning && row.syncZone !== decoded.zone && !localIds.has(row.syncId);
+                const everyOwnRow = findOwnEntries(serverRows);
+                const ownRows = everyOwnRow.filter(row => !isReturned(row));
+                const ownIds = new Set(everyOwnRow);
                 const isElsewhere = isEmptyArray(ownRows) && isDefined(findMergeName(decoded.rows));
                 yield* settleUnlistedSources([...context.baseRows.values()], serverRows, decoded);
 
@@ -406,6 +454,11 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                           ...context,
                           isGated: context.isGated || (isDefined(context.baseEntries) && isHeld(localRows))
                       });
+                const returned = yield* childApplyService.syncRows(entriesTable, everyOwnRow.filter(isReturned), [], {
+                    ...context,
+                    isGated: false,
+                    baseRows: new Map()
+                });
                 const copied = yield* syncCopies(
                     serverRows.filter(row => !ownIds.has(row)),
                     { id: parentLocalId, name: decoded.recordName, isNew },
@@ -414,7 +467,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
                 return {
                     ...copied,
-                    isWritten: own.isWritten || copied.isWritten,
+                    isWritten: own.isWritten || returned.isWritten || copied.isWritten,
                     keptColumns: [...own.keptColumns, ...copied.keptColumns]
                 };
             })

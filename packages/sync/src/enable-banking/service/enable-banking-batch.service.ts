@@ -4,6 +4,7 @@ import {
     InstrumentRepository,
     MccCategoryRepository,
     SettingsRepository,
+    SyncErrorCodeEnum,
     SyncModeEnum,
     TransactionRepository,
     ExternalSourceEnum,
@@ -26,11 +27,13 @@ import { SyncInvalidResponseError } from '../../core/error/sync-invalid-response
 import { pollingSyncDependenciesLayer } from '../../core/layer/polling-sync-dependencies.layer';
 import { SyncWorkload } from '../../core/port/sync-workload.port';
 import { mapBankTransactionToCreateInput } from '../../core/utils/map-bank-transaction-to-create-input.util';
+import { resolveSyncErrorCode } from '../../core/utils/resolve-sync-error-code.util';
 import { EnableBankingErrorCodeEnum } from '../enum/enable-banking-error-code.enum';
 import { enableBankingMapper } from '../mapper/enable-banking.mapper';
 
 import { EnableBankingClientService } from './enable-banking-client.service';
 
+import type { SyncBalanceSnapshotInterface } from '../../core/interface/sync-balance-snapshot.interface';
 import type { SyncTransactionInterface } from '../../core/interface/sync-transaction.interface';
 import type { EnableBankingTokenInterface } from '../constant/enable-banking-token.schema';
 import type { EnableBankingBatchContextInterface } from '../interface/enable-banking-batch-context.interface';
@@ -71,6 +74,7 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
                 Schema.is(SyncInvalidResponseError)(error) && error.apiCode === apiCode;
 
         const isBankRateLimited = hasApiCode(EnableBankingErrorCodeEnum.ASPSP_RATE_LIMIT_EXCEEDED);
+        const isBankUnavailable = (error: unknown): boolean => resolveSyncErrorCode(error) === SyncErrorCodeEnum.BANK_UNAVAILABLE;
         const isWrongTransactionsPeriod = hasApiCode(EnableBankingErrorCodeEnum.WRONG_TRANSACTIONS_PERIOD);
 
         const resolveAccountUid = Effect.fnUntraced(function* (token: string, credentials: EnableBankingTokenInterface, hash: string) {
@@ -80,16 +84,26 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
             return isDefined(accountUid) ? accountUid : yield* failAccountNotLinked();
         });
 
-        const fetchBatchData = Effect.fnUntraced(function* (
-            { client, accountUid, hash, currencyCode, fetchStartedAt }: EnableBankingBatchContextInterface,
-            query: EnableBankingTransactionQueryInterface
-        ) {
+        const fetchBalanceSnapshot = Effect.fnUntraced(function* ({
+            client,
+            accountUid,
+            currencyCode,
+            fetchStartedAt
+        }: EnableBankingBatchContextInterface) {
             const { balances } = yield* client.getBalances(accountUid);
             const balanceSnapshot = enableBankingMapper.resolveBalanceSnapshot(balances, currencyCode, fetchStartedAt);
             if (!isDefined(balanceSnapshot)) {
                 return yield* failInvalid('This bank exposes no booked balance and is not supported');
             }
 
+            return balanceSnapshot;
+        });
+
+        const fetchBatchData = Effect.fnUntraced(function* (
+            { client, accountUid, hash, currencyCode }: EnableBankingBatchContextInterface,
+            query: EnableBankingTransactionQueryInterface,
+            balanceSnapshot: SyncBalanceSnapshotInterface | null
+        ) {
             const rows = yield* client
                 .getBookedTransactions(accountUid, query)
                 .pipe(
@@ -97,7 +111,7 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
                         client.getBookedTransactions(accountUid, { dateFrom: null, isLongest: true })
                     )
                 );
-            const transactions = enableBankingMapper.mapTransactions(hash, currencyCode, rows, balanceSnapshot.at);
+            const transactions = enableBankingMapper.mapTransactions(hash, currencyCode, rows, balanceSnapshot?.at ?? null);
             if (!isDefined(transactions)) {
                 return yield* failInvalid('This bank returned transactions that cannot be stored safely and is not supported');
             }
@@ -178,10 +192,12 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
         const syncForward = Effect.fnUntraced(function* (context: EnableBankingBatchContextInterface, sync: SyncEntityInterface) {
             const cursor = sync.forwardSyncFromAt ?? context.fetchStartedAt;
             const keepFromMs = resolveKeepFromMs(cursor.getTime() - lookbackMs, sync.backwardSyncLimitAt);
-            const fetched = yield* fetchBatchData(context, {
-                dateFrom: toRequestDate(keepFromMs, context.fetchStartedAt),
-                isLongest: false
-            }).pipe(Effect.catchIf(isBankRateLimited, () => Effect.succeed(null)));
+            const query = { dateFrom: toRequestDate(keepFromMs, context.fetchStartedAt), isLongest: false };
+            const fetched = yield* fetchBalanceSnapshot(context).pipe(
+                Effect.catchIf(isBankUnavailable, () => Effect.succeed(null)),
+                Effect.flatMap(balanceSnapshot => fetchBatchData(context, query, balanceSnapshot)),
+                Effect.catchIf(isBankRateLimited, () => Effect.succeed(null))
+            );
             if (!isDefined(fetched)) {
                 return { transactions: [], completed: true, nextFrom: cursor, nextTo: cursor };
             }
@@ -192,10 +208,12 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
         const syncBackward = Effect.fnUntraced(function* (context: EnableBankingBatchContextInterface, sync: SyncEntityInterface) {
             const limitAt = sync.backwardSyncLimitAt;
             const keepFromMs = resolveKeepFromMs(0, limitAt);
-            const fetched = yield* fetchBatchData(context, {
+            const query = {
                 dateFrom: isDefined(limitAt) ? toRequestDate(keepFromMs, context.fetchStartedAt) : null,
                 isLongest: !isDefined(limitAt)
-            }).pipe(
+            };
+            const fetched = yield* fetchBalanceSnapshot(context).pipe(
+                Effect.flatMap(balanceSnapshot => fetchBatchData(context, query, balanceSnapshot)),
                 Effect.catchIf(isBankRateLimited, () =>
                     Effect.fail(SyncDeferredError.make({ provider: syncProvider, message: 'The bank fetch allowance is used up' }))
                 )

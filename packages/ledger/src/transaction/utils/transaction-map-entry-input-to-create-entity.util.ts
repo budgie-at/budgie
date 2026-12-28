@@ -1,4 +1,4 @@
-import { convertToMicroUnits } from '@budgie/contracts';
+import { CategorySourceEnum, TransactionEntryKindEnum, convertToMicroUnits } from '@budgie/contracts';
 
 import type { TransactionEntryCreateEntityInterface, TransactionEntryCreateInputInterface } from '@budgie/contracts';
 import type { EntryBaseValuationInterface } from '@budgie/market';
@@ -11,10 +11,10 @@ export const transactionMapEntryInputToCreateEntity = (
     transactionId,
     accountId: entry.accountId,
     categoryId: entry.categoryId,
-    categorySource: entry.categorySource,
+    categorySource: entry.categorySource ?? CategorySourceEnum.USER,
     mccCategoryId: entry.mccCategoryId,
     type: entry.type,
-    kind: entry.kind,
+    kind: entry.kind ?? TransactionEntryKindEnum.PRIMARY,
     amount: convertToMicroUnits(entry.amount),
     externalId: entry.externalId ?? null,
     exchangeRate: entry.exchangeRate ?? 1,

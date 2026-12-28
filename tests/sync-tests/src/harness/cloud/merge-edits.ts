@@ -162,6 +162,20 @@ export const editsOf = (database: DB) => {
                     })
                 );
             }),
+        topUp: Effect.gen(function* () {
+            yield* seed.directTransfer({
+                exchangeRate: 1,
+                operatedAt: new Date('2026-10-01T10:00:00Z'),
+                sourceAccountId: yield* accountId(),
+                sourceAmount: AMOUNT,
+                sourceEntryExchangeRate: 1,
+                targetAccountId: yield* accountId('mono-to'),
+                targetAmount: AMOUNT,
+                toIban: null,
+                title: 'Top up'
+            });
+            yield* edit(`UPDATE transactions SET external_id = 'top-up' WHERE title = 'Top up'`);
+        }),
         capture: (seconds: number) =>
             Effect.gen(function* () {
                 yield* seed.manualExpense({
@@ -246,6 +260,10 @@ export const editsOf = (database: DB) => {
         archive: (externalId: string) =>
             Effect.flatMap(accountId(externalId), id =>
                 onServices(Effect.flatMap(AccountArchiveService, service => service.archiveById(id)))
+            ),
+        external: (externalId: string) =>
+            Effect.flatMap(accountId(externalId), id =>
+                onServices(Effect.flatMap(AccountArchiveService, service => service.markExternalById(id)))
             ),
         restore: (externalId: string) =>
             Effect.flatMap(accountId(externalId), id =>
@@ -392,3 +410,10 @@ export const editsOf = (database: DB) => {
         )
     };
 };
+
+export const nestInNewMerge = ({ run, consolidate }: Pick<ReturnType<typeof editsOf>, 'run' | 'consolidate'>) =>
+    Effect.all([
+        run(`UPDATE transactions SET external_id = 'legacy' WHERE deleted_at IS NULL AND consolidation_type = 'TRANSFER_PAIR'`),
+        consolidate,
+        run(`UPDATE transactions SET external_id = NULL WHERE external_id = 'legacy'`)
+    ]);

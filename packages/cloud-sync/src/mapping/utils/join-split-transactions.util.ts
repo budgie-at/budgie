@@ -17,10 +17,16 @@ const moveEntryToHome = (row: SyncRowInterface, legRecordName: string, home: Dec
     )
 });
 
+const findOtherSide = (home: DecodedSyncRecordInterface, legs: readonly DecodedSyncRecordInterface[]) =>
+    legs
+        .flatMap(({ rows }) => rows[0].references)
+        .filter(({ column }) => !home.rows[0].references.some(reference => reference.column === column));
+
 const mergeHomeWithLegs = (home: DecodedSyncRecordInterface, legs: readonly DecodedSyncRecordInterface[]): DecodedSyncRecordInterface => ({
     ...home,
     rows: [
-        ...home.rows,
+        { ...home.rows[0], references: [...home.rows[0].references, ...findOtherSide(home, legs)] },
+        ...home.rows.slice(1),
         ...legs.flatMap(leg =>
             leg.rows.filter(row => row.tableName === ENTRIES_TABLE).map(row => moveEntryToHome(row, leg.recordName, home))
         )

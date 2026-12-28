@@ -11,7 +11,7 @@ export const resolveSyncProgressUpdate = (
     now: Date
 ): SyncUpdateEntityInterface => {
     const transactionCount = result.transactionCount ?? result.transactions.length;
-    const baseUpdate = { transactionCount: sync.transactionCount + transactionCount, errorCount: 0, lastError: null };
+    const baseUpdate = { transactionCount: sync.transactionCount + transactionCount, errorCount: 0, lastError: null, lastErrorCode: null };
 
     if (result.completed && sync.mode === SyncModeEnum.FORWARD) {
         return { ...baseUpdate, status: SyncStatusEnum.IDLE, forwardSyncedAt: now, forwardSyncFromAt: result.nextFrom };
