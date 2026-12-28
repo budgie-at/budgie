@@ -25,8 +25,6 @@ import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 
-import { getErrorMessage } from '@rnw-community/shared';
-
 import { fetchAccountBalance, seed, testDb, TestLayer } from '../../harness';
 import { fetchBalanceAdjustments } from '../../harness/db/fetch-balance-adjustments';
 import { requireInstrument } from '../../harness/db/require-instrument';
@@ -68,7 +66,8 @@ const expectFailureWithoutChanges = Effect.fnUntraced(function* (transactionIds:
     const before = yield* snapshot;
     const exit = yield* Effect.exit(attachMany(transactionIds, debtAccountId));
 
-    expect(Exit.isFailure(exit) ? getErrorMessage(Cause.squash(exit.cause)) : '').toContain(message);
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '').toContain(message);
     expect(yield* snapshot).toStrictEqual(before);
 });
 
@@ -251,7 +250,7 @@ describe('attaching a group of payments to one debt', () => {
             yield* testDb.$client.unsafe(
                 "CREATE TRIGGER reject_balance BEFORE INSERT ON account_balances BEGIN SELECT RAISE(ABORT, 'balance rejected'); END"
             );
-            yield* expectFailureWithoutChanges([payment, nextPayment], debt.id, '');
+            yield* expectFailureWithoutChanges([payment, nextPayment], debt.id, 'balance rejected');
         }).pipe(Effect.provide(TestLayer))
     );
 
