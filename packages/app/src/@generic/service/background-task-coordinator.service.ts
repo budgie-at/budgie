@@ -1,8 +1,8 @@
-import { BudgetPeriodCloseService } from '@budgie/budget';
+import { BudgetPeriodCloseService, BudgetRepository } from '@budgie/budget';
 import { ExternalSourceEnum, SyncRepository, logAndContinue } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransferConsolidationService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
-import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
+import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService, SyncWorkload } from '@budgie/sync';
 import { millisecondsInDay, millisecondsInHour, millisecondsInMinute } from 'date-fns/constants';
 import * as Cause from 'effect/Cause';
 import * as Clock from 'effect/Clock';
@@ -24,6 +24,7 @@ import { ExchangeRateBackgroundService } from '../../exchange-rate/service/excha
 import { RecurringReminderService } from '../../recurring/service/recurring-reminder.service';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { BackgroundSyncSessionService } from '../../sync/service/background-sync-session.service';
+import { closeCoveredBudgetPeriods } from '../../sync/utils/close-covered-budget-periods.util';
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
 import { APP_BACKGROUND_TASK } from '../constant/app-background-task.constant';
 import { DatabaseMigrationService } from '../drizzle/service/database-migration.service';
@@ -41,6 +42,7 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
         make: Effect.gen(function* () {
             const databaseMigrationService = yield* DatabaseMigrationService;
             const workload = yield* Workload;
+            const syncWorkload = yield* SyncWorkload;
             const syncRepository = yield* SyncRepository;
             const backgroundSyncSessionService = yield* BackgroundSyncSessionService;
             const monobankSyncService = yield* MonobankSyncService;
@@ -49,6 +51,7 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
             const recurringRefreshService = yield* RecurringRefreshService;
             const recurringReminderService = yield* RecurringReminderService;
             const budgetPeriodCloseService = yield* BudgetPeriodCloseService;
+            const budgetRepository = yield* BudgetRepository;
             const budgetAlertMonitorService = yield* BudgetAlertMonitorService;
             const transferConsolidationService = yield* TransferConsolidationService;
             const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
@@ -145,19 +148,20 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
                     : yield* runProviderSync(deadline => enableBankingSyncService.sync(deadline), providerSyncBudgetMs);
                 const now = yield* DateTime.nowAsDate;
                 yield* logAndContinue(
-                    workload.run(recurringRefreshService.matchRecent(now).pipe(Effect.andThen(recurringReminderService.reschedule(now))))
+                    workload.run(
+                        Effect.gen(function* () {
+                            const completion = yield* monobankSyncService.syncCompletion;
+                            yield* Effect.isEffect(completion)
+                                ? syncWorkload.matchPendingPayments(true)
+                                : recurringRefreshService.matchRecent(now);
+                            yield* recurringReminderService.reschedule(now);
+                        })
+                    )
                 );
 
                 if (monobankOk && !activeBackwardProviders.has(ExternalSourceEnum.MONOBANK)) {
                     yield* logAndContinue(
-                        workload.run(
-                            Effect.gen(function* () {
-                                const closeAt = yield* DateTime.nowAsDate;
-                                if (yield* monobankSyncService.isCaughtUp(closeAt)) {
-                                    yield* budgetPeriodCloseService.closeDuePeriods(closeAt);
-                                }
-                            })
-                        )
+                        workload.run(closeCoveredBudgetPeriods(budgetRepository, monobankSyncService.isCaughtUp, budgetPeriodCloseService))
                     );
                 }
 
@@ -289,6 +293,7 @@ export class BackgroundTaskCoordinatorService extends Context.Service<Background
             RecurringRefreshService.layer,
             RecurringReminderService.layer,
             BudgetPeriodCloseService.layer,
+            BudgetRepository.layer,
             BudgetAlertMonitorService.layer,
             TransferConsolidationService.layer,
             AccountBalanceIncrementalService.layer,

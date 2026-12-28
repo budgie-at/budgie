@@ -1,9 +1,9 @@
 import { vi } from 'bun:test';
 
-import { BudgetPeriodCloseService } from '@budgie/budget';
+import { BudgetPeriodCloseService, BudgetRepository } from '@budgie/budget';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
-import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
+import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService, SyncWorkload } from '@budgie/sync';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
@@ -63,7 +63,9 @@ const appDataSyncTestLayer = Layer.effect(AppDataSyncService, AppDataSyncService
             ),
             Layer.mock(AccountBalanceIncrementalService)({ updateAllBalances: () => Effect.succeed(0) }),
             Layer.mock(ExchangeRateBackgroundService)({ sync: Effect.void }),
+            Layer.mock(BudgetRepository)({ findMain: Effect.undefined }),
             Layer.mock(BudgetPeriodCloseService)({}),
+            Layer.mock(SyncWorkload)({}),
             Layer.mock(MonobankSyncService)({
                 syncAvailable: Effect.void,
                 requestSync: () => Effect.void,

@@ -1,4 +1,4 @@
-import { AccountRepository, BankIntegrationRepository, Db, SyncRepository, SyncStatusEnum } from '@budgie/contracts';
+import { AccountRepository, BankIntegrationRepository, Db, SyncErrorCodeEnum, SyncRepository, SyncStatusEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -7,7 +7,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { SyncTokenAlreadyConnectedError } from '../error/sync-token-already-connected.error';
 
-import type { AccountEntityInterface, ExternalSourceEnum } from '@budgie/contracts';
+import type { AccountEntityInterface, ExternalSourceEnum, SyncEntityInterface } from '@budgie/contracts';
 
 export class SyncIntegrationTokenService extends Context.Service<SyncIntegrationTokenService>()(
     '@budgie/sync/SyncIntegrationTokenService',
@@ -174,6 +174,24 @@ export class SyncIntegrationTokenService extends Context.Service<SyncIntegration
                     },
                     effect => Db.transaction(effect)
                 ),
+                findLinkedToken: Effect.fn('SyncIntegrationTokenService.findLinkedToken')(function* (sync: SyncEntityInterface) {
+                    const account = yield* accountRepository.findById(sync.accountId);
+                    const integration = isDefined(account?.integrationId)
+                        ? yield* bankIntegrationRepository.findById(account.integrationId)
+                        : null;
+                    if (integration?.provider === sync.provider) {
+                        return integration.token;
+                    }
+
+                    yield* syncRepository.update(sync.id, {
+                        enabled: false,
+                        status: SyncStatusEnum.FAILED,
+                        lastErrorCode: SyncErrorCodeEnum.ACCOUNT_NOT_LINKED,
+                        lastError: `Account has no linked ${sync.provider} integration`
+                    });
+
+                    return null;
+                }),
                 resolveAccountToken: Effect.fn('SyncIntegrationTokenService.resolveAccountToken')(function* (
                     provider: ExternalSourceEnum,
                     accountId: number

@@ -26,22 +26,27 @@ export class PollingSyncRateGate extends Context.Service<PollingSyncRateGate>()(
         return {
             pickNext: Effect.fn('PollingSyncRateGate.pickNext')(function* <E>(
                 candidates: SyncEntityInterface[],
-                resolveToken: (sync: SyncEntityInterface) => Effect.Effect<string, E, Db>
+                resolveToken: (sync: SyncEntityInterface) => Effect.Effect<string | null, E, Db>,
+                exhausted: Set<number>
             ) {
                 const nowMs = yield* Clock.currentTimeMillis;
                 let pendingSync: SyncEntityInterface | null = null;
                 let earliestRequestAtMs = Number.POSITIVE_INFINITY;
                 for (const sync of candidates) {
                     const token = yield* resolveToken(sync);
-                    const resolvedAtMs = yield* Clock.currentTimeMillis;
-                    const requestReadyAtMs = resolveNextRequestAtMs(token, resolvedAtMs);
-                    const requestAtMs = Math.max(nowMs, requestReadyAtMs);
-                    if (requestAtMs < earliestRequestAtMs) {
-                        pendingSync = sync;
-                        earliestRequestAtMs = requestAtMs;
-                    }
-                    if (requestAtMs === nowMs) {
-                        break;
+                    if (isDefined(token)) {
+                        const resolvedAtMs = yield* Clock.currentTimeMillis;
+                        const requestReadyAtMs = resolveNextRequestAtMs(token, resolvedAtMs);
+                        const requestAtMs = Math.max(nowMs, requestReadyAtMs);
+                        if (requestAtMs < earliestRequestAtMs) {
+                            pendingSync = sync;
+                            earliestRequestAtMs = requestAtMs;
+                        }
+                        if (requestAtMs === nowMs) {
+                            break;
+                        }
+                    } else {
+                        exhausted.add(sync.id);
                     }
                 }
 

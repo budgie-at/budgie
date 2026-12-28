@@ -1,10 +1,10 @@
 import { vi } from 'bun:test';
 
-import { BudgetPeriodCloseService } from '@budgie/budget';
+import { BudgetPeriodCloseService, BudgetRepository } from '@budgie/budget';
 import { ExternalSourceEnum, SyncRepository } from '@budgie/contracts';
 import { AccountBalanceIncrementalService, TransferConsolidationService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
-import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
+import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService, SyncWorkload } from '@budgie/sync';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Clock from 'effect/Clock';
 import * as Deferred from 'effect/Deferred';
@@ -135,7 +135,9 @@ const makeCoordinatorLayer = (state: CallRecordInterface) => {
         Layer.mock(DatabaseMigrationService)({ migrate: () => record('migrate') }),
         Layer.mock(SyncRepository)({ getAllPendingBackwardSyncs: Effect.sync(() => state.pendingBackwardSyncs) }),
         Layer.mock(BackgroundSyncSessionService)({ isActive: Effect.sync(() => state.syncSessionActive) }),
+        Layer.mock(SyncWorkload)({}),
         Layer.mock(MonobankSyncService)({
+            syncCompletion: Effect.succeed(true),
             isCaughtUp: () => Effect.succeed(true),
             sync: deadlineAtMs =>
                 Effect.gen(function* () {
@@ -150,6 +152,7 @@ const makeCoordinatorLayer = (state: CallRecordInterface) => {
         Layer.mock(EnableBankingSyncService)({ sync: () => record('enableBanking').pipe(Effect.as(true)) }),
         Layer.mock(RecurringRefreshService)({ matchRecent: () => record('recurringRefresh').pipe(Effect.as(0)) }),
         Layer.mock(RecurringReminderService)({ reschedule: () => record('recurringReminder') }),
+        Layer.mock(BudgetRepository)({ findMain: Effect.undefined }),
         Layer.mock(BudgetPeriodCloseService)({ closeDuePeriods: () => record('budgetPeriodClose').pipe(Effect.as(0)) }),
         Layer.mock(BudgetAlertMonitorService)({ run: () => record('budgetAlertMonitor') }),
         Layer.mock(TransferConsolidationService)({

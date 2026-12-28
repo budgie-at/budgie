@@ -1,18 +1,19 @@
-import { BudgetPeriodCloseService } from '@budgie/budget';
-import { logAndContinue } from '@budgie/contracts';
+import { BudgetPeriodCloseService, BudgetRepository } from '@budgie/budget';
+import { Db, ExternalSourceEnum, logAndContinue, TransactionEntityTable } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { RecurringRefreshService } from '@budgie/recurring';
-import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService } from '@budgie/sync';
+import { BinanceSyncService, EnableBankingSyncService, MonobankSyncService, SyncWorkload } from '@budgie/sync';
+import { getUnixTime } from 'date-fns/getUnixTime';
 import { isSameDay } from 'date-fns/isSameDay';
+import { and, desc, gt, ne } from 'drizzle-orm';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
-import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 import * as Stream from 'effect/Stream';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNumber } from '@rnw-community/shared';
 
 import { Workload } from '../../@generic/service/workload.service';
 import { ExchangeRateBackgroundService } from '../../exchange-rate/service/exchange-rate-background.service';
@@ -22,13 +23,14 @@ import { scheduleRecurringRefresh } from '../../recurring/utils/schedule-recurri
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { WalletCaptureImportService } from '../../wallet-capture/service/wallet-capture-import.service';
 import { WalletCaptureNativeService } from '../../wallet-capture/service/wallet-capture-native.service';
-
-import type { Db } from '@budgie/contracts';
+import { closeCoveredBudgetPeriods } from '../utils/close-covered-budget-periods.util';
 
 export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@budgie/app/AppDataSyncService', {
     make: Effect.gen(function* () {
         const workload = yield* Workload;
+        const syncWorkload = yield* SyncWorkload;
         const budgetPeriodCloseService = yield* BudgetPeriodCloseService;
+        const budgetRepository = yield* BudgetRepository;
         const recurringRefreshService = yield* RecurringRefreshService;
         const recurringReminderService = yield* RecurringReminderService;
         const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
@@ -42,6 +44,28 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
         const foregroundSyncCooldownMs = 60_000;
         const lastCompletedSyncAt = yield* Ref.make<number | null>(null);
 
+        const lastTransactionId = Db.query(db =>
+            db.select({ id: TransactionEntityTable.id }).from(TransactionEntityTable).orderBy(desc(TransactionEntityTable.id)).limit(1)
+        ).pipe(Effect.map(rows => rows.at(0)?.id ?? 0));
+        const matchOtherImports = Effect.fnUntraced(function* (before: number) {
+            const completion = yield* monobankSyncService.syncCompletion;
+            if (!Effect.isEffect(completion)) {
+                return;
+            }
+            const [latest] = yield* Db.query(db =>
+                db
+                    .select({ operatedAt: TransactionEntityTable.operatedAt })
+                    .from(TransactionEntityTable)
+                    .where(
+                        and(gt(TransactionEntityTable.id, before), ne(TransactionEntityTable.externalSource, ExternalSourceEnum.MONOBANK))
+                    )
+                    .orderBy(desc(TransactionEntityTable.operatedAt))
+                    .limit(1)
+            );
+            if (isDefined(latest)) {
+                yield* syncWorkload.matchPendingPayments(true, getUnixTime(latest.operatedAt));
+            }
+        });
         const syncSources = Effect.fnUntraced(function* () {
             yield* logAndContinue(accountBalanceIncrementalService.updateAllBalances(false));
             yield* logAndContinue(walletCaptureImportService.drain());
@@ -124,14 +148,7 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
 
         return {
             closeDuePeriods: afterMonobank('sync:period-close')(
-                logAndContinue(
-                    Effect.gen(function* () {
-                        const now = yield* DateTime.nowAsDate;
-                        if (yield* monobankSyncService.isCaughtUp(now)) {
-                            yield* budgetPeriodCloseService.closeDuePeriods(now);
-                        }
-                    })
-                )
+                logAndContinue(closeCoveredBudgetPeriods(budgetRepository, monobankSyncService.isCaughtUp, budgetPeriodCloseService))
             ),
             isWithinForegroundCooldown: Effect.gen(function* () {
                 const lastSyncAt = yield* Ref.get(lastCompletedSyncAt);
@@ -148,7 +165,11 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                 );
             }),
             sync: Effect.fn('AppDataSyncService.sync')(function* () {
+                const before = yield* logAndContinue(lastTransactionId);
                 const isComplete = yield* syncSources();
+                if (isNumber(before)) {
+                    yield* logAndContinue(matchOtherImports(before));
+                }
 
                 yield* scheduleRefresh(refreshCatalogsAndReminders(RecurringRefreshModeEnum.FULL, isComplete));
 
@@ -164,6 +185,7 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
         Layer.provide([
             Workload.layer,
             BudgetPeriodCloseService.layer,
+            BudgetRepository.layer,
             AccountBalanceIncrementalService.layer,
             ExchangeRateBackgroundService.layer,
             MonobankSyncService.layer,

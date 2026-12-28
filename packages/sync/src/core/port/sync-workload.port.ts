@@ -16,7 +16,7 @@ export class SyncWorkload extends Context.Service<
         readonly hasQueuedWork: Effect.Effect<boolean>;
         readonly hasQueuedUserWork: Effect.Effect<boolean>;
         readonly awaitQueuedUserWork: Effect.Effect<void>;
-        readonly enqueueRecentMatch: Effect.Effect<void>;
+        readonly matchPendingPayments: (pending: boolean, latestImport?: number) => Effect.Effect<void, never, Db>;
         readonly enqueueRuleApplication: (
             transactionIds: number[],
             transactionInputs: TransactionCreateInputInterface[]

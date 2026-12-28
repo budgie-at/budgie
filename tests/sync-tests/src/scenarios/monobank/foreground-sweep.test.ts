@@ -7,7 +7,10 @@ import { BackgroundSyncSessionService } from '@app/sync/service/background-sync-
 import { WalletCaptureImportService } from '@app/wallet-capture/service/wallet-capture-import.service';
 import { BudgetPeriodCloseService, BudgetService, BudgetSinkingFundRepository, BudgetPeriodSnapshotRepository } from '@budgie/budget';
 import {
+    AccountRepository,
     AccountTypeEnum,
+    TransactionEntityTable,
+    SettingsEntityTable,
     BudgetPeriodEnum,
     MccCategoryEntityTable,
     PRECISION,
@@ -23,7 +26,7 @@ import {
 import { RecurringRefreshService, RecurringService } from '@budgie/recurring';
 import { MONOBANK_RATE_LIMIT_MS, ResyncService } from '@budgie/sync';
 import { afterEach, describe, expect, it, vi } from '@effect/vitest';
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -43,6 +46,25 @@ import {
 } from '../../harness';
 import { mockServer } from '../../harness/scenario/mock-server';
 import { testRuntime } from '../../harness/scenario/test-runtime';
+import { walletCaptureNativeStub } from '../../harness/wallet-capture/wallet-capture-app-intents.stub';
+import { walletCaptureBuild, walletCaptureSeedAccount } from '../../harness/wallet-capture/wallet-capture-import.harness';
+
+const liveLinks = Effect.suspend(() =>
+    testDb.select().from(RecurringSeriesTransactionEntityTable).where(isNull(RecurringSeriesTransactionEntityTable.deletedAt))
+);
+
+const createSubscription = Effect.fnUntraced(function* (instrumentId: number) {
+    return yield* (yield* RecurringService).createManual({
+        kind: RecurringSeriesKindEnum.EXPENSE,
+        title: 'NETFLIX',
+        amount: 12 * PRECISION,
+        instrumentId,
+        cadenceUnit: RecurringCadenceUnitEnum.MONTH,
+        cadenceInterval: 1,
+        anchorDate: yesterday,
+        reminderDaysBefore: 0
+    });
+});
 
 const statementEndpoint = 'https://api.monobank.ua/personal/statement/:account/:from/:to';
 const start = new Date(2026, 4, 2, 12).getTime();
@@ -411,6 +433,137 @@ describe('monobank/foreground-sweep', () => {
             const [snapshot] = yield* (yield* BudgetPeriodSnapshotRepository).findRecent(budgetId, 1);
             expect([fund.fundedAmount, snapshot.otherFundCovered]).toEqual([75 * PRECISION, 25 * PRECISION]);
         }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect.each(['wide', 'exact', 'tie', 'manual', 'excluded', 'resumed', 'coordinator'])(
+        'settles competing payments with %s arriving first or chosen',
+        scenario =>
+            Effect.gen(function* () {
+                yield* initialize;
+                const recurring = yield* RecurringService;
+                const series = yield* createSubscription(1);
+                const first = scenario === 'exact' ? 'exact' : 'wide';
+                yield* createSync(first);
+                yield* createSync(first === 'wide' ? 'exact' : 'wide', { forwardSyncedAt: yesterday });
+                mockServer.use(
+                    http.get(statementEndpoint, ({ params }) =>
+                        HttpResponse.json([
+                            buildMonobank.transaction({
+                                id: String(params['account']),
+                                description: 'NETFLIX',
+                                time: start / 1000 - 3600,
+                                amount: params['account'] === 'wide' && scenario !== 'tie' ? -1500 : -1200,
+                                hold: false
+                            })
+                        ])
+                    )
+                );
+                yield* launch;
+                const [initial] = yield* liveLinks;
+                expect(initial).toBeDefined();
+                if (scenario === 'manual') {
+                    yield* recurring.addTransaction(series.id, initial.transactionId);
+                }
+                if (scenario === 'excluded') {
+                    yield* recurring.excludeTransaction(series.id, initial.transactionId);
+                }
+                if (scenario === 'resumed' || scenario === 'coordinator') {
+                    yield* (yield* Workload).interruptBackground;
+                    yield* advance(1, 900000);
+                    if (scenario === 'resumed') {
+                        yield* launch;
+                    } else {
+                        vi.spyOn(yield* DatabaseMigrationService, 'migrate').mockReturnValue(Effect.void);
+                        const task = yield* Effect.forkChild((yield* BackgroundTaskCoordinatorService).run());
+                        yield* advance(4);
+                        yield* Fiber.join(task);
+                    }
+                }
+                yield* advance(2);
+                expect(yield* fetchPersistedMonobankTransactions).toHaveLength(2);
+                yield* (yield* RecurringRefreshService).detect(new Date(Date.now()));
+                const links = yield* liveLinks;
+                const [left, right] = yield* testDb.select().from(TransactionEntityTable).orderBy(TransactionEntityTable.id);
+                expect(links.filter(link => link.isExcluded).map(link => link.transactionId)).toEqual(
+                    scenario === 'excluded' ? [left.id] : []
+                );
+                expect(links.filter(link => !link.isExcluded).map(link => link.transactionId)).toEqual(
+                    scenario === 'tie' ? [] : [scenario === 'manual' || scenario === 'exact' ? left.id : right.id]
+                );
+            }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('matches a wallet capture while the next statement is still cooling down', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            yield* seedPair([]);
+            const account = yield* walletCaptureSeedAccount();
+            yield* testDb.update(SettingsEntityTable).set({ defaultInstrumentId: account.instrumentId });
+            yield* createSubscription(account.instrumentId);
+            walletCaptureNativeStub.seed([
+                walletCaptureBuild('8e3f58ae-cd1c-45c8-91da-e54a5c8ea111', {
+                    accountId: account.id,
+                    merchant: 'NETFLIX',
+                    amount: 12,
+                    capturedAt: new Date(start - 3600000).toISOString()
+                })
+            ]);
+            yield* launch;
+            expect(yield* liveLinks).toHaveLength(1);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('closes April once every account has passed May 1 across short daily runs', () =>
+        Effect.gen(function* () {
+            yield* initialize;
+            const budgetId = yield* seedBudget;
+            const coordinator = yield* BackgroundTaskCoordinatorService;
+            const snapshots = yield* BudgetPeriodSnapshotRepository;
+            vi.spyOn(yield* DatabaseMigrationService, 'migrate').mockReturnValue(Effect.void);
+            const evening = new Date(2026, 3, 30, 23, 55);
+            for (const index of [0, 1, 2, 3]) {
+                yield* createSync(String(index), {
+                    forwardSyncFromAt: evening,
+                    forwardSyncedAt: new Date(evening.getTime() + index * 1000)
+                });
+            }
+            const payment = buildMonobank.transaction({ id: 'fourth', time: evening.getTime() / 1000 + 180, amount: -2500, hold: false });
+            mockServer.use(http.get(statementEndpoint, ({ params }) => HttpResponse.json(params['account'] === '3' ? [payment] : [])));
+            for (const day of [1, 2]) {
+                yield* TestClock.setTime(new Date(2026, 4, day, 0, 10).getTime());
+                const task = yield* Effect.forkChild(coordinator.run());
+                yield* advance(4, 61000);
+                yield* Fiber.join(task);
+                const [snapshot] = yield* snapshots.findRecent(budgetId, 1);
+                expect(snapshot.periodStart).toEqual(new Date(2026, day === 1 ? 2 : 3, 1));
+                if (day === 2) {
+                    expect(snapshot.otherFundCovered).toBe(25 * PRECISION);
+                }
+            }
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect.each([true, false])(
+        'isolates an unlinked oldest account even when the healthy one was added first (foreground %s)',
+        foreground =>
+            Effect.gen(function* () {
+                yield* initialize;
+                const events: string[] = [];
+                const healthy = yield* createSync('healthy', { forwardSyncedAt: yesterday });
+                const orphan = yield* createSync('unlinked', { token: 'other' });
+                yield* (yield* AccountRepository).updateById(orphan.accountId, { integrationId: null });
+                mockStatements(events);
+                if (foreground) {
+                    yield* launch;
+                } else {
+                    const task = yield* Effect.forkChild((yield* MonobankSyncService).sync(start + 130000));
+                    yield* advance(3);
+                    yield* Fiber.join(task);
+                }
+                expect(events).toEqual(['healthy']);
+                expect(yield* fetchSyncById(healthy.id)).toMatchObject({ enabled: true, errorCount: 0, status: SyncStatusEnum.IDLE });
+                expect(yield* fetchSyncById(orphan.id)).toMatchObject({ enabled: false, status: SyncStatusEnum.FAILED });
+            }).pipe(Effect.provide(TestClockLayer))
     );
 
     it.effect('matches payments from successive batches before a stalled account recovers', () =>
