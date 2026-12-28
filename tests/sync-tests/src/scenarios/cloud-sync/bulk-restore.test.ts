@@ -4,6 +4,7 @@ import { TagSourceEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
+import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 
 import {
@@ -22,7 +23,7 @@ import {
     testDb
 } from '../../harness';
 import { editsOf } from '../../harness/cloud/merge-edits';
-import { editRecord, openRecord } from '../../harness/cloud/merge-records';
+import { editFirstEntry, editRecord, openRecord } from '../../harness/cloud/merge-records';
 
 import type { SyncIncomingRecordInterface } from '@budgie/cloud-sync';
 import type { DB } from '@budgie/contracts';
@@ -64,6 +65,38 @@ const markAsKnown = (database: DB, transactions: readonly SyncIncomingRecordInte
         { discard: true }
     );
 
+const linkDeletedDebts = (database: DB) =>
+    database.$client.unsafe(`INSERT INTO debt_events (debt_account_id, transaction_id, direction, source, amount, operated_at, deleted_at)
+        SELECT DISTINCT account_id, transaction_id, 'OPEN', 'MANUAL', 1, 1, 1 FROM transaction_entries`);
+
+const titled = (transactions: readonly SyncIncomingRecordInterface[], title: string) =>
+    transactions.filter(record => String(openRecord(record).encryptedFields['title']).startsWith(title));
+
+const expectNothingQueued = (device: DB) =>
+    Effect.gen(function* () {
+        expect(yield* countRows(device, 'sync_outbox')).toBe(0);
+        expect(yield* countRows(device, 'transactions WHERE needs_embedding = 1')).toBe(0);
+        yield* assertStoredBalancesMatchLedger(device);
+    });
+
+const alreadySynced = (history: Effect.Success<ReturnType<typeof uploadHistory>>) => ({
+    ...history,
+    parents: [...history.parents, ...history.transactions]
+});
+
+const observe = (database: DB) =>
+    Effect.gen(function* () {
+        const statements: string[] = [];
+        const mutated = new Set<string>();
+        const observed = yield* makeTestDatabase(
+            database.$client,
+            statement => statements.push(statement),
+            ({ tables }) => Effect.sync(() => void tables.forEach(table => mutated.add(table)))
+        );
+
+        return { statements, mutated, observed };
+    });
+
 const uploadHistory = (expenseCount: number) =>
     Effect.gen(function* () {
         const cloud = new FakeCloudTransport();
@@ -72,6 +105,7 @@ const uploadHistory = (expenseCount: number) =>
         const cash = yield* seed.account({ title: 'Cash' });
         const card = yield* seed.account({ title: 'Card' });
         const tag = yield* seed.tag('Trip');
+        yield* seed.category('Groceries');
 
         yield* Effect.forEach(Arr.range(1, expenseCount), index =>
             Effect.gen(function* () {
@@ -112,6 +146,18 @@ const uploadHistory = (expenseCount: number) =>
         };
     });
 
+const recategorise = ({ parents }: Effect.Success<ReturnType<typeof uploadHistory>>, records: readonly SyncIncomingRecordInterface[]) => {
+    const [category] = titled(parents, 'Groceries').map(openRecord);
+
+    return Effect.forEach(records, (record, index) =>
+        editFirstEntry(index % 3 === 0 ? editRecord(record, { title: `Edited ${index}`, comment: 'Weekly', updatedBy: 'user' }) : record, {
+            categorySyncId: category.recordName,
+            categorySource: 'AI',
+            updatedAt: OPERATED_AT.getTime() + 60_000
+        })
+    );
+};
+
 const startDevice = (parents: readonly SyncIncomingRecordInterface[]) =>
     Effect.gen(function* () {
         const deviceB = yield* Db;
@@ -144,16 +190,8 @@ describe('cloud-sync/bulk restore', () => {
             Effect.gen(function* () {
                 const history = yield* uploadHistory(150);
                 const device = yield* startDevice(history.parents);
-                const plain = history.transactions.filter(record =>
-                    String(openRecord(record).encryptedFields['title']).startsWith('Expense')
-                );
-                const statements: string[] = [];
-                const mutated = new Set<string>();
-                const observed = yield* makeTestDatabase(
-                    device.$client,
-                    statement => statements.push(statement),
-                    ({ tables }) => Effect.sync(() => void tables.forEach(table => mutated.add(table)))
-                );
+                const plain = titled(history.transactions, 'Expense');
+                const { statements, mutated, observed } = yield* observe(device);
                 const { touched } = yield* apply(observed, plain);
 
                 expect(touched['Transaction']).toHaveLength(150);
@@ -162,9 +200,7 @@ describe('cloud-sync/bulk restore', () => {
                 expect([...mutated]).toEqual(
                     expect.arrayContaining(['transactions', 'transaction_entries', 'transaction_tags', 'sync_record', 'account_balances'])
                 );
-                expect(yield* countRows(device, 'sync_outbox')).toBe(0);
-                expect(yield* countRows(device, 'transactions WHERE needs_embedding = 1')).toBe(0);
-                yield* assertStoredBalancesMatchLedger(device);
+                yield* expectNothingQueued(device);
             })
         );
 
@@ -229,6 +265,140 @@ describe('cloud-sync/bulk restore', () => {
                 yield* apply(device, second);
                 expect(yield* readState(device)).toEqual(expected.state);
                 yield* assertStoredBalancesMatchLedger(device);
+            })
+        );
+    });
+
+    it.layer(makeTestDbLayer(null), { excludeTestServices: true })('edits of known transactions', it => {
+        it.effect('applies new categories, titles and comments with a bounded number of statements', () =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(150);
+                const plain = titled(history.transactions, 'Expense').filter(
+                    record => !('deletedAt' in openRecord(record).encryptedFields)
+                );
+                const device = yield* startDevice(alreadySynced(history).parents);
+                const edits = yield* recategorise(history, plain);
+                const { statements, mutated, observed } = yield* observe(device);
+                const { touched, accountIds } = yield* apply(observed, edits);
+
+                expect(touched['Transaction']).toHaveLength(plain.length);
+                expect(accountIds).toHaveLength(2);
+                expect(statements.length).toBeLessThan(80);
+                expect([...mutated]).toEqual(expect.arrayContaining(['transactions', 'transaction_entries', 'sync_record']));
+                expect(mutated).not.toContain('transaction_tags');
+                expect(
+                    yield* countRows(
+                        device,
+                        `transaction_entries e INNER JOIN categories c ON c.id = e.category_id WHERE c.title = 'Groceries' AND e.category_source = 'AI'`
+                    )
+                ).toBe(plain.length);
+                expect(yield* countRows(device, `transactions WHERE comment = 'Weekly' AND title LIKE 'Edited %'`)).toBe(
+                    Math.ceil(plain.length / 3)
+                );
+                yield* expectNothingQueued(device);
+            })
+        );
+
+        it.effect.each([
+            { name: 'one batch', size: 1000 },
+            { name: 'small batches', size: 7 }
+        ])('leaves the same rows as the record by record path: $name', ({ size }) =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(30);
+                const known = alreadySynced(history);
+                const edited = yield* recategorise(
+                    history,
+                    history.transactions.filter(record => 'entries' in openRecord(record).encryptedFields)
+                );
+                const [amount, category, account, , locallyEdited, , marked, received, rejected] = titled(history.transactions, 'Expense');
+                const markedRecord = openRecord(marked);
+                const editsLocally = (device: DB) =>
+                    Effect.gen(function* () {
+                        yield* device.$client.unsafe('UPDATE transactions SET refund_auto_pair_disabled = 1 WHERE sync_id = ?', [
+                            markedRecord.recordName
+                        ]);
+                        yield* device.$client.unsafe(
+                            `INSERT INTO transaction_receipts (transaction_id, fingerprint, scanned_at) SELECT id, 'receipt', 1 FROM transactions WHERE sync_id = ?`,
+                            [openRecord(received).recordName]
+                        );
+                        yield* device.$client.unsafe(
+                            `INSERT INTO transaction_rejected_groups (transaction_id, member_sync_ids, transfer_member_sync_ids)
+                            SELECT id, '["other"]', '[]' FROM transactions WHERE sync_id = ?`,
+                            [openRecord(rejected).recordName]
+                        );
+                        yield* device.$client.unsafe('DELETE FROM sync_outbox');
+                        yield* device.$client.unsafe(`UPDATE transactions SET title = 'Here' WHERE sync_id = ?`, [
+                            openRecord(locallyEdited).recordName
+                        ]);
+                    });
+                const batches = Arr.chunksOf(
+                    [
+                        ...edited.filter(record => openRecord(record).recordName !== markedRecord.recordName),
+                        {
+                            systemFields: 'unmarked',
+                            record: {
+                                ...markedRecord,
+                                encryptedFields: Record.remove(markedRecord.encryptedFields, 'refundAutoPairDisabled')
+                            }
+                        },
+                        yield* editFirstEntry(amount, { amount: 70_000 }),
+                        yield* editFirstEntry(category, { categorySyncId: 'missing-category' }),
+                        yield* editFirstEntry(account, { accountSyncId: 'missing-account' }),
+                        ...edited.slice(4, 8).map(record => editRecord(record, { futureField: 'kept' })),
+                        ...edited.slice(8, 11).map(record => editRecord(record, { tags: '[]' })),
+                        editRecord(edited[11], { deletedAt: OPERATED_AT.getTime() }),
+                        ...history.transactions.slice(12, 18),
+                        ...edited.slice(14, 16)
+                    ],
+                    size
+                );
+                const oneByOne = yield* restore(known, batches, device =>
+                    editsLocally(device).pipe(Effect.andThen(linkDeletedDebts(device)))
+                );
+                const bulk = yield* restore(known, batches, editsLocally);
+
+                expect(yield* countRows(bulk.device, `transaction_entries WHERE category_source = 'AI'`)).toBeGreaterThan(10);
+                expect(bulk.state).toEqual(oneByOne.state);
+                expect(bulk.results).toEqual(oneByOne.results);
+                expect(yield* countRows(bulk.device, `sync_outbox WHERE sync_id = '${markedRecord.recordName}'`)).toBe(1);
+            })
+        );
+
+        it.effect('applies the rest of a batch when one edit breaks a constraint', () =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(12);
+                const edits = yield* recategorise(history, titled(history.transactions, 'Expense'));
+                const broken = editRecord(edits[5], { title: 'Broken' });
+                const { device, results } = yield* restore(alreadySynced(history), [edits.with(5, broken)], database =>
+                    database.$client.unsafe(
+                        `CREATE TEMP TRIGGER break_edit BEFORE UPDATE ON transactions WHEN NEW.title = 'Broken' BEGIN SELECT RAISE(ABORT, 'broken'); END`
+                    )
+                );
+                yield* device.$client.unsafe('DROP TRIGGER break_edit');
+
+                expect(results[0].rejected.map(({ recordName }) => recordName)).toEqual([openRecord(broken).recordName]);
+                expect(results[0].touched['Transaction']).toHaveLength(edits.length - 1);
+            })
+        );
+
+        it.effect('rolls the whole batch back when the app stops inside it and finishes on the next pass', () =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(12);
+                const known = alreadySynced(history);
+                const edits = yield* recategorise(history, titled(history.transactions, 'Expense'));
+                const expected = yield* restore(known, [edits]);
+                const device = yield* startDevice(known.parents);
+                const before = yield* readState(device);
+
+                yield* device.$client.unsafe(
+                    `CREATE TEMP TRIGGER stop_apply BEFORE UPDATE ON sync_record BEGIN SELECT RAISE(ABORT, 'stopped'); END`
+                );
+                yield* Effect.flip(apply(device, edits));
+                yield* device.$client.unsafe('DROP TRIGGER stop_apply');
+                expect(yield* readState(device)).toEqual(before);
+
+                yield* apply(device, edits);
+                expect(yield* readState(device)).toEqual(expected.state);
             })
         );
     });

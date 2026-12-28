@@ -31,6 +31,7 @@ import { SyncHeldQueue } from '../utils/sync-held-queue.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import { SyncApplyUnitService } from './sync-apply-unit.service';
+import { SyncPlainEditService } from './sync-plain-edit.service';
 import { SyncPlainInsertService } from './sync-plain-insert.service';
 import { SyncZoneMoveService } from './sync-zone-move.service';
 
@@ -50,6 +51,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const unitService = yield* SyncApplyUnitService;
         const zoneMoveService = yield* SyncZoneMoveService;
         const plainInsertService = yield* SyncPlainInsertService;
+        const plainEditService = yield* SyncPlainEditService;
         const mergeParentProperty = 'consolidationParentTransactionId';
 
         const isTransaction = ({ decoded: { recordType } }: SyncApplyItemInterface): boolean =>
@@ -348,12 +350,19 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             queue: SyncApplyQueueInterface
         ) {
             const { insertable, resolutions } = yield* plainInsertService.findInsertable(units);
+            const edits = yield* plainEditService.findEdits(units.filter(unit => !insertable.has(unit)));
             const runs = Arr.isReadonlyArrayNonEmpty(units)
-                ? Arr.groupWith(units, (left, right) => insertable.has(left) === insertable.has(right))
+                ? Arr.groupWith(
+                      units,
+                      (left, right) => insertable.has(left) === insertable.has(right) && edits.has(left) === edits.has(right)
+                  )
                 : [];
 
             for (const run of runs) {
-                const attempt = insertable.has(run[0]) ? yield* inSavepoint(plainInsertService.insert(run, resolutions)) : null;
+                const runEdits = run.map(unit => edits.get(unit)).filter(isDefined);
+                const applyEdits = isNotEmptyArray(runEdits) ? plainEditService.edit(runEdits) : null;
+                const applyRun = insertable.has(run[0]) ? plainInsertService.insert(run, resolutions) : applyEdits;
+                const attempt = isDefined(applyRun) ? yield* inSavepoint(applyRun) : null;
 
                 if (isDefined(attempt) && Result.isSuccess(attempt)) {
                     yield* settleApplied(Arr.zip(run, attempt.success), held, tracker, queue);
@@ -461,7 +470,8 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             SyncRecordRepository.layer,
             SyncApplyUnitService.layer,
             SyncZoneMoveService.layer,
-            SyncPlainInsertService.layer
+            SyncPlainInsertService.layer,
+            SyncPlainEditService.layer
         ])
     );
 }
