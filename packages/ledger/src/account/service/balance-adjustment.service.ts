@@ -7,7 +7,7 @@ import {
     TransactionRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
-import { EntryBaseValuationService, formatUtcDay } from '@budgie/market';
+import { EntryBaseValuationService } from '@budgie/market';
 import { millisecondsInDay } from 'date-fns/constants';
 import { min } from 'date-fns/min';
 import { subMilliseconds } from 'date-fns/subMilliseconds';
@@ -135,7 +135,7 @@ export class BalanceAdjustmentService extends Context.Service<BalanceAdjustmentS
                     microUnitAdjustments: readonly Pick<LedgerMovementInterface, 'amount' | 'operatedAt'>[],
                     metadata: Pick<TransactionCreateEntityInterface, 'title' | 'externalSource'>
                 ) {
-                    const utcDays = microUnitAdjustments.map(({ operatedAt }) => Date.parse(formatUtcDay(operatedAt)) / millisecondsInDay);
+                    const utcDays = microUnitAdjustments.map(({ operatedAt }) => Math.floor(operatedAt.getTime() / millisecondsInDay));
                     let start = 0;
 
                     while (start < utcDays.length) {
