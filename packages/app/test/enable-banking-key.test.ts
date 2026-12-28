@@ -17,6 +17,15 @@ const pkcs8Pem = privateKey.export({ type: 'pkcs8', format: 'pem' });
 const pkcs1Pem = privateKey.export({ type: 'pkcs1', format: 'pem' });
 const encryptedPem = privateKey.export({ type: 'pkcs8', format: 'pem', cipher: 'aes-256-cbc', passphrase: 'secret' });
 
+const observeLibrarySigning = (pem: string) => {
+    const forgeKey = pki.privateKeyFromPem(pem);
+    const parseKey = vi.spyOn(pki, 'privateKeyFromPem').mockReturnValueOnce(forgeKey);
+
+    return { parseKey, librarySign: vi.spyOn(forgeKey, 'sign') };
+};
+
+const restoreMocks = Effect.sync(() => void vi.restoreAllMocks());
+
 it('reads the application id from a key file name', () => {
     expect(parseEnableBankingApplicationId(`${APPLICATION_ID}.pem`)).toBe(APPLICATION_ID);
     expect(parseEnableBankingApplicationId(`${APPLICATION_ID}.pem.txt`)).toBe(APPLICATION_ID);
@@ -46,42 +55,56 @@ it.effect('accepts PKCS#8 and PKCS#1 keys and signs RS256 like node crypto', () 
     })
 );
 
-it.effect('gives the same signature as node crypto for 2048 and 3072 bit keys', () =>
+it.effect('gives the same signature as node crypto for 2048, 3072 and 4096 bit keys without library signing', () =>
     Effect.gen(function* () {
-        for (const key of [privateKey, generateKeyPairSync('rsa', { modulusLength: 3072 }).privateKey]) {
-            for (const type of ['pkcs1', 'pkcs8'] as const) {
-                const pem = yield* parseEnableBankingPem(key.export({ type, format: 'pem' }));
+        for (const modulusLength of [2048, 3072, 4096]) {
+            const key = generateKeyPairSync('rsa', { modulusLength }).privateKey;
+            const expected = createSign('RSA-SHA256').update('header.payload-ü').sign(key, 'base64url');
+            const pem = yield* parseEnableBankingPem(key.export({ type: 'pkcs8', format: 'pem' }));
+            const { parseKey, librarySign } = observeLibrarySigning(pem);
 
-                expect(yield* signRs256(pem, 'header.payload-ü')).toBe(
-                    createSign('RSA-SHA256').update('header.payload-ü').sign(key, 'base64url')
-                );
-            }
+            expect(yield* parseEnableBankingPem(key.export({ type: 'pkcs1', format: 'pem' }))).toBe(pem);
+            expect(yield* signRs256(pem, 'header.payload-ü')).toBe(expected);
+            expect(yield* signRs256(pem, 'header.payload-ü')).toBe(expected);
+            expect(parseKey).toHaveBeenLastCalledWith(pem);
+            expect(librarySign).not.toHaveBeenCalled();
+
+            yield* restoreMocks;
         }
-    })
+    }).pipe(Effect.ensuring(restoreMocks))
 );
 
-it.effect('blinds the private key step with fresh random bytes and still signs when they are unusable', () =>
+it.effect('requests fresh random bytes for every signature and delegates to node-forge when they are unusable', () =>
     Effect.gen(function* () {
-        const expected = createSign('RSA-SHA256').update('header.payload').sign(privateKey, 'base64url');
+        const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+        const expected = createSign('RSA-SHA256').update('header.payload').sign(key, 'base64url');
+        const pem = yield* parseEnableBankingPem(key.export({ type: 'pkcs1', format: 'pem' }));
+        const { librarySign } = observeLibrarySigning(pem);
         const getRandomBytes = vi.spyOn(random, 'getBytesSync');
-        const pem = yield* parseEnableBankingPem(pkcs1Pem);
 
         expect(yield* signRs256(pem, 'header.payload')).toBe(expected);
-        expect(getRandomBytes).toHaveBeenCalledWith(256);
+        expect(getRandomBytes.mock.calls).toEqual([[256]]);
+        expect(yield* signRs256(pem, 'header.payload')).toBe(expected);
+        expect(getRandomBytes.mock.calls).toEqual([[256], [256]]);
+        expect(librarySign).not.toHaveBeenCalled();
 
         getRandomBytes.mockReturnValueOnce('\0'.repeat(256));
         expect(yield* signRs256(pem, 'header.payload')).toBe(expected);
-    }).pipe(Effect.ensuring(Effect.sync(() => void vi.restoreAllMocks())))
+        expect(librarySign).toHaveBeenCalledTimes(1);
+    }).pipe(Effect.ensuring(restoreMocks))
 );
 
-it.effect('leaves a key with a broken CRT value to the blinded node-forge signing', () =>
+it.effect('leaves a key with a broken CRT value to the node-forge signing', () =>
     Effect.gen(function* () {
         const forgeKey = pki.privateKeyFromPem(privateKey.export({ type: 'pkcs1', format: 'pem' }));
         const brokenPem = pki.privateKeyToPem({ ...forgeKey, qInv: forgeKey.qInv.add(jsbn.BigInteger.ONE) });
-        const signatures = [yield* signRs256(brokenPem, 'header.payload'), yield* signRs256(brokenPem, 'header.payload')];
+        const { librarySign } = observeLibrarySigning(brokenPem);
 
-        expect(new Set(signatures).size).toBe(2);
-    })
+        yield* signRs256(brokenPem, 'header.payload');
+        yield* signRs256(brokenPem, 'header.payload');
+
+        expect(librarySign).toHaveBeenCalledTimes(2);
+    }).pipe(Effect.ensuring(restoreMocks))
 );
 
 it.effect('rejects a key too small for the padding', () =>
