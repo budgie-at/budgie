@@ -1,7 +1,9 @@
+import { DatabaseSync } from 'node:sqlite';
+
 import { makeTestDbLayer } from '@budgie-at/test-kit';
 import { SyncUploadService } from '@budgie/cloud-sync';
 import { PERSONAL_SYNC_ZONE, SyncRecordTypeEnum } from '@budgie/contracts';
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it, vi } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { onDevice, readOutboxRows } from '../../harness/cloud/apply-harness';
@@ -31,7 +33,12 @@ describe('account/archive interrupted upload', () => {
                     yield* tablet.pull(delivery);
                 }
 
-                yield* phone.archive('mono-from');
+                const statements = vi.spyOn(DatabaseSync.prototype, 'prepare');
+                const statementCount = yield* phone.archive('mono-from').pipe(
+                    Effect.map(() => statements.mock.calls.length),
+                    Effect.ensuring(Effect.sync(() => void statements.mockRestore()))
+                );
+                expect(statementCount).toBeLessThan(6 * amounts.length);
                 const pending = yield* onDevice(
                     phone.database,
                     Effect.flatMap(SyncUploadService, service => service.pending(10_000, new Set(), [PERSONAL_SYNC_ZONE], null))

@@ -461,10 +461,10 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                      GROUP BY canonical.id
                      HAVING COUNT(*) = 4 AND COUNT(entry.deleted_at) = 0 AND COUNT(entry.sync_id) = 4
                         AND COUNT(entry.original_transaction_id) = 2 AND COUNT(DISTINCT source.id) = 2
-                        AND COUNT(*) FILTER (WHERE entry.kind = 'PRIMARY' AND entry.type = 'CREDIT') = 2
-                        AND COUNT(*) FILTER (WHERE entry.kind = 'PRIMARY' AND entry.type = 'DEBIT') = 2
-                        AND COUNT(*) FILTER (WHERE source.id IS NOT NULL AND entry.type = 'CREDIT') = 1
-                        AND COUNT(*) FILTER (WHERE source.id IS NOT NULL AND entry.type = 'DEBIT') = 1`,
+                        AND COUNT(CASE WHEN entry.kind = 'PRIMARY' AND entry.type = 'CREDIT' THEN 1 END) = 2
+                        AND COUNT(CASE WHEN entry.kind = 'PRIMARY' AND entry.type = 'DEBIT' THEN 1 END) = 2
+                        AND COUNT(CASE WHEN source.id IS NOT NULL AND entry.type = 'CREDIT' THEN 1 END) = 1
+                        AND COUNT(CASE WHEN source.id IS NOT NULL AND entry.type = 'DEBIT' THEN 1 END) = 1`,
                     [JSON.stringify(canonicalIds), TransactionConsolidationTypeEnum.TRANSFER_PAIR]
                 ).pipe(Effect.map(rows => rows.length === canonicalIds.length)),
 

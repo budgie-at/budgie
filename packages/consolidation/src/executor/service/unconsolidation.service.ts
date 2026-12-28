@@ -233,6 +233,19 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             effect => Db.transaction(effect)
         );
 
+        const unconsolidateAccountBatch = Effect.fnUntraced(function* (ids: number[]) {
+            const mixedBatchSize = 5;
+            if (ids.length > mixedBatchSize && (yield* tryUnconsolidateTransferPairs(ids))) {
+                return;
+            }
+
+            for (const group of Arr.chunksOf(ids, mixedBatchSize)) {
+                if (group.length === 1 || !(yield* tryUnconsolidateTransferPairs(group))) {
+                    yield* Effect.forEach(group, unconsolidateById, { discard: true });
+                }
+            }
+        });
+
         const findMergesAround = Effect.fnUntraced(function* (source: TransactionEntityInterface | undefined) {
             const merges: TransactionEntityInterface[] = [];
             let parentId = source?.consolidationParentTransactionId;
@@ -312,6 +325,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                 fetchCanonicals: Effect.Effect<readonly Pick<TransactionEntityInterface, 'id'>[], E, Db>,
                 excludedRestoredAccountId?: number
             ) {
+                const isAccountRemoval = isDefined(excludedRestoredAccountId);
                 const seenIds = new Set<number>();
                 const affectedAccountIds = new Set<number>();
                 const restoredTransactionIds = new Set<number>();
@@ -335,9 +349,9 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
 
                     const batches = Arr.chunksOf(ids, yieldBatchSize);
                     for (const [index, batch] of batches.entries()) {
-                        const batched =
-                            isDefined(excludedRestoredAccountId) && batch.length > 1 && (yield* tryUnconsolidateTransferPairs(batch));
-                        if (!batched) {
+                        if (isAccountRemoval) {
+                            yield* unconsolidateAccountBatch(batch);
+                        } else {
                             yield* Effect.forEach(batch, unconsolidateById, { discard: true });
                         }
 

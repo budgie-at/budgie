@@ -4,6 +4,7 @@ import { UnconsolidationService } from '@budgie/consolidation';
 import {
     AccountEntityTable,
     AccountTypeEnum,
+    Db,
     DebtEventDirectionEnum,
     DebtEventEntityTable,
     DebtEventSourceEnum,
@@ -12,11 +13,13 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntityTable,
     TransactionEntryEntityTable,
+    TransactionRepository,
+    TransactionTagsEntityTable,
     convertToMicroUnits
 } from '@budgie/contracts';
 import { AccountArchiveService } from '@budgie/ledger';
 import { describe, expect, it, vi } from '@effect/vitest';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {
@@ -92,8 +95,18 @@ describe('account/unconsolidate-transfer-pairs', () => {
         Effect.gen(function* () {
             const archive = yield* AccountArchiveService;
             const { sender, receiver, pairs, merges, total } = yield* seedTransferPairs(27);
+            const tag = yield* seed.tag('Trip');
+            yield* seed.transactionTag(merges[0].id, tag.id);
+            yield* seed.transactionTag(merges[1].id, tag.id);
+            expect(yield* testDb.select().from(TransactionTagsEntityTable)).toHaveLength(2);
             yield* testDb.delete(SyncOutboxEntityTable);
-            yield* archive.archiveById(sender.id);
+            yield* testDb.run(
+                sql.raw(`CREATE TRIGGER verify_tags BEFORE DELETE ON transactions
+                WHEN EXISTS (SELECT 1 FROM transaction_tags WHERE transaction_id = OLD.id)
+                BEGIN SELECT RAISE(ABORT, 'tags still attached'); END`)
+            );
+            yield* archive.archiveById(sender.id).pipe(Effect.ensuring(testDb.run(sql.raw('DROP TRIGGER verify_tags')).pipe(Effect.orDie)));
+            expect(yield* testDb.select().from(TransactionTagsEntityTable)).toEqual([]);
 
             expect(yield* fetchAccountBalance(receiver.id)).toBe(total);
             expect(yield* fetchCachedBalanceAmount(receiver.id)).toBe(total);
@@ -149,7 +162,7 @@ describe('account/unconsolidate-transfer-pairs', () => {
                 Effect.ensuring(Effect.sync(() => void statements.mockRestore()))
             );
 
-            expect(statementCount).toBeLessThan(6 * pairs.length);
+            expect(statementCount).toBeLessThan(3 * pairs.length);
             expect(restored).toEqual(pairs.map(pair => pair.income.id));
             const [external] = yield* testDb.select().from(AccountEntityTable).where(eq(AccountEntityTable.id, sender.id));
             expect(external.isExternal).toBe(true);
@@ -163,6 +176,51 @@ describe('account/unconsolidate-transfer-pairs', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('matches individual undo around an entry debt, an unsynced leg and a nested source', () =>
+        Effect.gen(function* () {
+            const service = yield* UnconsolidationService;
+            const repository = yield* TransactionRepository;
+            const { sender, merges } = yield* seedTransferPairs(10);
+            const [linked, unsynced, nested, plain] = merges;
+            const [entry] = yield* fetchExpenseEntries(linked.id);
+            yield* attachDebts([linked.id]);
+            yield* testDb.update(DebtEventEntityTable).set({ transactionId: null, transactionEntryId: entry.id });
+            const [leg] = yield* fetchExpenseEntries(unsynced.id);
+            yield* testDb.update(TransactionEntryEntityTable).set({ syncId: null }).where(eq(TransactionEntryEntityTable.id, leg.id));
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ consolidationType: TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE })
+                .where(
+                    and(
+                        eq(TransactionEntityTable.consolidationParentTransactionId, nested.id),
+                        eq(TransactionEntityTable.fromAccountId, sender.id)
+                    )
+                );
+            for (const merge of [linked, unsynced, nested]) {
+                expect(yield* repository.areIndependentTransferPairs([merge.id, plain.id])).toBe(false);
+            }
+            expect(yield* repository.areIndependentTransferPairs(merges.slice(3).map(merge => merge.id))).toBe(true);
+            yield* testDb.delete(SyncOutboxEntityTable);
+            const undo = Effect.fnUntraced(function* (excludedAccountId?: number) {
+                const impact = yield* service.unconsolidateAllNested(Effect.succeed(merges), excludedAccountId);
+                const { transactions, entries, pending } = yield* snapshot;
+
+                return {
+                    accounts: impact.affectedAccountIds,
+                    transactions: transactions.map(transaction => ({ ...transaction, updatedAt: null })),
+                    entries: entries.map(item => ({ ...item, updatedAt: null })),
+                    debts: yield* testDb.select().from(DebtEventEntityTable),
+                    pending: pending.map(record => ({ ...record, id: null, createdAt: null }))
+                };
+            });
+            yield* testDb.run(sql.raw('SAVEPOINT reference'));
+            const expected = yield* undo();
+            yield* testDb.run(sql.raw('ROLLBACK TO reference'));
+            yield* testDb.run(sql.raw('RELEASE reference'));
+            expect(yield* undo(sender.id)).toEqual(expected);
+        }).pipe(effect => Db.transaction(effect), Effect.provide([TransactionRepository.layer, UnconsolidationService.layer, TestLayer]))
+    );
+
     it.effect('rolls back a direct account batch interrupted after moving the original entries', () =>
         Effect.gen(function* () {
             const service = yield* UnconsolidationService;
@@ -171,7 +229,7 @@ describe('account/unconsolidate-transfer-pairs', () => {
             const before = yield* snapshot;
             yield* testDb.run(
                 sql.raw(
-                    "CREATE TRIGGER fail_clear BEFORE UPDATE OF consolidation_parent_transaction_id ON transactions BEGIN SELECT RAISE(ABORT, 'interrupted'); END"
+                    "CREATE TRIGGER fail_clear BEFORE UPDATE OF consolidation_parent_transaction_id ON transactions WHEN NOT EXISTS (SELECT 1 FROM transaction_entries WHERE original_transaction_id IS NOT NULL) BEGIN SELECT RAISE(ABORT, 'interrupted'); END"
                 )
             );
             const undo = service.unconsolidateAllNested(Effect.succeed(merges), sender.id);
@@ -216,8 +274,9 @@ describe('account/unconsolidate-transfer-pairs', () => {
             yield* testDb.run(
                 sql.raw("CREATE TRIGGER fail_delete BEFORE DELETE ON accounts BEGIN SELECT RAISE(ABORT, 'interrupted'); END")
             );
-            yield* archive.deleteById(sender.id).pipe(Effect.flip);
-            yield* testDb.run(sql.raw('DROP TRIGGER fail_delete'));
+            yield* archive
+                .deleteById(sender.id)
+                .pipe(Effect.flip, Effect.ensuring(testDb.run(sql.raw('DROP TRIGGER fail_delete')).pipe(Effect.orDie)));
 
             expect(yield* snapshot).toEqual(before);
             yield* assertStoredBalancesMatchLedger(testDb);
