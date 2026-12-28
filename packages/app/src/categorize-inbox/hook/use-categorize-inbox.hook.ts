@@ -21,6 +21,7 @@ import type { TransactionFilterInterface } from '@budgie/contracts';
 const EMPTY_CLUSTERS: CategorizeInboxClustersDataInterface = {
     rows: [],
     transactionIds: [],
+    titleMatchedTransactionIds: [],
     clusters: []
 };
 const EMPTY_TRANSACTION_IDS: number[] = [];
@@ -76,8 +77,8 @@ export const useCategorizeInbox = (
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
     const clustersResult = useLiveAtomValue(categorizeInboxClustersAtom(labelKind, filters, startOfDay(now).getTime()));
     const isLoading = AsyncResult.isInitial(clustersResult);
-    const { rows, transactionIds, clusters } = AsyncResult.getOrElse(clustersResult, () => EMPTY_CLUSTERS);
-    const cashWithdrawalResult = useLiveAtomValue(atmCashWithdrawalTransactionIdsAtom(transactionIds));
+    const { rows, transactionIds, titleMatchedTransactionIds, clusters } = AsyncResult.getOrElse(clustersResult, () => EMPTY_CLUSTERS);
+    const cashWithdrawalResult = useLiveAtomValue(atmCashWithdrawalTransactionIdsAtom(transactionIds, titleMatchedTransactionIds));
     const [state, dispatch] = useReducer(reducer, {
         session: { placements: new Map(), clustersByKey: new Map(), peakRowCount: 0 },
         rows,

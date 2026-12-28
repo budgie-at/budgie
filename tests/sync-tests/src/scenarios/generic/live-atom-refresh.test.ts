@@ -211,7 +211,7 @@ const liveAtoms = ({
     untaggedRows: untaggedRowsAtom(DEFAULT_TRANSACTION_FILTER),
     categoryEvidence: categoryEvidenceAtom,
     tagEvidence: tagEvidenceAtom,
-    atmCashWithdrawalTransactionIds: atmCashWithdrawalTransactionIdsAtom([expense.id]),
+    atmCashWithdrawalTransactionIds: atmCashWithdrawalTransactionIdsAtom([expense.id], []),
     categoryById: categoryByIdAtom([category.id, EN]),
     nonSystemCategories: nonSystemCategoriesAtom([EN, PERSONAL_SYNC_ZONE]),
     searchCategories: searchCategoriesAtom(['', true, EN, PERSONAL_SYNC_ZONE]),

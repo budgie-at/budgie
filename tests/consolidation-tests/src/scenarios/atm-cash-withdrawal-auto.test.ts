@@ -152,7 +152,7 @@ layer(TestLayer)('consolidation/atm-cash-withdrawal-auto', it => {
 
             expect(yield* runConsolidation()).toEqual({ consolidated: 1, found: 1 });
             expect(yield* fetchConsolidationParentIds([userCategorized.id])).toEqual([null]);
-            expect(yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds([userCategorized.id])).toEqual([
+            expect(yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds([userCategorized.id], [])).toEqual([
                 userCategorized.id
             ]);
             yield* expectConsolidationParent(

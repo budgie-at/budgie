@@ -27,3 +27,4 @@ export type { ConsolidationProgressSnapshotInterface } from './auto/interface/co
 export type { ConsolidationResultInterface } from './auto/interface/consolidation-result.interface';
 export type { UnconsolidateNestedResultInterface } from './executor/interface/unconsolidate-nested-result.interface';
 export type { ConvertToRefundParamsInterface } from './refund/interface/convert-to-refund-params.interface';
+export { isLikelyAtmCashWithdrawalTitle } from './query/repository/sql-factory/transfer-pair-cash-withdrawal-sql.factory';

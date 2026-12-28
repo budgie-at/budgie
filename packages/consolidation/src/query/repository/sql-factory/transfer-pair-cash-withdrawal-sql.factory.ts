@@ -18,18 +18,26 @@ import { buildConsolidationScanScopeSql } from '../../utils/build-consolidation-
 import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
 
 const MAX_SCOPED_TRANSACTION_IDS = 500;
-const ERSTE_ATM_WITHDRAWAL_TITLE_GLOB = 'AUTOMAT [0-9]* K[0-9]* *';
-const ERSTE_ATM_TERMINAL_TOKENS_SQL = `substr(expense_tx.title, 9)`;
+const ERSTE_ATM_TITLE_PREFIX = 'AUTOMAT';
+const ERSTE_ATM_WITHDRAWAL_TITLE_GLOB = `${ERSTE_ATM_TITLE_PREFIX} [0-9]* K[0-9]* *`;
+const ERSTE_ATM_TERMINAL_TOKENS_SQL = `substr(expense_tx.title, ${ERSTE_ATM_TITLE_PREFIX.length + 2})`;
 const ERSTE_ATM_CARD_PREFIX_SQL = `substr(${ERSTE_ATM_TERMINAL_TOKENS_SQL}, instr(${ERSTE_ATM_TERMINAL_TOKENS_SQL}, ' ') + 1, 1)`;
 const ERSTE_ATM_CARD_TOKENS_SQL = `substr(${ERSTE_ATM_TERMINAL_TOKENS_SQL}, instr(${ERSTE_ATM_TERMINAL_TOKENS_SQL}, ' ') + 2)`;
 
+const ATM_TITLE_PREFIXES = Object.values(ATM_CASH_WITHDRAWAL_TITLE_PREFIXES).flat();
+
+const ATM_TITLE_SUPERSET_PATTERN = new RegExp(`^(?:${[ERSTE_ATM_TITLE_PREFIX, ...ATM_TITLE_PREFIXES].join('|')}) `, 'iu');
+
 const ATM_TITLE_PREFIX_SQL = buildPrefixLikeSql(
     `(expense_tx.title || ' ')`,
-    Object.values(ATM_CASH_WITHDRAWAL_TITLE_PREFIXES)
-        .flat()
-        .flatMap(prefix => [prefix, prefix.toLocaleUpperCase(), `${prefix.charAt(0).toLocaleUpperCase()}${prefix.slice(1)}`])
-        .map(prefix => `${prefix} `)
+    ATM_TITLE_PREFIXES.flatMap(prefix => [
+        prefix,
+        prefix.toLocaleUpperCase(),
+        `${prefix.charAt(0).toLocaleUpperCase()}${prefix.slice(1)}`
+    ]).map(prefix => `${prefix} `)
 );
+
+export const isLikelyAtmCashWithdrawalTitle = (title: string): boolean => ATM_TITLE_SUPERSET_PATTERN.test(`${title} `);
 
 const buildFirstTokenSql = (tokensSql: string): string => `substr(${tokensSql}, 1, instr(${tokensSql}, ' ') - 1)`;
 
@@ -44,6 +52,9 @@ const buildTransactionIdsConditionSql = (transactionIds?: readonly number[]): st
 
     return `AND expense_tx.id IN (${transactionIds.join(',')})`;
 };
+
+export const buildAtmMccTransactionIdsSql = (transactionIds: readonly number[]): string =>
+    `SELECT transaction_id AS id FROM transaction_entries WHERE mcc_category_id IN (SELECT id FROM mcc_categories WHERE mcc = '${ATM_CASH_WITHDRAWAL_MCC}') ${transactionIds.length <= MAX_SCOPED_TRANSACTION_IDS ? `AND transaction_id IN (${transactionIds.join(',')})` : ''}`;
 
 const buildCandidatesSql = (scope: ConsolidationScanScopeInterface | null, conditionSql: string): string => `
             WITH active_cash_accounts AS (

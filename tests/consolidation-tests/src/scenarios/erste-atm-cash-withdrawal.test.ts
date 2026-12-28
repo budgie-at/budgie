@@ -1,4 +1,4 @@
-import { ConsolidationCoordinatorService } from '@budgie/consolidation';
+import { ConsolidationCoordinatorService, isLikelyAtmCashWithdrawalTitle } from '@budgie/consolidation';
 import { AccountTypeEnum, ExternalSourceEnum, PRECISION, TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import { TransferConsolidationService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
@@ -108,13 +108,13 @@ layer(TestLayer)('consolidation/erste-atm-cash-withdrawal', it => {
             const ersteShopping = yield* seedMcclessExpense('erste-shopping', 'AUTOMATENSHOP WIEN 1010', ExternalSourceEnum.ERSTE);
             const ersteNearMiss = yield* seedMcclessExpense('erste-near-miss', 'AUTOMAT 1SHOP K2BAR SNACK', ExternalSourceEnum.ERSTE);
 
+            const transactions = [legacyAtmWithdrawal, otherBankAutomat, ersteShopping, ersteNearMiss];
+
             expect(
-                yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds([
-                    legacyAtmWithdrawal.id,
-                    otherBankAutomat.id,
-                    ersteShopping.id,
-                    ersteNearMiss.id
-                ])
+                yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds(
+                    transactions.map(transaction => transaction.id),
+                    transactions.filter(transaction => isLikelyAtmCashWithdrawalTitle(transaction.title)).map(transaction => transaction.id)
+                )
             ).toEqual([legacyAtmWithdrawal.id]);
             expect(yield* transferConsolidationService.moveAtmCashWithdrawalsToCash([legacyAtmWithdrawal.id])).toBe(1);
 

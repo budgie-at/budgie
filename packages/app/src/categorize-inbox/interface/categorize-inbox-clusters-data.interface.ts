@@ -2,6 +2,7 @@ import type { CategorizeInboxClusterInterface, CategorizeInboxRowInterface } fro
 
 export interface CategorizeInboxClustersDataInterface {
     readonly rows: CategorizeInboxRowInterface[];
-    readonly transactionIds: number[];
+    readonly transactionIds: readonly number[];
+    readonly titleMatchedTransactionIds: readonly number[];
     readonly clusters: CategorizeInboxClusterInterface[];
 }

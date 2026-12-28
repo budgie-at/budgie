@@ -58,7 +58,7 @@ layer(TestLayer)('consolidation/atm-cash-withdrawal', it => {
             const { bankAccount, cashAccount, expense } = yield* seedAtmCashWithdrawalFixture();
             const otherExpense = yield* seedAtmExpense(bankAccount.id, 'tx-atm-other', ATM_OPERATED_AT);
 
-            expect(yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds([expense.id])).toEqual([expense.id]);
+            expect(yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds([expense.id], [])).toEqual([expense.id]);
             expect(yield* transferConsolidationService.moveAtmCashWithdrawalsToCash([expense.id])).toBe(1);
 
             const canonicalId = yield* fetchAtmCanonicalId();
@@ -84,7 +84,7 @@ layer(TestLayer)('consolidation/atm-cash-withdrawal', it => {
             const { expense } = yield* seedAtmCashWithdrawalFixture();
             yield* testSeedService.account({ title: 'Second Cash', type: AccountTypeEnum.CASH });
 
-            expect(yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds([expense.id])).toEqual([]);
+            expect(yield* consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds([expense.id], [])).toEqual([]);
             expect(yield* transferConsolidationService.moveAtmCashWithdrawalsToCash([expense.id])).toBe(0);
             expect((yield* testQueryService.fetchTransactionById(expense.id)).consolidationParentTransactionId).toBeNull();
         })

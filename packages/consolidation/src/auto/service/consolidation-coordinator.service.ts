@@ -492,13 +492,10 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
 
                     return manualReviewCandidateCount + refundReviewCandidates.length;
                 }),
-                findAtmCashWithdrawalTransactionIds: Effect.fn('ConsolidationCoordinatorService.findAtmCashWithdrawalTransactionIds')(
-                    function* (transactionIds: readonly number[]) {
-                        const candidates = yield* findAtmCashWithdrawalCandidates(transactionIds);
-
-                        return candidates.map(candidate => candidate.transactionId);
-                    }
-                ),
+                findAtmCashWithdrawalTransactionIds: (transactionIds: readonly number[], titleMatchedTransactionIds: readonly number[]) =>
+                    consolidationCandidateRepository
+                        .findAtmCashWithdrawalCandidatesByTitleMatches(transactionIds, titleMatchedTransactionIds)
+                        .pipe(Effect.map(candidates => candidates.map(candidate => candidate.transactionId))),
                 moveAtmCashWithdrawalsToCash: Effect.fn('ConsolidationCoordinatorService.moveAtmCashWithdrawalsToCash')(function* (
                     transactionIds: readonly number[]
                 ) {

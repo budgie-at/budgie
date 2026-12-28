@@ -1,5 +1,5 @@
 import { CategorizeInboxLabelKindEnum, TransactionCategorizeInboxRepository, categorizeInboxEngineService } from '@budgie/categorization';
-import { ConsolidationCoordinatorService } from '@budgie/consolidation';
+import { ConsolidationCoordinatorService, isLikelyAtmCashWithdrawalTitle } from '@budgie/consolidation';
 import {
     AccountEntityTable,
     CategoryEntityTable,
@@ -88,6 +88,9 @@ const categorizeInboxClustersFamily = Atom.family(
             return AsyncResult.map(AsyncResult.all([rowsResult, contextResult]), ([rows, context]) => ({
                 rows,
                 transactionIds: sortUniqueNumbers(rows.map(row => row.transactionId)),
+                titleMatchedTransactionIds: sortUniqueNumbers(
+                    rows.filter(row => isLikelyAtmCashWithdrawalTitle(row.title)).map(row => row.transactionId)
+                ),
                 clusters: categorizeInboxEngineService.buildClusters(rows, context, new Date(todayMs))
             }));
         }).pipe(Atom.setIdleTTL(30_000))
@@ -109,12 +112,12 @@ const atmCashWithdrawalTransactionIdsFamily = databaseQueryFamily(
         TransactionRejectedGroupEntityTable
     ],
     ConsolidationCoordinatorService,
-    (consolidationCoordinatorService, transactionIds: readonly number[]) =>
-        consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds(transactionIds)
+    (consolidationCoordinatorService, [transactionIds, titleMatchedTransactionIds]: readonly [readonly number[], readonly number[]]) =>
+        consolidationCoordinatorService.findAtmCashWithdrawalTransactionIds(transactionIds, titleMatchedTransactionIds)
 );
 
-export const atmCashWithdrawalTransactionIdsAtom = (transactionIds: readonly number[]) =>
-    atmCashWithdrawalTransactionIdsFamily(sortUniqueNumbers(transactionIds));
+export const atmCashWithdrawalTransactionIdsAtom = (transactionIds: readonly number[], titleMatchedTransactionIds: readonly number[]) =>
+    atmCashWithdrawalTransactionIdsFamily([transactionIds, titleMatchedTransactionIds]);
 
 const filedTransactionsFamily = databaseQueryFamily(
     TRANSACTION_LIST_TABLES,

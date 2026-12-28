@@ -18,6 +18,7 @@ import { BRIDGE_CLAIM_REPAIR_CANDIDATES_SQL } from './sql-factory/transfer-pair-
 import { TRANSFER_PAIR_MANUAL_REVIEW_COUNT_SQL, buildTransferPairCandidatesSql } from './sql-factory/transfer-pair-candidate-sql.factory';
 import {
     buildAtmCashWithdrawalCandidatesSql,
+    buildAtmMccTransactionIdsSql,
     buildAutoAtmCashWithdrawalCandidatesSql
 } from './sql-factory/transfer-pair-cash-withdrawal-sql.factory';
 import { EXISTING_TRANSFER_BRIDGE_CANDIDATES_SQL } from './sql-factory/transfer-pair-existing-transfer-bridge-sql.factory';
@@ -85,6 +86,11 @@ export class ConsolidationCandidateRepository extends Context.Service<Consolidat
                     isDefined(capabilities) && !isEligible(capabilities) ? Effect.succeed([]) : find<T>(buildCandidateSql())
                 );
 
+            const findAtmCashWithdrawalCandidatesByIds = (transactionIds: readonly number[]) =>
+                isNotEmptyArray(transactionIds)
+                    ? find<AtmCashWithdrawalCandidateInterface>(buildAtmCashWithdrawalCandidatesSql(null, transactionIds))
+                    : Effect.succeed([]);
+
             return {
                 loadRunCapabilities: find<ConsolidationRunCapabilitiesRowInterface>(runCapabilitiesSql).pipe(
                     Effect.map(([row]) => (isDefined(row) ? new ConsolidationRunCapabilities(row) : null))
@@ -110,10 +116,17 @@ export class ConsolidationCandidateRepository extends Context.Service<Consolidat
                         : Effect.succeed([]),
                 findHouseholdManualAccountTransferCandidates: (scope: ConsolidationScanScopeInterface | null) =>
                     find<HouseholdManualAccountTransferCandidateInterface>(buildHouseholdManualAccountTransferCandidatesSql(scope)),
-                findAtmCashWithdrawalCandidatesByIds: (transactionIds: readonly number[]) =>
-                    isNotEmptyArray(transactionIds)
-                        ? find<AtmCashWithdrawalCandidateInterface>(buildAtmCashWithdrawalCandidatesSql(null, transactionIds))
-                        : Effect.succeed([]),
+                findAtmCashWithdrawalCandidatesByIds,
+                findAtmCashWithdrawalCandidatesByTitleMatches: Effect.fn(
+                    'ConsolidationCandidateRepository.findAtmCashWithdrawalCandidatesByTitleMatches'
+                )(function* (transactionIds: readonly number[], titleMatchedTransactionIds: readonly number[]) {
+                    const mccRows = yield* find<{ readonly id: number }>(buildAtmMccTransactionIdsSql(transactionIds));
+                    const likelyTransactionIds = new Set([...titleMatchedTransactionIds, ...mccRows.map(row => row.id)]);
+
+                    return yield* findAtmCashWithdrawalCandidatesByIds(
+                        transactionIds.filter(transactionId => likelyTransactionIds.has(transactionId))
+                    );
+                }),
                 findAutoAtmCashWithdrawalCandidates: (scope: ConsolidationScanScopeInterface | null) =>
                     findGated<AtmCashWithdrawalCandidateInterface>(
                         capabilities => capabilities.hasActiveCashAccounts && capabilities.hasVisibleExpenses,
