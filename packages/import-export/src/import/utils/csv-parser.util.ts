@@ -1,11 +1,12 @@
 import * as Effect from 'effect/Effect';
-import Papa, { ParseResult } from 'papaparse';
+import Papa, { ParseStepResult } from 'papaparse';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import type { CsvOverviewInterface } from '../interface/csv-overview.interface';
 
 const MAX_SAMPLE_VALUES = 50;
+const DELIMITER_CANDIDATES = [',', '\t', '|', ';', Papa.RECORD_SEP, Papa.UNIT_SEP];
 
 const appendRowSamples = (row: Record<string, string>, headers: readonly string[], samples: Record<string, string[]>): number => {
     let completed = 0;
@@ -57,19 +58,22 @@ export const parseCsvOverview = (csvText: string) =>
         Papa.parse<Record<string, string>>(csvText, {
             header: true,
             skipEmptyLines: true,
-            chunk: ({ data, meta }: ParseResult<Record<string, string>>) => {
+            delimitersToGuess: DELIMITER_CANDIDATES.filter(delimiter => csvText.includes(delimiter)),
+            step: ({ data, meta }: ParseStepResult<Record<string, string>>) => {
                 initializeHeaders(meta.fields);
-                rowCount += data.length;
+                rowCount += 1;
 
-                for (const row of data) {
-                    if (remainingColumns === 0) {
-                        break;
-                    }
-
-                    remainingColumns -= appendRowSamples(row, headers, samples);
+                if (remainingColumns > 0) {
+                    remainingColumns -= appendRowSamples(data, headers, samples);
                 }
             },
-            complete: () => void resume(Effect.succeed({ headers, rowCount, samples })),
+            complete: () => {
+                if (rowCount === 0) {
+                    initializeHeaders(Papa.parse(csvText, { header: true, skipEmptyLines: true }).meta.fields);
+                }
+
+                resume(Effect.succeed({ headers, rowCount, samples }));
+            },
             error: (error: Error) => void resume(Effect.fail(error))
         });
     });
