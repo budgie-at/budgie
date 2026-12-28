@@ -46,6 +46,9 @@ export class File {
     }
 
     open() {
+        if (storage.failOpen) {
+            throw new Error('open failed');
+        }
         const bytes = new TextEncoder().encode(this.textSync());
 
         return { readBytes: (length: number) => Promise.resolve(bytes.slice(0, length)), close: emptyFn };
@@ -136,6 +139,7 @@ export const resetStorage = () => {
     storage.failDelete = null;
     storage.failWrite = false;
     storage.failCopy = false;
+    storage.failOpen = false;
     storage.failMoveFrom = null;
     storage.failMoveBackFrom = null;
     storage.crashAfterRemove = false;

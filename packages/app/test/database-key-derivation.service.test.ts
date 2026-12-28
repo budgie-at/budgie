@@ -7,6 +7,8 @@ import { hmac } from '@noble/hashes/hmac.js';
 import { sha512 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
+import * as Clock from 'effect/Clock';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import { identity } from 'effect/Function';
@@ -21,11 +23,9 @@ import { openSqliteClient } from '../src/@generic/drizzle/utils/open-sqlite-clie
 import { startPbkdf2 } from '../src/@generic/drizzle/utils/start-pbkdf2.util';
 import { Workload } from '../src/@generic/service/workload.service';
 
-import { secrets } from './fixture/expo-secure-store-fake';
-import { makeInertSqlClient } from './fixture/inert-sql-client';
-import { deriveRawKeyWithNode } from './fixture/raw-database-key';
-
-import type * as Duration from 'effect/Duration';
+import { failures, resetSecureStore, secrets } from './fixture/expo-secure-store-fake';
+import { inertSqlClient, makeInertSqlClient } from './fixture/inert-sql-client';
+import { deriveRawKeyWithNode, RAW_KEY_ENTRY } from './fixture/raw-database-key';
 
 vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
@@ -36,28 +36,51 @@ vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
     const { DatabaseOpenError } = await import('../src/@generic/drizzle/error/database-open.error');
 
     return {
-        openSqliteClient: vi.fn((_filename: string, databaseKey: string | null) =>
-            databaseKey === database.rawKey ? inertSqlClient : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' }))
+        openSqliteClient: vi.fn(
+            (_filename: string, databaseKey: string | null) =>
+                nextOpens.shift() ??
+                (databaseKey === database.rawKey ? inertSqlClient : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' })))
         )
     };
 });
 
 const database = vi.hoisted<{ salt: string | null; rawKey: string }>(() => ({ salt: null, rawKey: '' }));
+const nextOpens = vi.hoisted<Effect.Effect<unknown, unknown, Reactivity.Reactivity>[]>(() => []);
 
 const pin = '1234';
 const saltBytes = Uint8Array.from({ length: 16 }, (_, index) => index * 7);
 const salt = Buffer.from(saltBytes).toString('hex');
 const key = deriveRawKeyWithNode(pin, saltBytes);
 const toHex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex');
-const readRecord = (): unknown => JSON.parse(secrets.get('database_raw_key') ?? 'null');
+const readRecord = (): unknown => JSON.parse(secrets.get(RAW_KEY_ENTRY) ?? 'null');
 const buildProgress = (completedRounds: number) => {
     const keyedPin = hmac.create(sha512, utf8ToBytes(pin));
     const { chain, accumulator } = advancePbkdf2(keyedPin, startPbkdf2(keyedPin, saltBytes), completedRounds - 1);
 
     return { salt, completedRounds, chain: toHex(chain), accumulator: toHex(accumulator) };
 };
+const finishedKey = JSON.stringify({ salt, key });
 const nearlyDone = JSON.stringify(buildProgress(255_936));
 const progressOfAnotherFile = JSON.stringify({ ...buildProgress(64_000), salt: 'ab'.repeat(16) });
+const makeCountingClock = (millisPerRead: number, pauses: number[]): Clock.Clock => {
+    let now = 0;
+    const readMillis = () => {
+        now += millisPerRead;
+
+        return now;
+    };
+    const readNanos = () => BigInt(now) * 1_000_000n;
+
+    return {
+        currentTimeMillisUnsafe: readMillis,
+        currentTimeMillis: Effect.sync(readMillis),
+        currentTimeNanosUnsafe: readNanos,
+        currentTimeNanos: Effect.sync(readNanos),
+        monotonicTimeNanosUnsafe: readNanos,
+        monotonicTimeNanos: Effect.sync(readNanos),
+        sleep: duration => Effect.sync(() => void pauses.push(Duration.toMillis(duration)))
+    };
+};
 
 const databaseLayer = Layer.effect(
     Db,
@@ -76,13 +99,8 @@ const testLayer = DatabaseKeyDerivationService.layer.pipe(
     Layer.provideMerge(Reactivity.layer)
 );
 const derive = Effect.flatMap(DatabaseKeyDerivationService, service => service.derive());
-const deriveFor = (duration: Duration.Input) =>
-    Effect.gen(function* () {
-        const fiber = yield* Effect.forkChild(derive);
-        yield* TestClock.adjust(duration);
-
-        return fiber;
-    });
+const passSteps = (times: number) => Effect.repeat(TestClock.adjust('16 millis'), { times });
+const deriveSteps = (times: number) => Effect.tap(Effect.forkChild(derive), () => passSteps(times));
 
 describe('PBKDF2 in steps', () => {
     it.effect.each([
@@ -101,18 +119,19 @@ describe('PBKDF2 in steps', () => {
 
 describe('DatabaseKeyDerivationService.derive', () => {
     beforeEach(() => {
-        secrets.clear();
+        resetSecureStore();
         secrets.set('user_pin', pin);
         database.salt = salt;
         database.rawKey = `x'${key}${salt}'`;
+        nextOpens.length = 0;
         vi.mocked(openSqliteClient).mockClear();
     });
 
     it.effect('finishes from the last checkpoint and stores the key that opens the database', () =>
         Effect.gen(function* () {
-            secrets.set('database_raw_key', nearlyDone);
+            secrets.set(RAW_KEY_ENTRY, nearlyDone);
 
-            yield* Fiber.join(yield* deriveFor('1 second'));
+            yield* Fiber.join(yield* deriveSteps(20));
 
             expect(openSqliteClient).toHaveBeenCalledTimes(1);
             expect(readRecord()).toEqual({ salt, key });
@@ -121,10 +140,10 @@ describe('DatabaseKeyDerivationService.derive', () => {
 
     it.effect('stores no key when it does not open the database and does not derive it again', () =>
         Effect.gen(function* () {
-            secrets.set('database_raw_key', nearlyDone);
+            secrets.set(RAW_KEY_ENTRY, nearlyDone);
             database.rawKey = 'another key';
 
-            yield* Fiber.join(yield* deriveFor('1 second'));
+            yield* Fiber.join(yield* deriveSteps(20));
             yield* derive;
 
             expect(openSqliteClient).toHaveBeenCalledTimes(1);
@@ -132,26 +151,97 @@ describe('DatabaseKeyDerivationService.derive', () => {
         }).pipe(Effect.provide(testLayer))
     );
 
-    it.effect('resumes from its last checkpoint after the app was closed', () =>
+    it.effect('leaves the key turned off when the app dies while the key is checked', () =>
         Effect.gen(function* () {
-            yield* Fiber.interrupt(yield* deriveFor('5 seconds'));
-            expect(readRecord()).toEqual(buildProgress(8_000));
+            const recordsWhileChecking: unknown[] = [];
+            secrets.set(RAW_KEY_ENTRY, nearlyDone);
+            nextOpens.push(
+                Effect.sync(() => void recordsWhileChecking.push(readRecord())).pipe(Effect.andThen(Effect.die('native crash')))
+            );
 
-            yield* TestClock.adjust('1 minute');
-            expect(readRecord()).toEqual(buildProgress(8_000));
+            yield* Fiber.await(yield* deriveSteps(20));
 
-            yield* Fiber.interrupt(yield* deriveFor('5 seconds'));
-            expect(readRecord()).toEqual(buildProgress(16_000));
+            expect(recordsWhileChecking).toEqual([{ salt, key: null }]);
+            expect(readRecord()).toEqual({ salt, key: null });
         }).pipe(Effect.provide(testLayer))
     );
 
-    it.effect('starts over when the checkpoint belongs to another file', () =>
+    it.effect('makes a PIN change wait until the key check has ended', () =>
         Effect.gen(function* () {
-            secrets.set('database_raw_key', progressOfAnotherFile);
+            const workload = yield* Workload;
+            const events: string[] = [];
+            secrets.set(RAW_KEY_ENTRY, nearlyDone);
+            nextOpens.push(
+                Effect.sleep('1 minute').pipe(Effect.andThen(inertSqlClient), Effect.tap(Effect.sync(() => void events.push('checked'))))
+            );
 
-            yield* Fiber.interrupt(yield* deriveFor('5 seconds'));
+            const deriving = yield* deriveSteps(20);
+            const changePin = Effect.andThen(workload.block, workload.awaitForegroundIdle);
+            const blocking = yield* Effect.forkChild(
+                Effect.andThen(
+                    changePin,
+                    Effect.sync(() => void events.push('changed'))
+                )
+            );
+            yield* TestClock.adjust('2 minutes');
+            yield* Fiber.join(blocking);
 
-            expect(readRecord()).toEqual(buildProgress(8_000));
+            expect(events).toEqual(['checked', 'changed']);
+            expect(readRecord()).toEqual({ salt, key });
+            yield* Fiber.interrupt(deriving);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect.each([
+        { device: 'fast', millisPerClockRead: 0, expectedPauses: Array.from({ length: 2 }, () => 16) },
+        { device: 'slow', millisPerClockRead: 10, expectedPauses: [80, 80, 80, 80, 80, 80, 80, 40, 80, 80, 80, 80, 80, 80, 80, 40] }
+    ])('rests at least four times as long as it works on a $device device', ({ millisPerClockRead, expectedPauses }) =>
+        Effect.gen(function* () {
+            secrets.set(RAW_KEY_ENTRY, nearlyDone);
+            const pauses: number[] = [];
+            const clock = makeCountingClock(millisPerClockRead, pauses);
+
+            yield* derive.pipe(Effect.provideService(Clock.Clock, clock));
+
+            expect(pauses).toEqual(expectedPauses);
+            expect(readRecord()).toEqual({ salt, key });
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('leaves the stored key alone when the keychain cannot be read', () =>
+        Effect.gen(function* () {
+            secrets.set(RAW_KEY_ENTRY, finishedKey);
+            failures.get = RAW_KEY_ENTRY;
+
+            yield* Fiber.await(yield* deriveSteps(80));
+
+            expect(readRecord()).toEqual({ salt, key });
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('resumes from its last checkpoint after the app was closed', () =>
+        Effect.gen(function* () {
+            yield* Fiber.interrupt(yield* deriveSteps(80));
+            expect(readRecord()).toEqual(buildProgress(2_048));
+
+            yield* passSteps(80);
+            expect(readRecord()).toEqual(buildProgress(2_048));
+
+            yield* Fiber.interrupt(yield* deriveSteps(80));
+            expect(readRecord()).toEqual(buildProgress(4_096));
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect.each([
+        ['belongs to another file', progressOfAnotherFile],
+        ['cannot be parsed', '{"salt":"']
+    ])('starts over when the checkpoint %s', ([, checkpoint]) =>
+        Effect.gen(function* () {
+            secrets.set(RAW_KEY_ENTRY, checkpoint);
+
+            yield* Fiber.interrupt(yield* deriveSteps(80));
+
+            expect(readRecord()).toEqual(buildProgress(2_048));
         }).pipe(Effect.provide(testLayer))
     );
 
@@ -159,19 +249,19 @@ describe('DatabaseKeyDerivationService.derive', () => {
         Effect.gen(function* () {
             const workload = yield* Workload;
             const foregroundWork = yield* Effect.forkChild(workload.runForeground(Effect.sleep('1 minute')));
-            const fiber = yield* deriveFor('30 seconds');
-            expect(secrets.has('database_raw_key')).toBe(false);
+            const fiber = yield* deriveSteps(80);
+            expect(secrets.has(RAW_KEY_ENTRY)).toBe(false);
 
-            yield* TestClock.adjust('30 seconds');
-            yield* Fiber.join(foregroundWork);
             yield* workload.block;
             yield* TestClock.adjust('1 minute');
-            expect(secrets.has('database_raw_key')).toBe(false);
+            yield* Fiber.join(foregroundWork);
+            yield* passSteps(80);
+            expect(secrets.has(RAW_KEY_ENTRY)).toBe(false);
 
             yield* workload.unblock;
             yield* workload.run(Effect.void);
-            yield* TestClock.adjust('5 seconds');
-            expect(readRecord()).toEqual(buildProgress(8_000));
+            yield* passSteps(80);
+            expect(readRecord()).toEqual(buildProgress(2_048));
 
             yield* Fiber.interrupt(fiber);
         }).pipe(Effect.provide(testLayer))
@@ -187,7 +277,7 @@ describe('DatabaseKeyDerivationService.derive', () => {
 
             yield* derive;
 
-            expect(secrets.has('database_raw_key')).toBe(false);
+            expect(secrets.has(RAW_KEY_ENTRY)).toBe(false);
         }).pipe(Effect.provide(testLayer))
     );
 });

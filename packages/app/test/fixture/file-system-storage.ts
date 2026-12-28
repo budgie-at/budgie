@@ -8,6 +8,7 @@ export class FileSystemStorage {
     failDelete: string | null = null;
     failWrite = false;
     failCopy = false;
+    failOpen = false;
     failMoveFrom: string | null = null;
     failMoveBackFrom: string | null = null;
     crashAfterRemove = false;

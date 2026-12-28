@@ -115,11 +115,6 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 return [writer, readerPrimary, readerSecondary] as const;
             });
 
-        const openConnectionsInOwnScope = (databaseKey: string | null) =>
-            Effect.flatMap(Scope.fork(scope), ownScope =>
-                openConnections(databaseKey, ownScope).pipe(Effect.onError(() => Scope.close(ownScope, Exit.void)))
-            );
-
         const readFileSalt = Effect.acquireUseRelease(
             Effect.sync(() => new File(DATABASE_DIRECTORY, DB_NAME).open(FileMode.ReadOnly)),
             handle => Effect.promise(() => handle.readBytes(16)),
@@ -132,26 +127,64 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             Effect.catchDefect(() => Effect.succeed(null))
         );
 
-        const openWithPinOrRawKey = Effect.fnUntraced(function* (pin: string | null) {
-            const openWithPin = openConnections(pin, scope);
-            const record = isNotEmptyString(pin) ? yield* rawDatabaseKeyStore.read : null;
-
-            if (!isDefined(record) || !('key' in record) || !isDefined(record.key) || record.salt !== (yield* readFileSalt)) {
-                return yield* openWithPin;
-            }
-
-            return yield* openConnectionsInOwnScope(toSqlcipherRawKey(record.key, record.salt)).pipe(
-                Effect.catchCauseIf(
-                    cause => !Cause.hasInterrupts(cause),
-                    () =>
-                        Effect.tap(openWithPin, () =>
-                            rawDatabaseKeyStore
-                                .write({ salt: record.salt, key: null })
-                                .pipe(Effect.andThen(Effect.logWarning('sqlite:raw-key-rejected')), Effect.ignoreCause)
+        const configureConnections = ([writer, readerPrimary, readerSecondary]: Effect.Success<ReturnType<typeof openConnections>>) =>
+            Effect.gen(function* () {
+                yield* applyPragmas(writer, [
+                    writer`PRAGMA journal_mode = WAL`.raw,
+                    writer`PRAGMA foreign_keys = ON`.raw,
+                    writer`PRAGMA synchronous = NORMAL`.raw,
+                    writer`PRAGMA cache_size = -20000`.raw
+                ]);
+                yield* Effect.all(
+                    [
+                        ensureVectorTables(writer),
+                        Effect.forEach(
+                            [readerPrimary, readerSecondary],
+                            reader => applyPragmas(reader, [reader`PRAGMA query_only = 1`.raw, reader`PRAGMA cache_size = -12000`.raw]),
+                            { concurrency: 'unbounded', discard: true }
                         )
-                )
-            );
-        });
+                    ],
+                    { concurrency: 'unbounded', discard: true }
+                );
+            });
+
+        const openWithRawKey = Effect.fnUntraced(
+            function* (pin: string | null) {
+                const record = isNotEmptyString(pin) ? yield* rawDatabaseKeyStore.read : null;
+
+                if (!isDefined(record) || !('key' in record) || !isDefined(record.key) || record.salt !== (yield* readFileSalt)) {
+                    return null;
+                }
+
+                const attempt = new File(DATABASE_DIRECTORY, 'raw-key-attempt');
+                const finishAttempt = Effect.ignoreCause(Effect.sync(() => void deleteIfExists(attempt)));
+                const turnOffRawKey = rawDatabaseKeyStore
+                    .write({ salt: record.salt, key: null })
+                    .pipe(Effect.andThen(finishAttempt), Effect.andThen(Effect.logWarning('sqlite:raw-key-turned-off')), Effect.as(null));
+
+                if (attempt.exists) {
+                    return yield* turnOffRawKey;
+                }
+
+                attempt.create();
+
+                const attemptScope = yield* Scope.fork(scope);
+
+                return yield* openConnections(toSqlcipherRawKey(record.key, record.salt), attemptScope).pipe(
+                    Effect.tap(configureConnections),
+                    Effect.onError(() => Scope.close(attemptScope, Exit.void)),
+                    Effect.tap(finishAttempt),
+                    Effect.catchCauseIf(
+                        cause => !Cause.hasInterruptsOnly(cause),
+                        () => turnOffRawKey
+                    )
+                );
+            },
+            Effect.catchCauseIf(
+                cause => !Cause.hasInterruptsOnly(cause),
+                () => Effect.succeed(null)
+            )
+        );
 
         if (!DATABASE_DIRECTORY.exists) {
             yield* persistDatabaseKey(null).pipe(Effect.catchCause(Effect.logError));
@@ -167,43 +200,35 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             isLiveBeforeRecovery && isDefined(pendingSwap) && new File(DATABASE_DIRECTORY, pendingSwap.backupName).exists
                 ? pendingSwap
                 : null;
-        const openWithStoredKey = openWithPinOrRawKey(storedKey);
-        const [writer, readerPrimary, readerSecondary] = yield* isDefined(finishedSwap)
-            ? openConnectionsInOwnScope(finishedSwap.key).pipe(
-                  Effect.tap(() => databaseSwapService.commit(finishedSwap)),
-                  Effect.tap(() =>
-                      Effect.sync(() => {
-                          ['', '-wal', '-shm'].forEach(suffix => {
-                              deleteIfExists(new File(DATABASE_DIRECTORY, `${finishedSwap.backupName}${suffix}`));
-                          });
-                      })
-                  ),
-                  Effect.catchTags({ DatabaseOpenError: () => openWithStoredKey })
-              )
-            : openWithStoredKey;
+        const rawKeyConnections = isDefined(finishedSwap) ? null : yield* openWithRawKey(storedKey);
+        const openWithStoredKey = openConnections(storedKey, scope);
+        const connections =
+            rawKeyConnections ??
+            (yield* isDefined(finishedSwap)
+                ? Effect.flatMap(Scope.fork(scope), swapScope =>
+                      openConnections(finishedSwap.key, swapScope).pipe(Effect.onError(() => Scope.close(swapScope, Exit.void)))
+                  ).pipe(
+                      Effect.tap(() => databaseSwapService.commit(finishedSwap)),
+                      Effect.tap(() =>
+                          Effect.sync(() => {
+                              ['', '-wal', '-shm'].forEach(suffix => {
+                                  deleteIfExists(new File(DATABASE_DIRECTORY, `${finishedSwap.backupName}${suffix}`));
+                              });
+                          })
+                      ),
+                      Effect.catchTags({ DatabaseOpenError: () => openWithStoredKey })
+                  )
+                : openWithStoredKey);
 
         if (isDefined(pendingSwap)) {
             yield* databaseSwapService.end.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
         }
 
-        yield* applyPragmas(writer, [
-            writer`PRAGMA journal_mode = WAL`.raw,
-            writer`PRAGMA foreign_keys = ON`.raw,
-            writer`PRAGMA synchronous = NORMAL`.raw,
-            writer`PRAGMA cache_size = -20000`.raw
-        ]);
-        yield* Effect.all(
-            [
-                ensureVectorTables(writer),
-                Effect.forEach(
-                    [readerPrimary, readerSecondary],
-                    reader => applyPragmas(reader, [reader`PRAGMA query_only = 1`.raw, reader`PRAGMA cache_size = -12000`.raw]),
-                    { concurrency: 'unbounded', discard: true }
-                )
-            ],
-            { concurrency: 'unbounded', discard: true }
-        );
+        if (!isDefined(rawKeyConnections)) {
+            yield* configureConnections(connections);
+        }
 
+        const [writer, readerPrimary, readerSecondary] = connections;
         const primary = yield* makeEffectSqliteClientDatabase(writer, { onMutate: databaseChangeService.record, runQuery: identity });
         const createReplica = (reader: SqlClient.SqlClient) =>
             makeEffectSqliteClientDatabase(reader, { runQuery: SqliteClient.withAsyncQuery });

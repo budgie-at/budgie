@@ -4,8 +4,7 @@ import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 import * as SecureStore from 'expo-secure-store';
 
-import { PIN_SECURE_STORE_OPTIONS } from '../../../auth/constant/pin-secure-store-options.constant';
-import { RAW_DATABASE_KEY } from '../constant/raw-database-key.constant';
+import { RAW_DATABASE_KEY, RAW_DATABASE_KEY_OPTIONS } from '../constant/raw-database-key.constant';
 
 export class RawDatabaseKeyStore extends Context.Service<RawDatabaseKeyStore>()('@budgie/app/RawDatabaseKeyStore', {
     make: Effect.sync(() => {
@@ -23,16 +22,15 @@ export class RawDatabaseKeyStore extends Context.Service<RawDatabaseKeyStore>()(
         const RecordJsonSchema = Schema.fromJsonString(RecordSchema);
 
         return {
-            read: Effect.promise(() => SecureStore.getItemAsync(RAW_DATABASE_KEY, PIN_SECURE_STORE_OPTIONS)).pipe(
+            read: Effect.promise(() => SecureStore.getItemAsync(RAW_DATABASE_KEY, RAW_DATABASE_KEY_OPTIONS)).pipe(
                 Effect.flatMap(Schema.decodeUnknownEffect(RecordJsonSchema)),
-                Effect.orElseSucceed(() => null),
-                Effect.catchDefect(() => Effect.succeed(null))
+                Effect.orElseSucceed(() => null)
             ),
             write: (record: typeof RecordSchema.Type) =>
                 Schema.encodeEffect(RecordJsonSchema)(record).pipe(
                     Effect.catch(() => Effect.die('The raw database key record is malformed')),
                     Effect.flatMap(value =>
-                        Effect.promise(() => SecureStore.setItemAsync(RAW_DATABASE_KEY, value, PIN_SECURE_STORE_OPTIONS))
+                        Effect.promise(() => SecureStore.setItemAsync(RAW_DATABASE_KEY, value, RAW_DATABASE_KEY_OPTIONS))
                     )
                 )
         };

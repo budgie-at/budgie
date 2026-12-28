@@ -15,6 +15,7 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { Workload } from '../../service/workload.service';
+import { waitForIdle } from '../../utils/wait-for-idle.util';
 import { DB_NAME } from '../constant/db-name.constant';
 import { advancePbkdf2 } from '../utils/advance-pbkdf2.util';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
@@ -34,11 +35,12 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
             const rawDatabaseKeyStore = yield* RawDatabaseKeyStore;
             const reactivity = yield* Reactivity.Reactivity;
             const sqlcipherRounds = 256_000;
-            const roundsPerBatch = 8;
+            const roundsPerBatch = 4;
             const maxRoundsPerStep = 32;
             const maxStepMillis = 4;
-            const roundsPerCheckpoint = 8_000;
-            const pauseBetweenSteps = Duration.millis(16);
+            const roundsPerCheckpoint = 2_048;
+            const minPauseMillis = 16;
+            const pausePerStepMillis = 4;
             const SaltRowsSchema = Schema.Array(Schema.Struct({ cipher_salt: Schema.String }));
 
             const readSalt = Effect.fnUntraced(function* () {
@@ -56,6 +58,10 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                     state = advancePbkdf2(keyedPin, state, roundsPerBatch - (state.completedRounds % roundsPerBatch));
                 } while (state.completedRounds % maxRoundsPerStep !== 0 && (yield* Clock.currentTimeMillis) - startedAt < maxStepMillis);
 
+                yield* Effect.sleep(
+                    Duration.millis(Math.max(minPauseMillis, pausePerStepMillis * ((yield* Clock.currentTimeMillis) - startedAt)))
+                );
+
                 return state;
             });
 
@@ -68,15 +74,18 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                 );
 
             const storeWhenItOpensDatabase = (salt: string, key: string) =>
-                openSqliteClient(DB_NAME, toSqlcipherRawKey(key, salt)).pipe(
-                    Effect.scoped,
-                    Effect.provideService(Reactivity.Reactivity, reactivity),
-                    Effect.as(key),
-                    Effect.catchTags({
-                        DatabaseOpenError: () => Effect.as(Effect.logWarning('database-key-derivation:key-rejected'), null)
-                    }),
-                    Effect.flatMap(verifiedKey => rawDatabaseKeyStore.write({ salt, key: verifiedKey }))
-                );
+                rawDatabaseKeyStore
+                    .write({ salt, key: null })
+                    .pipe(
+                        Effect.andThen(
+                            openSqliteClient(DB_NAME, toSqlcipherRawKey(key, salt)).pipe(
+                                Effect.scoped,
+                                Effect.provideService(Reactivity.Reactivity, reactivity)
+                            )
+                        ),
+                        Effect.andThen(rawDatabaseKeyStore.write({ salt, key })),
+                        Effect.catchTags({ DatabaseOpenError: () => Effect.logWarning('database-key-derivation:key-rejected') })
+                    );
 
             return {
                 derive: Effect.fn('DatabaseKeyDerivationService.derive')(function* () {
@@ -106,6 +115,7 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                     while (state.completedRounds < sqlcipherRounds) {
                         yield* workload.awaitBackgroundAllowed;
                         yield* workload.awaitForegroundIdle;
+                        yield* waitForIdle;
                         state = yield* runStep(keyedPin, state);
 
                         if (state.completedRounds % roundsPerCheckpoint === 0) {
@@ -118,8 +128,6 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                                 })
                             );
                         }
-
-                        yield* Effect.sleep(pauseBetweenSteps);
                     }
 
                     yield* runToCompletionInLane(storeWhenItOpensDatabase(salt, bytesToHex(state.accumulator)));

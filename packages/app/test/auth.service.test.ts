@@ -14,6 +14,7 @@ import { PinAttemptService } from '../src/auth/service/pin-attempt.service';
 import { WidgetSnapshotService } from '../src/widget/service/widget-snapshot.service';
 
 import { secrets } from './fixture/expo-secure-store-fake';
+import { RAW_KEY_ENTRY } from './fixture/raw-database-key';
 
 const biometrics = vi.hoisted(() => {
     const defaults = {
@@ -151,11 +152,11 @@ describe('AuthService.ensurePinBackgroundAccessibility', () => {
     it.effect('stores the same PIN again without dropping the cached database key', () =>
         Effect.gen(function* () {
             secrets.set('user_pin', '1234');
-            secrets.set('database_raw_key', 'cached');
+            secrets.set(RAW_KEY_ENTRY, 'cached');
 
             yield* Effect.flatMap(AuthService, authService => authService.ensurePinBackgroundAccessibility());
 
-            expect(Object.fromEntries(secrets)).toEqual({ user_pin: '1234', database_raw_key: 'cached' });
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: '1234', [RAW_KEY_ENTRY]: 'cached' });
             secrets.clear();
         }).pipe(Effect.provide(authServiceLayer))
     );

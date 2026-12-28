@@ -1,4 +1,5 @@
 import { beforeEach, vi } from 'bun:test';
+import { inspect } from 'node:util';
 
 import { CloudSyncRestorePhaseEnum, CloudSyncStateStore } from '@budgie/cloud-sync';
 import { SettingsRepository } from '@budgie/contracts';
@@ -6,8 +7,11 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
+import * as Logger from 'effect/Logger';
 import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as Scope from 'effect/Scope';
 
+import { DatabaseOpenError } from '../src/@generic/drizzle/error/database-open.error';
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../src/@generic/drizzle/service/database-connection.service';
 import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/database-lifecycle.service';
@@ -20,13 +24,15 @@ import { setAsideUnopenableDatabase } from '../src/@generic/drizzle/utils/set-as
 import { DatabaseImportService } from '../src/import/service/database-import.service';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
-import { secrets } from './fixture/expo-secure-store-fake';
+import { failures, resetSecureStore, secrets } from './fixture/expo-secure-store-fake';
 import { importDependenciesLayer } from './fixture/import-dependencies-layer';
 import { inertDbLayer } from './fixture/inert-db-layer';
-import { deriveRawKeyWithNode, readFakeSalt } from './fixture/raw-database-key';
+import { inertSqlClient, makeInertSqlClient } from './fixture/inert-sql-client';
+import { deriveRawKeyWithNode, RAW_KEY_ENTRY, readFakeSalt } from './fixture/raw-database-key';
 
 import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
+const nextOpens = vi.hoisted<Effect.Effect<unknown, unknown, Scope.Scope | Reactivity.Reactivity>[]>(() => []);
 const closeWrites = vi.hoisted(() => new Map<string, string>());
 const capturedStatements = vi.hoisted<{ current: string[][] | null; existingVectorTables: readonly string[] }>(() => ({
     current: null,
@@ -72,6 +78,12 @@ vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
 
     return {
         openSqliteClient: vi.fn((filename: string, key: string | null) => {
+            const nextOpen = nextOpens.shift();
+
+            if (nextOpen !== undefined) {
+                return nextOpen;
+            }
+
             if (capturedStatements.current !== null) {
                 return Effect.suspend(() => {
                     const clientStatements: string[] = [];
@@ -582,9 +594,12 @@ describe('raw key cache', () => {
     const salt = readFakeSalt(contents).toString('hex');
     const key = deriveRawKeyWithNode('old-pin', readFakeSalt(contents));
     const cachedKey = JSON.stringify({ salt, key });
+    const turnedOffKey = JSON.stringify({ salt, key: null });
+    const unfinishedSwap = JSON.stringify({ key: 'old-pin', backupName: 'budgie.db.bak', isImport: false });
+    const attemptPath = 'documents/SQLite/raw-key-attempt';
     const wrongKey = 'ab'.repeat(32);
     const wrongCachedKey = JSON.stringify({ salt, key: wrongKey });
-    const readRecord = (): unknown => JSON.parse(secrets.get('database_raw_key') ?? 'null');
+    const readRecord = (): unknown => JSON.parse(secrets.get(RAW_KEY_ENTRY) ?? 'null');
     const openedKeys = () => vi.mocked(openSqliteClient).mock.calls.map(([, databaseKey]) => databaseKey);
     const writerAndReaders = (databaseKey: string | null) => [databaseKey, databaseKey];
     const expectBootWithPinOnly = (liveContents: string, pin: string) =>
@@ -593,14 +608,20 @@ describe('raw key cache', () => {
             yield* expectBoot({ [databasePath]: liveContents }, pin);
             expect(openedKeys()).toEqual(writerAndReaders(pin));
         });
+    const expectPinFallback = Effect.gen(function* () {
+        expect(Exit.isSuccess(yield* boot)).toBe(true);
+        expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin', [RAW_KEY_ENTRY]: turnedOffKey });
+        expect(databaseFiles()).toEqual({ [databasePath]: contents });
+    });
 
     beforeEach(() => {
         resetStorage();
-        secrets.clear();
+        resetSecureStore();
         closeWrites.clear();
+        nextOpens.length = 0;
         capturedStatements.current = null;
         secrets.set('user_pin', 'old-pin');
-        secrets.set('database_raw_key', cachedKey);
+        secrets.set(RAW_KEY_ENTRY, cachedKey);
         storage.files.set(databasePath, contents);
         storage.files.set('backup', 'another-database-file@backup-pin');
         vi.mocked(openSqliteClient).mockClear();
@@ -611,7 +632,8 @@ describe('raw key cache', () => {
             expect(Exit.isSuccess(yield* boot)).toBe(true);
 
             expect(openedKeys()).toEqual(writerAndReaders(`x'${key}${salt}'`));
-            expect(secrets.get('database_raw_key')).toBe(cachedKey);
+            expect(secrets.get(RAW_KEY_ENTRY)).toBe(cachedKey);
+            expect(databaseFiles()).toEqual({ [databasePath]: contents });
         })
     );
 
@@ -625,9 +647,9 @@ describe('raw key cache', () => {
         ['still being derived', JSON.stringify({ salt, completedRounds: 8000, chain: key + key, accumulator: key })]
     ])('opens with the PIN only when the cached key is %s', ([, record]) =>
         Effect.gen(function* () {
-            secrets.delete('database_raw_key');
+            secrets.delete(RAW_KEY_ENTRY);
             if (record !== null) {
-                secrets.set('database_raw_key', record);
+                secrets.set(RAW_KEY_ENTRY, record);
             }
 
             expect(Exit.isSuccess(yield* boot)).toBe(true);
@@ -637,7 +659,7 @@ describe('raw key cache', () => {
 
     it.effect('falls back to the PIN once when a well-formed cached key is wrong and never tries it again', () =>
         Effect.gen(function* () {
-            secrets.set('database_raw_key', wrongCachedKey);
+            secrets.set(RAW_KEY_ENTRY, wrongCachedKey);
 
             expect(Exit.isSuccess(yield* boot)).toBe(true);
             expect(openedKeys()).toEqual([`x'${wrongKey}${salt}'`, ...writerAndReaders('old-pin')]);
@@ -648,6 +670,116 @@ describe('raw key cache', () => {
             vi.mocked(openSqliteClient).mockClear();
             expect(Exit.isSuccess(yield* boot)).toBe(true);
             expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('marks the attempt on disk while the cached key is in use', () =>
+        Effect.gen(function* () {
+            const seen: boolean[] = [];
+            nextOpens.push(Effect.sync(() => void seen.push(storage.files.has(attemptPath))).pipe(Effect.andThen(Effect.die('stop here'))));
+
+            yield* boot;
+
+            expect(seen).toEqual([true]);
+            expect(storage.files.has(attemptPath)).toBe(false);
+        })
+    );
+
+    it.effect('turns the cached key off when an earlier launch died while using it', () =>
+        Effect.gen(function* () {
+            storage.files.set(attemptPath, '');
+
+            yield* expectPinFallback;
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('closes the writer and tries the PIN when a reader does not open with the cached key', () =>
+        Effect.gen(function* () {
+            const events: string[] = [];
+            const openWriter = Effect.acquireRelease(inertSqlClient, () => Effect.sync(() => void events.push('writer closed')));
+            const failReader = Effect.fail(DatabaseOpenError.make({ cause: 'reader' }));
+            const openWithPin = Effect.sync(() => void events.push('PIN tried')).pipe(Effect.andThen(inertSqlClient));
+            nextOpens.push(openWriter, failReader, openWithPin);
+
+            yield* expectPinFallback;
+            expect(events).toEqual(['writer closed', 'PIN tried']);
+            expect(openedKeys().slice(2)).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('tries the PIN when the connections open with the cached key but cannot be configured', () =>
+        Effect.gen(function* () {
+            const brokenClient = makeInertSqlClient(sql => {
+                if (sql.startsWith('PRAGMA journal_mode')) {
+                    throw new Error('disk I/O error');
+                }
+            });
+            nextOpens.push(brokenClient);
+
+            yield* expectPinFallback;
+            expect(openedKeys().slice(2)).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('opens with the PIN when the cached key cannot be read from the keychain', () =>
+        Effect.gen(function* () {
+            failures.get = RAW_KEY_ENTRY;
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('opens with the PIN when the file header cannot be read', () =>
+        Effect.gen(function* () {
+            storage.failOpen = true;
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('never tries a failed key twice, even when turning it off could not be saved', () =>
+        Effect.gen(function* () {
+            secrets.set(RAW_KEY_ENTRY, wrongCachedKey);
+            failures.set = RAW_KEY_ENTRY;
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual([`x'${wrongKey}${salt}'`, ...writerAndReaders('old-pin')]);
+
+            vi.mocked(openSqliteClient).mockClear();
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+
+            failures.set = '';
+            yield* expectPinFallback;
+        })
+    );
+
+    it.effect('stores a new PIN even when the cached key cannot be deleted', () =>
+        Effect.gen(function* () {
+            failures.delete = RAW_KEY_ENTRY;
+
+            yield* persistDatabaseKey('new-pin');
+
+            expect(secrets.get('user_pin')).toBe('new-pin');
+        })
+    );
+
+    it.effect('keeps the PIN and the key out of logs and errors when the cached key fails', () =>
+        Effect.gen(function* () {
+            const lines: string[] = [];
+            const recorder = Logger.make(({ message, cause }) => void lines.push(inspect([message, cause], { depth: null })));
+            storage.files.set(databasePath, contents.replace('old-pin', 'unknown-pin'));
+
+            const exit = yield* boot.pipe(Effect.provide(Logger.layer([recorder])));
+
+            expect(Exit.isFailure(exit)).toBe(true);
+            expect(lines).toHaveLength(1);
+            const reported = [...lines, inspect(exit, { depth: null })].join('\n');
+            expect(reported).not.toContain(key);
+            expect(reported).not.toContain('old-pin');
         })
     );
 
@@ -665,8 +797,9 @@ describe('raw key cache', () => {
             storage.files.set(databasePath, contents.replace('old-pin', 'unknown-pin'));
 
             expect(Exit.isFailure(yield* boot)).toBe(true);
-            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin', database_raw_key: cachedKey });
-            expect(storage.deleted).toEqual([]);
+            expect(openedKeys()).toEqual([`x'${key}${salt}'`, 'old-pin']);
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin', [RAW_KEY_ENTRY]: turnedOffKey });
+            expect(databaseFiles()).toEqual({ [databasePath]: contents.replace('old-pin', 'unknown-pin') });
         })
     );
 
@@ -677,6 +810,19 @@ describe('raw key cache', () => {
 
             expect(Exit.isSuccess(yield* boot)).toBe(true);
             expect(openedKeys()).toEqual(writerAndReaders(null));
+        })
+    );
+
+    it.effect('finishes an interrupted file swap with its own key before the cached key is used', () =>
+        Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db.bak', 'the-previous-database-file@previous-pin');
+            secrets.set('user_pin', 'previous-pin');
+            secrets.set('database_swap', unfinishedSwap);
+
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin' });
+            expect(databaseFiles()).toEqual({ [databasePath]: contents });
         })
     );
 
@@ -693,7 +839,7 @@ describe('raw key cache', () => {
         Effect.gen(function* () {
             yield* persistDatabaseKey(nextPin);
 
-            expect(secrets.has('database_raw_key')).toBe(false);
+            expect(secrets.has(RAW_KEY_ENTRY)).toBe(false);
         })
     );
 
@@ -702,7 +848,7 @@ describe('raw key cache', () => {
             closeWrites.set('documents/SQLite/auth-migration.db', 'rekeyed@new-pin');
 
             expect(Exit.isSuccess(yield* changePin(persistDatabaseKey('new-pin')))).toBe(true);
-            expect(secrets.has('database_raw_key')).toBe(false);
+            expect(secrets.has(RAW_KEY_ENTRY)).toBe(false);
 
             yield* expectBootWithPinOnly('rekeyed@new-pin', 'new-pin');
         })
@@ -721,7 +867,7 @@ describe('raw key cache', () => {
     it.effect('ignores the cached key when a PIN change was killed before the new PIN was stored', () =>
         Effect.gen(function* () {
             yield* killBeforeStoringPin;
-            expect(secrets.get('database_raw_key')).toBe(cachedKey);
+            expect(secrets.get(RAW_KEY_ENTRY)).toBe(cachedKey);
 
             yield* expectBootWithPinOnly('rekeyed@new-pin', 'new-pin');
         })
@@ -730,7 +876,7 @@ describe('raw key cache', () => {
     it.effect('ignores the cached key after a backup with another PIN is imported', () =>
         Effect.gen(function* () {
             expect(Exit.isSuccess(yield* importBackup('backup-pin'))).toBe(true);
-            expect(secrets.has('database_raw_key')).toBe(false);
+            expect(secrets.has(RAW_KEY_ENTRY)).toBe(false);
 
             yield* expectBootWithPinOnly('another-database-file@backup-pin', 'backup-pin');
         })

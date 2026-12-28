@@ -1,5 +1,7 @@
 import { pbkdf2Sync } from 'node:crypto';
 
+export const RAW_KEY_ENTRY = 'database_raw_key:database_raw_key';
+
 export const readFakeSalt = (contents: string) => Buffer.from(contents).subarray(0, 16);
 
 export const deriveRawKeyWithNode = (pin: string, salt: Uint8Array) => pbkdf2Sync(pin, salt, 256_000, 32, 'sha512').toString('hex');
