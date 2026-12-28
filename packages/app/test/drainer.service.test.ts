@@ -157,7 +157,7 @@ const clearFlags = (flagged: Set<number>, embedded: number[]): void => {
 const boostToEnd = Effect.fnUntraced(function* (boost: Effect.Effect<void, never, Db>) {
     const boosting = yield* Effect.forkChild(boost);
     yield* advance(1);
-    expect(boosting.pollUnsafe()).toBeDefined();
+    expect(boosting.pollUnsafe()).toMatchObject({ _tag: 'Success' });
 });
 
 const startFailingDrainer = Effect.fnUntraced(function* (failures: number) {
