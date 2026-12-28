@@ -41,22 +41,22 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
             yield* logAndContinue(walletCaptureImportService.drain());
             yield* logAndContinue(exchangeRateBackgroundService.sync);
             if (yield* workload.hasQueuedUserWork) {
-                return false;
+                return null;
             }
 
-            yield* logAndContinue(monobankSyncService.sync());
+            const monobankComplete = yield* logAndContinue(monobankSyncService.syncAvailable);
             if (yield* workload.hasQueuedUserWork) {
-                return false;
+                return null;
             }
 
             yield* logAndContinue(binanceSyncService.sync());
             if (yield* workload.hasQueuedUserWork) {
-                return false;
+                return null;
             }
 
             yield* logAndContinue(enableBankingSyncService.sync());
 
-            return true;
+            return { hasContinuation: monobankComplete === false };
         });
 
         return {
@@ -72,7 +72,7 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                 return now >= lastSyncAt && now - lastSyncAt < foregroundSyncCooldownMs;
             }),
             sync: Effect.fn('AppDataSyncService.sync')(function* () {
-                const isComplete = yield* syncSources();
+                const sourceResult = yield* syncSources();
 
                 yield* logAndContinue(siriCatalogService.publish());
                 yield* logAndContinue(
@@ -87,13 +87,13 @@ export class AppDataSyncService extends Context.Service<AppDataSyncService>()('@
                     )
                 );
 
-                if (isComplete) {
+                if (sourceResult?.hasContinuation === false) {
                     const completedAt = yield* Clock.currentTimeMillis;
 
                     yield* Ref.set(lastCompletedSyncAt, completedAt);
                 }
 
-                return isComplete;
+                return isDefined(sourceResult);
             }),
             drainWalletCapturesOnInvocation: Stream.runForEach(walletCaptureNativeService.captureInvocations, () =>
                 logAndContinue(walletCaptureImportService.drain())

@@ -7,6 +7,7 @@ import type * as HttpClient from 'effect/http/HttpClient';
 
 export interface PollingSyncServiceDefinitionInterface extends SyncServiceDefinitionInterface {
     readonly rateLimitMs: number;
+    readonly deferScheduledCooldown?: boolean;
     readonly forwardSyncStaleThresholdMs?: number;
     readonly isBackwardForegroundOnly?: boolean;
     readonly shouldRequestSyncWhenEnabled?: boolean;

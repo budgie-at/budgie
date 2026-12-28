@@ -62,7 +62,7 @@ const appDataSyncTestLayer = Layer.effect(AppDataSyncService, AppDataSyncService
             ),
             Layer.mock(AccountBalanceIncrementalService)({ updateAllBalances: () => Effect.succeed(0) }),
             Layer.mock(ExchangeRateBackgroundService)({ sync: Effect.void }),
-            Layer.mock(MonobankSyncService)({ sync: () => Effect.succeed(true) }),
+            Layer.mock(MonobankSyncService)({ syncAvailable: Effect.succeed(true) }),
             Layer.mock(BinanceSyncService)({ sync: () => Effect.succeed(true) }),
             Layer.mock(EnableBankingSyncService)({ sync: () => Effect.succeed(true) }),
             Layer.mock(WalletCaptureImportService)({ drain: () => Effect.succeed([]) }),

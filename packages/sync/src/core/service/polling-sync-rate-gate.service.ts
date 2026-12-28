@@ -22,14 +22,18 @@ export class PollingSyncRateGate extends Context.Service<PollingSyncRateGate>()(
 
         return {
             requestReadyAtMs: (token: string) => Effect.map(Clock.currentTimeMillis, nowMs => resolveNextRequestAtMs(token, nowMs)),
-            waitForRequest: Effect.fn('PollingSyncRateGate.waitForRequest')(function* (token: string, deadlineAtMs: number) {
+            waitForRequest: Effect.fn('PollingSyncRateGate.waitForRequest')(function* (
+                token: string,
+                deadlineAtMs: number,
+                deferCooldown: boolean
+            ) {
                 const nowMs = yield* Clock.currentTimeMillis;
                 const nextRequestAtMs = resolveNextRequestAtMs(token, nowMs);
                 if (nextRequestAtMs <= nowMs) {
                     return null;
                 }
 
-                if (nextRequestAtMs >= deadlineAtMs || (yield* syncWorkload.hasQueuedWork)) {
+                if (deferCooldown || nextRequestAtMs >= deadlineAtMs || (yield* syncWorkload.hasQueuedWork)) {
                     return nextRequestAtMs;
                 }
 
@@ -47,7 +51,8 @@ export class PollingSyncRateGate extends Context.Service<PollingSyncRateGate>()(
             }),
             shouldYieldAfterBatch: Effect.fn('PollingSyncRateGate.shouldYieldAfterBatch')(function* (
                 deadlineAtMs: number,
-                rateLimitMs: number
+                rateLimitMs: number,
+                deferCooldown: boolean
             ) {
                 const nowMs = yield* Clock.currentTimeMillis;
                 if (rateLimitMs > MAX_INLINE_WAIT_MS) {
@@ -57,7 +62,7 @@ export class PollingSyncRateGate extends Context.Service<PollingSyncRateGate>()(
                     return true;
                 }
 
-                if ((yield* syncWorkload.hasQueuedWork) || nowMs + rateLimitMs > deadlineAtMs) {
+                if ((deferCooldown && rateLimitMs > 0) || (yield* syncWorkload.hasQueuedWork) || nowMs + rateLimitMs > deadlineAtMs) {
                     return true;
                 }
 

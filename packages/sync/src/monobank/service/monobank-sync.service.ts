@@ -336,6 +336,7 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
             accountType: AccountTypeEnum.BANK_SYNC,
             rateLimitMs: MONOBANK_RATE_LIMIT_MS,
             shouldRequestSyncWhenEnabled: true,
+            deferScheduledCooldown: true,
             shouldKeepFailedSyncEnabledAfterError: error => Schema.is(SyncNetworkError)(error),
             generateAccountTitle,
             accountIcon: account => (account.type === SyncAccountTypeEnum.JAR ? UserIconNameEnum.PiggyBank : UserIconNameEnum.Landmark),

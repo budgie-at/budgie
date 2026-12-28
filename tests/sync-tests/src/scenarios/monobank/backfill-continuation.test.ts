@@ -32,6 +32,7 @@ import {
     withoutRequestTimeout,
     Workload
 } from '../../harness';
+import { seedMonobankForwardSyncAccounts } from '../../harness/monobank/seed-monobank-forward-sync-accounts';
 import { mockServer } from '../../harness/scenario/mock-server';
 import { testRuntime } from '../../harness/scenario/test-runtime';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
@@ -54,7 +55,79 @@ const advanceWindows = Effect.fnUntraced(function* (count: number) {
     }
 });
 
+const runStartup = Effect.fnUntraced(function* () {
+    const workload = yield* Workload;
+    const service = yield* AppDataSyncService;
+    const startup = yield* Effect.forkChild(workload.run(service.sync()).pipe(Effect.timeout('5 seconds')));
+
+    for (let step = 0; step < 5; step += 1) {
+        yield* TestClock.withLive(Effect.sleep(10));
+        yield* TestClock.adjust(1000);
+    }
+
+    return yield* Fiber.join(startup);
+});
+
 describe('monobank/backfill-continuation', () => {
+    it.effect('releases startup during cooldown and visits each forward account once across repeated starts', () =>
+        Effect.gen(function* () {
+            const accounts = ['mono-first', 'mono-second', 'mono-third', 'mono-fourth'];
+            const requests: string[] = [];
+
+            yield* TestClock.setTime(Date.now());
+            yield* synchronizeTestClock;
+            yield* seedMonobankForwardSyncAccounts(accounts, new Date(Date.now() - 3_600_000));
+            mockServer.use(
+                http.get(statementEndpoint, ({ params }) => {
+                    requests.push(String(params['account']));
+
+                    return HttpResponse.json([]);
+                })
+            );
+
+            for (let launch = 0; launch < 2; launch += 1) {
+                expect(yield* runStartup()).toBe(true);
+                expect(requests).toEqual([accounts[0]]);
+            }
+
+            yield* TestClock.adjust(MONOBANK_RATE_LIMIT_MS - 10_001);
+            expect(requests).toHaveLength(1);
+            yield* advanceWindows(8);
+            expect(requests).toEqual(accounts);
+        }).pipe(Effect.scoped, Effect.provide(TestClockLayer))
+    );
+
+    it.effect('resumes interrupted startup history on foreground without losing the token cooldown', () =>
+        Effect.gen(function* () {
+            const service = yield* AppDataSyncService;
+            const workload = yield* Workload;
+            const start = new Date();
+            const requestedFrom: number[] = [];
+
+            yield* TestClock.setTime(start.getTime());
+            yield* synchronizeTestClock;
+            const sync = yield* setupBackwardSweepFixture(start, 2);
+            mockServer.use(
+                http.get(statementEndpoint, ({ params }) => {
+                    requestedFrom.push(Number(params['from']));
+
+                    return HttpResponse.json([]);
+                })
+            );
+
+            yield* runStartup();
+            yield* workload.interruptBackground;
+            expect(yield* service.isWithinForegroundCooldown).toBe(false);
+            yield* TestClock.adjust(10_000);
+            yield* runStartup();
+            yield* TestClock.adjust(39_999);
+            expect(requestedFrom).toHaveLength(1);
+            yield* advanceWindows(4);
+            expect(requestedFrom[1]).toBeLessThan(requestedFrom[0]);
+            expect(yield* fetchSyncById(sync.id)).toMatchObject({ mode: SyncModeEnum.FORWARD, errorCount: 0 });
+        }).pipe(Effect.scoped, Effect.provide(TestClockLayer))
+    );
+
     it.effect('finishes at least four backward windows after queued user work from one start', () =>
         Effect.gen(function* () {
             const monobankSyncService = yield* MonobankSyncService;

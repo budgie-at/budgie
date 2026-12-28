@@ -32,9 +32,15 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
     const rateGate = yield* PollingSyncRateGate.make;
     const attemptSemaphore = yield* Semaphore.make(1);
     const forwardSyncStaleThresholdMs = definition.forwardSyncStaleThresholdMs ?? 2 * 60 * 1000;
-    const processedForwardSyncIds = new Set<number>();
-    const exhaustedSyncIds = new Set<number>();
-    const isNotExhausted = (sync: SyncEntityInterface) => !exhaustedSyncIds.has(sync.id);
+    const makeProgress = (deferCooldown: boolean) => ({
+        deferCooldown,
+        processedForwardSyncIds: new Set<number>(),
+        exhaustedSyncIds: new Set<number>()
+    });
+    let progress = makeProgress(false);
+    const isNotExhausted = (sync: SyncEntityInterface) => !progress.exhaustedSyncIds.has(sync.id);
+    const isPendingForward = (sync: SyncEntityInterface) =>
+        isNotExhausted(sync) && (!isDefined(sync.forwardSyncedAt) || !progress.processedForwardSyncIds.has(sync.id));
     const applyProgressUpdate =
         definition.applyProgressUpdate ??
         ((sync: SyncEntityInterface, result: SyncBatchResultInterface) =>
@@ -48,10 +54,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         nowMs => definition.isRunDeferred?.() === true || nowMs >= runDeadlineAtMs || rateGate.isBackedOff(nowMs)
     );
 
-    const sleepWithinDeadline = Effect.flatMap(Clock.currentTimeMillis, nowMs =>
-        Effect.sleep(Math.min(definition.rateLimitMs, Math.max(0, runDeadlineAtMs - nowMs)))
-    );
-
     const resolveSyncToken = (sync: SyncEntityInterface) =>
         syncIntegrationTokenService.resolveAccountToken(definition.provider, sync.accountId);
 
@@ -62,7 +64,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         const nowMs = yield* Clock.currentTimeMillis;
         let pendingSync: SyncEntityInterface | null = null;
         let earliestRequestAtMs = Number.POSITIVE_INFINITY;
-        const candidates = [...backwardSyncs, ...forwardSyncs.filter(sync => !processedForwardSyncIds.has(sync.id))].filter(isNotExhausted);
+        const candidates = [...backwardSyncs.filter(isNotExhausted), ...forwardSyncs.filter(isPendingForward)];
         for (const sync of candidates) {
             const requestReadyAtMs = yield* Effect.flatMap(resolveSyncToken(sync), syncToken => rateGate.requestReadyAtMs(syncToken));
             const requestAtMs = Math.max(nowMs, requestReadyAtMs);
@@ -81,11 +83,9 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
     const processPendingSync = Effect.fnUntraced(function* (pendingSync: SyncEntityInterface) {
         failedSyncId = pendingSync.id;
         const token = yield* resolveSyncToken(pendingSync);
-        const nextRequestAtMs = yield* rateGate.waitForRequest(token, runDeadlineAtMs);
+        const nextRequestAtMs = yield* rateGate.waitForRequest(token, runDeadlineAtMs, progress.deferCooldown);
         if (isDefined(nextRequestAtMs)) {
-            if (!Number.isFinite(runDeadlineAtMs)) {
-                nextContinuationAtMs = nextRequestAtMs;
-            }
+            nextContinuationAtMs = Number.isFinite(runDeadlineAtMs) ? null : nextRequestAtMs;
 
             return false;
         }
@@ -103,7 +103,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
                 );
                 yield* applyProgressUpdate(pendingSync, result);
                 if (pendingSync.mode === SyncModeEnum.FORWARD && result.completed) {
-                    processedForwardSyncIds.add(pendingSync.id);
+                    progress.processedForwardSyncIds.add(pendingSync.id);
                 }
                 failedSyncId = null;
 
@@ -114,7 +114,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
     });
 
     const shouldYieldAfterBatch = Effect.fnUntraced(function* (rateLimitMs: number = definition.rateLimitMs) {
-        const shouldYield = yield* rateGate.shouldYieldAfterBatch(runDeadlineAtMs, rateLimitMs);
+        const shouldYield = yield* rateGate.shouldYieldAfterBatch(runDeadlineAtMs, rateLimitMs, progress.deferCooldown);
         if (shouldYield && !Number.isFinite(runDeadlineAtMs)) {
             nextContinuationAtMs = rateLimitMs === 0 ? yield* Clock.currentTimeMillis : yield* rateGate.lastRequestReadyAtMs;
         }
@@ -142,18 +142,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         }
 
         return (definition.isRunWorkComplete?.() !== true && ((yield* shouldYieldAfterBatch()) || (yield* shouldStopProcessing))) || null;
-    });
-
-    const retryAfterError = Effect.fnUntraced(function* (enabledSyncs: SyncEntityInterface[], errorMessage: string) {
-        const syncToRetry = enabledSyncs.find(sync => sync.id === failedSyncId) ?? enabledSyncs[0];
-        if (!isDefined(syncToRetry) || syncToRetry.errorCount >= 3) {
-            return false;
-        }
-
-        yield* syncRepository.recordError(syncToRetry.id, errorMessage);
-        yield* sleepWithinDeadline;
-
-        return true;
     });
 
     const resolveSyncsToDisable = Effect.fnUntraced(function* (enabledSyncs: SyncEntityInterface[], error: unknown) {
@@ -191,7 +179,17 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             return false;
         }
 
-        if (definition.isRetryableError?.(error) !== false && (yield* retryAfterError(enabledSyncs, errorMessage))) {
+        const syncToRetry = enabledSyncs.find(sync => sync.id === failedSyncId) ?? enabledSyncs[0];
+        if (definition.isRetryableError?.(error) !== false && syncToRetry.errorCount < 3) {
+            yield* syncRepository.recordError(syncToRetry.id, errorMessage);
+            const nowMs = yield* Clock.currentTimeMillis;
+            if (progress.deferCooldown) {
+                nextContinuationAtMs = nowMs + definition.rateLimitMs;
+
+                return true;
+            }
+            yield* Effect.sleep(Math.min(definition.rateLimitMs, Math.max(0, runDeadlineAtMs - nowMs)));
+
             return null;
         }
 
@@ -208,7 +206,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         yield* Effect.forEach(failedSyncs, sync => markFailed(sync, { enabled: keepEnabled }), { discard: true });
 
         if (keepEnabled && isNotEmptyArray(failedSyncs)) {
-            failedSyncs.forEach(sync => exhaustedSyncIds.add(sync.id));
+            failedSyncs.forEach(sync => progress.exhaustedSyncIds.add(sync.id));
             failedSyncId = null;
 
             return (yield* shouldYieldAfterBatch(0)) ? true : null;
@@ -225,32 +223,28 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             result = yield* Effect.catchCauseIf(runSyncPass(), Predicate.not(Cause.hasInterruptsOnly), handleError);
         }
 
-        return result && exhaustedSyncIds.size === 0;
+        return result && progress.exhaustedSyncIds.size === 0;
     });
 
-    const runSyncAttempt = Effect.fnUntraced(function* (deadlineAtMs: number) {
+    const runSyncAttempt = Effect.fnUntraced(function* (deadlineAtMs: number, runProgress: typeof progress) {
+        progress = runProgress;
         runDeadlineAtMs = deadlineAtMs;
         failedSyncId = null;
         nextContinuationAtMs = null;
-        processedForwardSyncIds.clear();
-        exhaustedSyncIds.clear();
 
         const result = yield* runSyncLoop().pipe(Effect.ensuring(Effect.sync(() => definition.afterSyncRun?.())));
 
         const continuationAtMs = nextContinuationAtMs;
-        if (!isDefined(continuationAtMs)) {
-            return { result, continuationAtMs };
-        }
-
         const hasPendingWork =
-            isDefined(failedSyncId) ||
-            (yield* syncRepository.getPendingBackwardSync(definition.provider)).some(isNotExhausted) ||
-            (yield* syncRepository.getPendingForwardSync(definition.provider, forwardSyncStaleThresholdMs)).some(isNotExhausted);
+            isDefined(continuationAtMs) &&
+            (isDefined(failedSyncId) ||
+                (yield* syncRepository.getPendingBackwardSync(definition.provider)).some(isNotExhausted) ||
+                (yield* syncRepository.getPendingForwardSync(definition.provider, forwardSyncStaleThresholdMs)).some(isPendingForward));
 
         return { result, continuationAtMs: hasPendingWork ? continuationAtMs : null };
     });
 
-    const runContinuation = Effect.fnUntraced(function* (firstContinuationAtMs: number) {
+    const runContinuation = Effect.fnUntraced(function* (firstContinuationAtMs: number, runProgress: typeof progress) {
         let continuationAtMs: number | null = firstContinuationAtMs;
         while (isDefined(continuationAtMs)) {
             yield* Effect.sleep(Math.max(0, continuationAtMs - (yield* Clock.currentTimeMillis)));
@@ -260,26 +254,34 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
                         return { continuationAtMs: yield* Clock.currentTimeMillis };
                     }
 
-                    return yield* attemptSemaphore.withPermit(runSyncAttempt(Number.POSITIVE_INFINITY));
+                    return yield* attemptSemaphore.withPermit(runSyncAttempt(Number.POSITIVE_INFINITY, runProgress));
                 })
             ));
         }
     });
 
-    const sync = Effect.fn('AbstractPollingSyncService.sync')(function* (deadlineAtMs: number = Number.POSITIVE_INFINITY) {
-        const { result, continuationAtMs } = yield* attemptSemaphore.withPermit(runSyncAttempt(deadlineAtMs));
+    const startSync = Effect.fn('AbstractPollingSyncService.sync')(function* (deadlineAtMs: number, deferCooldown: boolean) {
+        const runProgress = makeProgress(deferCooldown);
+        const attempt = yield* attemptSemaphore.withPermit(runSyncAttempt(deadlineAtMs, runProgress));
+        const { continuationAtMs } = attempt;
         if (isDefined<number>(continuationAtMs)) {
             yield* syncWorkload.schedule(
                 `sync:${definition.provider}`,
-                runContinuation(continuationAtMs).pipe(Effect.ignoreCause({ log: true }))
+                runContinuation(continuationAtMs, runProgress).pipe(Effect.ignoreCause({ log: true }))
             );
         }
 
-        return result;
+        return attempt;
     });
 
+    const sync = (deadlineAtMs: number = Number.POSITIVE_INFINITY) => Effect.map(startSync(deadlineAtMs, false), attempt => attempt.result);
+    const syncAvailable = Effect.map(
+        startSync(Number.POSITIVE_INFINITY, definition.deferScheduledCooldown === true),
+        attempt => !isDefined(attempt.continuationAtMs)
+    );
+
     const requestSync = Effect.fnUntraced(function* () {
-        yield* Effect.forkDetach(syncWorkload.run(sync()).pipe(Effect.ignoreCause({ log: true })));
+        yield* Effect.forkDetach(syncWorkload.run(syncAvailable).pipe(Effect.ignoreCause({ log: true })));
     });
 
     const syncService = yield* makeSyncService(definition, enabled =>
@@ -289,6 +291,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
     return {
         ...syncService,
         sync,
+        syncAvailable,
         requestSync,
         updateAccountToken: (accountId: number, token: string) =>
             syncIntegrationTokenService.updateAccountToken(definition.provider, accountId, token)
