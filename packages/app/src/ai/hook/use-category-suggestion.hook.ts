@@ -41,7 +41,8 @@ export const useCategorySuggestion = (params: UseCategorySuggestionParams): UseS
     const { status, suggestions } = useSuggestionBase({
         enabled,
         readyChecks: [embeddingReady, !isMccLoading, !isCategoriesLoading, hasCategoriesLoaded],
-        requestKeyParts: [transactionTitle, mccCategoryId, comment, aiContext, enabled, embeddingReady, categories.length],
+        scopeKeyParts: [transactionTitle, mccCategoryId, aiContext, enabled, embeddingReady, categories.length],
+        comment,
         fetchSuggestions
     });
 

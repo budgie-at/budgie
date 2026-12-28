@@ -1,7 +1,6 @@
-import { SuggestionInternalStatus, SuggestionStatus, UseSuggestionReturnInterface } from '@budgie/ai';
+import { SuggestionStatus, UseSuggestionReturnInterface } from '@budgie/ai';
 import { useAtomMount, useAtomValue } from '@effect/atom-react/Hooks';
-import * as Effect from 'effect/Effect';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { emptyFn } from '@rnw-community/shared';
 
@@ -11,14 +10,20 @@ import { aiModelResidencyAtom } from '../constant/ai-model-residency-atom.consta
 import { embeddingProgressSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
 import { EMBEDDING_COMPLETENESS_THRESHOLD } from '../constant/embedding-completeness-threshold.constant';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
+import { resolveSuggestionResult } from '../utils/resolve-suggestion-result.util';
+import { runSuggestionRequest } from '../utils/run-suggestion-request.util';
 
 import type { AppServices } from '../../@generic/runtime/app.runtime';
+import type { SuggestionRequestInterface } from '../interface/suggestion-request.interface';
+import type { SuggestionResultInterface } from '../interface/suggestion-result.interface';
 import type * as Cause from 'effect/Cause';
+import type * as Effect from 'effect/Effect';
 
 interface UseSuggestionBaseParams<T> {
     readonly enabled: boolean;
     readonly readyChecks: readonly boolean[];
-    readonly requestKeyParts: readonly unknown[];
+    readonly scopeKeyParts: readonly unknown[];
+    readonly comment: string;
     readonly fetchSuggestions: () => Effect.Effect<T[], Cause.YieldableError, AppServices>;
 }
 
@@ -26,22 +31,17 @@ interface UseSuggestionBaseReturn<T> extends UseSuggestionReturnInterface<T> {
     readonly refresh: () => void;
 }
 
-interface SuggestionResultInterface<T> {
-    readonly key: string | null;
-    readonly status: SuggestionInternalStatus;
-    readonly suggestions: T[];
-}
-
 export const useSuggestionBase = <T>(params: UseSuggestionBaseParams<T>): UseSuggestionBaseReturn<T> => {
-    const { enabled, readyChecks, requestKeyParts, fetchSuggestions } = params;
-    const requestKey = JSON.stringify(requestKeyParts);
+    const { enabled, readyChecks, scopeKeyParts, comment, fetchSuggestions } = params;
+    const scopeKey = JSON.stringify(scopeKeyParts);
     const isReady = enabled && readyChecks.every(Boolean);
 
     const [result, setResult] = useState<SuggestionResultInterface<T>>({
-        key: null,
+        request: null,
         status: 'idle',
         suggestions: []
     });
+    const lastRequestRef = useRef<SuggestionRequestInterface | null>(null);
     const { refresh, refreshVersion } = useFocusRefreshVersion();
     const startFetchSuggestions = useEffectEvent(() => fetchSuggestions());
     const progress = useAtomValue(embeddingProgressSnapshotAtom, snapshot => snapshot.percent);
@@ -54,30 +54,16 @@ export const useSuggestionBase = <T>(params: UseSuggestionBaseParams<T>): UseSug
             return emptyFn;
         }
 
-        const fiber = appRuntime.runFork(
-            Effect.sync(() => {
-                setResult({ key: requestKey, status: 'loading', suggestions: [] });
-            }).pipe(
-                Effect.andThen(startFetchSuggestions()),
-                Effect.match({
-                    onSuccess: suggestions => {
-                        setResult({ key: requestKey, status: 'success', suggestions });
-                    },
-                    onFailure: () => {
-                        setResult({ key: requestKey, status: 'error', suggestions: [] });
-                    }
-                })
-            )
-        );
+        const request = { scopeKey, comment };
+        const fiber = appRuntime.runFork(runSuggestionRequest(request, lastRequestRef.current, startFetchSuggestions(), setResult));
+        lastRequestRef.current = request;
 
         return () => {
             fiber.interruptUnsafe();
         };
-    }, [isReady, requestKey, refreshVersion, isEmbeddingIncomplete]);
+    }, [isReady, scopeKey, comment, refreshVersion, isEmbeddingIncomplete]);
 
-    const currentResult: SuggestionResultInterface<T> =
-        result.key === requestKey ? result : { key: requestKey, status: 'idle', suggestions: [] };
-
+    const currentResult = resolveSuggestionResult(result, { scopeKey, comment });
     const isInitializing = enabled && !isReady && currentResult.status === 'idle';
     const status: SuggestionStatus = isInitializing ? 'initializing' : currentResult.status;
 
