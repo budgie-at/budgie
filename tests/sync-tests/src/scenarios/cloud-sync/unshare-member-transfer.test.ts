@@ -176,9 +176,9 @@ const start = ({ payer, zones, delivery, hasUserName = true }: HouseholdInterfac
             exchangePayer: exchangeBetween(devices.slice(0, 2)),
             sendOther: uploadDevice(memberDb, otherClouds),
             runSteps,
-            takeForTablet: (takenZones: readonly string[]) => {
+            takeForTablet: (takenZones: readonly string[], deviceId = 'tablet') => {
                 const batches = takenZones.flatMap(zone =>
-                    (zone === HOUSEHOLD_SYNC_ZONE ? household : payerClouds.personal).pull(`tablet-${zone}`, delivery)
+                    (zone === HOUSEHOLD_SYNC_ZONE ? household : payerClouds.personal).pull(`${deviceId}-${zone}`, delivery)
                 );
 
                 return { records: batches.flatMap(batch => batch.records), deletions: batches.flatMap(batch => batch.deletions) };
@@ -562,6 +562,31 @@ describe('cloud-sync/un-sharing the account at the other end of a transfer betwe
                 ).toEqual([{ type }, { type: 'TRANSFER' }]);
                 yield* exchange;
                 yield* expectPayer({ ...own, ...other });
+            })
+        );
+
+        it.effect.each(briefRows)('keeps an amount changed after a restore while the other half comes back first: %j', row =>
+            Effect.gen(function* () {
+                const { exchange, expectFamily, unshare, share, sendOther, takeForTablet, applyOnTablet, other } =
+                    yield* startWithTransfer(row);
+
+                yield* unshare;
+                yield* exchange;
+                yield* share;
+                yield* sendOther;
+                yield* tabletDb.$client.unsafe('UPDATE sync_record SET payload = NULL');
+                yield* tabletDb.$client.unsafe(
+                    `UPDATE transaction_entries SET amount = ? WHERE transaction_id = (SELECT id FROM transactions WHERE ${LIVE_TRANSFER})`,
+                    [3 * PRECISION]
+                );
+                yield* editsOf(tabletDb).refresh;
+
+                for (const zone of householdFirst) {
+                    yield* applyOnTablet(takeForTablet([zone], 'restored'));
+                }
+
+                yield* exchange;
+                yield* expectFamily({ [PRIVATE]: row.isIncoming ? 2 : -4, ...other }, other);
             })
         );
 

@@ -94,7 +94,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
         const hasHome = Effect.fnUntraced(function* (half: SyncApplyItemInterface['decoded'], items: readonly SyncApplyItemInterface[]) {
             const linkId = half.recordName;
             const queued = items.filter(({ decoded }) => decoded.linkId === linkId).map(({ decoded }) => decoded);
-            const stored = (yield* repository.findFamilyRecords(linkId)).filter(({ syncId }) => syncId !== linkId);
+            const stored = yield* repository.findFamilyRecords(linkId);
             const waiting = yield* pendingRepository.findPendingByKeys(
                 [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].flatMap(syncZone => stored.map(({ syncId }) => ({ syncZone, syncId })))
             );
