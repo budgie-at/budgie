@@ -40,7 +40,7 @@ export class EmbeddingDrainerService extends Context.Service<EmbeddingDrainerSer
                     snapshot,
                     fetchPending: index.next,
                     countPending: index.countPending,
-                    afterBatch: index.flush.pipe(Effect.andThen(embeddingProgressStore.refresh()))
+                    afterBatch: Effect.uninterruptible(index.flush).pipe(Effect.andThen(embeddingProgressStore.refresh()))
                 },
                 aiModelResidencyService
             );

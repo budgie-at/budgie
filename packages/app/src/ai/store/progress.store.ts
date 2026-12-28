@@ -18,16 +18,31 @@ export class ProgressStore {
             if (now - this.lastRefreshAt < this.throttleMs) {
                 return;
             }
-            this.lastRefreshAt = now;
-            const [total, pending] = yield* this.countTotalAndPending;
-            const percent = total === 0 ? ProgressStore.FULL_PERCENT : Math.round(((total - pending) / total) * ProgressStore.FULL_PERCENT);
-            appAtomRegistry.set(this.snapshot, { percent, pending, total });
+            yield* this.updateProgress(now);
         },
         effect => this.lock.withPermit(Effect.ignore(effect))
     );
 
+    readonly refreshPending = Effect.fn('ProgressStore.refreshPending')(
+        function* (this: ProgressStore) {
+            const now = yield* Clock.currentTimeMillis;
+
+            return yield* this.updateProgress(now);
+        },
+        effect => this.lock.withPermit(effect)
+    );
+
     private readonly lock = Semaphore.makeUnsafe(1);
     private lastRefreshAt = 0;
+
+    private readonly updateProgress = Effect.fnUntraced(function* (this: ProgressStore, now: number) {
+        this.lastRefreshAt = now;
+        const [total, pending] = yield* this.countTotalAndPending;
+        const percent = total === 0 ? ProgressStore.FULL_PERCENT : Math.round(((total - pending) / total) * ProgressStore.FULL_PERCENT);
+        appAtomRegistry.set(this.snapshot, { percent, pending, total });
+
+        return pending;
+    });
 
     constructor(
         readonly snapshot: Atom.Writable<ProgressSnapshotInterface>,

@@ -1,6 +1,6 @@
 import { vi } from 'bun:test';
 
-import { ExchangeRateEntityTable, TransactionEntityTable } from '@budgie/contracts';
+import { DbError, ExchangeRateEntityTable, TransactionEntityTable } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { getTableName } from 'drizzle-orm';
 import * as Context from 'effect/Context';
@@ -69,7 +69,7 @@ interface HarnessOptions {
     readonly pending?: number;
     readonly relaxedIntervalMs?: number;
     readonly modelLeaseMode?: Effect.Effect<DrainerModelLeaseEnum>;
-    readonly countPending?: Effect.Effect<number>;
+    readonly countPending?: Effect.Effect<number, DbError>;
     readonly afterBatch?: Effect.Effect<void>;
 }
 
@@ -86,7 +86,7 @@ const makeHarness = Effect.fnUntraced(function* ({
     const fetches: number[] = [];
     const counter = { pending };
     const snapshot = Atom.keepAlive(Atom.make<DrainerSnapshotInterface>({ state: DrainerStateEnum.IDLE, pending, errorMessage: null }));
-    const drainer = yield* makeDrainer<never>(
+    const drainer = yield* makeDrainer<DbError>(
         {
             subsystem: AiSubsystemNameEnum.EMBEDDING,
             ...(modelLeaseMode && { modelLeaseMode }),
@@ -154,7 +154,7 @@ const clearFlags = (flagged: Set<number>, embedded: number[]): void => {
     embedded.forEach(id => flagged.delete(id));
 };
 
-const boostToEnd = Effect.fnUntraced(function* (boost: Effect.Effect<void, never, Db>) {
+const boostToEnd = Effect.fnUntraced(function* (boost: Effect.Effect<void, DbError, Db>) {
     const boosting = yield* Effect.forkChild(boost);
     yield* advance(1);
     expect(boosting.pollUnsafe()).toMatchObject({ _tag: 'Success' });
@@ -508,6 +508,81 @@ describe('DrainerService boost', () => {
             expect(embeds).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
             expect(fetches).toEqual([3, 3, 3, 3]);
             expect(flagged.size).toBe(0);
+        }).pipe(provide)
+    );
+
+    for (const failures of [1, 2, Number.POSITIVE_INFINITY]) {
+        it.effect(`retries only the count after a stale zero and ${failures} failed reads`, () =>
+            Effect.gen(function* () {
+                const writes: number[] = [];
+                const flushes: number[] = [];
+                let reads = 0;
+                let pending = 0;
+                const { drainer, fetches, snapshot } = yield* makeHarness({
+                    rows: (_, limit) =>
+                        Array.from({ length: Math.min(pending, limit) }, () =>
+                            Effect.sync(() => {
+                                writes.push(pending);
+                                pending -= 1;
+                            })
+                        ),
+                    afterBatch: Effect.sync(() => void flushes.push(writes.length)),
+                    countPending: Effect.suspend(() => {
+                        if (writes.length > 0) {
+                            reads += 1;
+                        }
+                        if (reads > 0 && reads <= failures) {
+                            return Effect.fail(DbError.make({ cause: new Error('SQLITE_BUSY') }));
+                        }
+
+                        return Effect.succeed(pending);
+                    })
+                });
+                yield* drainer.start();
+                pending = 12;
+                const boosting = yield* Effect.forkChild(drainer.boost());
+                yield* advance(500);
+                expect(boosting.pollUnsafe()).toMatchObject({ _tag: 'Success' });
+                expect(residency.releases).toBe(1);
+                expect(readState(snapshot)).toBe(DrainerStateEnum.IDLE);
+                if (Number.isFinite(failures)) {
+                    expect(writes).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+                    expect(flushes).toEqual([3, 6, 9, 12, 12]);
+                    expect(reads).toBe(5 + failures);
+                    expect(readSnapshot(snapshot).pending).toBe(0);
+                } else {
+                    expect(writes).toEqual([12, 11, 10]);
+                    expect(flushes).toEqual([3, 3]);
+                    expect(reads).toBe(4);
+                    yield* advance(1000);
+                    expect(fetches).toEqual([3, 5]);
+                    yield* advance(1000);
+                    expect(fetches).toEqual([3, 5, 5]);
+                }
+            }).pipe(provide)
+        );
+    }
+
+    it.effect('polls promptly after an unavailable baseline and final count leave the snapshot at zero', () =>
+        Effect.gen(function* () {
+            let reads = 0;
+            const { drainer, fetches, snapshot } = yield* makeHarness({
+                countPending: Effect.suspend(() => {
+                    reads += 1;
+
+                    return reads === 1 ? Effect.succeed(0) : Effect.fail(DbError.make({ cause: new Error('SQLITE_BUSY') }));
+                })
+            });
+            yield* drainer.start();
+            const boosting = yield* Effect.forkChild(drainer.boost());
+            yield* advance(500);
+            expect(boosting.pollUnsafe()).toMatchObject({ _tag: 'Success' });
+            expect(reads).toBe(5);
+            expect(fetches).toEqual([]);
+            expect(readSnapshot(snapshot).pending).toBe(0);
+            expect(residency.releases).toBe(1);
+            yield* advance(1000);
+            expect(fetches).toEqual([5]);
         }).pipe(provide)
     );
 

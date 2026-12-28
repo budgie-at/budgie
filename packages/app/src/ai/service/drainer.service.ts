@@ -14,6 +14,7 @@ import * as FiberHandle from 'effect/FiberHandle';
 import * as Latch from 'effect/Latch';
 import * as Option from 'effect/Option';
 import * as Ref from 'effect/Ref';
+import * as Schedule from 'effect/Schedule';
 import * as Semaphore from 'effect/Semaphore';
 import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
@@ -49,9 +50,11 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     const batchLock = yield* Semaphore.make(1);
     const isStarted = yield* Ref.make(false);
     const consecutiveFailures = yield* Ref.make(0);
+    const pollDelay = yield* Ref.make(config.relaxedIntervalMs);
     const { snapshot } = config;
     const maxConsecutiveFailures = 5;
     const maxStalledBoostBatches = 2;
+    const countRetryDelayMs = 50;
     const idleIntervalMs = 300_000;
     const drainLockBusyRescheduleMs = 1_000;
     const errorAutoRetryMs = 30_000;
@@ -64,10 +67,6 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     );
 
     const readState = (): DrainerStateEnum => appAtomRegistry.get(snapshot).state;
-
-    const readPending = (): number => appAtomRegistry.get(snapshot).pending;
-
-    const relaxedDelay = (): number => (readPending() === 0 ? idleIntervalMs : config.relaxedIntervalMs);
 
     const isSafe = Effect.gen(function* () {
         const isForegroundIdle = (yield* SubscriptionRef.get(workload.foregroundCount)) === 0;
@@ -93,15 +92,19 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
         }
     };
 
-    const refreshPending = Effect.ignore(
-        Effect.gen(function* () {
-            patchAtom(snapshot, { pending: yield* config.countPending });
-        })
-    );
+    const refreshPending = Effect.fnUntraced(function* (count: typeof config.countPending) {
+        const pending = yield* Effect.option(count);
+        if (Option.isSome(pending)) {
+            patchAtom(snapshot, { pending: pending.value });
+        }
+        yield* Ref.set(pollDelay, Option.contains(pending, 0) ? idleIntervalMs : config.relaxedIntervalMs);
 
-    const settleBatch = Effect.andThen(Effect.ignore(config.afterBatch), refreshPending);
+        return pending;
+    });
 
-    const finalizeBatch = Effect.andThen(settleBatch, YIELD_TO_UI);
+    const boostPending = refreshPending(Effect.retry(config.countPending, { times: 2, schedule: Schedule.spaced(countRetryDelayMs) }));
+    const settleBatch = Effect.ignore(config.afterBatch);
+    const finalizeBatch = settleBatch.pipe(Effect.andThen(refreshPending(config.countPending)), Effect.andThen(YIELD_TO_UI));
 
     const withModel = (use: Effect.Effect<void, E, Db>): Effect.Effect<boolean, E, Db> =>
         Effect.acquireUseRelease(
@@ -172,17 +175,18 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
             )
         );
 
-        return Option.match(outcome, {
-            onNone: () => drainLockBusyRescheduleMs,
-            onSome: isReady => (isReady ? relaxedDelay() : errorAutoRetryMs)
-        });
+        if (Option.isNone(outcome)) {
+            return drainLockBusyRescheduleMs;
+        }
+
+        return outcome.value ? yield* Ref.get(pollDelay) : errorAutoRetryMs;
     });
 
     const waitForNextTick = (delay: number): Effect.Effect<void> =>
         delay === idleIntervalMs ? Effect.asVoid(Effect.timeoutOption(wakeLatch.await, delay)) : Effect.sleep(delay);
 
     const drain = Effect.fn('Drainer.drain')(function* (retry: Effect.Effect<void, never, Db>) {
-        let delay = relaxedDelay();
+        let delay = yield* Ref.get(pollDelay);
         while (yield* canSchedule) {
             yield* waitForNextTick(delay);
             yield* waitForIdle;
@@ -211,8 +215,9 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     const boostRows = Effect.fnUntraced(function* () {
         let processed = 0;
         let stalledBatches = 0;
-        while (stalledBatches < maxStalledBoostBatches && (yield* isBoosting)) {
-            const pendingBefore = readPending();
+        let pending = yield* boostPending;
+        while (Option.isSome(pending) && stalledBatches < maxStalledBoostBatches && (yield* isBoosting)) {
+            const pendingBefore = pending.value;
             const rows = yield* config.fetchPending(config.boostBatchSize);
             if (isEmptyArray(rows)) {
                 return;
@@ -226,7 +231,10 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
                 yield* processed % config.yieldEveryRows === 0 ? YIELD_TO_UI : Effect.void;
             }
             yield* settleBatch;
-            stalledBatches = readPending() < pendingBefore ? 0 : stalledBatches + 1;
+            pending = yield* boostPending;
+            if (Option.isSome(pending)) {
+                stalledBatches = pending.value < pendingBefore ? 0 : stalledBatches + 1;
+            }
         }
     });
 
@@ -262,11 +270,11 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
                     )
                 );
             }
+            yield* refreshPending(config.countPending);
             yield* FiberHandle.run(
                 foregroundWatch,
                 Stream.runForEach(SubscriptionRef.changes(workload.foregroundCount), count => (count > 0 ? halt() : schedule()))
             );
-            yield* refreshPending;
         }),
         stop: Effect.fn('Drainer.stop')(function* () {
             yield* Ref.set(isStarted, false);
@@ -293,8 +301,8 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
                 return;
             }
             patchAtom(snapshot, { state: DrainerStateEnum.IDLE });
+            yield* refreshPending(config.countPending);
             yield* schedule();
-            yield* refreshPending;
         }),
         boost: Effect.fn('Drainer.boost')(function* () {
             if (readState() === DrainerStateEnum.BOOSTING) {

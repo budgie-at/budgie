@@ -6,7 +6,6 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
 import { Workload } from '../../@generic/service/workload.service';
 import { translationDrainerSnapshotAtom } from '../constant/ai-snapshot-atoms.constant';
 import { AiSubsystemNameEnum } from '../enum/ai-subsystem-name.enum';
@@ -94,10 +93,7 @@ export class TranslationDrainerService extends Context.Service<TranslationDraine
                 snapshot: translationDrainerSnapshotAtom,
                 fetchPending: limit =>
                     Effect.flatMap(isTranslationRunnable, isRunnable => (isRunnable ? fetchRows(limit) : Effect.succeed([]))),
-                countPending: Effect.map(
-                    translationProgressStore.refresh(),
-                    () => appAtomRegistry.get(translationProgressStore.snapshot).pending
-                ),
+                countPending: translationProgressStore.refreshPending(),
                 afterBatch: Effect.void
             },
             aiModelResidencyService

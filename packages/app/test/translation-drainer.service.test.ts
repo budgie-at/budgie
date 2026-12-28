@@ -1,7 +1,7 @@
 import { vi } from 'bun:test';
 
 import { AiInvokeError, TranslationLlmService } from '@budgie/ai';
-import { AiLanguageModelEnum, CategoryRepository, DEFAULT_SETTINGS, SettingsRepository, TagRepository } from '@budgie/contracts';
+import { AiLanguageModelEnum, CategoryRepository, DbError, DEFAULT_SETTINGS, SettingsRepository, TagRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
@@ -15,6 +15,7 @@ import { AiModelDownloadService } from '../src/ai/service/ai-model-download.serv
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
 import { AppleChatService } from '../src/ai/service/apple-chat.service';
 import { TranslationDrainerService } from '../src/ai/service/translation-drainer.service';
+import { ProgressStore } from '../src/ai/store/progress.store';
 import { TranslationProgressStore } from '../src/ai/store/translation-progress.store';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
@@ -42,6 +43,7 @@ interface HarnessConfigInterface {
     readonly downloadedChatPath?: string | null;
     readonly leaseCalls?: string[];
     readonly maxFetches?: number;
+    readonly countPending?: Effect.Effect<number, DbError>;
 }
 
 const harnessLayer = ({
@@ -50,6 +52,7 @@ const harnessLayer = ({
     isAppleReady = true,
     downloadedChatPath = null,
     leaseCalls = [],
+    countPending = Effect.succeed(0),
     maxFetches = Number.POSITIVE_INFINITY
 }: HarnessConfigInterface) => {
     let fetches = 0;
@@ -64,17 +67,21 @@ const harnessLayer = ({
                         }
                         fetches += 1;
 
-                        return [{ id: 7, title: 'Привіт ' }];
+                        return [{ id: 6 + fetches, title: 'Привіт ' }];
                     }),
                 updateTranslationForTitle: (id, title, titleEn, titleTags) =>
                     Effect.sync(() => void stored.push([id, title, titleEn, titleTags]))
             }),
             Layer.mock(TagRepository)({ findUntranslated: () => Effect.succeed([]) }),
             Layer.mock(TranslationLlmService)({ translate }),
-            Layer.mock(TranslationProgressStore)({
-                snapshot: Atom.make({ percent: 0, pending: 0, total: 0 }),
-                refresh: () => Effect.void
-            }),
+            Layer.succeed(
+                TranslationProgressStore,
+                new ProgressStore(
+                    Atom.keepAlive(Atom.make({ percent: 0, pending: 0, total: 0 })),
+                    Effect.map(countPending, pending => [maxFetches, pending] as const),
+                    0
+                )
+            ),
             Layer.mock(AiModelResidencyService)({
                 drainLock: Semaphore.makeUnsafe(1),
                 acquire: () =>
@@ -131,8 +138,8 @@ describe('TranslationDrainerService content rejection', () => {
     );
 });
 
-describe('TranslationDrainerService Apple fallback leasing', () => {
-    const runBoost = (config: Omit<HarnessConfigInterface, 'translate' | 'maxFetches'>) => {
+describe('TranslationDrainerService boosts', () => {
+    const runBoost = (config: Omit<HarnessConfigInterface, 'translate'>) => {
         const layer = harnessLayer({
             translate: () => Effect.succeed({ titleEn: 'hello', titleTags: 'greeting' }),
             maxFetches: 1,
@@ -147,6 +154,30 @@ describe('TranslationDrainerService Apple fallback leasing', () => {
             })
         ).pipe(Effect.provide(layer));
     };
+
+    it.live('drains translations when two progress reads fail after the first write', () =>
+        Effect.gen(function* () {
+            stored.length = 0;
+            let failures = 0;
+            const leaseCalls: string[] = [];
+            yield* runBoost({
+                leaseCalls,
+                maxFetches: 4,
+                countPending: Effect.suspend(() => {
+                    if (stored.length > 0 && failures < 2) {
+                        failures += 1;
+
+                        return Effect.fail(DbError.make({ cause: new Error('SQLITE_BUSY') }));
+                    }
+
+                    return Effect.succeed(4 - stored.length);
+                })
+            });
+            expect(failures).toBe(2);
+            expect(stored.map(([id]) => id)).toEqual([7, 8, 9, 10]);
+            expect(leaseCalls).toEqual(['acquire', 'release']);
+        })
+    );
 
     it.live('acquires downloaded Budgie Lite when Apple Intelligence is selected on an unsupported language', () =>
         Effect.gen(function* () {
