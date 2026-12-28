@@ -505,7 +505,7 @@ export class RecurringRefreshService extends Context.Service<RecurringRefreshSer
             const { defaultInstrumentId } = yield* settingsRepository.getSettings();
             const since = subMonths(now, RECURRING_HISTORY_MONTHS);
             const detection = detectInTransaction(now, since, defaultInstrumentId);
-            yield* Db.transaction(recurringDetectionCheckRepository.runIfChanged(now, since, defaultInstrumentId, detection));
+            yield* recurringDetectionCheckRepository.runIfChanged(now, since, defaultInstrumentId, detection);
             yield* Ref.set(lastDetectionAt, now.getTime());
             yield* Ref.set(isInitialDone, true);
         });

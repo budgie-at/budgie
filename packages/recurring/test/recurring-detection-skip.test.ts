@@ -1,12 +1,18 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
 import { buildTestDb, makeTestPlatformLayer, resetTestDb } from '@budgie-at/test-kit';
 import { Db, SettingsRepository } from '@budgie/contracts';
 import { beforeEach, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
 
-import { RecurringDetectorVersion, RecurringRefreshService } from '../src/index';
+import { RecurringDetectionCheckStore, RecurringDetectorVersion, RecurringRefreshService } from '../src/index';
 import { RecurringDetectionCheckRepository } from '../src/repository/recurring-detection-check.repository';
 import { RecurringRepository } from '../src/repository/recurring.repository';
 
@@ -15,6 +21,21 @@ import { NOW, seedCharges, seedMonthlyCharges, testDb } from './test-context';
 const HOUR_MS = 3_600_000;
 const LATER = new Date(NOW.getTime() + HOUR_MS);
 const WINDOW_EDGE = new Date(2023, 5, 15, 13, 30);
+
+const platformLayer = Layer.merge(
+    makeTestPlatformLayer(testDb),
+    Layer.sync(RecurringDetectionCheckStore, () => {
+        let savedCheck: string | null = null;
+
+        return {
+            read: Effect.sync(() => savedCheck),
+            save: (check: string) =>
+                Effect.sync(() => {
+                    savedCheck = check;
+                })
+        };
+    })
+);
 
 const makeLauncher = (beforeCharges: Effect.Effect<void> = Effect.void) => {
     let detections = 0;
@@ -50,6 +71,25 @@ const setTimeZone = (timeZone: string) => {
 };
 
 const execute = (sql: string) => Db.query(db => db.$client.unsafe(sql));
+
+const copyToFile = Effect.gen(function* () {
+    const directory = yield* Effect.acquireRelease(
+        Effect.sync(() => mkdtempSync(join(tmpdir(), 'recurring-check-'))),
+        path => Effect.sync(() => void rmSync(path, { recursive: true }))
+    );
+    const source = join(directory, 'source.sqlite');
+    yield* execute(`VACUUM INTO '${source}'`);
+    const fileDb = yield* Effect.promise(() => buildTestDb(source));
+    const [{ file }] = yield* fileDb.$client.unsafe<{ readonly file: string }>('PRAGMA database_list');
+
+    return {
+        fileDb,
+        openReader: Effect.acquireRelease(
+            Effect.sync(() => new DatabaseSync(file, { readOnly: true })),
+            database => Effect.sync(() => void database.close())
+        )
+    };
+});
 
 const seedSettled = Effect.gen(function* () {
     const seed = yield* seedCharges();
@@ -103,10 +143,10 @@ const INPUT_CHANGES = [
     ['entry account', updateEntry('account_id = 9001')],
     ['entry type', updateEntry(`type = 'DEBIT'`)],
     ['entry deletion', updateEntry('deleted_at = 1')],
-    ['account currency', 'UPDATE accounts SET instrument_id = 2'],
+    ['account currency', 'UPDATE accounts SET instrument_id = 2', 'UPDATE exchange_rates SET rate = 1'],
     ['account activity', 'UPDATE accounts SET is_active = 0'],
     ['account type', `UPDATE accounts SET type = 'DEBT'`],
-    ['default currency', 'UPDATE settings SET default_instrument_id = 2'],
+    ['default currency', 'UPDATE settings SET default_instrument_id = 2', 'UPDATE exchange_rates SET rate = 1'],
     ['exchange rate', `UPDATE exchange_rates SET rate = rate * 2`, 'UPDATE settings SET default_instrument_id = 2'],
     ['series user state', `UPDATE recurring_series SET user_state = 'DISMISSED'`],
     ['series schedule', 'UPDATE recurring_series SET cadence_interval = 2'],
@@ -133,7 +173,7 @@ describe('recurring detection on relaunch', () => {
             yield* execute(`UPDATE transactions SET needs_embedding = 1, updated_at = updated_at + 5`);
 
             expect(yield* launch()).toBe(0);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect.each(INPUT_CHANGES)('runs after a change of %s', ([, change, setup]) =>
@@ -146,7 +186,7 @@ describe('recurring detection on relaunch', () => {
             yield* execute(change);
 
             expect(yield* launch()).toBe(1);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect('runs on another day, in another time zone and after an update', () =>
@@ -160,7 +200,28 @@ describe('recurring detection on relaunch', () => {
             const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
             setTimeZone('Europe/Berlin');
             expect(yield* launch().pipe(Effect.ensuring(Effect.sync(() => void setTimeZone(timeZone))))).toBe(1);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect('runs after an expense became an income', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            yield* execute(updateCharge(`type = 'INCOME'`));
+            yield* execute(updateEntry(`type = 'DEBIT'`));
+
+            expect(yield* launch()).toBe(1);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect('runs the next day even when no charge leaves the history window', () =>
+        Effect.gen(function* () {
+            yield* seedMonthlyCharges(yield* seedCharges(), 'NETFLIX', [6, 5, 4, 3, 2, 1], 5, 12);
+            yield* launch(NOW);
+            yield* launch(NOW);
+
+            expect(yield* launch(NOW)).toBe(0);
+            expect(yield* launch(new Date(NOW.getTime() + 24 * HOUR_MS))).toBe(1);
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect('runs later the same day after a check at exactly midnight', () =>
@@ -171,7 +232,7 @@ describe('recurring detection on relaunch', () => {
 
             expect(yield* launch(midnight)).toBe(0);
             expect(yield* launch(new Date(midnight.getTime() + HOUR_MS))).toBe(1);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect('runs again when a day that began at 01:00 a year ago leaves the stored history', () =>
@@ -186,18 +247,112 @@ describe('recurring detection on relaunch', () => {
                 expect(yield* launch(lastStoredMoment)).toBe(0);
                 expect(yield* launch(new Date(lastStoredMoment.getTime() + 60_000))).toBe(1);
             }).pipe(Effect.ensuring(Effect.sync(() => void setTimeZone(timeZone))));
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
-    it.effect('still detects when the check cannot be saved', () =>
+    it.effect('still detects when the check storage is unavailable', () =>
+        Effect.gen(function* () {
+            const unavailable = Effect.die('unavailable');
+            yield* seedSettled;
+            const { read } = yield* RecurringDetectionCheckStore;
+            yield* execute(updateCharge(`comment = 'yearly plan'`));
+
+            const launchWith = (store: typeof RecurringDetectionCheckStore.Service) =>
+                launch().pipe(Effect.provideService(RecurringDetectionCheckStore, store));
+            expect(yield* launchWith({ read: unavailable, save: () => Effect.void })).toBe(1);
+            expect(yield* launchWith({ read, save: () => unavailable })).toBe(1);
+            expect(yield* launch()).toBe(1);
+            expect(yield* launch()).toBe(0);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect.each([
+        ['reading', true],
+        ['saving', false]
+    ] as const)('stops when interrupted while %s the check', ([, isReading]) =>
         Effect.gen(function* () {
             yield* seedSettled;
-            const blockWrites = execute('PRAGMA query_only = ON').pipe(Effect.provideService(Db, testDb), Effect.orDie, Effect.asVoid);
-            const launchBlocked = makeLauncher(blockWrites)().pipe(Effect.provideService(RecurringDetectorVersion, '9.9.9'));
+            yield* execute(updateCharge(`comment = 'yearly plan'`));
+            const started = yield* Latch.make();
+            const stall = started.open.pipe(Effect.andThen(Effect.never));
+            const store = { read: isReading ? stall : Effect.succeed(null), save: () => stall };
+            const fiber = yield* Effect.forkChild(launch().pipe(Effect.provideService(RecurringDetectionCheckStore, store)));
+            yield* started.await;
+            yield* Fiber.interrupt(fiber);
 
-            expect(yield* launchBlocked.pipe(Effect.ensuring(Effect.ignore(execute('PRAGMA query_only = OFF'))))).toBe(1);
+            expect(Exit.hasInterrupts(yield* Fiber.await(fiber))).toBe(true);
+            expect(yield* launch()).toBe(1);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect('writes nothing to the database to save the check', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            yield* execute(updateCharge(`comment = 'yearly plan'`));
+            const { fileDb, openReader } = yield* copyToFile;
+            const reader = yield* openReader;
+            const readDataVersion = Effect.sync(() => reader.prepare('PRAGMA data_version').get());
+            const versionBefore = yield* readDataVersion;
+
+            expect(yield* launch().pipe(Effect.provideService(Db, fileDb))).toBe(1);
+            expect(yield* launch().pipe(Effect.provideService(Db, fileDb))).toBe(0);
+            expect(yield* readDataVersion).toEqual(versionBefore);
+        }).pipe(Effect.scoped, Effect.provide(platformLayer))
+    );
+
+    it.effect('fails and saves no check when the commit of a detection fails', () =>
+        Effect.gen(function* () {
+            yield* seedMonthlyCharges(yield* seedCharges(), 'NETFLIX', [6, 5, 4, 3, 2, 1], 5, 12);
+            const { fileDb, openReader } = yield* copyToFile;
+            const findSeriesIds = execute('SELECT id FROM recurring_series');
+
+            yield* Effect.gen(function* () {
+                yield* execute('PRAGMA journal_mode = DELETE');
+                yield* execute('PRAGMA busy_timeout = 0');
+                const reader = yield* openReader;
+                reader.exec('BEGIN');
+                reader.prepare('SELECT COUNT(*) FROM transactions').get();
+                expect(Exit.isFailure(yield* Effect.exit(launch()))).toBe(true);
+                reader.exec('COMMIT');
+                const { read } = yield* RecurringDetectionCheckStore;
+                expect(yield* read).toBeNull();
+                expect(yield* findSeriesIds).toEqual([]);
+
+                expect(yield* launch()).toBe(1);
+                expect(yield* findSeriesIds).toHaveLength(1);
+            }).pipe(Effect.provideService(Db, fileDb));
+        }).pipe(Effect.scoped, Effect.provide(platformLayer))
+    );
+
+    it.effect('finds the series after a rename that gave the former checksum the same value', () =>
+        Effect.gen(function* () {
+            const seed = yield* seedCharges();
+            yield* seed('A FITNESS STORE D', 3, 5, 12);
+            yield* seed('B FITNESS STORE B', 2, 5, 12);
+            yield* seed('B FITNESS STORE B', 1, 5, 12);
+            yield* launch(NOW);
+            expect(yield* launch(NOW)).toBe(0);
+            yield* execute(`UPDATE transactions SET title = 'B FITNESS STORE B'`);
+
+            expect(yield* launch(NOW)).toBe(1);
+            expect(yield* execute('SELECT status FROM recurring_series')).toEqual([{ status: 'ACTIVE' }]);
+            expect(yield* execute('SELECT id FROM recurring_series_transaction')).toHaveLength(3);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect('always runs while its inputs are too large to check', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            yield* execute(`UPDATE transactions SET comment = hex(zeroblob(300000))`);
+            yield* launch();
+            yield* launch();
+
+            expect(yield* launch()).toBe(1);
+            yield* execute(`UPDATE transactions SET comment = ''`);
+            yield* launch();
+            yield* launch();
             expect(yield* launch()).toBe(0);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect('runs again when the rows return to the state before a detection that wrote', () =>
@@ -209,7 +364,7 @@ describe('recurring detection on relaunch', () => {
             yield* execute('DELETE FROM recurring_series');
 
             expect(yield* launch()).toBe(1);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect('runs when a linked charge leaves the history window during the day', () =>
@@ -217,14 +372,14 @@ describe('recurring detection on relaunch', () => {
             yield* seedSettled;
 
             expect(yield* launch(new Date(LATER.getTime() + HOUR_MS))).toBe(1);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect('runs again after a failed or interrupted detection', () =>
         Effect.gen(function* () {
             yield* seedSettled;
             yield* execute(updateEntry('amount = amount + 1'));
-            yield* Effect.exit(makeLauncher(Effect.die('failed'))());
+            expect(Exit.isFailure(yield* Effect.exit(makeLauncher(Effect.die('failed'))()))).toBe(true);
             expect(yield* launch()).toBe(1);
 
             yield* execute(updateEntry('amount = amount + 1'));
@@ -233,7 +388,7 @@ describe('recurring detection on relaunch', () => {
             yield* started.await;
             yield* Fiber.interrupt(fiber);
             expect(yield* launch()).toBe(1);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 
     it.effect('runs on a database that replaced the checked one', () =>
@@ -242,6 +397,6 @@ describe('recurring detection on relaunch', () => {
             const restored = yield* Effect.promise(() => buildTestDb());
 
             expect(yield* launch().pipe(Effect.provideService(Db, restored))).toBe(1);
-        }).pipe(Effect.provide(makeTestPlatformLayer(testDb)))
+        }).pipe(Effect.provide(platformLayer))
     );
 });

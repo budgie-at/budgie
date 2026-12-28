@@ -7,6 +7,7 @@ export { YIELD_TO_UI } from './@generic/constant/yield-to-ui.constant';
 export { convertFromMicroUnits } from './@generic/utils/convert-from-micro-units.util';
 export { convertToMicroUnits } from './@generic/utils/convert-to-micro-units.util';
 export { makeLoggerLayer } from './@generic/utils/make-logger-layer.util';
+export { hashText } from './@generic/utils/hash-text.util';
 export { logAndContinue } from './@generic/utils/log-and-continue.util';
 
 export { ThemeEnum } from './@generic/enum/theme.enum';

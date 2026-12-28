@@ -19,6 +19,7 @@ import * as References from 'effect/References';
 import Constants from 'expo-constants';
 
 import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
+import { recurringDetectionCheckStoreLayer } from '../../recurring/layer/recurring-detection-check-store.layer';
 import { syncRequestSignerLayer } from '../../sync/layer/sync-request-signer.layer';
 import { DatabaseChangeService } from '../drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../drizzle/service/database-connection.service';
@@ -46,6 +47,7 @@ const platformLayer = Layer.mergeAll(
     bootLoggerLayer,
     Layer.succeed(References.TracerEnabled, isLoggingEnabled()),
     Layer.succeed(RecurringDetectorVersion, Constants.expoConfig?.version ?? ''),
+    recurringDetectionCheckStoreLayer,
     Layer.succeed(Layer.CurrentMemoMap, appMemoMap),
     Layer.effect(LazyServiceScope, Effect.scope),
     Layer.effect(

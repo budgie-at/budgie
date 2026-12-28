@@ -1,54 +1,49 @@
 import {
     BudgetSinkingFundEntityTable,
     Db,
+    hashText,
     RecurringSeriesEntityTable,
     RecurringSeriesTransactionEntityTable,
     TransactionEntityTable
 } from '@budgie/contracts';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subMonths } from 'date-fns/subMonths';
-import { and, getTableColumns, gte, or, sql } from 'drizzle-orm';
+import { and, getColumns, gte, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { RecurringDetectionCheckStore } from '../constant/recurring-detection-check-store.constant';
 import { RecurringDetectorVersion } from '../constant/recurring-detector-version.constant';
 import { RECURRING_STORED_HISTORY_MONTHS } from '../constant/recurring-stored-history-months.constant';
 import { RECURRING_TRACKED_KINDS } from '../constant/recurring-tracked-kinds.constant';
 
 import { chargeKindConditions, currentChargeCondition, liveLinkedTransactionCondition, selectCharges } from './recurring-charge-query';
 
-import type { SQL, SQLWrapper } from 'drizzle-orm';
+import type { SQLWrapper, Table } from 'drizzle-orm';
 
 export class RecurringDetectionCheckRepository extends Context.Service<RecurringDetectionCheckRepository>()(
     '@budgie/recurring/RecurringDetectionCheckRepository',
     {
         make: Effect.sync(() => {
-            const chunkLength = 1024;
-            const modulus = 170_141_183_460_469_231_731_687_303_715_884_105_727n;
-            const multiplier = 75_262_926_544_240_574_247_411_995_393_938_755_917n;
-            const maxUserVersion = 2_147_483_647n;
+            const maxContentBytes = 4_194_304;
 
-            const digestHex = (content: string): number => {
-                let digest = 1n;
-                for (let start = 0; start < content.length; start += chunkLength) {
-                    digest = (digest * multiplier + BigInt(`0x1${content.slice(start, start + chunkLength)}`)) % modulus;
-                }
+            const buildRows = (columns: Record<string, SQLWrapper>, source: SQLWrapper | Table) => {
+                const row = sql`json_array(${sql.join(Object.values(columns), sql`, `)})`;
 
-                return Number(digest % maxUserVersion) + 1;
+                return {
+                    bytes: sql`(SELECT TOTAL(octet_length(${row})) FROM ${source})`,
+                    content: sql`(SELECT json_group_array(${row}) FROM ${source})`
+                };
             };
 
-            const buildRowsJson = (fields: readonly SQLWrapper[], source: SQL) =>
-                sql`(SELECT json_group_array(json_array(${sql.join([...fields], sql`, `)})) FROM ${source})`;
-
-            const readDigest = Effect.fnUntraced(function* (now: Date, since: Date, defaultInstrumentId: number | null) {
+            const readInputs = Effect.fnUntraced(function* (now: Date, since: Date, defaultInstrumentId: number | null) {
                 const detectorVersion = yield* RecurringDetectorVersion;
                 const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
                 const storedSince = subMonths(now, RECURRING_STORED_HISTORY_MONTHS);
                 const isOldestDayStored = startOfDay(storedSince) >= storedSince;
-                const context = `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${isOldestDayStored}|${defaultInstrumentId ?? 'null'}`;
                 const recentCondition = gte(TransactionEntityTable.operatedAt, since);
 
                 const { content } = yield* Db.query(db => {
@@ -61,36 +56,55 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                             sql`unlikely(${or(recentCondition, liveLinkedTransactionCondition)})`
                         )
                     ).as('charges');
-                    const inputs = [
-                        sql`${context}`,
-                        buildRowsJson(Object.values(charges._.selectedFields), sql`${charges}`),
-                        buildRowsJson(Object.values(getTableColumns(RecurringSeriesEntityTable)), sql`${RecurringSeriesEntityTable}`),
-                        buildRowsJson(
-                            Object.values(getTableColumns(RecurringSeriesTransactionEntityTable)),
-                            sql`${RecurringSeriesTransactionEntityTable}`
-                        ),
-                        buildRowsJson([BudgetSinkingFundEntityTable.recurringSeriesId], sql`${BudgetSinkingFundEntityTable}`)
+                    const rows = [
+                        buildRows(getColumns(charges), charges),
+                        buildRows(getColumns(RecurringSeriesEntityTable), RecurringSeriesEntityTable),
+                        buildRows(getColumns(RecurringSeriesTransactionEntityTable), RecurringSeriesTransactionEntityTable),
+                        buildRows({ seriesId: BudgetSinkingFundEntityTable.recurringSeriesId }, BudgetSinkingFundEntityTable)
                     ];
+                    const bytes = sql.join(
+                        rows.map(row => row.bytes),
+                        sql` + `
+                    );
+                    const allContent = sql.join(
+                        rows.map(row => row.content),
+                        sql` || `
+                    );
 
-                    return db.get<{ readonly content: string }>(sql`SELECT hex(${sql.join(inputs, sql` || `)}) AS content`);
+                    return db.get<{ readonly content: string | null }>(
+                        sql`SELECT CASE WHEN ${bytes} <= ${maxContentBytes} THEN ${allContent} END AS content`
+                    );
                 });
 
-                return digestHex(content);
+                return isDefined(content)
+                    ? `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${isOldestDayStored}|${defaultInstrumentId ?? 'null'}|${content}`
+                    : null;
             });
 
-            const readVerifiedDigest = Db.query(db =>
-                db.get<{ readonly digest: number }>(sql`SELECT user_version AS digest FROM pragma_user_version`)
+            const nullOnFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+                Effect.catchCause(effect, cause => Effect.as(Effect.logError(cause), null));
+
+            const countWrites = Db.query(db => db.get<{ readonly count: number }>(sql`SELECT total_changes() AS count`)).pipe(
+                Effect.map(({ count }) => count)
             );
-            const countWrites = Db.query(db => db.get<{ readonly count: number }>(sql`SELECT total_changes() AS count`));
+            const buildCheck = (inputs: string): string => `${inputs.length}:${hashText(inputs)}`;
+            const isVerified = (savedCheck: string, inputs: string): boolean =>
+                savedCheck.startsWith(`${inputs.length}:`) && savedCheck === buildCheck(inputs);
 
-            const saveUnlessWritten = Effect.fnUntraced(function* (digest: number, writeCount: number) {
-                if ((yield* countWrites).count === writeCount) {
-                    yield* Db.query(db => db.run(sql.raw(`PRAGMA user_version = ${digest}`)));
+            const detectIfChanged = Effect.fnUntraced(function* <A, E, R>(
+                savedCheck: string | null,
+                readCurrentInputs: ReturnType<typeof readInputs>,
+                detection: Effect.Effect<A, E, R>
+            ) {
+                const before = yield* nullOnFailure(Effect.all({ inputs: readCurrentInputs, writes: countWrites }));
+                if (isDefined(before?.inputs) && isDefined(savedCheck) && isVerified(savedCheck, before.inputs)) {
+                    return null;
                 }
-            });
 
-            const logFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-                effect.pipe(Effect.catch(error => Effect.as(Effect.logError(error), null)));
+                yield* detection;
+
+                return isDefined(before) && before.writes === (yield* nullOnFailure(countWrites)) ? before.inputs : null;
+            });
 
             return {
                 runIfChanged: Effect.fn('RecurringDetectionCheckRepository.runIfChanged')(function* <A, E, R>(
@@ -99,20 +113,13 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                     defaultInstrumentId: number | null,
                     detection: Effect.Effect<A, E, R>
                 ) {
-                    const check = yield* logFailure(
-                        Effect.all({
-                            digest: readDigest(now, since, defaultInstrumentId),
-                            verified: readVerifiedDigest,
-                            writes: countWrites
-                        })
+                    const store = yield* RecurringDetectionCheckStore;
+                    const savedCheck = yield* nullOnFailure(store.read);
+                    const verifiedInputs = yield* Db.transaction(
+                        detectIfChanged(savedCheck, readInputs(now, since, defaultInstrumentId), detection)
                     );
-                    if (isDefined(check) && check.digest === check.verified.digest) {
-                        return;
-                    }
-
-                    yield* detection;
-                    if (isDefined(check)) {
-                        yield* logFailure(saveUnlessWritten(check.digest, check.writes.count));
+                    if (isDefined(verifiedInputs)) {
+                        yield* nullOnFailure(Effect.suspend(() => store.save(buildCheck(verifiedInputs))));
                     }
                 })
             };
