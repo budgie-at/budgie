@@ -12,8 +12,9 @@ import {
     TransactionUpdatedByEnum,
     YIELD_TO_UI
 } from '@budgie/contracts';
-import { TransactionTransferService } from '@budgie/ledger';
+import { TransactionTransferBatchService, TransactionTransferService } from '@budgie/ledger';
 import * as Arr from 'effect/Array';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -33,6 +34,7 @@ import { prepareRuleEvaluationSnapshot } from '../utils/prepare-rule-evaluation-
 import { RuleMatcherService } from './rule-matcher.service';
 
 import type { ApplyRuleResultInterface } from '../interface/apply-rule-result.interface';
+import type { ConvertTransfersType } from '../interface/convert-transfers.type';
 import type { RuleEvaluationInputInterface } from '../interface/rule-evaluation-input.interface';
 import type { RuleEvaluationSnapshotInterface } from '../interface/rule-evaluation-snapshot.interface';
 import type { RuleTransactionMatchInterface } from '../interface/rule-transaction-match.interface';
@@ -47,6 +49,7 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
         const transactionTagsRepository = yield* TransactionTagsRepository;
         const ruleMatcherService = yield* RuleMatcherService;
         const transactionTransferService = yield* TransactionTransferService;
+        const transactionTransferBatchService = yield* TransactionTransferBatchService;
 
         const pushBatchId = (map: Map<number, number[]>, key: number, transactionId: number): void => {
             const ids = map.get(key) ?? [];
@@ -69,8 +72,59 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                 .map(action => action.accountId)
                 .filter(isDefined);
 
+        const convertOneByOne: ConvertTransfersType = Effect.fnUntraced(function* (targetAccountIdsByTransaction) {
+            const convertedTransactionIds: number[] = [];
+
+            for (const [transactionId, accountIds] of targetAccountIdsByTransaction) {
+                for (const accountId of accountIds) {
+                    if (yield* transactionTransferService.convertToTransferAccount(transactionId, accountId)) {
+                        convertedTransactionIds.push(transactionId);
+                        break;
+                    }
+                }
+            }
+
+            return convertedTransactionIds;
+        });
+
+        const convertAtOnce: ConvertTransfersType = targetAccountIdsByTransaction =>
+            transactionTransferBatchService.convertToFirstTransferAccount(targetAccountIdsByTransaction);
+
+        const applyInBatches = Effect.fnUntraced(function* <Item, ApplyError, SettleError>(
+            items: Item[],
+            hasTransfers: boolean,
+            applyBatch: (batch: Item[], convertTransfers: ConvertTransfersType) => Effect.Effect<void, ApplyError, Db>,
+            settleBatch: (applied: Effect.Effect<void, ApplyError, Db>, size: number) => Effect.Effect<number, SettleError, Db>
+        ) {
+            const canConvertAtOnce = !(yield* Db.isInTransaction);
+
+            const applyChunks = (
+                chunkItems: Item[],
+                chunkSize: number,
+                applyChunk: (chunk: Item[]) => Effect.Effect<number, SettleError, Db>
+            ) =>
+                Effect.forEach(Arr.chunksOf(chunkItems, chunkSize), (chunk, index) =>
+                    index > 0 ? Effect.andThen(YIELD_TO_UI, applyChunk(chunk)) : applyChunk(chunk)
+                ).pipe(Effect.map(counts => counts.reduce((total, count) => total + count, 0)));
+
+            const settleOneByOne = (batch: Item[]) => settleBatch(applyBatch(batch, convertOneByOne), batch.length);
+
+            const settleTransfers = (batch: Item[]) => {
+                const applySmallBatches = applyChunks(batch, RULE_BATCH_SIZE, settleOneByOne);
+
+                return canConvertAtOnce
+                    ? applyBatch(batch, convertAtOnce).pipe(
+                          Effect.as(0),
+                          Effect.catchCause(cause => (Cause.hasInterrupts(cause) ? Effect.interrupt : applySmallBatches))
+                      )
+                    : applySmallBatches;
+            };
+
+            return yield* applyChunks(items, RULE_SET_BATCH_SIZE, hasTransfers ? settleTransfers : settleOneByOne);
+        });
+
         const applyMatchedRulesInBatch = Effect.fn('RuleEngineService.applyMatchedRulesInBatch')(
-            function* (matches: RuleTransactionMatchInterface[]) {
+            function* (matches: RuleTransactionMatchInterface[], convertTransfers: ConvertTransfersType) {
                 const transactionIdsByCategory = new Map<number, number[]>();
                 const transactionIdsByTag = new Map<number, number[]>();
                 const transferAccountIdsByTransaction = new Map<number, number[]>();
@@ -93,17 +147,7 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                     }
                 }
 
-                const convertedTransactionIds = new Set<number>();
-
-                for (const [transactionId, accountIds] of transferAccountIdsByTransaction) {
-                    for (const accountId of accountIds) {
-                        if (yield* transactionTransferService.convertToTransferAccount(transactionId, accountId)) {
-                            convertedTransactionIds.add(transactionId);
-                            break;
-                        }
-                    }
-                }
-
+                const convertedTransactionIds = yield* convertTransfers(transferAccountIdsByTransaction);
                 const changedTransactionIds = new Set<number>();
 
                 for (const [categoryId, transactionIds] of transactionIdsByCategory) {
@@ -126,10 +170,7 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                     yield* transactionRepository.touchUpdatedByIds([...changedTransactionIds], TransactionUpdatedByEnum.RULE);
                 }
 
-                if (convertedTransactionIds.size > 0) {
-                    yield* transactionRuleRepository.stampUpdatedByRule([...convertedTransactionIds]);
-                }
-
+                yield* transactionRuleRepository.stampUpdatedByRule([...convertedTransactionIds]);
                 yield* transactionRuleRepository.stampUnauthoredUpdatedByRule(matches.map(match => match.transactionId));
             },
             effect => Db.transaction(effect)
@@ -205,17 +246,12 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                 return;
             }
 
-            const hasTransferConversions = nonEmptyMatches.some(match => hasPostCreateRuleAction(match.matchingRules));
-            const batchSize = hasTransferConversions ? RULE_BATCH_SIZE : RULE_SET_BATCH_SIZE;
-            const batches = Arr.chunksOf(nonEmptyMatches, batchSize);
-
-            for (const [index, batch] of batches.entries()) {
-                if (index > 0) {
-                    yield* YIELD_TO_UI;
-                }
-
-                yield* applyMatchedRulesInBatch(batch);
-            }
+            yield* applyInBatches(
+                nonEmptyMatches,
+                nonEmptyMatches.some(match => hasPostCreateRuleAction(match.matchingRules)),
+                applyMatchedRulesInBatch,
+                applied => Effect.as(applied, 0)
+            );
         });
 
         const applyRulesToTransactions = Effect.fn('RuleEngineService.applyRulesToTransactions')(function* (
@@ -353,31 +389,8 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             return { transactionInputs: preparedTransactionInputs, postCreateIndexes };
         });
 
-        const convertTransactionBatchToTransfer = Effect.fn('RuleEngineService.convertTransactionBatchToTransfer')(function* (
-            batchIds: number[],
-            actions: RuleActionEntityInterface[]
-        ) {
-            const transferAccountIds = extractTransferAccountIds(actions);
-            const convertedTransactionIds = new Set<number>();
-
-            if (!isNotEmptyArray(transferAccountIds)) {
-                return convertedTransactionIds;
-            }
-
-            for (const transactionId of batchIds) {
-                for (const accountId of transferAccountIds) {
-                    if (yield* transactionTransferService.convertToTransferAccount(transactionId, accountId)) {
-                        convertedTransactionIds.add(transactionId);
-                        break;
-                    }
-                }
-            }
-
-            return convertedTransactionIds;
-        });
-
         const applyRuleActionsToTransactionBatch = Effect.fn('RuleEngineService.applyRuleActionsToTransactionBatch')(
-            function* (batchIds: number[], actions: RuleActionEntityInterface[]) {
+            function* (batchIds: number[], actions: RuleActionEntityInterface[], convertTransfers: ConvertTransfersType) {
                 const categoryAction = actions.find(
                     action => action.type === RuleActionTypeEnum.SET_CATEGORY && isDefined(action.categoryId)
                 );
@@ -385,7 +398,10 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                     ...new Set(actions.filter(action => action.type === RuleActionTypeEnum.ADD_TAG).map(action => action.tagId))
                 ].filter(isDefined);
 
-                const convertedTransactionIds = yield* convertTransactionBatchToTransfer(batchIds, actions);
+                const transferAccountIds = extractTransferAccountIds(actions);
+                const convertedTransactionIds = isNotEmptyArray(transferAccountIds)
+                    ? yield* convertTransfers(new Map(batchIds.map(transactionId => [transactionId, transferAccountIds])))
+                    : [];
                 const categorizedIds = isDefined(categoryAction?.categoryId)
                     ? yield* transactionRuleRepository.setCategoryByTransactionIds(batchIds, categoryAction.categoryId)
                     : [];
@@ -401,41 +417,11 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                     yield* transactionRepository.touchUpdatedByIds(changedIds, TransactionUpdatedByEnum.RULE);
                 }
 
-                if (convertedTransactionIds.size > 0) {
-                    yield* transactionRuleRepository.stampUpdatedByRule([...convertedTransactionIds]);
-                }
-
+                yield* transactionRuleRepository.stampUpdatedByRule([...convertedTransactionIds]);
                 yield* transactionRuleRepository.stampUnauthoredUpdatedByRule(batchIds);
             },
             effect => Db.transaction(effect)
         );
-
-        const applyRuleToMatchingTransactionBatch = Effect.fn('RuleEngineService.applyRuleToMatchingTransactionBatch')(function* (
-            batchIds: number[],
-            actions: RuleActionEntityInterface[],
-            shouldYield: boolean
-        ) {
-            if (shouldYield) {
-                yield* YIELD_TO_UI;
-            }
-
-            return yield* applyRuleActionsToTransactionBatch(batchIds, actions).pipe(
-                Effect.as(0),
-                Effect.catchCause(cause => Effect.as(Effect.logError(cause), batchIds.length))
-            );
-        });
-
-        const applyRuleToMatchingTransactionBatches = Effect.fn('RuleEngineService.applyRuleToMatchingTransactionBatches')(function* (
-            matchingIds: number[],
-            actions: RuleActionEntityInterface[]
-        ) {
-            const batchSize = hasConvertToTransferAction(actions) ? RULE_BATCH_SIZE : RULE_SET_BATCH_SIZE;
-            const failedCounts = yield* Effect.forEach(Arr.chunksOf(matchingIds, batchSize), (batchIds, index) =>
-                applyRuleToMatchingTransactionBatch(batchIds, actions, index > 0)
-            );
-
-            return failedCounts.reduce((total, failed) => total + failed, 0);
-        });
 
         const applyRuleToMatchingTransactions = Effect.fn('RuleEngineService.applyRuleToMatchingTransactions')(function* (ruleId: number) {
             const rule = yield* ruleRepository.findByIdWithRelations(ruleId);
@@ -452,7 +438,16 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             }
 
             const total = matchingIds.length;
-            const failed = yield* applyRuleToMatchingTransactionBatches(matchingIds, rule.actions);
+            const failed = yield* applyInBatches(
+                matchingIds,
+                hasConvertToTransferAction(rule.actions),
+                (batchIds, convertTransfers) => applyRuleActionsToTransactionBatch(batchIds, rule.actions, convertTransfers),
+                (applied, size) =>
+                    applied.pipe(
+                        Effect.as(0),
+                        Effect.catchCause(cause => Effect.as(Effect.logError(cause), size))
+                    )
+            );
 
             return { applied: total - failed, failed, total } satisfies ApplyRuleResultInterface;
         });
@@ -475,7 +470,8 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             TransactionRuleRepository.layer,
             TransactionTagsRepository.layer,
             RuleMatcherService.layer,
-            TransactionTransferService.layer
+            TransactionTransferService.layer,
+            TransactionTransferBatchService.layer
         ])
     );
 }

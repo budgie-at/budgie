@@ -17,6 +17,10 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
         defaultValue: () => effect => effect
     });
 
+    static readonly isInTransaction: Effect.Effect<boolean, never, Db> = Effect.suspend(() =>
+        Db.use(db => Effect.map(Effect.serviceOption(db.$client.transactionService), Option.isSome))
+    );
+
     private static replicaCursor = 0;
 
     static query<A, E>(run: (db: DB) => Effect.Effect<A, E>): Effect.Effect<A, DbError, Db> {
@@ -40,13 +44,11 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
 
     static transaction<A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | DbError, R | Db> {
         return Effect.gen(function* () {
-            const db = yield* Db;
-
-            const transactionServiceOption = yield* Effect.serviceOption(db.$client.transactionService);
-            if (Option.isSome(transactionServiceOption)) {
+            if (yield* Db.isInTransaction) {
                 return yield* effect;
             }
 
+            const db = yield* Db;
             const transactionBoundary = yield* Db.TransactionBoundary;
 
             return yield* transactionBoundary(

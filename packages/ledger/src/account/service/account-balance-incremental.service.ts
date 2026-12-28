@@ -1,4 +1,11 @@
-import { AccountBalanceEntityTable, AccountBalanceRepository, AccountRepository, AccountTypeEnum, Db } from '@budgie/contracts';
+import {
+    AccountBalanceEntityTable,
+    AccountBalanceRepository,
+    AccountRepository,
+    AccountTypeEnum,
+    Db,
+    SyncRepository
+} from '@budgie/contracts';
 import { millisecondsInSecond } from 'date-fns/constants';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -10,6 +17,7 @@ import { DepositNegativeBalanceError } from '../error/deposit-negative-balance.e
 
 import { BalanceAdjustmentService } from './balance-adjustment.service';
 
+import type { BalanceChangeInterface } from '../interface/balance-change.interface';
 import type { AccountBalanceCreateEntityInterface, AccountEntityInterface, AccountLedgerBalanceSnapshotInterface } from '@budgie/contracts';
 
 export class AccountBalanceIncrementalService extends Context.Service<AccountBalanceIncrementalService>()(
@@ -18,6 +26,7 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
         make: Effect.gen(function* () {
             const accountRepository = yield* AccountRepository;
             const accountBalanceRepository = yield* AccountBalanceRepository;
+            const syncRepository = yield* SyncRepository;
             const balanceAdjustmentService = yield* BalanceAdjustmentService;
 
             const buildBalanceInput = (
@@ -44,11 +53,14 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
                 return new Map(depositAccountIds.map(accountId => [accountId, balancesMap.get(accountId) ?? 0]));
             });
 
+            const isDepositOverdraftWorsened = (previousBalance: number, balance: number): boolean =>
+                balance < 0 && balance < previousBalance;
+
             const assertDepositBalancesNotWorsened = Effect.fn('AccountBalanceIncrementalService.assertDepositBalancesNotWorsened')(
                 function* (balances: AccountBalanceCreateEntityInterface[], previousDepositBalances: Map<number, number>) {
                     for (const balance of balances) {
                         const previousBalance = previousDepositBalances.get(balance.accountId);
-                        const shouldReject = isDefined(previousBalance) && balance.amount < 0 && balance.amount < previousBalance;
+                        const shouldReject = isDefined(previousBalance) && isDepositOverdraftWorsened(previousBalance, balance.amount);
 
                         if (shouldReject) {
                             return yield* DepositNegativeBalanceError.make();
@@ -100,7 +112,49 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
                 yield* assertDepositBalancesNotWorsened(balancesToInsert, previousDepositBalances);
             });
 
+            const canApplyChangesAtOnce = Effect.fn('AccountBalanceIncrementalService.canApplyChangesAtOnce')(function* (
+                changes: readonly BalanceChangeInterface[]
+            ) {
+                const accounts = yield* accountRepository.findByIdsExceptBankAuthoritative([
+                    ...new Set(changes.map(({ accountId }) => accountId))
+                ]);
+                const previousDepositBalances = yield* getPreviousDepositBalances(accounts);
+                const reconciledSyncs = yield* syncRepository.findReconciledByAccountIds(accounts.map(({ id }) => id));
+                const rebasesReconciliation = reconciledSyncs.some(
+                    ({ accountId, reconciledAt }) =>
+                        isDefined(reconciledAt) &&
+                        (previousDepositBalances.has(accountId) ||
+                            changes.some(
+                                change => change.accountId === accountId && change.amount !== 0 && change.operatedAt <= reconciledAt
+                            ))
+                );
+
+                if (rebasesReconciliation) {
+                    return false;
+                }
+
+                const depositLedgerBalances = yield* accountBalanceRepository.getLedgerBalances([...previousDepositBalances.keys()]);
+
+                for (const { accountId, amount } of changes) {
+                    const previousBalance = previousDepositBalances.get(accountId);
+
+                    if (isDefined(previousBalance)) {
+                        const balance = (depositLedgerBalances.get(accountId) ?? 0) + amount;
+
+                        if (isDepositOverdraftWorsened(previousBalance, balance)) {
+                            return false;
+                        }
+
+                        depositLedgerBalances.set(accountId, balance);
+                        previousDepositBalances.set(accountId, balance);
+                    }
+                }
+
+                return true;
+            });
+
             return {
+                canApplyChangesAtOnce,
                 updateAllBalances: Effect.fn('AccountBalanceIncrementalService.updateAllBalances')(
                     function* (truncate: boolean) {
                         const accounts = yield* accountRepository.getAllActiveAccountsExceptBankAuthoritative;
@@ -134,6 +188,6 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
     }
 ) {
     static readonly layer = Layer.effect(AccountBalanceIncrementalService, AccountBalanceIncrementalService.make).pipe(
-        Layer.provide([AccountRepository.layer, AccountBalanceRepository.layer, BalanceAdjustmentService.layer])
+        Layer.provide([AccountRepository.layer, AccountBalanceRepository.layer, SyncRepository.layer, BalanceAdjustmentService.layer])
     );
 }

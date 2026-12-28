@@ -1,4 +1,5 @@
 import { InstrumentRepository, SettingsRepository } from '@budgie/contracts';
+import * as Cache from 'effect/Cache';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -67,6 +68,11 @@ export class ExchangeRatesService extends Context.Service<ExchangeRatesService>(
             return fromToBaseExchangeRate * baseToTargetExchangeRate;
         });
 
+        const convertAtRate = (amountInMicroUnits: number, exchangeRate: number | null) =>
+            isDefined(exchangeRate)
+                ? { amount: Math.round(amountInMicroUnits / exchangeRate), exchangeRate }
+                : { amount: amountInMicroUnits, exchangeRate: 1 };
+
         return {
             getBaseInstrument,
             findCurrentConversionRate,
@@ -77,11 +83,19 @@ export class ExchangeRatesService extends Context.Service<ExchangeRatesService>(
             ) {
                 const exchangeRate = yield* findCurrentConversionRate(toInstrumentId, fromInstrumentId);
 
-                if (!isDefined(exchangeRate)) {
-                    return { amount: fromAmountInMicroUnits, exchangeRate: 1 };
-                }
+                return convertAtRate(fromAmountInMicroUnits, exchangeRate);
+            }),
+            makeConverter: Effect.fn('ExchangeRatesService.makeConverter')(function* () {
+                const rates = yield* Cache.make({
+                    capacity: Number.MAX_SAFE_INTEGER,
+                    lookup: ([fromInstrumentId, toInstrumentId]: readonly [number, number]) =>
+                        findCurrentConversionRate(toInstrumentId, fromInstrumentId)
+                });
 
-                return { amount: Math.round(fromAmountInMicroUnits / exchangeRate), exchangeRate };
+                return (fromInstrumentId: number, toInstrumentId: number, fromAmountInMicroUnits: number) =>
+                    Effect.map(Cache.get(rates, [fromInstrumentId, toInstrumentId] as const), exchangeRate =>
+                        convertAtRate(fromAmountInMicroUnits, exchangeRate)
+                    );
             }),
             convertStrict: Effect.fn('ExchangeRatesService.convertStrict')(function* (
                 fromInstrumentId: number,

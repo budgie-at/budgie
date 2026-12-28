@@ -1,6 +1,8 @@
 import type { TransactionEntryEntityInterface, TransactionTypeEnum } from '@budgie/contracts';
 
 export interface TransferConversionResultInterface {
+    readonly transactionId: number;
+    readonly isExpense: boolean;
     readonly creditAccountId: number;
     readonly creditAmount: number;
     readonly debitAccountId: number;

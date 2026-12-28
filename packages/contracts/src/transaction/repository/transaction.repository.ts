@@ -886,6 +886,22 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         )
                 ),
 
+            convertToTransferByIds: (
+                ids: readonly number[],
+                transfer: Pick<TransactionCreateEntityInterface, 'fromAccountId' | 'toAccountId' | 'exchangeRate'>
+            ) =>
+                Db.query(db =>
+                    db
+                        .update(TransactionEntityTable)
+                        .set({
+                            ...transfer,
+                            type: TransactionTypeEnum.TRANSFER,
+                            ...deriveEmbeddingFlag({ type: TransactionTypeEnum.TRANSFER }),
+                            ...normalizeYieldFields<number>(TransactionTypeEnum.TRANSFER, null, null)
+                        })
+                        .where(inArray(TransactionEntityTable.id, [...ids]))
+                ),
+
             convertTransfersFromAccountToIncome: (accountId: number) =>
                 Db.query(db =>
                     db
