@@ -32,12 +32,12 @@ export const useTagSuggestion = (params: UseTagSuggestionParams): UseSuggestionR
 
     const hasTagsLoaded = isNotEmptyArray(allTags);
 
+    const mccDescription = mccCategory?.fullDescription ?? null;
+
     const fetchSuggestions = () => {
         if (!isNotEmptyArray(allTags)) {
             return Effect.succeed([]);
         }
-
-        const mccDescription = mccCategory?.fullDescription ?? null;
 
         return Effect.flatMap(EmbeddingSuggestionService, embeddingSuggestionService =>
             embeddingSuggestionService.suggestTags(allTags, categoryId, transactionTitle, mccDescription, comment, aiContext)
@@ -47,7 +47,8 @@ export const useTagSuggestion = (params: UseTagSuggestionParams): UseSuggestionR
     const { status, suggestions } = useSuggestionBase({
         enabled,
         readyChecks: [embeddingReady, !isMccLoading, !isTagsLoading, hasTagsLoaded],
-        scopeKeyParts: [transactionTitle, categoryId, mccCategoryId, aiContext, enabled, embeddingReady, allTags?.length ?? 0],
+        scopeKeyParts: [transactionTitle, categoryId, mccCategoryId, mccDescription, aiContext, enabled, embeddingReady],
+        source: allTags,
         comment,
         fetchSuggestions
     });

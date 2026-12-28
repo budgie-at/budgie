@@ -13,7 +13,10 @@ export const runSuggestionRequest = <T, E, R>(
     fetchSuggestions: Effect.Effect<T[], E, R>,
     updateResult: (update: (previous: SuggestionResultInterface<T>) => SuggestionResultInterface<T>) => void
 ): Effect.Effect<void, never, R> => {
-    const isCommentChange = previousRequest?.scopeKey === request.scopeKey && previousRequest.comment !== request.comment;
+    const isCommentChange =
+        previousRequest?.scopeKey === request.scopeKey &&
+        previousRequest.source === request.source &&
+        previousRequest.comment !== request.comment;
     const run = Effect.sync(() => {
         updateResult(previous =>
             isCommentChange && isNotEmptyArray(previous.suggestions) ? previous : { request, status: 'loading', suggestions: [] }

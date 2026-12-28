@@ -56,12 +56,15 @@ export class EmbeddingDrainerService extends Context.Service<EmbeddingDrainerSer
                 yield* comment.start();
                 yield* clearStaleFlagsOnce;
             }),
-            boost: Effect.fn('EmbeddingDrainerService.boost')(function* () {
-                yield* merchant.boost();
-                if (appAtomRegistry.get(comment.snapshot).state !== DrainerStateEnum.PAUSED) {
-                    yield* comment.boost();
-                }
-            }),
+            boost: Effect.fn('EmbeddingDrainerService.boost')(
+                function* () {
+                    yield* merchant.boost();
+                    if (appAtomRegistry.get(comment.snapshot).state !== DrainerStateEnum.PAUSED) {
+                        yield* comment.boost();
+                    }
+                },
+                Effect.ensuring(Effect.ignore(embeddingProgressStore.refreshPending()))
+            ),
             pause: Effect.fn('EmbeddingDrainerService.pause')(function* () {
                 yield* Effect.forEach(drainers, drainer => drainer.pause(), { concurrency: 'unbounded', discard: true });
             }),

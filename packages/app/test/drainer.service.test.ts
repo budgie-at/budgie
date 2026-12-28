@@ -602,6 +602,25 @@ describe('DrainerService boost', () => {
         }).pipe(provide)
     );
 
+    it.effect('yields the drain lock after two batches that oscillate back to the original backlog', () =>
+        Effect.gen(function* () {
+            let pending = 15;
+            const { drainer, fetches } = yield* makeHarness({
+                rows: call => (call <= 6 ? [Effect.void] : []),
+                countPending: Effect.sync(() => pending),
+                afterBatch: Effect.sync(() => {
+                    pending = pending === 15 ? 16 : 15;
+                })
+            });
+            yield* drainer.start();
+            yield* boostToEnd(drainer.boost());
+            expect(fetches).toEqual([3, 3]);
+            expect(residency.releases).toBe(1);
+            yield* advance(1000);
+            expect(fetches).toEqual([3, 3, 5]);
+        }).pipe(provide)
+    );
+
     it.effect('keeps boosting past a single batch that leaves the pending count unchanged', () =>
         Effect.gen(function* () {
             let flushes = 0;

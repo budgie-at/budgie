@@ -215,9 +215,12 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
     const boostRows = Effect.fnUntraced(function* () {
         let processed = 0;
         let stalledBatches = 0;
-        let pending = yield* boostPending;
-        while (Option.isSome(pending) && stalledBatches < maxStalledBoostBatches && (yield* isBoosting)) {
-            const pendingBefore = pending.value;
+        const initialPending = yield* boostPending;
+        if (Option.isNone(initialPending)) {
+            return;
+        }
+        let lowestPending = initialPending.value;
+        while (stalledBatches < maxStalledBoostBatches && (yield* isBoosting)) {
             const rows = yield* config.fetchPending(config.boostBatchSize);
             if (isEmptyArray(rows)) {
                 return;
@@ -231,10 +234,12 @@ export const makeDrainer = Effect.fnUntraced(function* <E>(
                 yield* processed % config.yieldEveryRows === 0 ? YIELD_TO_UI : Effect.void;
             }
             yield* settleBatch;
-            pending = yield* boostPending;
-            if (Option.isSome(pending)) {
-                stalledBatches = pending.value < pendingBefore ? 0 : stalledBatches + 1;
+            const pending = yield* boostPending;
+            if (Option.isNone(pending)) {
+                return;
             }
+            stalledBatches = pending.value < lowestPending ? 0 : stalledBatches + 1;
+            lowestPending = Math.min(lowestPending, pending.value);
         }
     });
 

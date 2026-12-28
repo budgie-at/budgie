@@ -1,6 +1,7 @@
 import { vi } from 'bun:test';
 
-import { EmbeddingIndexService } from '@budgie/categorization';
+import { EmbeddingIndexService, TransactionEmbeddingRepository } from '@budgie/categorization';
+import { TransactionRepository } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as Deferred from 'effect/Deferred';
@@ -15,10 +16,13 @@ import * as TestClock from 'effect/testing/TestClock';
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
 import { Workload } from '../src/@generic/service/workload.service';
 import { embeddingProgressSnapshotAtom } from '../src/ai/constant/ai-snapshot-atoms.constant';
+import { embeddingDrainerSnapshotAtom } from '../src/ai/constant/embedding-drainer-snapshot-atom.constant';
+import { AiSubsystemCardStateEnum } from '../src/ai/enum/ai-subsystem-card-state.enum';
 import { DrainerStateEnum } from '../src/ai/enum/drainer-state.enum';
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
 import { EmbeddingDrainerService } from '../src/ai/service/embedding-drainer.service';
 import { EmbeddingProgressStore } from '../src/ai/store/embedding-progress.store';
+import { buildSubsystemSnapshot } from '../src/ai/utils/build-subsystem-snapshot.util';
 
 import { inertDbLayer } from './fixture/inert-db-layer';
 
@@ -49,7 +53,16 @@ it.effect('commits the in-flight embedding flush before propagating a boost inte
         const service = yield* EmbeddingDrainerService.make.pipe(
             Effect.provide([
                 Layer.mock(EmbeddingIndexService)({ merchant: index, comment: index, clearStaleFlags: Effect.void }),
-                Layer.mock(EmbeddingProgressStore)({ snapshot: embeddingProgressSnapshotAtom, refresh: () => Effect.void }),
+                Layer.mock(EmbeddingProgressStore)({
+                    snapshot: embeddingProgressSnapshotAtom,
+                    refresh: () => Effect.void,
+                    refreshPending: () =>
+                        Effect.sync(() => {
+                            events.push('progress');
+
+                            return 0;
+                        })
+                }),
                 Layer.mock(AiModelResidencyService)({
                     drainLock: Semaphore.makeUnsafe(1),
                     acquire: () => Effect.succeed(true),
@@ -59,7 +72,7 @@ it.effect('commits the in-flight embedding flush before propagating a boost inte
         );
         const [merchant] = service.drainers;
         yield* merchant.start();
-        const boosting = yield* Effect.forkChild(merchant.boost());
+        const boosting = yield* Effect.forkChild(service.boost());
         yield* Deferred.await(entered);
         yield* Effect.forkChild(Fiber.interrupt(boosting));
         yield* TestClock.adjust(1);
@@ -67,7 +80,71 @@ it.effect('commits the in-flight embedding flush before propagating a boost inte
         yield* TestClock.adjust(1);
         const exit = yield* Fiber.await(boosting);
         expect(Exit.isFailure(exit) && Cause.hasInterrupts(exit.cause)).toBe(true);
-        expect(events).toEqual(['splice', 'commit', 'release']);
+        expect(events).toEqual(['splice', 'commit', 'release', 'progress']);
         expect(appAtomRegistry.get(merchant.snapshot).state).toBe(DrainerStateEnum.IDLE);
     }).pipe(Effect.scoped, Effect.provide(Workload.layer.pipe(Layer.provideMerge([inertDbLayer, FetchHttpClient.layer]))))
 );
+
+for (const refreshBeforeBoost of [false, true]) {
+    it.effect(`publishes the completed Learning card within one second with initial refresh ${refreshBeforeBoost}`, () =>
+        Effect.gen(function* () {
+            yield* TestClock.adjust(1000);
+            let pending = 20;
+            let progressReads = 0;
+            const progress = yield* EmbeddingProgressStore.make.pipe(
+                Effect.provide([
+                    Layer.mock(TransactionRepository)({ countAllActive: Effect.succeed(20) }),
+                    Layer.mock(TransactionEmbeddingRepository)({
+                        countPending: Effect.sync(() => {
+                            progressReads += 1;
+
+                            return pending;
+                        })
+                    })
+                ])
+            );
+            const service = yield* EmbeddingDrainerService.make.pipe(
+                Effect.provideService(EmbeddingProgressStore, progress),
+                Effect.provide([
+                    Layer.mock(EmbeddingIndexService)({
+                        merchant: {
+                            next: limit =>
+                                Effect.succeed(
+                                    Array.from({ length: Math.min(limit, pending) }, () =>
+                                        Effect.sync(() => {
+                                            pending -= 1;
+                                        })
+                                    )
+                                ),
+                            countPending: Effect.sync(() => pending),
+                            flush: Effect.void
+                        },
+                        comment: { next: () => Effect.succeed([]), countPending: Effect.succeed(0), flush: Effect.void },
+                        clearStaleFlags: Effect.void
+                    }),
+                    Layer.mock(AiModelResidencyService)({
+                        drainLock: Semaphore.makeUnsafe(1),
+                        acquire: () => Effect.succeed(true),
+                        release: () => Effect.void
+                    })
+                ])
+            );
+            yield* service.start();
+            if (refreshBeforeBoost) {
+                yield* progress.refresh();
+            }
+            const boosting = yield* Effect.forkChild(service.boost());
+            yield* TestClock.adjust(100);
+            expect(boosting.pollUnsafe()).toMatchObject({ _tag: 'Success' });
+            const drainer = appAtomRegistry.get(embeddingDrainerSnapshotAtom);
+            expect(drainer.pending).toBe(0);
+            const card = buildSubsystemSnapshot(drainer, appAtomRegistry.get(embeddingProgressSnapshotAtom), {
+                boosting: 'Rebuilding learning',
+                working: 'Learning transactions',
+                ready: 'Learning up to date'
+            });
+            expect(card).toMatchObject({ state: AiSubsystemCardStateEnum.READY, pending: 0, percent: 100, total: 20 });
+            expect(progressReads).toBeLessThanOrEqual(2);
+        }).pipe(Effect.scoped, Effect.provide(Workload.layer.pipe(Layer.provideMerge([inertDbLayer, FetchHttpClient.layer]))))
+    );
+}

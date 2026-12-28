@@ -23,6 +23,7 @@ interface UseSuggestionBaseParams<T> {
     readonly enabled: boolean;
     readonly readyChecks: readonly boolean[];
     readonly scopeKeyParts: readonly unknown[];
+    readonly source?: readonly T[] | null;
     readonly comment: string;
     readonly fetchSuggestions: () => Effect.Effect<T[], Cause.YieldableError, AppServices>;
 }
@@ -32,7 +33,7 @@ interface UseSuggestionBaseReturn<T> extends UseSuggestionReturnInterface<T> {
 }
 
 export const useSuggestionBase = <T>(params: UseSuggestionBaseParams<T>): UseSuggestionBaseReturn<T> => {
-    const { enabled, readyChecks, scopeKeyParts, comment, fetchSuggestions } = params;
+    const { enabled, readyChecks, scopeKeyParts, source = null, comment, fetchSuggestions } = params;
     const scopeKey = JSON.stringify(scopeKeyParts);
     const isReady = enabled && readyChecks.every(Boolean);
 
@@ -54,16 +55,16 @@ export const useSuggestionBase = <T>(params: UseSuggestionBaseParams<T>): UseSug
             return emptyFn;
         }
 
-        const request = { scopeKey, comment };
+        const request = { scopeKey, source, comment };
         const fiber = appRuntime.runFork(runSuggestionRequest(request, lastRequestRef.current, startFetchSuggestions(), setResult));
         lastRequestRef.current = request;
 
         return () => {
             fiber.interruptUnsafe();
         };
-    }, [isReady, scopeKey, comment, refreshVersion, isEmbeddingIncomplete]);
+    }, [isReady, scopeKey, source, comment, refreshVersion, isEmbeddingIncomplete]);
 
-    const currentResult = resolveSuggestionResult(result, { scopeKey, comment });
+    const currentResult = resolveSuggestionResult(result, { scopeKey, source, comment });
     const isInitializing = enabled && !isReady && currentResult.status === 'idle';
     const status: SuggestionStatus = isInitializing ? 'initializing' : currentResult.status;
 

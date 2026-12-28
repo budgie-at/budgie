@@ -30,18 +30,18 @@ export const useCategorySuggestion = (params: UseCategorySuggestionParams): UseS
     const { mccCategory, isLoading: isMccLoading } = useGetMccCategoryByIdQuery(mccCategoryId);
     const hasCategoriesLoaded = isNotEmptyArray(categories);
 
-    const fetchSuggestions = () => {
-        const mccDescription = mccCategory?.fullDescription ?? null;
+    const mccDescription = mccCategory?.fullDescription ?? null;
 
-        return Effect.flatMap(EmbeddingSuggestionService, embeddingSuggestionService =>
+    const fetchSuggestions = () =>
+        Effect.flatMap(EmbeddingSuggestionService, embeddingSuggestionService =>
             embeddingSuggestionService.suggestCategories(categories, transactionTitle, mccDescription, comment, aiContext, mccCategoryId)
         );
-    };
 
     const { status, suggestions } = useSuggestionBase({
         enabled,
         readyChecks: [embeddingReady, !isMccLoading, !isCategoriesLoading, hasCategoriesLoaded],
-        scopeKeyParts: [transactionTitle, mccCategoryId, aiContext, enabled, embeddingReady, categories.length],
+        scopeKeyParts: [transactionTitle, mccCategoryId, mccDescription, aiContext, enabled, embeddingReady],
+        source: categories,
         comment,
         fetchSuggestions
     });

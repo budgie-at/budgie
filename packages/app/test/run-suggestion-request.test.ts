@@ -2,6 +2,8 @@ import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { resolveSuggestionResult } from '../src/ai/utils/resolve-suggestion-result.util';
 import { runSuggestionRequest } from '../src/ai/utils/run-suggestion-request.util';
 
@@ -11,7 +13,7 @@ import type * as Fiber from 'effect/Fiber';
 
 const EMBED_MILLIS = 60;
 
-const makeForm = (suggest: (comment: string) => string[] = comment => [comment], embedMillis = EMBED_MILLIS) => {
+const makeForm = (suggest: (comment: string) => string[] | null = comment => [comment], embedMillis = EMBED_MILLIS) => {
     const started: string[] = [];
     let result: SuggestionResultInterface<string> = { request: null, status: 'idle', suggestions: [] };
     let request: SuggestionRequestInterface | null = null;
@@ -19,13 +21,15 @@ const makeForm = (suggest: (comment: string) => string[] = comment => [comment],
 
     return {
         started,
-        change: (scopeKey: string, comment: string) =>
+        change: (scopeKey: string, comment: string, source: readonly string[] | null = null) =>
             Effect.gen(function* () {
-                const next = { scopeKey, comment };
-                const fetchSuggestions = Effect.sync(() => {
+                const next = { scopeKey, comment, source };
+                const fetchSuggestions = Effect.suspend(() => {
                     started.push(comment);
 
-                    return suggest(comment);
+                    const suggestions = suggest(comment);
+
+                    return isDefined(suggestions) ? Effect.succeed(suggestions) : Effect.fail('busy');
                 }).pipe(Effect.tap(Effect.sleep(embedMillis)), Effect.uninterruptible);
 
                 fiber?.interruptUnsafe();
@@ -38,7 +42,7 @@ const makeForm = (suggest: (comment: string) => string[] = comment => [comment],
                 request = next;
             }),
         read: () => {
-            const { status, suggestions } = resolveSuggestionResult(result, request ?? { scopeKey: '', comment: '' });
+            const { status, suggestions } = resolveSuggestionResult(result, request ?? { scopeKey: '', comment: '', source: null });
 
             return { status, suggestions };
         }
@@ -82,6 +86,36 @@ describe('runSuggestionRequest', () => {
             yield* TestClock.adjust(1000);
             expect(form.started).toStrictEqual(['', 'dinner']);
             expect(form.read()).toStrictEqual({ status: 'success', suggestions: ['dinner'] });
+        })
+    );
+
+    it.effect('keeps the tag fallback after a failed lookup while a new comment is debounced', () =>
+        Effect.gen(function* () {
+            const form = makeForm(comment => (comment === '' ? null : ['food']));
+            yield* form.change('store', '');
+            yield* TestClock.adjust(EMBED_MILLIS);
+            expect(form.read().status).toBe('error');
+            yield* form.change('store', 'dinner');
+            yield* TestClock.adjust(299);
+            expect(form.read().status).toBe('error');
+            yield* TestClock.adjust(1 + EMBED_MILLIS);
+            expect(form.read().suggestions).toEqual(['food']);
+        })
+    );
+
+    it.effect('drops removed suggestions and fetches immediately when an equally sized list replaces the source while typing', () =>
+        Effect.gen(function* () {
+            const form = makeForm();
+            const original = ['removed'];
+            yield* form.change('store', 'old', original);
+            yield* TestClock.adjust(EMBED_MILLIS);
+            yield* form.change('store', 'typing', original);
+            expect(form.read().suggestions).toEqual(['old']);
+            yield* form.change('store', 'new', ['replacement']);
+            expect(form.read()).toStrictEqual({ status: 'loading', suggestions: [] });
+            expect(form.started).toEqual(['old', 'new']);
+            yield* TestClock.adjust(EMBED_MILLIS);
+            expect(form.read().suggestions).toEqual(['new']);
         })
     );
 
