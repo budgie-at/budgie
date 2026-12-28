@@ -5,7 +5,7 @@ import * as Layer from 'effect/Layer';
 
 import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
 
-import type { SyncLocalIdInterface } from '../interface/sync-local-id.interface';
+import type { SyncLocalRowInterface } from '../interface/sync-local-row.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 
 const IS_TAKEN = ['transactions', 'transaction_entries', 'transaction_tags', 'sync_outbox', 'sync_pending', 'sync_record']
@@ -27,8 +27,8 @@ export class SyncPlainInsertRepository extends Context.Service<SyncPlainInsertRe
                 return Db.mutation(
                     { type: 'insert', tables: [tableName] },
                     Db.query(db =>
-                        db.$client.unsafe<SyncLocalIdInterface & { readonly syncId: string }>(
-                            `INSERT INTO "${tableName}" (${names.map(name => `"${name}"`).join(', ')}) VALUES ${rows.map(() => placeholders).join(', ')} RETURNING rowid AS localId, sync_id AS syncId`,
+                        db.$client.unsafe<SyncLocalRowInterface>(
+                            `INSERT INTO "${tableName}" (${names.map(name => `"${name}"`).join(', ')}) VALUES ${rows.map(() => placeholders).join(', ')} RETURNING rowid AS localRowId, *`,
                             rows.flatMap(row => names.map(name => row[name]))
                         )
                     )

@@ -6,6 +6,7 @@ import * as Effect from 'effect/Effect';
 
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
+import { SYNC_RECORD_DEFINITIONS } from '../src/mapping/constant/sync-record-definitions.constant';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
 
 const KNOWN = ['first', 'odd', 'last'];
@@ -78,13 +79,13 @@ const applyEdits = (
 
         const rollbacks = statements.filter(statement => statement.startsWith('ROLLBACK TO'));
 
-        return { outcome, rowsPerUpdateOf, rollbackCount: rollbacks.length };
+        return { outcome, statements, rowsPerUpdateOf, rollbackCount: rollbacks.length };
     }).pipe(Effect.provide(SyncApplyService.layer), Effect.provideService(SyncAccountBalanceRefresher, { refresh: () => Effect.void }));
 
 const idOf = (name: string) => `(SELECT id FROM transactions WHERE sync_id = '${name}')`;
 
 const EDITED_ROWS = `SELECT t.sync_id AS name, t.title, t.comment, t.updated_at AS updatedAt, t.updated_by AS updatedBy, t.operated_at AS operatedAt,
-        e.amount, e.category_source AS source, e.updated_at AS entryUpdatedAt, a.title AS account, c.title AS category, g.source AS tagSource
+        e.amount, e.kind, e.exchange_rate AS rate, e.sequence, e.category_source AS source, e.updated_at AS entryUpdatedAt, a.title AS account, c.title AS category, g.source AS tagSource
     FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id INNER JOIN accounts a ON a.id = e.account_id
     LEFT JOIN categories c ON c.id = e.category_id INNER JOIN transaction_tags g ON g.transaction_id = t.id WHERE t.sync_id <> 'holder' ORDER BY t.id`;
 
@@ -96,6 +97,9 @@ const editedRow = (name: string) => ({
     updatedBy: 'user',
     operatedAt: 1_790_000_000,
     amount: 5,
+    kind: 'PRIMARY',
+    rate: 1,
+    sequence: 0,
     source: 'AI',
     entryUpdatedAt: EDITED_AT / 1000,
     account: 'Cash',
@@ -196,10 +200,17 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain edit'
         { name: 'comment', spoil: `UPDATE transactions SET comment = 'spoiled' WHERE sync_id = 'last'` },
         { name: 'date', spoil: `UPDATE transactions SET operated_at = 1 WHERE id = NEW.transaction_id` },
         { name: 'amount', spoil: `UPDATE transaction_entries SET amount = 6 WHERE id = NEW.id` },
+        { name: 'omitted entry kind', spoil: `UPDATE transaction_entries SET kind = 'DEBT_SETTLEMENT' WHERE id = NEW.id` },
+        { name: 'omitted exchange rate', spoil: `UPDATE transaction_entries SET exchange_rate = 9 WHERE id = NEW.id` },
+        { name: 'omitted sequence', spoil: `UPDATE transaction_entries SET sequence = 7 WHERE sync_id = 'last-entry'` },
         { name: 'account', spoil: `UPDATE transaction_entries SET account_id = account_id + 1 WHERE id = NEW.id` },
         { name: 'category', spoil: `UPDATE transaction_entries SET category_id = NULL WHERE id = NEW.id` },
         { name: 'tag', spoil: `UPDATE transaction_tags SET source = 'RULE' WHERE transaction_id = NEW.transaction_id` },
-        { name: 'list of tags', spoil: `DELETE FROM transaction_tags WHERE transaction_id = NEW.transaction_id` }
+        { name: 'list of tags', spoil: `DELETE FROM transaction_tags WHERE transaction_id = NEW.transaction_id` },
+        {
+            name: 'list of receipts',
+            spoil: `INSERT INTO transaction_receipts (transaction_id, fingerprint, scanned_at) VALUES (NEW.transaction_id, 'receipt', 1)`
+        }
     ])('applies a run one by one when a written $name differs from its record, and uploads nothing', ({ spoil }) =>
         Effect.gen(function* () {
             const { rowsPerUpdateOf, rollbackCount } = yield* applyEdits(
@@ -214,6 +225,37 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain edit'
             expect(rowsPerUpdateOf('transactions')).toEqual([3]);
             expect(yield* rowsOf(EDITED_ROWS)).toEqual(KNOWN.map(editedRow));
             expect(yield* rowsOf('SELECT * FROM sync_outbox')).toEqual([]);
+        })
+    );
+
+    it.effect('keeps the values an older record leaves out', () =>
+        Effect.gen(function* () {
+            const { rowsPerUpdateOf, rollbackCount } = yield* applyEdits(
+                KNOWN.map(name => toEdit(name)),
+                [`UPDATE transaction_entries SET kind = 'DEBT_SETTLEMENT', exchange_rate = 0.75, sequence = 2`]
+            );
+
+            expect(rollbackCount).toBe(0);
+            expect(rowsPerUpdateOf('transactions')).toEqual([3]);
+            expect(yield* rowsOf(EDITED_ROWS)).toEqual(
+                KNOWN.map(name => ({ ...editedRow(name), kind: 'DEBT_SETTLEMENT', rate: 0.75, sequence: 2 }))
+            );
+        })
+    );
+
+    it.effect('reads every synced child table before it edits transactions together', () =>
+        Effect.gen(function* () {
+            const { statements } = yield* applyEdits(KNOWN.map(name => toEdit(name)));
+            const beforeUpdate = statements.slice(
+                0,
+                statements.findIndex(statement => statement.includes(') edits WHERE'))
+            );
+
+            expect(
+                SYNC_RECORD_DEFINITIONS[SyncRecordTypeEnum.TRANSACTION].children
+                    .map(({ descriptor }) => descriptor.tableName)
+                    .filter(table => !beforeUpdate.some(statement => statement.startsWith(`SELECT rowid AS localRowId, * FROM "${table}"`)))
+            ).toEqual([]);
         })
     );
 

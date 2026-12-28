@@ -8,10 +8,13 @@ import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
+import { SyncPlainEditRepository } from '../repository/sync-plain-edit.repository';
 import { SyncPlainInsertRepository } from '../repository/sync-plain-insert.repository';
 import { buildSyncInsertColumns } from '../utils/build-sync-insert-columns.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
+import { groupAdjacent } from '../utils/group-adjacent.util';
+import { isSameStoredRows } from '../utils/is-same-stored-rows.util';
 
 import { SyncChildApplyService } from './sync-child-apply.service';
 
@@ -20,10 +23,12 @@ import type { SyncRowInterface } from '../../mapping/interface/sync-row.interfac
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 import type { SyncUnitOutcomeInterface } from '../interface/sync-unit-outcome.interface';
 import type { SyncResolutionsType } from '../type/sync-resolutions.type';
+import type { SyncStoredRowType } from '../type/sync-stored-row.type';
 
 export class SyncPlainInsertService extends Context.Service<SyncPlainInsertService>()('@budgie/cloud-sync/SyncPlainInsertService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncPlainInsertRepository;
+        const editRepository = yield* SyncPlainEditRepository;
         const childApplyService = yield* SyncChildApplyService;
         const mergeRepository = yield* SyncMergeRepository;
         const transactionsTable = 'transactions';
@@ -51,7 +56,7 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
         const isPlainReference = ({ column, tableName, key }: SyncRowReferenceInterface, recordName: string): boolean =>
             column !== 'yieldSourceAccountId' && (tableName !== transactionsTable || (column === 'transactionId' && key === recordName));
 
-        const isPlain = (unit: SyncApplyUnitInterface): boolean => {
+        const isPlain = (unit: SyncApplyUnitInterface, rowKeys: readonly string[]): boolean => {
             const { decoded, sources, movedTo, movedFrom } = unit;
             const [{ values }] = decoded.rows;
 
@@ -59,7 +64,7 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
                 decoded === sources[0].decoded &&
                 zones.has(decoded.zone) &&
                 ![movedTo, movedFrom, values['deletedAt'], values['consolidationType'], values['yieldKind']].some(isDefined) &&
-                new Set(rowKeysOf(unit)).size === decoded.rows.length &&
+                new Set(rowKeys).size === rowKeys.length &&
                 decoded.rows.every(
                     ({ tableName, references }) =>
                         plainTables.has(tableName) && references.every(reference => isPlainReference(reference, decoded.recordName))
@@ -73,20 +78,35 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
             resolutions: SyncResolutionsType,
             unitIds: Map<string, number>
         ) {
+            const expected: SyncStoredRowType[] = [];
             const cells = rows.map(row => ({
                 ...absentReferences.get(tableName),
                 ...buildSyncInsertColumns(SYNC_TABLE_DESCRIPTORS[tableName], row, resolutions, unitIds)
             }));
-            const sameColumns = Arr.isReadonlyArrayNonEmpty(cells)
-                ? Arr.groupWith(cells, (left, right) => Object.keys(left).join(',') === Object.keys(right).join(','))
-                : [];
 
-            for (const chunk of sameColumns.flatMap(group => Arr.chunksOf(group, rowsPerInsert))) {
-                for (const { localId, syncId } of yield* repository.insertRows(tableName, chunk)) {
-                    unitIds.set(getSyncRowKey(tableName, syncId), localId);
+            for (const chunk of groupAdjacent(cells, row => Object.keys(row).join(','), rowsPerInsert)) {
+                const inserted = yield* repository.insertRows(tableName, chunk);
+                const insertedById = new Map(inserted.map(row => [row['sync_id'], row]));
+
+                for (const planned of chunk) {
+                    const row = insertedById.get(planned['sync_id']);
+
+                    if (isDefined(row)) {
+                        expected.push([tableName, { ...row, ...planned }]);
+                        unitIds.set(getSyncRowKey(tableName, String(planned['sync_id'])), row.localRowId);
+                    }
                 }
             }
+
+            return expected;
         });
+
+        const loadRows = (transactionIds: readonly number[]) =>
+            Effect.forEach(plainTables, tableName =>
+                editRepository
+                    .findRows(tableName, tableName === transactionsTable ? 'id' : 'transaction_id', transactionIds)
+                    .pipe(Effect.map(rows => rows.map((row): SyncStoredRowType => [tableName, row])))
+            ).pipe(Effect.map(Arr.flatten));
 
         return {
             split: (units: readonly SyncApplyUnitInterface[]) => {
@@ -95,7 +115,7 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
 
                 for (const unit of units) {
                     const keys = rowKeysOf(unit);
-                    const isUnitPlain = isPlain(unit);
+                    const isUnitPlain = isPlain(unit, keys);
                     const current = segments.at(-1);
 
                     if (isDefined(current) && current.isPlain === isUnitPlain && !(isUnitPlain && keys.some(key => seen.has(key)))) {
@@ -132,15 +152,19 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
             ) {
                 const rows = units.flatMap(({ decoded }) => decoded.rows);
                 const unitIds = new Map<string, number>();
-
-                for (const tableName of plainTables) {
-                    yield* insertRows(
+                const inserted = yield* Effect.forEach(plainTables, tableName =>
+                    insertRows(
                         tableName,
                         rows.filter(row => row.tableName === tableName),
                         resolutions,
                         unitIds
-                    );
-                }
+                    )
+                );
+                const expected = inserted.flat();
+
+                yield* loadRows(inserted[0].map(([, { localRowId }]) => localRowId)).pipe(
+                    Effect.filterOrFail(stored => expected.length === rows.length && isSameStoredRows(expected, stored))
+                );
 
                 return units.map(({ decoded }): SyncUnitOutcomeInterface => ({
                     missing: null,
@@ -165,6 +189,11 @@ export class SyncPlainInsertService extends Context.Service<SyncPlainInsertServi
     })
 }) {
     static readonly layer = Layer.effect(SyncPlainInsertService, SyncPlainInsertService.make).pipe(
-        Layer.provide([SyncPlainInsertRepository.layer, SyncChildApplyService.layer, SyncMergeRepository.layer])
+        Layer.provide([
+            SyncPlainInsertRepository.layer,
+            SyncPlainEditRepository.layer,
+            SyncChildApplyService.layer,
+            SyncMergeRepository.layer
+        ])
     );
 }

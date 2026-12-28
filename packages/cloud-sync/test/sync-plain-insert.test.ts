@@ -84,14 +84,58 @@ const applyRecords = (records: readonly SyncIncomingRecordInterface[], prepared:
 
         const rowsPerInsertOf = (table: string) =>
             statements
-                .filter(statement => statement.startsWith(`INSERT INTO "${table}"`) && statement.endsWith('AS syncId'))
+                .filter(
+                    statement => statement.startsWith(`INSERT INTO "${table}"`) && statement.endsWith('RETURNING rowid AS localRowId, *')
+                )
                 .map(statement => statement.split('), (').length);
 
-        return { rowsPerInsertOf, bulkCount: Arr.reduce(rowsPerInsertOf('transactions'), 0, (total, count) => total + count) };
+        return {
+            rowsPerInsertOf,
+            bulkCount: Arr.reduce(rowsPerInsertOf('transactions'), 0, (total, count) => total + count),
+            rollbackCount: statements.filter(statement => statement.startsWith('ROLLBACK TO')).length
+        };
     }).pipe(Effect.provide(applyLayer));
 
 const here = `(SELECT id FROM transactions WHERE sync_id = 'here')`;
 const cash = `(SELECT id FROM accounts WHERE sync_id = 'cash')`;
+
+const RESTORED_ROWS = `SELECT t.sync_id AS name, t.sync_zone AS zone, t.title, t.comment, t.operated_at AS operatedAt, t.created_at > 1 AS isDated,
+        e.sync_id AS entry, e.kind, e.exchange_rate AS rate, e.amount, e.base_amount AS base, e.sequence, e.created_at > 1 AS isEntryDated,
+        g.sync_id AS tag, g.source, g.is_primary AS isPrimary
+    FROM transactions t LEFT JOIN transaction_entries e ON e.transaction_id = t.id LEFT JOIN transaction_tags g ON g.transaction_id = t.id
+    WHERE t.sync_id <> 'here' ORDER BY t.id`;
+
+const restoredRow = (name: string, zone: string = PERSONAL_SYNC_ZONE) => ({
+    name,
+    zone,
+    title: name,
+    comment: '',
+    operatedAt: 1_790_000_000,
+    isDated: 1,
+    entry: `${name}-entry`,
+    kind: 'PRIMARY',
+    rate: 1,
+    amount: 5,
+    base: null,
+    sequence: 0,
+    isEntryDated: 1,
+    tag: `${name}-tag`,
+    source: 'USER',
+    isPrimary: 0
+});
+
+const childless = { entries: '[]', tags: '[]' };
+const childlessRow = {
+    entry: null,
+    kind: null,
+    rate: null,
+    amount: null,
+    sequence: null,
+    isEntryDated: null,
+    tag: null,
+    source: null,
+    isPrimary: null
+};
 
 it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain insert', it => {
     it.effect.each([
@@ -168,20 +212,28 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain inser
 
     it.effect('keeps every value when records carry different fields', () =>
         Effect.gen(function* () {
-            const { bulkCount } = yield* applyRecords([
+            const { bulkCount, rollbackCount } = yield* applyRecords([
                 incoming('older'),
                 incoming('newer', { comment: 'kept' }),
-                incoming('coded', withEntry({ syncId: 'coded-entry', sequence: 3 }))
+                incoming('coded', withEntry({ syncId: 'coded-entry', sequence: 3 })),
+                incoming('Café 🍏', {
+                    exchangeRate: 1.0825,
+                    operatedAt: 1_790_000_000_999,
+                    refundAutoPairDisabled: true,
+                    ...withEntry({ syncId: 'rated-entry', amount: 9_007_199_254_740_991, baseAmount: 0, baseExchangeRate: 0.1 })
+                })
             ]);
             const rows = yield* read(
                 `SELECT t.title, t.comment, e.sequence FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id ORDER BY t.id`
             );
 
-            expect(bulkCount).toBe(3);
+            expect(bulkCount).toBe(4);
+            expect(rollbackCount).toBe(0);
             expect(rows).toEqual([
                 { title: 'older', comment: '', sequence: 0 },
                 { title: 'newer', comment: 'kept', sequence: 0 },
-                { title: 'coded', comment: '', sequence: 3 }
+                { title: 'coded', comment: '', sequence: 3 },
+                { title: 'Café 🍏', comment: '', sequence: 0 }
             ]);
         })
     );
@@ -222,19 +274,108 @@ it.layer(makeTestDbLayer(null), { excludeTestServices: true })('sync plain inser
         })
     );
 
-    it.effect('applies a run one by one when a written entry differs from its record, and uploads nothing', () =>
+    it.effect.each([
+        { name: 'amount', spoil: 'UPDATE transaction_entries SET amount = 6 WHERE id = NEW.id' },
+        { name: 'base amount', spoil: 'UPDATE transaction_entries SET base_amount = 99 WHERE id = NEW.id' },
+        { name: 'omitted entry kind', spoil: `UPDATE transaction_entries SET kind = 'DEBT_SETTLEMENT' WHERE id = NEW.id` },
+        { name: 'omitted entry rate', spoil: 'UPDATE transaction_entries SET exchange_rate = 9 WHERE id = NEW.id' },
+        { name: 'omitted entry date', spoil: 'UPDATE transaction_entries SET created_at = 1 WHERE id = NEW.id' },
+        { name: 'title', spoil: `UPDATE transactions SET title = 'spoiled' WHERE id = NEW.transaction_id` },
+        { name: 'omitted comment', spoil: `UPDATE transactions SET comment = 'spoiled' WHERE sync_id = 'second'` },
+        { name: 'omitted date', spoil: `UPDATE transactions SET created_at = 1 WHERE id = NEW.transaction_id` },
+        { name: 'zone', spoil: `UPDATE transaction_entries SET sync_zone = 'household' WHERE id = NEW.id` },
+        { name: 'owner', spoil: `UPDATE transaction_entries SET transaction_id = ${here} WHERE id = NEW.id` },
+        { name: 'missing entry', spoil: 'DELETE FROM transaction_entries WHERE id = NEW.id' },
+        { name: 'missing transaction', spoil: `DELETE FROM transactions WHERE sync_id = 'second'` },
+        {
+            name: 'extra entry',
+            spoil: `INSERT INTO transaction_entries (type, account_id, transaction_id, amount, sync_id) VALUES ('CREDIT', NEW.account_id, NEW.transaction_id, 1, 'extra')`
+        },
+        { name: 'missing tag', table: 'transaction_tags', spoil: 'DELETE FROM transaction_tags WHERE sync_id = NEW.sync_id' },
+        {
+            name: 'omitted tag source',
+            table: 'transaction_tags',
+            spoil: `UPDATE transaction_tags SET source = 'RULE' WHERE sync_id = NEW.sync_id`
+        },
+        { name: 'skipped entry', timing: 'BEFORE', spoil: 'SELECT RAISE(IGNORE)' },
+        { name: 'skipped tag', timing: 'BEFORE', table: 'transaction_tags', spoil: 'SELECT RAISE(IGNORE)' }
+    ])(
+        'applies a run one by one when a restored $name differs from its record, and uploads nothing',
+        ({ spoil, table = 'transaction_entries', timing = 'AFTER' }) =>
+            Effect.gen(function* () {
+                const { rowsPerInsertOf, rollbackCount } = yield* applyRecords(
+                    [incoming('first'), incoming('second')],
+                    [
+                        `CREATE TEMP TRIGGER spoil_entry ${timing} INSERT ON ${table}
+                        WHEN NEW.sync_id LIKE 'first-%' AND (SELECT COUNT(*) FROM transactions) > 2 BEGIN ${spoil}; END`
+                    ]
+                );
+
+                expect(rollbackCount).toBe(1);
+                expect(rowsPerInsertOf('transactions')).toEqual([2]);
+                expect(yield* read(RESTORED_ROWS)).toEqual([restoredRow('first'), restoredRow('second')]);
+                expect(yield* read('SELECT * FROM sync_outbox')).toEqual([]);
+            })
+    );
+
+    it.effect.each([
+        { name: 'with an entry', fields: {}, row: {} },
+        { name: 'without entries and tags', fields: childless, row: childlessRow }
+    ])('applies a run one by one when a transaction $name was not inserted', ({ fields, row }) =>
         Effect.gen(function* () {
-            const { rowsPerInsertOf } = yield* applyRecords(
-                [incoming('first'), incoming('second')],
+            const { rollbackCount } = yield* applyRecords(
+                [incoming('first'), incoming('second', fields)],
                 [
-                    `CREATE TEMP TRIGGER spoil_entry AFTER INSERT ON transaction_entries WHEN NEW.sync_id = 'first-entry' AND (SELECT COUNT(*) FROM transactions) > 2
-                    BEGIN UPDATE transaction_entries SET amount = 6 WHERE id = NEW.id; END`
+                    `CREATE TEMP TRIGGER spoil_entry BEFORE INSERT ON transactions
+                    WHEN NEW.sync_id = 'second' AND NOT EXISTS (SELECT 1 FROM transaction_entries) BEGIN SELECT RAISE(IGNORE); END`
                 ]
             );
 
-            expect(rowsPerInsertOf('transactions')).toEqual([2]);
-            expect(yield* read('SELECT amount FROM transaction_entries ORDER BY id')).toEqual([{ amount: 5 }, { amount: 5 }]);
-            expect(yield* read('SELECT * FROM sync_outbox')).toEqual([]);
+            expect(rollbackCount).toBe(1);
+            expect(yield* read(RESTORED_ROWS)).toEqual([restoredRow('first'), { ...restoredRow('second'), ...row }]);
+        })
+    );
+
+    it.effect.each([
+        { name: 'keeps every row', prepared: [], rollbacks: 0 },
+        {
+            name: 'applies all of them one by one when the last one differs',
+            prepared: [
+                `CREATE TEMP TRIGGER spoil_entry AFTER INSERT ON transaction_entries
+                WHEN NEW.sync_id = 'many-119-entry' AND NOT EXISTS (SELECT 1 FROM transaction_tags)
+                BEGIN UPDATE transaction_entries SET sequence = 7 WHERE sync_id = 'many-0-entry'; END`
+            ],
+            rollbacks: 1
+        }
+    ])('$name across several inserts', ({ prepared, rollbacks }) =>
+        Effect.gen(function* () {
+            const names = Arr.makeBy(120, index => `many-${index}`);
+            const { bulkCount, rollbackCount } = yield* applyRecords(
+                names.map((name, index) => incoming(name, index % 7 === 0 ? { comment: '' } : {})),
+                prepared
+            );
+
+            expect(bulkCount).toBe(120);
+            expect(rollbackCount).toBe(rollbacks);
+            expect(yield* read(RESTORED_ROWS)).toEqual(names.map(name => restoredRow(name)));
+        })
+    );
+
+    it.effect('restores household transactions together, and wakes a debt event that waited for one', () =>
+        Effect.gen(function* () {
+            const names = ['first', 'second', 'third'];
+            const waiting = debtEvent('second');
+            const { rowsPerInsertOf } = yield* applyRecords([
+                { ...waiting, record: { ...waiting.record, zone: HOUSEHOLD_SYNC_ZONE } },
+                ...names.map(name => incoming(name, {}, HOUSEHOLD_SYNC_ZONE))
+            ]);
+
+            expect(rowsPerInsertOf('transactions')).toEqual([3]);
+            expect(yield* read(RESTORED_ROWS)).toEqual(names.map(name => restoredRow(name, HOUSEHOLD_SYNC_ZONE)));
+            expect(yield* read(`SELECT t.title FROM debt_events d INNER JOIN transactions t ON t.id = d.transaction_id`)).toEqual([
+                { title: 'second' }
+            ]);
+            expect(yield* read('SELECT * FROM sync_pending')).toEqual([]);
         })
     );
 });

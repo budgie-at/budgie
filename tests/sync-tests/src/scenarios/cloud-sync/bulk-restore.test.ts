@@ -1,6 +1,6 @@
 import { makeTestDatabase } from '@budgie-at/test-kit';
 import { SyncApplyService } from '@budgie/cloud-sync';
-import { TagSourceEnum } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, TagSourceEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
@@ -24,7 +24,7 @@ import {
     testDb
 } from '../../harness';
 import { editsOf } from '../../harness/cloud/merge-edits';
-import { editFirstEntry, editRecord, openRecord } from '../../harness/cloud/merge-records';
+import { deletionOf, editFirstEntry, editRecord, openRecord } from '../../harness/cloud/merge-records';
 
 import type { SyncIncomingRecordInterface } from '@budgie/cloud-sync';
 import type { DB } from '@budgie/contracts';
@@ -98,8 +98,26 @@ const observe = (database: DB) =>
         return { statements, mutated, observed };
     });
 
-const failClassification = (device: DB, prefix: string, rollback = false) =>
+const inHousehold = (incoming: SyncIncomingRecordInterface): SyncIncomingRecordInterface => ({
+    ...incoming,
+    record: { ...openRecord(incoming), zone: HOUSEHOLD_SYNC_ZONE }
+});
+
+const forgetPayloads = (database: DB) =>
+    database.$client.unsafe('UPDATE sync_record SET system_fields = NULL, payload = NULL, updated_at = 0');
+
+const failQuery = (client: DB['$client']) => client.unsafe('SELECT * FROM missing_table');
+
+const loseTransaction = (client: DB['$client']) => client.unsafe('ROLLBACK').pipe(Effect.andThen(failQuery(client)));
+
+const failStatement = (
+    device: DB,
+    prefix: string,
+    fail: (client: DB['$client']) => Effect.Effect<unknown, unknown> = failQuery,
+    occurrence = 1
+) =>
     Effect.gen(function* () {
+        let matches = 0;
         const failedReads: string[] = [];
         const recovery: string[] = [];
         const client = new Proxy(device.$client, {
@@ -110,14 +128,15 @@ const failClassification = (device: DB, prefix: string, rollback = false) =>
                               recovery.push(statement);
                           }
 
-                          if (!statement.startsWith(prefix)) {
+                          matches += statement.startsWith(prefix) ? 1 : 0;
+
+                          if (!statement.startsWith(prefix) || matches !== occurrence) {
                               return target.unsafe(statement, params);
                           }
 
                           failedReads.push(statement);
-                          const failure = target.unsafe('SELECT * FROM missing_classification_table');
 
-                          return rollback ? target.unsafe('ROLLBACK').pipe(Effect.andThen(failure)) : failure;
+                          return fail(target);
                       }
                     : Reflect.get(target, property, receiver)
         });
@@ -219,25 +238,48 @@ const restore = (
             device,
             results: applied.map(({ result }) => result),
             mutations: applied.map(({ mutated }) => mutated),
+            bulkInserts: applied
+                .flatMap(({ statements }) => statements)
+                .filter(statement => statement.endsWith('RETURNING rowid AS localRowId, *')).length,
             bulkEdits: applied.flatMap(({ statements }) => statements).filter(statement => statement.includes(') edits WHERE')).length,
             state: yield* readState(device)
         };
     });
 
+const startRestore = Effect.gen(function* () {
+    const history = yield* uploadHistory(3);
+    const records = titled(history.transactions, 'Expense');
+    const { state: expected } = yield* restore(history, [records]);
+    const device = yield* startDevice(history.parents);
+
+    return { records, expected, device, before: yield* readState(device) };
+});
+
 describe('cloud-sync/bulk restore', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('a new device', it => {
         it.effect.each([
-            { operation: 'insert', prefix: 'SELECT ids.value AS syncId FROM json_each(?) ids' },
-            { operation: 'edit', prefix: 'SELECT t.rowid AS localRowId, t.* FROM json_each(?) ids' }
-        ])('applies mixed records individually if the bulk $operation classification read fails', ({ prefix }) =>
+            { operation: 'taken id read', prefix: 'SELECT ids.value AS syncId FROM json_each(?) ids' },
+            { operation: 'account read', prefix: 'SELECT rowid AS localId, sync_zone AS syncZone' },
+            { operation: 'edited transaction read', prefix: 'SELECT t.rowid AS localRowId, t.* FROM json_each(?) ids' },
+            {
+                operation: 'edited entry read',
+                prefix: 'SELECT rowid AS localRowId, * FROM "transaction_entries" WHERE "transaction_id" IN'
+            },
+            { operation: 'entry insert', prefix: 'INSERT INTO "transaction_entries"' },
+            { operation: 'inserted row check', prefix: 'SELECT rowid AS localRowId, * FROM "transactions" WHERE "id" IN' },
+            { operation: 'entry update', prefix: 'UPDATE "transaction_entries" SET' },
+            { operation: 'edited row check', prefix: 'SELECT t.rowid AS localRowId, t.* FROM json_each(?) ids', occurrence: 2 },
+            { operation: 'record save', prefix: 'insert into "sync_record"' }
+        ])('applies mixed records individually if the bulk $operation fails', ({ prefix, occurrence }) =>
             Effect.gen(function* () {
                 const history = yield* uploadHistory(3);
                 const [first, known, last] = titled(history.transactions, 'Expense');
                 const initial = { ...history, parents: [...history.parents, known] };
-                const records = [first, editRecord(known, { title: 'Edited' }), last];
+                const edited = yield* editFirstEntry(editRecord(known, { title: 'Edited' }), { categorySource: 'AI' });
+                const records = [first, edited, last];
                 const expected = yield* restore(initial, [records]);
                 const device = yield* startDevice(initial.parents);
-                const { failedReads, database } = yield* failClassification(device, prefix);
+                const { failedReads, database } = yield* failStatement(device, prefix, failQuery, occurrence);
                 const result = yield* apply(database, records);
 
                 expect(failedReads).toHaveLength(1);
@@ -248,23 +290,39 @@ describe('cloud-sync/bulk restore', () => {
             })
         );
 
-        it.effect('never retries outside the transaction when a classification read loses its savepoint', () =>
+        it.effect.each([
+            { operation: 'classification read', prefix: 'SELECT ids.value AS syncId FROM json_each(?) ids' },
+            { operation: 'insert', prefix: 'INSERT INTO "transaction_entries"' },
+            { operation: 'inserted row check', prefix: 'SELECT rowid AS localRowId, * FROM "transaction_tags" WHERE "transaction_id" IN' }
+        ])('never retries outside the transaction when a bulk $operation loses its savepoint', ({ prefix }) =>
             Effect.gen(function* () {
-                const history = yield* uploadHistory(3);
-                const device = yield* startDevice(history.parents);
-                const before = yield* readState(device);
-                const { failedReads, recovery, database } = yield* failClassification(
-                    device,
-                    'SELECT ids.value AS syncId FROM json_each(?) ids',
-                    true
-                );
-                const result = yield* Effect.exit(apply(database, titled(history.transactions, 'Expense')));
+                const { records, expected, device, before } = yield* startRestore;
+                const { failedReads, recovery, database } = yield* failStatement(device, prefix, loseTransaction);
+                const result = yield* Effect.exit(apply(database, records));
 
                 expect(failedReads).toHaveLength(1);
                 expect(Exit.isFailure(result)).toBe(true);
                 expect(yield* readState(device)).toEqual(before);
                 expect(recovery[0]).toBe('ROLLBACK TO sync_apply_unit');
                 expect(recovery).not.toContain('SAVEPOINT sync_apply_unit');
+
+                yield* apply(device, records);
+                expect(yield* readState(device)).toEqual(expected);
+            })
+        );
+
+        it.effect('leaves nothing behind when it is interrupted inside a bulk insert, and finishes on the next pass', () =>
+            Effect.gen(function* () {
+                const { records, expected, device, before } = yield* startRestore;
+                const { recovery, database } = yield* failStatement(device, 'INSERT INTO "transaction_entries"', () => Effect.interrupt);
+                const result = yield* Effect.exit(apply(database, records));
+
+                expect(Exit.hasInterrupts(result)).toBe(true);
+                expect(recovery).not.toContain('SAVEPOINT sync_apply_unit');
+                expect(yield* readState(device)).toEqual(before);
+
+                yield* apply(device, records);
+                expect(yield* readState(device)).toEqual(expected);
             })
         );
 
@@ -292,12 +350,13 @@ describe('cloud-sync/bulk restore', () => {
         );
 
         it.effect.each([
-            { name: 'one batch', size: 1000, isReversed: false },
-            { name: 'small batches', size: 7, isReversed: false },
+            { name: 'one batch', size: 1000 },
+            { name: 'several inserts per table', size: 1000, count: 120 },
+            { name: 'small batches', size: 7 },
             { name: 'reversed small batches', size: 5, isReversed: true }
-        ])('leaves the same rows as the record by record path: $name', ({ size, isReversed }) =>
+        ])('leaves the same rows as the record by record path: $name', ({ size, count = 24, isReversed = false }) =>
             Effect.gen(function* () {
-                const history = yield* uploadHistory(24);
+                const history = yield* uploadHistory(count);
                 const ordered = isReversed ? [...history.transactions].reverse() : history.transactions;
                 const duplicated = [...ordered.slice(0, 3), ...ordered.map(record => editRecord(record, {})), ...ordered.slice(5, 9)];
                 const batches = Arr.chunksOf(duplicated, size);
@@ -307,6 +366,68 @@ describe('cloud-sync/bulk restore', () => {
                 expect(yield* countRows(bulk.device, 'transactions')).toBe(history.transactions.length);
                 expect(bulk.state).toEqual(oneByOne.state);
                 expect(bulk.results).toEqual(oneByOne.results);
+            })
+        );
+
+        it.effect.each([
+            { name: 'a household', isShared: () => true, size: 1000 },
+            { name: 'a household in reversed small batches', isShared: () => true, size: 5, isReversed: true },
+            { name: 'both zones', isShared: (index: number) => index % 2 === 0, size: 1000 }
+        ])('restores and edits $name like the record by record path', ({ isShared, size, isReversed = false }) =>
+            Effect.gen(function* () {
+                const uploaded = yield* uploadHistory(24);
+                const history = {
+                    parents: isShared(1) ? uploaded.parents.map(inHousehold) : uploaded.parents,
+                    transactions: uploaded.transactions.map((record, index) => (isShared(index) ? inHousehold(record) : record))
+                };
+                const plain = titled(history.transactions, 'Expense');
+                const edits = yield* recategorise(uploaded, plain);
+                const ordered = [history.transactions, edits].map(records => (isReversed ? [...records].reverse() : records));
+                const batches = ordered.flatMap(records => Arr.chunksOf(records, size));
+                const oneByOne = yield* restore(history, batches, device =>
+                    markAsKnown(device, history.transactions).pipe(
+                        Effect.andThen(
+                            device.$client.unsafe(`CREATE TEMP TRIGGER link_debt AFTER INSERT ON transaction_entries BEGIN
+                                INSERT INTO debt_events (debt_account_id, transaction_id, direction, source, amount, operated_at, deleted_at)
+                                VALUES (NEW.account_id, NEW.transaction_id, 'OPEN', 'MANUAL', 1, 1, 1); END`)
+                        )
+                    )
+                );
+                yield* oneByOne.device.$client.unsafe('DROP TRIGGER link_debt');
+                const bulk = yield* restore(history, batches);
+
+                expect(bulk.state).toEqual(oneByOne.state);
+                expect(bulk.results).toEqual(oneByOne.results);
+                expect(oneByOne.bulkInserts).toBe(0);
+                expect(oneByOne.bulkEdits).toBe(0);
+                expect(bulk.bulkInserts).toBeGreaterThan(0);
+                expect(bulk.bulkEdits).toBeGreaterThan(0);
+            })
+        );
+
+        it.effect('applies new, edited and separately applied transactions in the order they came', () =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(60);
+                const plain = titled(history.transactions, 'Expense');
+                const known = plain.filter((_, index) => index % 3 === 1);
+                const edits = yield* recategorise(history, known);
+                const batch = plain.map((record, index) =>
+                    index % 3 === 1 ? edits[(index - 1) / 3] : editRecord(record, index % 3 === 2 ? { yieldKind: 'INTEREST' } : {})
+                );
+                const initial = { ...history, parents: [...history.parents, ...known] };
+                const oneByOne = yield* restore(initial, [batch], device =>
+                    markAsKnown(
+                        device,
+                        plain.filter((_, index) => index % 3 !== 1)
+                    ).pipe(Effect.andThen(linkDeletedDebts(device)))
+                );
+                const bulk = yield* restore(initial, [batch]);
+
+                expect(bulk.state).toEqual(oneByOne.state);
+                expect(bulk.results).toEqual(oneByOne.results);
+                expect(oneByOne.bulkInserts + oneByOne.bulkEdits).toBe(0);
+                expect(bulk.bulkInserts).toBeGreaterThan(0);
+                expect(bulk.bulkEdits).toBeGreaterThan(0);
             })
         );
 
@@ -349,6 +470,7 @@ describe('cloud-sync/bulk restore', () => {
                 expect(yield* readState(device)).toEqual(before);
 
                 yield* device.$client.unsafe('DROP TRIGGER stop_apply');
+                expect((yield* apply(device, first)).skipped).toBe(first.length);
                 yield* apply(device, second);
                 expect(yield* readState(device)).toEqual(expected.state);
                 yield* assertStoredBalancesMatchLedger(device);
@@ -474,6 +596,44 @@ describe('cloud-sync/bulk restore', () => {
                 expect(oneByOne.bulkEdits).toBe(0);
                 expect(bulk.bulkEdits).toBeGreaterThan(0);
                 expect(yield* countRows(bulk.device, `sync_outbox WHERE sync_id = '${markedRecord.recordName}'`)).toBe(1);
+            })
+        );
+
+        it.effect.each([
+            { name: 'in order', isReversed: false },
+            { name: 'in reversed order', isReversed: true }
+        ])('converges with the record by record path after an older backup: $name', ({ isReversed }) =>
+            Effect.gen(function* () {
+                const history = yield* uploadHistory(30);
+                const plain = history.transactions.filter(record => 'entries' in openRecord(record).encryptedFields);
+                const older = plain.map(record => ({
+                    ...record,
+                    record: {
+                        ...openRecord(record),
+                        encryptedFields: Record.remove(openRecord(record).encryptedFields, 'comment')
+                    }
+                }));
+                const edits = yield* recategorise(history, older);
+                const deliveries = [...Arr.chunksOf(edits, 7), ...Arr.chunksOf(plain.slice(0, 5), 3)];
+                const batches = isReversed ? deliveries.map(batch => [...batch].reverse()).reverse() : deliveries;
+                const known = alreadySynced(history);
+                const oneByOne = yield* restore(known, batches, device =>
+                    forgetPayloads(device).pipe(Effect.andThen(linkDeletedDebts(device)))
+                );
+                const bulk = yield* restore(known, batches, forgetPayloads);
+
+                expect(bulk.state).toEqual(oneByOne.state);
+                expect(bulk.results).toEqual(oneByOne.results);
+                expect(oneByOne.bulkEdits).toBe(0);
+                expect(bulk.bulkEdits).toBeGreaterThan(0);
+
+                const removed = edits.slice(0, 2).map(deletionOf);
+                yield* onDevice(
+                    bulk.device,
+                    Effect.flatMap(SyncApplyService, service => service.apply({ records: [], deletions: removed }, true))
+                );
+                expect(yield* countRows(bulk.device, 'transactions')).toBe(history.transactions.length - removed.length);
+                yield* assertStoredBalancesMatchLedger(bulk.device);
             })
         );
 

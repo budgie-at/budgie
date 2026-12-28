@@ -1,3 +1,4 @@
+import { SyncRecordTypeEnum } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -5,10 +6,12 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNumber } from '@rnw-community/shared';
 
+import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SYNC_TABLE_DESCRIPTORS } from '../constant/sync-table-descriptors.constant';
 import { SyncPlainEditRepository } from '../repository/sync-plain-edit.repository';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
+import { isSameStoredRows } from '../utils/is-same-stored-rows.util';
 import { toLocalCells } from '../utils/to-local-cells.util';
 import { toServerCells } from '../utils/to-server-cells.util';
 
@@ -20,6 +23,7 @@ import type { SyncLocalRowInterface } from '../interface/sync-local-row.interfac
 import type { SyncPlainEditRowInterface } from '../interface/sync-plain-edit-row.interface';
 import type { SyncPlainEditInterface } from '../interface/sync-plain-edit.interface';
 import type { SyncResolutionsType } from '../type/sync-resolutions.type';
+import type { SyncStoredRowType } from '../type/sync-stored-row.type';
 
 export class SyncPlainEditService extends Context.Service<SyncPlainEditService>()('@budgie/cloud-sync/SyncPlainEditService', {
     make: Effect.gen(function* () {
@@ -27,7 +31,7 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
         const childApplyService = yield* SyncChildApplyService;
         const transactionsTable = 'transactions';
         const entriesTable = 'transaction_entries';
-        const childTables = [entriesTable, 'transaction_tags'];
+        const childTables = SYNC_RECORD_DEFINITIONS[SyncRecordTypeEnum.TRANSACTION].children.map(({ descriptor }) => descriptor.tableName);
         const rowsPerUpdate = 200;
         const editableProperties = new Map<string, readonly string[]>([
             [transactionsTable, ['title', 'comment', 'updatedAt', 'updatedBy']],
@@ -37,30 +41,34 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
         const identityOf = (tableName: string, syncZone: unknown, syncId: unknown): string =>
             getSyncRowKey(tableName, `${String(syncZone)}|${String(syncId)}`);
 
-        const loadLocalRows = Effect.fnUntraced(function* (units: readonly SyncApplyUnitInterface[]) {
-            const transactions = isEmptyArray(units)
-                ? []
-                : yield* repository.findSettled(units.map(({ decoded }) => ({ syncZone: decoded.zone, syncId: decoded.recordName })));
+        const loadRows = Effect.fnUntraced(function* (units: readonly SyncApplyUnitInterface[]) {
+            const transactions = yield* repository.findSettled(
+                units.map(({ decoded }) => ({ syncZone: decoded.zone, syncId: decoded.recordName }))
+            );
             const ids = transactions.map(({ localRowId }) => localRowId);
             const children = isEmptyArray(ids)
                 ? []
                 : yield* Effect.forEach(childTables, tableName =>
-                      repository.findChildren(tableName, ids).pipe(Effect.map(rows => rows.map(row => [tableName, row] as const)))
+                      repository
+                          .findRows(tableName, 'transaction_id', ids)
+                          .pipe(Effect.map(rows => rows.map((row): SyncStoredRowType => [tableName, row])))
                   );
-            const childrenById = Arr.groupBy(children.flat(), ([, row]) => String(row['transaction_id']));
+
+            return [...transactions.map((row): SyncStoredRowType => [transactionsTable, row]), ...children.flat()];
+        });
+
+        const groupByTransaction = (rows: readonly SyncStoredRowType[]) => {
+            const rowsById = Arr.groupBy(rows, ([tableName, row]) =>
+                String(tableName === transactionsTable ? row.localRowId : row['transaction_id'])
+            );
 
             return new Map(
-                transactions.map(row => [
-                    identityOf(transactionsTable, row['sync_zone'], row['sync_id']),
-                    new Map(
-                        [[transactionsTable, row] as const, ...(childrenById[String(row.localRowId)] ?? [])].map(([tableName, local]) => [
-                            identityOf(tableName, local['sync_zone'], local['sync_id']),
-                            local
-                        ])
-                    )
+                Object.values(rowsById).map(group => [
+                    identityOf(transactionsTable, group[0][1]['sync_zone'], group[0][1]['sync_id']),
+                    new Map(group.map(([tableName, row]) => [identityOf(tableName, row['sync_zone'], row['sync_id']), row]))
                 ])
             );
-        });
+        };
 
         const toEditRow = (
             row: SyncRowInterface,
@@ -72,14 +80,10 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
             const localCells = toLocalCells(descriptor, local);
             const merged = { ...localCells, ...toServerCells(descriptor, row, resolutions, new Map()) };
             const changed = Object.keys(merged).filter(property => merged[property] !== localCells[property]);
+            const columns = Object.fromEntries(editable.map(property => [getSyncColumnName(descriptor, property), merged[property]]));
 
             return changed.every(property => editable.includes(property))
-                ? {
-                      tableName: row.tableName,
-                      localId: local.localRowId,
-                      isChanged: !isEmptyArray(changed),
-                      columns: Object.fromEntries(editable.map(property => [getSyncColumnName(descriptor, property), merged[property]]))
-                  }
+                ? { tableName: row.tableName, expected: { ...local, ...columns }, isChanged: !isEmptyArray(changed), columns }
                 : null;
         };
 
@@ -113,13 +117,13 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
                     accountIds: [...new Set(accountIds)].sort((left, right) => left - right),
                     keptColumns: null,
                     leftMergeIds: [],
-                    localId: rows[0].localId
+                    localId: rows[0].expected.localRowId
                 }
             };
         };
 
         const findEdits = Effect.fn('SyncPlainEditService.findEdits')(function* (units: readonly SyncApplyUnitInterface[]) {
-            const localRows = yield* loadLocalRows(units);
+            const localRows = groupByTransaction(isEmptyArray(units) ? [] : yield* loadRows(units));
             const candidates = units.flatMap(unit => {
                 const local = localRows.get(identityOf(transactionsTable, unit.decoded.zone, unit.decoded.recordName));
 
@@ -151,7 +155,9 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
                 edits: ReadonlyMap<SyncApplyUnitInterface, SyncPlainEditInterface>
             ) {
                 const unitEdits = units.map(unit => edits.get(unit)).filter(isDefined);
-                const changed = unitEdits.flatMap(({ rows }) => rows).filter(({ isChanged }) => isChanged);
+                const rows = unitEdits.flatMap(unitEdit => unitEdit.rows);
+                const changed = rows.filter(({ isChanged }) => isChanged);
+                const expected = rows.map((row): SyncStoredRowType => [row.tableName, row.expected]);
 
                 for (const tableName of editableProperties.keys()) {
                     for (const chunk of Arr.chunksOf(
@@ -162,7 +168,7 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
                     }
                 }
 
-                yield* findEdits(units).pipe(Effect.filterOrFail(left => units.every(unit => left.get(unit)?.outcome.isWritten === false)));
+                yield* loadRows(units).pipe(Effect.filterOrFail(stored => isSameStoredRows(expected, stored)));
 
                 return unitEdits.map(({ outcome }) => outcome);
             })

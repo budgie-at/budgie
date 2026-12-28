@@ -26,6 +26,7 @@ import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.const
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
+import { groupAdjacent } from '../utils/group-adjacent.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 import { SyncHeldQueue } from '../utils/sync-held-queue.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
@@ -362,12 +363,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
             }
 
             const { insertable, resolutions, edits } = classification.success;
-            const runs = Arr.isReadonlyArrayNonEmpty(units)
-                ? Arr.groupWith(
-                      units,
-                      (left, right) => insertable.has(left) === insertable.has(right) && edits.has(left) === edits.has(right)
-                  )
-                : [];
+            const runs = groupAdjacent(units, unit => `${insertable.has(unit)}|${edits.has(unit)}`, units.length);
 
             for (const run of runs) {
                 const applyEdits = edits.has(run[0]) ? plainEditService.edit(run, edits) : null;
