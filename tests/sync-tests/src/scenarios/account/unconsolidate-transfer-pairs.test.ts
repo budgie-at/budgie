@@ -1,4 +1,7 @@
+import { DatabaseSync } from 'node:sqlite';
+
 import {
+    AccountEntityTable,
     AccountTypeEnum,
     DebtEventDirectionEnum,
     DebtEventEntityTable,
@@ -11,8 +14,8 @@ import {
     convertToMicroUnits
 } from '@budgie/contracts';
 import { AccountArchiveService } from '@budgie/ledger';
-import { describe, expect, it } from '@effect/vitest';
-import { sql } from 'drizzle-orm';
+import { describe, expect, it, vi } from '@effect/vitest';
+import { eq, sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {
@@ -29,11 +32,11 @@ import {
     testQueryService
 } from '../../harness';
 
-const seedTransferPairs = Effect.gen(function* () {
+const seedTransferPairs = Effect.fnUntraced(function* (count: number) {
     const sender = yield* seedBankSyncAccount('Sender', null, 'UA-PAIRS-SENDER');
     const receiver = yield* seedBankSyncAccount('Receiver', null, 'UA-PAIRS-RECEIVER');
     const expenses = yield* Effect.forEach(
-        Array.from({ length: 27 }, (_, index) => index + 1),
+        Array.from({ length: count }, (_, index) => index + 1),
         day =>
             Effect.gen(function* () {
                 const operatedAt = new Date(Date.UTC(2026, 2, day));
@@ -61,6 +64,20 @@ const seedTransferPairs = Effect.gen(function* () {
     return { sender, receiver, pairs, merges, total: pairs.reduce((total, pair) => total + pair.amount, 0) };
 });
 
+const attachDebts = Effect.fnUntraced(function* (transactionIds: readonly number[]) {
+    const debt = yield* seed.account({ title: 'Loan', type: AccountTypeEnum.DEBT });
+    yield* testDb.insert(DebtEventEntityTable).values(
+        transactionIds.map(transactionId => ({
+            debtAccountId: debt.id,
+            transactionId,
+            syncId: `debt-${transactionId}`,
+            direction: DebtEventDirectionEnum.OPEN,
+            source: DebtEventSourceEnum.TRANSFER,
+            amount: convertToMicroUnits(1)
+        }))
+    );
+});
+
 const snapshot = Effect.gen(function* () {
     return {
         transactions: yield* testDb.select().from(TransactionEntityTable).orderBy(TransactionEntityTable.id),
@@ -73,7 +90,7 @@ describe('account/unconsolidate-transfer-pairs', () => {
     it.effect('restores the original legs across batches and queues each removed merge for deletion', () =>
         Effect.gen(function* () {
             const archive = yield* AccountArchiveService;
-            const { sender, receiver, pairs, merges, total } = yield* seedTransferPairs;
+            const { sender, receiver, pairs, merges, total } = yield* seedTransferPairs(27);
             yield* testDb.delete(SyncOutboxEntityTable);
             yield* archive.archiveById(sender.id);
 
@@ -104,18 +121,8 @@ describe('account/unconsolidate-transfer-pairs', () => {
     it.effect('keeps each debt tombstone with its transfer when the queue starts empty', () =>
         Effect.gen(function* () {
             const archive = yield* AccountArchiveService;
-            const { sender, merges } = yield* seedTransferPairs;
-            const debt = yield* seed.account({ title: 'Loan', type: AccountTypeEnum.DEBT });
-            yield* testDb.insert(DebtEventEntityTable).values(
-                merges.map(merge => ({
-                    debtAccountId: debt.id,
-                    transactionId: merge.id,
-                    syncId: `debt-${merge.id}`,
-                    direction: DebtEventDirectionEnum.OPEN,
-                    source: DebtEventSourceEnum.TRANSFER,
-                    amount: convertToMicroUnits(1)
-                }))
-            );
+            const { sender, merges } = yield* seedTransferPairs(27);
+            yield* attachDebts(merges.map(merge => merge.id));
             yield* testDb.delete(SyncOutboxEntityTable);
             yield* archive.archiveById(sender.id);
 
@@ -127,10 +134,38 @@ describe('account/unconsolidate-transfer-pairs', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('batches independent pairs alongside a debt-linked group when marking the sender external', () =>
+        Effect.gen(function* () {
+            const archive = yield* AccountArchiveService;
+            const { sender, receiver, total, pairs, merges } = yield* seedTransferPairs(50);
+            const [linked] = merges;
+            yield* attachDebts([linked.id]);
+            yield* testDb.delete(SyncOutboxEntityTable);
+
+            const statements = vi.spyOn(DatabaseSync.prototype, 'prepare');
+            const { restored, statementCount } = yield* archive.markExternalById(sender.id).pipe(
+                Effect.map(ids => ({ restored: ids, statementCount: statements.mock.calls.length })),
+                Effect.ensuring(Effect.sync(() => void statements.mockRestore()))
+            );
+
+            expect(statementCount).toBeLessThan(6 * pairs.length);
+            expect(restored).toEqual(pairs.map(pair => pair.income.id));
+            const [external] = yield* testDb.select().from(AccountEntityTable).where(eq(AccountEntityTable.id, sender.id));
+            expect(external.isExternal).toBe(true);
+            expect(external.deletedAt).toBeInstanceOf(Date);
+            expect(yield* fetchCachedBalanceAmount(receiver.id)).toBe(total);
+            const pending = yield* testDb.select().from(SyncOutboxEntityTable).orderBy(SyncOutboxEntityTable.id);
+            const linkedIndex = pending.findIndex(record => record.syncId === linked.syncId);
+            expect(pending[linkedIndex]).toMatchObject({ operation: SyncOutboxOperationEnum.DELETE });
+            expect(pending[linkedIndex + 2]).toMatchObject({ syncId: `debt-${linked.id}`, operation: SyncOutboxOperationEnum.DELETE });
+            yield* assertStoredBalancesMatchLedger(testDb);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('rolls back the restored entries and queued edits if deleting the account fails', () =>
         Effect.gen(function* () {
             const archive = yield* AccountArchiveService;
-            const { sender, receiver, total } = yield* seedTransferPairs;
+            const { sender, receiver, total } = yield* seedTransferPairs(27);
             const before = yield* snapshot;
             yield* testDb.run(
                 sql.raw("CREATE TRIGGER fail_delete BEFORE DELETE ON accounts BEGIN SELECT RAISE(ABORT, 'interrupted'); END")
