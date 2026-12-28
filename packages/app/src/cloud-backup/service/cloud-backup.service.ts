@@ -25,6 +25,7 @@ import { Platform } from 'react-native';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
+import { PORTABLE_COPY_STATEMENTS } from '../../@generic/drizzle/constant/portable-copy-statements.constant';
 import { DatabaseRekeyService } from '../../@generic/drizzle/service/database-rekey.service';
 import { readLastMigrationCreatedAt } from '../../@generic/drizzle/utils/read-last-migration-created-at.util';
 import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
@@ -139,7 +140,7 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
                 }),
                 () =>
                     databaseRekeyService
-                        .exportEncryptedCopy(temporaryPath, backupKey, scrubStatements)
+                        .exportEncryptedCopy(temporaryPath, backupKey, [...scrubStatements, ...PORTABLE_COPY_STATEMENTS])
                         .pipe(
                             Effect.andThen(
                                 cloudTransport.saveBackup(
