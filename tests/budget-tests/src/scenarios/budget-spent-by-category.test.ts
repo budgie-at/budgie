@@ -1,7 +1,8 @@
-import { TestSeedService } from '@budgie-at/test-kit';
-import { BudgetRepository, computeSpent } from '@budgie/budget';
+import { makeTestDatabase, TestSeedService } from '@budgie-at/test-kit';
+import { BudgetPeriodCloseService, BudgetPeriodSnapshotRepository, BudgetRepository, computeSpent } from '@budgie/budget';
 import {
     AccountEntityTable,
+    Db,
     ExchangeRateEntityTable,
     HOUSEHOLD_SYNC_ZONE,
     InstrumentTypeEnum,
@@ -13,6 +14,7 @@ import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {
+    createTestBudget,
     markConsolidatedChild,
     seedParityAccounts,
     seedParityExpense,
@@ -28,6 +30,68 @@ const NEXT_PERIOD_START = new Date('2026-07-01T00:00:00.000Z');
 const BASE_INSTRUMENT_ID = 1;
 
 layer(TestLayer)('budget spent by category SQL aggregation parity', it => {
+    it.effect('reconstructs the first period without optional SQLite math functions and reuses the snapshot', () =>
+        Effect.gen(function* () {
+            const service = yield* BudgetPeriodCloseService;
+            const snapshots = yield* BudgetPeriodSnapshotRepository;
+            const statements: string[] = [];
+            const database = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
+            const close = service.closeDuePeriods(new Date(2026, 6, 15)).pipe(Effect.provideService(Db, database));
+            const account = yield* testSeedService.account({ instrumentId: BASE_INSTRUMENT_ID });
+
+            yield* seedParityExpense('first-close', account.id, 12);
+            yield* close;
+            expect(statements.join(' ')).not.toMatch(/transaction_entries/iu);
+
+            const budget = yield* createTestBudget();
+
+            yield* close;
+            const saved = yield* snapshots.findRecent(budget.id, 2);
+
+            expect(saved).toMatchObject([{ isReconstructed: true, overallSpent: 12 * PRECISION }]);
+            expect(statements.join(' ')).toMatch(/transaction_entries/iu);
+            expect(statements.join(' ')).not.toMatch(/\b(?:floor|ceil|ceiling|trunc)\s*\(/iu);
+
+            statements.length = 0;
+            yield* close;
+            expect(statements.join(' ')).not.toMatch(/transaction_entries/iu);
+            expect(yield* snapshots.findRecent(budget.id, 2)).toEqual(saved);
+        })
+    );
+
+    it.effect('rounds signed FX amounts on both sides of half-unit ties before summing', () =>
+        Effect.gen(function* () {
+            const repository = yield* BudgetRepository;
+            const account = yield* testSeedService.account({ instrumentId: 2 });
+            const rate = 1.25;
+
+            yield* testDb.insert(ExchangeRateEntityTable).values({
+                baseInstrumentId: account.instrumentId,
+                quoteInstrumentId: BASE_INSTRUMENT_ID,
+                rate,
+                source: 'test'
+            });
+            const expected = yield* Effect.forEach([1, 2, 3, 4, -1, -2, -3, -4], amount =>
+                Effect.gen(function* () {
+                    const category = yield* testSeedService.category(`FX ${amount}`);
+
+                    yield* testSeedService.manualExpense({
+                        accountId: account.id,
+                        amount,
+                        categoryId: category.id,
+                        operatedAt: new Date(2026, 5, 15)
+                    });
+
+                    return { categoryId: category.id, spent: Math.round(amount * rate) };
+                })
+            );
+            const spent = yield* repository.findBudgetSpentByCategory(PERIOD_START, NEXT_PERIOD_START, BASE_INSTRUMENT_ID);
+
+            expect(spent.spentByCategory).toEqual(expect.arrayContaining(expected));
+            expect(spent.spentOverall).toBe(1);
+        })
+    );
+
     it.effect('matches computeSpent(findBudgetSpentEntries) across FX, missing rates, uncategorized, fees, and sync zones', () =>
         Effect.gen(function* () {
             const budgetRepository = yield* BudgetRepository;
