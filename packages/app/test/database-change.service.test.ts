@@ -1,11 +1,14 @@
 import { describe, expect, it } from '@effect/vitest';
 import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as Scope from 'effect/Scope';
 import * as Stream from 'effect/Stream';
+import * as SubscriptionRef from 'effect/SubscriptionRef';
 import * as TestClock from 'effect/testing/TestClock';
 
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
@@ -14,6 +17,8 @@ import { Workload } from '../src/@generic/service/workload.service';
 import { inertDbLayer } from './fixture/inert-db-layer';
 
 const testLayer = DatabaseChangeService.layer.pipe(Layer.provideMerge(Reactivity.layer));
+
+const workloadTestLayer = Workload.layer.pipe(Layer.provideMerge(Layer.mergeAll(testLayer, inertDbLayer, FetchHttpClient.layer)));
 
 const recordBackgroundWrite = Effect.flatMap(DatabaseChangeService, service =>
     service.record({ type: 'insert', tables: ['transactions'] })
@@ -238,6 +243,81 @@ describe('DatabaseChangeService', () => {
             expect(yield* workload.runScheduled(readOrigin)).toBe(true);
             expect(yield* workload.runUser(readOrigin)).toBe(false);
             expect(yield* readOrigin).toBe(false);
-        }).pipe(Effect.provide(Workload.layer.pipe(Layer.provideMerge(Layer.mergeAll(inertDbLayer, FetchHttpClient.layer)))))
+        }).pipe(Effect.provide(workloadTestLayer))
+    );
+
+    it.effect('refreshes 100ms after background work ends instead of waiting out the gap', () =>
+        Effect.gen(function* () {
+            const databaseChangeService = yield* DatabaseChangeService;
+            const activeWorkCount = yield* SubscriptionRef.make(1);
+            const refreshes = yield* trackRefreshes;
+
+            yield* databaseChangeService.refreshWhenIdle(SubscriptionRef.changes(activeWorkCount)).pipe(Effect.forkScoped);
+            yield* Effect.andThen(recordBackgroundWrite, TestClock.adjust('100 millis')).pipe(Effect.repeat({ times: 2 }));
+            expect(refreshes.map(({ at }) => at)).toEqual([50]);
+
+            yield* SubscriptionRef.set(activeWorkCount, 0);
+            yield* TestClock.adjust('5 seconds');
+            expect(refreshes.map(({ at }) => at)).toEqual([50, 400]);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('holds a waiting refresh while another transaction is open', () =>
+        Effect.gen(function* () {
+            const { transactionBoundary } = yield* DatabaseChangeService;
+            const refreshes = yield* trackRefreshes;
+
+            yield* Effect.andThen(recordBackgroundWrite, TestClock.adjust('100 millis')).pipe(Effect.repeat({ times: 1 }));
+            yield* transactionBoundary(TestClock.adjust('2 seconds'));
+
+            expect(refreshes.map(({ at }) => at)).toEqual([50, 2200]);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('refreshes waiting tables once after the app returns from a long suspension', () =>
+        Effect.gen(function* () {
+            const refreshes = yield* trackRefreshes;
+
+            yield* Effect.andThen(recordBackgroundWrite, TestClock.adjust('100 millis')).pipe(Effect.repeat({ times: 1 }));
+            yield* TestClock.adjust('1 hour');
+            expect(refreshes).toHaveLength(2);
+
+            yield* recordBackgroundWrite;
+            yield* TestClock.adjust('50 millis');
+            expect(refreshes).toHaveLength(3);
+        }).pipe(Effect.provide(testLayer))
+    );
+
+    it.effect('keeps waiting refreshes through a failed database swap and drops them when the database closes', () =>
+        Effect.gen(function* () {
+            const swapScope = yield* Scope.make();
+            const context = yield* Layer.buildWithScope(workloadTestLayer, swapScope);
+
+            yield* Effect.gen(function* () {
+                const workload = yield* Workload;
+                const databaseChangeService = yield* DatabaseChangeService;
+                const recordWrite = Effect.provideService(recordBackgroundWrite, DatabaseChangeService, databaseChangeService);
+                const refreshes = yield* trackRefreshes;
+                const job = yield* workload
+                    .run(Effect.andThen(recordWrite, databaseChangeService.transactionBoundary(Effect.andThen(recordWrite, Effect.never))))
+                    .pipe(Effect.forkChild);
+
+                yield* TestClock.adjust('100 millis');
+                expect(refreshes).toEqual([]);
+
+                yield* workload.block;
+                yield* Fiber.interrupt(job);
+                yield* workload.runForeground(Effect.fail('swap failed')).pipe(Effect.exit);
+                yield* workload.unblock;
+                yield* TestClock.adjust('50 millis');
+                expect(refreshes).toEqual([{ table: 'transactions', at: 150 }]);
+
+                yield* recordWrite;
+                yield* TestClock.adjust('60 millis');
+                yield* Scope.close(swapScope, Exit.void);
+                yield* TestClock.adjust('5 seconds');
+                expect(refreshes).toHaveLength(1);
+            }).pipe(Effect.provideContext(context));
+        })
     );
 });

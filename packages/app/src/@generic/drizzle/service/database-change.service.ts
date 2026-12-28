@@ -25,9 +25,12 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
         const backgroundRefreshGap = Duration.seconds(1);
         let openTransactionCount = 0;
         let hasUserChange = false;
-        const fiberHandle = yield* FiberHandle.make();
-        const pacedRefresh = yield* FiberHandle.make();
-        const runFlush = yield* FiberHandle.runtime(fiberHandle)();
+        let isFlushScheduled = false;
+        let isCoolingDown = false;
+        const flushHandle = yield* FiberHandle.make();
+        const cooldownHandle = yield* FiberHandle.make();
+        const runFlush = yield* FiberHandle.runtime(flushHandle)();
+        const runCooldown = yield* FiberHandle.runtime(cooldownHandle)();
         let deleteDependents: Map<string, string[]> | null = null;
 
         const getDeleteDependents = (): Map<string, string[]> => {
@@ -67,49 +70,70 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
                 });
         };
 
-        const refresh = Effect.sync(() => {
+        const refresh = (isCooldownOver: boolean): void => {
+            isCoolingDown &&= !isCooldownOver;
+
+            if (isCoolingDown || openTransactionCount > 0 || staleTableNames.size === 0) {
+                return;
+            }
+
             const tableNames = [...staleTableNames];
             staleTableNames.clear();
+            isCoolingDown = true;
+            runCooldown(
+                Effect.andThen(
+                    Effect.sleep(backgroundRefreshGap),
+                    Effect.sync(() => {
+                        refresh(true);
+                    })
+                )
+            );
             reactivity.invalidateUnsafe(tableNames);
-        });
+        };
 
-        const refreshPaced: Effect.Effect<void> = Effect.suspend(() =>
-            staleTableNames.size === 0
-                ? Effect.void
-                : refresh.pipe(Effect.andThen(Effect.sleep(backgroundRefreshGap)), Effect.andThen(refreshPaced))
-        );
+        const flush = (): void => {
+            isFlushScheduled = false;
 
-        const flush = Effect.suspend(() => {
             if (openTransactionCount > 0 || changedTableNames.size === 0) {
-                return Effect.void;
+                return;
             }
 
             const tableNames = [...changedTableNames];
-            const refreshStale = hasUserChange
-                ? Effect.andThen(refresh, FiberHandle.clear(pacedRefresh))
-                : FiberHandle.run(pacedRefresh, refreshPaced, { onlyIfMissing: true });
+            const isUserFlush = hasUserChange;
             tableNames.forEach(tableName => staleTableNames.add(tableName));
             changedTableNames.clear();
             deletedTableNames.clear();
             hasUserChange = false;
-
-            return Effect.andThen(refreshStale, PubSub.publish(changes, tableNames));
-        });
+            PubSub.publishUnsafe(changes, tableNames);
+            refresh(isUserFlush);
+            isCoolingDown &&= !isUserFlush;
+        };
 
         const scheduleFlush = (): void => {
-            if (openTransactionCount === 0 && changedTableNames.size > 0) {
-                runFlush(
-                    Effect.sleep(Duration.millis(50)).pipe(
-                        Effect.andThen(flush),
-                        Effect.repeat({ while: () => openTransactionCount === 0 && changedTableNames.size > 0 })
-                    ),
-                    { onlyIfMissing: true }
-                );
+            if (openTransactionCount > 0) {
+                return;
+            }
+
+            refresh(false);
+
+            if (!isFlushScheduled && changedTableNames.size > 0) {
+                isFlushScheduled = true;
+                runFlush(Effect.andThen(Effect.sleep(Duration.millis(50)), Effect.sync(flush)));
             }
         };
 
         return {
             changes: Stream.fromPubSub(changes),
+            refreshWhenIdle: (activeWorkCount: Stream.Stream<number>) =>
+                activeWorkCount.pipe(
+                    Stream.debounce(Duration.millis(100)),
+                    Stream.filter(count => count === 0),
+                    Stream.runForEach(() =>
+                        Effect.sync(() => {
+                            refresh(true);
+                        })
+                    )
+                ),
             record: (mutation: DbMutationInterface) =>
                 Effect.map(DatabaseChangeService.IsBackgroundWrite, isBackgroundWrite => {
                     hasUserChange ||= !isBackgroundWrite;

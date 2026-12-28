@@ -7,6 +7,7 @@ import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Option from 'effect/Option';
+import * as SubscriptionRef from 'effect/SubscriptionRef';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
@@ -131,6 +132,9 @@ const initializeAppServices = Effect.gen(function* () {
     const appDataSyncService = yield* AppDataSyncService;
     const onboardingService = yield* OnboardingService;
 
+    yield* Effect.flatMap(DatabaseChangeService, service =>
+        service.refreshWhenIdle(SubscriptionRef.changes(workload.foregroundCount))
+    ).pipe(Effect.forkDetach);
     yield* Effect.forkDetach(appDataSyncService.drainWalletCapturesOnInvocation);
     yield* registerBackgroundTasks;
     yield* Effect.flatMap(WidgetSnapshotService, service => service.start());
