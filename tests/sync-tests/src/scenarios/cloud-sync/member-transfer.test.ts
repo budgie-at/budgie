@@ -190,6 +190,53 @@ const transferTest =
 describe('cloud-sync/member-transfer', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
         it.effect(
+            'archives and restores 27 shared transfers on the owner and participant devices',
+            transferTest(SHARED_BOTH_CARDS, ({ bobDatabase, clouds, aliceAccount, bobAccount }) =>
+                Effect.gen(function* () {
+                    const alice = new TestSeedService(testDb);
+                    const bob = new TestSeedService(bobDatabase);
+                    const count = 27;
+                    const total = (TRANSFER_AMOUNT * count * (count + 1)) / 2;
+                    for (let index = 1; index <= count; index += 1) {
+                        const amount = TRANSFER_AMOUNT * index;
+                        const operatedAt = new Date(EXPENSE_AT.getTime() + index * 3_600_000);
+                        yield* alice.bankPairExpense(
+                            { externalId: `alice-out-${index}`, operatedAt },
+                            { accountId: aliceAccount.id, amount, toIban: BOB_IBAN }
+                        );
+                        yield* bob.bankPairIncome({ externalId: `bob-in-${index}`, operatedAt }, { accountId: bobAccount.id, amount });
+                    }
+                    yield* refreshAllBalances(testDb);
+                    yield* refreshAllBalances(bobDatabase);
+                    const check = Effect.fnUntraced(function* (expectedMerges: number) {
+                        yield* settleAll(bobDatabase, clouds);
+                        const owner = yield* readsOf(testDb).state;
+                        expect(owner.merges).toHaveLength(expectedMerges);
+                        expect(owner).toMatchObject({ balances: [-total, total], pending: 0, outbox: [], hollow: 0 });
+                        expect(yield* readsOf(bobDatabase).state).toEqual(owner);
+                        const visible = yield* visibleTransactions(testDb);
+                        expect(visible).toHaveLength(count);
+                        expect(yield* visibleTransactions(bobDatabase)).toEqual(visible);
+                        yield* expectCleanLedgers(bobDatabase);
+                    });
+                    yield* check(count);
+                    const phone = editsOf(testDb);
+                    yield* phone.archive(PRIVATE_ACCOUNT_TITLE);
+                    expect(
+                        yield* countRows(
+                            testDb,
+                            "sync_outbox WHERE sync_zone = ? AND operation = 'DELETE' AND record_type = 'Transaction'",
+                            [HOUSEHOLD_SYNC_ZONE]
+                        )
+                    ).toBe(count);
+                    yield* check(0);
+                    yield* phone.restore(PRIVATE_ACCOUNT_TITLE);
+                    yield* check(count);
+                })
+            )
+        );
+
+        it.effect(
             'merges my private expense with the member income into one transfer when the expense exists first',
             transferTest(PRIVATE_BOTH_CARDS, ({ bobDatabase, clouds, aliceAccount, bobAccount }) =>
                 Effect.gen(function* () {

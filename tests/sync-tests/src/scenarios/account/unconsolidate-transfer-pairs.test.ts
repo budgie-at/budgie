@@ -11,6 +11,7 @@ import {
     SyncOutboxEntityTable,
     SyncOutboxOperationEnum,
     TransactionConsolidationTypeEnum,
+    TransactionConsolidationRepository,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionRepository,
@@ -21,6 +22,8 @@ import { AccountArchiveService } from '@budgie/ledger';
 import { describe, expect, it, vi } from '@effect/vitest';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
+
+import { isDefined } from '@rnw-community/shared';
 
 import {
     TestLayer,
@@ -132,6 +135,35 @@ describe('account/unconsolidate-transfer-pairs', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('archives both sides inside an integration and restores transfers to another bank', () =>
+        Effect.gen(function* () {
+            const archive = yield* AccountArchiveService;
+            const { sender, receiver, total } = yield* seedTransferPairs(27);
+            const integration = yield* seed.bankIntegration();
+            const ids = [sender.id, receiver.id];
+            yield* testDb.update(AccountEntityTable).set({ integrationId: integration.id }).where(inArray(AccountEntityTable.id, ids));
+            const outside = yield* seedBankSyncAccount('Outside', null, 'UA-OUTSIDE');
+            const amount = convertToMicroUnits(50);
+            const operatedAt = new Date(2026, 3, 1);
+            yield* seedBankPair.expense(
+                { externalId: 'sent-outside', operatedAt },
+                { accountId: receiver.id, amount, toIban: outside.iban }
+            );
+            yield* seedBankPair.income({ externalId: 'received-outside', operatedAt }, { accountId: outside.id, amount });
+            yield* consolidateTransfers;
+            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toHaveLength(28);
+            expect(yield* archive.archiveByIntegrationId(integration.id)).toEqual(ids);
+            expect(yield* testQueryService.fetchCanonicalsOfType(TransactionConsolidationTypeEnum.TRANSFER_PAIR)).toEqual([]);
+            expect(yield* fetchCachedBalanceAmount(outside.id)).toBe(amount);
+            yield* assertStoredBalancesMatchLedger(testDb);
+            yield* Effect.forEach(ids, id => archive.restoreById(id));
+            expect(yield* fetchCachedBalanceAmount(sender.id)).toBe(-total);
+            expect(yield* fetchCachedBalanceAmount(receiver.id)).toBe(total - amount);
+            expect(yield* fetchCachedBalanceAmount(outside.id)).toBe(amount);
+            yield* assertStoredBalancesMatchLedger(testDb);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('keeps each debt tombstone with its transfer when the queue starts empty', () =>
         Effect.gen(function* () {
             const archive = yield* AccountArchiveService;
@@ -180,15 +212,21 @@ describe('account/unconsolidate-transfer-pairs', () => {
         Effect.gen(function* () {
             const service = yield* UnconsolidationService;
             const repository = yield* TransactionRepository;
-            const { sender, merges } = yield* seedTransferPairs(10);
-            const [linked, archivedTransaction, archivedEntry, unsynced, nested, plain] = merges;
-            yield* attachDebts([linked.id, archivedTransaction.id, archivedEntry.id]);
+            const { sender, pairs } = yield* seedTransferPairs(26);
+            const merges = yield* (yield* TransactionConsolidationRepository).findActiveAutoConsolidatedByAccountIds([sender.id]);
+            const [archivedTransaction, unsynced, nested, plain, liveMoved, archivedGenerated] = merges;
+            const [liveGenerated, archivedMoved] = merges.slice(24);
+            const entryDebts = [liveMoved, archivedGenerated, liveGenerated, archivedMoved];
+            yield* attachDebts([archivedTransaction.id, ...entryDebts.map(merge => merge.id)]);
             yield* testDb
                 .update(DebtEventEntityTable)
                 .set({ deletedAt: new Date(2026, 2, 15) })
-                .where(inArray(DebtEventEntityTable.transactionId, [archivedTransaction.id, archivedEntry.id]));
-            for (const merge of [linked, archivedEntry]) {
-                const [entry] = yield* fetchExpenseEntries(merge.id);
+                .where(inArray(DebtEventEntityTable.transactionId, [archivedTransaction.id, archivedMoved.id, archivedGenerated.id]));
+            const expectedLinks = new Map<string, number | null>();
+            for (const merge of entryDebts) {
+                const moved = merge === liveMoved || merge === archivedMoved;
+                const [entry] = (yield* fetchExpenseEntries(merge.id)).filter(item => isDefined(item.originalTransactionId) === moved);
+                expectedLinks.set(`debt-${merge.id}`, moved ? entry.id : null);
                 yield* testDb
                     .update(DebtEventEntityTable)
                     .set({ transactionId: null, transactionEntryId: entry.id })
@@ -205,14 +243,17 @@ describe('account/unconsolidate-transfer-pairs', () => {
                         eq(TransactionEntityTable.fromAccountId, sender.id)
                     )
                 );
-            for (const merge of [linked, archivedTransaction, archivedEntry, unsynced, nested]) {
+            for (const merge of [...entryDebts, archivedTransaction, unsynced, nested]) {
                 expect(yield* repository.areIndependentTransferPairs([merge.id, plain.id])).toBe(false);
             }
-            expect(yield* repository.areIndependentTransferPairs(merges.slice(5).map(merge => merge.id))).toBe(true);
+            expect(yield* repository.areIndependentTransferPairs(merges.slice(6, 24).map(merge => merge.id))).toBe(true);
             yield* testDb.delete(SyncOutboxEntityTable);
             const undo = Effect.fnUntraced(function* (excludedAccountId?: number) {
                 const impact = yield* service.unconsolidateAllNested(Effect.succeed(merges), excludedAccountId);
                 const { transactions, entries, pending } = yield* snapshot;
+                if (excludedAccountId === sender.id) {
+                    expect(impact.restoredTransactionIds).toEqual(pairs.map(pair => pair.income.id));
+                }
 
                 return {
                     accounts: impact.affectedAccountIds,
@@ -226,8 +267,14 @@ describe('account/unconsolidate-transfer-pairs', () => {
             const expected = yield* undo();
             yield* testDb.run(sql.raw('ROLLBACK TO reference'));
             yield* testDb.run(sql.raw('RELEASE reference'));
-            expect(yield* undo(sender.id)).toEqual(expected);
-        }).pipe(effect => Db.transaction(effect), Effect.provide([TransactionRepository.layer, UnconsolidationService.layer, TestLayer]))
+            const actual = yield* undo(sender.id);
+            expect(actual).toEqual(expected);
+            expect(new Map(actual.debts.map(debt => [debt.syncId, debt.transactionEntryId]))).toEqual(expectedLinks);
+            expect(yield* testDb.$client.unsafe('PRAGMA foreign_key_check')).toEqual([]);
+        }).pipe(
+            effect => Db.transaction(effect),
+            Effect.provide([TransactionConsolidationRepository.layer, TransactionRepository.layer, UnconsolidationService.layer, TestLayer])
+        )
     );
 
     it.effect.each([2, 6])('rolls back a direct account batch interrupted after moving the original entries for %i pairs', count =>
