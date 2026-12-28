@@ -1,8 +1,9 @@
+import { vi } from 'bun:test';
 import { createSign, createVerify, generateKeyPairSync } from 'node:crypto';
 
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import { jsbn, pki } from 'node-forge';
+import { jsbn, pki, random } from 'node-forge';
 
 import { EnableBankingSetupErrorReasonEnum } from '../src/sync/enum/enable-banking-setup-error-reason.enum';
 import { parseEnableBankingApplicationId } from '../src/sync/utils/parse-enable-banking-application-id.util';
@@ -57,6 +58,20 @@ it.effect('gives the same signature as node crypto for 2048 and 3072 bit keys', 
             }
         }
     })
+);
+
+it.effect('blinds the private key step with fresh random bytes and still signs when they are unusable', () =>
+    Effect.gen(function* () {
+        const expected = createSign('RSA-SHA256').update('header.payload').sign(privateKey, 'base64url');
+        const getRandomBytes = vi.spyOn(random, 'getBytesSync');
+        const pem = yield* parseEnableBankingPem(pkcs1Pem);
+
+        expect(yield* signRs256(pem, 'header.payload')).toBe(expected);
+        expect(getRandomBytes).toHaveBeenCalledWith(256);
+
+        getRandomBytes.mockReturnValueOnce('\0'.repeat(256));
+        expect(yield* signRs256(pem, 'header.payload')).toBe(expected);
+    }).pipe(Effect.ensuring(Effect.sync(() => void vi.restoreAllMocks())))
 );
 
 it.effect('leaves a key with a broken CRT value to the blinded node-forge signing', () =>
