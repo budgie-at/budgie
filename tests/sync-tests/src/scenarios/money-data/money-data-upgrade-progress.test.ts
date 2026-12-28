@@ -20,13 +20,13 @@ import * as Stream from 'effect/Stream';
 
 import { requireInstrument, seed, testDb, TestLayer } from '../../harness';
 
-const PENDING_DAY_COUNT = 60;
+const PENDING_DAY_COUNT = 240;
 const ENTRIES_PER_DAY = 2;
 const DAY_MS = 86_400_000;
 const FIRST_PENDING_DAY = new Date('2025-01-01T12:00:00.000Z');
-const CUT_ENTRIES_PER_DAY = 25;
+const CUT_ENTRIES_PER_DAY = 5;
 const FIRST_BATCH_ENTRY_COUNT = 1000;
-const LATE_DAY_INDEX = 50;
+const LATE_DAY_INDEX = 220;
 const MAX_STATEMENT_COUNT = 40;
 const MISSING_BASE_INSTRUMENT = 'Base instrument not found';
 
