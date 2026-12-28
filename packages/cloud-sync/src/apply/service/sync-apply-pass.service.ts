@@ -358,8 +358,7 @@ export class SyncApplyPassService extends Context.Service<SyncApplyPassService>(
                 : [];
 
             for (const run of runs) {
-                const runEdits = run.map(unit => edits.get(unit)).filter(isDefined);
-                const applyEdits = isNotEmptyArray(runEdits) ? plainEditService.edit(runEdits) : null;
+                const applyEdits = edits.has(run[0]) ? plainEditService.edit(run, edits) : null;
                 const applyRun = insertable.has(run[0]) ? plainInsertService.insert(run, resolutions) : applyEdits;
                 const attempt = isDefined(applyRun)
                     ? yield* inSavepoint(

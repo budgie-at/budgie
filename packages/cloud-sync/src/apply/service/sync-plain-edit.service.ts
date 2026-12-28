@@ -118,34 +118,40 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
             };
         };
 
+        const findEdits = Effect.fn('SyncPlainEditService.findEdits')(function* (units: readonly SyncApplyUnitInterface[]) {
+            const localRows = yield* loadLocalRows(units);
+            const candidates = units.flatMap(unit => {
+                const local = localRows.get(identityOf(transactionsTable, unit.decoded.zone, unit.decoded.recordName));
+
+                return isDefined(local) && local.size === unit.decoded.rows.length ? [[unit, local] as const] : [];
+            });
+
+            if (isEmptyArray(candidates)) {
+                return new Map<SyncApplyUnitInterface, SyncPlainEditInterface>();
+            }
+
+            const resolutions = yield* childApplyService.resolveKnown(
+                candidates.flatMap(([{ decoded }]) => decoded.rows),
+                new Set(candidates.map(([{ decoded }]) => getSyncRowKey(transactionsTable, decoded.recordName)))
+            );
+
+            return new Map(
+                candidates.flatMap(([unit, local]) => {
+                    const edit = toEdit(unit, local, resolutions);
+
+                    return isDefined(edit) ? [[unit, edit] as const] : [];
+                })
+            );
+        });
+
         return {
-            findEdits: Effect.fn('SyncPlainEditService.findEdits')(function* (units: readonly SyncApplyUnitInterface[]) {
-                const localRows = yield* loadLocalRows(units);
-                const candidates = units.flatMap(unit => {
-                    const local = localRows.get(identityOf(transactionsTable, unit.decoded.zone, unit.decoded.recordName));
-
-                    return isDefined(local) && local.size === unit.decoded.rows.length ? [[unit, local] as const] : [];
-                });
-
-                if (isEmptyArray(candidates)) {
-                    return new Map<SyncApplyUnitInterface, SyncPlainEditInterface>();
-                }
-
-                const resolutions = yield* childApplyService.resolveKnown(
-                    candidates.flatMap(([{ decoded }]) => decoded.rows),
-                    new Set(candidates.map(([{ decoded }]) => getSyncRowKey(transactionsTable, decoded.recordName)))
-                );
-
-                return new Map(
-                    candidates.flatMap(([unit, local]) => {
-                        const edit = toEdit(unit, local, resolutions);
-
-                        return isDefined(edit) ? [[unit, edit] as const] : [];
-                    })
-                );
-            }),
-            edit: Effect.fn('SyncPlainEditService.edit')(function* (edits: readonly SyncPlainEditInterface[]) {
-                const changed = edits.flatMap(({ rows }) => rows).filter(({ isChanged }) => isChanged);
+            findEdits,
+            edit: Effect.fn('SyncPlainEditService.edit')(function* (
+                units: readonly SyncApplyUnitInterface[],
+                edits: ReadonlyMap<SyncApplyUnitInterface, SyncPlainEditInterface>
+            ) {
+                const unitEdits = units.map(unit => edits.get(unit)).filter(isDefined);
+                const changed = unitEdits.flatMap(({ rows }) => rows).filter(({ isChanged }) => isChanged);
 
                 for (const tableName of editableProperties.keys()) {
                     for (const chunk of Arr.chunksOf(
@@ -156,7 +162,9 @@ export class SyncPlainEditService extends Context.Service<SyncPlainEditService>(
                     }
                 }
 
-                return edits.map(({ outcome }) => outcome);
+                yield* findEdits(units).pipe(Effect.filterOrFail(left => units.every(unit => left.get(unit)?.outcome.isWritten === false)));
+
+                return unitEdits.map(({ outcome }) => outcome);
             })
         };
     })
