@@ -35,7 +35,7 @@ const PAYMENT_COUNT = 45;
 const operatedAt = new Date('2026-06-02T12:00:00.000Z');
 const emptyAction = { categoryId: null, tagId: null, accountId: null };
 
-const createRule = (actions: Parameters<RuleService['Service']['create']>[0]['actions']) =>
+const createRule = (actions: Parameters<RuleService['Service']['create']>[0]['actions'], title = TITLE) =>
     Effect.flatMap(RuleService, ruleService =>
         ruleService.create({
             enabled: true,
@@ -44,7 +44,7 @@ const createRule = (actions: Parameters<RuleService['Service']['create']>[0]['ac
                 {
                     field: RuleConditionFieldEnum.TITLE,
                     operator: RuleConditionOperatorEnum.CONTAINS,
-                    value: TITLE,
+                    value: title,
                     secondaryValue: null
                 }
             ],
@@ -76,7 +76,7 @@ const seedPayments = Effect.gen(function* () {
     yield* updateAllBalances;
     const rule = yield* createRule([transferTo(target.id)]);
 
-    return { payments, rule };
+    return { payments, rule, source, target };
 });
 
 const makeRandom = (seed: number) => {
@@ -250,6 +250,43 @@ layer(TestLayer.pipe(Layer.provideMerge(AccountBalanceIncrementalService.layer),
                 }
 
                 expect(batchStatementCount * 5).toBeLessThan(singleStatementCount);
+            })
+        );
+
+        it.effect('converts a payment queued twice to the account of its first match', () =>
+            Effect.gen(function* () {
+                const { payments, source, target } = yield* seedPayments;
+                const laterTarget = yield* testSeedService.account({ type: AccountTypeEnum.CASH });
+                yield* createRule([transferTo(laterTarget.id)], 'Renamed order');
+                const buildInput = (title: string) => ({
+                    title,
+                    comment: '',
+                    type: TransactionTypeEnum.EXPENSE,
+                    operatedAt,
+                    fromAccountId: source.id,
+                    toAccountId: null,
+                    exchangeRate: 1,
+                    externalId: null,
+                    externalSource: null,
+                    updatedBy: null,
+                    amount: 1,
+                    tagIds: [],
+                    entries: []
+                });
+
+                yield* Effect.flatMap(RuleEngineService, ruleEngineService =>
+                    ruleEngineService.applyRulesToTransactions(
+                        [...payments.map(({ id }) => id), payments[0].id],
+                        [...payments.map(() => buildInput(TITLE)), buildInput('Renamed order')]
+                    )
+                );
+
+                const [converted] = yield* testDb
+                    .select()
+                    .from(TransactionEntityTable)
+                    .where(eq(TransactionEntityTable.id, payments[0].id));
+
+                expect(converted).toMatchObject({ type: TransactionTypeEnum.TRANSFER, toAccountId: target.id });
             })
         );
 

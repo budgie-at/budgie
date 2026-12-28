@@ -129,7 +129,7 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
                             ))
                 );
 
-                if (rebasesReconciliation) {
+                if (rebasesReconciliation || (yield* balanceAdjustmentService.hasPendingRebase(reconciledSyncs))) {
                     return false;
                 }
 

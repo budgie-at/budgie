@@ -12,12 +12,14 @@ import {
     TransactionUpdatedByEnum,
     YIELD_TO_UI
 } from '@budgie/contracts';
-import { TransactionTransferBatchService, TransactionTransferService } from '@budgie/ledger';
+import { TransactionTransferBatchService, TransactionTransferService, TransferBatchOrderDependentError } from '@budgie/ledger';
 import * as Arr from 'effect/Array';
 import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import { identity } from 'effect/Function';
 import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
@@ -92,7 +94,7 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
 
         const applyInBatches = Effect.fnUntraced(function* <Item, ApplyError, SettleError>(
             items: Item[],
-            hasTransfers: boolean,
+            getTransferTransactionId: ((item: Item) => number) | null,
             applyBatch: (batch: Item[], convertTransfers: ConvertTransfersType) => Effect.Effect<void, ApplyError, Db>,
             settleBatch: (applied: Effect.Effect<void, ApplyError, Db>, size: number) => Effect.Effect<number, SettleError, Db>
         ) {
@@ -109,18 +111,30 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
 
             const settleOneByOne = (batch: Item[]) => settleBatch(applyBatch(batch, convertOneByOne), batch.length);
 
-            const settleTransfers = (batch: Item[]) => {
+            const settleTransfers = (getTransactionId: (item: Item) => number) => (batch: Item[]) => {
                 const applySmallBatches = applyChunks(batch, RULE_BATCH_SIZE, settleOneByOne);
 
-                return canConvertAtOnce
+                return canConvertAtOnce && new Set(batch.map(getTransactionId)).size === batch.length
                     ? applyBatch(batch, convertAtOnce).pipe(
                           Effect.as(0),
-                          Effect.catchCause(cause => (Cause.hasInterrupts(cause) ? Effect.interrupt : applySmallBatches))
+                          Effect.catchCause(cause => {
+                              if (Cause.hasInterrupts(cause)) {
+                                  return Effect.interrupt;
+                              }
+
+                              return Schema.is(TransferBatchOrderDependentError)(Cause.squash(cause))
+                                  ? applySmallBatches
+                                  : Effect.andThen(Effect.logError(cause), applySmallBatches);
+                          })
                       )
                     : applySmallBatches;
             };
 
-            return yield* applyChunks(items, RULE_SET_BATCH_SIZE, hasTransfers ? settleTransfers : settleOneByOne);
+            return yield* applyChunks(
+                items,
+                RULE_SET_BATCH_SIZE,
+                isDefined(getTransferTransactionId) ? settleTransfers(getTransferTransactionId) : settleOneByOne
+            );
         });
 
         const applyMatchedRulesInBatch = Effect.fn('RuleEngineService.applyMatchedRulesInBatch')(
@@ -248,7 +262,7 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
 
             yield* applyInBatches(
                 nonEmptyMatches,
-                nonEmptyMatches.some(match => hasPostCreateRuleAction(match.matchingRules)),
+                nonEmptyMatches.some(match => hasPostCreateRuleAction(match.matchingRules)) ? match => match.transactionId : null,
                 applyMatchedRulesInBatch,
                 applied => Effect.as(applied, 0)
             );
@@ -440,7 +454,7 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             const total = matchingIds.length;
             const failed = yield* applyInBatches(
                 matchingIds,
-                hasConvertToTransferAction(rule.actions),
+                hasConvertToTransferAction(rule.actions) ? identity : null,
                 (batchIds, convertTransfers) => applyRuleActionsToTransactionBatch(batchIds, rule.actions, convertTransfers),
                 (applied, size) =>
                     applied.pipe(

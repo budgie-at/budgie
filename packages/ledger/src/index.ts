@@ -33,6 +33,7 @@ export { TransactionDebtSettlementService } from './transaction/service/transact
 export { InstallmentPlanService } from './installment/service/installment-plan.service';
 export { TransactionImportService } from './transaction/service/transaction-import.service';
 export { TransactionService } from './transaction/service/transaction.service';
+export { TransferBatchOrderDependentError } from './transaction/error/transfer-batch-order-dependent.error';
 export { TransactionTransferBatchService } from './transaction/service/transaction-transfer-batch.service';
 export { TransactionTransferService } from './transaction/service/transaction-transfer.service';
 export { TransferConsolidationService } from './transaction/service/transfer-consolidation.service';

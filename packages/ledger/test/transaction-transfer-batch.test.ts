@@ -20,6 +20,7 @@ import { seed, TestLayer } from './ledger-test-layer';
 const BatchTestLayer = TransactionTransferBatchService.layer.pipe(Layer.provideMerge(TestLayer));
 
 const operatedAt = new Date('2026-06-02T12:00:00.000Z');
+const beforeOperatedAt = new Date(operatedAt.getTime() - 1_000);
 const amount = convertToMicroUnits(10);
 
 const seedIncomeAndExpense = (targetType: AccountTypeEnum) =>
@@ -34,6 +35,19 @@ const seedIncomeAndExpense = (targetType: AccountTypeEnum) =>
 
         return { testSeedService, target, expense, income };
     });
+
+const seedReconciledTarget = Effect.gen(function* () {
+    const db = yield* Db;
+    const { testSeedService, target, expense, income } = yield* seedIncomeAndExpense(AccountTypeEnum.BANK);
+    yield* testSeedService.sync({ accountId: target.id });
+
+    return {
+        target,
+        expense,
+        income,
+        reconcile: (reconciledAt: Date, reconciledBalance: number) => db.update(SyncEntityTable).set({ reconciledAt, reconciledBalance })
+    };
+});
 
 const convert = (transactionIds: readonly number[], targetAccountId: number) =>
     Effect.flatMap(TransactionTransferBatchService, service =>
@@ -64,18 +78,24 @@ describe('TransactionTransferBatchService', () => {
 
     it.effect('refuses only when the target balance reconciled with the bank would be rebased by each step', () =>
         Effect.gen(function* () {
-            const db = yield* Db;
-            const { testSeedService, target, expense, income } = yield* seedIncomeAndExpense(AccountTypeEnum.BANK);
-            yield* testSeedService.sync({ accountId: target.id });
-            const reconcileAt = (reconciledAt: Date) => db.update(SyncEntityTable).set({ reconciledAt, reconciledBalance: 0 });
+            const { target, expense, income, reconcile } = yield* seedReconciledTarget;
 
-            yield* reconcileAt(operatedAt);
+            yield* reconcile(operatedAt, 0);
             const isRefusedBeforeAnchor = yield* isRefused([expense.id, income.id], target.id);
-            yield* reconcileAt(new Date(operatedAt.getTime() - 1_000));
+            yield* reconcile(beforeOperatedAt, 0);
             const convertedAfterAnchor = yield* convert([expense.id, income.id], target.id);
 
             expect(isRefusedBeforeAnchor).toBe(true);
             expect(convertedAfterAnchor).toHaveLength(2);
+        }).pipe(Effect.provide(BatchTestLayer))
+    );
+
+    it.effect('refuses while the target balance is already out of step with the bank', () =>
+        Effect.gen(function* () {
+            const { target, expense, income, reconcile } = yield* seedReconciledTarget;
+            yield* reconcile(beforeOperatedAt, amount);
+
+            expect(yield* isRefused([expense.id, income.id], target.id)).toBe(true);
         }).pipe(Effect.provide(BatchTestLayer))
     );
 

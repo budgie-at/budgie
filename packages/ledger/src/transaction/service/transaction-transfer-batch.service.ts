@@ -16,6 +16,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
+import { TransferBatchOrderDependentError } from '../error/transfer-batch-order-dependent.error';
 import { isTransferableAccount } from '../type-guard/is-transferable-account.type-guard';
 import { buildTransferConversionEntries } from '../utils/build-transfer-conversion-entries.util';
 import { buildTransferConversion } from '../utils/build-transfer-conversion.util';
@@ -37,8 +38,6 @@ export class TransactionTransferBatchService extends Context.Service<Transaction
             const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
             const exchangeRatesService = yield* ExchangeRatesService;
             const entryBaseValuationService = yield* EntryBaseValuationService;
-
-            const dieOrderDependent = Effect.die(new Error('Transfer batch depends on the conversion order'));
 
             const keepsSourceBalance = (transaction: TransactionWithEntriesEntityInterface, sourceAccountId: number): boolean =>
                 getTransactionCategoryEntries(transaction.entries).every(
@@ -100,7 +99,7 @@ export class TransactionTransferBatchService extends Context.Service<Transaction
                         const { source, target } = route;
 
                         if (!keepsSourceBalance(transaction, source.id)) {
-                            return yield* dieOrderDependent;
+                            return yield* TransferBatchOrderDependentError.make();
                         }
 
                         const [{ amount }] = getTransactionCategoryEntries(transaction.entries);
@@ -175,7 +174,7 @@ export class TransactionTransferBatchService extends Context.Service<Transaction
                         }
 
                         if (!(yield* accountBalanceIncrementalService.canApplyChangesAtOnce(conversions.flatMap(buildBalanceChanges)))) {
-                            return yield* dieOrderDependent;
+                            return yield* TransferBatchOrderDependentError.make();
                         }
 
                         return yield* persistConversions(conversions);
