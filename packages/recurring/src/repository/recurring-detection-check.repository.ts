@@ -4,7 +4,8 @@ import {
     hashText,
     RecurringSeriesEntityTable,
     RecurringSeriesTransactionEntityTable,
-    TransactionEntityTable
+    TransactionEntityTable,
+    YIELD_TO_UI
 } from '@budgie/contracts';
 import { startOfDay } from 'date-fns/startOfDay';
 import { subMonths } from 'date-fns/subMonths';
@@ -30,6 +31,7 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
     {
         make: Effect.sync(() => {
             const maxContentBytes = 4_194_304;
+            const yieldThresholdChars = 131_072;
             const maxEscapedBytes = 6;
             const storeTimeout = '2 seconds';
 
@@ -53,7 +55,7 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                 const detectorVersion = yield* RecurringDetectorVersion;
                 const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
                 const storedSince = subMonths(now, RECURRING_STORED_HISTORY_MONTHS);
-                const isOldestDayStored = startOfDay(storedSince) >= storedSince;
+                const oldestDay = startOfDay(storedSince);
                 const recentCondition = gte(TransactionEntityTable.operatedAt, since);
 
                 const { content, writes } = yield* Db.query(db => {
@@ -89,7 +91,7 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                 return isDefined(content)
                     ? {
                           writes,
-                          inputs: `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${isOldestDayStored}|${defaultInstrumentId ?? 'null'}|${content}`
+                          inputs: `${detectorVersion}|${timeZone}|${startOfDay(now).getTime()}|${oldestDay.getTime()}|${oldestDay >= storedSince}|${defaultInstrumentId ?? 'null'}|${content}`
                       }
                     : null;
             });
@@ -101,8 +103,6 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
                 Effect.map(({ count }) => count)
             );
             const buildCheck = (inputs: string): string => `${inputs.length}:${hashText(inputs)}`;
-            const isVerified = (savedCheck: string, inputs: string): boolean =>
-                savedCheck.startsWith(`${inputs.length}:`) && savedCheck === buildCheck(inputs);
 
             return {
                 runIfChanged: Effect.fn('RecurringDetectionCheckRepository.runIfChanged')(function* <A, E, R>(
@@ -127,14 +127,19 @@ export class RecurringDetectionCheckRepository extends Context.Service<Recurring
 
                         return;
                     }
-                    if (isDefined(savedCheck) && isVerified(savedCheck, before.inputs)) {
+                    const computedCheck =
+                        isDefined(savedCheck) && savedCheck.startsWith(`${before.inputs.length}:`) ? buildCheck(before.inputs) : null;
+                    if (isDefined(computedCheck) && computedCheck === savedCheck) {
                         return;
                     }
 
+                    const pause = before.inputs.length >= yieldThresholdChars ? YIELD_TO_UI : Effect.void;
+                    yield* pause;
                     const writesAfter = yield* Db.transaction(Effect.andThen(detection, countWrites));
                     if (writesAfter === before.writes) {
+                        yield* pause;
                         yield* nullOnFailure(
-                            Effect.suspend(() => store.save(buildCheck(before.inputs))).pipe(Effect.timeout(storeTimeout))
+                            Effect.suspend(() => store.save(computedCheck ?? buildCheck(before.inputs))).pipe(Effect.timeout(storeTimeout))
                         );
                     }
                 })

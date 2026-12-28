@@ -253,6 +253,41 @@ describe('recurring detection on relaunch', () => {
         }).pipe(Effect.provide(platformLayer))
     );
 
+    it.effect.each([
+        ['Europe/Vienna', 30, 0, 0, 1],
+        ['America/Nuuk', 29, 22, 30, 60]
+    ] as const)('expires the annual suggestion when the stored history advances in %s', ([zone, day, hour, minute, elapsedMinutes]) =>
+        Effect.gen(function* () {
+            const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+            yield* Effect.acquireRelease(
+                Effect.sync(() => void setTimeZone(zone)),
+                () => Effect.sync(() => void setTimeZone(timeZone))
+            );
+            const early = new Date(2026, 2, day, hour, minute);
+            const late = new Date(early.getTime() + elapsedMinutes * 60_000);
+            const liveRows = execute(`SELECT
+                (SELECT COUNT(*) FROM recurring_series WHERE deleted_at IS NULL) AS series,
+                (SELECT COUNT(*) FROM recurring_series_transaction WHERE deleted_at IS NULL) AS links`);
+            yield* seedMonthlyCharges(yield* seedCharges(), 'INSURANCE CO', [39, 27, 15], 30, 120);
+            yield* launch(early);
+            yield* launch(early);
+            expect(yield* launch(early)).toBe(0);
+            expect(yield* liveRows).toEqual([{ series: 1, links: 3 }]);
+
+            const { fileDb } = yield* copyToFile;
+            const forced = yield* launch(late).pipe(
+                Effect.provideService(RecurringDetectionCheckStore, { read: Effect.succeed(null), save: () => Effect.void }),
+                Effect.andThen(liveRows),
+                Effect.provideService(Db, fileDb)
+            );
+            expect(forced).toEqual([{ series: 0, links: 0 }]);
+            expect(yield* launch(late)).toBe(1);
+            expect(yield* liveRows).toEqual(forced);
+            yield* launch(late);
+            expect(yield* launch(late)).toBe(0);
+        }).pipe(Effect.scoped, Effect.provide(platformLayer))
+    );
+
     it.effect('still detects when the check storage is unavailable', () =>
         Effect.gen(function* () {
             const unavailable = Effect.die('unavailable');
@@ -362,6 +397,19 @@ describe('recurring detection on relaunch', () => {
             expect(yield* launch().pipe(Effect.provideService(Db.TransactionBoundary, effect => Effect.andThen(change, effect)))).toBe(1);
             expect(yield* read).toBe(checkBefore);
             expect(yield* launch()).toBe(1);
+        }).pipe(Effect.provide(platformLayer))
+    );
+
+    it.effect('checks a large same-length edit and reuses the result on the next launch', () =>
+        Effect.gen(function* () {
+            yield* seedSettled;
+            for (const prefix of ['A', 'B']) {
+                yield* execute(updateCharge(`comment = '${prefix}' || hex(zeroblob(70000))`));
+                const refresh = yield* Effect.forkChild(launch());
+                yield* TestClock.adjust('1 second');
+                expect(yield* Fiber.join(refresh)).toBe(1);
+                expect(yield* launch()).toBe(0);
+            }
         }).pipe(Effect.provide(platformLayer))
     );
 
