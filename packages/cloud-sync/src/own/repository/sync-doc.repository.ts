@@ -133,12 +133,15 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
 
                 return { docs, recordTypes };
             }),
-            findClaims: Effect.fn('SyncDocRepository.findClaims')(function* (claims: readonly string[]) {
+            findClaims: Effect.fn('SyncDocRepository.findClaims')(function* (
+                claims: readonly string[],
+                stores: readonly SyncDocStoreEnum[] = ownStores
+            ) {
                 if (isEmptyArray(claims)) {
                     return [];
                 }
 
-                const named = yield* Effect.forEach(ownStores, store =>
+                const named = yield* Effect.forEach(stores, store =>
                     findRows(
                         store,
                         sql`(payload LIKE '%fingerprint%' OR payload LIKE '%"externalIds"%' OR payload LIKE '%"transactionSyncId"%')
@@ -148,7 +151,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                 const syncIds = [...new Set(named.flat().map(({ syncId }) => syncId))];
                 const docs = new Map<string, SyncDocType>();
 
-                for (const { syncId, doc } of (yield* Effect.forEach(ownStores, store => findDocs(store, syncIds))).flat()) {
+                for (const { syncId, doc } of (yield* Effect.forEach(stores, store => findDocs(store, syncIds))).flat()) {
                     docs.set(syncId, { ...docs.get(syncId), ...doc });
                 }
 
@@ -167,6 +170,16 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                         sql`${SyncRecordEntityTable.syncId} >= ${`${person}/`} AND ${SyncRecordEntityTable.syncId} < ${`${person}0`}`
                     ),
                     readCopies
+                ),
+            findNamedIds: (person: string, member: string, syncIds: readonly string[]) =>
+                Effect.map(
+                    Db.unsafeRead<{ readonly syncId: string }>(
+                        `SELECT value AS syncId FROM json_each(?1) WHERE EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2
+                            AND sync_id >= ?3 || '/' AND sync_id < ?3 || '0' AND instr(payload, value) > 0
+                            AND json_extract(payload, '$.member') = ?4)`,
+                        [JSON.stringify(syncIds), SyncDocStoreEnum.FAMILY, person, member]
+                    ),
+                    rows => new Set(rows.map(({ syncId }) => syncId))
                 ),
             findCopyNames: Effect.map(findRows(SyncDocStoreEnum.FAMILY), rows => rows.map(({ syncId }) => syncId)),
             saveDocs: (store: SyncDocStoreEnum, rows: readonly SyncStoredDocInterface[]) =>

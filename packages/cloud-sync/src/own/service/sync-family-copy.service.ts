@@ -13,7 +13,7 @@ import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isString } from '@rnw-community/shared';
 
 import { SYNC_SHARING_ID } from '../constant/sync-sharing.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
@@ -21,6 +21,7 @@ import { SyncDocStoreEnum } from '../enum/sync-doc-store.enum';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
 import { buildSyncMergeGraph } from '../utils/build-sync-merge-graph.util';
 import { isSyncDocGone } from '../utils/is-sync-doc-gone.util';
+import { listSyncReferences } from '../utils/list-sync-references.util';
 import { omitSyncFields } from '../utils/omit-sync-fields.util';
 import { projectSyncFields } from '../utils/project-sync-fields.util';
 import { readSyncLines } from '../utils/read-sync-lines.util';
@@ -31,6 +32,7 @@ import { SyncRowWriter } from './sync-row-writer.service';
 import type { EncodedSyncFieldsType } from '../../mapping/type/encoded-sync-fields.type';
 import type { SyncStoredCopyInterface } from '../interface/sync-stored-copy.interface';
 import type { SyncDocType } from '../type/sync-doc.type';
+import type { SyncMergeGraphType } from '../type/sync-merge-graph.type';
 
 export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService>()('@budgie/cloud-sync/SyncFamilyCopyService', {
     make: Effect.gen(function* () {
@@ -41,6 +43,8 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         const memberSuffix = '/member';
         const accountType: string = SyncRecordTypeEnum.ACCOUNT;
         const transactionType: string = SyncRecordTypeEnum.TRANSACTION;
+        const budgetType: string = SyncRecordTypeEnum.BUDGET;
+        const debtType: string = SyncRecordTypeEnum.DEBT_EVENT;
         const personOf = (name: string) => name.slice(0, name.indexOf('/'));
         const isOfPerson = (name: string) => ![PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].includes(personOf(name));
         const syncIdOf = (name: string) => name.slice(name.indexOf('/') + 1);
@@ -59,30 +63,57 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         const pickFields = (fields: EncodedSyncFieldsType, names: readonly string[]): EncodedSyncFieldsType =>
             Object.fromEntries(Object.entries(fields).filter(([field]) => names.includes(field)));
 
-        const findAccounts = Effect.fnUntraced(function* (member: string) {
+        const labelTypes = new Set<string>([SyncRecordTypeEnum.CATEGORY, SyncRecordTypeEnum.TAG, SyncRecordTypeEnum.RECURRING_SERIES]);
+
+        const findOpenIds = Effect.fnUntraced(function* (member: string) {
             const shared = (yield* docRepository.findDocs(SyncDocStoreEnum.OWN, [SYNC_SHARING_ID]))
                 .flatMap(({ doc }) => Object.entries(doc))
                 .filter(([, cell]) => cell?.[0]['member'] === member)
                 .map(([syncId]) => syncId);
-            const accounts = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, shared);
+            const items = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, shared);
 
-            return new Set<unknown>(accounts.filter(({ doc }) => !isSyncDocGone(doc)).map(({ syncId }) => syncId));
+            return new Set<unknown>(items.filter(({ doc }) => !isSyncDocGone(doc)).map(({ syncId }) => syncId));
         });
 
-        const makeCopyBuilder = (docs: ReadonlyMap<string, SyncDocType>, openAccounts: ReadonlySet<unknown>) => {
-            const graph = buildSyncMergeGraph(docs);
-
+        const makeCopyBuilder = (
+            docs: ReadonlyMap<string, SyncDocType>,
+            graph: SyncMergeGraphType,
+            openIds: ReadonlySet<unknown>,
+            namedIds: ReadonlySet<string>,
+            debts: ReadonlyMap<string, EncodedSyncFieldsType>
+        ) => {
             const buildSyncCopy = (recordType: string, syncId: string): EncodedSyncFieldsType | null => {
                 const doc = docs.get(syncId) ?? {};
 
                 if (recordType === accountType) {
                     const fields = projectSyncFields(recordType, syncId, doc, graph);
 
-                    return openAccounts.has(syncId)
+                    return openIds.has(syncId)
                         ? omitSyncFields(fields, [
                               'integrationSyncId',
-                              ...(openAccounts.has(fields['parentSyncId']) ? [] : ['parentSyncId'])
+                              ...(openIds.has(fields['parentSyncId']) ? [] : ['parentSyncId'])
                           ])
+                        : null;
+                }
+
+                if (labelTypes.has(recordType)) {
+                    const fields = projectSyncFields(recordType, syncId, doc, graph);
+                    const isPublished = namedIds.has(syncId) && !Boolean(fields['isDefault']);
+
+                    return isPublished ? omitSyncFields(fields, openIds.has(fields['accountSyncId']) ? [] : ['accountSyncId']) : null;
+                }
+
+                if (recordType === budgetType) {
+                    return openIds.has(syncId) ? projectSyncFields(recordType, syncId, doc, graph) : null;
+                }
+
+                if (recordType === debtType) {
+                    const fields = debts.get(syncId) ?? {};
+                    const payment = fields['transactionSyncId'];
+                    const isPaymentOpen = isString(payment) && isDefined(buildSyncCopy(transactionType, payment));
+
+                    return openIds.has(fields['debtAccountSyncId']) && !isDefined(fields['deletedAt'])
+                        ? omitSyncFields(fields, isPaymentOpen ? [] : ['transactionSyncId', 'transactionEntrySyncId'])
                         : null;
                 }
 
@@ -99,9 +130,9 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
 
                 const fields = projectSyncFields(recordType, syncId, doc, graph);
                 const lines = readSyncLines(fields['entries']);
-                const openLines = lines.filter(line => openAccounts.has(line['accountSyncId']));
+                const openLines = lines.filter(line => openIds.has(line['accountSyncId']));
                 const accountFields = ['fromAccountSyncId', 'toAccountSyncId', 'fundAccountSyncId', 'yieldSourceAccountSyncId'];
-                const closedFields = accountFields.filter(field => isDefined(fields[field]) && !openAccounts.has(fields[field]));
+                const closedFields = accountFields.filter(field => isDefined(fields[field]) && !openIds.has(fields[field]));
 
                 if (isEmptyArray(openLines)) {
                     return null;
@@ -115,7 +146,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                         source =>
                             graph.isRefund(source) &&
                             readSyncLines(docs.get(source)?.[SYNC_UNIT.CORE]?.[0]['entries']).some(line =>
-                                openAccounts.has(line['accountSyncId'])
+                                openIds.has(line['accountSyncId'])
                             )
                     );
 
@@ -168,10 +199,40 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
             );
         });
 
+        const saveCopies = Effect.fnUntraced(function* (me: string, records: readonly SyncStoredCopyInterface[]) {
+            const mine = records.filter(({ name }) => personOf(name) === me);
+            const before = yield* docRepository.findCopies(mine.map(({ name }) => name));
+
+            yield* docRepository.saveCopies(records);
+            yield* docRepository.markCopies([...new Set([...before, ...mine].flatMap(({ copy }) => listSyncReferences(copy.value ?? {})))]);
+        });
+
         const buildUploads = Effect.fnUntraced(function* (me: string, member: string, marked: readonly string[]) {
-            const openAccounts = yield* findAccounts(member);
-            const { docs, recordTypes } = yield* docRepository.findGroup(marked, [SyncDocStoreEnum.OWN]);
-            const buildSyncCopy = makeCopyBuilder(docs, openAccounts);
+            const openIds = yield* findOpenIds(member);
+            const own = [SyncDocStoreEnum.OWN];
+            const markedDocs = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, marked);
+            const payments = markedDocs.map(({ doc }) => doc[SYNC_UNIT.CORE]?.[0]['transactionSyncId']).filter(isString);
+            const { docs, recordTypes } = yield* docRepository.findGroup([...new Set([...marked, ...payments])], own);
+            const graph = buildSyncMergeGraph(docs);
+            const debts = yield* rowWriter.keepOwnClaims(
+                markedDocs
+                    .filter(({ recordType }) => recordType === debtType)
+                    .map(({ syncId, doc }) => ({
+                        syncId,
+                        recordType: debtType,
+                        fields: projectSyncFields(debtType, syncId, doc, graph)
+                    })),
+                own
+            );
+            const labels = markedDocs.filter(({ recordType }) => labelTypes.has(recordType)).map(({ syncId }) => syncId);
+            const namedIds = yield* docRepository.findNamedIds(me, member, labels);
+            const buildSyncCopy = makeCopyBuilder(
+                docs,
+                graph,
+                openIds,
+                namedIds,
+                new Map(debts.map(({ syncId, fields }) => [syncId, fields]))
+            );
             const syncIds = [...new Set([...marked, ...docs.keys()])].filter(syncId => !['member', SYNC_SHARING_ID].includes(syncId));
             const copies = yield* docRepository.findCopies(syncIds.map(syncId => `${me}/${syncId}`));
             const known = new Map(copies.map(copy => [copy.name, copy]));
@@ -219,14 +280,17 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                         const changed = [...records, ...(yield* docRepository.findCopies(deletedNames))];
                         const deleted = new Set(deletedNames);
 
-                        yield* docRepository.saveCopies(records);
+                        yield* saveCopies(me, records);
                         yield* docRepository.remove(SyncDocStoreEnum.FAMILY, deletedNames);
 
                         for (const [person, own] of Object.entries(Arr.groupBy(names, personOf))) {
                             if (person !== me) {
                                 const gone = own.filter(name => deleted.has(name)).map(syncIdOf);
                                 const isEverythingAffected = changed.some(
-                                    ({ name, recordType }) => name.startsWith(`${person}/`) && recordType !== transactionType
+                                    ({ name, recordType, copy }) =>
+                                        name.startsWith(`${person}/`) &&
+                                        recordType !== transactionType &&
+                                        (!labelTypes.has(recordType) || !isDefined(copy.value) || deleted.has(name))
                                 );
                                 const copies = isEverythingAffected
                                     ? yield* docRepository.findCopiesOf(person)
@@ -266,7 +330,11 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                     })
                 );
             }),
-            acknowledge: (records: readonly SyncStoredCopyInterface[]) => Db.transaction(docRepository.saveCopies(records)),
+            acknowledge: Effect.fn('SyncFamilyCopyService.acknowledge')(function* (records: readonly SyncStoredCopyInterface[]) {
+                const me = yield* findPerson;
+
+                yield* Db.transaction(saveCopies(me, records));
+            }),
             forget: Effect.fn('SyncFamilyCopyService.forget')(function* () {
                 const me = yield* findPerson;
 

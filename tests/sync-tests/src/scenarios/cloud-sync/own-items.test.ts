@@ -9,15 +9,15 @@ import { deliver, splitByAccount } from '../../harness/cloud/own-steps';
 import type { OwnDevice } from '../../harness/cloud/own-devices';
 
 const idOf = (table: string, syncId: string) => `(SELECT id FROM ${table} WHERE sync_id = '${syncId}')`;
-const ADD_CATEGORY = `INSERT INTO categories (title, title_search, icon, parent_id, sync_id, sync_zone) SELECT 'Mine', 'mine', icon, id, 'category', 'personal'
+const ADD_CATEGORY = `INSERT INTO categories (title, title_search, icon, parent_id, sync_id, sync_zone) SELECT 'Mine', 'mine', icon, id, 'my-category', 'personal'
     FROM categories ORDER BY id LIMIT 1`;
-const ADD_TAG = `INSERT INTO tags (title, title_search, sync_id, sync_zone) VALUES ('Trip', 'trip', 'tag', 'personal')`;
+const ADD_TAG = `INSERT INTO tags (title, title_search, sync_id, sync_zone) VALUES ('Trip', 'trip', 'my-tag', 'personal')`;
 const ADD_SERIES = `INSERT INTO recurring_series (merchant_key, kind, period_days, amount, status, user_state, title, category_id, last_seen_at, account_id,
-    sync_id, sync_zone) SELECT 'rent', 'EXPENSE', 30, 5, 'ACTIVE', 'CONFIRMED', 'Rent', ${idOf('categories', 'category')}, 1, MIN(id), 'series', 'personal' FROM accounts`;
+    sync_id, sync_zone) SELECT 'rent', 'EXPENSE', 30, 5, 'ACTIVE', 'CONFIRMED', 'Rent', ${idOf('categories', 'my-category')}, 1, MIN(id), 'series', 'personal' FROM accounts`;
 const ADD_BUDGET = `INSERT INTO budgets (name, period, period_start_day, use_last_day_of_month, overall_limit, other_limit, tag_id, instrument_id, sync_id, sync_zone)
-    SELECT 'Home', 'MONTHLY', 1, 0, 100, 10, ${idOf('tags', 'tag')}, MIN(id), 'budget', 'personal' FROM instruments`;
+    SELECT 'Home', 'MONTHLY', 1, 0, 100, 10, ${idOf('tags', 'my-tag')}, MIN(id), 'budget', 'personal' FROM instruments`;
 const ADD_FUND = `INSERT INTO budget_sinking_funds (budget_id, name, category_id, target_amount, due_at, recurring_series_id, sync_id, sync_zone)
-    VALUES (${idOf('budgets', 'budget')}, 'Car', ${idOf('categories', 'category')}, 50, 9, ${idOf('recurring_series', 'series')}, 'fund', 'personal')`;
+    VALUES (${idOf('budgets', 'budget')}, 'Car', ${idOf('categories', 'my-category')}, 50, 9, ${idOf('recurring_series', 'series')}, 'fund', 'personal')`;
 const ADD_RULE = `INSERT INTO rules (sync_id, sync_zone) VALUES ('rule', 'personal')`;
 const ADD_CONDITION = `INSERT INTO rule_conditions (rule_id, field, operator, value, sync_id, sync_zone)
     VALUES (${idOf('rules', 'rule')}, 'TITLE', 'CONTAINS', 'shop', 'condition', 'personal')`;
@@ -45,8 +45,8 @@ const addEverything = (device: OwnDevice) =>
         addLimit('limit', 1, 20),
         ADD_RULE,
         ADD_CONDITION,
-        addAction('action-category', 'SET_CATEGORY', 'category_id', idOf('categories', 'category')),
-        addAction('action-tag', 'ADD_TAG', 'tag_id', idOf('tags', 'tag')),
+        addAction('action-category', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category')),
+        addAction('action-tag', 'ADD_TAG', 'tag_id', idOf('tags', 'my-tag')),
         addDebt('debt', 10),
         ADD_BANK
     ]);
@@ -165,8 +165,8 @@ for (const how of ['archived', 'deleted for good']) {
             yield* runAll(
                 tablet,
                 [
-                    ['categories', 'category'],
-                    ['tags', 'tag'],
+                    ['categories', 'my-category'],
+                    ['tags', 'my-tag'],
                     ['budgets', 'budget'],
                     ['rules', 'rule'],
                     ['recurring_series', 'series']
@@ -176,16 +176,75 @@ for (const how of ['archived', 'deleted for good']) {
                         : `DELETE FROM ${table} WHERE sync_id = '${syncId}'`
                 )
             );
-            yield* phone.run(`UPDATE tags SET title = 'Renamed' WHERE sync_id = 'tag'`);
+            yield* phone.run(`UPDATE tags SET title = 'Renamed' WHERE sync_id = 'my-tag'`);
             yield* settle;
             yield* expectSameItems(phone, tablet);
 
             for (const table of ['tags', 'budgets', 'rules']) {
-                yield* phone.expectCount(`${table} WHERE deleted_at IS NULL AND sync_id IN ('tag', 'budget', 'rule')`, 0);
+                yield* phone.expectCount(`${table} WHERE deleted_at IS NULL AND sync_id IN ('my-tag', 'budget', 'rule')`, 0);
             }
         })
     );
 }
+
+it.effect('the family sees the categories and tags of payments it sees, and only those', () =>
+    Effect.gen(function* () {
+        const { phone, partner, shared, hidden, settle, everything } = yield* openOwnFamily;
+        const labels = `SELECT json_array(sync_id, title) AS value FROM categories WHERE sync_zone = 'a'
+            UNION ALL SELECT json_array(sync_id, title) FROM tags WHERE sync_zone = 'a' ORDER BY 1`;
+        const seen = `SELECT json_array(c.title, p.title, g.title) AS value FROM transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id
+            LEFT JOIN categories c ON c.id = e.category_id LEFT JOIN categories p ON p.id = c.parent_id
+            LEFT JOIN transaction_tags l ON l.transaction_id = t.id LEFT JOIN tags g ON g.id = l.tag_id WHERE t.sync_zone = 'a'`;
+
+        yield* addEverything(phone);
+        yield* phone.run(`INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Private', 'Wallet', 'private', 'personal')`);
+        yield* phone.run(`INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Parent', 'Wallet', 'my-parent', 'personal')`);
+        yield* phone.run(`UPDATE categories SET parent_id = ${idOf('categories', 'my-parent')} WHERE sync_id = 'my-category'`);
+        yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}
+            WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-expense')`);
+        yield* phone.run(`INSERT INTO transaction_tags (transaction_id, tag_id, is_primary, source, sync_id, sync_zone)
+            SELECT id, ${idOf('tags', 'my-tag')}, 0, 'USER', 'line', 'personal' FROM transactions WHERE external_id = 'tx-expense'`);
+        yield* phone.share(shared);
+        yield* settle;
+        expect(yield* partner.column(labels)).toEqual(['["my-category","Mine"]', '["my-parent","Parent"]', '["my-tag","Trip"]']);
+        expect(yield* partner.column(seen)).toContain('["Mine","Parent","Trip"]');
+        expect(everything()).not.toContain('Private');
+        yield* phone.run(`UPDATE categories SET title = 'Ours' WHERE sync_id = 'my-category'`);
+        yield* phone.run(`DELETE FROM transaction_tags`);
+        yield* settle;
+        expect(yield* partner.column(labels)).toEqual(['["my-category","Ours"]', '["my-parent","Parent"]']);
+        yield* phone.share('budget');
+        yield* settle;
+        yield* partner.expectCount(`budgets WHERE sync_zone = 'a' AND name = 'Home' AND tag_id IS NOT NULL`, 1);
+        yield* partner.expectCount(`budget_sinking_funds WHERE sync_zone = 'a' AND recurring_series_id IS NOT NULL`, 1);
+        yield* phone.share(shared, false);
+        yield* phone.share('budget', false);
+        yield* phone.share(hidden);
+        yield* settle;
+        expect(yield* partner.column(labels)).toEqual([]);
+        yield* partner.expectCount(`budgets WHERE sync_zone = 'a'`, 0);
+        yield* partner.expectCount(`recurring_series WHERE sync_zone = 'a'`, 0);
+        yield* partner.expectCount('sync_pending', 0);
+    })
+);
+
+it.effect('the family sees the debts of a shared account without a payment that is private', () =>
+    Effect.gen(function* () {
+        const { phone, partner, shared, hidden, settle } = yield* openOwnFamily;
+
+        yield* phone.run(addDebt('debt', 10));
+        yield* phone.run(`UPDATE debt_events SET debt_account_id = ${idOf('accounts', hidden)}`);
+        yield* phone.share(hidden);
+        yield* settle;
+        yield* partner.expectCount(`debt_events WHERE sync_zone = 'a' AND transaction_id IS NULL AND amount = 10`, 1);
+        yield* phone.share(shared);
+        yield* settle;
+        yield* partner.expectCount(`debt_events WHERE sync_zone = 'a' AND transaction_id IS NOT NULL AND transaction_entry_id IS NOT NULL`, 1);
+        yield* phone.remove('tx-expense', 'hard');
+        yield* settle;
+        yield* partner.expectCount(`debt_events WHERE sync_zone = 'a'`, 0);
+    })
+);
 
 it.effect('a rule whose account has not arrived waits for it', () =>
     Effect.gen(function* () {

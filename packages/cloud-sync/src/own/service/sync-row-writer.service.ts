@@ -37,6 +37,7 @@ import type { SyncCellType } from '../../apply/type/sync-cell.type';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { SyncAggregateRecordType } from '../../mapping/type/sync-aggregate-record-type.type';
+import type { SyncDocStoreEnum } from '../enum/sync-doc-store.enum';
 import type { SyncRowRecordInterface } from '../interface/sync-row-record.interface';
 import type { Db, DbError } from '@budgie/contracts';
 
@@ -276,8 +277,14 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
             return [...accountsBefore, ...(yield* rowRepository.findAccountIds(writtenIds))];
         });
 
-        const keepOwnClaims = Effect.fnUntraced(function* (records: readonly SyncRowRecordInterface[]) {
-            const claims = yield* docRepository.findClaims(records.flatMap(({ fields }) => listSyncClaims(fields)));
+        const keepOwnClaims = Effect.fn('SyncRowWriter.keepOwnClaims')(function* (
+            records: readonly SyncRowRecordInterface[],
+            stores?: readonly SyncDocStoreEnum[]
+        ) {
+            const claims = yield* docRepository.findClaims(
+                records.flatMap(({ fields }) => listSyncClaims(fields)),
+                stores
+            );
             const owners = new Map<string, (typeof claims)[number]>();
 
             for (const each of claims) {
@@ -289,7 +296,10 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
             }
 
             const isOwner = (syncId: string, claim: unknown) => owners.get(`${claim}`)?.syncId === syncId;
-            const { docs } = yield* docRepository.findGroup(records.map(({ fields }) => fields['transactionSyncId']).filter(isString));
+            const { docs } = yield* docRepository.findGroup(
+                records.map(({ fields }) => fields['transactionSyncId']).filter(isString),
+                stores
+            );
             const isRemoved = (syncId: unknown) => isString(syncId) && docs.get(syncId)?.[SYNC_UNIT.GONE]?.[0]['isRemoved'] === true;
 
             return records.map(({ fields, ...record }) => ({
@@ -372,6 +382,7 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
         });
 
         return {
+            keepOwnClaims,
             write,
             remove: Effect.fn('SyncRowWriter.remove')(function* (syncZone: string, syncIds: readonly string[]) {
                 if (isEmptyArray(syncIds)) {
@@ -389,11 +400,21 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
                             ...(yield* findLocalIds('transactions')),
                             ...(yield* rowRepository.findTransactionIdsOf(accountIds))
                         ];
-                        const touchedIds = yield* rowRepository.findAccountIds(transactionIds);
+                        const debtEventIds = yield* findLocalIds('debt_events');
+                        const touchedIds = [
+                            ...(yield* rowRepository.findAccountIds(transactionIds)),
+                            ...(yield* rowRepository.findDebtAccountIds(debtEventIds))
+                        ];
 
                         yield* pendingRepository.removePendingBatch(syncIds.map(syncId => ({ syncZone, syncId })));
                         yield* rowRepository.removeTransactions(transactionIds);
                         yield* rowRepository.removeAccounts(accountIds);
+
+                        for (const tableName of ['debt_events', 'budgets', 'recurring_series', 'tags', 'categories']) {
+                            const localIds = yield* findLocalIds(tableName);
+
+                            yield* rowRepository.removeRows(tableName, localIds);
+                        }
 
                         return touchedIds.filter(accountId => !accountIds.includes(accountId));
                     })

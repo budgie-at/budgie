@@ -52,6 +52,14 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
                     ),
                     rows => rows.map(({ accountId }) => accountId)
                 ),
+            findDebtAccountIds: (debtEventIds: readonly number[]) =>
+                Effect.map(
+                    Db.unsafeRead<{ readonly accountId: number }>(
+                        `SELECT DISTINCT debt_account_id AS accountId FROM debt_events WHERE id ${listed}`,
+                        [JSON.stringify(debtEventIds)]
+                    ),
+                    rows => rows.map(({ accountId }) => accountId)
+                ),
             findTransactionIdsOf: (accountIds: readonly number[]) =>
                 Effect.map(
                     Db.unsafeRead<SyncLocalIdInterface>(
@@ -78,6 +86,8 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
                     { discard: true }
                 );
             },
+            removeRows: (tableName: string, localIds: readonly number[]) =>
+                change(tableName, `DELETE FROM "${tableName}" WHERE id ${listed}`, [JSON.stringify(localIds)]),
             removeAccounts: (accountIds: readonly number[]) =>
                 Effect.andThen(
                     change('account_balances', `DELETE FROM account_balances WHERE account_id ${listed}`, [JSON.stringify(accountIds)]),

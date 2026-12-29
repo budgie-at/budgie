@@ -2,7 +2,7 @@ import * as Effect from 'effect/Effect';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { OWN_ITEMS } from './own-items';
+import { FAMILY_ITEMS, OWN_ITEMS } from './own-items';
 import { checkStoredBalances, settleOwnProgram } from './own-program-state';
 import { queryRows } from './share-harness';
 
@@ -122,6 +122,16 @@ const checkFamilyView = Effect.fnUntraced(function* (
 
         if (!isSame(seen, isTogether ? open : [])) {
             program.flag('the family sees something else', person, 'on', reader.name, seen, open);
+        }
+
+        if (isTogether) {
+            const names = JSON.stringify(open.map(({ syncId }) => syncId));
+            const items = yield* queryRows(reader.database, FAMILY_ITEMS, [person, names]);
+            const expected = yield* queryRows(first.database, FAMILY_ITEMS, ['personal', names]);
+
+            if (!isSame(items, expected)) {
+                program.flag('the family sees other items', person, 'on', reader.name, items, expected);
+            }
         }
     }
 });

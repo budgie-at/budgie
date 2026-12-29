@@ -37,6 +37,7 @@ import { isLaterSyncStamp } from '../utils/is-later-sync-stamp.util';
 import { isSyncDocGone } from '../utils/is-sync-doc-gone.util';
 import { listMergeSources } from '../utils/list-merge-sources.util';
 import { listSyncClaims } from '../utils/list-sync-claims.util';
+import { listSyncReferences } from '../utils/list-sync-references.util';
 import { omitSyncFields } from '../utils/omit-sync-fields.util';
 import { projectSyncFields } from '../utils/project-sync-fields.util';
 import { readSyncLines } from '../utils/read-sync-lines.util';
@@ -136,11 +137,6 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             ...Object.fromEntries(Object.entries(expected).filter(([, value]) => isString(value) && missing.has(value))),
             ...fields
         });
-
-        const listSyncReferences = (fields: EncodedSyncFieldsType): readonly string[] => [
-            ...Object.entries(fields).flatMap(([field, value]) => (field.endsWith('SyncId') && isString(value) ? [value] : [])),
-            ...['entries', 'tags'].flatMap(field => readSyncLines(fields[field]).flatMap(listSyncReferences))
-        ];
 
         const keepMissingReferences = (
             fields: EncodedSyncFieldsType,
@@ -475,6 +471,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
             const open = waiting.map(row => ({ ...row, doc: pickLaterSyncUnits(row.doc, confirmed.get(row.syncId) ?? {}) }));
 
+            const claims = listDocClaims([...records, ...previous].map(({ doc }) => doc));
+
             yield* docRepository.saveDocs(SyncDocStoreEnum.OWN, records);
             yield* docRepository.remove(SyncDocStoreEnum.WAITING, syncIds);
             yield* docRepository.saveDocs(
@@ -483,9 +481,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             );
             yield* records.some(({ recordType }) => copiedForAllTypes.has(recordType))
                 ? docRepository.markAllCopies
-                : docRepository.markCopies(touched);
+                : docRepository.markCopies([...touched, ...(yield* docRepository.findDebtEventIds([...touched, ...claims]))]);
 
-            return { touched, claims: listDocClaims([...records, ...previous].map(({ doc }) => doc)) };
+            return { touched, claims };
         });
 
         return {
