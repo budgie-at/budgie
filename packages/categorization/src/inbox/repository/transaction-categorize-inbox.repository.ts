@@ -14,7 +14,7 @@ import {
     TransactionTagsEntityTable,
     insertTransactionTag
 } from '@budgie/contracts';
-import { and, desc, eq, inArray, isNotNull, isNull, ne, notExists, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, notExists, notInArray, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -142,7 +142,11 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
                             )
                         )
                         .where(where)
-                        .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
+                        .orderBy(
+                            desc(TransactionEntityTable.operatedAt),
+                            desc(TransactionEntityTable.id),
+                            asc(TransactionEntryEntityTable.id)
+                        )
                 );
 
             const selectEvidence = (db: DB, labelId: SQL<number>) =>

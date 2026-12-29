@@ -5,6 +5,7 @@ import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import * as FiberMap from 'effect/FiberMap';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
 import * as Schedule from 'effect/Schedule';
@@ -24,6 +25,8 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
         const minFreelistPages = 1024;
         const minFreelistRatio = 10;
         const statisticsRefreshDebounce = Duration.seconds(5);
+        const hasNewTransactions = yield* Latch.make();
+        const readerResets = yield* FiberMap.make<number>();
         const CountRowsSchema = Schema.Array(Schema.Struct({ count: Schema.Finite }));
 
         const readCount = Effect.fnUntraced(function* (query: string) {
@@ -80,11 +83,14 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
         const refreshStatistics = Effect.fn('DatabaseMaintenanceService.refreshStatistics')(function* () {
             const { $primary, $replicas } = yield* Db;
 
-            yield* $primary.$client.unsafe('PRAGMA optimize').raw;
-            yield* Effect.forEach($replicas, ({ $client }) => logAndContinue($client.unsafe('PRAGMA writable_schema = RESET').raw), {
-                concurrency: 'unbounded',
-                discard: true
-            });
+            yield* hasNewTransactions.close;
+            yield* $primary.$client.unsafe('PRAGMA optimize').raw.pipe(Effect.onError(() => hasNewTransactions.open));
+            yield* Effect.forEach(
+                $replicas,
+                ({ $client }, index) =>
+                    FiberMap.run(readerResets, index, logAndContinue($client.unsafe('PRAGMA writable_schema = RESET').raw)),
+                { discard: true }
+            );
         }, SqliteClient.withAsyncQuery);
 
         return {
@@ -104,13 +110,24 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
             ) {
                 const staleStatistics = yield* Latch.make();
                 const markStale = changes.pipe(
-                    Stream.filter(tableNames => tableNames.includes('transactions')),
+                    Stream.filter(tableNames => tableNames.includes('transactions') && tableNames.includes('transaction_entries')),
+                    Stream.tap(() => hasNewTransactions.open),
                     Stream.debounce(statisticsRefreshDebounce),
                     Stream.runForEach(() => staleStatistics.open)
                 );
                 const refreshStale = staleStatistics.await.pipe(
                     Effect.andThen(workload.awaitBackgroundAllowed),
-                    Effect.andThen(workload.run(Effect.andThen(staleStatistics.close, refreshStatistics()))),
+                    Effect.andThen(
+                        workload.run(
+                            Effect.andThen(
+                                staleStatistics.close,
+                                Effect.when(
+                                    refreshStatistics(),
+                                    Effect.sync(() => hasNewTransactions.isOpen())
+                                )
+                            )
+                        )
+                    ),
                     logAndContinue,
                     Effect.repeat(Schedule.spaced(statisticsRefreshDebounce))
                 );

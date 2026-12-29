@@ -137,7 +137,10 @@ describe('database lifecycle cloud sync', () => {
             const { client, layer, statements: events } = yield* makeRecordingDatabase;
             const changes = yield* Queue.unbounded<ReadonlyArray<string>>();
             const isWriterReleased = yield* Deferred.make<void>();
-            const importPayments = Effect.andThen(Queue.offer(changes, ['transactions']), TestClock.adjust('6 seconds'));
+            const importPayments = Effect.andThen(
+                Queue.offer(changes, ['transactions', 'transaction_entries']),
+                TestClock.adjust('6 seconds')
+            );
 
             yield* Effect.gen(function* () {
                 const lifecycle = yield* DatabaseLifecycleService;

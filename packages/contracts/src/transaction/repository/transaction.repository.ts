@@ -485,7 +485,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                 or(eq(TransactionEntityTable.fromAccountId, accountId), eq(TransactionEntityTable.toAccountId, accountId))
                             )
                         )
-                        .orderBy(asc(TransactionEntityTable.id), asc(TransactionEntryEntityTable.id))
+                        .orderBy(asc(sql`+${TransactionEntityTable.id}`), asc(sql`+${TransactionEntryEntityTable.id}`))
                 );
                 const aliases = isNotEmptyArray(legs)
                     ? yield* Db.query(db =>

@@ -286,7 +286,9 @@ const startRefreshing = Effect.fnUntraced(function* (databaseLayer: Layer.Layer<
     return {
         workload: Context.get(context, Workload),
         importPayments: Effect.andThen(Queue.offer(changes, ['transactions', 'transaction_entries']), TestClock.adjust('1 second')),
-        changeSettings: Queue.offer(changes, ['settings'])
+        changeSettings: Queue.offer(changes, ['settings']),
+        flushEmbeddings: Effect.andThen(Queue.offer(changes, ['transactions', 'merchant_embedding_tags']), TestClock.adjust('2 seconds')),
+        categorizeInBackground: Effect.andThen(Queue.offer(changes, ['transaction_entries']), TestClock.adjust('2 seconds'))
     };
 });
 
@@ -305,6 +307,21 @@ describe('DatabaseMaintenanceService.refreshStatisticsAfter', () => {
                 expect(statements).toEqual([]);
 
                 yield* TestClock.adjust('1 minute');
+                expect(statements).toEqual(REFRESH_STATEMENTS);
+            })
+        );
+
+        it.effect('is neither postponed nor repeated by embedding and categorization writes', () =>
+            Effect.gen(function* () {
+                const { statements, layer } = yield* makeRecordingDatabase;
+                const { categorizeInBackground, flushEmbeddings, importPayments } = yield* startRefreshing(layer);
+
+                yield* importPayments;
+                yield* Effect.repeat(Effect.andThen(flushEmbeddings, categorizeInBackground), { times: 10 });
+                expect(statements).toEqual(REFRESH_STATEMENTS);
+
+                yield* TestClock.adjust('1 minute');
+                yield* Effect.repeat(Effect.andThen(flushEmbeddings, TestClock.adjust('1 minute')), { times: 3 });
                 expect(statements).toEqual(REFRESH_STATEMENTS);
             })
         );
@@ -335,18 +352,29 @@ describe('DatabaseMaintenanceService.refreshStatisticsAfter', () => {
             })
         );
 
-        it.effect('refreshes a free reader without waiting for a busy one', () =>
+        it.effect('lets user work through repeated imports while one reader is busy and then resets it once', () =>
             Effect.gen(function* () {
                 const { statements, firstReader, layer } = yield* makeNamedConnections(false);
-                const { importPayments } = yield* startRefreshing(layer);
+                const { importPayments, workload } = yield* startRefreshing(layer);
+                const isReleased = yield* Deferred.make<void>();
+                const importThenUserWork = Effect.gen(function* () {
+                    yield* importPayments;
+                    yield* TestClock.adjust('1 minute');
+                    yield* Effect.forkChild(workload.runUser(Effect.sync(() => void statements.push('user work'))));
+                    yield* TestClock.adjust('1 minute');
+                });
+                const refreshThenUserWork = ['writer: PRAGMA optimize', 'second reader: PRAGMA writable_schema = RESET', 'user work'];
+                const whileBusy = ['first reader: BEGIN', ...refreshThenUserWork, ...refreshThenUserWork, ...refreshThenUserWork];
 
-                yield* Effect.forkChild(firstReader.$client.withTransaction(Effect.never));
-                yield* importPayments;
+                yield* Effect.forkChild(firstReader.$client.withTransaction(Deferred.await(isReleased)));
+                yield* Effect.repeat(importThenUserWork, { times: 2 });
+                expect(statements).toEqual(whileBusy);
+
+                yield* Deferred.succeed(isReleased, void 0);
                 yield* TestClock.adjust('1 minute');
-                expect(statements).toEqual([
-                    'first reader: BEGIN',
-                    'writer: PRAGMA optimize',
-                    'second reader: PRAGMA writable_schema = RESET'
+                expect(statements.slice(whileBusy.length)).toEqual([
+                    'first reader: COMMIT',
+                    'first reader: PRAGMA writable_schema = RESET'
                 ]);
             })
         );
@@ -378,6 +406,21 @@ describe('DatabaseMaintenanceService.refreshStatisticsAfter', () => {
                 yield* TestClock.adjust('1 hour');
                 expect(statements).toEqual([]);
 
+                yield* workload.run(Effect.void);
+                yield* TestClock.adjust('1 hour');
+                expect(statements).toEqual(REFRESH_STATEMENTS);
+            })
+        );
+
+        it.effect('refreshes once when an import lands just before work is allowed again', () =>
+            Effect.gen(function* () {
+                const { statements, layer } = yield* makeRecordingDatabase;
+                const { importPayments, workload } = yield* startRefreshing(layer);
+
+                yield* workload.interruptBackground;
+                yield* importPayments;
+                yield* TestClock.adjust('1 minute');
+                yield* importPayments;
                 yield* workload.run(Effect.void);
                 yield* TestClock.adjust('1 hour');
                 expect(statements).toEqual(REFRESH_STATEMENTS);

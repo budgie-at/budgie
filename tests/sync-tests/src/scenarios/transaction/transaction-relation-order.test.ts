@@ -1,7 +1,10 @@
+import { convertTransactionToInput } from '@app/transaction/utils/convert-transaction-to-input.util';
+import { sortTransactionTagsByPrimary } from '@app/transaction/utils/sort-transaction-tags-by-primary.util';
 import { BudgetCategoryLimitRepository } from '@budgie/budget';
 import {
     AccountEntityTable,
     AccountRepository,
+    AccountTypeEnum,
     DebtEventRepository,
     ExternalSourceEnum,
     LanguageEnum,
@@ -15,6 +18,7 @@ import {
     TransactionTypeEnum,
     TransactionViewRepository
 } from '@budgie/contracts';
+import { TransactionService } from '@budgie/ledger';
 import { RuleRepository } from '@budgie/rules';
 import {
     AccountReissueMergeService,
@@ -32,6 +36,8 @@ import { seed, testDb, TestLayer } from '../../harness';
 import { buildOwnCardRow, seedOwnCard } from '../../harness/file-sync/privatbank-own-card-statement';
 import { createFinanceBudget } from '../../harness/finance-query/create-finance-budget';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
+
+import type { SyncTransactionInterface } from '@budgie/sync';
 
 const TRANSFER_LEG_CASES = [
     { name: 'equally distant legs, later one saved first', offsets: [60, -60], linkedLeg: null, expected: 0 },
@@ -85,7 +91,7 @@ const seedTransferLegs = Effect.fnUntraced(function* (legOffsetSeconds: readonly
         entries.filter(entry => entry.externalId === statementRow.id).map(entry => legIds.indexOf(entry.transactionId))
     );
 
-    return { findLinkedLegs, statementAt, statementRow, target };
+    return { findLinkedLegs, legIds, statementAt, statementRow, target };
 });
 
 const inReversedScan = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -160,6 +166,69 @@ describe('transaction/transaction-relation-order', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('keeps an edit with a later primary tag after planner statistics are refreshed', () =>
+        Effect.gen(function* () {
+            const transactionService = yield* TransactionService;
+            const transactionViewRepository = yield* TransactionViewRepository;
+            const account = yield* seed.account();
+            const category = yield* seed.category('Edited');
+            const transaction = yield* seed.manualExpense({ accountId: account.id, amount: 42_000_000, operatedAt: new Date() });
+            const firstTag = yield* seed.tag('First');
+            const secondTag = yield* seed.tag('Second');
+            const read = transactionViewRepository.getById(transaction.id, LanguageEnum.EN);
+            const readEdit = Effect.map(read, found => ({
+                title: found?.title,
+                comment: found?.comment,
+                categoryIds: found?.entries.map(({ categoryId }) => categoryId),
+                tagIds: found?.transactionTags.map(({ tagId }) => tagId),
+                formTagIds: sortTransactionTagsByPrimary(found?.transactionTags ?? []).map(({ tagId }) => tagId)
+            }));
+            const opened = yield* read;
+
+            if (!isDefined(opened)) {
+                return yield* Effect.die('missing transaction');
+            }
+
+            const input = convertTransactionToInput(opened);
+
+            yield* transactionService.updateById(transaction.id, {
+                ...input,
+                title: 'New title',
+                comment: 'New comment',
+                entries: input.entries.map(entry => ({ ...entry, categoryId: category.id })),
+                tagIds: [secondTag.id, firstTag.id]
+            });
+            yield* testDb.$client.unsafe('PRAGMA optimize');
+
+            expect(yield* inReversedScan(readEdit)).toEqual({
+                title: 'New title',
+                comment: 'New comment',
+                categoryIds: [category.id],
+                tagIds: [firstTag.id, secondTag.id],
+                formTagIds: [secondTag.id, firstTag.id]
+            });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the account picker choice between equal balances', () =>
+        Effect.gen(function* () {
+            const accountRepository = yield* AccountRepository;
+            const [firstBank, firstCash, secondBank, secondCash] = yield* Effect.forEach(
+                [AccountTypeEnum.BANK, AccountTypeEnum.CASH, AccountTypeEnum.BANK, AccountTypeEnum.CASH],
+                type => seed.account({ type })
+            );
+            const expected = [secondCash.id, firstCash.id, secondBank.id, firstBank.id];
+            const readIds = Effect.map(accountRepository.findBySearchQuerySortedByBalance(''), accounts => accounts.map(({ id }) => id));
+
+            expect(yield* readIds).toEqual(expected);
+            expect(yield* inReversedScan(readIds)).toEqual(expected);
+
+            yield* testDb.$client.unsafe('PRAGMA optimize');
+
+            expect(yield* readIds).toEqual(expected);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('reads saved rows in the same order whichever way SQLite scans them', () =>
         Effect.gen(function* () {
             const accountRepository = yield* AccountRepository;
@@ -212,6 +281,124 @@ describe('transaction/transaction-relation-order', () => {
             });
 
             expect(yield* inReversedScan(readRows)).toEqual(rows);
+        }).pipe(Effect.provide(TestLayer))
+    );
+});
+
+const seedStatementRows = (statementRow: SyncTransactionInterface, ids: readonly string[]) => ids.map(id => ({ ...statementRow, id }));
+
+const MANY_CASES = [
+    {
+        name: 'three rows, four equal legs',
+        offsets: [60, -60, 60, -60],
+        linkedLeg: null,
+        ids: ['a', 'b', 'c'],
+        known: [],
+        links: ['a', 'b', 'c', null]
+    },
+    {
+        name: 'the same rows delivered in reverse',
+        offsets: [60, -60, 60, -60],
+        linkedLeg: null,
+        ids: ['c', 'b', 'a'],
+        known: [],
+        links: ['c', 'b', 'a', null]
+    },
+    { name: 'more rows than legs', offsets: [60, -60], linkedLeg: null, ids: ['a', 'b', 'c'], known: [], links: ['a', 'b'] },
+    {
+        name: 'nearest legs before lower ids',
+        offsets: [60, -10, 0, -60],
+        linkedLeg: null,
+        ids: ['a', 'b'],
+        known: [],
+        links: [null, 'b', 'a', null]
+    },
+    {
+        name: 'a known row claims its leg first',
+        offsets: [60, -60, 60],
+        linkedLeg: null,
+        ids: ['a', 'b', 'c'],
+        known: ['c'],
+        links: [null, 'a', 'b']
+    },
+    {
+        name: 'a linked leg stays linked',
+        offsets: [60, -60, 60],
+        linkedLeg: 2,
+        ids: ['b', 'linked', 'a'],
+        known: [],
+        links: ['b', 'a', 'linked']
+    },
+    { name: 'one row delivered twice', offsets: [60, -60, 60], linkedLeg: null, ids: ['a', 'a'], known: [], links: ['a', 'a', null] }
+];
+
+const readLegLinks = (accountId: number, legIds: readonly number[]) =>
+    Effect.map(testDb.select().from(TransactionEntryEntityTable).where(eq(TransactionEntryEntityTable.accountId, accountId)), entries =>
+        legIds.map(legId => entries.find(entry => entry.transactionId === legId)?.externalId ?? null)
+    );
+
+describe('transaction/transfer-leg many to many', () => {
+    it.effect.each(MANY_CASES)('file import: $name', ({ offsets, linkedLeg, ids, known, links }) =>
+        Effect.gen(function* () {
+            const fileImportAccountService = yield* FileImportAccountService;
+            const { legIds, statementRow, target } = yield* seedTransferLegs(offsets, null);
+
+            if (isDefined(linkedLeg)) {
+                yield* testDb
+                    .update(TransactionEntryEntityTable)
+                    .set({ externalId: 'linked' })
+                    .where(
+                        and(
+                            eq(TransactionEntryEntityTable.accountId, target.id),
+                            eq(TransactionEntryEntityTable.transactionId, legIds[linkedLeg])
+                        )
+                    );
+            }
+
+            const rows = seedStatementRows(statementRow, ids);
+            const claim = () =>
+                inReversedScan(
+                    fileImportAccountService.claimTransferLegDuplicates(
+                        target.id,
+                        { provider: ExternalSourceEnum.PRIVATBANK, hasTransferLegEvidence: isPrivatbankOwnCardTransferTitle },
+                        rows,
+                        new Map(known.map(id => [id, 999]))
+                    )
+                );
+            yield* claim();
+            expect(yield* readLegLinks(target.id, legIds)).toEqual(links);
+
+            yield* claim();
+            expect(yield* readLegLinks(target.id, legIds)).toEqual(links);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([
+        { name: 'in order', offsets: [60, -60, 60, -60], ids: ['a', 'b', 'c'], links: ['a', 'b', 'c', null] },
+        { name: 'saved in reverse', offsets: [60, -60, 60, -60], ids: ['c', 'b', 'a'], links: ['c', 'b', 'a', null] },
+        { name: 'nearest legs first', offsets: [60, -10, 0, -60], ids: ['a', 'b'], links: [null, 'b', 'a', null] }
+    ])('card reissue: $name', ({ offsets, ids, links }) =>
+        Effect.gen(function* () {
+            const accountReissueMergeService = yield* AccountReissueMergeService;
+            const { legIds, statementAt, statementRow, target } = yield* seedTransferLegs(offsets, null);
+
+            yield* testDb.update(AccountEntityTable).set({ deletedAt: new Date() }).where(eq(AccountEntityTable.id, target.id));
+            const reissuedCard = yield* seedOwnCard('5168000000002222');
+
+            yield* Effect.forEach(ids, id =>
+                seed.manualExpense({
+                    accountId: reissuedCard.id,
+                    amount: 500_000_000,
+                    operatedAt: statementAt,
+                    title: statementRow.description,
+                    externalId: id,
+                    externalSource: ExternalSourceEnum.PRIVATBANK,
+                    type: TransactionTypeEnum.INCOME
+                })
+            );
+
+            expect(yield* inReversedScan(accountReissueMergeService.mergeArchivedDuplicates())).toBe(1);
+            expect(yield* readLegLinks(target.id, legIds)).toEqual(links);
         }).pipe(Effect.provide(TestLayer))
     );
 });

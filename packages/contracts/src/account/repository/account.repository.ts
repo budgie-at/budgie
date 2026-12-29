@@ -221,10 +221,12 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                     db.query.AccountEntityTable.findMany({
                         where: buildSearchWhereClause(search, filter),
                         with: { [AccountAssociationEnum.INSTRUMENT]: true },
-                        orderBy: (table, { asc: ascending, desc: descending, sql: rawSql }) => [
+                        orderBy: (table, { desc: descending, sql: rawSql }) => [
                             descending(table.isActive),
                             descending(rawSql`COALESCE((SELECT amount FROM account_balances WHERE account_id = ${table.id}), 0)`),
-                            ascending(table.id)
+                            descending(table.type),
+                            descending(table.instrumentId),
+                            descending(table.id)
                         ]
                     })
                 ),
