@@ -1444,6 +1444,57 @@ const shiftTransactionInfoFixtureToNow = () => {
 
 shiftTransactionsFixtureToNow();
 shiftTransactionInfoFixtureToNow();
+const generateListJourneyFixture = () => {
+    const targetPath = path.join(outputDirectoryPath, '57-list-journey.db');
+    const today = new Date();
+    const seconds = (monthsBack, day) => Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - monthsBack, day, 12) / 1000;
+    const tied = seconds(1, 15);
+    const account = (id, title, balance) => `
+        INSERT INTO accounts (id, icon, "order", title, type, nature, instrument_id, include_in_net_worth, is_active, title_search)
+        VALUES (${id}, 'Home', ${id}, '${title}', 'CASH', 'ASSET', 1, 1, 1, '${title.toLowerCase()}');
+        INSERT INTO account_balances (account_id, amount) VALUES (${id}, ${balance * 1000000});`;
+    const transaction = (id, type, comment, operatedAt, from, to, parent = 'NULL') => `
+        INSERT INTO transactions (id, created_at, updated_at, type, title, comment, operated_at, from_account_id, to_account_id, exchange_rate, consolidation_parent_transaction_id, consolidation_type)
+        VALUES (${id}, ${operatedAt}, ${operatedAt}, '${type}', '', '${comment}', ${operatedAt}, ${from}, ${to}, 1.0, ${parent}, ${parent === 'NULL' ? 'NULL' : "'TRANSFER_PAIR'"});`;
+    const entry = (transactionId, type, accountId, amount, categoryId = 'NULL') => `
+        INSERT INTO transaction_entries (transaction_id, type, account_id, category_id, amount, exchange_rate, base_instrument_id, base_exchange_rate, base_amount)
+        VALUES (${transactionId}, '${type}', ${accountId}, ${categoryId}, ${amount * 1000000}, 1.0, 1, 1.0, ${amount * 1000000});`;
+    const expense = (id, comment, operatedAt, accountId, amount) =>
+        transaction(id, 'EXPENSE', comment, operatedAt, accountId, 'NULL') + entry(id, 'CREDIT', accountId, amount, 901);
+    const tiedExpenses = Array.from({ length: 45 }, (_, index) =>
+        expense(1001 + index, `E2E Journey ${String(index + 1).padStart(2, '0')}`, tied, 20, index + 1)
+    );
+
+    copyFixture(path.join(fixturesDirectoryPath, '08.db'), targetPath);
+    runSqlite(
+        targetPath,
+        `
+        BEGIN;
+        UPDATE account_balances SET amount = 100000000 WHERE account_id = 1;
+        INSERT INTO categories (id, title, icon, title_search) VALUES
+            (901, 'E2E Journey Category', 'ShoppingBasket', 'e2e journey category'),
+            (902, 'E2E Journey Moved', 'Utensils', 'e2e journey moved');
+        INSERT INTO tags (id, title, title_search) VALUES (901, 'E2E Journey Tag', 'e2e journey tag');
+        ${account(20, 'E2E Journey Cash', 965)}
+        ${account(21, 'E2E Journey Other', -23)}
+        ${account(22, 'E2E Journey Target', 5)}
+        ${transaction(1000, 'ADJUSTMENT', '', seconds(2, 15), 'NULL', 20)}
+        ${entry(1000, 'DEBIT', 20, 2000)}
+        ${tiedExpenses.join('')}
+        ${[1101, 1102, 1103].map(id => expense(id, `E2E Journey Noise ${id}`, seconds(1, 20), 21, 1)).join('')}
+        ${expense(1201, 'E2E Journey Twin', seconds(1, 18), 21, 7)}
+        ${expense(1202, 'E2E Journey Twin', seconds(1, 18), 21, 8)}
+        ${transaction(1204, 'TRANSFER', 'E2E Journey Canonical', seconds(1, 17), 21, 22)}
+        ${entry(1204, 'CREDIT', 21, 5)}
+        ${entry(1204, 'DEBIT', 22, 5)}
+        ${transaction(1205, 'EXPENSE', 'E2E Journey Hidden', seconds(1, 17), 21, 'NULL', 1204)}
+        ${entry(1205, 'CREDIT', 21, 5)}
+        COMMIT;
+        VACUUM;
+        `
+    );
+};
+
 const generateCategorizeInboxFixture = () => {
     const sourcePath = path.join(fixturesDirectoryPath, '07.db');
     const targetPath = path.join(outputDirectoryPath, 'uncategorized-inbox.db');
@@ -1855,6 +1906,7 @@ generateReceiptScanFixture();
 generateBinanceSyncErrorFixture();
 generateEnableBankingFixture();
 generateEnableBankingKey();
+generateListJourneyFixture();
 
 const balanceMismatches = generatedFixturePaths.flatMap(findBalanceMismatches);
 
