@@ -120,6 +120,10 @@ export type { CloudSyncStatusInterface } from './engine/interface/cloud-sync-sta
 export type { CloudSyncEventType } from './engine/type/cloud-sync-event.type';
 export { CloudSyncEventKindEnum } from './engine/enum/cloud-sync-event-kind.enum';
 export { CLOUD_SYNC_RECORDS } from './engine/constant/cloud-sync-records.constant';
+export { SyncOwnRecordService } from './own/service/sync-own-record.service';
+export { SyncFamilyCopyService } from './own/service/sync-family-copy.service';
+export type { SyncStoredDocInterface } from './own/interface/sync-stored-doc.interface';
+export type { SyncStoredCopyInterface } from './own/interface/sync-stored-copy.interface';
 export { SyncAutomationService } from './automation/service/sync-automation.service';
 export { SyncAutomationEmbeddingBoost } from './automation/port/sync-automation-embedding-boost.port';
 export { SyncAutomationYieldTagRepair } from './automation/port/sync-automation-yield-tag-repair.port';

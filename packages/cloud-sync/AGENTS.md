@@ -24,6 +24,7 @@ src/
 ├── outbox/           # SyncOutboxRepository
 ├── share/            # HouseholdShareService and repository
 ├── household/        # HouseholdMembershipService, household enums
+├── own/              # Per-person zones, used by tests only so far (see "Own records")
 ├── automation/       # SyncAutomationService (post-apply rules, consolidation, recurring) and the embedding-boost port
 ├── transport/        # iCloud wire enums, interfaces and types shared with the native module
 └── engine/           # Sync engine
@@ -42,6 +43,14 @@ Any change that adds or changes a synced record type, column or enum value bumps
 ## Device version
 
 `SYNC_DEVICE_VERSION` is written only as the `schemaVersion` of this device's `SyncDevice` record. It never pauses a zone. Bump it when builds with the same `SYNC_RECORD_SCHEMA_VERSION` would keep undoing each other's changes: devices with the new build then show a warning in the iCloud settings while another device that synced in the last 7 days has a lower number. Keep it at or above `SYNC_RECORD_SCHEMA_VERSION`. Family members' devices use another Apple Account and are not covered.
+
+## Own records
+
+`own/` is the first step of the family sync redesign: accounts and transactions, run only by `tests/sync-tests/src/scenarios/cloud-sync/own-*.test.ts`. The app does not use it yet.
+
+- `SyncOwnRecordService`: my zone. A record is `{ unit: [value, stamp] }`; `absorb` turns local changes into waiting units, `receive` merges downloaded ones, and the later stamp wins per unit.
+- `SyncFamilyCopyService`: the family zone. Each person publishes copies calculated from their own confirmed records and only reads the copies of others.
+- `SyncRowWriter`: the only place that writes synced rows to SQL. A record whose references have not arrived waits in `sync_pending`.
 
 ## Engine services
 

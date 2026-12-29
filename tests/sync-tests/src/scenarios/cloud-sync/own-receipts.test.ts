@@ -1,0 +1,204 @@
+import { expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+
+import { openOwnFamily } from '../../harness/cloud/own-devices';
+import {
+    ADD_CATEGORY,
+    MOVE_RECEIPT,
+    PICK_CATEGORY,
+    addReceipt,
+    deliver,
+    expectReceipts,
+    expectReceiptsAfterSettling,
+    rescanAfterDeletion,
+    splitByAccount,
+    splitByPayment,
+    syncIdOf,
+    unseenBy
+} from '../../harness/cloud/own-steps';
+
+it.effect('a receipt scanned again after its payment was deleted does not block the other phone', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* rescanAfterDeletion(phone, settle);
+        yield* settle;
+        yield* expectReceipts([tablet], ['tx-again']);
+        yield* tablet.bank('tx-tablet', { seconds: 30 });
+        yield* phone.bank('tx-phone', { seconds: 40 });
+        yield* phone.run('DELETE FROM transaction_receipts');
+        yield* tablet.run('DELETE FROM transaction_receipts');
+        yield* phone.run(addReceipt('tx-phone'));
+        yield* tablet.run(addReceipt('tx-tablet'));
+        yield* settle;
+        expect(yield* tablet.state).toEqual(yield* phone.state);
+    })
+);
+
+it.effect('a receipt scanned again arrives even when the deletion of its old payment comes later', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* rescanAfterDeletion(phone, settle);
+        yield* phone.publish();
+
+        const records = unseenBy(phone, tablet);
+        const isNew = ({ doc }: (typeof records)[number]) => JSON.stringify(doc).includes('tx-again');
+
+        yield* deliver(tablet, records.filter(isNew));
+        yield* deliver(
+            tablet,
+            records.filter(record => !isNew(record))
+        );
+        yield* expectReceipts([tablet], ['tx-again']);
+    })
+);
+
+it.effect('a receipt that goes back to an earlier payment stays there when only that payment has arrived', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+        const moveReceipt = (externalId: string) =>
+            `UPDATE transaction_receipts SET transaction_id = (SELECT id FROM transactions WHERE external_id = '${externalId}')`;
+
+        yield* phone.bank('tx-bank', { seconds: 20 });
+        yield* phone.absorb('tx-bank', 'tx-expense', 'MANUAL_EXPENSE_DUPLICATE');
+        yield* phone.run(addReceipt('tx-bank'));
+        yield* settle;
+        yield* phone.run(moveReceipt('tx-expense'));
+        yield* phone.undo;
+        yield* phone.publish();
+
+        const changed = unseenBy(phone, tablet);
+        const expense = yield* syncIdOf(phone, 'tx-expense');
+
+        for (const isFirst of [true, false]) {
+            yield* deliver(
+                tablet,
+                changed.filter(({ syncId }) => (syncId === expense) === isFirst)
+            );
+            yield* expectReceipts([tablet], ['tx-expense']);
+        }
+
+        yield* settle;
+        yield* expectReceipts([phone], ['tx-expense']);
+    })
+);
+
+it.effect('a payment that gave its receipt away does not take it back when it is edited before its own record arrives', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* phone.run(ADD_CATEGORY);
+        yield* phone.edit(PICK_CATEGORY);
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* phone.bank('tx-other', { seconds: 20 });
+        yield* settle;
+        yield* tablet.expectCount('sync_pending', 1);
+        yield* phone.run(MOVE_RECEIPT);
+        yield* phone.publish();
+
+        const { payment, others } = yield* splitByPayment(phone, tablet, 'tx-other');
+
+        yield* deliver(tablet, payment);
+        yield* tablet.edit(`UPDATE transactions SET comment = 'note' WHERE external_id = 'tx-expense'`);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* expectReceipts([tablet], ['tx-other']);
+        yield* deliver(tablet, others);
+        yield* expectReceipts([tablet], ['tx-other']);
+        yield* settle;
+        yield* expectReceipts([phone], ['tx-other']);
+    })
+);
+
+it.effect('a receipt that moves from a payment the user edited to one from the bank arrives in two parts', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* phone.run(`UPDATE transactions SET updated_by = 'user' WHERE external_id = 'tx-expense'`);
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* phone.bank('tx-other', { seconds: 20 });
+        yield* settle;
+        yield* phone.run(MOVE_RECEIPT);
+        yield* phone.publish();
+
+        const { payment, others } = yield* splitByPayment(phone, tablet, 'tx-other');
+
+        yield* deliver(tablet, payment);
+        yield* deliver(tablet, others);
+        yield* expectReceiptsAfterSettling(phone, tablet, settle, ['tx-other']);
+    })
+);
+
+it.effect('a receipt scanned again while its payment was archived stays with the new payment after a restore', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* phone.openAccount('second');
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* phone.bank('tx-other', { seconds: 20 });
+        yield* phone.move('tx-other', 'second');
+        yield* settle;
+        yield* phone.archive('mono-from');
+        yield* settle;
+        yield* expectReceipts([phone], []);
+        yield* phone.run(addReceipt('tx-other'));
+        yield* settle;
+        yield* phone.restore('mono-from');
+        yield* settle;
+        yield* phone.edit(`UPDATE transactions SET comment = 'note', updated_by = 'user' WHERE external_id = 'tx-other'`);
+        yield* settle;
+        yield* expectReceipts([phone, tablet], ['tx-other']);
+    })
+);
+
+it.effect('a payment that waits for its account does not take back a receipt that moved meanwhile', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* phone.bank('tx-other', { seconds: 20 });
+        yield* settle;
+        yield* phone.openAccount('late');
+        yield* phone.move('tx-expense', 'late');
+        yield* phone.publish();
+
+        const { accounts, others } = splitByAccount(phone, tablet);
+
+        yield* deliver(tablet, others);
+        yield* tablet.expectCount('sync_pending', 1);
+        yield* phone.run(MOVE_RECEIPT);
+        yield* phone.publish();
+
+        const other = yield* syncIdOf(phone, 'tx-other');
+        const moved = phone.zone.changesSince(0).records.filter(({ syncId }) => syncId === other);
+
+        yield* deliver(tablet, moved);
+        yield* tablet.edit(`UPDATE transactions SET comment = 'note', updated_by = 'user' WHERE external_id = 'tx-expense'`);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* deliver(tablet, accounts);
+        yield* expectReceiptsAfterSettling(phone, tablet, settle, ['tx-other']);
+    })
+);
+
+it.effect('a payment that waits for its account does not take back a receipt scanned on this phone meanwhile', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* tablet.bank('tx-other', { seconds: 20 });
+        yield* settle;
+        yield* phone.openAccount('late');
+        yield* phone.bank('tx-late', { seconds: 30 });
+        yield* phone.move('tx-late', 'late');
+        yield* phone.run(addReceipt('tx-late'));
+        yield* phone.publish();
+
+        const { accounts, others } = splitByAccount(phone, tablet);
+
+        yield* deliver(tablet, others);
+        yield* tablet.expectCount('sync_pending', 1);
+        yield* tablet.run(addReceipt('tx-other'));
+        yield* tablet.provide(tablet.own.absorb());
+        yield* deliver(tablet, accounts);
+        yield* expectReceiptsAfterSettling(phone, tablet, settle, ['tx-other']);
+    })
+);
