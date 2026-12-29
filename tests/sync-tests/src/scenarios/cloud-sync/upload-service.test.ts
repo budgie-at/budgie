@@ -2,13 +2,17 @@ import { decodeJson, encodeJson } from '@budgie-at/test-kit';
 import { SyncOutboxRepository, SyncUploadService } from '@budgie/cloud-sync';
 import {
     HOUSEHOLD_SYNC_ZONE,
+    SyncOutboxEntityTable,
     SyncOutboxOperationEnum,
     Db,
     ExternalSourceEnum,
     PERSONAL_SYNC_ZONE,
+    SYNC_MOVED_FROM_MARKER_PREFIX,
+    SYNC_MOVED_TO_MARKER_PREFIX,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
+import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { explainQueryPlan, onDevice, seed, testDb, OPERATED_AT } from '../../harness';
@@ -92,6 +96,68 @@ describe('cloud-sync/upload-service', () => {
                 );
                 expect(plan.some(step => step.includes('ORDER BY'))).toBe(isSorted);
                 expect(plan.some(step => step === 'SCAN sync_outbox')).toBe(!isSorted);
+            })
+        )
+    );
+
+    it.effect.each([4000, 4004])('skips held deletes and saves among %i mixed-zone rows until released', rows =>
+        withUnorderedSelectsReversed(
+            Effect.gen(function* () {
+                const outbox = yield* SyncOutboxRepository;
+                const zones = [PERSONAL_SYNC_ZONE];
+                const move = { syncZone: PERSONAL_SYNC_ZONE, syncId: 'row-9996' };
+                const held = { syncZone: PERSONAL_SYNC_ZONE, syncId: 'row-9992' };
+                const edited = { syncZone: PERSONAL_SYNC_ZONE, syncId: 'row-9988' };
+
+                yield* clearOutbox;
+                yield* seedPendingRows(rows);
+                yield* outbox.enqueue({
+                    recordType: SyncRecordTypeEnum.TRANSACTION,
+                    syncZone: HOUSEHOLD_SYNC_ZONE,
+                    syncId: move.syncId,
+                    operation: SyncOutboxOperationEnum.SAVE,
+                    changedColumns: encodeJson([`${SYNC_MOVED_FROM_MARKER_PREFIX}${PERSONAL_SYNC_ZONE}`])
+                });
+                yield* outbox.enqueue({
+                    recordType: SyncRecordTypeEnum.TRANSACTION,
+                    ...move,
+                    operation: SyncOutboxOperationEnum.DELETE,
+                    changedColumns: encodeJson([`${SYNC_MOVED_TO_MARKER_PREFIX}${HOUSEHOLD_SYNC_ZONE}`])
+                });
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                    VALUES (?1, ?2, 'Transaction', 'Account', 'missing', '{}'), (?1, ?3, 'Transaction', 'Account', 'missing', '{}')`,
+                    [PERSONAL_SYNC_ZONE, held.syncId, edited.syncId]
+                );
+                yield* outbox.enqueueTransactionSaves([edited], ['title']);
+
+                const [deletion, save, edit, next] = yield* Db.query(db =>
+                    db
+                        .select()
+                        .from(SyncOutboxEntityTable)
+                        .where(eq(SyncOutboxEntityTable.syncZone, PERSONAL_SYNC_ZONE))
+                        .orderBy(SyncOutboxEntityTable.id)
+                        .limit(4)
+                );
+
+                expect(deletion).toMatchObject({ ...move, operation: SyncOutboxOperationEnum.DELETE, syncRevision: 2 });
+                expect(save).toMatchObject({ ...held, changedColumns: '[]', syncRevision: 1 });
+                expect(edit).toMatchObject({ ...edited, changedColumns: '["title"]', syncRevision: 2 });
+                expect(edit.createdAt).toBeInstanceOf(Date);
+                yield* outbox.acknowledge(HOUSEHOLD_SYNC_ZONE, move.syncId, 0);
+                expect(yield* outbox.findPending(1, zones)).toEqual([edit]);
+                expect(yield* outbox.findPending(2, zones)).toEqual([edit, next]);
+
+                yield* outbox.acknowledge(HOUSEHOLD_SYNC_ZONE, move.syncId, 1);
+                expect(yield* outbox.findPending(1, zones)).toEqual([deletion]);
+                expect(yield* outbox.findPending(3, zones)).toEqual([deletion, edit, next]);
+
+                yield* outbox.enqueueTransactionSaves([held], ['amount']);
+                expect(yield* outbox.findPending(3, zones)).toEqual([
+                    deletion,
+                    { ...save, changedColumns: '["amount"]', syncRevision: 2 },
+                    edit
+                ]);
             })
         )
     );

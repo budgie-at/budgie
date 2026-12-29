@@ -17,13 +17,12 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../../apply/constant/sync-awaited.constant';
 import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 
-import type { SyncOutboxTransactionRowType } from '../type/sync-outbox-transaction-row.type';
 import type { SyncOutboxCreateEntityInterface } from '@budgie/contracts';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
@@ -31,14 +30,6 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
     make: Effect.sync(() => {
         const pendingSortLimit = 1000;
         const readColumn = <TColumn extends SQLiteColumn>(column: TColumn) => sql`${column}`.mapWith(column);
-        const mergeIntoPending = {
-            target: [SyncOutboxEntityTable.syncZone, SyncOutboxEntityTable.syncId],
-            set: {
-                operation: sql`excluded.operation`,
-                changedColumns: sql`CASE WHEN excluded.operation = 'DELETE' OR ${SyncOutboxEntityTable.operation} = 'DELETE' THEN excluded.changed_columns ELSE (SELECT json_group_array(value) FROM (SELECT value FROM json_each(${SyncOutboxEntityTable.changedColumns}) UNION SELECT value FROM json_each(excluded.changed_columns) ORDER BY value)) END`,
-                syncRevision: sql`${SyncOutboxEntityTable.syncRevision} + 1`
-            }
-        };
 
         const enqueueRows = Effect.fnUntraced(function* (syncZone: string, isUnrecordedOnly: boolean) {
             const definitions = Object.values(SYNC_RECORD_DEFINITIONS).filter(
@@ -87,34 +78,23 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
 
         const enqueue = (
             input: Pick<SyncOutboxCreateEntityInterface, 'recordType' | 'syncZone' | 'syncId' | 'operation' | 'changedColumns'>
-        ) => Db.query(db => db.insert(SyncOutboxEntityTable).values(input).onConflictDoUpdate(mergeIntoPending));
-
-        const buildSave = (syncZone: string, syncId: string, changedColumns: readonly string[]) => ({
-            syncZone,
-            syncId,
-            operation: SyncOutboxOperationEnum.SAVE,
-            changedColumns: JSON.stringify(changedColumns)
-        });
-
-        const buildMove = (syncId: string, from: string, to: string) => [
-            buildSave(to, syncId, [`${SYNC_MOVED_FROM_MARKER_PREFIX}${from}`]),
-            {
-                syncZone: from,
-                syncId,
-                operation: SyncOutboxOperationEnum.DELETE,
-                changedColumns: JSON.stringify(to === HOUSEHOLD_SYNC_ZONE ? [`${SYNC_MOVED_TO_MARKER_PREFIX}${to}`] : [])
-            }
-        ];
-
-        const buildTransactionRows = ({ syncZone, syncId, changedColumns = [], movedFrom }: SyncOutboxTransactionRowType) =>
-            isDefined(movedFrom) ? buildMove(syncId, movedFrom, syncZone) : [buildSave(syncZone, syncId, changedColumns)];
+        ) =>
+            Db.query(db =>
+                db
+                    .insert(SyncOutboxEntityTable)
+                    .values(input)
+                    .onConflictDoUpdate({
+                        target: [SyncOutboxEntityTable.syncZone, SyncOutboxEntityTable.syncId],
+                        set: {
+                            operation: input.operation,
+                            changedColumns: sql`CASE WHEN excluded.operation = 'DELETE' OR ${SyncOutboxEntityTable.operation} = 'DELETE' THEN excluded.changed_columns ELSE (SELECT json_group_array(value) FROM (SELECT value FROM json_each(${SyncOutboxEntityTable.changedColumns}) UNION SELECT value FROM json_each(excluded.changed_columns) ORDER BY value)) END`,
+                            syncRevision: sql`${SyncOutboxEntityTable.syncRevision} + 1`
+                        }
+                    })
+            );
 
         return {
             enqueue,
-            enqueueSave: (recordType: SyncRecordTypeEnum, syncZone: string, syncId: string, changedColumns: readonly string[]) =>
-                enqueue({ recordType, ...buildSave(syncZone, syncId, changedColumns) }),
-            enqueueMove: (recordType: SyncRecordTypeEnum, syncId: string, from: string, to: string) =>
-                Effect.forEach(buildMove(syncId, from, to), row => enqueue({ recordType, ...row }), { discard: true }),
             enqueueTransactionSaves: Effect.fn('SyncOutboxRepository.enqueueTransactionSaves')(function* (
                 transactions: readonly { readonly syncZone: string; readonly syncId: string }[],
                 columns: readonly string[] = []
@@ -134,21 +114,18 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                     { discard: true }
                 );
             }),
-            enqueueTransactions: (rows: readonly SyncOutboxTransactionRowType[]) =>
-                isNotEmptyArray(rows)
-                    ? Db.query(db =>
-                          db
-                              .insert(SyncOutboxEntityTable)
-                              .select(
-                                  sql`SELECT NULL, ${SyncRecordTypeEnum.TRANSACTION}, value ->> 'syncZone', value ->> 'syncId', value ->> 'operation', value ->> 'changedColumns', 1, unixepoch()
-                                      FROM json_each(${JSON.stringify(rows.flatMap(buildTransactionRows))}) WHERE true`
-                              )
-                              .onConflictDoUpdate({
-                                  ...mergeIntoPending,
-                                  setWhere: sql`excluded.operation = 'DELETE' OR excluded.changed_columns <> '[]'`
-                              })
-                      )
-                    : Effect.void,
+            enqueueSourcesOf: (mergeId: number) =>
+                Db.mutation(
+                    { type: 'insert', tables: ['sync_outbox'] },
+                    Db.query(db =>
+                        db.$client.unsafe(
+                            `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, operation, changed_columns)
+                            SELECT 'Transaction', sync_zone, sync_id, 'SAVE', '[]' FROM transactions WHERE consolidation_parent_transaction_id = ?
+                            ON CONFLICT (sync_zone, sync_id) DO NOTHING`,
+                            [mergeId]
+                        )
+                    )
+                ),
             replaceChangedColumns: (syncZone: string, syncId: string, changedColumns: string) =>
                 Db.query(db =>
                     db
