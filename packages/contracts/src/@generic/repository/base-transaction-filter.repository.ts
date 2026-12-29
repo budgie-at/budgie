@@ -31,19 +31,22 @@ class BaseTransactionFilterRepository {
 
     private readonly queryBuilder = new QueryBuilder();
 
-    buildFilterWhere({
-        tagIds,
-        categoryIds,
-        accountIds,
-        date,
-        amount
-    }: Pick<TransactionFilterInterface, 'tagIds' | 'categoryIds' | 'accountIds' | 'date' | 'amount'>) {
+    buildFilterWhere(
+        {
+            tagIds,
+            categoryIds,
+            accountIds,
+            date,
+            amount
+        }: Pick<TransactionFilterInterface, 'tagIds' | 'categoryIds' | 'accountIds' | 'date' | 'amount'>,
+        isIdListDriving = true
+    ) {
         const conditions: SQL[] = [
             this.buildVisibleTransactionCondition(),
             ...this.buildAccountCondition(accountIds),
             ...(isDefined(categoryIds) && isEmptyArray(categoryIds) ? [this.buildUncategorizedCondition()] : []),
             ...(isDefined(tagIds) && isEmptyArray(tagIds) ? [this.buildUntaggedCondition()] : []),
-            ...this.buildTransactionIdListCondition([
+            ...this.buildTransactionIdListCondition(isIdListDriving ? TransactionEntityTable.id : sql`+${TransactionEntityTable.id}`, [
                 ...(isNotEmptyArray(categoryIds) ? [this.buildCategoryTransactionIdsQuery(categoryIds)] : []),
                 ...(isNotEmptyArray(tagIds) ? [this.buildTagTransactionIdsQuery(tagIds)] : [])
             ]),
@@ -229,11 +232,11 @@ class BaseTransactionFilterRepository {
         return isNotEmptyArray(categoryIds) || isNotEmptyArray(tagIds) ? sql`+${TransactionEntityTable.id}` : TransactionEntityTable.id;
     }
 
-    private buildTransactionIdListCondition(transactionIdQueries: SQLWrapper[]) {
+    private buildTransactionIdListCondition(transactionId: SQLWrapper, transactionIdQueries: SQLWrapper[]) {
         return isNotEmptyArray(transactionIdQueries)
             ? [
                   inArray(
-                      TransactionEntityTable.id,
+                      transactionId,
                       sql`(${sql.join(
                           transactionIdQueries.map(query => query.getSQL()),
                           sql` intersect `

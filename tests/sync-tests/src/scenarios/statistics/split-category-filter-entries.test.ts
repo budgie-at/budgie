@@ -1,6 +1,7 @@
 import { SpendingQueryService } from '@app/finance-query/service/spending-query.service';
 import {
     ACCOUNT_DELETED_TRANSFER_CATEGORY_ID,
+    DEFAULT_TRANSACTION_FILTER,
     LanguageEnum,
     SpendingKindEnum,
     StatisticsRepository,
@@ -11,7 +12,7 @@ import {
     convertToMicroUnits
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { DEFAULT_INSTRUMENT_ID, explainQueryPlan, JUNE_FILTERS, juneAt, seed, spend, testDb, TestLayer } from '../../harness';
@@ -34,6 +35,41 @@ const seedSplitExpense = Effect.fnUntraced(function* () {
 
     return { accountId: account.id, foodId: food.id, householdId: household.id };
 });
+
+const LEDGER_STATISTICS = [
+    { statistics: 'as shipped', payments: 0, categoryCount: 0 },
+    { statistics: 'from 20 uncategorised payments', payments: 20, categoryCount: 0 },
+    { statistics: 'from 60 uncategorised payments', payments: 60, categoryCount: 0 },
+    { statistics: 'from 20 payments in 8 categories', payments: 20, categoryCount: 8 },
+    { statistics: 'from 38 payments in 38 categories', payments: 38, categoryCount: 38 }
+];
+
+const MAY_RANGE = { from: new Date(2026, 4, 1), to: new Date(2026, 4, 31, 23, 59, 59, 999) };
+
+const analyzeSmallLedger = Effect.fnUntraced(function* (payments: number, categoryCount: number) {
+    if (payments === 0) {
+        return;
+    }
+
+    const account = yield* seed.account({ title: 'Cash' });
+    const tag = yield* seed.tag('Small');
+    const categories = yield* Effect.forEach(Array.from({ length: categoryCount }), (_, index) => seed.category(`Small ${index}`));
+
+    yield* Effect.forEach(Array.from({ length: payments }), (_, index) =>
+        Effect.gen(function* () {
+            const categoryId = categories[index % categoryCount]?.id ?? null;
+            const payment = yield* spend(account.id, 1, 'Kiosk', juneAt(1), { categoryId });
+
+            if (categoryCount > 0 && index % 3 === 0) {
+                yield* seed.transactionTag(payment.id, tag.id);
+            }
+        })
+    );
+    yield* testDb.run(sql`ANALYZE`);
+});
+
+const isRepeatedRead = (detail: string, index: number) =>
+    detail.includes('REUSE LIST SUBQUERY') || (index > 0 && /^(?:SCAN|SEARCH) transactions\b/u.test(detail) && !detail.includes('rowid=?'));
 
 describe('category filter on a split transaction', () => {
     it.effect('sums only the entries of the selected category in the totals and the breakdowns', () =>
@@ -116,18 +152,36 @@ describe('category filter on a split transaction', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('does not reread the category transaction ids for every transaction', () =>
-        Effect.gen(function* () {
-            const statisticsRepository = yield* StatisticsRepository;
-            const { foodId } = yield* seedSplitExpense();
-            const filters = { ...JUNE_FILTERS, categoryIds: [foodId] };
+    LEDGER_STATISTICS.forEach(({ statistics, payments, categoryCount }) => {
+        it.effect(`reads the ledger once for one category with statistics ${statistics}`, () =>
+            Effect.gen(function* () {
+                const statisticsRepository = yield* StatisticsRepository;
 
-            const plans = yield* Effect.all([
-                explainQueryPlan(statisticsRepository.getTotalIncomeAndExpenseQuery(filters, DEFAULT_INSTRUMENT_ID)),
-                explainQueryPlan(statisticsRepository.getPeriodComparisonIncomeAndExpenseQuery(filters, null, DEFAULT_INSTRUMENT_ID))
-            ]);
+                yield* analyzeSmallLedger(payments, categoryCount);
 
-            expect(plans.map(plan => plan.filter(detail => detail.includes('REUSE LIST SUBQUERY')))).toEqual([[], []]);
-        }).pipe(Effect.provide(TestLayer))
-    );
+                const { foodId } = yield* seedSplitExpense();
+                const tag = yield* seed.tag('Weekly');
+                const categoryOnly = { ...DEFAULT_TRANSACTION_FILTER, categoryIds: [foodId] };
+                const tagged = { ...categoryOnly, tagIds: [tag.id] };
+                const filterCases = [
+                    categoryOnly,
+                    tagged,
+                    { ...tagged, amount: { from: 1, to: 1000 } },
+                    { ...JUNE_FILTERS, categoryIds: [foodId] },
+                    { ...JUNE_FILTERS, categoryIds: [foodId], tagIds: [tag.id] }
+                ];
+
+                const plans = yield* Effect.all(
+                    filterCases.flatMap(filters => [
+                        explainQueryPlan(statisticsRepository.getTotalIncomeAndExpenseQuery(filters, DEFAULT_INSTRUMENT_ID)),
+                        explainQueryPlan(
+                            statisticsRepository.getPeriodComparisonIncomeAndExpenseQuery(filters, MAY_RANGE, DEFAULT_INSTRUMENT_ID)
+                        )
+                    ])
+                );
+
+                expect(plans.map(plan => plan.filter(isRepeatedRead))).toEqual(plans.map(() => []));
+            }).pipe(Effect.provide(TestLayer))
+        );
+    });
 });

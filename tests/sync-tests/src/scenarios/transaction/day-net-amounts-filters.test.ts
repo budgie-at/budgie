@@ -20,6 +20,7 @@ const BEFORE = new Date(2026, 2, 9, 12, 0, 0);
 const AFTER = new Date(2026, 2, 11, 12, 0, 0);
 const FROM = new Date(2026, 2, 10, 0, 0, 0);
 const TO = new Date(2026, 2, 10, 23, 59, 59, 999);
+const LATER = new Date(2026, 2, 20, 12, 0, 0);
 
 const insertTransaction = (values: Partial<typeof TransactionEntityTable.$inferInsert>) =>
     insertOne(TransactionEntityTable, {
@@ -142,6 +143,22 @@ describe('transaction/day-net-amounts filters', () => {
             expect(filtered.baseAmount).toBe(filtered.amount);
             expect(global.amount).toBe(convertToMicroUnits(512 + 131_072 - 2 - 32 - 256));
             expect(other.id).not.toBe(account.id);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps an overlapping day identical when a wider range switches to driving from the account', () =>
+        Effect.gen(function* () {
+            const { account } = yield* seedEveryExclusion(0);
+            const repository = yield* TransactionDayNetAmountRepository;
+            yield* Effect.forEach(Array.from({ length: 100 }), () => insertTransaction({ operatedAt: LATER }));
+            const read = (to: Date) =>
+                repository
+                    .getDayNetAmounts([account.id], FROM, to, 1)
+                    .pipe(Effect.provideService(TransactionDayNetAmountRepository, repository));
+
+            expect(yield* explainQueryPlan(read(TO))).toContain(`SEARCH original_transaction ${RANGE_SEARCH}`);
+            expect(yield* explainQueryPlan(read(LATER))).not.toContain(`SEARCH original_transaction ${RANGE_SEARCH}`);
+            expect((yield* read(LATER)).filter(row => row.day === '2026-03-10')).toEqual(yield* read(TO));
         }).pipe(Effect.provide(TestLayer))
     );
 

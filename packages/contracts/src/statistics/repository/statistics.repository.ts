@@ -231,8 +231,8 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 buildSelectedCategoryEntryCondition(filters)
             );
 
-        const buildStatisticsWhere = (filters: TransactionFilterInterface) => {
-            const baseWhere = transactionFilters.buildFilterWhere(filters);
+        const buildStatisticsWhere = (filters: TransactionFilterInterface, isIdListDriving = true) => {
+            const baseWhere = transactionFilters.buildFilterWhere(filters, isIdListDriving);
 
             return and(
                 baseWhere,
@@ -353,11 +353,8 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
         const buildStatisticsLedgerWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
             and(buildStatisticsWhere(filters), transactionFilters.buildPrimaryLedgerEntryCondition(), extraCondition);
 
-        const buildLedgerTransactionJoin = ({ categoryIds }: Pick<TransactionFilterInterface, 'categoryIds'>) =>
-            eq(
-                TransactionEntryEntityTable.transactionId,
-                categoryIds?.length === 1 ? sql`+${TransactionEntityTable.id}` : TransactionEntityTable.id
-            );
+        const buildLedgerAggregateWhere = (filters: TransactionFilterInterface) =>
+            and(buildStatisticsWhere(filters, filters.categoryIds?.length !== 1), transactionFilters.buildPrimaryLedgerEntryCondition());
 
         const buildPeriodComparisonQuery = (
             db: DB,
@@ -367,9 +364,9 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             db
                 .select(fields)
                 .from(TransactionEntryEntityTable)
-                .innerJoin(TransactionEntityTable, buildLedgerTransactionJoin(filters))
+                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                 .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                .where(buildStatisticsLedgerWhere(filters));
+                .where(buildLedgerAggregateWhere(filters));
 
         const buildRunwayMonthSql = () => sql<string>`strftime('%Y-%m', ${TransactionEntityTable.operatedAt}, 'unixepoch', 'localtime')`;
 
@@ -460,9 +457,9 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             getTotalIncomeAndExpenseQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db =>
                     buildLedgerEntriesQuery(db, buildIncomeExpenseFields(defaultInstrumentId))
-                        .innerJoin(TransactionEntityTable, buildLedgerTransactionJoin(filters))
+                        .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                         .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                        .where(buildStatisticsLedgerWhere(filters))
+                        .where(buildLedgerAggregateWhere(filters))
                 ),
 
             getPeriodComparisonIncomeAndExpenseQuery: (
