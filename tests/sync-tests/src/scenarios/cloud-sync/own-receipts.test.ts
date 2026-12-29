@@ -202,3 +202,26 @@ it.effect('a payment that waits for its account does not take back a receipt sca
         yield* expectReceiptsAfterSettling(phone, tablet, settle, ['tx-other']);
     })
 );
+
+for (const isMovedBack of [true, false]) {
+    it.effect(`a receipt two phones moved apart is on the same payment everywhere after it is ${isMovedBack ? 'moved' : 'removed'}`, () =>
+        Effect.gen(function* () {
+            const { phone, tablet, settle } = yield* openOwnFamily;
+            const receiptOf = (externalId: string) =>
+                `UPDATE transaction_receipts SET transaction_id = (SELECT id FROM transactions WHERE external_id = '${externalId}')`;
+
+            yield* phone.bank('tx-other', { seconds: 20 });
+            yield* phone.bank('tx-third', { seconds: 30 });
+            yield* phone.run(addReceipt('tx-expense'));
+            yield* settle;
+            yield* tablet.run(MOVE_RECEIPT);
+            yield* tablet.provide(tablet.own.absorb());
+            yield* phone.run(receiptOf('tx-third'));
+            yield* settle;
+            yield* expectReceipts([phone, tablet], ['tx-third']);
+            yield* phone.run(isMovedBack ? MOVE_RECEIPT : 'DELETE FROM transaction_receipts');
+            yield* settle;
+            yield* expectReceipts([phone, tablet], ['tx-other']);
+        })
+    );
+}

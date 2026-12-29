@@ -257,6 +257,29 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
         const getDevice = Effect.map(getInstallId, installId => installId.slice(0, 8));
 
+        const listDocClaims = (docs: readonly SyncDocType[]) =>
+            docs.flatMap(doc =>
+                Object.values(doc)
+                    .filter(isDefined)
+                    .flatMap(([value]) => listSyncClaims(value))
+            );
+
+        const projectClaimants = Effect.fnUntraced(function* (claims: readonly string[], syncIds: readonly string[] = []) {
+            const claimants = yield* docRepository.findClaims(claims);
+            const { docs, recordTypes } = yield* docRepository.findGroup([
+                ...new Set([...syncIds, ...claimants.map(({ syncId }) => syncId)])
+            ]);
+            const graph = buildSyncMergeGraph(docs);
+
+            return [...docs].flatMap(([syncId, doc]) => {
+                const recordType = recordTypes.get(syncId) ?? '';
+
+                return recordType === sharingRecordType
+                    ? []
+                    : [{ syncId, recordType, fields: projectSyncFields(recordType, syncId, doc, graph) }];
+            });
+        });
+
         const absorbBatch = Effect.fnUntraced(function* (recordType: SyncAggregateRecordType, afterId: number) {
             const batch = yield* docRepository.findChanged(recordType, afterId, batchSize);
 
@@ -382,21 +405,30 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     .filter(syncId => marks.has(syncId) && !actualUnits.has(syncId))
                     .map(syncId => ({ syncZone: PERSONAL_SYNC_ZONE, syncId }))
             );
+            const released = [...edits].map(([syncId, edit]) =>
+                Object.fromEntries(Object.entries(docs.get(syncId) ?? {}).filter(([unit]) => isDefined(edit[unit])))
+            );
+            const claimants = (yield* projectClaimants(listDocClaims(released))).filter(({ syncId }) => !docs.has(syncId));
+            const changed = new Set((yield* docRepository.findChanges(claimants.map(({ syncId }) => syncId))).map(({ syncId }) => syncId));
+
             yield* rowWriter.write(
                 PERSONAL_SYNC_ZONE,
-                readable.flatMap(syncId => {
-                    const doc = edited.get(syncId) ?? {};
-                    const actual = actualUnits.get(syncId);
-                    const { fields, units: expected } = projectSyncRow(recordType, syncId, doc, editedGraph);
-                    const isWritten = isDefined(actual)
-                        ? pendingIds.has(syncId) ||
-                          (rows.get(syncId)?.fields['consolidationType'] ?? null) !== (fields['consolidationType'] ?? null) ||
-                          Object.keys({ ...actual, ...expected }).some(unit => !isSameSyncUnit(unit, actual[unit], expected[unit]))
-                        : (pendingIds.has(syncId) && !isSyncDocGone(doc)) ||
-                          (recordType === SyncRecordTypeEnum.ACCOUNT && edits.has(syncId));
+                [
+                    ...claimants.filter(({ syncId }) => !changed.has(syncId)),
+                    ...readable.flatMap(syncId => {
+                        const doc = edited.get(syncId) ?? {};
+                        const actual = actualUnits.get(syncId);
+                        const { fields, units: expected } = projectSyncRow(recordType, syncId, doc, editedGraph);
+                        const isWritten = isDefined(actual)
+                            ? pendingIds.has(syncId) ||
+                              (rows.get(syncId)?.fields['consolidationType'] ?? null) !== (fields['consolidationType'] ?? null) ||
+                              Object.keys({ ...actual, ...expected }).some(unit => !isSameSyncUnit(unit, actual[unit], expected[unit]))
+                            : (pendingIds.has(syncId) && !isSyncDocGone(doc)) ||
+                              (recordType === SyncRecordTypeEnum.ACCOUNT && edits.has(syncId));
 
-                    return isWritten ? [{ syncId, recordType, fields }] : [];
-                }),
+                        return isWritten ? [{ syncId, recordType, fields }] : [];
+                    })
+                ],
                 new Set(unreadable)
             );
 
@@ -438,7 +470,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 ? docRepository.markCopies(touched)
                 : docRepository.markAllCopies;
 
-            return touched;
+            return { touched, claims: listDocClaims([...records, ...previous].map(({ doc }) => doc)) };
         });
 
         return {
@@ -447,25 +479,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 yield* Db.transaction(
                     Effect.gen(function* () {
                         const unreadable = yield* absorb();
-                        const touched = yield* confirm(records);
-                        const claimants = yield* docRepository.findClaims(
-                            records.flatMap(({ doc }) =>
-                                Object.values(doc)
-                                    .filter(isDefined)
-                                    .flatMap(([value]) => listSyncClaims(value))
-                            )
-                        );
-                        const { docs, recordTypes } = yield* docRepository.findGroup([
-                            ...new Set([...touched, ...claimants.map(({ syncId }) => syncId)])
-                        ]);
-                        const graph = buildSyncMergeGraph(docs);
-                        const projected = [...docs].flatMap(([syncId, doc]) => {
-                            const recordType = recordTypes.get(syncId) ?? '';
-
-                            return recordType === sharingRecordType
-                                ? []
-                                : [{ syncId, recordType, fields: projectSyncFields(recordType, syncId, doc, graph) }];
-                        });
+                        const { touched, claims } = yield* confirm(records);
+                        const projected = yield* projectClaimants(claims, touched);
 
                         yield* rowWriter.write(PERSONAL_SYNC_ZONE, projected, new Set(unreadable));
                     })

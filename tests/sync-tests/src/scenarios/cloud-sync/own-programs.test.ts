@@ -17,6 +17,7 @@ it.effect(
     () =>
         Effect.gen(function* () {
             expect(Number.isSafeInteger(first)).toBe(true);
+            expect(Number.isSafeInteger(count)).toBe(true);
             expect(count).toBeGreaterThan(0);
 
             const failed = new Map<string, number[]>();

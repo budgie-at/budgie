@@ -138,18 +138,17 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     return [];
                 }
 
+                const named = yield* Effect.forEach(ownStores, store =>
+                    findRows(
+                        store,
+                        sql`(payload LIKE '%fingerprint%' OR payload LIKE '%"externalIds"%')
+                        AND EXISTS (SELECT 1 FROM json_each(${JSON.stringify(claims.map(toNestedJson))}) WHERE instr(payload, value) > 0)`
+                    )
+                );
+                const syncIds = [...new Set(named.flat().map(({ syncId }) => syncId))];
                 const docs = new Map<string, SyncDocType>();
 
-                for (const { syncId, doc } of yield* Effect.flatMap(
-                    Effect.forEach(ownStores, store =>
-                        findRows(
-                            store,
-                            sql`(payload LIKE '%fingerprint%' OR payload LIKE '%"externalIds"%')
-                        AND EXISTS (SELECT 1 FROM json_each(${JSON.stringify(claims.map(toNestedJson))}) WHERE instr(payload, value) > 0)`
-                        )
-                    ),
-                    rows => readDocs(rows.flat())
-                )) {
+                for (const { syncId, doc } of (yield* Effect.forEach(ownStores, store => findDocs(store, syncIds))).flat()) {
                     docs.set(syncId, { ...docs.get(syncId), ...doc });
                 }
 
