@@ -84,6 +84,11 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
                             WHERE transaction_id ${listed}`,
                             parameters
                         ),
+                        change(
+                            'debt_events',
+                            `UPDATE debt_events SET transaction_id = NULL, transaction_entry_id = NULL WHERE transaction_id ${listed}`,
+                            parameters
+                        ),
                         change('transactions', `DELETE FROM transactions WHERE id ${listed}`, parameters)
                     ],
                     { discard: true }

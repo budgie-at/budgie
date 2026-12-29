@@ -1,4 +1,4 @@
-import { AccountBalanceRepository, Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
+import { AccountBalanceRepository, AccountTypeEnum, Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
@@ -6,7 +6,6 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { SyncAccountBalanceRefresher } from '../../apply/service/sync-account-balance-refresher.service';
 import { HouseholdMembershipService } from '../../household/service/household-membership.service';
 import { HouseholdShareRepository } from '../../share/repository/household-share.repository';
 import { HouseholdShareService } from '../../share/service/household-share.service';
@@ -24,7 +23,6 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
         const householdMembershipService = yield* HouseholdMembershipService;
         const householdShareService = yield* HouseholdShareService;
         const shareRepository = yield* HouseholdShareRepository;
-        const balanceRefresher = yield* SyncAccountBalanceRefresher;
         const docRepository = yield* SyncDocRepository;
         const rowRepository = yield* SyncRowRepository;
         const rowWriter = yield* SyncRowWriter;
@@ -41,12 +39,13 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
                     AND json_extract(record.payload, '$.encryptedFields.ownerId') IS NOT NULL)`);
 
         const findBalances = Effect.fnUntraced(function* (accountIds: readonly number[]) {
-            yield* balanceRefresher.refresh(accountIds);
-
-            const stored = yield* accountBalanceRepository.getByAccountIds([...accountIds]);
+            const debtAccounts = yield* Db.query(db =>
+                db.query.AccountEntityTable.findMany({ where: { id: { in: [...accountIds] }, type: AccountTypeEnum.DEBT } })
+            );
+            const debts = yield* accountBalanceRepository.getDebtLedgerBalances(debtAccounts);
             const days = yield* accountBalanceRepository.getDailyLedgerChanges(accountIds);
 
-            return { days, stored: new Map(stored.map(({ accountId, amount }) => [accountId, amount])) };
+            return { debts, days };
         });
 
         const keepLabels = Effect.fnUntraced(function* (tableName: string) {

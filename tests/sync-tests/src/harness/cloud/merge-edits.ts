@@ -278,7 +278,8 @@ export const editsOf = (database: DB) => {
         openAccount: (externalId: string, instrumentCode?: string) =>
             run(
                 `INSERT INTO accounts (title, type, instrument_id, external_id, icon, is_active, sync_id, sync_zone, nature)
-                SELECT ?1, type, COALESCE((SELECT id FROM instruments WHERE code = ?2), instrument_id), ?1, icon, is_active, ?1, sync_zone, nature FROM accounts WHERE sync_zone = 'personal' ORDER BY id LIMIT 1`,
+                SELECT ?1, type, COALESCE((SELECT id FROM instruments WHERE code = ?2), instrument_id), ?1, icon, is_active, ?1, sync_zone, nature FROM accounts
+                ORDER BY external_id = 'mono-from' DESC, sync_zone = 'personal' DESC, id LIMIT 1`,
                 externalId,
                 instrumentCode ?? ''
             ),

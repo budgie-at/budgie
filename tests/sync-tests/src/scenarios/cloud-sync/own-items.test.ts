@@ -1,4 +1,4 @@
-import { AccountRepository } from '@budgie/contracts';
+import { AccountRepository, CategoryRepository } from '@budgie/contracts';
 import { AccountArchiveService } from '@budgie/ledger';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -441,5 +441,61 @@ it.effect('nothing is left to publish after leaving the family', () =>
         yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 2);
         yield* phone.leave;
         yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 0);
+    })
+);
+
+it.effect('an automatic limit that was removed does not come back with a later automatic change', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* addEverything(phone);
+        yield* phone.run(addLimit('tuned', 4, 40, false));
+        yield* settle;
+        yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 5 WHERE sync_id = 'tuned'`);
+        yield* phone.provide(phone.own.absorb());
+        yield* TestClock.adjust(5000);
+        yield* tablet.run(`UPDATE budget_category_limits SET limit_amount = 42 WHERE sync_id = 'tuned'`);
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* tablet.expectCount(`budget_category_limits WHERE category_id = 4 AND deleted_at IS NULL`, 0);
+    })
+);
+
+it.effect('a debt of the family stays when only its payment becomes private', () =>
+    Effect.gen(function* () {
+        const { phone, partner, family, shared, settle } = yield* openOwnFamily;
+
+        yield* phone.run(addDebt('debt', 10));
+        yield* phone.share(shared);
+        yield* settle;
+
+        const [syncId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'tx-expense'`);
+        const stored = family.records.get(`a/${syncId}`);
+
+        yield* partner.provide(
+            partner.copies.receive(stored === undefined ? [] : [{ ...stored.record, copy: { ...stored.record.copy, value: null }, tag: 'gone' }], [])
+        );
+        yield* partner.expectCount(`transactions WHERE sync_id = '${syncId}'`, 0);
+        yield* partner.expectCount(`debt_events WHERE sync_zone = 'a' AND transaction_id IS NULL AND amount = 10`, 1);
+    })
+);
+
+it.effect('removing all my categories leaves the payments of the family alone', () =>
+    Effect.gen(function* () {
+        const { phone, partner, shared, settle } = yield* openOwnFamily;
+
+        yield* phone.share(shared);
+        yield* settle;
+        yield* partner.run(ADD_CATEGORY);
+        yield* partner.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
+
+        const [lines] = yield* partner.column<number>('SELECT COUNT(*) AS value FROM transaction_entries');
+
+        yield* partner.onServices(
+            Effect.flatMap(CategoryRepository, repository => repository.truncateOwnCustom).pipe(Effect.provide(CategoryRepository.layer))
+        );
+        expect(lines).toBeGreaterThan(0);
+        yield* partner.expectCount('transaction_entries', lines);
     })
 );

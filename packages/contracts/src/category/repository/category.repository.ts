@@ -1,4 +1,4 @@
-import { and, asc, count, countDistinct, eq, getTableColumns, inArray, isNotNull, isNull, like, max, not, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, eq, getTableColumns, inArray, isNotNull, isNull, like, max, not, notExists, notInArray, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -156,6 +156,17 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                                     .select({ syncId: CategoryEntityTable.syncId })
                                     .from(CategoryEntityTable)
                                     .where(not(isOwnRow(CategoryEntityTable)))
+                            ),
+                            notExists(
+                                db
+                                    .select({ id: TransactionEntryEntityTable.id })
+                                    .from(TransactionEntryEntityTable)
+                                    .where(
+                                        and(
+                                            eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id),
+                                            not(isOwnRow(TransactionEntryEntityTable))
+                                        )
+                                    )
                             )
                         )
                     )

@@ -107,7 +107,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             }
 
             if (unit.startsWith('categoryLimits/')) {
-                return isDefined(value['syncId']) ? Number(value['userEditedAt'] ?? 0) : now;
+                return isDefined(value['syncId']) && !isDefined(value['deletedAt']) ? Number(value['userEditedAt'] ?? 0) : now;
             }
 
             return isUser || userUnits.has(unit) ? 1 : 0;
