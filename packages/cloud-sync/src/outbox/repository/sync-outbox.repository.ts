@@ -11,7 +11,7 @@ import {
     SYNC_MOVED_FROM_MARKER_PREFIX,
     SYNC_MOVED_TO_MARKER_PREFIX
 } from '@budgie/contracts';
-import { and, count, eq, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, or, sql } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -25,9 +25,12 @@ import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-defi
 
 import type { SyncOutboxTransactionRowType } from '../type/sync-outbox-transaction-row.type';
 import type { SyncOutboxCreateEntityInterface } from '@budgie/contracts';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>()('@budgie/cloud-sync/SyncOutboxRepository', {
     make: Effect.sync(() => {
+        const pendingSortLimit = 1000;
+        const readColumn = <TColumn extends SQLiteColumn>(column: TColumn) => sql`${column}`.mapWith(column);
         const mergeIntoPending = {
             target: [SyncOutboxEntityTable.syncZone, SyncOutboxEntityTable.syncId],
             set: {
@@ -153,12 +156,36 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                         .set({ changedColumns, syncRevision: sql`${SyncOutboxEntityTable.syncRevision} + 1` })
                         .where(and(eq(SyncOutboxEntityTable.syncZone, syncZone), eq(SyncOutboxEntityTable.syncId, syncId)))
                 ),
-            findPending: (limit: number, sendableZones: readonly string[]) =>
-                Db.query(db =>
-                    db.query.SyncOutboxEntityTable.findMany({
-                        where: {
-                            RAW: table =>
-                                sql`+${table.syncZone} IN ${[...sendableZones]} AND (${table.operation} <> ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
+            findPending: Effect.fn('SyncOutboxRepository.findPending')(function* (limit: number, sendableZones: readonly string[]) {
+                const table = SyncOutboxEntityTable;
+                const isSendable = inArray(table.syncZone, [...sendableZones]);
+                const byZone = sql`${table} INDEXED BY sync_outbox_record_unq`;
+                const beyondSortLimit = yield* Db.query(db =>
+                    db
+                        .select({ isFound: sql`1` })
+                        .from(byZone)
+                        .where(isSendable)
+                        .limit(1)
+                        .offset(pendingSortLimit)
+                );
+
+                return yield* Db.query(db =>
+                    db
+                        .select({
+                            id: readColumn(table.id),
+                            recordType: readColumn(table.recordType),
+                            syncZone: readColumn(table.syncZone),
+                            syncId: readColumn(table.syncId),
+                            operation: readColumn(table.operation),
+                            changedColumns: readColumn(table.changedColumns),
+                            syncRevision: readColumn(table.syncRevision),
+                            createdAt: readColumn(table.createdAt)
+                        })
+                        .from(isNotEmptyArray(beyondSortLimit) ? sql`${table} NOT INDEXED` : byZone)
+                        .where(
+                            and(
+                                isSendable,
+                                sql`(${table.operation} <> ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
                                     SELECT 1 FROM sync_outbox destination, json_each(destination.changed_columns) marker
                                     WHERE destination.sync_zone IN (${PERSONAL_SYNC_ZONE}, ${HOUSEHOLD_SYNC_ZONE})
                                         AND destination.sync_id = ${table.syncId}
@@ -170,11 +197,12 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                             OR json_extract(held.payload, '$.encryptedFields.consolidationParentTransactionSyncId') = held.missing_sync_id
                                             OR json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL)
                                 ))`
-                        },
-                        orderBy: { id: 'asc' },
-                        limit
-                    })
-                ),
+                            )
+                        )
+                        .orderBy(asc(table.id))
+                        .limit(limit)
+                );
+            }),
             acknowledge: (syncZone: string, syncId: string, syncRevision: number) =>
                 Db.query(db =>
                     db

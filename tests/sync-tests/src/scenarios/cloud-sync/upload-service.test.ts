@@ -17,6 +17,21 @@ import type { SyncUploadSaveInterface } from '@budgie/cloud-sync';
 
 const clearOutbox = testDb.$client.unsafe('DELETE FROM sync_outbox');
 
+const seedPendingRows = (rows: number) =>
+    testDb.$client.unsafe(
+        `WITH RECURSIVE ids(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < ?)
+        INSERT INTO sync_outbox (record_type, sync_zone, sync_id)
+        SELECT 'Transaction', CASE WHEN id % 4 = 0 THEN 'personal' ELSE 'household' END, 'row-' || (10000 - id) FROM ids ORDER BY id`,
+        [rows]
+    );
+
+const withUnorderedSelectsReversed = <A, E>(effect: Effect.Effect<A, E, SyncOutboxRepository | Db>) =>
+    Effect.acquireUseRelease(
+        testDb.$client.unsafe('PRAGMA reverse_unordered_selects = ON'),
+        () => effect.pipe(Effect.provide(SyncOutboxRepository.layer), Effect.provideService(Db, testDb)),
+        () => testDb.$client.unsafe('PRAGMA reverse_unordered_selects = OFF').pipe(Effect.orDie)
+    );
+
 const readOutbox = testDb.$client.unsafe<{ readonly syncId: string; readonly syncRevision: number; readonly changedColumns: string }>(
     'SELECT sync_id AS syncId, sync_revision AS syncRevision, changed_columns AS changedColumns FROM sync_outbox ORDER BY id'
 );
@@ -50,14 +65,47 @@ describe('cloud-sync/upload-service', () => {
         )
     );
 
-    it.effect('reads the next pending rows in outbox order without sorting the whole outbox', () =>
+    it.effect.each([
+        { rows: 40, zones: [PERSONAL_SYNC_ZONE], limit: 200, isSorted: true },
+        { rows: 40, zones: [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE], limit: 7, isSorted: true },
+        { rows: 4000, zones: [PERSONAL_SYNC_ZONE], limit: 200, isSorted: true },
+        { rows: 4004, zones: [PERSONAL_SYNC_ZONE], limit: 200, isSorted: false },
+        { rows: 4000, zones: [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE], limit: 7, isSorted: false }
+    ])('reads the first $limit of $rows pending rows of $zones in outbox order', ({ rows, zones, limit, isSorted }) =>
+        withUnorderedSelectsReversed(
+            Effect.gen(function* () {
+                const outbox = yield* SyncOutboxRepository;
+
+                yield* clearOutbox;
+                yield* seedPendingRows(rows);
+
+                const pending = yield* outbox.findPending(limit, zones);
+                const plan = yield* explainQueryPlan(outbox.findPending(limit, zones));
+
+                expect(pending.map(({ syncId, syncZone }) => ({ syncId, syncZone }))).toEqual(
+                    Array.from({ length: rows }, (_, index) => ({
+                        syncId: `row-${10_000 - index - 1}`,
+                        syncZone: (index + 1) % 4 === 0 ? PERSONAL_SYNC_ZONE : HOUSEHOLD_SYNC_ZONE
+                    }))
+                        .filter(({ syncZone }) => zones.includes(syncZone))
+                        .slice(0, limit)
+                );
+                expect(plan.some(step => step.includes('ORDER BY'))).toBe(isSorted);
+                expect(plan.some(step => step === 'SCAN sync_outbox')).toBe(!isSorted);
+            })
+        )
+    );
+
+    it.effect('reads nothing when every pending row waits in a paused zone', () =>
         Effect.gen(function* () {
             const outbox = yield* SyncOutboxRepository;
-            const plan = yield* explainQueryPlan(outbox.findPending(200, [PERSONAL_SYNC_ZONE]));
 
-            expect(plan.length).toBeGreaterThan(0);
-            expect(plan.filter(step => step.includes('ORDER BY'))).toEqual([]);
-        }).pipe(Effect.provide(SyncOutboxRepository.layer))
+            yield* clearOutbox;
+            yield* seedPendingRows(3);
+
+            expect(yield* outbox.findPending(200, [PERSONAL_SYNC_ZONE])).toEqual([]);
+            expect(yield* outbox.findPending(200, [])).toEqual([]);
+        }).pipe(Effect.provide(SyncOutboxRepository.layer), Effect.provideService(Db, testDb))
     );
 
     it.effect('returns one record per changed aggregate in the aggregate zone', () =>
