@@ -12,6 +12,7 @@ import { Db } from '../../@generic/service/db.service';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { RETYPED_TRANSFER_SQL } from '../constant/retyped-transfer-sql.constant';
 import { TransactionConsolidationTypeEnum } from '../enum/transaction-consolidation-type.enum';
+import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionEntityTable } from '../table/transaction-entity.table';
 
 import type { ConsolidationSourceRowInterface } from '../interface/consolidation-source-row.interface';
@@ -275,6 +276,20 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
 
                 isRetypedTransfer: (transactionId: number) =>
                     Db.unsafeRead<{ readonly id: number }>(RETYPED_TRANSFER_SQL, [transactionId]).pipe(Effect.map(isNotEmptyArray)),
+                markAsTransfers: Effect.fn('TransactionConsolidationRepository.markAsTransfers')(function* (ids: readonly number[]) {
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntityTable)
+                            .set({ type: TransactionTypeEnum.TRANSFER })
+                            .where(inArray(TransactionEntityTable.id, [...ids]))
+                    );
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntryEntityTable)
+                            .set({ categoryId: null })
+                            .where(inArray(TransactionEntryEntityTable.transactionId, [...ids]))
+                    );
+                }, Db.transaction),
                 clearConsolidationParent: (canonicalTransactionId: number) =>
                     Db.query(db =>
                         db

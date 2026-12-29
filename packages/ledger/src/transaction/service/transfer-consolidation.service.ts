@@ -1,5 +1,5 @@
 import { ConsolidationCandidateRepository, ConsolidationCoordinatorService, UnconsolidationService } from '@budgie/consolidation';
-import { Db, TransactionRejectedGroupRepository } from '@budgie/contracts';
+import { Db, TransactionConsolidationRepository, TransactionRejectedGroupRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -33,6 +33,7 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
             const depositPayoutService = yield* DepositPayoutService;
             const unconsolidationService = yield* UnconsolidationService;
             const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
+            const transactionConsolidationRepository = yield* TransactionConsolidationRepository;
             const exclusive = yield* Semaphore.make(1);
 
             const runExclusive = <A, E, R>(effect: Effect.Effect<A, E, R>) => exclusive.withPermit(ledgerWorkload.runForeground(effect));
@@ -76,6 +77,11 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
                     const result = yield* Effect.gen(function* () {
                         const coordinated = yield* consolidationCoordinatorService.consolidate(scope);
                         const converted = yield* convertHouseholdTransfers(scope);
+                        const familyTransferIds = yield* consolidationCandidateRepository.findFamilyTransferIds(scope);
+
+                        if (isNotEmptyArray(familyTransferIds)) {
+                            yield* transactionConsolidationRepository.markAsTransfers(familyTransferIds);
+                        }
 
                         yield* updateBalancesAfterConsolidation(coordinated.consolidated);
 
@@ -136,6 +142,7 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
             TransactionTransferService.layer,
             DepositPayoutService.layer,
             UnconsolidationService.layer,
+            TransactionConsolidationRepository.layer,
             TransactionRejectedGroupRepository.layer
         ])
     );
