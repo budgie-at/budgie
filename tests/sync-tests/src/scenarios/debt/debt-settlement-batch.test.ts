@@ -39,6 +39,9 @@ import { upsertCurrencyRate } from '../../harness/db/upsert-currency-rate';
 const AMOUNT = 100 * PRECISION;
 const FIRST_DAY = Date.UTC(2026, 5, 10);
 const DAY_IN_MS = 86_400_000;
+const WRITES_PER_PAYMENT = 3;
+const MAX_SHARED_STATEMENTS = 25;
+const PAIRED_WRITE = /^(?:insert into|update) "(debt_events|transactions|transaction_entries)"/u;
 const SNAPSHOT_TABLES = ['transactions', 'transaction_entries', 'debt_events', 'account_balances', 'accounts', 'bank_syncs', 'sync_outbox'];
 
 const DEBT_EVENT_COLUMNS =
@@ -132,19 +135,20 @@ const countStatements = Effect.fnUntraced(function* (
 });
 
 describe('attaching a group of payments to one debt', () => {
-    it.effect('runs as many statements for thirty payments as for three', () =>
+    it.effect('adds only an event, a payment and a category write for each further payment', () =>
         Effect.gen(function* () {
-            expect(yield* countStatements(30)).toBe(yield* countStatements(3));
+            expect((yield* countStatements(30)) - (yield* countStatements(3))).toBe(27 * WRITES_PER_PAYMENT);
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('runs as many statements for thirty payments as for three from a reconciled account with a known rate', () =>
+    it.effect('adds only the same writes for each further payment from a reconciled account with a known rate', () =>
         Effect.gen(function* () {
             const { baseInstrument: euro } = yield* upsertCurrencyRate(CurrencyEnum.EUR, CurrencyEnum.USD, 1);
 
-            expect(yield* countStatements(30, AccountTypeEnum.CASH, euro.id)).toBe(
-                yield* countStatements(3, AccountTypeEnum.CASH, euro.id)
-            );
+            const thirtyPayments = yield* countStatements(30, AccountTypeEnum.CASH, euro.id);
+            const threePayments = yield* countStatements(3, AccountTypeEnum.CASH, euro.id);
+
+            expect(thirtyPayments - threePayments).toBe(27 * WRITES_PER_PAYMENT);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -217,27 +221,29 @@ describe('attaching a group of payments to one debt', () => {
                 buildEvent(ownExpense, 2, DebtEventDirectionEnum.CLOSE, 80, 1.25),
                 buildEvent(guessedExpense, 4, DebtEventDirectionEnum.CLOSE, 80, 2)
             ]);
-            expect(yield* testDb.select().from(SyncOutboxEntityTable).orderBy(asc(SyncOutboxEntityTable.id))).toMatchObject([
-                ...events.map(({ syncId }) => ({
-                    recordType: 'DebtEvent',
-                    syncZone: PERSONAL_SYNC_ZONE,
-                    syncId,
-                    operation: SyncOutboxOperationEnum.SAVE,
-                    changedColumns: DEBT_EVENT_COLUMNS
-                })),
-                ...[
+            expect(yield* testDb.select().from(SyncOutboxEntityTable).orderBy(asc(SyncOutboxEntityTable.id))).toMatchObject(
+                [
                     { id: euroExpense, syncZone: HOUSEHOLD_SYNC_ZONE, columns: '["transaction_entries","updated_at"]' },
                     { id: income, syncZone: PERSONAL_SYNC_ZONE, columns: '["transaction_entries","updated_at"]' },
                     { id: ownExpense, syncZone: PERSONAL_SYNC_ZONE, columns: '["updated_at"]' },
                     { id: guessedExpense, syncZone: PERSONAL_SYNC_ZONE, columns: '["transaction_entries","updated_at"]' }
-                ].map(({ id, syncZone, columns }) => ({
-                    recordType: 'Transaction',
-                    syncZone,
-                    syncId: getSyncId(id),
-                    operation: SyncOutboxOperationEnum.SAVE,
-                    changedColumns: columns
-                }))
-            ]);
+                ].flatMap(({ id, syncZone, columns }, index) => [
+                    {
+                        recordType: 'DebtEvent',
+                        syncZone: PERSONAL_SYNC_ZONE,
+                        syncId: events[index].syncId,
+                        operation: SyncOutboxOperationEnum.SAVE,
+                        changedColumns: DEBT_EVENT_COLUMNS
+                    },
+                    {
+                        recordType: 'Transaction',
+                        syncZone,
+                        syncId: getSyncId(id),
+                        operation: SyncOutboxOperationEnum.SAVE,
+                        changedColumns: columns
+                    }
+                ])
+            );
             expect(
                 yield* testDb
                     .select({ id: TransactionEntityTable.id })
@@ -253,6 +259,25 @@ describe('attaching a group of payments to one debt', () => {
                 { categoryId: null, categorySource: CategorySourceEnum.USER }
             ]);
             expect(yield* fetchAccountBalance(debt.id)).toBe(-540 * PRECISION);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the debt category of a payment that is not attached to any debt yet', () =>
+        Effect.gen(function* () {
+            const { id: keptCategoryId } = yield* seed.category('Kept');
+            const account = yield* seed.account();
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
+            const marked = yield* seedPayment(account.id, 0);
+            const unmarked = yield* seedPayment(account.id, 1);
+
+            yield* setCategory(marked, keptCategoryId, CategorySourceEnum.DEBT_SETTLEMENT);
+            yield* attachMany([marked, unmarked], debt.id);
+
+            expect((yield* fetchEvents(debt.id)).map(({ transactionId }) => transactionId)).toStrictEqual([marked, unmarked]);
+            expect(yield* fetchCategories([marked, unmarked])).toStrictEqual([
+                { categoryId: keptCategoryId, categorySource: CategorySourceEnum.DEBT_SETTLEMENT },
+                { categoryId: BORROWING_CATEGORY_ID, categorySource: CategorySourceEnum.DEBT_SETTLEMENT }
+            ]);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -390,7 +415,25 @@ describe('attaching a group of payments to one debt', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('rolls back both chunks when the second one fails and attaches every payment on the next try', () =>
+    it.effect('queues each payment right after its event when the payments were saved in the same second', () =>
+        Effect.gen(function* () {
+            const account = yield* seed.account();
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
+            const transactionIds = yield* Effect.forEach([1, 2, 3], day => seedPayment(account.id, day));
+
+            vi.useFakeTimers({ now: FIRST_DAY, toFake: ['Date'] });
+            yield* testDb.update(TransactionEntityTable).set({ updatedAt: new Date(FIRST_DAY) });
+            yield* testDb.delete(SyncOutboxEntityTable);
+            yield* attachMany(transactionIds, debt.id);
+            vi.useRealTimers();
+
+            const outbox = yield* testDb.select().from(SyncOutboxEntityTable).orderBy(asc(SyncOutboxEntityTable.id));
+
+            expect(outbox.map(({ recordType }) => recordType)).toStrictEqual(transactionIds.flatMap(() => ['DebtEvent', 'Transaction']));
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rolls back more than one read batch when the last payment fails and attaches every payment on the next try', () =>
         Effect.gen(function* () {
             const account = yield* seed.account();
             const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
@@ -409,10 +452,15 @@ describe('attaching a group of payments to one debt', () => {
 
             yield* attachMany(transactionIds, debt.id);
 
-            const eventInserts = prepareSpy.mock.calls.filter(([statement]) => statement.startsWith('insert into "debt_events"'));
+            const statements = prepareSpy.mock.calls.map(([statement]) => statement);
             prepareSpy.mockRestore();
 
-            expect(eventInserts).toHaveLength(2);
+            const pairedWrites = statements.filter(statement => PAIRED_WRITE.test(statement));
+
+            expect(pairedWrites.map(statement => PAIRED_WRITE.exec(statement)?.[1])).toStrictEqual(
+                transactionIds.flatMap(() => ['debt_events', 'transactions', 'transaction_entries'])
+            );
+            expect(statements.length - pairedWrites.length).toBeLessThanOrEqual(MAX_SHARED_STATEMENTS);
 
             const entries = yield* testDb
                 .select()

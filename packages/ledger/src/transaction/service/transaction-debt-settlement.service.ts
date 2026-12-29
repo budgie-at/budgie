@@ -448,46 +448,36 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                         operatedAt: transaction.operatedAt
                     }))
                 );
-                const debtEvents = payments.map(({ transaction, primaryEntry }, index) => ({
-                    debtAccountId,
-                    transactionId: transaction.id,
-                    source: DebtEventSourceEnum.INCOME_ATTACHMENT,
-                    transactionEntryId: primaryEntry.id,
-                    direction: getDebtEventDirection(transaction, debtAccount),
-                    amount: amounts[index],
-                    ...valuations[index],
-                    operatedAt: transaction.operatedAt
-                }));
+                const categoryIds = new Map<number, number | undefined>();
 
-                for (const batch of Arr.chunksOf(debtEvents, TRANSACTION_BATCH_SIZE)) {
-                    yield* debtEventRepository.bulkCreate(batch);
-                    yield* transactionRepository.touchUpdatedAtByIds(batch.map(({ transactionId }) => transactionId));
+                for (const account of isInstallment ? [] : accounts) {
+                    const category = yield* findDebtPaymentCategory(debtAccount, account.syncZone);
+
+                    categoryIds.set(account.id, category?.id);
                 }
 
-                if (isInstallment) {
-                    yield* inheritInstallmentCategory(debtAccountId);
-                } else {
-                    for (const account of accounts) {
-                        const category = yield* findDebtPaymentCategory(debtAccount, account.syncZone);
-                        const entryIds = payments
-                            .filter(
-                                ({ primaryEntry }) =>
-                                    primaryEntry.accountId === account.id &&
-                                    isCategoryReplaceable(primaryEntry, machineGuessedCategorySources)
-                            )
-                            .map(({ primaryEntry }) => primaryEntry.id);
+                for (const [index, { transaction, primaryEntry }] of payments.entries()) {
+                    const categoryId = categoryIds.get(primaryEntry.accountId);
 
-                        if (isDefined(category)) {
-                            yield* Effect.forEach(
-                                Arr.chunksOf(entryIds, TRANSACTION_BATCH_SIZE),
-                                ids =>
-                                    transactionEntryRepository.updateByIds(ids, {
-                                        categoryId: category.id,
-                                        categorySource: CategorySourceEnum.DEBT_SETTLEMENT
-                                    }),
-                                { discard: true }
-                            );
-                        }
+                    yield* debtEventRepository.create({
+                        debtAccountId,
+                        transactionId: transaction.id,
+                        source: DebtEventSourceEnum.INCOME_ATTACHMENT,
+                        transactionEntryId: primaryEntry.id,
+                        direction: getDebtEventDirection(transaction, debtAccount),
+                        amount: amounts[index],
+                        ...valuations[index],
+                        operatedAt: transaction.operatedAt
+                    });
+                    yield* transactionRepository.touchUpdatedAt(transaction.id);
+
+                    if (isInstallment) {
+                        yield* inheritInstallmentCategory(debtAccountId);
+                    } else if (isDefined(categoryId) && isCategoryReplaceable(primaryEntry, machineGuessedCategorySources)) {
+                        yield* transactionEntryRepository.updateById(primaryEntry.id, {
+                            categoryId,
+                            categorySource: CategorySourceEnum.DEBT_SETTLEMENT
+                        });
                     }
                 }
 
