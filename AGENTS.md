@@ -118,7 +118,7 @@ The `Native runtime fingerprint` check fails any PR that moves the app's Expo fi
 From mobile-ci **v3.0.0** a pull request never runs `pod install` or `xcodebuild`
 when a base binary exists for its native key. `pr.yml`'s e2e job, the
 `media-smoke` lane and `store-screenshots.yml` all plan first on the Linux pool
-`trf-linux-amd64-4x8`: they compute the native key, fetch the base published at
+`trf-linux-amd64-2x4`: they compute the native key, fetch the base published at
 `ghcr.io/budgie-at/budgie/e2e-base`, repack this commit's JavaScript into it, and
 hand the result to the e2e suite, which drives simulators leased from the Mac
 Studio simlock farm from a Linux runner. No Mac runner slot is claimed. A Mac build happens only for

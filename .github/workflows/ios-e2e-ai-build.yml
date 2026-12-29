@@ -36,7 +36,7 @@ jobs:
             # Linux against the Mac Studio simlock farm, captured to e2e/.e2e/media in the report.
             e2e-dir: e2e
             e2e-command: SCREENSHOT_SCENES=voice-transaction-entry-1,finance-chat-1,finance-chat-answer-1,finance-chat-model-1 npx e2e run --config media.config.ts --target ios
-            e2e-runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
+            e2e-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             e2e-workers: '1'
             e2e-retries: '1'
             e2e-timeout-minutes: 45
