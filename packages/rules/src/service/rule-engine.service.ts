@@ -90,7 +90,9 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
         });
 
         const convertAtOnce: ConvertTransfersType = targetAccountIdsByTransaction =>
-            transactionTransferBatchService.convertToFirstTransferAccount(targetAccountIdsByTransaction);
+            transactionTransferBatchService
+                .convertToFirstTransferAccount(targetAccountIdsByTransaction)
+                .pipe(Effect.catchTag('TransferBatchOrderDependentError', refusal => Effect.die(refusal)));
 
         const applyInBatches = Effect.fnUntraced(function* <Item, ApplyError, SettleError>(
             items: Item[],

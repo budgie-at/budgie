@@ -34,6 +34,10 @@ import { emptyFn } from '@rnw-community/shared';
 
 import { testDb, TestLayer, testSeedService } from './context';
 
+type RuleRunError = Effect.Error<
+    ReturnType<RuleEngineService['Service']['applyRulesToTransactionIds' | 'applyRulesToTransactions' | 'applyRuleToMatchingTransactions']>
+>;
+
 const TITLE = 'Standing order';
 const PAYMENT_COUNT = 45;
 const operatedAt = new Date('2026-06-02T12:00:00.000Z');
@@ -77,17 +81,19 @@ const countStatements = Effect.fnUntraced(function* <A, E, R>(
 
 const updateAllBalances = Effect.flatMap(AccountBalanceIncrementalService, service => service.updateAllBalances(false));
 
-const seedPayments = Effect.gen(function* () {
+const seedPaymentsOf = Effect.fnUntraced(function* (amounts: readonly number[]) {
     const source = yield* testSeedService.account({ type: AccountTypeEnum.BANK });
     const target = yield* testSeedService.account({ type: AccountTypeEnum.CASH });
-    const payments = yield* Effect.forEach(Arr.range(1, PAYMENT_COUNT), index =>
-        testSeedService.manualExpense({ accountId: source.id, amount: index * 1_000_000, operatedAt, title: TITLE })
+    const payments = yield* Effect.forEach(amounts, amount =>
+        testSeedService.manualExpense({ accountId: source.id, amount, operatedAt, title: TITLE })
     );
     yield* updateAllBalances;
     const rule = yield* createRule([transferTo(target.id)]);
 
     return { payments, rule, source, target };
 });
+
+const seedPayments = seedPaymentsOf(Arr.range(1, PAYMENT_COUNT).map(index => index * 1_000_000));
 
 const makeRandom = (seed: number) => {
     let state = seed;
@@ -260,6 +266,31 @@ layer(TestLayer.pipe(Layer.provideMerge(AccountBalanceIncrementalService.layer),
                 }
 
                 expect(batchStatementCount * 5).toBeLessThan(singleStatementCount);
+            })
+        );
+
+        it.effect('books eight payments that nearly fill the exact range like one payment at a time', () =>
+            Effect.gen(function* () {
+                const [batch, single] = yield* Effect.forEach(
+                    [applyRule, (ruleId: number) => Db.transaction(applyRule(ruleId))],
+                    Effect.fnUntraced(function* (apply) {
+                        yield* resetTestDb(testDb);
+                        const { rule } = yield* seedPaymentsOf(Arr.replicate(1_000_000_000_000_001, 8));
+
+                        return { result: yield* apply(rule.id), ledger: yield* snapshot };
+                    })
+                );
+
+                expect(batch.result).toEqual({ applied: 8, failed: 0, total: 8 });
+                expect(batch).toEqual(single);
+            })
+        );
+
+        it.effect('keeps the refusal of a batch out of the errors callers see', () =>
+            Effect.sync(() => {
+                const isRefusalHidden: 'TransferBatchOrderDependentError' extends RuleRunError['_tag'] ? false : true = true;
+
+                expect(isRefusalHidden).toBe(true);
             })
         );
 
