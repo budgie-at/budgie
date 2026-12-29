@@ -182,15 +182,22 @@ const compact = Effect.flatMap(DatabaseMaintenanceService.make, service => servi
     Effect.provide(Layer.mock(SyncRecordRepository)({}))
 );
 
-const provideConnections = Effect.fnUntraced(function* (writer: DatabaseSync, readers: readonly DatabaseSync[], failingStatement?: string) {
-    const primary = yield* makeDatabase(sql => {
-        if (sql === failingStatement) {
-            throw new Error(`${sql} failed`);
-        }
+const provideConnections = Effect.fnUntraced(function* (
+    writer: DatabaseSync,
+    readers: readonly DatabaseSync[],
+    failingStatement?: string,
+    failingConnection = writer
+) {
+    const connect = (connection: DatabaseSync) =>
+        makeDatabase(sql => {
+            if (connection === failingConnection && sql === failingStatement) {
+                throw new Error(`${sql} failed`);
+            }
 
-        return writer.prepare(sql).all();
-    });
-    const [readerPrimary, readerSecondary] = yield* Effect.forEach(readers, reader => makeDatabase(sql => reader.prepare(sql).all()));
+            return connection.prepare(sql).all();
+        });
+    const primary = yield* connect(writer);
+    const [readerPrimary, readerSecondary] = yield* Effect.forEach(readers, connect);
 
     return Layer.succeed(Db, withReplicas(primary, [readerPrimary, readerSecondary]));
 }, Effect.provide(Reactivity.layer));
@@ -224,6 +231,19 @@ describe('DatabaseMaintenanceService.compact', () => {
             })
         );
 
+        it.effect.each([0, 1])('refreshes the other reader when reader %d fails', failingIndex =>
+            Effect.gen(function* () {
+                const { writer, readers } = yield* setupPayments;
+
+                yield* compact.pipe(
+                    Effect.provide(yield* provideConnections(writer, readers, 'PRAGMA writable_schema = RESET', readers[failingIndex]))
+                );
+
+                expect(readPlan(readers[failingIndex])).toContain('payments_category_idx');
+                expect(readPlan(readers[1 - failingIndex])).toContain('payments_account_idx');
+            })
+        );
+
         it.effect('still vacuums when refreshing statistics fails', () =>
             Effect.gen(function* () {
                 const { writer, readers } = yield* setupPayments;
@@ -234,6 +254,23 @@ describe('DatabaseMaintenanceService.compact', () => {
             })
         );
     });
+});
+
+const makeNamedConnections = Effect.fnUntraced(function* (isClosedAfterOptimize: boolean) {
+    const statements: string[] = [];
+    const [primary, firstReader, secondReader] = yield* Effect.forEach(['writer', 'first reader', 'second reader'], name =>
+        makeDatabase(sql => {
+            statements.push(`${name}: ${sql}`);
+
+            if (isClosedAfterOptimize && sql !== 'PRAGMA optimize') {
+                throw new Error('database is closed');
+            }
+
+            return [];
+        })
+    );
+
+    return { statements, firstReader, layer: Layer.succeed(Db, withReplicas(primary, [firstReader, secondReader])) };
 });
 
 const startRefreshing = Effect.fnUntraced(function* (databaseLayer: Layer.Layer<Db>) {
@@ -295,6 +332,55 @@ describe('DatabaseMaintenanceService.refreshStatisticsAfter', () => {
                 readers.forEach(reader => {
                     expect(readPlan(reader)).toContain('payments_account_idx');
                 });
+            })
+        );
+
+        it.effect('refreshes a free reader without waiting for a busy one', () =>
+            Effect.gen(function* () {
+                const { statements, firstReader, layer } = yield* makeNamedConnections(false);
+                const { importPayments } = yield* startRefreshing(layer);
+
+                yield* Effect.forkChild(firstReader.$client.withTransaction(Effect.never));
+                yield* importPayments;
+                yield* TestClock.adjust('1 minute');
+                expect(statements).toEqual([
+                    'first reader: BEGIN',
+                    'writer: PRAGMA optimize',
+                    'second reader: PRAGMA writable_schema = RESET'
+                ]);
+            })
+        );
+
+        it.effect('asks each reader once when the database closes during a refresh', () =>
+            Effect.gen(function* () {
+                const { statements, layer } = yield* makeNamedConnections(true);
+                const { importPayments } = yield* startRefreshing(layer);
+
+                yield* importPayments;
+                yield* TestClock.adjust('1 hour');
+                expect(statements).toEqual([
+                    'writer: PRAGMA optimize',
+                    'first reader: PRAGMA writable_schema = RESET',
+                    'second reader: PRAGMA writable_schema = RESET'
+                ]);
+            })
+        );
+
+        it.effect('keeps the refresh of a single import that going to the background cancelled', () =>
+            Effect.gen(function* () {
+                const { statements, layer } = yield* makeRecordingDatabase;
+                const { importPayments, workload } = yield* startRefreshing(layer);
+
+                yield* Effect.forkChild(workload.run(Effect.sleep('1 minute')));
+                yield* importPayments;
+                yield* TestClock.adjust('10 seconds');
+                yield* workload.interruptBackground;
+                yield* TestClock.adjust('1 hour');
+                expect(statements).toEqual([]);
+
+                yield* workload.run(Effect.void);
+                yield* TestClock.adjust('1 hour');
+                expect(statements).toEqual(REFRESH_STATEMENTS);
             })
         );
 

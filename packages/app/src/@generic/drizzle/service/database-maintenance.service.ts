@@ -5,7 +5,9 @@ import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
+import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
+import * as Schedule from 'effect/Schedule';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
@@ -79,7 +81,10 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
             const { $primary, $replicas } = yield* Db;
 
             yield* $primary.$client.unsafe('PRAGMA optimize').raw;
-            yield* Effect.forEach($replicas, ({ $client }) => $client.unsafe('PRAGMA writable_schema = RESET').raw, { discard: true });
+            yield* Effect.forEach($replicas, ({ $client }) => logAndContinue($client.unsafe('PRAGMA writable_schema = RESET').raw), {
+                concurrency: 'unbounded',
+                discard: true
+            });
         }, SqliteClient.withAsyncQuery);
 
         return {
@@ -94,14 +99,24 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
                 yield* withFileTempStore(vacuumWhenFragmented());
                 yield* vectorExit;
             }, SqliteClient.withAsyncQuery),
-            refreshStatisticsAfter: (changes: Stream.Stream<ReadonlyArray<string>>) =>
-                changes.pipe(
+            refreshStatisticsAfter: Effect.fn('DatabaseMaintenanceService.refreshStatisticsAfter')(function* (
+                changes: Stream.Stream<ReadonlyArray<string>>
+            ) {
+                const staleStatistics = yield* Latch.make();
+                const markStale = changes.pipe(
                     Stream.filter(tableNames => tableNames.includes('transactions')),
                     Stream.debounce(statisticsRefreshDebounce),
-                    Stream.runForEach(() =>
-                        logAndContinue(Effect.andThen(workload.awaitBackgroundAllowed, workload.run(refreshStatistics())))
-                    )
-                ),
+                    Stream.runForEach(() => staleStatistics.open)
+                );
+                const refreshStale = staleStatistics.await.pipe(
+                    Effect.andThen(workload.awaitBackgroundAllowed),
+                    Effect.andThen(workload.run(Effect.andThen(staleStatistics.close, refreshStatistics()))),
+                    logAndContinue,
+                    Effect.repeat(Schedule.spaced(statisticsRefreshDebounce))
+                );
+
+                yield* Effect.raceFirst(markStale, refreshStale);
+            }),
             packSyncRecords: Effect.fn('DatabaseMaintenanceService.packSyncRecords')(function* () {
                 let lastRowId: number | null = 0;
 
