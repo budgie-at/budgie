@@ -481,7 +481,11 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             );
             yield* records.some(({ recordType }) => copiedForAllTypes.has(recordType))
                 ? docRepository.markAllCopies
-                : docRepository.markCopies([...touched, ...(yield* docRepository.findDebtEventIds([...touched, ...claims]))]);
+                : docRepository.markCopies([
+                      ...touched,
+                      ...(yield* docRepository.findDebtEventIds(touched)),
+                      ...(yield* docRepository.findClaims(claims, [SyncDocStoreEnum.OWN])).map(({ syncId }) => syncId)
+                  ]);
 
             return { touched, claims };
         });

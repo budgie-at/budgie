@@ -36,10 +36,10 @@ const openCouple = (sentTo: string | null, receivedFrom: string | null) =>
     });
 
 it.effect.each([
-    { name: 'both banks name the other account', sentTo: THEIR_IBAN, receivedFrom: MY_IBAN },
-    { name: 'only the bank of the payer does', sentTo: THEIR_IBAN, receivedFrom: null },
-    { name: 'only the bank of the receiver does', sentTo: null, receivedFrom: MY_IBAN }
-])('a payment inside the family is a transfer for both when $name', ({ sentTo, receivedFrom }) =>
+    { name: 'everybody', sentTo: THEIR_IBAN, receivedFrom: MY_IBAN, sent: SENT, received: RECEIVED },
+    { name: 'the payer', sentTo: THEIR_IBAN, receivedFrom: null, sent: SENT, received: '["INCOME",0,1,null,10000000]' },
+    { name: 'the receiver', sentTo: null, receivedFrom: MY_IBAN, sent: '["EXPENSE",1,0,null,10000000]', received: RECEIVED }
+])('a payment inside the family is a transfer for $name whose bank names the other account', ({ sentTo, receivedFrom, sent, received }) =>
     Effect.gen(function* () {
         const { phone, partner, mine, theirs, settle } = yield* openCouple(sentTo, receivedFrom);
 
@@ -52,14 +52,13 @@ it.effect.each([
         yield* settle;
         yield* match(partner);
         yield* settle;
-        expect(yield* phone.column(MINE)).toEqual([SENT]);
-        expect(yield* partner.column(MINE)).toEqual([RECEIVED]);
-        yield* partner.expectCount(`transactions WHERE sync_zone = 'a' AND type = 'TRANSFER'`, 1);
+        expect(yield* phone.column(MINE)).toEqual([sent]);
+        expect(yield* partner.column(MINE)).toEqual([received]);
         yield* phone.share(mine, false);
         yield* partner.share(theirs, false);
         yield* settle;
         yield* match(phone);
-        expect(yield* phone.column(MINE)).toEqual([SENT]);
+        expect(yield* phone.column(MINE)).toEqual([sent]);
     })
 );
 
@@ -72,5 +71,18 @@ it.effect('a payment inside the family stays an expense when I gave it a categor
         yield* settle;
         yield* match(phone);
         expect(yield* phone.column(MINE)).toEqual(['["EXPENSE",1,0,1,10000000]']);
+    })
+);
+
+it.effect('the bank fee of a payment inside the family keeps its category', () =>
+    Effect.gen(function* () {
+        const { phone, partner, theirs, settle } = yield* openCouple(THEIR_IBAN, null);
+
+        yield* phone.edit(`INSERT INTO transaction_entries (type, account_id, transaction_id, amount, category_id, category_source, sync_id)
+            SELECT 'FEE', account_id, transaction_id, 1000000, 1, 'MCC_DEFAULT', 'fee' FROM transaction_entries`);
+        yield* partner.share(theirs);
+        yield* settle;
+        yield* match(phone);
+        expect((yield* phone.column(MINE)).sort()).toEqual(['["TRANSFER",1,0,1,1000000]', SENT]);
     })
 );

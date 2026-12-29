@@ -226,3 +226,29 @@ for (const isMovedBack of [true, false]) {
         })
     );
 }
+
+it.effect('the family does not see a receipt that belongs to a private payment now', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, hidden, settle } = yield* openOwnFamily;
+
+        yield* phone.bank('tx-other', { seconds: 20 });
+        yield* phone.bank('tx-third', { seconds: 30 });
+        yield* phone.edit(`UPDATE transaction_entries SET account_id = (SELECT id FROM accounts WHERE sync_id = '${hidden}')
+            WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-third')`);
+        yield* phone.edit(`UPDATE transactions SET from_account_id = (SELECT id FROM accounts WHERE sync_id = '${hidden}') WHERE external_id = 'tx-third'`);
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* settle;
+        yield* tablet.run(MOVE_RECEIPT);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* phone.run(`UPDATE transaction_receipts SET transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-third')`);
+        yield* phone.share(shared);
+        yield* settle;
+        yield* expectReceipts([phone, tablet], ['tx-third']);
+        yield* partner.expectCount(`transactions WHERE sync_zone = 'a'`, 2);
+        yield* expectReceipts([partner], []);
+        yield* phone.run('DELETE FROM transaction_receipts');
+        yield* settle;
+        yield* expectReceipts([phone, tablet], ['tx-other']);
+        yield* partner.expectCount('transaction_receipts', 1);
+    })
+);

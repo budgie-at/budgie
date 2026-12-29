@@ -1,4 +1,4 @@
-import { CloudSyncTransportError, ICloudErrorCode, ICloudAccountStatusEnum, buildHouseholdRemovalStatements } from '@budgie/cloud-sync';
+import { CloudSyncTransportError, ICloudErrorCode, ICloudAccountStatusEnum, buildZoneRemovalStatements } from '@budgie/cloud-sync';
 import {
     Db,
     HOUSEHOLD_SYNC_ZONE,
@@ -133,7 +133,7 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
             const temporaryFile = new File(Paths.cache, `cloud-backup-${startedAt.getTime()}.db`);
             const temporaryPath = decodeURIComponent(temporaryFile.uri.replace(/^file:\/\//u, ''));
             const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
-            const scrubStatements = household?.role === SyncZoneRoleEnum.PARTICIPANT ? buildHouseholdRemovalStatements('migrated.') : [];
+            const scrubStatements = household?.role === SyncZoneRoleEnum.PARTICIPANT ? buildZoneRemovalStatements('migrated.', `= '${HOUSEHOLD_SYNC_ZONE}'`) : [];
 
             yield* Effect.acquireUseRelease(
                 Effect.sync(() => {

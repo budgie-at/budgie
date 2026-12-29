@@ -344,12 +344,12 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                 yield* settingsRepository.update({ defaultAccountId: null });
                 yield* Effect.all(
                     [
+                        accountBalanceRepository.truncateOwn,
                         accountRepository.truncateOwn,
                         categoryRepository.truncateOwnCustom,
                         transactionTagsRepository.truncateOwn,
                         transactionEntryRepository.truncateOwn,
-                        transactionRepository.truncateOwn,
-                        accountBalanceRepository.truncate
+                        transactionRepository.truncateOwn
                     ],
                     { discard: true }
                 );

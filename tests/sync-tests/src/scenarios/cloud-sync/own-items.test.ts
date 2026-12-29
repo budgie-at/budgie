@@ -106,6 +106,21 @@ it.effect('limits of a budget changed on two phones all hold, and one category h
     })
 );
 
+it.effect('a limit that is removed and set again holds on both phones', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* addEverything(phone);
+        yield* settle;
+        yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 5 WHERE sync_id = 'limit'`);
+        yield* phone.run(addLimit('a-new-limit', 1, 100));
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* phone.expectCount('budget_category_limits WHERE deleted_at IS NULL AND limit_amount = 100', 1);
+        yield* tablet.expectCount('budget_category_limits WHERE deleted_at IS NULL AND limit_amount = 100', 1);
+    })
+);
+
 it.effect('a limit set by hand is not replaced by a later automatic one', () =>
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
@@ -218,7 +233,9 @@ it.effect('the family sees the categories and tags of payments it sees, and only
         yield* phone.share('budget');
         yield* settle;
         yield* partner.expectCount(`budgets WHERE sync_zone = 'a' AND name = 'Home' AND tag_id IS NOT NULL`, 1);
-        yield* partner.expectCount(`budget_sinking_funds WHERE sync_zone = 'a' AND recurring_series_id IS NOT NULL`, 1);
+        yield* partner.expectCount(`budget_sinking_funds WHERE sync_zone = 'a' AND name = 'Car'`, 1);
+        yield* partner.expectCount(`recurring_series WHERE sync_zone = 'a'`, 0);
+        expect(everything()).not.toContain('Rent');
         yield* phone.share(shared, false);
         yield* phone.share('budget', false);
         yield* phone.share(hidden);
@@ -301,5 +318,39 @@ it.effect('the archive shows my archived accounts, not those deleted for good an
         for (const device of [phone, tablet]) {
             expect((yield* listArchive(device)).map(({ syncId }) => syncId)).toEqual([shared]);
         }
+    })
+);
+
+it.effect('the family never learns the new name of a tag whose last shared payment became private', () =>
+    Effect.gen(function* () {
+        const { phone, shared, settle, published } = yield* openOwnFamily;
+
+        yield* phone.run(ADD_TAG);
+        yield* phone.run(`INSERT INTO transaction_tags (transaction_id, tag_id, is_primary, source, sync_id, sync_zone)
+            SELECT id, ${idOf('tags', 'my-tag')}, 0, 'USER', 'line', 'personal' FROM transactions WHERE external_id = 'tx-expense'`);
+        yield* phone.share(shared);
+        yield* settle;
+        expect(published()).toContain('Trip');
+        yield* phone.share(shared, false);
+        yield* phone.run(`UPDATE tags SET title = 'Secret' WHERE sync_id = 'my-tag'`);
+        yield* settle;
+        expect(published()).not.toContain('Secret');
+    })
+);
+
+it.effect('the family does not see what was removed from a budget before it was shared', () =>
+    Effect.gen(function* () {
+        const { phone, partner, settle, published } = yield* openOwnFamily;
+
+        yield* addEverything(phone);
+        yield* phone.run(`UPDATE budget_sinking_funds SET deleted_at = 5`);
+        yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 5`);
+        yield* phone.share('budget');
+        yield* settle;
+        yield* partner.expectCount(`budgets WHERE sync_zone = 'a'`, 1);
+        yield* partner.expectCount('budget_category_limits', 0);
+        yield* partner.expectCount('budget_sinking_funds', 0);
+        expect(published()).not.toContain('Car');
+        expect(published()).not.toContain('Mine');
     })
 );

@@ -8,6 +8,8 @@ import { makeFamilyZone, openOwnDevices, settleOwnDevices } from '../../harness/
 const MY_ACCOUNTS = `SELECT title AS value FROM accounts WHERE sync_zone = 'personal' ORDER BY 1`;
 const FAMILY_ROWS = `SELECT json_array(a.title, t.title, e.amount) AS value FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id
     INNER JOIN accounts a ON a.id = e.account_id WHERE t.sync_zone = 'b' ORDER BY 1`;
+const FAMILY_BALANCES = `SELECT json_array(a.title, a.type, b.amount) AS value FROM accounts a INNER JOIN account_balances b ON b.account_id = a.id
+    WHERE a.sync_zone = 'b' ORDER BY 1`;
 const FOREIGN = ['transactions', 'transaction_entries', 'accounts', 'categories', 'tags', 'sync_record', 'sync_outbox', 'sync_pending'];
 const PREPARE_COPY = PORTABLE_COPY_STATEMENTS.filter(statement => statement.startsWith('DELETE') || statement.startsWith('UPDATE'));
 const NEW_CSV = [
@@ -26,6 +28,7 @@ const openCouple = Effect.gen(function* () {
         yield* device.join(family);
     }
 
+    yield* partner.run(`UPDATE accounts SET type = 'CRYPTO_SYNC' WHERE id = (SELECT MIN(id) FROM accounts)`);
     yield* phone.bank('tx-expense');
     yield* partner.bank('tx-income');
 
@@ -33,6 +36,11 @@ const openCouple = Effect.gen(function* () {
         for (const syncId of yield* device.column<string>(`SELECT sync_id AS value FROM accounts`)) {
             yield* device.share(syncId);
         }
+    }
+
+    for (const device of devices) {
+        yield* device.run(`INSERT INTO categories (title, title_search, icon, sync_id) VALUES ('Kids', 'kids', 'Wallet', 'kids')`);
+        yield* device.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE sync_id = 'kids'), category_source = 'USER'`);
     }
 
     yield* settleOwnDevices(devices);
@@ -58,6 +66,7 @@ it.effect('a CSV file holds only my payments, and importing one replaces only mi
     Effect.gen(function* () {
         const phone = yield* openCouple;
         const theirs = yield* phone.column(FAMILY_ROWS);
+        const theirBalances = yield* phone.column(FAMILY_BALANCES);
         const csv = yield* phone.onServices(
             Effect.flatMap(ExporterService, service => service.exportToCsv()).pipe(Effect.provide(ExporterService.layer))
         );
@@ -71,5 +80,6 @@ it.effect('a CSV file holds only my payments, and importing one replaces only mi
         );
         expect(yield* phone.column(MY_ACCOUNTS)).toEqual(['vault USD']);
         expect(yield* phone.column(FAMILY_ROWS)).toEqual(theirs);
+        expect(yield* phone.column(FAMILY_BALANCES)).toEqual(theirBalances);
     })
 );

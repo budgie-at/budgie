@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
+import { and, eq, exists, gte, inArray, isNotNull, isNull, ne, notInArray, or } from 'drizzle-orm';
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -9,6 +9,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared'
 import { LanguageEnum } from '../../@generic/enum/language.enum';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
+import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { RETYPED_TRANSFER_SQL } from '../constant/retyped-transfer-sql.constant';
 import { TransactionConsolidationTypeEnum } from '../enum/transaction-consolidation-type.enum';
@@ -287,7 +288,12 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
                         db
                             .update(TransactionEntryEntityTable)
                             .set({ categoryId: null })
-                            .where(inArray(TransactionEntryEntityTable.transactionId, [...ids]))
+                            .where(
+                                and(
+                                    inArray(TransactionEntryEntityTable.transactionId, [...ids]),
+                                    ne(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.FEE)
+                                )
+                            )
                     );
                 }, Db.transaction),
                 clearConsolidationParent: (canonicalTransactionId: number) =>

@@ -154,3 +154,87 @@ it.effect('after a restore iCloud wins, and what it does not know is added', () 
         expect(yield* phone.column(LIVE)).toEqual(yield* tablet.column(LIVE));
     })
 );
+
+it.effect('the switch stops while something still waits or this phone does not know who I am', () =>
+    Effect.gen(function* () {
+        const { phone, partner } = yield* openOldFamily;
+
+        yield* phone.run(`INSERT INTO sync_pending (record_type, sync_zone, sync_id, missing_record_type, missing_sync_id, payload)
+            VALUES ('Transaction', 'personal', 'waiting', 'accounts', 'unknown', '{}')`);
+        expect(yield* Effect.flip(phone.provide(phone.switching.prepare()))).toMatchObject({ reason: 'RECORDS_WAITING' });
+        yield* partner.run(`UPDATE settings SET cloud_user_record_name = NULL`);
+        expect(yield* Effect.flip(partner.provide(partner.switching.prepare()))).toMatchObject({ reason: 'OWNER_UNKNOWN' });
+        yield* partner.expectCount(`accounts WHERE sync_zone = 'household'`, 2);
+    })
+);
+
+it.effect('the switch keeps shared categories, tags and rules under the same identity for everybody', () =>
+    Effect.gen(function* () {
+        const { phone, partner, sync } = yield* openOldFamily;
+        const labels = `SELECT json_array(sync_id, title) AS value FROM categories WHERE title = 'Shared' AND sync_zone = 'personal'
+            UNION ALL SELECT json_array(sync_id, title) FROM tags WHERE title = 'Shared' AND sync_zone = 'personal'
+            UNION ALL SELECT json_array(r.sync_id, c.title) FROM rules r INNER JOIN rule_actions a ON a.rule_id = r.id INNER JOIN categories c ON c.id = a.category_id
+                WHERE r.sync_zone = 'personal' AND a.sync_zone = 'personal' ORDER BY 1`;
+
+        yield* phone.run(`INSERT INTO categories (title, title_search, icon, sync_id, sync_zone) VALUES ('Shared', 'shared', 'Wallet', 'shared-category', 'household')`);
+        yield* phone.run(`INSERT INTO tags (title, title_search, sync_id, sync_zone) VALUES ('Shared', 'shared', 'shared-tag', 'household')`);
+        yield* phone.run(`INSERT INTO rules (sync_id, sync_zone) VALUES ('shared-rule', 'household')`);
+        yield* phone.run(`INSERT INTO rule_actions (rule_id, type, category_id, sync_id, sync_zone) SELECT r.id, 'SET_CATEGORY', c.id, 'shared-action', 'household'
+            FROM rules r, categories c WHERE r.sync_id = 'shared-rule' AND c.sync_id = 'shared-category'`);
+        yield* Effect.forEach([phone, partner, phone], sync);
+        yield* partner.run(`INSERT INTO categories (title, title_search, icon, sync_id, sync_zone) VALUES ('Shared', 'shared', 'Wallet', 'twin', 'personal')`);
+        yield* partner.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE sync_id = 'twin') WHERE sync_zone = 'personal'`);
+
+        const [before] = yield* partner.column<number>(`SELECT COUNT(*) AS value FROM transaction_entries WHERE sync_zone = 'personal'`);
+
+        for (const device of [phone, partner]) {
+            yield* device.provide(device.switching.prepare());
+            expect(yield* device.column(labels)).toEqual(['["shared-category","Shared"]', '["shared-rule","Shared"]', '["shared-tag","Shared"]']);
+        }
+
+        expect(before).toBeGreaterThan(0);
+        yield* partner.expectCount(
+            `transaction_entries e INNER JOIN categories c ON c.id = e.category_id WHERE c.sync_id = 'shared-category'`,
+            before
+        );
+    })
+);
+
+it.effect('the switch keeps a repayment whose payment belongs to somebody else', () =>
+    Effect.gen(function* () {
+        const { phone } = yield* openOldFamily;
+
+        yield* phone.run(`UPDATE accounts SET type = 'DEBT', debt_type = 'BORROWED', target_balance = 50 WHERE title = 'a-mono-to'`);
+        yield* phone.run(`INSERT INTO debt_events (debt_account_id, transaction_id, direction, source, amount, sync_id, sync_zone)
+            SELECT (SELECT id FROM accounts WHERE title = 'a-mono-to'), id, 'CLOSE', 'TRANSFER', 20, 'repayment', 'personal'
+            FROM transactions WHERE external_id = 'b-extra'`);
+        yield* phone.refreshBalances;
+
+        const before = yield* balancesOf(phone);
+
+        yield* phone.provide(phone.switching.prepare());
+        yield* phone.expectCount(`debt_events WHERE transaction_id IS NULL AND deleted_at IS NULL`, 1);
+        yield* phone.refreshBalances;
+        expect(yield* balancesOf(phone)).toEqual(before);
+    })
+);
+
+it.effect('another phone drops an account the first one did not have and keeps what is added meanwhile', () =>
+    Effect.gen(function* () {
+        const { phone, tablet } = yield* openOldFamily;
+
+        yield* switchFirst(phone);
+        yield* tablet.openAccount('only-here');
+        yield* tablet.run(`UPDATE settings SET default_account_id = (SELECT id FROM accounts WHERE external_id = 'only-here')`);
+        yield* tablet.provide(tablet.switching.prepare());
+        yield* tablet.run(`DELETE FROM sync_outbox`);
+        yield* tablet.run(`INSERT INTO transactions (type, title, comment, exchange_rate, sync_id) VALUES ('EXPENSE', '', 'Added meanwhile', 1, 'meanwhile')`);
+        yield* tablet.fetch;
+        yield* tablet.provide(tablet.switching.removeUnknown);
+        yield* tablet.expectCount(`accounts WHERE external_id = 'only-here'`, 0);
+        yield* tablet.expectCount('settings WHERE default_account_id IS NULL', 1);
+        yield* settleOwnDevices([tablet, phone]);
+        expect(yield* phone.column(TITLES)).toContain('Added meanwhile');
+        expect(yield* tablet.column(LIVE)).toEqual(yield* phone.column(LIVE));
+    })
+);

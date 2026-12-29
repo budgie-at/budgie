@@ -1,5 +1,5 @@
 import { assertStoredBalancesMatchLedger, buildTestDb, TestSeedService } from '@budgie-at/test-kit';
-import { buildHouseholdRemovalStatements, CloudSyncHouseholdService, CloudSyncService } from '@budgie/cloud-sync';
+import { buildZoneRemovalStatements, CloudSyncHouseholdService, CloudSyncService } from '@budgie/cloud-sync';
 import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
@@ -354,7 +354,7 @@ describe('cloud-sync/the household ends for a person with transfers to a shared 
         it.effect.each(briefRows)('keeps the private money of $name in a backup: $delivery', ({ write, balance, delivery }) =>
             Effect.gen(function* () {
                 yield* start(write, delivery);
-                yield* Effect.forEach(buildHouseholdRemovalStatements(''), statement => testDb.$client.unsafe(statement));
+                yield* Effect.forEach(buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`), statement => testDb.$client.unsafe(statement));
                 expect(yield* balancesOf(testDb)).toEqual({ Private: balance });
                 yield* assertStoredBalancesMatchLedger(testDb);
             })

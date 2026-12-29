@@ -59,7 +59,6 @@ export type { SyncCellType } from './apply/type/sync-cell.type';
 export { isSyncAggregateRecordType } from './upload/type-guard/is-sync-aggregate-record-type.type-guard';
 export { listClearedSyncFields } from './mapping/utils/list-cleared-sync-fields.util';
 export { HouseholdMembershipService } from './household/service/household-membership.service';
-export { buildHouseholdRemovalStatements } from './household/utils/build-household-removal-statements.util';
 export { buildZoneRemovalStatements } from './household/utils/build-zone-removal-statements.util';
 export { ICloudErrorCode } from './transport/enum/icloud-error-code.enum';
 export { ICloudSyncScope } from './transport/enum/icloud-sync-scope.enum';

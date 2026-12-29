@@ -23,6 +23,7 @@ import { BankIntegrationEntityTable } from '../../bank-integration/table/bank-in
 import { SyncRecordTypeEnum } from '../../cloud-sync/enum/sync-record-type.enum';
 import { buildDuplicateAccountSql } from '../../cloud-sync/utils/build-duplicate-account-sql.util';
 import { buildHouseholdOwnershipSql } from '../../cloud-sync/utils/build-household-ownership-sql.util';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { DebtEventDirectionEnum } from '../../debt-event/enum/debt-event-direction.enum';
 import { DebtEventEntityTable } from '../../debt-event/table/debt-event-entity.table';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
@@ -497,7 +498,16 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
         upsert: (balance: Pick<AccountBalanceCreateEntityInterface, 'accountId' | 'amount'>) => bulkUpsert([balance]),
         getByAccountIds: (accountIds: number[]) =>
             Db.query(db => db.select().from(AccountBalanceEntityTable).where(inArray(AccountBalanceEntityTable.accountId, accountIds))),
-        truncate: Db.query(db => db.delete(AccountBalanceEntityTable)),
+        truncateOwn: Db.query(db =>
+            db
+                .delete(AccountBalanceEntityTable)
+                .where(
+                    inArray(
+                        AccountBalanceEntityTable.accountId,
+                        db.select({ id: AccountEntityTable.id }).from(AccountEntityTable).where(isOwnRow(AccountEntityTable))
+                    )
+                )
+        ),
         truncateExceptBankAuthoritative: Db.query(db =>
             db
                 .delete(AccountBalanceEntityTable)

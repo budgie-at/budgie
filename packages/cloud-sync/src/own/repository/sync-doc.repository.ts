@@ -105,12 +105,18 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
         const selectUnknown = SYNC_RECORD_ORDER.map(
             recordType => `SELECT '${recordType}' AS recordType, sync_id AS syncId FROM ${SYNC_RECORD_DEFINITIONS[recordType].parent.tableName}
                 WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'
-                    AND sync_id NOT IN (SELECT sync_id FROM sync_record WHERE sync_zone = '${SyncDocStoreEnum.OWN}')`
+                    AND sync_id NOT IN (SELECT sync_id FROM sync_record WHERE sync_zone IN (${ownStores.map(store => `'${store}'`).join(', ')}))
+                    AND sync_id NOT IN (SELECT sync_id FROM sync_outbox WHERE sync_zone = '${PERSONAL_SYNC_ZONE}')`
         ).join(' UNION ALL ');
 
         return {
             findDocs,
-            findUnknownIds: Effect.map(Db.unsafeRead<{ readonly syncId: string }>(selectUnknown), rows => rows.map(({ syncId }) => syncId)),
+            findUnknownIds: Effect.map(
+                Db.unsafeRead<{ readonly syncId: string }>(
+                    `SELECT syncId FROM (${selectUnknown}) WHERE syncId NOT IN (SELECT sync_id FROM categories WHERE is_default OR is_system_category)`
+                ),
+                rows => rows.map(({ syncId }) => syncId)
+            ),
             markUnknown: change(
                 'sync_outbox',
                 `INSERT INTO sync_outbox (record_type, sync_zone, sync_id) SELECT recordType, '${PERSONAL_SYNC_ZONE}', syncId
@@ -270,15 +276,10 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
             findMissingIds: (syncIds: readonly string[]) =>
                 Effect.map(
                     Db.unsafeRead<{ readonly syncId: string }>(
-                        `SELECT value AS syncId FROM json_each(?2) WHERE ${[
-                            'accounts',
-                            'transactions',
-                            'categories',
-                            'tags',
-                            'bank_integrations'
-                        ]
-                            .map(table => `NOT EXISTS (SELECT 1 FROM ${table} WHERE sync_zone = ?1 AND sync_id = value)`)
-                            .join(' AND ')}`,
+                        `SELECT value AS syncId FROM json_each(?2) WHERE ${SYNC_RECORD_ORDER.map(
+                            recordType =>
+                                `NOT EXISTS (SELECT 1 FROM ${SYNC_RECORD_DEFINITIONS[recordType].parent.tableName} WHERE sync_zone = ?1 AND sync_id = value)`
+                        ).join(' AND ')}`,
                         [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
                     ),
                     rows => new Set(rows.map(({ syncId }) => syncId))
@@ -306,14 +307,15 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                 SyncDocStoreEnum.OWN
             ),
             findMarkedCopies: (limit: number) =>
-                Db.query(db =>
-                    db.query.SyncOutboxEntityTable.findMany({
-                        columns: { syncId: true },
-                        where: { syncZone: SyncDocStoreEnum.FAMILY },
-                        orderBy: { id: 'asc' },
-                        limit
-                    })
-                ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId)))
+                Effect.map(
+                    Db.unsafeRead<{ readonly syncId: string; readonly isLabel: number }>(
+                        `SELECT mark.sync_id AS syncId, COALESCE(own.record_type IN (?3, ?4), 0) AS isLabel FROM sync_outbox mark
+                        LEFT JOIN sync_record own ON own.sync_zone = ?2 AND own.sync_id = mark.sync_id
+                        WHERE mark.sync_zone = ?1 ORDER BY isLabel, mark.id LIMIT ?5`,
+                        [SyncDocStoreEnum.FAMILY, SyncDocStoreEnum.OWN, SyncRecordTypeEnum.CATEGORY, SyncRecordTypeEnum.TAG, limit]
+                    ),
+                    rows => rows.filter(({ isLabel }) => isLabel === rows[0].isLabel).map(({ syncId }) => syncId)
+                )
         };
     })
 }) {

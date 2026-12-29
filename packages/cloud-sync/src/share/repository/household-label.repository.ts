@@ -58,6 +58,15 @@ export const makeHouseholdLabelQueries = () => {
             select<{ readonly id: number }>(`SELECT id FROM "${tableName}" WHERE sync_zone = ? ORDER BY id`, [zone]).pipe(
                 Effect.map(rows => rows.map(({ id }) => id))
             ),
+        findSharedLabels: (tableName: string) =>
+            select<{ readonly id: number; readonly ownId: number | null; readonly isSameRow: number }>(
+                `SELECT shared.id AS id, own.id AS ownId, own.sync_id = shared.sync_id AS isSameRow FROM "${tableName}" shared
+                    LEFT JOIN "${tableName}" own ON own.id = (SELECT named.id FROM "${tableName}" named WHERE named.sync_zone = ?2
+                        AND (named.sync_id = shared.sync_id OR ${isSameLabel('named', 'shared', tableName)})
+                        ORDER BY named.sync_id = shared.sync_id DESC, named.id LIMIT 1)
+                    WHERE shared.sync_zone = ?1 ORDER BY shared.id`,
+                [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE]
+            ),
         repointLabelReferences: (tableName: string, fromId: number, toId: number) =>
             Effect.forEach(
                 HOUSEHOLD_LABEL_REFERENCES[tableName] ?? [],

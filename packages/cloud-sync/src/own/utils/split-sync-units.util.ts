@@ -17,6 +17,8 @@ import type { SyncMergeLinksInterface } from '../interface/sync-merge-links.inte
 
 const SYNC_CATEGORY_FIELDS = ['categorySyncId', 'categorySource'];
 
+const liveLast = Order.mapInput(Order.Boolean, (line: EncodedSyncFieldsType) => !isDefined(line['deletedAt']));
+
 const splitLines = (fields: EncodedSyncFieldsType): Readonly<Record<string, EncodedSyncFieldsType>> => {
     const lines = readSyncLines(fields['entries']).map(line => omitSyncFields(line, ['originalTransactionSyncId', 'updatedAt']));
     const only = findOnlyCategoryLine(lines);
@@ -45,8 +47,8 @@ export const splitSyncUnits = (
     };
 
     for (const [field, key] of Object.entries(SYNC_LINE_KEYS)) {
-        for (const line of readSyncLines(fields[field])) {
-            add(`${field}/${line[key]}`, omitSyncFields(line, ['updatedAt']));
+        for (const line of Arr.sort(readSyncLines(fields[field]), liveLast)) {
+            units[`${field}/${line[key]}`] = omitSyncFields(line, ['updatedAt']);
         }
     }
 

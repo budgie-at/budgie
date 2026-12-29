@@ -23,6 +23,8 @@ export const buildZoneRemovalStatements = (databasePrefix: string, zones: string
         WHERE (own.transaction_id = transactions.id OR own.original_transaction_id = transactions.id) AND own.account_id NOT IN (${removedAccountIds}))`;
 
     return [
+        `UPDATE ${databasePrefix}debt_events SET transaction_id = NULL, transaction_entry_id = NULL
+            WHERE NOT (${zoneFilter}) AND transaction_id IN (${removedIds('transactions')})`,
         ...['from_account_id', 'to_account_id'].map(
             column =>
                 `UPDATE ${databasePrefix}transactions SET ${column} = NULL WHERE ${column} IN (${removedAccountIds}) AND ${hasPrivateHalf}`
