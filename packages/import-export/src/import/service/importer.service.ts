@@ -377,6 +377,20 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                     )
                 );
                 const transactions = results.filter(Result.isSuccess).map(result => result.success);
+                const rowErrors = results.filter(Result.isFailure).map(result => result.failure);
+
+                yield* Effect.forEach(
+                    rowErrors,
+                    rowError => Effect.logError('row:process-error', { errorMessage: rowError.message, rowColumns: rowError.rowColumns }),
+                    { discard: true }
+                );
+
+                if (!isNotEmptyArray(transactions)) {
+                    const [{ reason, rowColumns }] = rowErrors;
+
+                    return yield* ImportRowError.make({ reason: `No transactions could be imported: ${reason}`, rowColumns });
+                }
+
                 const createdTransactions = yield* transactionService.bulkCreate(transactions);
 
                 yield* accountBalanceIncrementalService.updateAllBalances(true);
@@ -384,7 +398,7 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                 return {
                     transactionIds: createdTransactions.map(transaction => transaction.id),
                     transactions,
-                    rowErrors: results.filter(Result.isFailure).map(result => result.failure)
+                    rowErrors
                 } satisfies CsvImportResultInterface;
             },
             effect => Db.transaction(effect)
@@ -394,15 +408,8 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
             replaceAll: Effect.fn('ImporterService.replaceAll')(function* (columnMap: ImporterColumnMapInterface, csvText: string) {
                 const rows = yield* parseCsv(csvText);
                 const instrumentsMap = yield* initializeInstruments();
-                const result = yield* importRows(rows, columnMap, instrumentsMap);
 
-                yield* Effect.forEach(
-                    result.rowErrors,
-                    rowError => Effect.logError('row:process-error', { errorMessage: rowError.message, rowColumns: rowError.rowColumns }),
-                    { discard: true }
-                );
-
-                return result;
+                return yield* importRows(rows, columnMap, instrumentsMap);
             })
         };
     })
