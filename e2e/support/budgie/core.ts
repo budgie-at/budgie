@@ -185,6 +185,33 @@ export async function expectSettledId(ctx: Ctx, testId: string): Promise<void> {
     throw new Error(`${testId} kept moving for 5s`);
 }
 
+export async function expectReadingOrder(ctx: Ctx, testIds: readonly string[]): Promise<void> {
+    await expect
+        .poll(
+            async () => {
+                let previous: { x: number; y: number; height: number } | null = null;
+                for (const testId of testIds) {
+                    const locator = byId(ctx.screen, testId);
+                    const box = (await locator.isVisible()) ? await locator.boundingBox() : null;
+                    if (box === null) {
+                        return false;
+                    }
+                    if (previous !== null) {
+                        const isSameRow = Math.abs(box.y - previous.y) < previous.height / 2;
+                        if (isSameRow ? box.x <= previous.x : box.y <= previous.y) {
+                            return false;
+                        }
+                    }
+                    previous = box;
+                }
+
+                return true;
+            },
+            { timeout: 10_000 }
+        )
+        .toBe(true);
+}
+
 export async function clearSearch(ctx: Ctx, testId: string): Promise<void> {
     if (isIos(ctx)) {
         await byId(ctx.screen, testId).clear();

@@ -19,35 +19,6 @@ const ALL = [
 const CATEGORY_SEARCH = 'TransactionFilters.CategorySearchInput';
 const categoryOption = (name: string) => `TransactionFilters.CategoryOption.${name}`;
 
-const expectReadingOrder = async (ctx: b.Ctx, testIds: readonly string[]) => {
-    for (const testId of testIds) {
-        await b.expectId(ctx, testId);
-    }
-    await expect
-        .poll(
-            async () => {
-                let previous: { x: number; y: number; height: number } | null = null;
-                for (const testId of testIds) {
-                    const box = await b.byId(ctx.screen, testId).boundingBox();
-                    if (box === null) {
-                        return false;
-                    }
-                    if (previous !== null) {
-                        const isSameRow = Math.abs(box.y - previous.y) < previous.height / 2;
-                        if (isSameRow ? box.x <= previous.x : box.y <= previous.y) {
-                            return false;
-                        }
-                    }
-                    previous = box;
-                }
-
-                return true;
-            },
-            { timeout: 10_000 }
-        )
-        .toBe(true);
-};
-
 test('14 transaction filters', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
@@ -201,7 +172,7 @@ test('14 transaction filters', { tags: ['transactions'] }, async ({ budgie }) =>
             await id(CATEGORY_SEARCH).press('Enter');
         };
         const ranked = (...options: string[]) =>
-            expectReadingOrder(
+            b.expectReadingOrder(
                 ctx,
                 options.map(option => `${option}.Label`)
             );
@@ -219,6 +190,7 @@ test('14 transaction filters', { tags: ['transactions'] }, async ({ budgie }) =>
         await search('Missing');
         await b.tapId(ctx, missingRate);
         await b.clearSearch(ctx, CATEGORY_SEARCH);
+        await id(CATEGORY_SEARCH).press('Enter');
         await ranked(income, missingRate, expense);
         await expect(id('TransactionFilters.CategoryApplyButton')).toHaveText('Show 2 categories');
         await b.tapId(ctx, 'TransactionFilters.CategoryApplyButton');

@@ -11,35 +11,6 @@ const MOST_USED_CARDS = ['Groceries', 'Restaurants & Cafes', 'Housing & Utilitie
     name => `CategoryPickerBottomSheet.Card.${name}.Label`
 );
 
-const expectReadingOrder = async (ctx: b.Ctx, testIds: readonly string[]) => {
-    for (const testId of testIds) {
-        await b.expectId(ctx, testId);
-    }
-    await expect
-        .poll(
-            async () => {
-                let previous: { x: number; y: number; height: number } | null = null;
-                for (const testId of testIds) {
-                    const box = await b.byId(ctx.screen, testId).boundingBox();
-                    if (box === null) {
-                        return false;
-                    }
-                    if (previous !== null) {
-                        const isSameRow = Math.abs(box.y - previous.y) < previous.height / 2;
-                        if (isSameRow ? box.x <= previous.x : box.y <= previous.y) {
-                            return false;
-                        }
-                    }
-                    previous = box;
-                }
-
-                return true;
-            },
-            { timeout: 10_000 }
-        )
-        .toBe(true);
-};
-
 for (const dismissKeyboard of [false, true]) {
     test(
         `48 searched category applies from categorize inbox (${dismissKeyboard ? 'keyboard Done' : 'keyboard open'})`,
@@ -52,12 +23,12 @@ for (const dismissKeyboard of [false, true]) {
             await b.tapId(ctx, COFFEE);
             await b.tapText(ctx, 'More categories');
             await b.expectSettledId(ctx, 'CategoryPickerBottomSheet.Input');
-            await expectReadingOrder(ctx, MOST_USED_CARDS);
+            await b.expectReadingOrder(ctx, MOST_USED_CARDS);
             await b.fillId(ctx, 'CategoryPickerBottomSheet.Input', 'zzzz');
             await expect(ctx.screen.getByRole('button', { name: /zzzz/u })).toBeVisible();
             await b.expectNoId(ctx, 'CategoryPickerBottomSheet.Card.Groceries');
             await b.clearSearch(ctx, 'CategoryPickerBottomSheet.Input');
-            await expectReadingOrder(ctx, MOST_USED_CARDS);
+            await b.expectReadingOrder(ctx, MOST_USED_CARDS);
             await b.fillId(ctx, 'CategoryPickerBottomSheet.Input', 'Grocer');
             if (dismissKeyboard) {
                 await b.done(ctx);
