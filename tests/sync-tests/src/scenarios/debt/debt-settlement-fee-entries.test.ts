@@ -259,12 +259,11 @@ describe('debt settlement fee entries', () => {
             yield* transactionDebtSettlementService.attach({ transactionId: transaction.id, debtAccountId: debtAccount.id });
             yield* transactionService.updateById(transaction.id, buildPlainExpenseUpdateInput(cashAccount.id, UPDATED_ENTRY_AMOUNT));
 
-            const staleEntry = yield* fetchEntryById(originalEntry.id);
-            const [newPrimaryEntry] = yield* fetchLivePrimaryEntries(transaction.id);
+            const [primaryEntry] = yield* fetchLivePrimaryEntries(transaction.id);
             const debtEvent = yield* fetchLiveDebtEvent(transaction.id);
 
-            expect(staleEntry).toBeUndefined();
-            expect(debtEvent.transactionEntryId).toBe(newPrimaryEntry.id);
+            expect(primaryEntry.id).toBe(originalEntry.id);
+            expect(debtEvent.transactionEntryId).toBe(originalEntry.id);
             expect(debtEvent.amount).toBe(UPDATED_ENTRY_AMOUNT * PRECISION);
             expect(debtEvent.baseAmount).toBe(UPDATED_ENTRY_AMOUNT * PRECISION);
             expect(yield* fetchDebtProgress(debtAccount.id)).toEqual({ paidAmount: 0, totalAmount: 300 + UPDATED_ENTRY_AMOUNT });

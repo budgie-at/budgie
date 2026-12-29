@@ -5,9 +5,9 @@ import {
     SYNC_DELETED_RECORD_TYPE,
     RANDOM_SYNC_ID_SQL,
     SYNC_IDENTITY_TABLES,
-    SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
-    SyncApplyStateRepository
+    SyncApplyStateRepository,
+    SyncRecordRepository
 } from '@budgie/contracts';
 import { sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
@@ -15,10 +15,11 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncAccountBalanceRefresher } from '../../apply/service/sync-account-balance-refresher.service';
-import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
+import { SyncMergeService } from '../../apply/service/sync-merge.service';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareService } from '../../share/service/household-share.service';
+import { buildRemappedMembersSql } from '../../share/utils/build-remapped-members-sql.util';
 import { buildHouseholdRemovalStatements } from '../utils/build-household-removal-statements.util';
 
 export class HouseholdMembershipService extends Context.Service<HouseholdMembershipService>()(
@@ -29,6 +30,8 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
             const householdShareService = yield* HouseholdShareService;
             const balanceRefresher = yield* SyncAccountBalanceRefresher;
             const outboxRepository = yield* SyncOutboxRepository;
+            const recordRepository = yield* SyncRecordRepository;
+            const mergeService = yield* SyncMergeService;
             const identityTableNames = SYNC_IDENTITY_TABLES.map(table => table.name);
             const movedTableNames = identityTableNames.filter(tableName => tableName !== 'categories' && tableName !== 'tags');
             const touchedTables = [
@@ -47,9 +50,12 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 .filter(({ recordType }) => recordType !== SyncRecordTypeEnum.TRANSACTION_LEG)
                 .map(({ recordType, parent }) => ({ recordType, tableName: parent.tableName }));
 
-            const findHouseholdAccountIds = Db.query(db =>
-                db.$client.unsafe<{ readonly id: number }>('SELECT id FROM accounts WHERE sync_zone = ?', [HOUSEHOLD_SYNC_ZONE])
-            ).pipe(Effect.map(rows => rows.map(({ id }) => id)));
+            const findHouseholdAccounts = Db.query(db =>
+                db.$client.unsafe<{ readonly id: number; readonly syncId: string }>(
+                    'SELECT id, sync_id AS syncId FROM accounts WHERE sync_zone = ?',
+                    [HOUSEHOLD_SYNC_ZONE]
+                )
+            );
 
             const removeHouseholdRows = Db.mutation(
                 { type: 'delete', tables: touchedTables },
@@ -81,13 +87,7 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 )
             );
 
-            const remapSyncIdsSql = (column: string) => `(
-                SELECT json_group_array(value) FROM (
-                    SELECT COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value) AS value
-                    FROM json_each(rejected_group.${column}) member
-                    ORDER BY value
-                )
-            )`;
+            const remappedMemberSql = `COALESCE((SELECT t.sync_id FROM household_transaction_sync_ids AS captured INNER JOIN transactions AS t ON t.id = captured.id WHERE captured.old_sync_id = member.value), member.value)`;
 
             const findRemappedGroupOwners = Db.query(db =>
                 db.$client.unsafe<{ readonly syncId: string; readonly syncZone: string }>(
@@ -102,11 +102,32 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 { type: 'update', tables: [rejectedGroupsTable] },
                 Effect.forEach(
                     [
-                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = ${remapSyncIdsSql('member_sync_ids')}, transfer_member_sync_ids = ${remapSyncIdsSql('transfer_member_sync_ids')} WHERE ${hasCapturedMemberSql}`,
+                        `UPDATE OR IGNORE ${rejectedGroupsTable} AS rejected_group SET member_sync_ids = ${buildRemappedMembersSql('member_sync_ids', remappedMemberSql)}, transfer_member_sync_ids = ${buildRemappedMembersSql('transfer_member_sync_ids', remappedMemberSql)} WHERE ${hasCapturedMemberSql}`,
                         `DROP TABLE household_transaction_sync_ids`
                     ],
                     statement => Db.query(db => db.$client.unsafe(statement)),
                     { discard: true }
+                )
+            );
+
+            const findPersonalTransfers = Db.query(db =>
+                db.$client.unsafe<{ readonly syncId: string; readonly syncZone: string }>(
+                    `SELECT DISTINCT t.sync_id AS syncId, t.sync_zone AS syncZone FROM transactions t
+                    INNER JOIN transaction_entries e ON t.id IN (e.transaction_id, e.original_transaction_id)
+                    INNER JOIN accounts a ON a.id = e.account_id
+                    WHERE t.sync_id IS NOT NULL AND t.sync_zone = ? AND a.sync_zone = ?`,
+                    [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
+                )
+            );
+
+            const removeTransactionsWithoutPrivateHalf = Db.mutation(
+                { type: 'delete', tables: ['transactions', 'transaction_entries'] },
+                Db.query(db =>
+                    db.$client.unsafe(
+                        `DELETE FROM transactions WHERE sync_zone = ?1 AND EXISTS (
+                            SELECT 1 FROM accounts a WHERE a.sync_zone = ?2 AND a.id IN (from_account_id, to_account_id))`,
+                        [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]
+                    )
                 )
             );
 
@@ -133,33 +154,27 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 keepPersonalCopy: Effect.fn('HouseholdMembershipService.keepPersonalCopy')(function* () {
                     const movedAccountIds = yield* Db.transaction(
                         Effect.gen(function* () {
-                            const accountIds = yield* findHouseholdAccountIds;
+                            const accountIds = (yield* findHouseholdAccounts).map(({ id }) => id);
 
                             yield* applyStateRepository.withoutTriggers(
                                 Effect.gen(function* () {
                                     yield* householdShareService.moveLabelsToPersonal();
                                     yield* captureHouseholdTransactionSyncIds;
+                                    const personalTransfers = yield* findPersonalTransfers;
+
                                     yield* Db.mutation(
                                         { type: 'update', tables: movedTableNames },
                                         Effect.forEach(movedTableNames, moveTableToPersonal, { discard: true })
                                     );
                                     const remappedGroupOwners = yield* findRemappedGroupOwners;
 
-                                    const remappedGroupColumns = yield* stringifySyncJson([rejectedGroupsTable]);
-
                                     yield* remapRejectedGroups;
-                                    yield* Effect.forEach(
-                                        remappedGroupOwners,
-                                        ({ syncId, syncZone }) =>
-                                            outboxRepository.enqueue({
-                                                recordType: SyncRecordTypeEnum.TRANSACTION,
-                                                syncZone,
-                                                syncId,
-                                                operation: SyncOutboxOperationEnum.SAVE,
-                                                changedColumns: remappedGroupColumns
-                                            }),
-                                        { discard: true }
-                                    );
+                                    yield* outboxRepository.enqueueTransactionSaves(remappedGroupOwners, [rejectedGroupsTable]);
+                                    yield* outboxRepository.enqueueTransactionSaves(personalTransfers, [
+                                        'from_account_id',
+                                        'to_account_id',
+                                        'transaction_entries'
+                                    ]);
                                     yield* removeHouseholdRows;
                                 })
                             );
@@ -171,14 +186,48 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
 
                     yield* balanceRefresher.refresh(movedAccountIds);
                 }),
-                dropHouseholdData: Effect.fn('HouseholdMembershipService.dropHouseholdData')(function* () {
-                    yield* applyStateRepository.withoutTriggers(removeHouseholdRows);
-                })
+                dropHouseholdData: Effect.fn('HouseholdMembershipService.dropHouseholdData')(
+                    function* () {
+                        const accountIds = yield* applyStateRepository.withoutTriggers(
+                            Effect.gen(function* () {
+                                const accounts = yield* findHouseholdAccounts;
+                                const released = yield* mergeService.releaseAccounts(accounts);
+
+                                yield* applyStateRepository.withTriggers(removeTransactionsWithoutPrivateHalf);
+                                yield* removeHouseholdRows;
+                                yield* recordRepository.bulkUpsert(
+                                    released
+                                        .filter(({ hasPrivateHalves }) => hasPrivateHalves)
+                                        .map(({ syncId }) => ({
+                                            syncZone: HOUSEHOLD_SYNC_ZONE,
+                                            syncId,
+                                            recordType: SYNC_DELETED_RECORD_TYPE
+                                        }))
+                                );
+
+                                const settledIds = yield* mergeService.settle(released.flatMap(({ transactionIds }) => transactionIds));
+
+                                yield* outboxRepository.removeSavesOfLeftovers;
+
+                                return [...released.flatMap(account => account.accountIds), ...settledIds];
+                            })
+                        );
+
+                        yield* balanceRefresher.refresh(accountIds);
+                    },
+                    effect => Db.transaction(effect)
+                )
             };
         })
     }
 ) {
     static readonly layer = Layer.effect(HouseholdMembershipService, HouseholdMembershipService.make).pipe(
-        Layer.provide([SyncApplyStateRepository.layer, HouseholdShareService.layer, SyncOutboxRepository.layer])
+        Layer.provide([
+            SyncApplyStateRepository.layer,
+            HouseholdShareService.layer,
+            SyncOutboxRepository.layer,
+            SyncRecordRepository.layer,
+            SyncMergeService.layer
+        ])
     );
 }

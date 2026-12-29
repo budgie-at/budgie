@@ -1,4 +1,5 @@
-import { Db, SettingsRepository } from '@budgie/contracts';
+import { SettingsRepository } from '@budgie/contracts';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import { format } from 'date-fns/format';
 import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
@@ -11,8 +12,10 @@ import { zip } from 'react-native-zip-archive';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { DATABASE_DIRECTORY } from '../../@generic/drizzle/constant/database-directory.constant';
-import { DB_NAME } from '../../@generic/drizzle/constant/db-name.constant';
+import { PORTABLE_COPY_STATEMENTS } from '../../@generic/drizzle/constant/portable-copy-statements.constant';
+import { DatabaseRekeyService } from '../../@generic/drizzle/service/database-rekey.service';
+import { readDatabaseKey } from '../../@generic/drizzle/utils/read-database-key.util';
+import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
 import { toNativePath } from '../../@generic/utils/to-native-path.util';
 import { BackupDirectoryPickerError } from '../error/backup-directory-picker.error';
 import { shareCacheFile } from '../utils/share-cache-file.util';
@@ -20,37 +23,26 @@ import { shareCacheFile } from '../utils/share-cache-file.util';
 export class DatabaseExportService extends Context.Service<DatabaseExportService>()('@budgie/app/DatabaseExportService', {
     make: Effect.gen(function* () {
         const settingsRepository = yield* SettingsRepository;
+        const databaseRekeyService = yield* DatabaseRekeyService;
         const isPickerCancellation = Schema.is(
             Schema.Struct({ code: Schema.Literals(['ERR_FILE_PICKING_CANCELLED', 'ERR_PICKER_CANCELLED']) })
         );
         const removeCacheFile = (file: File) =>
             Effect.sync(() => {
-                if (file.exists) {
-                    file.delete();
-                }
+                deleteIfExists(file);
             });
-        const completedCheckpoint = Schema.Tuple([
-            Schema.Struct({ busy: Schema.Literals([0]), log: Schema.Finite, checkpointed: Schema.Finite }).check(
-                Schema.makeFilter(checkpoint => checkpoint.log === checkpoint.checkpointed)
-            )
-        ]);
         const writeArchive = Effect.fnUntraced(function* (archive: File) {
-            const { $client: client } = (yield* Db).$primary;
+            const key = yield* readDatabaseKey;
 
             yield* Effect.acquireUseRelease(
                 Effect.sync(() => new File(Paths.cache, archive.name.replace(/\.zip$/u, ''))),
                 databaseCopy =>
-                    Effect.gen(function* () {
-                        yield* Effect.gen(function* () {
-                            const connection = yield* client.reserve;
-
-                            const checkpointRows = yield* connection.executeRaw(...client`PRAGMA wal_checkpoint(FULL)`.compile());
-
-                            yield* Schema.decodeUnknownEffect(completedCheckpoint)(checkpointRows).pipe(Effect.orDie);
-                            yield* Effect.promise(() => new File(DATABASE_DIRECTORY, DB_NAME).copy(databaseCopy));
-                        }).pipe(Effect.scoped);
-                        yield* Effect.promise(() => zip([toNativePath(databaseCopy.uri)], toNativePath(archive.uri)));
-                    }),
+                    databaseRekeyService
+                        .exportEncryptedCopy(toNativePath(databaseCopy.uri), key, PORTABLE_COPY_STATEMENTS)
+                        .pipe(
+                            SqliteClient.withAsyncQuery,
+                            Effect.andThen(Effect.promise(() => zip([toNativePath(databaseCopy.uri)], toNativePath(archive.uri))))
+                        ),
                 removeCacheFile
             );
         });
@@ -97,5 +89,7 @@ export class DatabaseExportService extends Context.Service<DatabaseExportService
         };
     })
 }) {
-    static readonly layer = Layer.effect(DatabaseExportService, DatabaseExportService.make).pipe(Layer.provide(SettingsRepository.layer));
+    static readonly layer = Layer.effect(DatabaseExportService, DatabaseExportService.make).pipe(
+        Layer.provide([DatabaseRekeyService.layer, SettingsRepository.layer])
+    );
 }

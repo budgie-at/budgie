@@ -10726,8 +10726,8 @@ msgid "Tap to open Settings and allow notifications."
 msgstr "Торкніться, щоб відкрити Параметри й дозволити сповіщення."
 
 #: src/sync/component/account-sync-problem-row/account-sync-problem-row.tsx
-msgid "Tap to retry"
-msgstr "Торкніться, щоб повторити"
+msgid "Tap to retry. Reason: {lastError}"
+msgstr "Торкніться, щоб повторити. Причина: {lastError}"
 
 #: src/sync/component/file-upload-step/file-upload-step.tsx
 msgid "Tap to select"
@@ -12383,6 +12383,10 @@ msgstr "Ваш баланс уже нижче нуля."
 #: src/sync/constant/sync-error-label.constant.ts
 msgid "Your bank consent has expired. Authorize this bank again to keep syncing."
 msgstr "Згода вашого банку закінчилася. Авторизуйте цей банк знову, щоб синхронізація тривала."
+
+#: src/sync/constant/sync-error-label.constant.ts
+msgid "Your bank is not answering right now. Sync will retry automatically."
+msgstr "Ваш банк зараз не відповідає. Синхронізація повториться автоматично."
 
 #: src/budget/service/budget-alert-monitor.service.ts
 msgid "Your budget is ahead of pace"

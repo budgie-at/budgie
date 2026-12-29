@@ -22,10 +22,14 @@ import type { HouseholdRowIdentityInterface } from '../interface/household-row-i
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 const CHUNK_SIZE = 400;
+const TRANSACTION_CHILD_TABLES = ['transaction_tags', 'transaction_receipts', 'transaction_rejected_groups'] as const;
 const placeholders = (values: readonly unknown[]): string => values.map(() => '?').join(', ');
 
 const chunked = <T>(values: readonly T[]): readonly (readonly T[])[] =>
     Array.from({ length: Math.ceil(values.length / CHUNK_SIZE) }, (_, index) => values.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE));
+
+const groupIdsByZone = (zones: ReadonlyMap<number, string>) =>
+    [...new Set(zones.values())].map(zone => [zone, [...zones.keys()].filter(id => zones.get(id) === zone)] as const);
 
 export class HouseholdShareRepository extends Context.Service<HouseholdShareRepository>()('@budgie/cloud-sync/HouseholdShareRepository', {
     make: Effect.sync(() => {
@@ -49,6 +53,25 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
 
         const executeRows = (table: string, sqlText: string, rows: readonly (readonly (string | number)[])[]) =>
             Effect.forEach(chunked(rows), chunk => execute([table], sqlText, [JSON.stringify(chunk)]), { discard: true });
+
+        const setZone = (tableName: string, ids: readonly number[], zone: string) =>
+            executeChunked([tableName], ids, marks => `UPDATE "${tableName}" SET sync_zone = ? WHERE id IN (${marks})`, [zone]);
+
+        const setChildZone = (childTable: string, parentColumn: string, parentIds: readonly number[], zone: string) =>
+            executeChunked(
+                [childTable],
+                parentIds,
+                marks => `UPDATE "${childTable}" SET sync_zone = ? WHERE "${parentColumn}" IN (${marks})`,
+                [zone]
+            );
+
+        const setTransactionTags = (rows: readonly (readonly [rowId: number, tagId: number, zone: string])[]) =>
+            executeRows(
+                'transaction_tags',
+                `UPDATE transaction_tags SET tag_id = aligned.value ->> 1, sync_zone = aligned.value ->> 2
+                FROM json_each(?) aligned WHERE transaction_tags.rowid = aligned.value ->> 0`,
+                rows
+            );
 
         const findFamilyAccountIds = (accountIds: readonly number[], sourceZone?: string) =>
             isEmptyArray(accountIds)
@@ -101,15 +124,8 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             findPersonalAccountIds: select<{ readonly id: number }>(`SELECT id FROM accounts WHERE sync_zone = ? ORDER BY id`, [
                 PERSONAL_SYNC_ZONE
             ]).pipe(Effect.map(rows => rows.map(({ id }) => id))),
-            setZone: (tableName: string, ids: readonly number[], zone: string) =>
-                executeChunked([tableName], ids, marks => `UPDATE "${tableName}" SET sync_zone = ? WHERE id IN (${marks})`, [zone]),
-            setChildZone: (childTable: string, parentColumn: string, parentIds: readonly number[], zone: string) =>
-                executeChunked(
-                    [childTable],
-                    parentIds,
-                    marks => `UPDATE "${childTable}" SET sync_zone = ? WHERE "${parentColumn}" IN (${marks})`,
-                    [zone]
-                ),
+            setZone,
+            setChildZone,
             countOtherAccountsOnIntegration: (integrationId: number, excludedAccountIds: readonly number[], zone: string) =>
                 select<{ readonly total: number }>(
                     `SELECT COUNT(*) AS total FROM accounts WHERE integration_id = ? AND sync_zone = ? AND id NOT IN (${placeholders(excludedAccountIds)})`,
@@ -170,24 +186,40 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     FROM json_each(?) aligned WHERE transaction_entries.id = aligned.value ->> 0`,
                     [...categoryIds]
                 ),
-            setTransactionTags: (rows: readonly (readonly [rowId: number, tagId: number, zone: string])[]) =>
-                executeRows(
-                    'transaction_tags',
-                    `UPDATE transaction_tags SET tag_id = aligned.value ->> 1, sync_zone = aligned.value ->> 2
-                    FROM json_each(?) aligned WHERE transaction_tags.rowid = aligned.value ->> 0`,
-                    rows
-                ),
-            deleteDuplicateTag: (transactionId: number, tagId: number, keptRowId: number) =>
-                execute(['transaction_tags'], `DELETE FROM transaction_tags WHERE transaction_id = ? AND tag_id = ? AND rowid <> ?`, [
-                    transactionId,
-                    tagId,
-                    keptRowId
-                ]),
-            setPrimaryTag: (transactionId: number, tagId: number) =>
-                execute(['transaction_tags'], `UPDATE transaction_tags SET is_primary = 1 WHERE transaction_id = ? AND tag_id = ?`, [
-                    transactionId,
-                    tagId
-                ]),
+            setTransactionTags,
+            mergeTransactionTags: Effect.fn('HouseholdShareRepository.mergeTransactionTags')(function* (
+                transactionId: number,
+                rows: readonly (readonly [rowId: number, tagId: number, zone: string])[],
+                primaryTagId: number | null
+            ) {
+                for (const row of rows) {
+                    yield* execute(
+                        ['transaction_tags'],
+                        `DELETE FROM transaction_tags WHERE transaction_id = ? AND tag_id = ? AND rowid <> ?`,
+                        [transactionId, row[1], row[0]]
+                    );
+                    yield* setTransactionTags([row]);
+                }
+
+                if (isDefined(primaryTagId)) {
+                    yield* execute(
+                        ['transaction_tags'],
+                        `UPDATE transaction_tags SET is_primary = 1 WHERE transaction_id = ? AND tag_id = ?`,
+                        [transactionId, primaryTagId]
+                    );
+                }
+            }),
+            setEntryZones: (zones: ReadonlyMap<number, string>) =>
+                Effect.forEach(groupIdsByZone(zones), ([zone, ids]) => setZone('transaction_entries', ids, zone), { discard: true }),
+            setTransactionZones: Effect.fn('HouseholdShareRepository.setTransactionZones')(function* (zones: ReadonlyMap<number, string>) {
+                for (const [zone, ids] of groupIdsByZone(zones)) {
+                    yield* setZone('transactions', ids, zone);
+
+                    for (const childTable of TRANSACTION_CHILD_TABLES) {
+                        yield* setChildZone(childTable, 'transaction_id', ids, zone);
+                    }
+                }
+            }),
             findDebtEventsOnAccounts: (accountIds: readonly number[], zone: string) =>
                 selectChunked<HouseholdRowIdentityInterface>(
                     accountIds,
@@ -218,8 +250,6 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     `SELECT id, sync_id AS syncId, sync_zone AS syncZone, tag_id AS tagId FROM budgets WHERE id = ?`,
                     [budgetId]
                 ).pipe(Effect.map(rows => rows.at(0) ?? null)),
-            setBudgetTag: (budgetId: number, tagId: number | null) =>
-                execute(['budgets'], `UPDATE budgets SET tag_id = ? WHERE id = ?`, [tagId, budgetId]),
             findBudgetCategoryReferences: (budgetId: number) =>
                 select<{
                     readonly tableName: string;
@@ -232,15 +262,11 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     UNION ALL SELECT 'budget_sinking_funds', id, category_id, recurring_series_id FROM budget_sinking_funds WHERE budget_id = ?`,
                     [budgetId, budgetId, budgetId]
                 ),
-            setBudgetChildCategory: (tableName: string, id: number, categoryId: number | null) =>
-                execute([tableName], `UPDATE OR IGNORE "${tableName}" SET category_id = ? WHERE id = ?`, [categoryId, id]),
             findRecurringSeries: (seriesId: number) =>
                 select<HouseholdRowIdentityInterface & { readonly categoryId: number | null }>(
                     `SELECT id, sync_id AS syncId, sync_zone AS syncZone, category_id AS categoryId FROM recurring_series WHERE id = ?`,
                     [seriesId]
                 ).pipe(Effect.map(rows => rows.at(0) ?? null)),
-            setSeriesCategory: (seriesId: number, categoryId: number | null) =>
-                execute(['recurring_series'], `UPDATE recurring_series SET category_id = ? WHERE id = ?`, [categoryId, seriesId]),
             findPrivateSideOwnerName: (syncZone: string, syncId: string) =>
                 select<{ readonly ownerName: string | null }>(
                     `SELECT json_extract(payload, '$.encryptedFields.privateOwnerName') AS ownerName FROM sync_record

@@ -10,9 +10,8 @@ import {
     SyncApplyStateRepository,
     SyncZoneRegistryRepository,
     TransactionYieldRepository,
-    generateSyncId,
-    SYNC_MOVED_FROM_MARKER_PREFIX,
-    SYNC_MOVED_TO_MARKER_PREFIX
+    deriveSyncId,
+    generateSyncId
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -23,6 +22,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareStateEnum } from '../enum/household-share-state.enum';
 import { HouseholdShareRepository } from '../repository/household-share.repository';
+import { HouseholdTakenTransactionRepository } from '../repository/household-taken-transaction.repository';
 
 import type { SyncOutboxTransactionRowType } from '../../outbox/type/sync-outbox-transaction-row.type';
 import type { HouseholdShareEverythingStateInterface } from '../interface/household-share-everything-state.interface';
@@ -30,21 +30,20 @@ import type { HouseholdShareStatusInterface } from '../interface/household-share
 import type { DbError } from '@budgie/contracts';
 
 const ALIGNMENT_BATCH_SIZE = 100;
+const TAKEN_TRANSACTION_NAMESPACE = '63223f2a-9706-4646-8d17-4edc649fbb8b';
 const BUDGET_CHILD_TABLES = ['budget_category_limits', 'budget_sinking_funds', 'budget_limit_changes'] as const;
-const TRANSACTION_CHILD_TABLES = ['transaction_tags', 'transaction_receipts', 'transaction_rejected_groups'] as const;
 
 type LabeledTableType = 'categories' | 'tags';
 type LabeledMemoType = Map<string, number>;
 
 const buildLabelKey = (tableName: LabeledTableType, zone: string, id: number) => `${tableName}|${zone}|${id}`;
 
-const groupIdsByZone = (zones: ReadonlyMap<number, string>) =>
-    [...new Set(zones.values())].map(zone => [zone, [...zones.keys()].filter(id => zones.get(id) === zone)] as const);
-
 export class HouseholdShareService extends Context.Service<HouseholdShareService>()('@budgie/cloud-sync/HouseholdShareService', {
     make: Effect.gen(function* () {
         const repository = yield* HouseholdShareRepository;
+        const takenTransactionRepository = yield* HouseholdTakenTransactionRepository;
         const outboxRepository = yield* SyncOutboxRepository;
+        const { enqueueSave, enqueueMove } = outboxRepository;
         const applyStateRepository = yield* SyncApplyStateRepository;
         const zoneRegistryRepository = yield* SyncZoneRegistryRepository;
         const transactionYieldRepository = yield* TransactionYieldRepository;
@@ -56,29 +55,6 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 return yield* Effect.die(new Error('No household exists on this device'));
             }
         });
-
-        const buildSave = (syncZone: string, syncId: string, changedColumns: readonly string[]) => ({
-            syncZone,
-            syncId,
-            operation: SyncOutboxOperationEnum.SAVE,
-            changedColumns: JSON.stringify(changedColumns)
-        });
-
-        const buildMove = (syncId: string, from: string, to: string) => [
-            buildSave(to, syncId, [`${SYNC_MOVED_FROM_MARKER_PREFIX}${from}`]),
-            {
-                syncZone: from,
-                syncId,
-                operation: SyncOutboxOperationEnum.DELETE,
-                changedColumns: JSON.stringify(to === HOUSEHOLD_SYNC_ZONE ? [`${SYNC_MOVED_TO_MARKER_PREFIX}${to}`] : [])
-            }
-        ];
-
-        const enqueueSave = (recordType: SyncRecordTypeEnum, syncZone: string, syncId: string, changedColumns: readonly string[]) =>
-            outboxRepository.enqueue({ recordType, ...buildSave(syncZone, syncId, changedColumns) });
-
-        const enqueueMove = (recordType: SyncRecordTypeEnum, syncId: string, from: string, to: string) =>
-            Effect.forEach(buildMove(syncId, from, to), row => outboxRepository.enqueue({ recordType, ...row }), { discard: true });
 
         const ensureLabeled: (
             tableName: LabeledTableType,
@@ -187,14 +163,6 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             }
         });
 
-        const setTransactionZones = Effect.fnUntraced(function* (transactionIds: readonly number[], zone: string) {
-            yield* repository.setZone('transactions', transactionIds, zone);
-
-            for (const childTable of TRANSACTION_CHILD_TABLES) {
-                yield* repository.setChildZone(childTable, 'transaction_id', transactionIds, zone);
-            }
-        });
-
         const alignBatch = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
             const entries = yield* repository.findAlignmentEntries(transactionIds);
             const tags = yield* repository.findAlignmentTags(transactionIds);
@@ -251,18 +219,10 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                     if (tagIds.size === transactionTags.length + alignedTagRows.length) {
                         tagRows.push(...alignedTagRows);
                     } else {
-                        for (const row of alignedTagRows) {
-                            yield* repository.deleteDuplicateTag(transactionId, row[1], row[0]);
-                            yield* repository.setTransactionTags([row]);
-                        }
-
                         const primaryTag = transactionTags.find(({ isPrimary }) => isPositiveNumber(isPrimary));
+                        const primaryTagId = isDefined(primaryTag) ? yield* ensureAligned('tags', primaryTag.tagId, newHome) : null;
 
-                        if (isDefined(primaryTag)) {
-                            const primaryTagId = yield* ensureAligned('tags', primaryTag.tagId, newHome);
-
-                            yield* repository.setPrimaryTag(transactionId, primaryTagId);
-                        }
+                        yield* repository.mergeTransactionTags(transactionId, alignedTagRows, primaryTagId);
                     }
 
                     const isEntryChanged = isNotEmptyArray(misplacedEntries) || isNotEmptyArray(recategorized) || isNotEmptyArray(retagged);
@@ -273,45 +233,67 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
                     if (oldHome !== newHome) {
                         outboxRows.push(
-                            ...buildMove(first.transactionSyncId, oldHome, newHome),
-                            ...mergedSources
-                                .filter(({ mergeId }) => mergeId === transactionId)
-                                .map(({ syncId, syncZone }) => buildSave(syncZone, syncId, []))
+                            { syncZone: newHome, syncId: first.transactionSyncId, movedFrom: oldHome },
+                            ...mergedSources.filter(({ mergeId }) => mergeId === transactionId)
                         );
                     } else if (isEntryChanged || isRejectedGroupMisaligned) {
-                        outboxRows.push(
-                            buildSave(newHome, first.transactionSyncId, [
+                        outboxRows.push({
+                            syncZone: newHome,
+                            syncId: first.transactionSyncId,
+                            changedColumns: [
                                 ...(isEntryChanged ? ['transaction_entries'] : []),
                                 ...(isNotEmptyArray(retagged) ? ['transaction_tags'] : []),
                                 ...(isRejectedGroupMisaligned ? ['transaction_rejected_groups'] : [])
-                            ])
-                        );
+                            ]
+                        });
                     }
                 }
             }
 
-            for (const [zone, entryIds] of groupIdsByZone(entryZones)) {
-                yield* repository.setZone('transaction_entries', entryIds, zone);
-            }
-
+            yield* repository.setEntryZones(entryZones);
             yield* repository.setEntryCategories(entryCategories);
             yield* repository.setTransactionTags(tagRows);
-
-            for (const [zone, ids] of groupIdsByZone(homes)) {
-                yield* setTransactionZones(ids, zone);
-            }
-
+            yield* repository.setTransactionZones(homes);
             yield* enqueueCollected;
 
             for (const transaction of yield* repository.findTransactionsWithMisalignedRejectedGroups(transactionIds)) {
-                yield* setTransactionZones([transaction.id], transaction.syncZone);
-                yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, transaction.syncZone, transaction.syncId, [
-                    'transaction_rejected_groups'
-                ]);
+                yield* repository.setTransactionZones(new Map([[transaction.id, transaction.syncZone]]));
+                yield* outboxRepository.enqueueTransactions([{ ...transaction, changedColumns: ['transaction_rejected_groups'] }]);
             }
         });
 
-        const alignTransactionIds = Effect.fnUntraced(function* (transactionIds: readonly number[], memo: LabeledMemoType) {
+        const renameTakenTransactions = Effect.fnUntraced(function* () {
+            const replacedIds = new Set<number>();
+
+            for (const { id, syncId, accountSyncId } of yield* takenTransactionRepository.findTaken) {
+                const newSyncId = deriveSyncId(TAKEN_TRANSACTION_NAMESPACE, `${accountSyncId}:${syncId}`);
+                const arrivedId = yield* repository.findIdByIdentity('transactions', HOUSEHOLD_SYNC_ZONE, newSyncId);
+
+                if (isDefined(arrivedId)) {
+                    replacedIds.add(id);
+                } else {
+                    yield* takenTransactionRepository.rename(id, syncId, newSyncId);
+                    yield* outboxRepository.enqueue({
+                        recordType: SyncRecordTypeEnum.TRANSACTION,
+                        syncZone: PERSONAL_SYNC_ZONE,
+                        syncId,
+                        operation: SyncOutboxOperationEnum.DELETE,
+                        changedColumns: '[]'
+                    });
+
+                    for (const reference of yield* takenTransactionRepository.findReferences(id, newSyncId)) {
+                        yield* enqueueSave(reference.recordType, reference.syncZone, reference.syncId, [reference.columnName]);
+                    }
+                }
+            }
+
+            return replacedIds;
+        });
+
+        const alignTransactionIds = Effect.fnUntraced(function* (misalignedIds: readonly number[], memo: LabeledMemoType) {
+            const replacedIds = yield* applyStateRepository.withoutTriggers(renameTakenTransactions());
+            const transactionIds = misalignedIds.filter(id => !replacedIds.has(id));
+
             for (let offset = 0; offset < transactionIds.length; offset += ALIGNMENT_BATCH_SIZE) {
                 yield* applyStateRepository.withoutTriggers(alignBatch(transactionIds.slice(offset, offset + ALIGNMENT_BATCH_SIZE), memo));
                 yield* YIELD_TO_UI;
@@ -374,7 +356,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 if (isDefined(series.categoryId)) {
                     const categoryId = yield* ensureLabeled('categories', series.categoryId, to, memo);
 
-                    yield* repository.setSeriesCategory(series.id, categoryId);
+                    yield* repository.setLabel('recurring_series', 'category_id', series.id, categoryId);
                 }
 
                 yield* repository.setZone('recurring_series', [series.id], to);
@@ -401,14 +383,14 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                     if (isDefined(budget.tagId)) {
                         const tagId = yield* ensureLabeled('tags', budget.tagId, to, memo);
 
-                        yield* repository.setBudgetTag(budget.id, tagId);
+                        yield* repository.setLabel('budgets', 'tag_id', budget.id, tagId);
                     }
 
                     for (const reference of yield* repository.findBudgetCategoryReferences(budget.id)) {
                         if (isDefined(reference.categoryId)) {
                             const categoryId = yield* ensureLabeled('categories', reference.categoryId, to, memo);
 
-                            yield* repository.setBudgetChildCategory(reference.tableName, reference.id, categoryId);
+                            yield* repository.setLabel(reference.tableName, 'category_id', reference.id, categoryId);
                         }
 
                         if (isDefined(reference.seriesId)) {
@@ -430,6 +412,40 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const findSharedAccountIds = repository.findAccountIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
         const findSharedBudgetIds = repository.findBudgetIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
 
+        const alignLabels = Effect.fnUntraced(function* () {
+            const memo: LabeledMemoType = new Map();
+
+            for (const { seriesId, removedFundId } of yield* repository.findNewPersonalSeries) {
+                yield* applyStateRepository.withoutTriggers(
+                    isDefined(removedFundId)
+                        ? repository.removeRow('budget_sinking_funds', removedFundId)
+                        : moveSeries(seriesId, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, memo)
+                );
+            }
+
+            for (const tableName of ['categories', 'tags'] as const) {
+                for (const { referencingTable, column, id, labelId, isUsed } of yield* repository.findNewPersonalLabels(tableName)) {
+                    yield* applyStateRepository.withoutTriggers(
+                        isUsed === 0
+                            ? repository.removeRow(referencingTable, id)
+                            : Effect.flatMap(ensureLabeled(tableName, labelId, HOUSEHOLD_SYNC_ZONE, memo), householdLabelId =>
+                                  repository.setLabel(referencingTable, column, id, householdLabelId)
+                              )
+                    );
+                }
+            }
+        });
+
+        const alignIntegrations = Effect.fnUntraced(function* () {
+            for (const { id, syncZone } of yield* repository.findMisalignedIntegrations) {
+                const otherZone = syncZone === HOUSEHOLD_SYNC_ZONE ? PERSONAL_SYNC_ZONE : HOUSEHOLD_SYNC_ZONE;
+
+                yield* applyStateRepository.withoutTriggers(
+                    Effect.andThen(repository.replaceIntegrationCopy(id), moveIntegrations([id], [], syncZone, otherZone))
+                );
+            }
+        });
+
         const alignZones = Effect.fn('HouseholdShareService.alignZones')(function* () {
             const transactionIds = yield* repository.findMisalignedTransactionIds;
 
@@ -437,6 +453,8 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 yield* alignTransactionIds(transactionIds, new Map());
             }
 
+            yield* alignLabels();
+            yield* alignIntegrations();
             yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
         });
 
@@ -580,6 +598,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
     static readonly layer = Layer.effect(HouseholdShareService, HouseholdShareService.make).pipe(
         Layer.provide([
             HouseholdShareRepository.layer,
+            HouseholdTakenTransactionRepository.layer,
             SyncOutboxRepository.layer,
             SyncApplyStateRepository.layer,
             SyncZoneRegistryRepository.layer,

@@ -14,12 +14,15 @@ import {
     type TransactionUpdateServiceInputInterface,
     TransactionUpdatedByEnum,
     type TransactionWithEntriesEntityInterface,
-    TransactionYieldRepository
+    TransactionYieldRepository,
+    matchSavedRows
 } from '@budgie/contracts';
 import { EntryBaseValuationService } from '@budgie/market';
+import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Order from 'effect/Order';
 
 import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
@@ -76,35 +79,55 @@ export class TransactionService extends Context.Service<TransactionService>()('@
 
         const upsertTransactionEntriesAndTags = Effect.fn('TransactionService.upsertTransactionEntriesAndTags')(function* ({
             transactionId,
+            storedEntries,
             input,
             operatedAt,
             isConsolidated
         }: UpsertTransactionEntriesAndTagsInputInterface) {
+            const valuations = yield* entryBaseValuationService.valueEntries(input.entries, operatedAt);
+            const entries = matchSavedRows(
+                storedEntries,
+                input.entries.map(entry => transactionMapEntryInputToCreateEntity(entry, transactionId, valuations.get(entry))),
+                ({ type, kind }) => `${type}|${kind}`
+            );
+
             if (isConsolidated) {
-                yield* transactionEntryRepository.deleteLedgerByTransactionId(transactionId);
+                yield* transactionEntryRepository.deleteLedgerByTransactionId(transactionId, entries.keptIds);
             } else {
-                yield* transactionEntryRepository.deleteByTransactionId(transactionId);
+                yield* transactionEntryRepository.deleteByTransactionId(transactionId, entries.keptIds);
             }
 
-            const valuations = yield* entryBaseValuationService.valueEntries(input.entries, operatedAt);
-
-            yield* transactionEntryRepository.bulkCreate(
-                input.entries.map(entry => transactionMapEntryInputToCreateEntity(entry, transactionId, valuations.get(entry)))
-            );
+            yield* Effect.forEach(entries.changed, ({ id, input: entry }) => transactionEntryRepository.updateById(id, entry), {
+                discard: true
+            });
+            yield* transactionEntryRepository.bulkCreate(entries.added);
 
             const existingTags = yield* transactionTagsRepository.findByTransactionId(transactionId);
             const submittedTagIds = new Set(input.tagIds);
             const isTagSetUnchanged =
                 submittedTagIds.size === existingTags.length && existingTags.every(tag => submittedTagIds.has(tag.tagId));
 
-            yield* transactionTagsRepository.deleteByTransactionId(transactionId);
-            yield* transactionTagsRepository.bulkCreate(
+            const tags = matchSavedRows(
+                existingTags.map(tag => ({ ...tag, id: tag.tagId })),
                 transactionMapTagIdsToCreateEntities(
                     input,
                     transactionId,
                     new Map(isTagSetUnchanged ? existingTags.map(tag => [tag.tagId, tag.source]) : [])
-                )
+                ),
+                ({ tagId }) => `${tagId}`
             );
+
+            yield* transactionTagsRepository.deleteByTransactionIdAndTagIds(
+                transactionId,
+                existingTags.map(({ tagId }) => tagId).filter(tagId => !tags.keptIds.includes(tagId))
+            );
+            yield* Effect.forEach(
+                Arr.sortWith(tags.changed, ({ input }) => Number(input.isPrimary), Order.Number),
+                ({ id, input: { isPrimary, source } }) =>
+                    transactionTagsRepository.updateByTransactionIdAndTagId(transactionId, id, { isPrimary, source }),
+                { discard: true }
+            );
+            yield* transactionTagsRepository.bulkCreate(tags.added);
         });
 
         const bulkCreate = Effect.fn('TransactionService.bulkCreate')(
@@ -343,6 +366,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
 
                     yield* upsertTransactionEntriesAndTags({
                         transactionId: id,
+                        storedEntries: existingTransaction?.entries ?? [],
                         input: { ...input, entries: resolveOperationMetadata(input.entries, existingTransaction?.entries ?? []) },
                         operatedAt: transaction.operatedAt,
                         isConsolidated

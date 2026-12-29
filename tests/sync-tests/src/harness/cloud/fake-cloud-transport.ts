@@ -1,4 +1,8 @@
+import { listClearedSyncFields } from '@budgie/cloud-sync';
+import { SyncRecordTypeEnum } from '@budgie/contracts';
 import * as Schema from 'effect/Schema';
+
+import { isDefined, isRecord } from '@rnw-community/shared';
 
 import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-options.interface';
 import type { SyncApplyBatchInterface, SyncIncomingDeletionInterface, SyncIncomingRecordInterface } from '@budgie/cloud-sync';
@@ -13,8 +17,14 @@ interface StoredChangeInterface {
 
 const SHUFFLE_MULTIPLIER = 7919;
 
-const EnvelopeSchema = Schema.Struct({ zone: Schema.String, recordName: Schema.String, recordType: Schema.String });
+const EnvelopeSchema = Schema.Struct({
+    zone: Schema.String,
+    recordName: Schema.String,
+    recordType: Schema.String,
+    encryptedFields: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown))
+});
 const decodeEnvelope = Schema.decodeUnknownSync(EnvelopeSchema);
+const isSyncRecordType = Schema.is(Schema.Enum(SyncRecordTypeEnum));
 const cloneJson = (value: unknown): unknown => structuredClone(value);
 
 export class FakeCloudTransport {
@@ -29,10 +39,27 @@ export class FakeCloudTransport {
     upload(records: readonly unknown[]): readonly string[] {
         return records.map(record => {
             const envelope = cloneJson(record);
-            const { zone, recordName, recordType } = decodeEnvelope(envelope);
+            const { zone, recordName, recordType: sentType, encryptedFields = {} } = decodeEnvelope(envelope);
+            const recordType = this.typeOf(zone, recordName) ?? sentType;
+
+            if (recordType === 'Transaction' && 'privateOwnerName' in encryptedFields) {
+                throw new Error(`Transaction ${recordName} has no field privateOwnerName`);
+            }
 
             this.version += 1;
-            this.changes.set(`${zone}|${recordName}`, { version: this.version, zone, recordName, recordType, record: envelope });
+            this.changes.set(`${zone}|${recordName}`, {
+                version: this.version,
+                zone,
+                recordName,
+                recordType,
+                record: isRecord(envelope)
+                    ? {
+                          ...envelope,
+                          recordType,
+                          encryptedFields: { ...encryptedFields, ...this.keptFields(zone, recordName, recordType, encryptedFields) }
+                      }
+                    : envelope
+            });
 
             return this.systemFieldsFor(this.version);
         });
@@ -53,7 +80,9 @@ export class FakeCloudTransport {
         this.changes.set(`${zone}|${recordName}`, { ...change, version: this.version, record });
     }
 
-    remove(recordType: string, zone: string, recordName: string): void {
+    remove(sentType: string, zone: string, recordName: string): void {
+        const recordType = this.typeOf(zone, recordName) ?? sentType;
+
         this.version += 1;
         this.changes.set(`${zone}|${recordName}`, { version: this.version, zone, recordName, recordType, record: null });
     }
@@ -113,6 +142,10 @@ export class FakeCloudTransport {
             : { record: cloneJson(change.record), systemFields: this.systemFieldsFor(change.version) };
     }
 
+    isGone(zone: string, recordName: string, systemFields: string | null): boolean {
+        return this.isStrict && systemFields !== null && this.changes.get(`${zone}|${recordName}`)?.record === null;
+    }
+
     pull(deviceId: string, options: FakeCloudDeliveryOptionsInterface = {}): readonly SyncApplyBatchInterface[] {
         const cursor = this.cursors.get(deviceId) ?? 0;
         const pending = [...this.changes.values()]
@@ -129,6 +162,33 @@ export class FakeCloudTransport {
         this.cursors.set(deviceId, this.version);
 
         return options.isDuplicated === true ? [...batches, ...batches] : batches;
+    }
+
+    private typeOf(zone: string, recordName: string): string | null {
+        const change = this.changes.get(`${zone}|${recordName}`);
+
+        return change === undefined || change.record === null ? null : change.recordType;
+    }
+
+    private keptFields(
+        zone: string,
+        recordName: string,
+        recordType: string,
+        sentFields: Readonly<Record<string, unknown>>
+    ): Readonly<Record<string, unknown>> {
+        const stored = this.changes.get(`${zone}|${recordName}`)?.record;
+
+        if (!isDefined(stored) || !isSyncRecordType(recordType)) {
+            return {};
+        }
+
+        const cleared = listClearedSyncFields({ recordType, encryptedFields: sentFields });
+
+        return Object.fromEntries(
+            Object.entries(decodeEnvelope(stored).encryptedFields ?? {}).filter(
+                ([field]) => !(field in sentFields) && !cleared.includes(field)
+            )
+        );
     }
 
     private isVisible(zone: string, accountId: string | undefined): boolean {

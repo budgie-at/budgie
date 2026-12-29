@@ -30,6 +30,7 @@ import type { HttpMethod } from 'effect/http/HttpMethod';
 
 export class EnableBankingClient extends BaseSyncProviderClient {
     private static readonly CONSENT_ERROR_CODES: ReadonlySet<string | number | undefined> = new Set([
+        EnableBankingErrorCodeEnum.ASPSP_PSU_ACTION_REQUIRED,
         EnableBankingErrorCodeEnum.CLOSED_SESSION,
         EnableBankingErrorCodeEnum.EXPIRED_SESSION,
         EnableBankingErrorCodeEnum.REVOKED_SESSION,
@@ -37,6 +38,8 @@ export class EnableBankingClient extends BaseSyncProviderClient {
         EnableBankingErrorCodeEnum.WRONG_SESSION_STATUS
     ]);
 
+    private static readonly API_CODE_PATTERN = /^\w{1,64}$/u;
+    private static readonly BANK_ERROR_PREFIX = 'ASPSP_';
     private static readonly DEFAULT_RETRY_AFTER_MS = 5 * 60 * 1000;
     private static readonly MILLISECONDS_PER_SECOND = 1000;
     private static readonly SERVER_ERROR_STATUS = 500;
@@ -129,8 +132,8 @@ export class EnableBankingClient extends BaseSyncProviderClient {
             return SyncConsentExpiredError.make({ provider, message: 'The bank consent has expired or was revoked' });
         }
 
-        if (apiCode === EnableBankingErrorCodeEnum.ASPSP_RATE_LIMIT_EXCEEDED) {
-            return SyncInvalidResponseError.make({ provider, message: 'The bank fetch allowance is used up', apiCode });
+        if (String(apiCode).startsWith(EnableBankingClient.BANK_ERROR_PREFIX)) {
+            return this.rejectRequest(status, apiCode);
         }
 
         return this.classifyStatus(status, apiCode, headers);
@@ -159,7 +162,17 @@ export class EnableBankingClient extends BaseSyncProviderClient {
             return SyncNetworkError.make({ provider, message: 'Enable Banking is unavailable' });
         }
 
-        return SyncInvalidResponseError.make({ provider, message: 'Enable Banking rejected the request', apiCode });
+        return this.rejectRequest(status, apiCode);
+    }
+
+    private rejectRequest(status: number, apiCode: string | number | undefined): SyncError {
+        const reason = EnableBankingClient.API_CODE_PATTERN.test(String(apiCode)) && isDefined(apiCode) ? apiCode : status;
+
+        return SyncInvalidResponseError.make({
+            provider: this.provider,
+            message: `Enable Banking rejected the request (${reason})`,
+            apiCode
+        });
     }
 
     private fetchSanitized<S extends Schema.ConstraintDecoder<unknown>>(

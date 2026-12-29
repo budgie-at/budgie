@@ -56,7 +56,7 @@ export const participantsFor = (...roles: readonly ICloudParticipantRole[]): rea
         isCurrentUser: false
     }));
 
-const seedPersonalLedger = (database: DB, title: string, amount: number) =>
+export const seedPersonalLedger = (database: DB, title: string, amount: number) =>
     Effect.gen(function* () {
         const seed = new TestSeedService(database);
         const account = yield* seed.account({ title });

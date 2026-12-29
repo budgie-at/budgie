@@ -10,7 +10,13 @@ import { SyncRateLimitedError } from '../error/sync-rate-limited.error';
 import { SyncRegionUnavailableError } from '../error/sync-region-unavailable.error';
 import { SyncUnauthorizedError } from '../error/sync-unauthorized.error';
 
-const TIMESTAMP_OUTSIDE_WINDOW_API_CODE = -1021;
+const ERROR_CODE_BY_API_CODE = new Map<string, SyncErrorCodeEnum>([
+    [EnableBankingErrorCodeEnum.ACCOUNT_NOT_LINKED, SyncErrorCodeEnum.ACCOUNT_NOT_LINKED],
+    [EnableBankingErrorCodeEnum.ASPSP_ACCOUNT_NOT_ACCESSIBLE, SyncErrorCodeEnum.ACCOUNT_NOT_LINKED],
+    [EnableBankingErrorCodeEnum.ASPSP_ERROR, SyncErrorCodeEnum.BANK_UNAVAILABLE],
+    [EnableBankingErrorCodeEnum.ASPSP_TIMEOUT, SyncErrorCodeEnum.BANK_UNAVAILABLE],
+    ['-1021', SyncErrorCodeEnum.CLOCK_SKEW]
+]);
 
 export const resolveSyncErrorCode = (error: unknown): SyncErrorCodeEnum | null => {
     if (Schema.is(SyncUnauthorizedError)(error)) {
@@ -21,8 +27,8 @@ export const resolveSyncErrorCode = (error: unknown): SyncErrorCodeEnum | null =
         return SyncErrorCodeEnum.CONSENT_EXPIRED;
     }
 
-    if (Schema.is(SyncInvalidResponseError)(error) && error.apiCode === EnableBankingErrorCodeEnum.ACCOUNT_NOT_LINKED) {
-        return SyncErrorCodeEnum.ACCOUNT_NOT_LINKED;
+    if (Schema.is(SyncInvalidResponseError)(error)) {
+        return ERROR_CODE_BY_API_CODE.get(String(error.apiCode)) ?? null;
     }
 
     if (Schema.is(BinanceKeyPermissionsError)(error)) {
@@ -39,10 +45,6 @@ export const resolveSyncErrorCode = (error: unknown): SyncErrorCodeEnum | null =
 
     if (Schema.is(SyncNetworkError)(error)) {
         return SyncErrorCodeEnum.NETWORK;
-    }
-
-    if (Schema.is(SyncInvalidResponseError)(error) && Number(error.apiCode) === TIMESTAMP_OUTSIDE_WINDOW_API_CODE) {
-        return SyncErrorCodeEnum.CLOCK_SKEW;
     }
 
     return null;

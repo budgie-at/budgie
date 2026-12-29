@@ -11,6 +11,7 @@ const entry = (amount: number, categoryId: number | null = null, categorySource 
     categorySource,
     accountId
 });
+const part = (syncId: string, amount: number, categoryId: number | null = null) => ({ ...entry(amount, categoryId), syncId });
 const moved = (amount: number) => entry(amount, null, 'MCC_DEFAULT', 2);
 const recreated = (amount: number, categoryId: number | null = null, categorySource = 'MCC_DEFAULT') => ({
     ...entry(amount, categoryId, categorySource),
@@ -49,6 +50,47 @@ describe('decideEntrySet', () => {
             server: [entry(8, 2)],
             decision: MERGE,
             category: 2
+        },
+        {
+            row: '4: the same ids, both changed the amounts of a split',
+            isSameIds: true,
+            base: [part('a', 50), part('b', 30), part('c', 20)],
+            local: [part('a', 50), part('b', 25), part('c', 25)],
+            server: [part('a', 55), part('b', 25), part('c', 20)],
+            decision: LOCAL
+        },
+        {
+            row: '4: the same ids, the same new split on both sides, another fee',
+            isSameIds: true,
+            base: [part('a', 50), part('b', 50), { ...part('fee', 1), type: 'FEE' }],
+            local: [part('a', 60), part('b', 40), { ...part('fee', 2), type: 'FEE' }],
+            server: [part('a', 60), part('b', 40), { ...part('fee', 3), type: 'FEE' }],
+            decision: MERGE
+        },
+        {
+            row: '4: the same ids, only one side changed the amounts of a split',
+            isSameIds: true,
+            base: [part('a', 60), part('b', 40)],
+            local: [part('a', 60, 1), part('b', 40)],
+            server: [part('a', 50), part('b', 50)],
+            decision: MERGE
+        },
+        {
+            row: '4: the same ids, each side changed another end of a transfer',
+            isSameIds: true,
+            base: [
+                { ...part('a', 10), type: 'CREDIT' },
+                { ...part('b', 10), type: 'DEBIT' }
+            ],
+            local: [
+                { ...part('a', 5), type: 'CREDIT' },
+                { ...part('b', 10), type: 'DEBIT' }
+            ],
+            server: [
+                { ...part('a', 10), type: 'CREDIT' },
+                { ...part('b', 7), type: 'DEBIT' }
+            ],
+            decision: MERGE
         },
         { row: '5: only the server changed the rest', local: [recreated(10, 1)], server: [entry(8)], decision: SERVER, category: 1 },
         { row: '5: both changed the category', local: [recreated(10, 1)], server: [entry(8, 2)], decision: SERVER, category: 1 },

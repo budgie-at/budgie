@@ -17,9 +17,10 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../../apply/constant/sync-awaited.constant';
+import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 
 import type { SyncOutboxTransactionRowType } from '../type/sync-outbox-transaction-row.type';
@@ -81,10 +82,55 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
             }
         });
 
+        const enqueue = (
+            input: Pick<SyncOutboxCreateEntityInterface, 'recordType' | 'syncZone' | 'syncId' | 'operation' | 'changedColumns'>
+        ) => Db.query(db => db.insert(SyncOutboxEntityTable).values(input).onConflictDoUpdate(mergeIntoPending));
+
+        const buildSave = (syncZone: string, syncId: string, changedColumns: readonly string[]) => ({
+            syncZone,
+            syncId,
+            operation: SyncOutboxOperationEnum.SAVE,
+            changedColumns: JSON.stringify(changedColumns)
+        });
+
+        const buildMove = (syncId: string, from: string, to: string) => [
+            buildSave(to, syncId, [`${SYNC_MOVED_FROM_MARKER_PREFIX}${from}`]),
+            {
+                syncZone: from,
+                syncId,
+                operation: SyncOutboxOperationEnum.DELETE,
+                changedColumns: JSON.stringify(to === HOUSEHOLD_SYNC_ZONE ? [`${SYNC_MOVED_TO_MARKER_PREFIX}${to}`] : [])
+            }
+        ];
+
+        const buildTransactionRows = ({ syncZone, syncId, changedColumns = [], movedFrom }: SyncOutboxTransactionRowType) =>
+            isDefined(movedFrom) ? buildMove(syncId, movedFrom, syncZone) : [buildSave(syncZone, syncId, changedColumns)];
+
         return {
-            enqueue: (
-                input: Pick<SyncOutboxCreateEntityInterface, 'recordType' | 'syncZone' | 'syncId' | 'operation' | 'changedColumns'>
-            ) => Db.query(db => db.insert(SyncOutboxEntityTable).values(input).onConflictDoUpdate(mergeIntoPending)),
+            enqueue,
+            enqueueSave: (recordType: SyncRecordTypeEnum, syncZone: string, syncId: string, changedColumns: readonly string[]) =>
+                enqueue({ recordType, ...buildSave(syncZone, syncId, changedColumns) }),
+            enqueueMove: (recordType: SyncRecordTypeEnum, syncId: string, from: string, to: string) =>
+                Effect.forEach(buildMove(syncId, from, to), row => enqueue({ recordType, ...row }), { discard: true }),
+            enqueueTransactionSaves: Effect.fn('SyncOutboxRepository.enqueueTransactionSaves')(function* (
+                transactions: readonly { readonly syncZone: string; readonly syncId: string }[],
+                columns: readonly string[] = []
+            ) {
+                const changedColumns = yield* stringifySyncJson(columns);
+
+                yield* Effect.forEach(
+                    transactions,
+                    ({ syncZone, syncId }) =>
+                        enqueue({
+                            recordType: SyncRecordTypeEnum.TRANSACTION,
+                            syncZone,
+                            syncId,
+                            operation: SyncOutboxOperationEnum.SAVE,
+                            changedColumns
+                        }),
+                    { discard: true }
+                );
+            }),
             enqueueTransactions: (rows: readonly SyncOutboxTransactionRowType[]) =>
                 isNotEmptyArray(rows)
                     ? Db.query(db =>
@@ -92,7 +138,7 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                               .insert(SyncOutboxEntityTable)
                               .select(
                                   sql`SELECT NULL, ${SyncRecordTypeEnum.TRANSACTION}, value ->> 'syncZone', value ->> 'syncId', value ->> 'operation', value ->> 'changedColumns', 1, unixepoch()
-                                      FROM json_each(${JSON.stringify(rows)}) WHERE true`
+                                      FROM json_each(${JSON.stringify(rows.flatMap(buildTransactionRows))}) WHERE true`
                               )
                               .onConflictDoUpdate({
                                   ...mergeIntoPending,
@@ -120,7 +166,8 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                 )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
                                     SELECT 1 FROM sync_pending held
                                     WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
-                                        AND (held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                        AND (${table.changedColumns} = '[]' OR held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                            OR json_extract(held.payload, '$.encryptedFields.consolidationParentTransactionSyncId') = held.missing_sync_id
                                             OR json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL)
                                 ))`
                         },

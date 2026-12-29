@@ -1,3 +1,4 @@
+import { PORTABLE_COPY_STATEMENTS } from '@app/@generic/drizzle/constant/portable-copy-statements.constant';
 import { HouseholdShareService, SyncOutboxRepository, SyncUploadService } from '@budgie/cloud-sync';
 import {
     PERSONAL_SYNC_ZONE,
@@ -82,29 +83,34 @@ describe('net worth excludes accounts shared by other family members', () => {
     );
 
     shareDevices('ownership survives reset', test => {
-        test.effect('keeps an account shared by this user in net worth after resetting sync', () =>
-            Effect.gen(function* () {
-                const { clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
-                const accountBalanceRepository = yield* AccountBalanceRepository;
-                const { euro, family } = yield* seedOwnAndFamilyAccounts();
-                yield* testDb.$client.unsafe("UPDATE accounts SET sync_zone = ?, title = 'Shared by me' WHERE id = ?", [
-                    PERSONAL_SYNC_ZONE,
-                    family.id
-                ]);
-                yield* shareAndUpload(testDb, clouds, family.id);
-                expect((yield* accountBalanceRepository.getNetWorth(euro.id)).at(0)?.netWorth).toBe(OWN_BALANCE + FAMILY_BALANCE);
-                yield* onShareDevice(
-                    testDb,
-                    Effect.gen(function* () {
-                        yield* (yield* SyncResetRepository).clearSyncState();
-                        yield* (yield* SyncOutboxRepository).enqueueAll(PERSONAL_SYNC_ZONE);
-                    }).pipe(Effect.provide([SyncResetRepository.layer, SyncOutboxRepository.layer]))
-                );
-                expect((yield* accountBalanceRepository.getNetWorth(euro.id)).at(0)?.netWorth).toBe(OWN_BALANCE + FAMILY_BALANCE);
-                expect(
-                    (yield* accountBalanceRepository.getHomeAccountRows(euro.id)).find(row => row.account.id === family.id)?.isSharedByOther
-                ).toBe(0);
-            }).pipe(Effect.provide(TestLayer))
+        test.effect.each([[], PORTABLE_COPY_STATEMENTS.slice(0, 1)])(
+            'keeps an account shared by this user in net worth after resetting sync, prepared with %j',
+            statements =>
+                Effect.gen(function* () {
+                    const { clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                    const accountBalanceRepository = yield* AccountBalanceRepository;
+                    const { euro, family } = yield* seedOwnAndFamilyAccounts();
+                    yield* testDb.$client.unsafe("UPDATE accounts SET sync_zone = ?, title = 'Shared by me' WHERE id = ?", [
+                        PERSONAL_SYNC_ZONE,
+                        family.id
+                    ]);
+                    yield* shareAndUpload(testDb, clouds, family.id);
+                    expect((yield* accountBalanceRepository.getNetWorth(euro.id)).at(0)?.netWorth).toBe(OWN_BALANCE + FAMILY_BALANCE);
+                    yield* Effect.forEach(statements, statement => testDb.$client.unsafe(statement.replace('migrated.', '')));
+                    expect((yield* accountBalanceRepository.getNetWorth(euro.id)).at(0)?.netWorth).toBe(OWN_BALANCE + FAMILY_BALANCE);
+                    yield* onShareDevice(
+                        testDb,
+                        Effect.gen(function* () {
+                            yield* (yield* SyncResetRepository).clearSyncState();
+                            yield* (yield* SyncOutboxRepository).enqueueAll(PERSONAL_SYNC_ZONE);
+                        }).pipe(Effect.provide([SyncResetRepository.layer, SyncOutboxRepository.layer]))
+                    );
+                    expect((yield* accountBalanceRepository.getNetWorth(euro.id)).at(0)?.netWorth).toBe(OWN_BALANCE + FAMILY_BALANCE);
+                    expect(
+                        (yield* accountBalanceRepository.getHomeAccountRows(euro.id)).find(row => row.account.id === family.id)
+                            ?.isSharedByOther
+                    ).toBe(0);
+                }).pipe(Effect.provide(TestLayer))
         );
     });
 

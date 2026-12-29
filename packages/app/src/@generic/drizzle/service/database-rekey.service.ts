@@ -7,6 +7,7 @@ import { identity } from 'effect/Function';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Schema from 'effect/Schema';
+import * as Semaphore from 'effect/Semaphore';
 import { File } from 'expo-file-system';
 
 import { isDefined } from '@rnw-community/shared';
@@ -29,6 +30,7 @@ export class DatabaseRekeyService extends Context.Service<DatabaseRekeyService>(
         const databaseSwapService = yield* DatabaseSwapService;
         const settingsRepository = yield* SettingsRepository;
         const reactivity = yield* Reactivity.Reactivity;
+        const copySemaphore = yield* Semaphore.make(1);
 
         const deleteFileIfExists = (uri: string): void => {
             const file = new File(uri);
@@ -55,24 +57,28 @@ export class DatabaseRekeyService extends Context.Service<DatabaseRekeyService>(
             yield* Effect.promise(() => new File(sourceUri).move(new File(targetUri)));
         });
 
-        const exportEncryptedCopy = Effect.fn('DatabaseRekeyService.exportEncryptedCopy')(function* (
-            destinationPath: string,
-            key: string | null,
-            scrubStatements: readonly string[] = []
-        ) {
-            const { $client: client } = yield* Db;
+        const exportEncryptedCopy = Effect.fn('DatabaseRekeyService.exportEncryptedCopy')(
+            function* (destinationPath: string, key: string | null, scrubStatements: readonly string[] = []) {
+                const { $client: client } = yield* Db;
 
-            yield* client.unsafe('PRAGMA wal_checkpoint(FULL)').raw;
-            yield* client.unsafe(`ATTACH DATABASE '${escapeSqlString(destinationPath)}' AS migrated KEY '${escapeSqlString(key ?? '')}'`)
-                .raw;
-            yield* client
-                .unsafe('PRAGMA migrated.journal_mode = DELETE')
-                .raw.pipe(
-                    Effect.andThen(client.unsafe(`SELECT sqlcipher_export('migrated')`).raw),
-                    Effect.andThen(Effect.forEach(scrubStatements, statement => client.unsafe(statement).raw, { discard: true })),
-                    Effect.ensuring(Effect.ignore(client.unsafe('DETACH DATABASE migrated').raw))
+                yield* client.unsafe('PRAGMA wal_checkpoint(FULL)').raw;
+                yield* Effect.acquireUseRelease(
+                    client.unsafe(`ATTACH DATABASE '${escapeSqlString(destinationPath)}' AS migrated KEY '${escapeSqlString(key ?? '')}'`)
+                        .raw,
+                    () =>
+                        client
+                            .unsafe('PRAGMA migrated.journal_mode = DELETE')
+                            .raw.pipe(
+                                Effect.andThen(client.unsafe(`SELECT sqlcipher_export('migrated')`).raw),
+                                Effect.andThen(
+                                    Effect.forEach(scrubStatements, statement => client.unsafe(statement).raw, { discard: true })
+                                )
+                            ),
+                    () => Effect.ignore(client.unsafe('DETACH DATABASE migrated').raw)
                 );
-        });
+            },
+            effect => copySemaphore.withPermit(effect)
+        );
 
         const generateKey = Effect.fn('DatabaseRekeyService.generateKey')(function* () {
             const { $client: client } = yield* Db;

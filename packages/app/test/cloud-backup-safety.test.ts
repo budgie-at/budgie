@@ -9,6 +9,7 @@ import * as Layer from 'effect/Layer';
 import * as TestClock from 'effect/testing/TestClock';
 
 import { appAtomRegistry } from '../src/@generic/constant/app-atom-registry.constant';
+import { PORTABLE_COPY_STATEMENTS } from '../src/@generic/drizzle/constant/portable-copy-statements.constant';
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { cloudBackupStatusAtom } from '../src/cloud-backup/constant/cloud-backup-status-atom.constant';
 import { CloudBackupStatusEnum } from '../src/cloud-backup/enum/cloud-backup-status.enum';
@@ -21,7 +22,12 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 
 const snapshot = { lastCloudBackupAt: DEFAULT_SETTINGS.lastCloudBackupAt, lastCloudBackupRowCount: -1 };
 
-const behavior = vi.hoisted(() => ({ retentionFails: false, backupEnabled: true, uploads: 0 }));
+const behavior = vi.hoisted((): { retentionFails: boolean; backupEnabled: boolean; uploads: number; statements: readonly string[] } => ({
+    retentionFails: false,
+    backupEnabled: true,
+    uploads: 0,
+    statements: []
+}));
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-constants', () => ({ default: {} }));
@@ -82,7 +88,11 @@ const backupLayer = Layer.effect(CloudBackupService, CloudBackupService.make).pi
         }),
         Layer.mock(DatabaseRekeyService)({
             generateKey: () => Effect.succeed('key'),
-            exportEncryptedCopy: (path: string) => Effect.sync(() => void storage.files.set(path, 'backup'))
+            exportEncryptedCopy: (path, _key, statements) =>
+                Effect.sync(() => {
+                    storage.files.set(path, 'backup');
+                    behavior.statements = statements ?? [];
+                })
         }),
         Layer.mock(InstallIdService)({ get: Effect.succeed('install') })
     ])
@@ -103,6 +113,7 @@ describe('cloud backup safety copy', () => {
             expect(yield* service.backup(0)).toBe(true);
             expect(snapshot.lastCloudBackupRowCount).toBe(10);
             expect(behavior.uploads).toBe(1);
+            expect(behavior.statements).toEqual(PORTABLE_COPY_STATEMENTS);
             yield* TestClock.adjust('1 hour');
             query.mockReturnValue(Effect.succeed([{ lastChangedAt: 1, rowCount: 10 }]));
             expect(yield* service.backup(0)).toBe(false);
