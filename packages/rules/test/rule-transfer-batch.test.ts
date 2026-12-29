@@ -286,6 +286,50 @@ layer(TestLayer.pipe(Layer.provideMerge(AccountBalanceIncrementalService.layer),
             })
         );
 
+        it.effect.each([
+            {
+                funding: 9_000_000_000_000_000,
+                changes: [
+                    7_199_254_740_995, -9_000_000_000_000_000, -7_199_254_740_996, 9_000_000_000_000_000, 7_199_254_740_993,
+                    -7_199_254_740_992
+                ]
+            },
+            {
+                funding: 0,
+                changes: [
+                    9_000_000_000_000_000, 7_199_254_740_995, -9_000_000_000_000_000, -7_199_254_740_996, 9_000_000_000_000_000,
+                    7_199_254_740_993, -9_000_000_000_000_000
+                ]
+            }
+        ])('refuses a deposit overdraft that rounding would hide, funded with $funding', ({ funding, changes }) =>
+            Effect.gen(function* () {
+                const source = yield* testSeedService.account({ type: AccountTypeEnum.BANK });
+                const deposit = yield* testSeedService.account({ type: AccountTypeEnum.DEPOSIT });
+                yield* testSeedService.manualExpense({
+                    accountId: deposit.id,
+                    amount: funding,
+                    operatedAt,
+                    title: 'Funding',
+                    type: TransactionTypeEnum.INCOME
+                });
+                yield* Effect.forEach(changes, change =>
+                    testSeedService.manualExpense({
+                        accountId: source.id,
+                        amount: Math.abs(change),
+                        operatedAt,
+                        title: TITLE,
+                        type: change > 0 ? TransactionTypeEnum.EXPENSE : TransactionTypeEnum.INCOME
+                    })
+                );
+                yield* updateAllBalances;
+                const rule = yield* createRule([transferTo(deposit.id)]);
+                const initialSnapshot = yield* snapshot;
+
+                expect(yield* applyRule(rule.id)).toEqual({ applied: 0, failed: changes.length, total: changes.length });
+                expect(yield* snapshot).toEqual(initialSnapshot);
+            })
+        );
+
         it.effect('keeps the refusal of a batch out of the errors callers see', () =>
             Effect.sync(() => {
                 const isRefusalHidden: 'TransferBatchOrderDependentError' extends RuleRunError['_tag'] ? false : true = true;

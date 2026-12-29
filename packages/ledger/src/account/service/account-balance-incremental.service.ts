@@ -153,8 +153,13 @@ export class AccountBalanceIncrementalService extends Context.Service<AccountBal
                 const ledgerBalances = yield* accountBalanceRepository.getLedgerBalances(accountIds);
 
                 for (const { accountId, amount } of changes) {
-                    const balance = (ledgerBalances.get(accountId) ?? 0) + amount;
+                    const previousBalance = ledgerBalances.get(accountId) ?? 0;
+                    const balance = previousBalance + amount;
                     const previousDepositBalance = previousDepositBalances.get(accountId);
+
+                    if (![previousBalance, amount, balance].every(Number.isSafeInteger)) {
+                        return null;
+                    }
 
                     ledgerBalances.set(accountId, balance);
 
