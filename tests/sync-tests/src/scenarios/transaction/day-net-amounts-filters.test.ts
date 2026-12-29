@@ -174,7 +174,7 @@ describe('transaction/day-net-amounts filters', () => {
                     getDayNetAmounts(accountIds).pipe(Effect.provideService(TransactionDayNetAmountRepository, repository))
                 );
 
-                expect(plan).toContain(`SEARCH transactions ${RANGE_SEARCH}`);
+                expect(plan.filter(step => step === `SEARCH transactions ${RANGE_SEARCH}`)).toHaveLength(accountIds === null ? 1 : 2);
                 expect(plan).toContain(`SEARCH original_transaction ${RANGE_SEARCH}`);
                 expect(plan).toContain(REFUND_SEARCH);
                 expect(plan.filter(step => isAccountSearch(step) && step !== ENTRY_COUNT)).toEqual([]);
@@ -194,7 +194,7 @@ describe('transaction/day-net-amounts filters', () => {
             expect(plan).toContain('SEARCH original_transaction USING INDEX transactions_active_idx (id=? AND rowid=?)');
             expect(plan).not.toContain(`SEARCH original_transaction ${RANGE_SEARCH}`);
             expect(plan.filter(step => isAccountSearch(step) && step !== ENTRY_COUNT)).toHaveLength(2);
-            expect(plan).toContain('SEARCH transactions USING INDEX transactions_operated_at_idx (operated_at>? AND operated_at<?)');
+            expect(plan.filter(step => step === `SEARCH transactions ${RANGE_SEARCH}`)).toHaveLength(1);
             expect(plan.filter(step => step.startsWith('SCAN transaction'))).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );

@@ -152,6 +152,32 @@ describe('category filter on a split transaction', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('totals only the tagged payments of one category and only their entries', () =>
+        Effect.gen(function* () {
+            const statisticsRepository = yield* StatisticsRepository;
+            const { accountId, foodId } = yield* seedSplitExpense();
+            const matching = yield* seed.tag('Matching');
+            const unused = yield* seed.tag('Unused');
+            const tagged = yield* spend(accountId, 25, 'Bakery', juneAt(4), { categoryId: foodId });
+            yield* seed.transactionTag(tagged.id, matching.id);
+
+            const readExpense = Effect.fnUntraced(function* (tagId: number) {
+                const filters = { ...JUNE_FILTERS, categoryIds: [foodId], tagIds: [tagId] };
+                const [totals] = yield* statisticsRepository.getTotalIncomeAndExpenseQuery(filters, DEFAULT_INSTRUMENT_ID);
+                const [comparison] = yield* statisticsRepository.getPeriodComparisonIncomeAndExpenseQuery(
+                    filters,
+                    MAY_RANGE,
+                    DEFAULT_INSTRUMENT_ID
+                );
+
+                return [totals.expense, comparison.currentExpense, comparison.previousExpense];
+            });
+
+            expect(yield* readExpense(matching.id)).toEqual([convertToMicroUnits(25), convertToMicroUnits(25), 0]);
+            expect(yield* readExpense(unused.id)).toEqual([0, 0, 0]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     LEDGER_STATISTICS.forEach(({ statistics, payments, categoryCount }) => {
         it.effect(`reads the ledger once for one category with statistics ${statistics}`, () =>
             Effect.gen(function* () {
