@@ -1,9 +1,7 @@
-import { AccountRepository, Db, SettingsRepository, TransactionRepository } from '@budgie/contracts';
+import { AccountRepository, SettingsRepository, TransactionRepository } from '@budgie/contracts';
 import { describe, expect, it, vi } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
-
-import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { IMPORT_PRESETS } from '../src/import/constant/import-presets.constant';
 import { ImportPresetEnum } from '../src/import/enum/import-preset.enum';
@@ -19,10 +17,6 @@ const existingCsv = [
     'e-2,Wallet,30,EUR,,,,Salary,01/16/2026 09:00:00,,'
 ].join('\n');
 
-const replacementCsv = [header, 'n-1,Vault,-5,USD,,,,Food,01/15/2026 12:30:00,,'].join('\n');
-
-const PRESERVED_TABLES = ['account_balances', 'accounts', 'categories', 'settings', 'sync_outbox', 'transaction_entries', 'transactions'];
-
 const snapshotData = Effect.gen(function* () {
     const accountRepository = yield* AccountRepository;
     const transactionRepository = yield* TransactionRepository;
@@ -35,31 +29,18 @@ const snapshotData = Effect.gen(function* () {
     };
 });
 
-const snapshotTables = Effect.gen(function* () {
-    const tables = yield* Db.unsafeRead<{ readonly name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name");
-
-    return yield* Effect.forEach(tables, ({ name }) => Effect.map(Db.unsafeRead(`SELECT * FROM "${name}"`), rows => ({ name, rows })));
-});
-
 const expectReplaceFailsKeepingData = (csv: string, reason: string) =>
     Effect.gen(function* () {
         const importerService = yield* ImporterService;
         yield* importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], existingCsv);
-        const [[defaultAccountId]] = (yield* snapshotData).accounts;
-        yield* (yield* SettingsRepository).update({ defaultAccountId });
-        const before = yield* snapshotTables;
-        const filledTables = before.filter(({ rows }) => isNotEmptyArray(rows)).map(({ name }) => name);
+        const before = yield* snapshotData;
 
         const error = yield* Effect.flip(importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], csv));
 
         expect(error).toBeInstanceOf(ImportRowError);
         expect(error.message).toBe(reason);
-        expect(filledTables).toEqual(expect.arrayContaining(PRESERVED_TABLES));
-        expect(yield* snapshotTables).toStrictEqual(before);
-
-        const { transactionIds } = yield* importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], replacementCsv);
-
-        expect((yield* snapshotData).transactions).toEqual([[transactionIds[0], 'n-1', 1]]);
+        expect(before.transactions).toHaveLength(2);
+        expect(yield* snapshotData).toStrictEqual(before);
     }).pipe(Effect.provide(TestLayer));
 
 describe('importer replaceAll', () => {
@@ -70,42 +51,6 @@ describe('importer replaceAll', () => {
         )
     );
 
-    it.effect.each([
-        ['only the header', header],
-        ['only the header and blank lines', `${header}\n\n`]
-    ] as const)('rejects a CSV with %s before touching existing data', ([, csv]) =>
-        expectReplaceFailsKeepingData(csv, 'CSV file has no transactions')
-    );
-
-    it.effect.each([
-        ['an invalid date', 'n-1,Cash,-5,USD,,,,Food,someday,,', 'Date "someday" is invalid'],
-        ['an invalid amount', 'n-1,Cash,5oops,USD,,,,Food,01/15/2026 12:30:00,,', 'To Amount "5oops" is invalid'],
-        ['only commas', ',,,,,,,,,,', 'To Account  not found'],
-        ['only spaces', '   ', 'To Account  not found'],
-        [
-            'only ambiguous amounts',
-            'n-1,Cash,"1.234",USD,,,,Food,01/15/2026 12:30:00,,\nn-2,Cash,"1,234",USD,,,,Food,01/15/2026 12:30:00,,',
-            'To Amount "1.234" is invalid'
-        ]
-    ] as const)('rejects a CSV whose rows have %s and keeps every table', ([, rows, reason]) =>
-        expectReplaceFailsKeepingData([header, rows].join('\n'), `No transactions could be imported: ${reason}`)
-    );
-
-    it.effect('replaces the data with the valid rows and reports the invalid ones', () =>
-        Effect.gen(function* () {
-            const importerService = yield* ImporterService;
-            yield* importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], existingCsv);
-
-            const result = yield* importerService.replaceAll(
-                IMPORT_PRESETS[ImportPresetEnum.Budgie],
-                [replacementCsv, 'n-2,Vault,5oops,USD,,,,Food,01/15/2026 12:30:00,,', 'n-3,Vault,-5,USD,,,,Food,someday,,'].join('\n')
-            );
-
-            expect(result.rowErrors).toHaveLength(2);
-            expect((yield* snapshotData).transactions).toEqual([[result.transactionIds[0], 'n-1', 1]]);
-        }).pipe(Effect.provide(TestLayer))
-    );
-
     it.effect('replaces the accounts when one of them is the default account', () =>
         Effect.gen(function* () {
             const importerService = yield* ImporterService;
@@ -114,7 +59,10 @@ describe('importer replaceAll', () => {
             const [[defaultAccountId]] = (yield* snapshotData).accounts;
             yield* settingsRepository.update({ defaultAccountId });
 
-            yield* importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], replacementCsv);
+            yield* importerService.replaceAll(
+                IMPORT_PRESETS[ImportPresetEnum.Budgie],
+                [header, 'n-1,Vault,-5,USD,,,,Food,01/15/2026 12:30:00,,'].join('\n')
+            );
 
             expect((yield* snapshotData).accounts.map(([, title]) => title)).toEqual(['vault USD']);
             expect((yield* settingsRepository.getSettings()).defaultAccountId).toBeNull();
@@ -132,7 +80,12 @@ describe('importer replaceAll', () => {
                 .mockReturnValue(Effect.die(new Error('transaction write failed')));
             yield* Effect.addFinalizer(() => Effect.sync(() => void bulkCreateSpy.mockRestore()));
 
-            const exit = yield* Effect.exit(importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], replacementCsv));
+            const exit = yield* Effect.exit(
+                importerService.replaceAll(
+                    IMPORT_PRESETS[ImportPresetEnum.Budgie],
+                    [header, 'n-1,Vault,-5,USD,,,,Food,01/15/2026 12:30:00,,'].join('\n')
+                )
+            );
 
             expect(bulkCreateSpy).toHaveBeenCalled();
             expect(exit._tag).toBe('Failure');
@@ -186,6 +139,20 @@ describe('importer strict amounts', () => {
             expect(
                 stored.flatMap(transaction => transaction.entries.map(entry => entry.amount)).sort((left, right) => left - right)
             ).toEqual([12500000, 12500000, 1234000000, 1234000000, 1234560000]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('reports ambiguous amounts without importing them', () =>
+        Effect.gen(function* () {
+            const importerService = yield* ImporterService;
+            const result = yield* importerService.replaceAll(
+                IMPORT_PRESETS[ImportPresetEnum.Budgie],
+                [header, 'n-1,Cash,"1.234",USD,,,,Food,01/15/2026 12:30:00,,', 'n-2,Cash,"1,234",USD,,,,Food,01/15/2026 12:30:00,,'].join(
+                    '\n'
+                )
+            );
+            expect(result.rowErrors).toHaveLength(2);
+            expect(result.transactionIds).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );
 });

@@ -31,7 +31,7 @@ import * as Layer from 'effect/Layer';
 import * as Result from 'effect/Result';
 import Papa from 'papaparse';
 
-import { getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { getErrorMessage, isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { ImportRowError } from '../error/import-row.error';
 import { inferCsvDecimalSeparator } from '../utils/infer-csv-decimal-separator.util';
@@ -284,10 +284,6 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                 return yield* ImportRowError.make({ reason: structuralError.message, rowColumns: (meta.fields ?? []).join(',') });
             }
 
-            if (!isNotEmptyArray(data)) {
-                return yield* ImportRowError.make({ reason: 'CSV file has no transactions', rowColumns: (meta.fields ?? []).join(',') });
-            }
-
             return data;
         });
 
@@ -377,20 +373,6 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                     )
                 );
                 const transactions = results.filter(Result.isSuccess).map(result => result.success);
-                const rowErrors = results.filter(Result.isFailure).map(result => result.failure);
-
-                yield* Effect.forEach(
-                    rowErrors,
-                    rowError => Effect.logError('row:process-error', { errorMessage: rowError.message, rowColumns: rowError.rowColumns }),
-                    { discard: true }
-                );
-
-                if (!isNotEmptyArray(transactions)) {
-                    const [{ reason, rowColumns }] = rowErrors;
-
-                    return yield* ImportRowError.make({ reason: `No transactions could be imported: ${reason}`, rowColumns });
-                }
-
                 const createdTransactions = yield* transactionService.bulkCreate(transactions);
 
                 yield* accountBalanceIncrementalService.updateAllBalances(true);
@@ -398,7 +380,7 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                 return {
                     transactionIds: createdTransactions.map(transaction => transaction.id),
                     transactions,
-                    rowErrors
+                    rowErrors: results.filter(Result.isFailure).map(result => result.failure)
                 } satisfies CsvImportResultInterface;
             },
             effect => Db.transaction(effect)
@@ -408,8 +390,15 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
             replaceAll: Effect.fn('ImporterService.replaceAll')(function* (columnMap: ImporterColumnMapInterface, csvText: string) {
                 const rows = yield* parseCsv(csvText);
                 const instrumentsMap = yield* initializeInstruments();
+                const result = yield* importRows(rows, columnMap, instrumentsMap);
 
-                return yield* importRows(rows, columnMap, instrumentsMap);
+                yield* Effect.forEach(
+                    result.rowErrors,
+                    rowError => Effect.logError('row:process-error', { errorMessage: rowError.message, rowColumns: rowError.rowColumns }),
+                    { discard: true }
+                );
+
+                return result;
             })
         };
     })

@@ -172,7 +172,7 @@ export default function ImportScreen() {
         ({ isRequired, name }) => isRequired && !(isNotEmptyString(formValues[name]) && headersSet.has(formValues[name]))
     );
     const unmappedRequiredCount = missingRequiredFields.length;
-    const isImportDisabled = isPositiveNumber(unmappedRequiredCount) || !isPositiveNumber(rowCount) || isLoading;
+    const isImportDisabled = isPositiveNumber(unmappedRequiredCount) || isLoading;
     const requiredFooter = getImportRequiredFooter(unmappedRequiredCount, t);
     const missingFieldLabels = missingRequiredFields.map(({ label }) => t(label)).join(', ');
     const accessibilityHint = isPositiveNumber(unmappedRequiredCount) ? t`Choose columns for ${missingFieldLabels}` : '';

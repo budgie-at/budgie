@@ -2,7 +2,6 @@ import { EntryBaseValuationService } from '@budgie/market';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import * as Struct from 'effect/Struct';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
@@ -13,7 +12,6 @@ import { transactionMapEntryInputToCreateEntity } from '../utils/transaction-map
 import { transactionResolveImportedOperationMetadata } from '../utils/transaction-resolve-imported-operation-metadata.util';
 
 import type { BuildRefreshedImportedEntriesInputInterface } from '../interface/build-refreshed-imported-entries-input.interface';
-import type { ImportedEntryReplacementInterface } from '../interface/imported-entry-replacement.interface';
 import type {
     TransactionCreateInputInterface,
     TransactionEntryCreateEntityInterface,
@@ -58,12 +56,10 @@ export class RefreshedImportedEntriesService extends Context.Service<RefreshedIm
                 );
             });
 
-            const keepStoredEntry = (existingEntry: TransactionEntryEntityInterface): TransactionEntryCreateEntityInterface =>
-                Struct.omit(existingEntry, ['id', 'syncId', 'createdAt', 'updatedAt', 'deletedAt']);
-
             const buildRefreshedImportedEntry = (
                 existingEntry: TransactionEntryEntityInterface,
-                matchingInput: TransactionEntryCreateInputInterface
+                matchingInput: TransactionEntryCreateInputInterface,
+                transactionId: number
             ): TransactionEntryCreateEntityInterface => {
                 const operationEntry = transactionResolveImportedOperationMetadata(existingEntry, matchingInput);
                 const hasOperationMetadata =
@@ -72,7 +68,14 @@ export class RefreshedImportedEntriesService extends Context.Service<RefreshedIm
                     isDefined(operationEntry.operationAmount);
 
                 return {
-                    ...keepStoredEntry(existingEntry),
+                    transactionId,
+                    accountId: existingEntry.accountId,
+                    categoryId: existingEntry.categoryId,
+                    categorySource: existingEntry.categorySource,
+                    mccCategoryId: existingEntry.mccCategoryId,
+                    type: existingEntry.type,
+                    kind: existingEntry.kind,
+                    amount: existingEntry.amount,
                     externalId: matchingInput.externalId ?? existingEntry.externalId,
                     exchangeRate: matchingInput.exchangeRate ?? existingEntry.exchangeRate,
                     toIban: matchingInput.toIban ?? existingEntry.toIban,
@@ -174,7 +177,7 @@ export class RefreshedImportedEntriesService extends Context.Service<RefreshedIm
                     }
 
                     const [matchingInput] = remainingInputEntries.splice(importedEntryMatch.matchingInputIndex, 1);
-                    refreshedEntries.push(buildRefreshedImportedEntry(existingEntry, matchingInput));
+                    refreshedEntries.push(buildRefreshedImportedEntry(existingEntry, matchingInput, input.transactionId));
                 }
 
                 return { status: RefreshedImportedEntriesStatusEnum.REFRESHED, entries: refreshedEntries };
@@ -183,8 +186,7 @@ export class RefreshedImportedEntriesService extends Context.Service<RefreshedIm
             const rebuildUnvaluedEntries = (
                 transactionId: number,
                 input: TransactionCreateInputInterface,
-                existingEntries: readonly TransactionEntryEntityInterface[],
-                syncZone: string
+                existingEntries: readonly TransactionEntryEntityInterface[]
             ): TransactionEntryCreateEntityInterface[] => {
                 const matchedExistingEntries = findMatchedExistingEntries(existingEntries, input.entries);
 
@@ -195,7 +197,7 @@ export class RefreshedImportedEntriesService extends Context.Service<RefreshedIm
                         ? { categoryId: existingEntry.categoryId, categorySource: existingEntry.categorySource }
                         : {};
 
-                    return { ...entry, ...userOwnedFields, syncZone };
+                    return { ...entry, ...userOwnedFields };
                 });
             };
 
@@ -211,48 +213,57 @@ export class RefreshedImportedEntriesService extends Context.Service<RefreshedIm
 
                     return { status: RefreshedImportedEntriesStatusEnum.REFRESHED, entries };
                 }),
+                rebuild: Effect.fn('RefreshedImportedEntriesService.rebuild')(function* (
+                    transactionId: number,
+                    input: TransactionCreateInputInterface,
+                    existingEntries: readonly TransactionEntryEntityInterface[]
+                ) {
+                    const unvaluedEntries = rebuildUnvaluedEntries(transactionId, input, existingEntries);
+                    const [entries] = yield* valueEntryGroups([{ operatedAt: input.operatedAt, entries: unvaluedEntries }]);
+
+                    return entries;
+                }),
                 buildBatch: Effect.fn('RefreshedImportedEntriesService.buildBatch')(function* (
                     items: readonly {
                         readonly shouldRebuild: boolean;
-                        readonly shouldRevalue: boolean;
                         readonly transactionId: number;
-                        readonly syncZone: string;
                         readonly input: TransactionCreateInputInterface;
                         readonly existingEntries: readonly TransactionEntryEntityInterface[];
                     }[]
                 ) {
-                    const preparedGroups = items.flatMap(
-                        ({ shouldRebuild, shouldRevalue, transactionId, syncZone, input, existingEntries }) => {
-                            const group = { transactionId, shouldRebuild, existingEntries, operatedAt: input.operatedAt };
-
-                            if (shouldRebuild) {
-                                return [{ ...group, entries: rebuildUnvaluedEntries(transactionId, input, existingEntries, syncZone) }];
-                            }
-
-                            const { entries } = buildUnvaluedEntries({
-                                existingEntries: [...existingEntries],
-                                inputEntries: input.entries,
-                                transactionId,
-                                input
-                            });
-
-                            if (isDefined(entries)) {
-                                return [{ ...group, entries }];
-                            }
-
-                            return shouldRevalue ? [{ ...group, entries: existingEntries.map(keepStoredEntry) }] : [];
+                    const preparedGroups = items.flatMap(({ shouldRebuild, transactionId, input, existingEntries }) => {
+                        if (shouldRebuild) {
+                            return [
+                                {
+                                    transactionId,
+                                    operatedAt: input.operatedAt,
+                                    entries: rebuildUnvaluedEntries(transactionId, input, existingEntries)
+                                }
+                            ];
                         }
-                    );
+
+                        const result = buildUnvaluedEntries({
+                            existingEntries: [...existingEntries],
+                            inputEntries: input.entries,
+                            transactionId,
+                            input
+                        });
+
+                        return result.status === RefreshedImportedEntriesStatusEnum.REFRESHED && isDefined(result.entries)
+                            ? [{ transactionId, operatedAt: input.operatedAt, entries: result.entries }]
+                            : [];
+                    });
+
+                    if (!isNotEmptyArray(preparedGroups)) {
+                        return [];
+                    }
+
                     const valuedGroups = yield* valueEntryGroups(preparedGroups);
 
-                    return preparedGroups.map(
-                        ({ transactionId, shouldRebuild, existingEntries }, index): ImportedEntryReplacementInterface => ({
-                            transactionId,
-                            shouldRebuild,
-                            existingEntries,
-                            entries: valuedGroups[index]
-                        })
-                    );
+                    return preparedGroups.map((group, index) => ({
+                        transactionId: group.transactionId,
+                        entries: valuedGroups[index]
+                    }));
                 })
             };
         })
