@@ -151,7 +151,8 @@ export class MoneyDataUpgradeService extends Context.Service<MoneyDataUpgradeSer
                     return yield* SubscriptionRef.get(progress);
                 }
 
-                yield* reactivity.withBatch(valuePendingEntries(missingBaseInstrumentMessage)).pipe(
+                const { pendingEntryCount } = yield* reactivity.withBatch(valuePendingEntries(missingBaseInstrumentMessage)).pipe(
+                    Effect.andThen(readIdleSnapshot(missingBaseInstrumentMessage)),
                     Effect.onError(cause =>
                         updateProgress(snapshot => ({
                             ...snapshot,
@@ -164,6 +165,7 @@ export class MoneyDataUpgradeService extends Context.Service<MoneyDataUpgradeSer
 
                 return yield* SubscriptionRef.updateAndGet(progress, snapshot => ({
                     ...snapshot,
+                    pendingEntryCount,
                     isRunning: false,
                     isUpdatingBalances: false
                 }));

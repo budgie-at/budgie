@@ -3,6 +3,7 @@ import {
     AccountTypeEnum,
     CurrencyEnum,
     Db,
+    InstrumentTypeEnum,
     SettingsEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
@@ -10,15 +11,15 @@ import {
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { MoneyDataUpgradeService } from '@budgie/ledger';
-import { EntryBaseValuationService } from '@budgie/market';
+import { EntryBaseValuationService, MarketPricedRevaluationService } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
-import { asc } from 'drizzle-orm';
+import { and, asc, count, eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
 
-import { requireInstrument, seed, testDb, TestLayer } from '../../harness';
+import { requireInstrument, seed, seedDailyPrice, testDb, TestLayer } from '../../harness';
 
 const PENDING_DAY_COUNT = 240;
 const ENTRIES_PER_DAY = 2;
@@ -28,6 +29,10 @@ const CUT_ENTRIES_PER_DAY = 5;
 const FIRST_BATCH_ENTRY_COUNT = 1000;
 const LATE_DAY_INDEX = 220;
 const MAX_STATEMENT_COUNT = 40;
+const PENDING_ENTRY_AMOUNT = 1000;
+const REVALUATION_PAGE_SIZE = 200;
+const POUND_PRICE = 40_000;
+const EURO_PRICE = 50_000;
 const MISSING_BASE_INSTRUMENT = 'Base instrument not found';
 
 const pendingDay = (index: number) => new Date(FIRST_PENDING_DAY.getTime() + (index % PENDING_DAY_COUNT) * DAY_MS);
@@ -57,7 +62,7 @@ const seedPendingEntries = (accountId: number, entriesPerDay: number) =>
                 transactionId: transaction.id,
                 accountId,
                 type: TransactionEntryTypeEnum.CREDIT,
-                amount: 1000,
+                amount: PENDING_ENTRY_AMOUNT,
                 categoryId: null,
                 mccCategoryId: null,
                 externalId: null,
@@ -101,6 +106,59 @@ const readExpectedRates = Effect.fnUntraced(function* (sourceInstrumentId: numbe
 });
 
 const runUpgrade = Effect.flatMap(MoneyDataUpgradeService, service => service.run(MISSING_BASE_INSTRUMENT));
+
+const interruptUpgradeOnSecond = Effect.fnUntraced(function* (pattern: RegExp) {
+    const matches: string[] = [];
+    const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => {
+        if (pattern.test(statement) && matches.push(statement) === 2) {
+            fiber.interruptUnsafe();
+        }
+    });
+    const fiber = yield* Effect.forkChild(runUpgrade.pipe(Effect.provideService(Db, observedDatabase)));
+    const exit = yield* Fiber.await(fiber);
+
+    expect(Exit.hasInterrupts(exit)).toBe(true);
+    expect(matches).toHaveLength(2);
+});
+
+const seedCryptoHistory = Effect.gen(function* () {
+    const pound = yield* requireInstrument(CurrencyEnum.GBP);
+    const euro = yield* requireInstrument(CurrencyEnum.EUR);
+    const coin = yield* seed.instrument({ code: 'TCOIN', name: 'TCOIN', symbol: 'TCOIN', type: InstrumentTypeEnum.CRYPTO });
+    const account = yield* seed.account({ type: AccountTypeEnum.CRYPTO, instrumentId: coin.id });
+    const priceDate = FIRST_PENDING_DAY.toISOString().slice(0, 10);
+
+    yield* seedDailyPrice(coin.id, pound.id, priceDate, POUND_PRICE);
+    yield* seedDailyPrice(coin.id, euro.id, priceDate, EURO_PRICE);
+    yield* seedPendingEntries(account.id, 1);
+    yield* testDb.update(SettingsEntityTable).set({ defaultInstrumentId: pound.id });
+
+    const countValued = (baseInstrumentId: number, price: number) =>
+        testDb
+            .select({ entryCount: count() })
+            .from(TransactionEntryEntityTable)
+            .where(
+                and(
+                    eq(TransactionEntryEntityTable.baseInstrumentId, baseInstrumentId),
+                    eq(TransactionEntryEntityTable.baseAmount, PENDING_ENTRY_AMOUNT * price)
+                )
+            );
+
+    return {
+        coin,
+        priceDate,
+        switchToEuroDuring: <A, E, R>(work: Effect.Effect<A, E, R>) =>
+            testDb.$client
+                .unsafe(
+                    `CREATE TRIGGER switch_currency AFTER UPDATE ON transaction_entries BEGIN UPDATE settings SET default_instrument_id = ${euro.id}; END`
+                )
+                .pipe(Effect.andThen(work), Effect.ensuring(Effect.orDie(testDb.$client.unsafe('DROP TRIGGER switch_currency')))),
+        valuedCounts: Effect.map(
+            Effect.all([countValued(pound.id, POUND_PRICE), countValued(euro.id, EURO_PRICE)]),
+            ([[inPounds], [inEuros]]) => [inPounds.entryCount, inEuros.entryCount]
+        )
+    };
+});
 
 const expectRerunCompletes = Effect.fnUntraced(function* ({
     euro,
@@ -182,18 +240,49 @@ describe('money data upgrade progress', () => {
     it.effect('rolls the open batch back and completes on rerun when interrupted between its update and commit', () =>
         Effect.gen(function* () {
             const history = yield* seedHryvniaHistory(CUT_ENTRIES_PER_DAY);
-            const updates: string[] = [];
-            const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => {
-                if (statement.includes('UPDATE transaction_entries') && updates.push(statement) === 2) {
-                    fiber.interruptUnsafe();
-                }
-            });
-            const fiber = yield* Effect.forkChild(runUpgrade.pipe(Effect.provideService(Db, observedDatabase)));
-            const exit = yield* Fiber.await(fiber);
-
-            expect(Exit.hasInterrupts(exit)).toBe(true);
-            expect(updates).toHaveLength(2);
+            yield* interruptUpgradeOnSecond(/UPDATE transaction_entries/u);
             yield* expectRerunCompletes(history);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('stops running when interrupted while counting the remaining entries', () =>
+        Effect.gen(function* () {
+            yield* seedHryvniaHistory(ENTRIES_PER_DAY);
+            yield* interruptUpgradeOnSecond(/^select count\(/iu);
+
+            expect(yield* runUpgrade).toMatchObject({ isRunning: false, lastError: null, pendingEntryCount: 0 });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps each amount in the currency it was valued in and reports the rest as pending after a currency switch', () =>
+        Effect.gen(function* () {
+            const { switchToEuroDuring, valuedCounts } = yield* seedCryptoHistory;
+            const switched = yield* switchToEuroDuring(runUpgrade);
+
+            expect(yield* valuedCounts).toStrictEqual([REVALUATION_PAGE_SIZE, PENDING_DAY_COUNT - REVALUATION_PAGE_SIZE]);
+            expect(switched).toMatchObject({ isRunning: false, lastError: null, pendingEntryCount: REVALUATION_PAGE_SIZE });
+            expect(yield* runUpgrade).toMatchObject({ isRunning: false, lastError: null, pendingEntryCount: 0 });
+            expect(yield* valuedCounts).toStrictEqual([0, PENDING_DAY_COUNT]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps each amount in the currency it was valued in when the currency switches during a price job', () =>
+        Effect.gen(function* () {
+            const { coin, priceDate, switchToEuroDuring, valuedCounts } = yield* seedCryptoHistory;
+            const repair = Effect.flatMap(MarketPricedRevaluationService, service =>
+                service.repairAfterPriceJob(
+                    { instrumentId: coin.id, fromDate: priceDate, toDate: priceDate },
+                    InstrumentTypeEnum.CRYPTO,
+                    true
+                )
+            ).pipe(Effect.provide(MarketPricedRevaluationService.layer));
+            yield* switchToEuroDuring(repair);
+
+            expect(yield* valuedCounts).toStrictEqual([REVALUATION_PAGE_SIZE, PENDING_DAY_COUNT - REVALUATION_PAGE_SIZE]);
+
+            yield* runUpgrade;
+
+            expect(yield* valuedCounts).toStrictEqual([0, PENDING_DAY_COUNT]);
         }).pipe(Effect.provide(TestLayer))
     );
 

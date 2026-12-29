@@ -78,7 +78,12 @@ export class MarketPricedRevaluationService extends Context.Service<MarketPriced
                 (baseInstrumentId: number): EntryBaseValuationUpdateBuilderType =>
                 (row, valuation) =>
                     isDefined(valuation.baseAmount) || !isDefined(row.baseAmount) || row.baseInstrumentId !== baseInstrumentId
-                        ? { id: row.id, baseInstrumentId, baseExchangeRate: valuation.baseExchangeRate, baseAmount: valuation.baseAmount }
+                        ? {
+                              id: row.id,
+                              baseInstrumentId: valuation.baseInstrumentId ?? baseInstrumentId,
+                              baseExchangeRate: valuation.baseExchangeRate,
+                              baseAmount: valuation.baseAmount
+                          }
                         : null;
 
             const revalueRows = Effect.fnUntraced(function* (
