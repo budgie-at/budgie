@@ -1,4 +1,5 @@
 import {
+    BudgetEntityTable,
     AccountEntityTable,
     BudgetSinkingFundEntityTable,
     ExchangeRateEntityTable,
@@ -26,6 +27,7 @@ export const budgetSpentAtom = databaseQueryFamily(
         TransactionTagsEntityTable,
         AccountEntityTable,
         ExchangeRateEntityTable,
+        BudgetEntityTable,
         BudgetSinkingFundEntityTable
     ],
     BudgetProjectionService,
