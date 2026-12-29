@@ -109,6 +109,7 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                     latestInputs: buildLatestFiatRateInputs(baseInstrument, instruments, apiData.rates),
                     historicalInputs: buildHistoricalEuroRateInputs(euroInstrument, instruments, apiData.rates, apiData.date)
                 })),
+                Effect.catchTag('ResponseBodyTimeoutError', () => Effect.succeed({ latestInputs: [], historicalInputs: [] })),
                 Effect.catch(() =>
                     Effect.map(exchangeRateRepository.findAllPairs, pairs => ({
                         latestInputs: buildLatestFiatRateInputs(baseInstrument, instruments, { USD: 1 }).filter(

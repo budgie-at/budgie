@@ -4,6 +4,7 @@ import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import * as Schedule from 'effect/Schedule';
 
 import { ResponseBodyTimeout } from '../constant/response-body-timeout.constant';
+import { ResponseBodyTimeoutError } from '../error/response-body-timeout.error';
 
 import type * as Schema from 'effect/Schema';
 
@@ -22,5 +23,7 @@ export const fetchJson = Effect.fn('fetchJson')(function* <S extends Schema.Cons
 
     const bodyTimeout = yield* ResponseBodyTimeout;
 
-    return yield* HttpClientResponse.schemaBodyJson(schema)(response).pipe(Effect.timeout(bodyTimeout));
+    return yield* HttpClientResponse.schemaBodyJson(schema)(response).pipe(
+        Effect.timeoutOrElse({ duration: bodyTimeout, orElse: () => Effect.fail(ResponseBodyTimeoutError.make()) })
+    );
 });

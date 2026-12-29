@@ -1,6 +1,8 @@
 import { ExchangeRateEntityTable, InstrumentPriceProviderEnum, InstrumentRepository, InstrumentTypeEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
+import { ne } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
+import * as Fiber from 'effect/Fiber';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import * as Layer from 'effect/Layer';
@@ -8,13 +10,14 @@ import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { ResponseBodyTimeout } from '../src/@generic/constant/response-body-timeout.constant';
 import { fetchJson } from '../src/@generic/utils/fetch-json.util';
 import { ExchangeRateRepository } from '../src/exchange-rate/repository/exchange-rate.repository';
 import { ExchangeRatesSyncService } from '../src/exchange-rate/service/exchange-rates-sync.service';
 
 import { requireInstrumentByCode, setDefaultInstrument, TestLayer, testDb } from './test-context';
 
-type Behaviour = 'healthy' | 'trickle' | 'stall' | 'fail';
+type Behaviour = 'healthy' | 'trickle' | 'stall' | 'silent' | 'fail';
 type Provider = 'fiat' | 'crypto';
 
 const encodeBody = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
@@ -29,6 +32,11 @@ const makeProviderLayer = (behaviours: Record<Provider, Behaviour>) =>
         HttpClient.make((request, url) => {
             const provider = url.hostname === 'api.coingecko.com' ? 'crypto' : 'fiat';
             const behaviour = behaviours[provider];
+
+            if (behaviour === 'silent') {
+                return Effect.never;
+            }
+
             const bytes = Effect.sleep(behaviour === 'trickle' ? '30 seconds' : 0).pipe(
                 Effect.as(new TextEncoder().encode(encodeBody(bodies[provider])))
             );
@@ -166,6 +174,55 @@ describe('exchange rate sync with a slow or failing provider', () => {
             expect(yield* stored.inverseDollar).toBe(1 / 1.1);
         }).pipe(Effect.provide(testLayer({ fiat: 'fail', crypto: 'fail' })))
     );
+
+    for (const [stored, keptCode] of [
+        ['no dollar rate', null],
+        ['only the euro to dollar rate', 'EUR'],
+        ['only the dollar to euro rate', 'USD']
+    ] as const) {
+        const behaviours: Record<Provider, Behaviour> = { fiat: 'stall', crypto: 'healthy' };
+
+        it.effect(`adds no dollar rate next to ${stored} when the body stalls and stores the next response`, () =>
+            Effect.gen(function* () {
+                const { dollar, inverseDollar, coin } = yield* prepare(1.1);
+                const keptId = keptCode === null ? 0 : (yield* requireInstrumentByCode(keptCode)).id;
+                yield* testDb.delete(ExchangeRateEntityTable).where(ne(ExchangeRateEntityTable.baseInstrumentId, keptId));
+                yield* startSync;
+                yield* advance('61 seconds');
+
+                expect(yield* dollar).toBe(keptCode === 'EUR' ? 1.1 : null);
+                expect(yield* inverseDollar).toBe(keptCode === 'USD' ? 1 / 1.1 : null);
+                expect(yield* coin).toBe(200);
+
+                behaviours.fiat = 'healthy';
+                yield* advance('5 minutes');
+                yield* startSync;
+                yield* advance('1 second');
+
+                expect(yield* dollar).toBe(1.25);
+                expect(yield* inverseDollar).toBe(1 / 1.25);
+            }).pipe(Effect.provide(testLayer(behaviours)))
+        );
+    }
+
+    for (const [behaviour, tag] of [
+        ['stall', 'ResponseBodyTimeoutError'],
+        ['silent', 'TimeoutError']
+    ] as const) {
+        it.effect(`reports a ${behaviour} response as ${tag}`, () =>
+            Effect.gen(function* () {
+                const request = yield* fetchJson('https://api.exchangerate-api.com/v4/latest/EUR', Schema.Unknown, 5000).pipe(
+                    Effect.provideService(ResponseBodyTimeout, '60 seconds'),
+                    Effect.flip,
+                    Effect.forkChild({ startImmediately: true })
+                );
+                yield* advance('6 seconds');
+                yield* advance('61 seconds');
+
+                expect(yield* Fiber.join(request)).toMatchObject({ _tag: tag });
+            }).pipe(Effect.provide(makeProviderLayer({ fiat: behaviour, crypto: behaviour })))
+        );
+    }
 
     it.effect('stores the placeholder dollar rate when the first request fails', () =>
         Effect.gen(function* () {
