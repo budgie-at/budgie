@@ -23,7 +23,10 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
                     tableName,
                     `INSERT OR REPLACE INTO "${tableName}" (${columns.map(column => `"${column}"`).join(', ')})
                     SELECT ${columns.map((_column, index) => `json_extract(value, '$[${index}]')`).join(', ')} FROM json_each(?) WHERE true
-                    ON CONFLICT (sync_zone, sync_id) DO UPDATE SET ${columns.map(column => `"${column}" = excluded."${column}"`).join(', ')}
+                    ON CONFLICT (sync_zone, sync_id) DO UPDATE SET ${columns
+                        .filter(column => column !== 'token')
+                        .map(column => `"${column}" = excluded."${column}"`)
+                        .join(', ')}
                     RETURNING rowid AS localId, sync_id AS syncId`,
                     [JSON.stringify(rows)]
                 ),
@@ -80,8 +83,8 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
                     change('account_balances', `DELETE FROM account_balances WHERE account_id ${listed}`, [JSON.stringify(accountIds)]),
                     change('accounts', `DELETE FROM accounts WHERE id ${listed}`, [JSON.stringify(accountIds)])
                 ),
-            refreshAccountSearch: (accountIds: readonly number[]) =>
-                change('accounts', `UPDATE accounts SET title_search = lower(title) WHERE id ${listed}`, [JSON.stringify(accountIds)])
+            refreshSearch: (tableName: string, localIds: readonly number[]) =>
+                change(tableName, `UPDATE "${tableName}" SET title_search = lower(title) WHERE id ${listed}`, [JSON.stringify(localIds)])
         };
     })
 }) {

@@ -88,7 +88,12 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
 
                 const parent = graph.findParent(syncId);
 
-                if (isSyncDocGone(doc) || !graph.isReal(syncId) || (isDefined(parent) && !graph.isRefund(syncId))) {
+                if (
+                    recordType !== transactionType ||
+                    isSyncDocGone(doc) ||
+                    !graph.isReal(syncId) ||
+                    (isDefined(parent) && !graph.isRefund(syncId))
+                ) {
                     return null;
                 }
 

@@ -3,6 +3,7 @@ import * as Order from 'effect/Order';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
+import { SYNC_LINE_KEYS } from '../constant/sync-line-keys.constant';
 import { SYNC_UNIT_BY_FIELD } from '../constant/sync-unit-by-field.constant';
 import { SYNC_UNIT_COLUMNS } from '../constant/sync-unit-columns.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
@@ -35,13 +36,21 @@ export const splitSyncUnits = (
     { type, sources }: SyncMergeLinksInterface
 ): Readonly<Record<string, EncodedSyncFieldsType>> => {
     const units: Record<string, EncodedSyncFieldsType> = Object.fromEntries(
-        [...SYNC_UNIT_COLUMNS[recordType].keys()].filter(unit => unit !== SYNC_UNIT.CATEGORY).map(unit => [unit, {}])
+        [...SYNC_UNIT_COLUMNS[recordType].keys()]
+            .filter(unit => unit !== SYNC_UNIT.CATEGORY && !isDefined(SYNC_LINE_KEYS[unit]))
+            .map(unit => [unit, {}])
     );
     const add = (unit: string, values: EncodedSyncFieldsType) => {
         units[unit] = { ...units[unit], ...values };
     };
 
-    for (const [field, value] of Object.entries(omitSyncFields(fields, ['entries']))) {
+    for (const [field, key] of Object.entries(SYNC_LINE_KEYS)) {
+        for (const line of readSyncLines(fields[field])) {
+            add(`${field}/${line[key]}`, omitSyncFields(line, ['updatedAt']));
+        }
+    }
+
+    for (const [field, value] of Object.entries(omitSyncFields(fields, ['entries', ...Object.keys(SYNC_LINE_KEYS)]))) {
         const unit = SYNC_UNIT_BY_FIELD[recordType][field] ?? field;
 
         if (isNotEmptyString(unit)) {

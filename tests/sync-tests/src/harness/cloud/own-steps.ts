@@ -25,6 +25,11 @@ export const unseenBy = (sender: OwnDevice, receiver: OwnDevice) => sender.zone.
 export const deliver = (device: OwnDevice, records: Parameters<OwnDevice['own']['receive']>[0]) =>
     device.provide(device.own.receive(records));
 
+export const runUnsent = Effect.fnUntraced(function* (device: OwnDevice, statement: string) {
+    yield* device.run(statement);
+    yield* device.run(`DELETE FROM sync_outbox WHERE record_type IN ('Category', 'Tag')`);
+});
+
 export const syncIdOf = (device: OwnDevice, externalId: string) =>
     Effect.map(
         device.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = '${externalId}'`),

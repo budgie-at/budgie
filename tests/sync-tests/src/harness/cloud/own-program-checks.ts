@@ -2,6 +2,7 @@ import * as Effect from 'effect/Effect';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { OWN_ITEMS } from './own-items';
 import { checkStoredBalances, settleOwnProgram } from './own-program-state';
 import { queryRows } from './share-harness';
 
@@ -68,6 +69,19 @@ const checkSamePhones = Effect.fnUntraced(function* (program: OwnProgramInterfac
 
     for (const other of others) {
         const theirs = yield* readLive(other);
+
+        const items = yield* other.column<string>(OWN_ITEMS);
+        const myItems = yield* first.column<string>(OWN_ITEMS);
+
+        if (!isSame(myItems, items)) {
+            program.flag(
+                'items of a person differ',
+                first.name,
+                myItems.filter(row => !items.includes(row)),
+                other.name,
+                items.filter(row => !myItems.includes(row))
+            );
+        }
 
         if (mine.join('\n') !== theirs.join('\n')) {
             program.flag(

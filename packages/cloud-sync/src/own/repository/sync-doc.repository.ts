@@ -141,7 +141,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                 const named = yield* Effect.forEach(ownStores, store =>
                     findRows(
                         store,
-                        sql`(payload LIKE '%fingerprint%' OR payload LIKE '%"externalIds"%')
+                        sql`(payload LIKE '%fingerprint%' OR payload LIKE '%"externalIds"%' OR payload LIKE '%"transactionSyncId"%')
                         AND EXISTS (SELECT 1 FROM json_each(${JSON.stringify(claims.map(toNestedJson))}) WHERE instr(payload, value) > 0)`
                     )
                 );
@@ -230,6 +230,15 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     INNER JOIN transactions parent ON parent.id = source.consolidation_parent_transaction_id
                     ORDER BY source.sync_id`,
                     [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
+                ),
+            findDebtEventIds: (transactionSyncIds: readonly string[]) =>
+                Effect.map(
+                    Db.unsafeRead<{ readonly syncId: string }>(
+                        `SELECT sync_id AS syncId FROM sync_record WHERE sync_zone IN (SELECT value FROM json_each(?1)) AND record_type = ?2
+                        AND json_extract(payload, '$.CORE[0].transactionSyncId') IN (SELECT value FROM json_each(?3))`,
+                        [JSON.stringify(ownStores), SyncRecordTypeEnum.DEBT_EVENT, JSON.stringify(transactionSyncIds)]
+                    ),
+                    rows => rows.map(({ syncId }) => syncId)
                 ),
             findMissingIds: (syncIds: readonly string[]) =>
                 Effect.map(

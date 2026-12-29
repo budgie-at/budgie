@@ -11,6 +11,7 @@ import {
     expectReceipts,
     expectReceiptsAfterSettling,
     rescanAfterDeletion,
+    runUnsent,
     splitByAccount,
     splitByPayment,
     syncIdOf,
@@ -88,7 +89,7 @@ it.effect('a payment that gave its receipt away does not take it back when it is
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* phone.run(ADD_CATEGORY);
+        yield* runUnsent(phone, ADD_CATEGORY);
         yield* phone.edit(PICK_CATEGORY);
         yield* phone.run(addReceipt('tx-expense'));
         yield* phone.bank('tx-other', { seconds: 20 });

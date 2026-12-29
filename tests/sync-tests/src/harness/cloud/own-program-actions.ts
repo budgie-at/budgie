@@ -6,6 +6,7 @@ import * as Effect from 'effect/Effect';
 import { isDefined } from '@rnw-community/shared';
 
 import { makeFamilyZone } from './own-devices';
+import { OWN_ITEM_ACTIONS } from './own-items';
 import { createOwnPayment } from './own-program-state';
 import { watchOwnFamily } from './own-program-watch';
 import { queryRows } from './share-harness';
@@ -13,7 +14,7 @@ import { queryRows } from './share-harness';
 import type { OwnDevice } from './own-devices';
 import type { OwnAccountInterface, OwnPaymentInterface, OwnProgramInterface } from './own-program-state';
 
-interface OwnTurnInterface {
+export interface OwnTurnInterface {
     readonly program: OwnProgramInterface;
     readonly device: OwnDevice;
     readonly step: number;
@@ -416,6 +417,7 @@ const loseAction = ({ program }: OwnTurnInterface) =>
     });
 
 export const OWN_ACTIONS: Readonly<Record<string, OwnAction>> = {
+    ...OWN_ITEM_ACTIONS,
     fetch: fetchAction,
     part: partAction,
     publish: publishAction,
