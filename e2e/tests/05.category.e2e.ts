@@ -86,6 +86,21 @@ test('05 category', { tags: ['categories'] }, async ({ budgie }) => {
         await b.alertButton(screen, 'Delete').tap();
         await b.expectNoId(ctx, 'CategoryCard.E2E Category Updated', 10_000);
     });
+
+    await b.phase('offer icons for a category left on the default one', async () => {
+        await b.expectNoId(ctx, 'CategoryDefaultIconButton');
+        await b.tapId(ctx, 'ActionButton');
+        await b.tapText(ctx, 'Category');
+        await nameAndSubmit('E2E Qzxv');
+        await b.expectId(ctx, 'CategoryCard.Icon.E2E Qzxv.Folder');
+        await expect(id('CategoryDefaultIconButton')).toContainText('Choose an icon for 1 category');
+        await b.tapId(ctx, 'CategoryDefaultIconButton');
+        await b.expectId(ctx, 'CategoryIconFixRow.ChooseAnother.E2E Qzxv');
+        await b.tapId(ctx, 'PageHeader.BackButton');
+        await b.expectNoId(ctx, 'CategoryIconFixRow.ChooseAnother.E2E Qzxv');
+        await b.expectId(ctx, 'CategoryCard.E2E Qzxv');
+        await expect(id('CategoryDefaultIconButton')).toContainText('Choose an icon for 1 category');
+    });
 });
 
 test('05 category move and delete', { tags: ['categories'] }, async ({ budgie }) => {
