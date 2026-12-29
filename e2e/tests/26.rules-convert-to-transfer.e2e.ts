@@ -31,7 +31,7 @@ test('26 rules convert to transfer', { tags: ['rules'] }, async ({ budgie }) => 
         await b.scrollTo(ctx, 'RuleForm.Action.0.AccountSelector');
         await b.tapId(ctx, 'RuleForm.Action.0.AccountSelector');
         await r.selectAccountInPicker(ctx, DESTINATION);
-        await r.submitRuleApplyExisting(ctx);
+        await r.submitRuleApplyExisting(ctx, '2 matching transactions updated');
         await b.expectId(ctx, 'RulesPage.Page');
         await r.expectRuleCard(ctx);
         await expect(b.byId(screen, 'RulesPage.RuleCard.0')).toContainText(DESTINATION);
@@ -40,7 +40,7 @@ test('26 rules convert to transfer', { tags: ['rules'] }, async ({ budgie }) => 
     await b.phase('both amounts moved between the accounts', async () => {
         await navigateToTransactions(ctx);
         await b.tapId(ctx, 'TabBar.Home');
-        await b.expectId(ctx, 'AccountCard.Balance.Rules_Test_Account._41_15', 10_000);
+        await b.expectId(ctx, 'AccountCard.Balance.Rules_Test_Account._41', 10_000);
         await b.expectId(ctx, 'AccountCard.Balance.Test22_Destination.35');
     });
 
@@ -54,7 +54,7 @@ test('26 rules convert to transfer', { tags: ['rules'] }, async ({ budgie }) => 
 
     await b.phase('first transaction converted to transfer', async () => {
         await b.openLink(ctx, 'budgie://transactions/9/transfer');
-        await b.expectId(ctx, 'TransactionInfo.Page', 10_000);
+        await expect(b.byId(screen, 'TransactionInfo.Amount')).toHaveText('€10', { timeout: 10_000 });
         await b.expectNoId(ctx, 'TransactionInfo.Row.Note');
         await b.expectId(ctx, 'TransactionInfo.Row.FromAccount');
         await b.expectId(ctx, 'TransactionInfo.Row.ToAccount');

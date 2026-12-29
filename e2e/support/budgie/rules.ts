@@ -44,11 +44,11 @@ export async function submitRuleSkipExisting(ctx: Ctx): Promise<void> {
 }
 
 /** subflows/rules/submit-rule-apply-existing */
-export async function submitRuleApplyExisting(ctx: Ctx): Promise<void> {
+export async function submitRuleApplyExisting(ctx: Ctx, toastText = 'Rule applied'): Promise<void> {
     await tapId(ctx, 'RuleForm.Footer.SubmitButton');
     await expect(byText(ctx.screen, 'Apply to existing transactions?')).toBeVisible();
     await alertButton(ctx.screen, 'Apply').tap();
-    await expect(byText(ctx.screen, 'Rule applied')).toBeVisible({ timeout: 15_000 });
+    await expect(byText(ctx.screen, toastText)).toBeVisible({ timeout: 15_000 });
     await expectId(ctx, 'RulesPage.Page', 10_000);
 }
 
