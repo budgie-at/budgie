@@ -195,8 +195,7 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                                     TransactionEntryEntityTable,
                                     and(
                                         eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id),
-                                        isNull(TransactionEntryEntityTable.deletedAt),
-                                        isNotNull(TransactionEntryEntityTable.categoryId)
+                                        isNull(TransactionEntryEntityTable.deletedAt)
                                     )
                                 )
                             ),

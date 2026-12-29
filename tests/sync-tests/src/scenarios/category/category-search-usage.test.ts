@@ -86,14 +86,37 @@ describe('category/category-search-usage', () => {
         Effect.gen(function* () {
             const categoryRepository = yield* CategoryRepository;
             const account = yield* seed.account();
-            const before = yield* categoryRepository.findBySearchQuery('по', true, LanguageEnum.UK);
-            const last = before[before.length - 1];
-            yield* expense(account.id, last.id, 2);
+            const before = yield* searchIds('по', LanguageEnum.UK);
 
+            expect(before).toContain(LENDING_CATEGORY_ID);
+            expect(before[0]).not.toBe(LENDING_CATEGORY_ID);
+
+            yield* expense(account.id, LENDING_CATEGORY_ID, 2);
             const after = yield* categoryRepository.findBySearchQuery('по', true, LanguageEnum.UK);
 
-            expect(before.length).toBeGreaterThan(1);
-            expect(after).toStrictEqual([last, ...before.slice(0, -1)]);
+            expect(after[0]).toMatchObject({ id: LENDING_CATEGORY_ID, title: 'Надані позики' });
+            expect(after.map(category => category.id)).toStrictEqual([
+                LENDING_CATEGORY_ID,
+                ...before.filter(id => id !== LENDING_CATEGORY_ID)
+            ]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('ranks matches found only by English title or only by tag', () =>
+        Effect.gen(function* () {
+            const account = yield* seed.account();
+            const english = yield* seed.category('Альфа');
+            const tagged = yield* seed.category('Бета');
+            yield* testDb.update(CategoryEntityTable).set({ titleEn: 'Zzhidden English' }).where(eq(CategoryEntityTable.id, english.id));
+            yield* testDb
+                .update(CategoryEntityTable)
+                .set({ titleTags: 'other, zzhidden tag' })
+                .where(eq(CategoryEntityTable.id, tagged.id));
+            yield* expense(account.id, tagged.id, 1);
+
+            expect(yield* searchIds('zzhidden')).toStrictEqual([tagged.id, english.id]);
+            expect(yield* searchIds('zzhidden english')).toStrictEqual([english.id]);
+            expect(yield* searchIds('zzhidden tag')).toStrictEqual([tagged.id]);
         }).pipe(Effect.provide(TestLayer))
     );
 
