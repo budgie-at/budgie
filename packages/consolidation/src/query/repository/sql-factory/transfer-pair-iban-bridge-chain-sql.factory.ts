@@ -30,7 +30,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                 targetAmount,
                 sourceAmount * 1.0 / targetAmount as exchangeRate,
                 timeDiff,
-                minOutcomeKey != maxOutcomeKey as isAmbiguous
+                isAmbiguous
             FROM (
                 SELECT
                     source_expense_tx.id as sourceExpenseTransactionId,
@@ -54,8 +54,11 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                         ABS(bridge_expense_tx.operated_at - source_expense_tx.operated_at),
                         ABS(target_income_tx.operated_at - source_expense_tx.operated_at)
                     ) as timeDiff,
-                    MIN(${OUTCOME_KEY_SQL}) OVER (PARTITION BY source_expense_tx.id, bridge_income_tx.id, bridge_expense_tx.id, target_income_tx.id) as minOutcomeKey,
-                    MAX(${OUTCOME_KEY_SQL}) OVER (PARTITION BY source_expense_tx.id, bridge_income_tx.id, bridge_expense_tx.id, target_income_tx.id) as maxOutcomeKey,
+                    MIN(${OUTCOME_KEY_SQL}) OVER same_payments != MAX(${OUTCOME_KEY_SQL}) OVER same_payments as isAmbiguous,
+                    MIN(source_expense_entry.id) OVER same_payments != MAX(source_expense_entry.id) OVER same_payments as hasSeveralSourceExpenseEntries,
+                    MIN(bridge_income_entry.id) OVER same_payments != MAX(bridge_income_entry.id) OVER same_payments as hasSeveralBridgeIncomeEntries,
+                    MIN(bridge_expense_entry.id) OVER same_payments != MAX(bridge_expense_entry.id) OVER same_payments as hasSeveralBridgeExpenseEntries,
+                    MIN(target_income_entry.id) OVER same_payments != MAX(target_income_entry.id) OVER same_payments as hasSeveralTargetIncomeEntries,
                     ROW_NUMBER() OVER (
                         PARTITION BY source_expense_tx.id
                         ORDER BY
@@ -203,9 +206,10 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND (bridge_expense_mcc.mcc_group_id IS NULL OR bridge_expense_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
                     AND (target_income_mcc.mcc_group_id IS NULL OR target_income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
                     AND ${buildNotRejectedMembersSql(['source_expense_tx.id', 'bridge_income_tx.id', 'bridge_expense_tx.id', 'target_income_tx.id'])}
+                WINDOW same_payments AS (PARTITION BY source_expense_tx.id, bridge_income_tx.id, bridge_expense_tx.id, target_income_tx.id)
             )
-            WHERE sourceExpenseRank = 1
-                AND bridgeIncomeRank = 1
-                AND bridgeExpenseRank = 1
-                AND targetIncomeRank = 1
+            WHERE (sourceExpenseRank = 1 OR (isAmbiguous AND hasSeveralSourceExpenseEntries))
+                AND (bridgeIncomeRank = 1 OR (isAmbiguous AND hasSeveralBridgeIncomeEntries))
+                AND (bridgeExpenseRank = 1 OR (isAmbiguous AND hasSeveralBridgeExpenseEntries))
+                AND (targetIncomeRank = 1 OR (isAmbiguous AND hasSeveralTargetIncomeEntries))
 `;

@@ -23,7 +23,9 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                     target_account.id as targetAccountId,
                     ROUND(income_entry.amount / income_entry.exchange_rate) as sourceAmount,
                     ABS(income_tx.operated_at - expense_tx.operated_at) as timeDiff,
-                    source_account.id || ':' || bridge_account.id || ':' || target_account.id || ':' || expense_entry.amount || ':' || ROUND(income_entry.amount / income_entry.exchange_rate) as outcomeKey
+                    source_account.id || ':' || bridge_account.id || ':' || target_account.id || ':' || expense_entry.amount || ':' || ROUND(income_entry.amount / income_entry.exchange_rate) as outcomeKey,
+                    expense_entry.id as expenseEntryId,
+                    income_entry.id as incomeEntryId
                 FROM transaction_entries expense_entry${scopedLiveEntryIndexSql}
                 INNER JOIN transactions expense_tx ON
                     expense_entry.transaction_id = expense_tx.id
@@ -85,7 +87,9 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
             bridge_candidates AS (
                 SELECT
                     *,
-                    MIN(outcomeKey) OVER same_payments != MAX(outcomeKey) OVER same_payments as isAmbiguous
+                    MIN(outcomeKey) OVER same_payments != MAX(outcomeKey) OVER same_payments as isAmbiguous,
+                    MIN(expenseEntryId) OVER same_payments != MAX(expenseEntryId) OVER same_payments as hasSeveralExpenseEntries,
+                    MIN(incomeEntryId) OVER same_payments != MAX(incomeEntryId) OVER same_payments as hasSeveralIncomeEntries
                 FROM bridge_outcomes
                 WINDOW same_payments AS (PARTITION BY expenseTransactionId, incomeTransactionId)
             ),
@@ -186,6 +190,6 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                 timeDiff,
                 isAmbiguous
             FROM ranked_candidates
-            WHERE expenseRank = 1
-                AND incomeRank = 1
+            WHERE (expenseRank = 1 OR (isAmbiguous AND hasSeveralExpenseEntries))
+                AND (incomeRank = 1 OR (isAmbiguous AND hasSeveralIncomeEntries))
 `;
