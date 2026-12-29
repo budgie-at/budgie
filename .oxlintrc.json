@@ -1078,6 +1078,16 @@
                 "no-restricted-properties": [
                     "error",
                     {
+                        "object": "Map",
+                        "property": "groupBy",
+                        "message": "Hermes has no Map.groupBy; use Arr.groupBy from effect/Array."
+                    },
+                    {
+                        "object": "Object",
+                        "property": "groupBy",
+                        "message": "Hermes has no Object.groupBy; use Arr.groupBy from effect/Array."
+                    },
+                    {
                         "property": "toSorted",
                         "message": "Hermes has no Array.prototype.toSorted; use Arr.sort from effect/Array."
                     },

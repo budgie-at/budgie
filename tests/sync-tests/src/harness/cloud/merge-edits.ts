@@ -114,6 +114,8 @@ export const editsOf = (database: DB) => {
 
     return {
         seed,
+        onServices,
+        undoById,
         refresh,
         run,
         edit,

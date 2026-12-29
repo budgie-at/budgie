@@ -104,6 +104,11 @@ export class SyncPendingRepository extends Context.Service<SyncPendingRepository
                 ),
                 limit
             ),
+        findPendingNaming: (missingSyncIds: readonly string[]) =>
+            findPendingPage(
+                sql`EXISTS (SELECT 1 FROM json_each(${JSON.stringify(missingSyncIds)})
+                    WHERE instr(',' || ${SyncPendingEntityTable.missingSyncId} || ',', ',' || value || ',') > 0)`
+            ),
         findSchemaPaused: findPendingPage(eq(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)),
         findLastPendingId: Db.unsafeRead<{ readonly id: number | null }>('SELECT MAX(id) AS id FROM sync_pending').pipe(
             Effect.map(rows => rows[0].id ?? 0)
