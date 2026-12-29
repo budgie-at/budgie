@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.210.2](https://github.com/budgie-at/budgie/compare/v6.210.1...v6.210.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **consolidation:** merge the income into the next transfer when the closest one is refused ([#2550](https://github.com/budgie-at/budgie/issues/2550)) ([bb8a42a](https://github.com/budgie-at/budgie/commit/bb8a42ac9936c63f6b41931387625dbf6bfd11ca))
+* eleven fixes for transfers, imports, voice, screens and headers ([#2569](https://github.com/budgie-at/budgie/issues/2569)) ([394b0c7](https://github.com/budgie-at/budgie/commit/394b0c77f357129604c78b7a7e2bff1c47c75fb8))
+* **import-export:** keep every ledger entry in the CSV export ([#2528](https://github.com/budgie-at/budgie/issues/2528)) ([f557e3d](https://github.com/budgie-at/budgie/commit/f557e3d04daa2c3d90926969c511d6e08b69685f))
+* repair family sync, shrink backups and explain bank errors ([#2598](https://github.com/budgie-at/budgie/issues/2598)) ([b3e8407](https://github.com/budgie-at/budgie/commit/b3e84070f62912de52b24fec76e60bd268e89a0b))
+* **sync:** keep a real PrivatBank payment made one hour after an equal one ([#2544](https://github.com/budgie-at/budgie/issues/2544)) ([c8c0973](https://github.com/budgie-at/budgie/commit/c8c09737c81cede3fe69b4e88a763efbe0e44973))
+
 ## [6.210.1](https://github.com/budgie-at/budgie/compare/v6.210.0...v6.210.1) (2026-12-26)
 
 
