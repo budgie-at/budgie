@@ -18,4 +18,5 @@ export interface IbanBridgeChainTransferCandidateInterface {
     readonly targetAmount: number;
     readonly exchangeRate: number;
     readonly timeDiff: number;
+    readonly isAmbiguous: number;
 }

@@ -9,7 +9,7 @@ import { scopedLiveEntryIndexSql } from '../../utils/scoped-live-entry-index-sql
 import { scopedSql } from '../../utils/scoped-sql.util';
 
 export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
-            WITH bridge_candidates AS (
+            WITH bridge_outcomes AS (
                 SELECT
                     expense_tx.id as expenseTransactionId,
                     expense_tx.title as expenseTransactionTitle,
@@ -22,7 +22,8 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                     source_account.id as sourceAccountId,
                     target_account.id as targetAccountId,
                     ROUND(income_entry.amount / income_entry.exchange_rate) as sourceAmount,
-                    ABS(income_tx.operated_at - expense_tx.operated_at) as timeDiff
+                    ABS(income_tx.operated_at - expense_tx.operated_at) as timeDiff,
+                    source_account.id || ':' || bridge_account.id || ':' || target_account.id || ':' || expense_entry.amount || ':' || ROUND(income_entry.amount / income_entry.exchange_rate) as outcomeKey
                 FROM transaction_entries expense_entry${scopedLiveEntryIndexSql}
                 INNER JOIN transactions expense_tx ON
                     expense_entry.transaction_id = expense_tx.id
@@ -80,6 +81,13 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                     )
                     AND (expense_mcc.mcc_group_id IS NULL OR expense_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
                     AND (income_mcc.mcc_group_id IS NULL OR income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID})
+            ),
+            bridge_candidates AS (
+                SELECT
+                    *,
+                    MIN(outcomeKey) OVER same_payments != MAX(outcomeKey) OVER same_payments as isAmbiguous
+                FROM bridge_outcomes
+                WINDOW same_payments AS (PARTITION BY expenseTransactionId, incomeTransactionId)
             ),
             filtered_candidates AS (
                 SELECT *
@@ -175,7 +183,8 @@ export const IBAN_BRIDGE_TRANSFER_CANDIDATES_SQL = scopedSql`
                 sourceAmount,
                 targetAccountId,
                 sourceAmount * 1.0 / bridgeAmount as exchangeRate,
-                timeDiff
+                timeDiff,
+                isAmbiguous
             FROM ranked_candidates
             WHERE expenseRank = 1
                 AND incomeRank = 1

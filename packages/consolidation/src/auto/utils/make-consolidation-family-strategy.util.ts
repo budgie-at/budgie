@@ -15,12 +15,14 @@ const EMPTY_PREPARE_RESULT: ConsolidationFamilyPrepareResultInterface = {
     releasedTransactionIds: []
 };
 
-export const makeConsolidationFamilyStrategy = <Candidate>(
+export const makeConsolidationFamilyStrategy = <Candidate extends object>(
     definition: ConsolidationFamilyDefinitionInterface<Candidate>,
     shouldRepeatPass?: () => boolean
 ) => {
     const getScopeTransactionIds = definition.getScopeTransactionIds ?? definition.getSourceTransactionIds;
     const prepareProcess = definition.prepareProcess ?? (() => Effect.succeed(EMPTY_PREPARE_RESULT));
+
+    const isAmbiguous = (candidate: Candidate): boolean => 'isAmbiguous' in candidate && candidate.isAmbiguous === 1;
 
     const getCandidateKey = (candidate: Candidate): string => definition.getSourceTransactionIds(candidate).join(',');
 
@@ -46,19 +48,21 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
         const candidates = yield* definition.findCandidates(scope);
 
         if (!isNotEmptyArray(candidates)) {
-            return [];
+            return { runnableCandidates: [], withheldSourceTransactionIds: [] };
         }
 
+        const withheldSourceTransactionIds = buildBlockedSourceTransactionIds(candidates.filter(isAmbiguous));
+        const unavailableSourceTransactionIds = new Set([...blockedSourceTransactionIds, ...withheldSourceTransactionIds]);
         const scopeTransactionIds = isDefined(scope) ? new Set(scope.transactionIds) : null;
         const runnableCandidates = candidates.filter(candidate =>
-            isCandidateRunnable(candidate, blockedSourceTransactionIds, scopeTransactionIds, failedCandidateKeys)
+            isCandidateRunnable(candidate, unavailableSourceTransactionIds, scopeTransactionIds, failedCandidateKeys)
         );
 
         if (isNotEmptyArray(runnableCandidates)) {
             yield* YIELD_TO_UI;
         }
 
-        return runnableCandidates;
+        return { runnableCandidates, withheldSourceTransactionIds };
     });
 
     const processChunk = Effect.fnUntraced(
@@ -109,11 +113,15 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
 
     return {
         preview: Effect.fn('ConsolidationFamilyStrategyService.preview')(function* (context: ConsolidationFamilyRunContextInterface) {
-            const candidates = yield* buildRunnableCandidates(context.scope, context.blockedSourceTransactionIds, new Set());
+            const { runnableCandidates, withheldSourceTransactionIds } = yield* buildRunnableCandidates(
+                context.scope,
+                context.blockedSourceTransactionIds,
+                new Set()
+            );
 
             return {
-                blockedSourceTransactionIds: buildBlockedSourceTransactionIds(candidates),
-                found: candidates.length
+                blockedSourceTransactionIds: [...withheldSourceTransactionIds, ...buildBlockedSourceTransactionIds(runnableCandidates)],
+                found: runnableCandidates.length
             };
         }),
         process: Effect.fn('ConsolidationFamilyStrategyService.process')(function* (context: ConsolidationFamilyRunContextInterface) {
@@ -126,31 +134,41 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
                       }
                     : context.scope;
 
-            const succeededBlockedSourceTransactionIds = new Set<number>();
+            const settledSourceTransactionIds = new Set<number>();
             const localBlockedSourceTransactionIds = new Set<number>(context.blockedSourceTransactionIds);
             const failedCandidateKeys = new Set<string>();
             let consolidated = 0;
             let found = 0;
             let shouldContinue = true;
 
-            const processPass = Effect.fnUntraced(function* (foundBefore: number) {
-                const candidates = yield* buildRunnableCandidates(familyScope, localBlockedSourceTransactionIds, failedCandidateKeys);
+            const blockSources = (sourceTransactionIds: readonly number[]): void => {
+                for (const sourceTransactionId of sourceTransactionIds) {
+                    settledSourceTransactionIds.add(sourceTransactionId);
+                    localBlockedSourceTransactionIds.add(sourceTransactionId);
+                }
+            };
 
-                if (!isNotEmptyArray(candidates)) {
+            const processPass = Effect.fnUntraced(function* (foundBefore: number) {
+                const { runnableCandidates, withheldSourceTransactionIds } = yield* buildRunnableCandidates(
+                    familyScope,
+                    localBlockedSourceTransactionIds,
+                    failedCandidateKeys
+                );
+
+                blockSources(withheldSourceTransactionIds);
+
+                if (!isNotEmptyArray(runnableCandidates)) {
                     return { consolidated: 0, found: foundBefore };
                 }
 
-                const foundInPass = foundBefore + candidates.length;
+                const foundInPass = foundBefore + runnableCandidates.length;
                 const {
                     consolidated: consolidatedInPass,
                     succeededCandidates,
                     failedCandidates
-                } = yield* processCandidateBatch(candidates);
+                } = yield* processCandidateBatch(runnableCandidates);
 
-                for (const sourceTransactionId of buildBlockedSourceTransactionIds(succeededCandidates)) {
-                    succeededBlockedSourceTransactionIds.add(sourceTransactionId);
-                    localBlockedSourceTransactionIds.add(sourceTransactionId);
-                }
+                blockSources(buildBlockedSourceTransactionIds(succeededCandidates));
 
                 for (const failedCandidate of failedCandidates) {
                     failedCandidateKeys.add(getCandidateKey(failedCandidate));
@@ -172,7 +190,7 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
             }
 
             return {
-                blockedSourceTransactionIds: [...succeededBlockedSourceTransactionIds],
+                blockedSourceTransactionIds: [...settledSourceTransactionIds],
                 releasedTransactionIds: [...prepareResult.releasedTransactionIds],
                 consolidated: Math.max(consolidated, prepareResult.repairedCount),
                 found: Math.max(found, prepareResult.repairedCount)

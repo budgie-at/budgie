@@ -13,4 +13,5 @@ export interface IbanBridgeTransferCandidateInterface {
     readonly targetAccountId: number;
     readonly exchangeRate: number;
     readonly timeDiff: number;
+    readonly isAmbiguous: number;
 }

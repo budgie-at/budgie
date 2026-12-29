@@ -7,6 +7,8 @@ import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedLiveEntryIndexSql } from '../../utils/scoped-live-entry-index-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
+const OUTCOME_KEY_SQL = `source_account.id || ':' || bridge_account.id || ':' || target_account.id || ':' || source_expense_entry.amount || ':' || target_income_entry.amount`;
+
 export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
             SELECT
                 'AUTO_IBAN_BRIDGE_CHAIN_TRANSFER' as confidenceBucket,
@@ -27,7 +29,8 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                 bridgeAmount,
                 targetAmount,
                 sourceAmount * 1.0 / targetAmount as exchangeRate,
-                timeDiff
+                timeDiff,
+                minOutcomeKey != maxOutcomeKey as isAmbiguous
             FROM (
                 SELECT
                     source_expense_tx.id as sourceExpenseTransactionId,
@@ -51,6 +54,8 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                         ABS(bridge_expense_tx.operated_at - source_expense_tx.operated_at),
                         ABS(target_income_tx.operated_at - source_expense_tx.operated_at)
                     ) as timeDiff,
+                    MIN(${OUTCOME_KEY_SQL}) OVER (PARTITION BY source_expense_tx.id, bridge_income_tx.id, bridge_expense_tx.id, target_income_tx.id) as minOutcomeKey,
+                    MAX(${OUTCOME_KEY_SQL}) OVER (PARTITION BY source_expense_tx.id, bridge_income_tx.id, bridge_expense_tx.id, target_income_tx.id) as maxOutcomeKey,
                     ROW_NUMBER() OVER (
                         PARTITION BY source_expense_tx.id
                         ORDER BY
@@ -99,7 +104,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                             bridge_income_tx.id,
                             bridge_expense_tx.id
                     ) as targetIncomeRank
-                FROM transaction_entries source_expense_entry
+                FROM transaction_entries source_expense_entry${scopedLiveEntryIndexSql}
                 INNER JOIN transactions source_expense_tx ON
                     source_expense_entry.transaction_id = source_expense_tx.id
                     AND source_expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
@@ -138,7 +143,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND bridge_expense_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('+bridge_expense_tx.operated_at')}
-                INNER JOIN transaction_entries bridge_expense_entry ON
+                INNER JOIN transaction_entries bridge_expense_entry${scopedLiveEntryIndexSql} ON
                     bridge_expense_entry.transaction_id = bridge_expense_tx.id
                     AND bridge_expense_entry.deleted_at IS NULL
                     AND bridge_expense_entry.original_transaction_id IS NULL
@@ -156,7 +161,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     AND target_income_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('+target_income_tx.operated_at')}
-                INNER JOIN transaction_entries target_income_entry ON
+                INNER JOIN transaction_entries target_income_entry${scopedLiveEntryIndexSql} ON
                     target_income_entry.transaction_id = target_income_tx.id
                     AND target_income_entry.deleted_at IS NULL
                     AND target_income_entry.original_transaction_id IS NULL

@@ -31,7 +31,11 @@ describe('consolidation/scoped-transfer-matching-query-plan', () => {
     it.effect.each([
         ['findTransferPairCandidates', 'expense_tx', ['expense_entry', 'income_entry']],
         ['findIbanBridgeTransferCandidates', 'expense_tx', ['expense_entry', 'income_entry']],
-        ['findIbanBridgeChainTransferCandidates', 'source_expense_tx', ['bridge_income_entry']]
+        [
+            'findIbanBridgeChainTransferCandidates',
+            'source_expense_tx',
+            ['source_expense_entry', 'bridge_income_entry', 'bridge_expense_entry', 'target_income_entry']
+        ]
     ] as const)('%s starts from the scoped expenses and never reads the whole import range per expense', ([finder, expense, entries]) =>
         Effect.gen(function* () {
             const plan = yield* explainScoped(finder);
