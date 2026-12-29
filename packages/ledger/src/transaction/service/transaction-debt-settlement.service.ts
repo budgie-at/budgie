@@ -414,11 +414,7 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                     !reconciledIds.has(debtAccountId) &&
                     accounts.length === accountIds.length &&
                     accounts.every(({ id, type }) => id !== debtAccountId && type !== AccountTypeEnum.DEPOSIT) &&
-                    payments.every(
-                        ({ transaction }) =>
-                            supportsDebtSettlement(transaction) &&
-                            (!isInstallment || transaction.entries.every(entry => isCategoryReplaceable(entry, derivedCategorySources)))
-                    );
+                    payments.every(({ transaction }) => supportsDebtSettlement(transaction));
 
                 const revaluedAccounts = [debtAccount, ...accounts.filter(({ id }) => reconciledIds.has(id))];
 
@@ -478,6 +474,10 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                             categoryId,
                             categorySource: CategorySourceEnum.DEBT_SETTLEMENT
                         });
+                    }
+
+                    if (reconciledIds.delete(primaryEntry.accountId)) {
+                        yield* accountBalanceIncrementalService.updateBalancesByAccountIds([primaryEntry.accountId]);
                     }
                 }
 

@@ -7,11 +7,14 @@ import {
     Db,
     PERSONAL_SYNC_ZONE,
     PRECISION,
+    SyncRepository,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { TransactionDebtSettlementService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+
+import { isPositiveNumber } from '@rnw-community/shared';
 
 import {
     bootstrapDevices,
@@ -44,7 +47,7 @@ const fetchPayments = (database: DB) =>
         `SELECT t.id, t.title, c.title AS category, e.category_source AS source,
             (SELECT COUNT(*) FROM debt_events d WHERE d.transaction_id = t.id AND d.deleted_at IS NULL) AS events
         FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id
-        LEFT JOIN categories c ON c.id = e.category_id WHERE t.deleted_at IS NULL ORDER BY t.title`
+        LEFT JOIN categories c ON c.id = e.category_id WHERE t.deleted_at IS NULL AND t.type <> 'ADJUSTMENT' ORDER BY t.title`
     );
 
 const uploadOnly = (cloud: FakeCloudTransport, limit: number) =>
@@ -68,7 +71,12 @@ const uploadOnly = (cloud: FakeCloudTransport, limit: number) =>
         })
     );
 
-const attachWithSplitUpload = Effect.fnUntraced(function* (paymentCount: number, backlogCount: number, uploadLimit: number) {
+const attachWithSplitUpload = Effect.fnUntraced(function* (
+    paymentCount: number,
+    backlogCount: number,
+    uploadLimit: number,
+    correction: number
+) {
     const titles = Array.from({ length: paymentCount }, (_, index) => `Payment ${String(index).padStart(2, '0')}`);
     const { deviceB, cloud, seeded } = yield* bootstrapDevices(seed =>
         Effect.gen(function* () {
@@ -89,13 +97,22 @@ const attachWithSplitUpload = Effect.fnUntraced(function* (paymentCount: number,
                 })
             );
 
-            return { seed, debt, paymentIds: payments.map(({ id }) => id) };
+            return { seed, wallet, debt, paymentIds: payments.map(({ id }) => id) };
         })
     );
 
     cloud.isStrict = true;
 
     yield* settleDevices(testDb, deviceB, cloud);
+
+    if (isPositiveNumber(correction)) {
+        const { id } = yield* seeded.seed.sync({ accountId: seeded.wallet.id });
+
+        yield* Effect.flatMap(SyncRepository, repository =>
+            repository.update(id, { reconciledAt: OPERATED_AT, reconciledBalance: paymentCount * AMOUNT + correction })
+        ).pipe(Effect.provide(SyncRepository.layer), Effect.provideService(Db, testDb));
+    }
+
     yield* testDb.$client.unsafe('UPDATE transactions SET updated_at = 0');
     yield* testDb.$client.unsafe('DELETE FROM sync_outbox');
     yield* Effect.forEach(Array.from({ length: backlogCount }), (_, index) => seeded.seed.category(`Backlog ${index}`), { discard: true });
@@ -119,7 +136,8 @@ const expectSameOnBothDevices = Effect.fnUntraced(function* (
     cloud: FakeCloudTransport,
     titles: readonly string[],
     detachedTitles: readonly string[],
-    backlogCount: number
+    backlogCount: number,
+    correction: number
 ) {
     const rounds = yield* settleDevices(testDb, deviceB, cloud);
     const attachedCount = titles.length - detachedTitles.length;
@@ -136,7 +154,7 @@ const expectSameOnBothDevices = Effect.fnUntraced(function* (
             yield* queryRows(database, 'SELECT a.title, b.amount FROM accounts a JOIN account_balances b ON b.account_id = a.id ORDER BY 1')
         ).toStrictEqual([
             { title: 'Debt', amount: TARGET_BALANCE - attachedCount * AMOUNT },
-            { title: 'Wallet', amount: titles.length * AMOUNT }
+            { title: 'Wallet', amount: titles.length * AMOUNT + correction }
         ]);
         expect(yield* countRows(database, 'debt_events WHERE deleted_at IS NULL')).toBe(attachedCount);
         expect(yield* countRows(database, `categories WHERE title GLOB 'Backlog *'`)).toBe(backlogCount);
@@ -150,20 +168,21 @@ const expectSameOnBothDevices = Effect.fnUntraced(function* (
 
 describe('cloud-sync/debt-settlement-split-upload', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('two devices', it => {
-        for (const { paymentCount, backlogCount, uploadLimit, uploadedCount } of [
-            { paymentCount: 60, backlogCount: 0, uploadLimit: 100, uploadedCount: 50 },
-            { paymentCount: 20, backlogCount: 170, uploadLimit: 200, uploadedCount: 15 }
+        for (const { paymentCount, backlogCount, uploadLimit, uploadedCount, correction } of [
+            { paymentCount: 60, backlogCount: 0, uploadLimit: 100, uploadedCount: 50, correction: 0 },
+            { paymentCount: 20, backlogCount: 170, uploadLimit: 200, uploadedCount: 15, correction: 0 },
+            { paymentCount: 21, backlogCount: 179, uploadLimit: 200, uploadedCount: 10, correction: AMOUNT }
         ]) {
             const upload = `${uploadLimit} of ${2 * paymentCount + backlogCount} changes were uploaded`;
 
             it.effect(`keeps payments detached by the sender after ${upload}`, () =>
                 Effect.gen(function* () {
-                    const { deviceB, cloud, titles } = yield* attachWithSplitUpload(paymentCount, backlogCount, uploadLimit);
+                    const { deviceB, cloud, titles } = yield* attachWithSplitUpload(paymentCount, backlogCount, uploadLimit, correction);
                     const uploadedPayments = yield* fetchPayments(deviceB);
                     const detachedTitles = titles.slice(5);
 
                     yield* detach(testDb, detachedTitles);
-                    yield* expectSameOnBothDevices(deviceB, cloud, titles, detachedTitles, backlogCount);
+                    yield* expectSameOnBothDevices(deviceB, cloud, titles, detachedTitles, backlogCount, correction);
                     expect(uploadedPayments.map(({ events }) => events)).toStrictEqual(
                         titles.map((_, index) => (index < uploadedCount ? 1 : 0))
                     );
@@ -172,7 +191,7 @@ describe('cloud-sync/debt-settlement-split-upload', () => {
 
             it.effect(`keeps payments detached by the other device after ${upload}`, () =>
                 Effect.gen(function* () {
-                    const { deviceB, cloud, titles } = yield* attachWithSplitUpload(paymentCount, backlogCount, uploadLimit);
+                    const { deviceB, cloud, titles } = yield* attachWithSplitUpload(paymentCount, backlogCount, uploadLimit, correction);
                     const uploadedPayments = yield* fetchPayments(deviceB);
                     const detachedTitles = uploadedPayments
                         .filter(({ events }) => events > 0)
@@ -180,7 +199,7 @@ describe('cloud-sync/debt-settlement-split-upload', () => {
                         .slice(-10);
 
                     yield* detach(deviceB, detachedTitles);
-                    yield* expectSameOnBothDevices(deviceB, cloud, titles, detachedTitles, backlogCount);
+                    yield* expectSameOnBothDevices(deviceB, cloud, titles, detachedTitles, backlogCount, correction);
                     expect(detachedTitles).toStrictEqual(titles.slice(uploadedCount - 10, uploadedCount));
                 })
             );

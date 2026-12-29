@@ -309,10 +309,19 @@ describe('attaching a group of payments to one debt', () => {
             const last = yield* seedPayment(account.id, 2, { categoryId: lastCategoryId });
 
             yield* setCategory(guessed, lastCategoryId, CategorySourceEnum.MCC_DEFAULT);
+
+            const prepareSpy = vi.spyOn(DatabaseSync.prototype, 'prepare');
+
             yield* attachMany([guessed, first, last], debt.id);
 
-            expect(yield* fetchCategories([guessed])).toStrictEqual([
-                { categoryId: lastCategoryId, categorySource: CategorySourceEnum.DEBT_SETTLEMENT }
+            const balanceWrites = prepareSpy.mock.calls.filter(([statement]) => statement.startsWith('insert into "account_balances"'));
+            prepareSpy.mockRestore();
+
+            expect(balanceWrites).toHaveLength(1);
+            expect(yield* fetchCategories([guessed, first, last])).toStrictEqual([
+                { categoryId: lastCategoryId, categorySource: CategorySourceEnum.DEBT_SETTLEMENT },
+                { categoryId: firstCategoryId, categorySource: CategorySourceEnum.USER },
+                { categoryId: lastCategoryId, categorySource: CategorySourceEnum.USER }
             ]);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -430,6 +439,48 @@ describe('attaching a group of payments to one debt', () => {
             const outbox = yield* testDb.select().from(SyncOutboxEntityTable).orderBy(asc(SyncOutboxEntityTable.id));
 
             expect(outbox.map(({ recordType }) => recordType)).toStrictEqual(transactionIds.flatMap(() => ['DebtEvent', 'Transaction']));
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('corrects each reconciled account right after its first payment, before a later payment can fail', () =>
+        Effect.gen(function* () {
+            const accounts = [yield* seed.account(), yield* seed.account()];
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
+            const transactionIds = yield* Effect.forEach([0, 1, 2, 3], day => seedPayment(accounts[day % 2].id, day));
+
+            yield* Effect.forEach(accounts, ({ id }) => reconcile(id));
+            yield* testDb.$client.unsafe(
+                "CREATE TRIGGER reject_correction BEFORE INSERT ON transactions WHEN NEW.type = 'ADJUSTMENT' BEGIN SELECT RAISE(ABORT, 'correction rejected'); END"
+            );
+            yield* testDb.$client.unsafe(
+                `CREATE TRIGGER reject_later BEFORE INSERT ON debt_events WHEN NEW.transaction_id = ${transactionIds[1]} BEGIN SELECT RAISE(ABORT, 'later rejected'); END`
+            );
+            yield* expectFailureWithoutChanges(transactionIds, debt.id, 'correction rejected');
+            yield* testDb.$client.unsafe('DROP TRIGGER reject_correction');
+            yield* expectFailureWithoutChanges(transactionIds, debt.id, 'later rejected');
+            yield* testDb.$client.unsafe('DROP TRIGGER reject_later');
+            yield* testDb.update(TransactionEntityTable).set({ updatedAt: new Date(0) });
+            yield* testDb.delete(SyncOutboxEntityTable);
+            yield* attachMany(transactionIds, debt.id);
+
+            const queue = yield* testDb
+                .select({ recordType: SyncOutboxEntityTable.recordType, type: TransactionEntityTable.type })
+                .from(SyncOutboxEntityTable)
+                .leftJoin(TransactionEntityTable, eq(TransactionEntityTable.syncId, SyncOutboxEntityTable.syncId))
+                .orderBy(asc(SyncOutboxEntityTable.id));
+
+            expect(queue.map(({ recordType, type }) => type ?? recordType)).toStrictEqual([
+                'DebtEvent',
+                'EXPENSE',
+                'ADJUSTMENT',
+                'DebtEvent',
+                'EXPENSE',
+                'ADJUSTMENT',
+                'DebtEvent',
+                'EXPENSE',
+                'DebtEvent',
+                'EXPENSE'
+            ]);
         }).pipe(Effect.provide(TestLayer))
     );
 
