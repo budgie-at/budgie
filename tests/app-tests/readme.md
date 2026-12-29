@@ -8,7 +8,7 @@ for the conventions.
 
 ## CI/CD
 
-`pr.yml` runs the e2e suite (`e2e/tests`) on every pull request that touches the
+`pr.yml` runs the iOS e2e suite (`e2e/tests`) on every pull request that touches the
 app, through rnw-community/mobile-ci's `ios-e2e.yml`:
 the repacked or built app goes to a Linux runner that leases simulators from the farm.
 

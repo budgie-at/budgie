@@ -1,0 +1,63 @@
+name: Android E2E
+# Runs once a pull request carries the `android-e2e` label: one suite at a time fits the farm.
+
+on:
+    pull_request:
+        types: [labeled, synchronize, reopened]
+
+permissions:
+    contents: read
+
+jobs:
+    android-e2e:
+        if: contains(github.event.pull_request.labels.*.name, 'android-e2e') && (github.event.action != 'labeled' || github.event.label.name == 'android-e2e')
+        name: Android E2E
+        permissions:
+            contents: read
+            packages: write
+            actions: read
+        uses: rnw-community/mobile-ci/.github/workflows/android-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
+        with:
+            control-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
+            turbo-version: 2.11.10
+            target-packages: |
+                @budgie-at/app
+                @budgie-at/app-tests
+            trigger-paths: .github/workflows/android-e2e.yml,e2e/**
+            targets: >-
+                [{"name":"e2e","appDir":"packages/app","appId":"com.vitaliiyehorov.budgie.e2e",
+                "prebuildCommand":"npx expo prebuild -p android --clean --no-install"}]
+            android-abis: arm64-v8a
+            gradle-args: -x lint -x lintVitalAnalyzeRelease -x lintAnalyzeRelease --max-workers=2
+            build-timeout-minutes: 120
+            build-env: |
+                APP_VARIANT=e2e
+                EXPO_PUBLIC_AI_DISABLE=true
+                EXPO_PUBLIC_LOGGING_DISABLE=true
+            install-command: bun install --frozen-lockfile
+            package-manager: bun
+            build-command: bunx --no-install turbo build --filter='@budgie/*'
+            fingerprint-env: |
+                APP_VARIANT=e2e
+                EXPO_PUBLIC_AI_DISABLE=true
+                EXPO_PUBLIC_LOGGING_DISABLE=true
+            repack-env: |
+                APP_VARIANT=e2e
+                EXPO_PUBLIC_AI_DISABLE=true
+                EXPO_PUBLIC_LOGGING_DISABLE=true
+            expect-config: |
+                extra.appVariant=e2e
+                extra.aiEnabled=false
+                extra.loggingEnabled=false
+            e2e-dir: e2e
+            e2e-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
+            e2e-concurrency-group: android-emulator-farm
+            e2e-workers: '3'
+            e2e-retries: '1'
+            e2e-retry-engine-failures: true
+            e2e-timeout-minutes: 90
+            e2e-capacity-wait-minutes: 30
+            e2e-full-capacity-wait-minutes: 0
+            simlock-url: https://simlock.vitaliiyehorov.dev
+        secrets:
+            simlock-token: ${{ secrets.SIMLOCK_TOKEN }}
