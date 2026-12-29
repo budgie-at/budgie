@@ -184,4 +184,24 @@ describe('categorization/inbox-incremental', () => {
 
         return Effect.void;
     });
+
+    it.effect('orders reused and rebuilt groups with equal titles as a full build does', () => {
+        const previousRows = ['Bäckerei', 'Bäckerei'.normalize('NFD'), 'Café', 'Café'.normalize('NFD')].map((title, index) => ({
+            ...row,
+            transactionId: index + 1,
+            title
+        }));
+        const [first, second, third, fourth] = previousRows;
+        const rows = [second, first, fourth, { ...third, instrumentSymbol: 'USD' }];
+
+        expect(
+            categorizeInboxEngineService.buildClusters(categorizeInboxReuseService.reuseRows(previousRows, rows), context, NOW, {
+                clusters: build(previousRows),
+                context,
+                now: NOW
+            })
+        ).toEqual(build(rows));
+
+        return Effect.void;
+    });
 });

@@ -31,40 +31,9 @@ class CategorizeInboxReuseService {
         const orderByKey = new Map([...clusterGroups.keys()].map((key, index) => [key, index]));
         const compare = (left: CategorizeInboxClusterInterface, right: CategorizeInboxClusterInterface) =>
             compareClusters(left, right) || (orderByKey.get(left.key) ?? 0) - (orderByKey.get(right.key) ?? 0);
-        const builtClusters = [...clusterGroups]
-            .filter(([key]) => !reusableKeys.has(key))
-            .map(([key, rows]) => buildCluster(key, rows))
-            .sort(compare);
+        const builtClusters = [...clusterGroups].filter(([key]) => !reusableKeys.has(key)).map(([key, rows]) => buildCluster(key, rows));
 
-        return this.mergeSorted(reusableClusters, builtClusters, compare);
-    }
-
-    private mergeSorted<T>(sorted: readonly T[], added: readonly T[], compare: (left: T, right: T) => number): T[] {
-        const merged: T[] = [];
-        let start = 0;
-
-        for (const item of added) {
-            let low = start;
-            let high = sorted.length;
-
-            while (low < high) {
-                const middle = Math.floor((low + high) / 2);
-
-                if (compare(sorted[middle], item) <= 0) {
-                    low = middle + 1;
-                } else {
-                    high = middle;
-                }
-            }
-
-            for (; start < low; start += 1) {
-                merged.push(sorted[start]);
-            }
-
-            merged.push(item);
-        }
-
-        return merged.concat(sorted.slice(start));
+        return reusableClusters.concat(builtClusters).sort(compare);
     }
 
     private hasSameItems<T>(left: readonly T[], right: readonly T[]): boolean {
