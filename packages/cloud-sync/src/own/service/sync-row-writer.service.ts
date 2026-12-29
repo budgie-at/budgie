@@ -412,7 +412,7 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
                         yield* rowRepository.removeTransactions(transactionIds);
                         yield* rowRepository.removeAccounts(accountIds);
 
-                        for (const tableName of ['debt_events', 'budgets', 'recurring_series', 'tags', 'categories']) {
+                        for (const tableName of ['debt_events', 'budgets', 'recurring_series', 'rules', 'tags', 'categories', 'bank_integrations']) {
                             const localIds = yield* findLocalIds(tableName);
 
                             yield* rowRepository.removeRows(tableName, localIds);

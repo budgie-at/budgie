@@ -14,7 +14,7 @@ interface BalanceInterface {
     readonly amount: number;
 }
 
-const LIVE = `SELECT json_array(t.sync_id, t.type, t.title, t.comment, p.sync_id, t.consolidation_type, f.sync_id, o.sync_id, t.exchange_rate, t.updated_by,
+export const LIVE = `SELECT json_array(t.sync_id, t.type, t.title, t.comment, p.sync_id, t.consolidation_type, f.sync_id, o.sync_id, t.exchange_rate, t.updated_by,
         t.external_id, t.operated_at) AS value
     FROM transactions t LEFT JOIN transactions p ON p.id = t.consolidation_parent_transaction_id LEFT JOIN accounts f ON f.id = t.from_account_id
     LEFT JOIN accounts o ON o.id = t.to_account_id WHERE t.sync_zone = 'personal' AND t.deleted_at IS NULL

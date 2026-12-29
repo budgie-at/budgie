@@ -15,7 +15,9 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SYNC_COPY_SCHEMA, SYNC_DOC_SCHEMA } from '../constant/sync-doc-schema.constant';
+import { SYNC_RECORD_ORDER } from '../constant/sync-record-order.constant';
 import { getMergeParent } from '../utils/get-merge-parent.util';
 import { listMergeSources } from '../utils/list-merge-sources.util';
 import { listSyncClaims } from '../utils/list-sync-claims.util';
@@ -100,8 +102,20 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                 Db.query(db => db.$client.unsafe(statement, [...parameters])).pipe(Effect.asVoid)
             );
 
+        const selectUnknown = SYNC_RECORD_ORDER.map(
+            recordType => `SELECT '${recordType}' AS recordType, sync_id AS syncId FROM ${SYNC_RECORD_DEFINITIONS[recordType].parent.tableName}
+                WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'
+                    AND sync_id NOT IN (SELECT sync_id FROM sync_record WHERE sync_zone = '${SyncDocStoreEnum.OWN}')`
+        ).join(' UNION ALL ');
+
         return {
             findDocs,
+            findUnknownIds: Effect.map(Db.unsafeRead<{ readonly syncId: string }>(selectUnknown), rows => rows.map(({ syncId }) => syncId)),
+            markUnknown: change(
+                'sync_outbox',
+                `INSERT INTO sync_outbox (record_type, sync_zone, sync_id) SELECT recordType, '${PERSONAL_SYNC_ZONE}', syncId
+                FROM (${selectUnknown}) WHERE true ON CONFLICT (sync_zone, sync_id) DO NOTHING`
+            ),
             findGroup: Effect.fn('SyncDocRepository.findGroup')(function* (
                 syncIds: readonly string[],
                 stores: readonly SyncDocStoreEnum[] = ownStores

@@ -3,6 +3,8 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { CATEGORY_DEPENDENT_TABLES } from '../../mapping/constant/category-dependent-tables.constant';
+
 import type { SyncLocalIdInterface } from '../../apply/interface/sync-local-id.interface';
 import type { SyncCellType } from '../../apply/type/sync-cell.type';
 
@@ -87,7 +89,11 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
                 );
             },
             removeRows: (tableName: string, localIds: readonly number[]) =>
-                change(tableName, `DELETE FROM "${tableName}" WHERE id ${listed}`, [JSON.stringify(localIds)]),
+                Effect.forEach(
+                    [...(tableName === 'categories' ? CATEGORY_DEPENDENT_TABLES : []), tableName],
+                    each => change(each, `DELETE FROM "${each}" WHERE ${each === tableName ? 'id' : 'category_id'} ${listed}`, [JSON.stringify(localIds)]),
+                    { discard: true }
+                ),
             removeAccounts: (accountIds: readonly number[]) =>
                 Effect.andThen(
                     change('account_balances', `DELETE FROM account_balances WHERE account_id ${listed}`, [JSON.stringify(accountIds)]),
