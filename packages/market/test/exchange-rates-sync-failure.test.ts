@@ -1,4 +1,11 @@
-import { ExchangeRateEntityTable, InstrumentPriceProviderEnum, InstrumentRepository, InstrumentTypeEnum } from '@budgie/contracts';
+import {
+    ExchangeRateEntityTable,
+    InstrumentPriceProviderEnum,
+    InstrumentRepository,
+    InstrumentTypeEnum,
+    convertFromMicroUnits,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { ne } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
@@ -14,16 +21,22 @@ import { ResponseBodyTimeout } from '../src/@generic/constant/response-body-time
 import { fetchJson } from '../src/@generic/utils/fetch-json.util';
 import { ExchangeRateRepository } from '../src/exchange-rate/repository/exchange-rate.repository';
 import { ExchangeRatesSyncService } from '../src/exchange-rate/service/exchange-rates-sync.service';
+import { ExchangeRatesService } from '../src/exchange-rate/service/exchange-rates.service';
 
 import { requireInstrumentByCode, setDefaultInstrument, TestLayer, testDb } from './test-context';
 
-type Behaviour = 'healthy' | 'trickle' | 'stall' | 'silent' | 'fail';
+type Behaviour = 'healthy' | 'trickle' | 'stall' | 'silent' | 'fail' | 'limited';
 type Provider = 'fiat' | 'crypto';
 
 const encodeBody = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 const bodies = {
     fiat: { base: 'EUR', date: '2026-01-01', rates: { USD: 1.25 } },
     crypto: { 'coin-slow': { eur: 200 } }
+};
+
+const responseInits: Partial<Record<Behaviour, ResponseInit>> = {
+    fail: { status: 400 },
+    limited: { status: 429, headers: { 'Retry-After': '3600' } }
 };
 
 const makeProviderLayer = (behaviours: Record<Provider, Behaviour>) =>
@@ -43,9 +56,7 @@ const makeProviderLayer = (behaviours: Record<Provider, Behaviour>) =>
             const body = behaviour === 'stall' ? Stream.never : Stream.fromEffect(bytes);
 
             return Stream.toReadableStreamEffect(body).pipe(
-                Effect.map(stream =>
-                    HttpClientResponse.fromWeb(request, new Response(stream, { status: behaviour === 'fail' ? 400 : 200 }))
-                )
+                Effect.map(stream => HttpClientResponse.fromWeb(request, new Response(stream, responseInits[behaviour])))
             );
         })
     );
@@ -89,6 +100,14 @@ const prepare = Effect.fnUntraced(function* (storedDollarRate: number | null) {
     };
 });
 
+const convertHundredDollars = Effect.gen(function* () {
+    const euro = yield* requireInstrumentByCode('EUR');
+    const dollar = yield* requireInstrumentByCode('USD');
+    const { amount } = yield* (yield* ExchangeRatesService).convert(dollar.id, euro.id, convertToMicroUnits(100));
+
+    return convertFromMicroUnits(amount);
+});
+
 const settle = TestClock.withLive(Effect.sleep(20));
 
 const advance = (duration: `${number} ${'second' | 'seconds' | 'minutes'}`) =>
@@ -103,7 +122,9 @@ const startSync = Effect.gen(function* () {
 });
 
 const testLayer = (behaviours: Record<Provider, Behaviour>) =>
-    Layer.mergeAll(TestLayer, ExchangeRatesSyncService.layer).pipe(Layer.provideMerge(makeProviderLayer(behaviours)));
+    Layer.mergeAll(TestLayer, ExchangeRatesService.layer, ExchangeRatesSyncService.layer).pipe(
+        Layer.provideMerge(makeProviderLayer(behaviours))
+    );
 
 describe('exchange rate sync with a slow or failing provider', () => {
     for (const [stalled, rounds] of [
@@ -175,14 +196,18 @@ describe('exchange rate sync with a slow or failing provider', () => {
         }).pipe(Effect.provide(testLayer({ fiat: 'fail', crypto: 'fail' })))
     );
 
-    for (const [stored, keptCode] of [
-        ['no dollar rate', null],
-        ['only the euro to dollar rate', 'EUR'],
-        ['only the dollar to euro rate', 'USD']
+    for (const [stored, keptCode, behaviour, failure] of [
+        ['no dollar rate', null, 'stall', 'the body stalls'],
+        ['only the euro to dollar rate', 'EUR', 'stall', 'the body stalls'],
+        ['only the euro to dollar rate', 'EUR', 'silent', 'no response arrives'],
+        ['only the euro to dollar rate', 'EUR', 'fail', 'the request fails'],
+        ['only the dollar to euro rate', 'USD', 'stall', 'the body stalls'],
+        ['only the dollar to euro rate', 'USD', 'silent', 'no response arrives'],
+        ['only the dollar to euro rate', 'USD', 'fail', 'the request fails']
     ] as const) {
-        const behaviours: Record<Provider, Behaviour> = { fiat: 'stall', crypto: 'healthy' };
+        const behaviours: Record<Provider, Behaviour> = { fiat: behaviour, crypto: 'healthy' };
 
-        it.effect(`adds no dollar rate next to ${stored} when the body stalls and stores the next response`, () =>
+        it.effect(`adds no dollar rate next to ${stored} when ${failure} and stores the next response`, () =>
             Effect.gen(function* () {
                 const { dollar, inverseDollar, coin } = yield* prepare(1.1);
                 const keptId = keptCode === null ? 0 : (yield* requireInstrumentByCode(keptCode)).id;
@@ -193,6 +218,7 @@ describe('exchange rate sync with a slow or failing provider', () => {
                 expect(yield* dollar).toBe(keptCode === 'EUR' ? 1.1 : null);
                 expect(yield* inverseDollar).toBe(keptCode === 'USD' ? 1 / 1.1 : null);
                 expect(yield* coin).toBe(200);
+                expect(yield* convertHundredDollars).toBeCloseTo(keptCode === null ? 100 : 100 / 1.1, 5);
 
                 behaviours.fiat = 'healthy';
                 yield* advance('5 minutes');
@@ -204,6 +230,26 @@ describe('exchange rate sync with a slow or failing provider', () => {
             }).pipe(Effect.provide(testLayer(behaviours)))
         );
     }
+
+    it.effect('waits out a long Retry-After from both providers before the sync ends', () => {
+        const behaviours: Record<Provider, Behaviour> = { fiat: 'limited', crypto: 'limited' };
+
+        return Effect.gen(function* () {
+            const { dollar, coin } = yield* prepare(1.1);
+            const syncing = yield* startSync;
+            yield* advance('59 minutes');
+
+            expect(syncing.pollUnsafe()).toBeUndefined();
+            expect(yield* dollar).toBe(1.1);
+
+            Object.assign(behaviours, { fiat: 'healthy', crypto: 'healthy' });
+            yield* advance('2 minutes');
+
+            expect(syncing.pollUnsafe()).toBeDefined();
+            expect(yield* dollar).toBe(1.25);
+            expect(yield* coin).toBe(200);
+        }).pipe(Effect.provide(testLayer(behaviours)));
+    });
 
     for (const [behaviour, tag] of [
         ['stall', 'ResponseBodyTimeoutError'],

@@ -116,8 +116,10 @@ export class ExchangeRatesSyncService extends Context.Service<ExchangeRatesSyncS
                             input =>
                                 !pairs.some(
                                     pair =>
-                                        pair.baseInstrumentId === input.baseInstrumentId &&
-                                        pair.quoteInstrumentId === input.quoteInstrumentId
+                                        (pair.baseInstrumentId === input.baseInstrumentId &&
+                                            pair.quoteInstrumentId === input.quoteInstrumentId) ||
+                                        (pair.baseInstrumentId === input.quoteInstrumentId &&
+                                            pair.quoteInstrumentId === input.baseInstrumentId)
                                 )
                         ),
                         historicalInputs: []
