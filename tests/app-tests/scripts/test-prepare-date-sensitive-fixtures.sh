@@ -16,6 +16,7 @@ mkdir -p "$TEMP_DIR/bin" "$TEMP_DIR/scripts" "$TEMP_DIR/fixtures" "$TEMP_DIR/loc
 cp "$SCRIPT_DIR/prepare-date-sensitive-fixtures.js" "$TEMP_DIR/scripts/"
 cp "$WORKSPACE_DIR/fixtures/01.db" "$TEMP_DIR/fixtures/"
 cp "$WORKSPACE_DIR/fixtures/07.db" "$TEMP_DIR/fixtures/"
+cp "$WORKSPACE_DIR/fixtures/08.db" "$TEMP_DIR/fixtures/"
 cp "$WORKSPACE_DIR/fixtures/12.db" "$TEMP_DIR/fixtures/"
 cp "$WORKSPACE_DIR/fixtures/14.db" "$TEMP_DIR/fixtures/"
 cp "$WORKSPACE_DIR/fixtures/25.db" "$TEMP_DIR/fixtures/"
@@ -121,6 +122,7 @@ for output_directory in "$TEMP_DIR/output-1" "$TEMP_DIR/output-2"; do
         52-passive-income.db \
         52-passive-income-empty.db \
         55-category-tag-suggestions.db \
+        57-list-journey.db \
         budget-multi-currency.db; do
         test -f "$output_directory/$database_name"
         test "$(sqlite3 "$output_directory/$database_name" 'PRAGMA integrity_check;')" = ok

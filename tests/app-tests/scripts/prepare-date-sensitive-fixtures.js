@@ -1471,24 +1471,20 @@ const generateListJourneyFixture = () => {
         `
         BEGIN;
         UPDATE account_balances SET amount = 100000000 WHERE account_id = 1;
-        INSERT INTO categories (id, title, icon, title_search) VALUES
-            (901, 'E2E Journey Category', 'ShoppingBasket', 'e2e journey category'),
-            (902, 'E2E Journey Moved', 'Utensils', 'e2e journey moved');
-        INSERT INTO tags (id, title, title_search) VALUES (901, 'E2E Journey Tag', 'e2e journey tag');
+        INSERT INTO categories (id, title, icon, title_search) VALUES (901, 'E2E Journey Category', 'ShoppingBasket', 'e2e journey category');
         ${account(20, 'E2E Journey Cash', 965)}
-        ${account(21, 'E2E Journey Other', -23)}
-        ${account(22, 'E2E Journey Target', 5)}
+        ${account(21, 'E2E Journey Other', -217)}
+        ${account(22, 'E2E Journey Target', 64)}
         ${transaction(1000, 'ADJUSTMENT', '', seconds(2, 15), 'NULL', 20)}
         ${entry(1000, 'DEBIT', 20, 2000)}
         ${tiedExpenses.join('')}
-        ${[1101, 1102, 1103].map(id => expense(id, `E2E Journey Noise ${id}`, seconds(1, 20), 21, 1)).join('')}
-        ${expense(1201, 'E2E Journey Twin', seconds(1, 18), 21, 7)}
-        ${expense(1202, 'E2E Journey Twin', seconds(1, 18), 21, 8)}
+        ${expense(1201, 'E2E Journey Twin', seconds(1, 18), 21, 71)}
+        ${expense(1202, 'E2E Journey Twin', seconds(1, 18), 21, 82)}
         ${transaction(1204, 'TRANSFER', 'E2E Journey Canonical', seconds(1, 17), 21, 22)}
-        ${entry(1204, 'CREDIT', 21, 5)}
-        ${entry(1204, 'DEBIT', 22, 5)}
+        ${entry(1204, 'CREDIT', 21, 64)}
+        ${entry(1204, 'DEBIT', 22, 64)}
         ${transaction(1205, 'EXPENSE', 'E2E Journey Hidden', seconds(1, 17), 21, 'NULL', 1204)}
-        ${entry(1205, 'CREDIT', 21, 5)}
+        ${entry(1205, 'CREDIT', 21, 64)}
         COMMIT;
         VACUUM;
         `
