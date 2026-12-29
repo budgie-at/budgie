@@ -380,6 +380,19 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                     : [];
             });
 
+            const hasBaseRateOnAnyDay = Effect.fnUntraced(function* (instrumentId: number) {
+                const baseInstrument = yield* exchangeRatesService.getBaseInstrument();
+                const rate = isDefined(baseInstrument)
+                    ? yield* entryBaseValuationService.resolveHistoricalBaseExchangeRateForDay(
+                          instrumentId,
+                          baseInstrument.id,
+                          '1970-01-01'
+                      )
+                    : null;
+
+                return isDefined(rate);
+            });
+
             const attachTogether = Effect.fn('TransactionDebtSettlementService.attachTogether')(function* (
                 transactionIds: readonly number[],
                 debtAccountId: number
@@ -394,9 +407,10 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                 const isInstallment = debtAccount.debtType === AccountDebtTypeEnum.INSTALLMENT;
                 const accountIds = [...new Set(payments.map(({ primaryEntry }) => primaryEntry.accountId))];
                 const accounts = yield* accountRepository.findByIds(accountIds);
-                const debtReconciliations = yield* syncRepository.findReconciledByAccountIds([debtAccountId]);
+                const reconciledSyncs = yield* syncRepository.findReconciledByAccountIds([...accountIds, debtAccountId]);
+                const reconciledIds = new Set(reconciledSyncs.map(({ accountId }) => accountId));
                 const isOrdinary =
-                    !isNotEmptyArray(debtReconciliations) &&
+                    !reconciledIds.has(debtAccountId) &&
                     accounts.length === accountIds.length &&
                     accounts.every(({ id, type }) => id !== debtAccountId && type !== AccountTypeEnum.DEPOSIT) &&
                     payments.every(
@@ -414,7 +428,7 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                 for (const account of accounts) {
                     const rate = yield* exchangeRatesService.findCurrentConversionRate(account.instrumentId, debtAccount.instrumentId);
 
-                    if (!isDefined(rate)) {
+                    if (!isDefined(rate) || (reconciledIds.has(account.id) && !(yield* hasBaseRateOnAnyDay(account.instrumentId)))) {
                         return false;
                     }
 

@@ -9,10 +9,14 @@ import {
     CurrencyEnum,
     DebtEventDirectionEnum,
     DebtEventEntityTable,
+    DebtEventSourceEnum,
     ExchangeRateEntityTable,
     HOUSEHOLD_SYNC_ZONE,
     HistoricalExchangeRateEntityTable,
+    PERSONAL_SYNC_ZONE,
     PRECISION,
+    SyncOutboxEntityTable,
+    SyncOutboxOperationEnum,
     SyncRepository,
     TransactionEntityTable,
     TransactionEntryEntityTable,
@@ -25,6 +29,8 @@ import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { fetchAccountBalance, seed, testDb, TestLayer } from '../../harness';
 import { fetchBalanceAdjustments } from '../../harness/db/fetch-balance-adjustments';
 import { requireInstrument } from '../../harness/db/require-instrument';
@@ -33,7 +39,10 @@ import { upsertCurrencyRate } from '../../harness/db/upsert-currency-rate';
 const AMOUNT = 100 * PRECISION;
 const FIRST_DAY = Date.UTC(2026, 5, 10);
 const DAY_IN_MS = 86_400_000;
-const SNAPSHOT_TABLES = ['transactions', 'transaction_entries', 'debt_events', 'account_balances', 'accounts', 'sync_outbox'];
+const SNAPSHOT_TABLES = ['transactions', 'transaction_entries', 'debt_events', 'account_balances', 'accounts', 'bank_syncs', 'sync_outbox'];
+
+const DEBT_EVENT_COLUMNS =
+    '["amount","base_amount","base_exchange_rate","base_instrument_id","created_at","debt_account_id","deleted_at","direction","operated_at","source","transaction_entry_id","transaction_id","updated_at"]';
 
 const seedDebtAccount = (debtType: AccountDebtTypeEnum, instrumentId = 1) =>
     seed.account({ title: 'Batch debt', type: AccountTypeEnum.DEBT, debtType, targetBalance: 100 * AMOUNT, instrumentId });
@@ -71,13 +80,45 @@ const expectFailureWithoutChanges = Effect.fnUntraced(function* (transactionIds:
     expect(yield* snapshot).toStrictEqual(before);
 });
 
-const countStatements = Effect.fnUntraced(function* (paymentCount: number, accountType: AccountTypeEnum = AccountTypeEnum.CASH) {
-    const account = yield* seed.account({ type: accountType });
+const fetchEvents = (debtAccountId: number) =>
+    testDb
+        .select()
+        .from(DebtEventEntityTable)
+        .where(eq(DebtEventEntityTable.debtAccountId, debtAccountId))
+        .orderBy(asc(DebtEventEntityTable.id));
+
+const insertEuroRates = (rateDate: string, rates: readonly (readonly [number, number])[]) =>
+    Effect.gen(function* () {
+        const euro = yield* requireInstrument(CurrencyEnum.EUR);
+
+        yield* testDb
+            .insert(HistoricalExchangeRateEntityTable)
+            .values(rates.map(([sourceInstrumentId, rate]) => ({ sourceInstrumentId, targetInstrumentId: euro.id, rateDate, rate })));
+    });
+
+const reconcile = Effect.fnUntraced(function* (accountId: number) {
+    const syncRepository = yield* SyncRepository;
+    const sync = yield* seed.sync({ accountId });
+
+    yield* syncRepository.update(sync.id, { reconciledAt: new Date(FIRST_DAY + 9 * DAY_IN_MS), reconciledBalance: AMOUNT });
+});
+
+const countStatements = Effect.fnUntraced(function* (
+    paymentCount: number,
+    accountType: AccountTypeEnum = AccountTypeEnum.CASH,
+    reconciledInstrumentId: number | null = null
+) {
+    const account = yield* seed.account({ type: accountType, instrumentId: reconciledInstrumentId ?? 1 });
     const debt = yield* seedDebtAccount(AccountDebtTypeEnum.LENT);
     const transactionIds = yield* Effect.forEach(
         Array.from({ length: paymentCount }, (_, day) => day),
         day => seedPayment(account.id, day, { type: TransactionTypeEnum.INCOME })
     );
+
+    if (isDefined(reconciledInstrumentId)) {
+        yield* reconcile(account.id);
+    }
+
     const prepareSpy = vi.spyOn(DatabaseSync.prototype, 'prepare');
 
     yield* attachMany([...transactionIds, transactionIds[0]], debt.id);
@@ -97,6 +138,16 @@ describe('attaching a group of payments to one debt', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('runs as many statements for thirty payments as for three from a reconciled account with a known rate', () =>
+        Effect.gen(function* () {
+            const { baseInstrument: euro } = yield* upsertCurrencyRate(CurrencyEnum.EUR, CurrencyEnum.USD, 1);
+
+            expect(yield* countStatements(30, AccountTypeEnum.CASH, euro.id)).toBe(
+                yield* countStatements(3, AccountTypeEnum.CASH, euro.id)
+            );
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('checks a single payment once, with one more read for the balance of a deposit', () =>
         Effect.gen(function* () {
             expect(yield* countStatements(1, AccountTypeEnum.DEPOSIT)).toBe((yield* countStatements(1)) + 1);
@@ -110,8 +161,12 @@ describe('attaching a group of payments to one debt', () => {
             const { id: householdCategoryId } = yield* seed.category('Household borrowing');
             const dollarAccount = yield* seed.account();
             const euroAccount = yield* seed.account({ instrumentId: euro.id, syncZone: HOUSEHOLD_SYNC_ZONE });
-            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW, euro.id);
             const otherDebt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
+
+            yield* testDb.delete(HistoricalExchangeRateEntityTable);
+            yield* insertEuroRates('2026-06-10', [[1, 0.8]]);
+            yield* insertEuroRates('2026-06-13', [[1, 0.5]]);
 
             yield* testDb.$client.unsafe(
                 `UPDATE categories SET sync_zone = ?, sync_id = (SELECT sync_id FROM categories WHERE id = ?) WHERE id = ?`,
@@ -133,19 +188,55 @@ describe('attaching a group of payments to one debt', () => {
             yield* setCategory(guessedExpense, ownCategoryId, CategorySourceEnum.AI);
             yield* attachMany([settled], otherDebt.id);
             yield* testDb.update(TransactionEntityTable).set({ updatedAt: new Date(0) });
+            yield* testDb
+                .update(TransactionEntityTable)
+                .set({ syncZone: HOUSEHOLD_SYNC_ZONE })
+                .where(eq(TransactionEntityTable.id, euroExpense));
+            yield* testDb.delete(SyncOutboxEntityTable);
             yield* attachMany([euroExpense, income, settled, ownExpense, split, guessedExpense, euroExpense], debt.id);
 
-            const events = yield* testDb
-                .select()
-                .from(DebtEventEntityTable)
-                .where(eq(DebtEventEntityTable.debtAccountId, debt.id))
-                .orderBy(asc(DebtEventEntityTable.id));
+            const events = yield* fetchEvents(debt.id);
+            const entries = yield* testDb.select().from(TransactionEntryEntityTable);
+            const transactions = yield* testDb.select().from(TransactionEntityTable);
+            const getSyncId = (transactionId: number) => transactions.find(({ id }) => id === transactionId)?.syncId;
+            const buildEvent = (transactionId: number, day: number, direction: DebtEventDirectionEnum, amount: number, rate: number) => ({
+                transactionId,
+                transactionEntryId: entries.find(entry => entry.transactionId === transactionId)?.id,
+                source: DebtEventSourceEnum.INCOME_ATTACHMENT,
+                direction,
+                amount: amount * PRECISION,
+                baseInstrumentId: 1,
+                baseExchangeRate: rate,
+                baseAmount: amount * rate * PRECISION,
+                operatedAt: new Date(FIRST_DAY + day * DAY_IN_MS)
+            });
 
-            expect(events.map(event => [event.transactionId, event.direction, event.amount])).toStrictEqual([
-                [euroExpense, DebtEventDirectionEnum.CLOSE, 1.25 * AMOUNT],
-                [income, DebtEventDirectionEnum.OPEN, 10 * AMOUNT],
-                [ownExpense, DebtEventDirectionEnum.CLOSE, AMOUNT],
-                [guessedExpense, DebtEventDirectionEnum.CLOSE, AMOUNT]
+            expect(events).toMatchObject([
+                buildEvent(euroExpense, 3, DebtEventDirectionEnum.CLOSE, 100, 2),
+                buildEvent(income, 1, DebtEventDirectionEnum.OPEN, 800, 1.25),
+                buildEvent(ownExpense, 2, DebtEventDirectionEnum.CLOSE, 80, 1.25),
+                buildEvent(guessedExpense, 4, DebtEventDirectionEnum.CLOSE, 80, 2)
+            ]);
+            expect(yield* testDb.select().from(SyncOutboxEntityTable).orderBy(asc(SyncOutboxEntityTable.id))).toMatchObject([
+                ...events.map(({ syncId }) => ({
+                    recordType: 'DebtEvent',
+                    syncZone: PERSONAL_SYNC_ZONE,
+                    syncId,
+                    operation: SyncOutboxOperationEnum.SAVE,
+                    changedColumns: DEBT_EVENT_COLUMNS
+                })),
+                ...[
+                    { id: euroExpense, syncZone: HOUSEHOLD_SYNC_ZONE, columns: '["transaction_entries","updated_at"]' },
+                    { id: income, syncZone: PERSONAL_SYNC_ZONE, columns: '["transaction_entries","updated_at"]' },
+                    { id: ownExpense, syncZone: PERSONAL_SYNC_ZONE, columns: '["updated_at"]' },
+                    { id: guessedExpense, syncZone: PERSONAL_SYNC_ZONE, columns: '["transaction_entries","updated_at"]' }
+                ].map(({ id, syncZone, columns }) => ({
+                    recordType: 'Transaction',
+                    syncZone,
+                    syncId: getSyncId(id),
+                    operation: SyncOutboxOperationEnum.SAVE,
+                    changedColumns: columns
+                }))
             ]);
             expect(
                 yield* testDb
@@ -161,7 +252,7 @@ describe('attaching a group of payments to one debt', () => {
                 { categoryId: null, categorySource: CategorySourceEnum.USER },
                 { categoryId: null, categorySource: CategorySourceEnum.USER }
             ]);
-            expect(yield* fetchAccountBalance(debt.id)).toBe(-6.75 * AMOUNT);
+            expect(yield* fetchAccountBalance(debt.id)).toBe(-540 * PRECISION);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -203,14 +294,12 @@ describe('attaching a group of payments to one debt', () => {
 
     it.effect('dates the correction of a reconciled debt account from the first payment in the group', () =>
         Effect.gen(function* () {
-            const syncRepository = yield* SyncRepository;
             const account = yield* seed.account();
             const debt = yield* seedDebtAccount(AccountDebtTypeEnum.LENT);
-            const sync = yield* seed.sync({ accountId: debt.id });
             const later = yield* seedPayment(account.id, 5);
             const earlier = yield* seedPayment(account.id, 1);
 
-            yield* syncRepository.update(sync.id, { reconciledAt: new Date(FIRST_DAY + 9 * DAY_IN_MS), reconciledBalance: AMOUNT });
+            yield* reconcile(debt.id);
             yield* attachMany([later, earlier], debt.id);
 
             const adjustments = yield* fetchBalanceAdjustments(debt.id);
@@ -258,7 +347,6 @@ describe('attaching a group of payments to one debt', () => {
         Effect.gen(function* () {
             const pound = yield* requireInstrument(CurrencyEnum.GBP);
             const dollar = yield* requireInstrument(CurrencyEnum.USD);
-            const euro = yield* requireInstrument(CurrencyEnum.EUR);
             const deposit = yield* seed.account({ type: AccountTypeEnum.DEPOSIT, instrumentId: pound.id });
             const debt = yield* seedDebtAccount(AccountDebtTypeEnum.LENT, pound.id);
             const ratedPayment = yield* seedPayment(deposit.id, 5);
@@ -266,17 +354,86 @@ describe('attaching a group of payments to one debt', () => {
 
             yield* testDb.delete(ExchangeRateEntityTable);
             yield* testDb.delete(HistoricalExchangeRateEntityTable);
-            yield* testDb.insert(HistoricalExchangeRateEntityTable).values(
-                [pound.id, dollar.id].map(sourceInstrumentId => ({
-                    sourceInstrumentId,
-                    targetInstrumentId: euro.id,
-                    rateDate: '2026-06-14',
-                    rate: 1.1
-                }))
-            );
+            yield* insertEuroRates('2026-06-14', [
+                [pound.id, 1.1],
+                [dollar.id, 1.1]
+            ]);
 
             yield* expectFailureWithoutChanges([unratedPayment], debt.id, 'Exchange rate');
             yield* expectFailureWithoutChanges([ratedPayment, unratedPayment], debt.id, 'Deposit balance cannot become negative');
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('reports the missing rate of the first reconciled account before anything a later payment misses', () =>
+        Effect.gen(function* () {
+            const pound = yield* requireInstrument(CurrencyEnum.GBP);
+            const zloty = yield* requireInstrument(CurrencyEnum.PLN);
+            const hryvnia = yield* requireInstrument(CurrencyEnum.UAH);
+            const poundAccount = yield* seed.account({ instrumentId: pound.id });
+            const zlotyAccount = yield* seed.account({ instrumentId: zloty.id });
+            const hryvniaAccount = yield* seed.account({ instrumentId: hryvnia.id });
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW, pound.id);
+            const zlotyPayment = yield* seedPayment(zlotyAccount.id, 5);
+            const hryvniaPayment = yield* seedPayment(hryvniaAccount.id, 5);
+            const unratedPayment = yield* seedPayment(poundAccount.id, 1);
+
+            yield* testDb.delete(ExchangeRateEntityTable);
+            yield* testDb.delete(HistoricalExchangeRateEntityTable);
+            yield* insertEuroRates('2026-06-14', [
+                [pound.id, 1.25],
+                [1, 1.6]
+            ]);
+            yield* upsertCurrencyRate(CurrencyEnum.PLN, CurrencyEnum.GBP, 1.5);
+            yield* upsertCurrencyRate(CurrencyEnum.UAH, CurrencyEnum.GBP, 1.5);
+            yield* reconcile(hryvniaAccount.id);
+            yield* reconcile(zlotyAccount.id);
+
+            const missingZlotyRate = `Exchange rate ${zloty.id}->1 not found`;
+
+            yield* expectFailureWithoutChanges([zlotyPayment, unratedPayment], debt.id, missingZlotyRate);
+            yield* expectFailureWithoutChanges([zlotyPayment, hryvniaPayment], debt.id, missingZlotyRate);
+            yield* expectFailureWithoutChanges([unratedPayment, zlotyPayment], debt.id, `Exchange rate ${pound.id}->1 not found`);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rolls back both chunks when the second one fails and attaches every payment on the next try', () =>
+        Effect.gen(function* () {
+            const account = yield* seed.account();
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
+            const transactionIds = yield* Effect.forEach(
+                Array.from({ length: 502 }, (_, index) => index),
+                index => seedPayment(account.id, index % 9, { amount: ((index % 9) + 1) * PRECISION })
+            );
+
+            yield* testDb.$client.unsafe(
+                `CREATE TRIGGER reject_last BEFORE INSERT ON debt_events WHEN NEW.transaction_id = ${Math.max(...transactionIds)} BEGIN SELECT RAISE(ABORT, 'last rejected'); END`
+            );
+            yield* expectFailureWithoutChanges(transactionIds, debt.id, 'last rejected');
+            yield* testDb.$client.unsafe('DROP TRIGGER reject_last');
+            yield* attachMany(transactionIds, debt.id);
+
+            const entries = yield* testDb
+                .select()
+                .from(TransactionEntryEntityTable)
+                .orderBy(asc(TransactionEntryEntityTable.transactionId));
+
+            expect(yield* fetchEvents(debt.id)).toMatchObject(
+                transactionIds.map((transactionId, index) => ({
+                    transactionId,
+                    transactionEntryId: entries[index].id,
+                    direction: DebtEventDirectionEnum.CLOSE,
+                    amount: ((index % 9) + 1) * PRECISION,
+                    baseInstrumentId: 1,
+                    baseExchangeRate: 1,
+                    baseAmount: ((index % 9) + 1) * PRECISION,
+                    operatedAt: new Date(FIRST_DAY + (index % 9) * DAY_IN_MS)
+                }))
+            );
+            expect(yield* fetchCategories(transactionIds)).toStrictEqual(
+                transactionIds.map(() => ({ categoryId: BORROWING_CATEGORY_ID, categorySource: CategorySourceEnum.DEBT_SETTLEMENT }))
+            );
+            expect(yield* fetchAccountBalance(debt.id)).toBe(-7_497 * PRECISION);
+            expect(yield* fetchAccountBalance(account.id)).toBe(-2_503 * PRECISION);
         }).pipe(Effect.provide(TestLayer))
     );
 });

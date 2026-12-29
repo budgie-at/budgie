@@ -1,5 +1,6 @@
 import { expect } from 'e2e';
 
+import * as a from '../support/budgie/accounts.ts';
 import * as b from '../support/budgie/core.ts';
 import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
@@ -7,6 +8,7 @@ import * as t from '../support/budgie/transactions.ts';
 const COFFEE = 'CategorizeInboxGroupRow.EXPENSE|e2e confident coffee||';
 const FILLER = 'CategorizeInboxGroupRow.EXPENSE|e2e categorize filler||';
 const GROCER = 'CategorizeInboxGroupRow.EXPENSE|e2e tagged grocer||';
+const DEBT = 'E2E Inbox Debt';
 
 test('39 categorize inbox', { tags: ['categorize'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
@@ -129,5 +131,43 @@ test('39 categorize inbox', { tags: ['categorize'] }, async ({ budgie }) => {
         await b.tapId(ctx, 'CategorizeInboxPage.ShowListButton');
         await b.expectId(ctx, 'TransactionCard.Label.E2E_Categorize_Filler', 5_000);
         await b.expectNoId(ctx, 'TransactionCard.Label.E2E_Tagged_Grocer');
+    });
+});
+
+test('39 categorize inbox attaches a group to a debt', { tags: ['categorize', 'debt'] }, async ({ budgie }) => {
+    const ctx = budgie.ctx;
+    const id = (testId: string) => b.byId(ctx.screen, testId);
+
+    await budgie.start({ fixture: 'uncategorized-inbox.db' });
+
+    await b.phase('create debt', () =>
+        a.createDebtAccount(ctx, { name: DEBT, currency: 'USD', currentBalance: '0', debtType: 'BORROW', targetBalance: '1000' })
+    );
+
+    await b.phase('attach both payments of the group', async () => {
+        await t.navigateToTransactions(ctx);
+        await expect(id('UncategorizedTransactionsPill.Button')).toHaveText('3 uncategorized');
+        await b.tapId(ctx, 'UncategorizedTransactionsPill.Button');
+        await b.expectId(ctx, 'CategorizeInboxPage.ShowListButton', 5_000);
+        await expect(id('CategorizeInboxHero.Count')).toHaveText('3');
+        await b.tapId(ctx, COFFEE);
+        await b.scrollToCentre(ctx, 'CategorizeInboxGroupScreen.Option.Attach debt');
+        await b.tapId(ctx, 'CategorizeInboxGroupScreen.Option.Attach debt');
+        await b.expectId(ctx, 'AccountPickerBottomSheet.Input', 10_000);
+        await a.selectAccountBySearch(ctx, DEBT);
+        await expect(id('CategorizeInboxHero.Count')).toHaveText('1', { timeout: 5_000 });
+        await b.expectNoId(ctx, COFFEE);
+        await b.expectId(ctx, FILLER);
+    });
+
+    await b.phase('only the other payment is left and the debt is repaid by both', async () => {
+        await b.tapId(ctx, 'PageHeader.BackButton');
+        await expect(id('UncategorizedTransactionsPill.Button')).toHaveText('1 uncategorized', { timeout: 5_000 });
+        await b.tapId(ctx, 'TabBar.Home');
+        await b.expectId(ctx, 'HomePage.TotalBalance', 10_000);
+        await a.openAccountDetails(ctx, DEBT);
+        await b.expectId(ctx, 'DebtAccountBalance.OutstandingAmount.985');
+        await b.expectId(ctx, 'DebtAccountBalance.PaidAmount.15');
+        await b.expectId(ctx, 'DebtAccountBalance.TotalAmount.1000');
     });
 });
