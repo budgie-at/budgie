@@ -240,5 +240,15 @@ export const openOwnFamily = Effect.gen(function* () {
 
     expect(yield* settle).toBeLessThan(4);
 
-    return { phone, tablet, partner, family, shared, hidden, settle, everything: () => JSON.stringify([...family.records.values()]) };
+    return {
+        phone,
+        tablet,
+        partner,
+        family,
+        shared,
+        hidden,
+        settle,
+        everything: () => JSON.stringify([...family.records.values()]),
+        published: () => JSON.stringify(family.history)
+    };
 });

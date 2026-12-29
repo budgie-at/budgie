@@ -33,6 +33,8 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
         const copyJson = Schema.fromJsonString(SYNC_COPY_SCHEMA);
         const ownStores = [SyncDocStoreEnum.OWN, SyncDocStoreEnum.WAITING];
 
+        const toNestedJson = (text: string) => JSON.stringify(JSON.stringify(text)).slice(3, -3);
+
         const isListed = (syncIds: readonly string[]) =>
             sql`${SyncRecordEntityTable.syncId} IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))`;
 
@@ -143,7 +145,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                         findRows(
                             store,
                             sql`(payload LIKE '%fingerprint%' OR payload LIKE '%"externalIds"%')
-                        AND EXISTS (SELECT 1 FROM json_each(${JSON.stringify(claims)}) WHERE instr(payload, value) > 0)`
+                        AND EXISTS (SELECT 1 FROM json_each(${JSON.stringify(claims.map(toNestedJson))}) WHERE instr(payload, value) > 0)`
                         )
                     ),
                     rows => readDocs(rows.flat())

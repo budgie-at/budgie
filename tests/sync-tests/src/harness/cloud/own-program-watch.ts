@@ -11,6 +11,10 @@ const decodeEntryLines = Schema.decodeUnknownSync(
 );
 
 const isAccountOpen = (program: OwnProgramInterface, zone: FamilyZone, record: SyncStoredCopyInterface, accountSyncId: string) => {
+    if (program.isLate) {
+        return program.everShared.has(accountSyncId);
+    }
+
     const { member } = record.copy;
     const [person] = record.name.split('/');
     const own = program.zones.get(person)?.records;
@@ -41,7 +45,7 @@ const checkTransaction = (
         program.flag('private text is published', record.name, value);
     }
 
-    if (isDefined(doc?.['GONE']?.[0]['deletedAt'])) {
+    if (!program.isLate && isDefined(doc?.['GONE']?.[0]['deletedAt'])) {
         program.flag('something deleted is published', record.name);
     }
 };
@@ -49,7 +53,7 @@ const checkTransaction = (
 const checkPublished = (program: OwnProgramInterface, zone: FamilyZone, record: SyncStoredCopyInterface) => {
     const { value } = record.copy;
 
-    if (!isDefined(value) || program.isLate) {
+    if (!isDefined(value)) {
         return;
     }
 

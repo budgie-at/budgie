@@ -16,6 +16,9 @@ it.effect(
     'random days of a family leave the same books on every phone',
     () =>
         Effect.gen(function* () {
+            expect(Number.isSafeInteger(first)).toBe(true);
+            expect(count).toBeGreaterThan(0);
+
             const failed = new Map<string, number[]>();
             const trace: string[] = [];
 

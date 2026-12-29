@@ -409,3 +409,58 @@ it.effect('a bank number that moved to another account stays there when the old 
         yield* phone.expectCount(`accounts WHERE sync_id = 'old' AND title = 'Renamed'`, 1);
     })
 );
+
+it.effect('a bank number with a quote or a backslash arrives', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, shared, settle } = yield* openOwnFamily;
+        const name = 'bank"number\\';
+
+        yield* phone.run(
+            `INSERT INTO account_external_ids (external_id, account_id, sync_id, sync_zone)
+            SELECT '${name}', id, 'alias', 'personal' FROM accounts WHERE sync_id = '${shared}'`
+        );
+        yield* settle;
+        expect(yield* tablet.column('SELECT external_id AS value FROM account_external_ids')).toEqual([name]);
+    })
+);
+
+it.effect('the target of a debt and its value in the base currency come from the same phone', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, shared, settle } = yield* openOwnFamily;
+        const target = `SELECT target_balance || ' ' || target_base_exchange_rate || ' ' || target_base_amount AS value FROM accounts
+            WHERE sync_id = '${shared}'`;
+        const setTarget = (balance: number, rate: number) =>
+            `UPDATE accounts SET target_balance = ${balance}, target_base_exchange_rate = ${rate}, target_base_amount = ${balance * rate}
+            WHERE sync_id = '${shared}'`;
+
+        yield* phone.run(setTarget(100, 1));
+        yield* settle;
+        yield* phone.run(setTarget(200, 1));
+        yield* tablet.run(setTarget(100, 2));
+        yield* settle;
+        expect(['200 1.0 200', '100 2.0 200']).toContain((yield* phone.column(target))[0]);
+        expect(yield* tablet.column(target)).toEqual(yield* phone.column(target));
+    })
+);
+
+for (const zone of ['personal', 'household']) {
+    it.effect(`a family copy that names the local zone ${zone} changes nothing here`, () =>
+        Effect.gen(function* () {
+            const { phone, partner, family, shared } = yield* openOwnFamily;
+            const before = yield* partner.state;
+            const forged = (name: string, recordType: string, value: Readonly<Record<string, string>> | null) =>
+                family.save({ name: `${zone}/${name}`, recordType, copy: { value, member: 'forged' }, tag: null }, null);
+
+            forged('member', 'Member', null);
+            forged(shared, 'Account', { title: 'Forged', type: 'BANK_ACCOUNT', instrumentCode: 'UAH' });
+            yield* partner.fetch;
+            yield* phone.fetch;
+            family.remove(`${zone}/${shared}`);
+            yield* partner.fetch;
+            yield* phone.fetch;
+            expect(yield* partner.state).toEqual(before);
+            yield* phone.expectCount(`accounts WHERE sync_id = '${shared}' AND sync_zone = 'personal' AND title <> 'Forged'`, 1);
+            yield* partner.expectCount(`accounts WHERE title = 'Forged'`, 0);
+        })
+    );
+}

@@ -7,7 +7,11 @@ export const SYNC_UNIT_BY_FIELD: Readonly<Record<string, Readonly<Record<string,
         updatedAt: '',
         deletedAt: SYNC_UNIT.GONE,
         instrumentCodeDefinition: 'instrumentCode',
-        targetBaseInstrumentCodeDefinition: 'targetBaseInstrumentCode'
+        targetBalance: 'instrumentCode',
+        targetBaseInstrumentCode: 'instrumentCode',
+        targetBaseInstrumentCodeDefinition: 'instrumentCode',
+        targetBaseExchangeRate: 'instrumentCode',
+        targetBaseAmount: 'instrumentCode'
     },
     [SyncRecordTypeEnum.TRANSACTION]: {
         updatedAt: '',

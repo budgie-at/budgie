@@ -21,7 +21,7 @@ const STRESS =
         ' '
     );
 
-const OWN_PAYMENTS = `SELECT t.id, t.sync_id AS syncId, t.type, t.consolidation_type AS mergeType, t.external_id AS externalId, MIN(e.account_id) AS accountId,
+const OWN_PAYMENTS = `SELECT t.id, t.sync_id AS syncId, t.type, t.consolidation_type AS mergeType, t.external_id AS externalId, t.comment, MIN(e.account_id) AS accountId,
         SUM(e.amount) AS amount, COUNT(*) AS lines
     FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id AND e.original_transaction_id IS NULL AND e.deleted_at IS NULL
     WHERE t.sync_zone = 'personal' AND t.deleted_at IS NULL AND t.consolidation_parent_transaction_id IS NULL
@@ -61,6 +61,7 @@ const openOwnProgram = Effect.fnUntraced(function* (random: () => number, say: O
         notes: new Map<string, string[]>(),
         dirty: new Set<string>(),
         dropped: new Set<string>(),
+        everShared: new Set<string>(),
         family: null,
         isLate: false,
         created: 0
@@ -94,6 +95,7 @@ const seedFamily = Effect.fnUntraced(function* (program: OwnProgramInterface) {
             yield* device.run('UPDATE accounts SET title_search = lower(title)');
 
             if (random() < 0.6 && isDefined(syncId)) {
+                program.everShared.add(syncId);
                 yield* device.share(syncId);
             }
         }

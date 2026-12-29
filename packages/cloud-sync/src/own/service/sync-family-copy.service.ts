@@ -1,4 +1,12 @@
-import { CategorySourceEnum, Db, SettingsRepository, SyncRecordTypeEnum, TransactionConsolidationTypeEnum } from '@budgie/contracts';
+import {
+    CategorySourceEnum,
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SettingsRepository,
+    SyncRecordTypeEnum,
+    TransactionConsolidationTypeEnum
+} from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -34,6 +42,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         const accountType: string = SyncRecordTypeEnum.ACCOUNT;
         const transactionType: string = SyncRecordTypeEnum.TRANSACTION;
         const personOf = (name: string) => name.slice(0, name.indexOf('/'));
+        const isOfPerson = (name: string) => ![PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].includes(personOf(name));
         const syncIdOf = (name: string) => name.slice(name.indexOf('/') + 1);
 
         const privateFields = [
@@ -191,10 +200,12 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                 );
             }),
             receive: Effect.fn('SyncFamilyCopyService.receive')(function* (
-                records: readonly SyncStoredCopyInterface[],
-                deletedNames: readonly string[]
+                received: readonly SyncStoredCopyInterface[],
+                removedNames: readonly string[]
             ) {
                 const me = yield* findPerson;
+                const records = received.filter(({ name }) => isOfPerson(name));
+                const deletedNames = removedNames.filter(isOfPerson);
 
                 yield* Db.transaction(
                     Effect.gen(function* () {

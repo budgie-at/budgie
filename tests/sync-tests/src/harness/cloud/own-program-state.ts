@@ -19,6 +19,7 @@ export interface OwnPaymentInterface {
     readonly type: string;
     readonly mergeType: string | null;
     readonly externalId: string | null;
+    readonly comment: string | null;
     readonly accountId: number;
     readonly amount: number;
     readonly lines: number;
@@ -38,6 +39,7 @@ export interface OwnProgramInterface {
     readonly notes: Map<string, string[]>;
     readonly dirty: Set<string>;
     readonly dropped: Set<string>;
+    readonly everShared: Set<string>;
     family: FamilyZone | null;
     isLate: boolean;
     created: number;

@@ -73,7 +73,7 @@ it.effect('a payment deleted on one phone while the other merges it stays delete
 
 it.effect('the family sees a shared account, only its half of a transfer and never the private text', () =>
     Effect.gen(function* () {
-        const { phone, partner, shared, hidden, settle, everything } = yield* openOwnFamily;
+        const { phone, partner, shared, hidden, settle, everything, published } = yield* openOwnFamily;
         const texts = `SELECT title || ':' || COALESCE(comment, '') AS value FROM transactions WHERE sync_zone = 'a' AND deleted_at IS NULL`;
 
         yield* phone.edit(`UPDATE transactions SET comment = 'secret'`);
@@ -81,7 +81,7 @@ it.effect('the family sees a shared account, only its half of a transfer and nev
         yield* settle;
         yield* partner.expectBalances([-AMOUNT]);
         expect(yield* partner.column(texts)).toEqual([expect.stringContaining('secret')]);
-        expect(everything()).not.toContain(hidden);
+        expect(published()).not.toContain(hidden);
         yield* phone.insertMerge('merge-phone', 'tx-expense', 'tx-income');
         yield* phone.run(
             `UPDATE transaction_entries SET exchange_rate = 0.0243, operation_amount = 2430243, base_amount = 2430244 WHERE sync_id = 'merge-phone-CREDIT'`
@@ -90,10 +90,10 @@ it.effect('the family sees a shared account, only its half of a transfer and nev
         yield* settle;
         yield* partner.expectBalances([-AMOUNT]);
         expect(yield* partner.column(texts)).toEqual([':']);
-        expect(everything()).not.toContain('0.0243');
-        expect(everything()).not.toContain('243024');
+        expect(published()).not.toContain('0.0243');
+        expect(published()).not.toContain('243024');
         expect(everything()).not.toContain('MONOBANK');
-        expect(everything()).not.toContain(hidden);
+        expect(published()).not.toContain(hidden);
         expect(everything()).not.toContain('secret');
         yield* phone.share(shared, false);
         yield* settle;
@@ -104,7 +104,7 @@ it.effect('the family sees a shared account, only its half of a transfer and nev
 
 it.effect('a phone that missed the un-share does not publish again', () =>
     Effect.gen(function* () {
-        const { phone, tablet, shared, settle, everything } = yield* openOwnFamily;
+        const { phone, tablet, shared, settle, published } = yield* openOwnFamily;
 
         yield* phone.share(shared);
         yield* settle;
@@ -113,7 +113,7 @@ it.effect('a phone that missed the un-share does not publish again', () =>
         yield* phone.publish(1);
         yield* tablet.edit(`UPDATE transactions SET comment = 'late secret'`);
         yield* tablet.publish();
-        yield* expectNeverPublished(everything, settle, 'secret');
+        yield* expectNeverPublished(published, settle, 'secret');
     })
 );
 
@@ -171,7 +171,7 @@ it.effect('two phones fold a double the other way round: one payment is left', (
 
 it.effect('a private note waits while the un-share before it is not uploaded yet', () =>
     Effect.gen(function* () {
-        const { phone, tablet, shared, hidden, settle, everything } = yield* openOwnFamily;
+        const { phone, tablet, shared, hidden, settle, published } = yield* openOwnFamily;
 
         yield* phone.share(shared);
         yield* settle;
@@ -181,7 +181,7 @@ it.effect('a private note waits while the un-share before it is not uploaded yet
         yield* phone.edit(`UPDATE transactions SET comment = 'secret' WHERE external_id = 'tx-expense'`);
         yield* phone.publish(Number.MAX_SAFE_INTEGER, true);
         yield* tablet.publish();
-        yield* expectNeverPublished(everything, settle, 'secret');
+        yield* expectNeverPublished(published, settle, 'secret');
     })
 );
 

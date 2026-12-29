@@ -89,7 +89,11 @@ const fullAction = ({ program }: OwnTurnInterface) =>
 
 const shareAction = (isShared: boolean) =>
     onAccount(
-        Effect.fnUntraced(function* ({ device }: OwnTurnInterface, account: OwnAccountInterface) {
+        Effect.fnUntraced(function* ({ program, device }: OwnTurnInterface, account: OwnAccountInterface) {
+            if (isShared) {
+                program.everShared.add(account.syncId);
+            }
+
             yield* device.share(account.syncId, isShared);
 
             return account.syncId;
@@ -208,7 +212,9 @@ const textAction = onPayment(
     Effect.fnUntraced(function* (turn: OwnTurnInterface, payment: OwnPaymentInterface) {
         const { program, device, step } = turn;
 
-        program.notes.set(payment.syncId, [...(program.notes.get(payment.syncId) ?? []), `${device.name}-${step}`]);
+        const others = (program.notes.get(payment.syncId) ?? []).filter(note => note !== payment.comment);
+
+        program.notes.set(payment.syncId, [...others, `${device.name}-${step}`]);
         yield* run(turn, `UPDATE transactions SET comment = ?, updated_by = 'user' WHERE id = ?`, `${device.name}-${step}`, payment.id);
 
         return payment.syncId;

@@ -59,13 +59,12 @@ export const foldBothWays = Effect.fnUntraced(function* <A, E, R>(phone: OwnDevi
 });
 
 export const expectNeverPublished = Effect.fnUntraced(function* <A, E, R>(
-    everything: () => string,
+    published: () => string,
     settle: Effect.Effect<A, E, R>,
     text: string
 ) {
-    expect(everything()).not.toContain(text);
     yield* settle;
-    expect(everything()).not.toContain(text);
+    expect(published()).not.toContain(text);
 });
 
 export const splitByPayment = Effect.fnUntraced(function* (sender: OwnDevice, receiver: OwnDevice, externalId: string) {

@@ -8,6 +8,7 @@ export class OwnCloudZone<T> {
     readonly people = new Set<string>();
     readonly records = new Map<string, StoredInterface<T>>();
     readonly deleted = new Map<string, number>();
+    readonly history: T[] = [];
     version = 0;
     isFull = false;
 
@@ -32,6 +33,7 @@ export class OwnCloudZone<T> {
         const stored = { record: structuredClone(record), tag: `tag-${this.version}`, version: this.version };
 
         this.records.set(name, stored);
+        this.history.push(stored.record);
         this.deleted.delete(name);
 
         return stored;

@@ -16,7 +16,7 @@ const setCategory = (syncId: string, condition = 'true') =>
 
 it.effect('an edit of a payment whose new private account has not arrived publishes nothing private', () =>
     Effect.gen(function* () {
-        const { phone, tablet, shared, settle, everything } = yield* openOwnFamily;
+        const { phone, tablet, shared, settle, published } = yield* openOwnFamily;
 
         yield* phone.share(shared);
         yield* settle;
@@ -31,7 +31,7 @@ it.effect('an edit of a payment whose new private account has not arrived publis
         yield* tablet.editAmount('tx-expense');
         yield* tablet.edit(`UPDATE transactions SET updated_by = 'user' WHERE external_id = 'tx-expense'`);
         yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
-        yield* expectNeverPublished(everything, settle, 'secret');
+        yield* expectNeverPublished(published, settle, 'secret');
         yield* phone.expectBalances([-AMOUNT, AMOUNT]);
         expect(yield* tablet.state).toEqual(yield* phone.state);
     })
