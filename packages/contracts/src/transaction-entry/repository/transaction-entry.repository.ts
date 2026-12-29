@@ -46,6 +46,16 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                         .where(and(...conditions))
                 );
 
+            const updateEntries = Effect.fnUntraced(function* (ids: number[], input: TransactionEntryUpdateInputInterface) {
+                const entries = yield* Db.query(db =>
+                    db.update(TransactionEntryEntityTable).set(input).where(inArray(TransactionEntryEntityTable.id, ids)).returning()
+                );
+                const updatedIds = new Set(entries.map(entry => entry.id));
+                const missingId = ids.find(id => !updatedIds.has(id));
+
+                return isDefined(missingId) ? yield* Effect.die(new Error(`Transaction entry ${missingId} not found`)) : entries;
+            });
+
             return {
                 moveToConsolidatedTransaction: (sourceTransactionIds: number[], canonicalTransactionId: number) =>
                     isNotEmptyArray(sourceTransactionIds)
@@ -117,21 +127,10 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                           ).pipe(Effect.map(Arr.flatten))
                         : Effect.succeed([])
                 ),
-                updateById: Effect.fn('TransactionEntryRepository.updateById')(function* (
-                    id: number,
-                    input: TransactionEntryUpdateInputInterface
-                ) {
-                    const [transactionEntry] = yield* Db.query(db =>
-                        db.update(TransactionEntryEntityTable).set(input).where(eq(TransactionEntryEntityTable.id, id)).returning()
-                    );
-                    if (!isDefined(transactionEntry)) {
-                        return yield* Effect.die(new Error(`Transaction entry ${id} not found`));
-                    }
-
-                    return transactionEntry;
-                }),
-                updateByIds: (ids: number[], input: TransactionEntryUpdateInputInterface) =>
-                    Db.query(db => db.update(TransactionEntryEntityTable).set(input).where(inArray(TransactionEntryEntityTable.id, ids))),
+                updateById: Effect.fn('TransactionEntryRepository.updateById')((id: number, input: TransactionEntryUpdateInputInterface) =>
+                    updateEntries([id], input).pipe(Effect.map(([transactionEntry]) => transactionEntry))
+                ),
+                updateByIds: Effect.fn('TransactionEntryRepository.updateByIds')(updateEntries),
                 findByExternalIdsAndAccountId: Effect.fn('TransactionEntryRepository.findByExternalIdsAndAccountId')(function* (
                     externalIds: string[],
                     accountId: number
@@ -139,7 +138,6 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     if (!isNotEmptyArray(externalIds)) {
                         return [];
                     }
-
                     const rows = yield* Db.query(db =>
                         db
                             .select()

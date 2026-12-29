@@ -31,6 +31,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
+import { TRANSACTION_BATCH_SIZE } from '../constant/transaction-batch-size.constant';
 import { getTransactionCategoryEntries } from '../utils/get-transaction-category-entries.util';
 
 import type { AttachDebtSettlementParamsInterface } from '../interface/attach-debt-settlement-params.interface';
@@ -57,8 +58,7 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
             const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
             const exchangeRatesService = yield* ExchangeRatesService;
             const entryBaseValuationService = yield* EntryBaseValuationService;
-
-            const batchSize = 500;
+            const dayBeforeAnyRate = '0000-01-01';
 
             const getPrimaryEntries = (transaction: Pick<TransactionWithEntriesEntityInterface, 'entries'>) =>
                 getTransactionCategoryEntries(transaction.entries).filter(entry => entry.kind === TransactionEntryKindEnum.PRIMARY);
@@ -362,7 +362,7 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
             const findUnsettledPayments = Effect.fnUntraced(function* (transactionIds: readonly number[]) {
                 const debtEvents = yield* debtEventRepository.findByTransactionIds(transactionIds);
                 const settledIds = new Set(debtEvents.map(debtEvent => debtEvent.transactionId));
-                const transactions = (yield* Effect.forEach(Arr.chunksOf(transactionIds, batchSize), ids =>
+                const transactions = (yield* Effect.forEach(Arr.chunksOf(transactionIds, TRANSACTION_BATCH_SIZE), ids =>
                     transactionRepository.findByIds(ids)
                 )).flat();
                 const transactionsById = new Map(transactions.map(transaction => [transaction.id, transaction]));
@@ -380,17 +380,18 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                     : [];
             });
 
-            const hasBaseRateOnAnyDay = Effect.fnUntraced(function* (instrumentId: number) {
+            const haveUndatedBaseRates = Effect.fnUntraced(function* (instrumentIds: readonly number[]) {
                 const baseInstrument = yield* exchangeRatesService.getBaseInstrument();
-                const rate = isDefined(baseInstrument)
-                    ? yield* entryBaseValuationService.resolveHistoricalBaseExchangeRateForDay(
-                          instrumentId,
-                          baseInstrument.id,
-                          '1970-01-01'
-                      )
-                    : null;
 
-                return isDefined(rate);
+                if (!isDefined(baseInstrument)) {
+                    return false;
+                }
+
+                const rates = yield* Effect.forEach([...new Set(instrumentIds)], instrumentId =>
+                    entryBaseValuationService.resolveHistoricalBaseExchangeRateForDay(instrumentId, baseInstrument.id, dayBeforeAnyRate)
+                );
+
+                return rates.every(isDefined);
             });
 
             const attachTogether = Effect.fn('TransactionDebtSettlementService.attachTogether')(function* (
@@ -419,7 +420,9 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                             (!isInstallment || transaction.entries.every(entry => isCategoryReplaceable(entry, derivedCategorySources)))
                     );
 
-                if (!isOrdinary) {
+                const revaluedAccounts = [debtAccount, ...accounts.filter(({ id }) => reconciledIds.has(id))];
+
+                if (!isOrdinary || !(yield* haveUndatedBaseRates(revaluedAccounts.map(({ instrumentId }) => instrumentId)))) {
                     return false;
                 }
 
@@ -428,7 +431,7 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                 for (const account of accounts) {
                     const rate = yield* exchangeRatesService.findCurrentConversionRate(account.instrumentId, debtAccount.instrumentId);
 
-                    if (!isDefined(rate) || (reconciledIds.has(account.id) && !(yield* hasBaseRateOnAnyDay(account.instrumentId)))) {
+                    if (!isDefined(rate)) {
                         return false;
                     }
 
@@ -456,7 +459,7 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                     operatedAt: transaction.operatedAt
                 }));
 
-                for (const batch of Arr.chunksOf(debtEvents, batchSize)) {
+                for (const batch of Arr.chunksOf(debtEvents, TRANSACTION_BATCH_SIZE)) {
                     yield* debtEventRepository.bulkCreate(batch);
                     yield* transactionRepository.touchUpdatedAtByIds(batch.map(({ transactionId }) => transactionId));
                 }
@@ -467,13 +470,16 @@ export class TransactionDebtSettlementService extends Context.Service<Transactio
                     for (const account of accounts) {
                         const category = yield* findDebtPaymentCategory(debtAccount, account.syncZone);
                         const entryIds = payments
-                            .map(({ primaryEntry }) => primaryEntry)
-                            .filter(entry => entry.accountId === account.id && isCategoryReplaceable(entry, machineGuessedCategorySources))
-                            .map(({ id }) => id);
+                            .filter(
+                                ({ primaryEntry }) =>
+                                    primaryEntry.accountId === account.id &&
+                                    isCategoryReplaceable(primaryEntry, machineGuessedCategorySources)
+                            )
+                            .map(({ primaryEntry }) => primaryEntry.id);
 
                         if (isDefined(category)) {
                             yield* Effect.forEach(
-                                Arr.chunksOf(entryIds, batchSize),
+                                Arr.chunksOf(entryIds, TRANSACTION_BATCH_SIZE),
                                 ids =>
                                     transactionEntryRepository.updateByIds(ids, {
                                         categoryId: category.id,

@@ -96,11 +96,11 @@ const insertEuroRates = (rateDate: string, rates: readonly (readonly [number, nu
             .values(rates.map(([sourceInstrumentId, rate]) => ({ sourceInstrumentId, targetInstrumentId: euro.id, rateDate, rate })));
     });
 
-const reconcile = Effect.fnUntraced(function* (accountId: number) {
+const reconcile = Effect.fnUntraced(function* (accountId: number, reconciledAt: Date = new Date(FIRST_DAY + 9 * DAY_IN_MS)) {
     const syncRepository = yield* SyncRepository;
     const sync = yield* seed.sync({ accountId });
 
-    yield* syncRepository.update(sync.id, { reconciledAt: new Date(FIRST_DAY + 9 * DAY_IN_MS), reconciledBalance: AMOUNT });
+    yield* syncRepository.update(sync.id, { reconciledAt, reconciledBalance: AMOUNT });
 });
 
 const countStatements = Effect.fnUntraced(function* (
@@ -345,22 +345,16 @@ describe('attaching a group of payments to one debt', () => {
 
     it.effect('checks a deposit after its own payment, before a later payment can fail', () =>
         Effect.gen(function* () {
-            const pound = yield* requireInstrument(CurrencyEnum.GBP);
-            const dollar = yield* requireInstrument(CurrencyEnum.USD);
-            const deposit = yield* seed.account({ type: AccountTypeEnum.DEPOSIT, instrumentId: pound.id });
-            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.LENT, pound.id);
-            const ratedPayment = yield* seedPayment(deposit.id, 5);
-            const unratedPayment = yield* seedPayment(deposit.id, 1);
+            const deposit = yield* seed.account({ type: AccountTypeEnum.DEPOSIT });
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.LENT);
+            const payment = yield* seedPayment(deposit.id, 5);
+            const rejectedPayment = yield* seedPayment(deposit.id, 1);
 
-            yield* testDb.delete(ExchangeRateEntityTable);
-            yield* testDb.delete(HistoricalExchangeRateEntityTable);
-            yield* insertEuroRates('2026-06-14', [
-                [pound.id, 1.1],
-                [dollar.id, 1.1]
-            ]);
-
-            yield* expectFailureWithoutChanges([unratedPayment], debt.id, 'Exchange rate');
-            yield* expectFailureWithoutChanges([ratedPayment, unratedPayment], debt.id, 'Deposit balance cannot become negative');
+            yield* testDb.$client.unsafe(
+                `CREATE TRIGGER reject_later BEFORE INSERT ON debt_events WHEN NEW.transaction_id = ${rejectedPayment} BEGIN SELECT RAISE(ABORT, 'later rejected'); END`
+            );
+            yield* expectFailureWithoutChanges([rejectedPayment], debt.id, 'later rejected');
+            yield* expectFailureWithoutChanges([payment, rejectedPayment], debt.id, 'Deposit balance cannot become negative');
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -410,7 +404,15 @@ describe('attaching a group of payments to one debt', () => {
             );
             yield* expectFailureWithoutChanges(transactionIds, debt.id, 'last rejected');
             yield* testDb.$client.unsafe('DROP TRIGGER reject_last');
+
+            const prepareSpy = vi.spyOn(DatabaseSync.prototype, 'prepare');
+
             yield* attachMany(transactionIds, debt.id);
+
+            const eventInserts = prepareSpy.mock.calls.filter(([statement]) => statement.startsWith('insert into "debt_events"'));
+            prepareSpy.mockRestore();
+
+            expect(eventInserts).toHaveLength(2);
 
             const entries = yield* testDb
                 .select()
@@ -434,6 +436,81 @@ describe('attaching a group of payments to one debt', () => {
             );
             expect(yield* fetchAccountBalance(debt.id)).toBe(-7_497 * PRECISION);
             expect(yield* fetchAccountBalance(account.id)).toBe(-2_503 * PRECISION);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('reports a rejected first payment before the missing rate of a later one', () =>
+        Effect.gen(function* () {
+            const pound = yield* requireInstrument(CurrencyEnum.GBP);
+            const account = yield* seed.account({ instrumentId: pound.id });
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW, pound.id);
+            const ratedPayment = yield* seedPayment(account.id, 5);
+            const unratedPayment = yield* seedPayment(account.id, 1);
+
+            yield* testDb.delete(ExchangeRateEntityTable);
+            yield* testDb.delete(HistoricalExchangeRateEntityTable);
+            yield* insertEuroRates('2026-06-14', [
+                [pound.id, 1.25],
+                [1, 1.6]
+            ]);
+            yield* expectFailureWithoutChanges([ratedPayment, unratedPayment], debt.id, `Exchange rate ${pound.id}->1 not found`);
+            yield* testDb.$client.unsafe(
+                `CREATE TRIGGER reject_first BEFORE INSERT ON debt_events WHEN NEW.transaction_id = ${ratedPayment} BEGIN SELECT RAISE(ABORT, 'first rejected'); END`
+            );
+            yield* expectFailureWithoutChanges([ratedPayment, unratedPayment], debt.id, 'first rejected');
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('fails without changes when a category update is skipped and categorizes every payment on the next try', () =>
+        Effect.gen(function* () {
+            const account = yield* seed.account();
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW);
+            const transactionIds = yield* Effect.forEach([0, 1, 2], day => seedPayment(account.id, day));
+            const [, { id: skippedEntryId }] = yield* testDb
+                .select({ id: TransactionEntryEntityTable.id })
+                .from(TransactionEntryEntityTable)
+                .orderBy(asc(TransactionEntryEntityTable.transactionId));
+
+            yield* testDb.$client.unsafe(
+                `CREATE TRIGGER skip_entry BEFORE UPDATE OF category_id ON transaction_entries WHEN OLD.id = ${skippedEntryId} BEGIN SELECT RAISE(IGNORE); END`
+            );
+            yield* expectFailureWithoutChanges(transactionIds, debt.id, `Transaction entry ${skippedEntryId} not found`);
+            yield* testDb.$client.unsafe('DROP TRIGGER skip_entry');
+            yield* attachMany(transactionIds, debt.id);
+
+            expect(yield* fetchEvents(debt.id)).toHaveLength(3);
+            expect(yield* fetchCategories(transactionIds)).toStrictEqual(
+                transactionIds.map(() => ({ categoryId: BORROWING_CATEGORY_ID, categorySource: CategorySourceEnum.DEBT_SETTLEMENT }))
+            );
+            expect(yield* fetchAccountBalance(debt.id)).toBe(-97 * AMOUNT);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([-1000, 0])('keeps the payment order when accounts were reconciled %d ms from the epoch', reconciledAt =>
+        Effect.gen(function* () {
+            const pound = yield* requireInstrument(CurrencyEnum.GBP);
+            const zloty = yield* requireInstrument(CurrencyEnum.PLN);
+            const hryvnia = yield* requireInstrument(CurrencyEnum.UAH);
+            const zlotyAccount = yield* seed.account({ instrumentId: zloty.id });
+            const hryvniaAccount = yield* seed.account({ instrumentId: hryvnia.id });
+            const debt = yield* seedDebtAccount(AccountDebtTypeEnum.BORROW, pound.id);
+            const hryvniaPayment = yield* seedPayment(hryvniaAccount.id, 0, { operatedAt: new Date(0) });
+            const zlotyPayment = yield* seedPayment(zlotyAccount.id, 0, { operatedAt: new Date(0) });
+
+            yield* testDb.delete(ExchangeRateEntityTable);
+            yield* testDb.delete(HistoricalExchangeRateEntityTable);
+            yield* insertEuroRates('1970-01-01', [
+                [1, 0.8],
+                [zloty.id, 1.2],
+                [hryvnia.id, 1.2]
+            ]);
+            yield* upsertCurrencyRate(CurrencyEnum.PLN, CurrencyEnum.GBP, 1.5);
+            yield* upsertCurrencyRate(CurrencyEnum.UAH, CurrencyEnum.GBP, 1.5);
+            yield* upsertCurrencyRate(CurrencyEnum.GBP, CurrencyEnum.USD, 1.25);
+            yield* reconcile(zlotyAccount.id, new Date(reconciledAt));
+            yield* reconcile(hryvniaAccount.id, new Date(reconciledAt));
+
+            yield* expectFailureWithoutChanges([hryvniaPayment, zlotyPayment], debt.id, `Exchange rate ${hryvnia.id}->1 not found`);
         }).pipe(Effect.provide(TestLayer))
     );
 });
