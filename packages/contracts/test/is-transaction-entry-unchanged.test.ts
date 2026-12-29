@@ -53,6 +53,20 @@ describe('isTransactionEntryUnchanged', () => {
         expect(isTransactionEntryUnchanged(storedEntry, replacement)).toBe(true);
     });
 
+    it('treats an undefined value like the omitted column that the database fills', () => {
+        const stored = { ...storedEntry, toIban: 'UA1' };
+
+        expect(isTransactionEntryUnchanged(storedEntry, { ...replacement, kind: undefined, sequence: undefined, toIban: undefined })).toBe(
+            true
+        );
+        expect(isTransactionEntryUnchanged(stored, { ...replacement, toIban: undefined })).toBe(false);
+    });
+
+    it('compares an explicit null with the stored value', () => {
+        expect(isTransactionEntryUnchanged(storedEntry, { ...replacement, categoryId: null })).toBe(false);
+        expect(isTransactionEntryUnchanged({ ...storedEntry, categoryId: null }, { ...replacement, categoryId: null })).toBe(true);
+    });
+
     it.each(Object.keys(getTableColumns(TransactionEntryEntityTable)))('compares %s unless a rewrite generates it', column => {
         expect(isTransactionEntryUnchanged({ ...storedEntry, [column]: 'other' }, replacement)).toBe(GENERATED_COLUMNS.has(column));
     });
