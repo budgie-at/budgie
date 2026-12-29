@@ -52,19 +52,23 @@ const seedRefund = (device: ReturnType<typeof editsOf>, refundTo: string) =>
     });
 const split = (device: Device) => device.split('tx-expense', [6, 4]);
 const shapes = [
-    { name: 'a split', start: startExpense, edit: split, balances: ['mono-new:-10'] },
+    { name: 'a split', start: startExpense, edit: split, balances: ['mono-new:-10'], rate: 1, kept: null },
     {
         name: 'an amount of a split',
         start: startExpense.pipe(Effect.tap(({ phone, exchange }) => Effect.andThen(split(phone), exchange))),
         edit: (device: Device) => device.save('tx-expense', { amounts: [5, 4] }, 60),
-        balances: ['mono-new:-10']
+        balances: ['mono-new:-10'],
+        rate: 1,
+        kept: { balances: ['mono-new:-9'], rate: 1 }
     },
     {
         name: 'the amount of a transfer',
         start: startTransfer,
         edit: (device: Device) =>
             Effect.andThen(device.save('tx-expense', { amounts: [7, 7] }, 60), device.edit('UPDATE transactions SET exchange_rate = 2')),
-        balances: ['mono-new:-10', 'mono-to:10']
+        balances: ['mono-new:-10', 'mono-to:10'],
+        rate: 1,
+        kept: { balances: ['mono-new:-7', 'mono-to:7'], rate: 2 }
     }
 ] as const;
 
@@ -114,15 +118,17 @@ describe('cloud-sync/an account replaced and deleted elsewhere', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('unsent edits', it => {
         it.effect.each(shapes.flatMap(shape => uploadedAndDelivered.map(row => ({ ...shape, ...row }))))(
             'moves a transaction with $name edited here, uploads: $upload, $delivery',
-            ({ start, edit, balances, upload: order, delivery }) =>
+            ({ start, edit, upload: order, delivery, kept, ...lost }) =>
                 Effect.gen(function* () {
                     const devices = yield* strictly(start);
+                    const isLost = order === 'here first' || (order === 'there first' && delivery === ORDERS[2]);
+                    const { balances, rate } = isLost ? lost : (kept ?? lost);
 
                     yield* edit(devices.phone);
                     yield* replaceAccount(devices);
                     yield* upload(devices, order, delivery);
                     yield* expectOnAll(devices, balances);
-                    expect(yield* devices.phone.column<number>('SELECT exchange_rate AS value FROM transactions')).toEqual([1]);
+                    expect(yield* devices.phone.column<number>('SELECT exchange_rate AS value FROM transactions')).toEqual([rate]);
                 })
         );
 

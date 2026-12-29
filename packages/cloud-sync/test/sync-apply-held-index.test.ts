@@ -11,6 +11,8 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncLeavingAccountRepository } from '../src/apply/repository/sync-leaving-account.repository';
+import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncAccountBalanceRefresher } from '../src/apply/service/sync-account-balance-refresher.service';
 import { SyncApplyPassService } from '../src/apply/service/sync-apply-pass.service';
 import { SyncApplyUnitService } from '../src/apply/service/sync-apply-unit.service';
@@ -37,7 +39,8 @@ const DONE_OUTCOME: SyncUnitOutcomeInterface = {
     accountIds: [],
     keptColumns: null,
     leftMergeIds: [],
-    localId: null
+    localId: null,
+    isLeft: false
 };
 
 const makeCategoryRecord = (recordName: string, zone = PERSONAL_SYNC_ZONE, parentSyncId?: string): SyncIncomingRecordInterface => ({
@@ -115,13 +118,15 @@ const makeApplyHarness = (options: HarnessOptions) => {
 
     const dbLayer = makeTestDbLayer(null);
     const applyRepoLayer = Layer.mock(SyncApplyRepository, {
-        findPausedZones: () => Effect.succeed([]),
-        findPendingByKeys: () => Effect.succeed([]),
         savepoint: Effect.succeed([]),
         releaseSavepoint: Effect.succeed([]),
         rollbackSavepoint: Effect.succeed([]),
         findFamilyRecords: linkId => Effect.succeed(options.familyRecords?.(linkId) ?? []),
-        findTransactionsOfEntries: () => Effect.succeed([]),
+        findTransactionsOfEntries: () => Effect.succeed([])
+    });
+    const pendingRepoLayer = Layer.mock(SyncPendingRepository, {
+        findPausedZones: () => Effect.succeed([]),
+        findPendingByKeys: () => Effect.succeed([]),
         findPendingWaitingFor: missingSyncIds => Effect.succeed(options.waitingFor?.(missingSyncIds) ?? []),
         addPending: input =>
             Effect.sync(() => {
@@ -129,6 +134,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
             }),
         removePending: () => Effect.void,
         removePendingBatch: () => Effect.void,
+        removeAppliedPending: () => Effect.void,
         findLastPendingId: Effect.succeed(0),
         countPending: Effect.sync(() => addedPending.length)
     });
@@ -160,12 +166,21 @@ const makeApplyHarness = (options: HarnessOptions) => {
     });
 
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([applyRepoLayer, outboxLayer, recordRepoLayer, unitServiceLayer, zoneMoveLayer])
+        Layer.provide([
+            applyRepoLayer,
+            pendingRepoLayer,
+            Layer.mock(SyncLeavingAccountRepository, {}),
+            outboxLayer,
+            recordRepoLayer,
+            unitServiceLayer,
+            zoneMoveLayer
+        ])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
                 applyRepoLayer,
+                pendingRepoLayer,
                 applyStateLayer,
                 outboxLayer,
                 recordRepoLayer,
@@ -291,7 +306,7 @@ it.effect('re-checks NATURAL_KEY held items when another unit progresses', () =>
 });
 
 it.effect('wakes held split home transaction when its leg enters queue from waiting via linkId index', () => {
-    const legPayload = makeTransactionLegPayload('leg-1', 'link-1');
+    const legPayload = makeTransactionLegPayload('link-1', 'link-1');
     const appliedLegs = new Set<string>();
     const harness = makeApplyHarness({
         waitingFor: missingSyncIds =>
@@ -300,7 +315,7 @@ it.effect('wakes held split home transaction when its leg enters queue from wait
                       {
                           id: 1,
                           syncZone: 'Household',
-                          syncId: 'leg-1',
+                          syncId: 'link-1',
                           recordType: SyncRecordTypeEnum.TRANSACTION_LEG,
                           missingRecordType: 'accounts',
                           missingSyncId: 'acc-1',
@@ -311,11 +326,11 @@ it.effect('wakes held split home transaction when its leg enters queue from wait
                   ]
                 : [],
         familyRecords: linkId =>
-            linkId === 'link-1' && appliedLegs.has('leg-1')
+            linkId === 'link-1' && appliedLegs.has('link-1')
                 ? [
                       {
                           syncZone: 'Household',
-                          syncId: 'leg-1',
+                          syncId: 'link-1',
                           recordType: SyncRecordTypeEnum.TRANSACTION_LEG,
                           payload: legPayload,
                           systemFields: null,
@@ -325,7 +340,7 @@ it.effect('wakes held split home transaction when its leg enters queue from wait
                 : [],
         applyUnit: unit => {
             if (unit.decoded.recordName === 'acc-1') {
-                appliedLegs.add('leg-1');
+                appliedLegs.add('link-1');
             }
 
             return DONE_OUTCOME;

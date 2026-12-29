@@ -218,7 +218,7 @@ describe('cloud-sync/restore-reset service', () => {
                     syncZone: PERSONAL_SYNC_ZONE,
                     syncId: 'own-shared-account',
                     recordType,
-                    payload: `{"encryptedFields":{"movedTo":"${HOUSEHOLD_SYNC_ZONE}"}}`,
+                    payload: `{"encryptedFields":{"movedTo":"${HOUSEHOLD_SYNC_ZONE}","deletedAt":1}}`,
                     systemFields: 'stale-tag'
                 });
                 yield* (yield* SyncOutboxRepository).enqueue({

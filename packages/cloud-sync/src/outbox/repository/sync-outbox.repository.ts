@@ -20,6 +20,7 @@ import * as Layer from 'effect/Layer';
 import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../../apply/constant/sync-awaited.constant';
+import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 
 import type { SyncOutboxCreateEntityInterface } from '@budgie/contracts';
@@ -71,23 +72,44 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
             }
         });
 
+        const enqueue = (
+            input: Pick<SyncOutboxCreateEntityInterface, 'recordType' | 'syncZone' | 'syncId' | 'operation' | 'changedColumns'>
+        ) =>
+            Db.query(db =>
+                db
+                    .insert(SyncOutboxEntityTable)
+                    .values(input)
+                    .onConflictDoUpdate({
+                        target: [SyncOutboxEntityTable.syncZone, SyncOutboxEntityTable.syncId],
+                        set: {
+                            operation: input.operation,
+                            changedColumns: sql`CASE WHEN excluded.operation = 'DELETE' OR ${SyncOutboxEntityTable.operation} = 'DELETE' THEN excluded.changed_columns ELSE (SELECT json_group_array(value) FROM (SELECT value FROM json_each(${SyncOutboxEntityTable.changedColumns}) UNION SELECT value FROM json_each(excluded.changed_columns) ORDER BY value)) END`,
+                            syncRevision: sql`${SyncOutboxEntityTable.syncRevision} + 1`
+                        }
+                    })
+            );
+
         return {
-            enqueue: (
-                input: Pick<SyncOutboxCreateEntityInterface, 'recordType' | 'syncZone' | 'syncId' | 'operation' | 'changedColumns'>
-            ) =>
-                Db.query(db =>
-                    db
-                        .insert(SyncOutboxEntityTable)
-                        .values(input)
-                        .onConflictDoUpdate({
-                            target: [SyncOutboxEntityTable.syncZone, SyncOutboxEntityTable.syncId],
-                            set: {
-                                operation: input.operation,
-                                changedColumns: sql`CASE WHEN excluded.operation = 'DELETE' OR ${SyncOutboxEntityTable.operation} = 'DELETE' THEN excluded.changed_columns ELSE (SELECT json_group_array(value) FROM (SELECT value FROM json_each(${SyncOutboxEntityTable.changedColumns}) UNION SELECT value FROM json_each(excluded.changed_columns) ORDER BY value)) END`,
-                                syncRevision: sql`${SyncOutboxEntityTable.syncRevision} + 1`
-                            }
-                        })
-                ),
+            enqueue,
+            enqueueTransactionSaves: Effect.fn('SyncOutboxRepository.enqueueTransactionSaves')(function* (
+                transactions: readonly { readonly syncZone: string; readonly syncId: string }[],
+                columns: readonly string[] = []
+            ) {
+                const changedColumns = yield* stringifySyncJson(columns);
+
+                yield* Effect.forEach(
+                    transactions,
+                    ({ syncZone, syncId }) =>
+                        enqueue({
+                            recordType: SyncRecordTypeEnum.TRANSACTION,
+                            syncZone,
+                            syncId,
+                            operation: SyncOutboxOperationEnum.SAVE,
+                            changedColumns
+                        }),
+                    { discard: true }
+                );
+            }),
             enqueueSourcesOf: (mergeId: number) =>
                 Db.mutation(
                     { type: 'insert', tables: ['sync_outbox'] },
@@ -121,7 +143,8 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                 )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR instr(${table.changedColumns}, ${SYNC_MOVED_FROM_MARKER_PREFIX}) > 0 OR NOT EXISTS (
                                     SELECT 1 FROM sync_pending held
                                     WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
-                                        AND (held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                        AND (${table.changedColumns} = '[]' OR held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                            OR json_extract(held.payload, '$.encryptedFields.consolidationParentTransactionSyncId') = held.missing_sync_id
                                             OR json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL)
                                 ))`
                         },

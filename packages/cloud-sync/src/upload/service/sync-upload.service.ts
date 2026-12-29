@@ -23,10 +23,12 @@ import { buildCloudSyncKey } from '../../engine/utils/build-cloud-sync-key.util'
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { encodeSyncAggregate } from '../../mapping/utils/encode-sync-aggregate.util';
+import { findSyncContentType } from '../../mapping/utils/find-sync-content-type.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { readChangedColumns } from '../../outbox/utils/read-changed-columns.util';
 import { SyncUploadRepository } from '../repository/sync-upload.repository';
 import { isSyncAggregateRecordType } from '../type-guard/is-sync-aggregate-record-type.type-guard';
+import { keepCreatedType } from '../utils/keep-created-type.util';
 import { keepWaitingParent } from '../utils/keep-waiting-parent.util';
 
 import type { SyncIdentityInterface } from '../../mapping/interface/sync-identity.interface';
@@ -311,22 +313,21 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
             const currentLegZones = new Set(
                 records.filter(record => record.recordType === SyncRecordTypeEnum.TRANSACTION_LEG).map(({ zone }) => zone)
             );
-            const storedLegs = (legsBySyncId.get(linkId) ?? []).filter(record => record.recordType === transactionLegRecordType);
 
-            return storedLegs
+            return (legsBySyncId.get(linkId) ?? [])
                 .filter(leg => !currentLegZones.has(leg.syncZone))
                 .map((leg): SyncRecordTargetInterface => ({ recordName: leg.syncId, zone: leg.syncZone }));
         };
 
         const buildSave = (
-            draft: SyncPendingSaveDraftInterface,
+            { row, encodedRecords, movedFrom }: SyncPendingSaveDraftInterface,
             privateOwnerName: string | null,
             metadata: SyncPendingMetadataInterface
         ): SyncUploadSaveInterface => {
-            const { row, encodedRecords, movedFrom } = draft;
+            const changedColumns = readChangedColumns(row.changedColumns);
             const ownerId = metadata.householdOwnerIds.get(`${row.recordType}|${row.syncId}`) ?? null;
             const records = annotateRecords(
-                encodedRecords.map(record => keepWaitingParent(record, readChangedColumns(row.changedColumns), metadata)),
+                encodedRecords.map(record => keepCreatedType(keepWaitingParent(record, changedColumns, metadata), metadata)),
                 row,
                 { ...(isNotEmptyString(movedFrom) && { movedFrom }), ...(isNotEmptyString(ownerId) && { ownerId }) },
                 privateOwnerName
@@ -337,7 +338,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                 syncId: row.syncId,
                 syncRevision: row.syncRevision,
                 records,
-                staleTargets: findStaleLegTargets(records, movedFrom, metadata.storedByKey, metadata.legsBySyncId)
+                staleTargets: findStaleLegTargets(encodedRecords, movedFrom, metadata.storedByKey, metadata.legsBySyncId)
             };
         };
 
@@ -455,13 +456,12 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
             const syncRecordKeys = [
                 ...new Map(
                     [
-                        ...saveDrafts.flatMap(({ encodedRecords, movedFrom }) => {
-                            const home = encodedRecords.find(record => record.recordType === SyncRecordTypeEnum.TRANSACTION);
-
-                            return isDefined(home)
-                                ? [home.zone, movedFrom].filter(isDefined).map(syncZone => ({ syncZone, syncId: home.recordName }))
-                                : [];
-                        }),
+                        ...saveDrafts
+                            .filter(({ row }) => row.recordType === transactionRecordType)
+                            .flatMap(({ row, encodedRecords, movedFrom }) => [
+                                ...encodedRecords.map(({ zone, recordName }) => ({ syncZone: zone, syncId: recordName })),
+                                ...[movedFrom].filter(isDefined).map(syncZone => ({ syncZone, syncId: row.syncId }))
+                            ]),
                         ...pendingDeletes
                             .filter(row => row.recordType === transactionRecordType)
                             .map(row => ({ syncZone: row.syncZone, syncId: row.syncId }))
@@ -479,10 +479,10 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
             );
             const storedByKey = new Map(storedRecords.map(record => [buildCloudSyncKey(record.syncZone, record.syncId), record]));
             const linkIds = storedRecords.map(record => extractLinkId(record.payload)).filter(isDefined);
-            const legRecords = yield* syncUploadRepository.findSyncRecordsBySyncIds(linkIds);
+            const linkedRecords = yield* syncUploadRepository.findSyncRecordsBySyncIds(linkIds);
             const legsBySyncId = new Map<string, (typeof SyncRecordEntityTable.$inferSelect)[]>();
 
-            for (const leg of legRecords) {
+            for (const leg of linkedRecords.filter(({ recordType }) => recordType === transactionLegRecordType)) {
                 const existing = legsBySyncId.get(leg.syncId);
 
                 if (isDefined(existing)) {
@@ -513,7 +513,7 @@ export class SyncUploadService extends Context.Service<SyncUploadService>()('@bu
                     upsertsByKey.set(key, {
                         syncZone: record.zone,
                         syncId: record.recordName,
-                        recordType: record.recordType,
+                        recordType: findSyncContentType(record.recordType, record.recordName, record.encryptedFields),
                         systemFields,
                         payload,
                         schemaVersion: record.schemaVersion

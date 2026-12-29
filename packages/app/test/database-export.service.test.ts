@@ -1,27 +1,19 @@
 import { beforeEach, vi } from 'bun:test';
 
-import { Db, DEFAULT_SETTINGS, makeEffectSqliteClientDatabase, SettingsRepository } from '@budgie/contracts';
+import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
-import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
 import * as Cause from 'effect/Cause';
-import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
-import * as Exit from 'effect/Exit';
-import * as Fiber from 'effect/Fiber';
-import { identity } from 'effect/Function';
 import * as Layer from 'effect/Layer';
-import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Ref from 'effect/Ref';
-import * as Semaphore from 'effect/Semaphore';
-import * as SqlClient from 'effect/sql/SqlClient';
-import * as SqlConnection from 'effect/sql/SqlConnection';
-import * as Statement from 'effect/sql/Statement';
-import * as Stream from 'effect/Stream';
 
+import { PORTABLE_COPY_STATEMENTS } from '../src/@generic/drizzle/constant/portable-copy-statements.constant';
+import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { toastOnFailure } from '../src/@generic/utils/toast-on-failure.util';
 import { DatabaseExportService } from '../src/export/service/database-export.service';
 
 import { File as FakeFile, Directory as FakeDirectory, Paths } from './fixture/expo-file-system-fake';
+import { inertDbLayer } from './fixture/inert-db-layer';
 
 import type { SettingsEntityInterface } from '@budgie/contracts';
 import type { Directory } from 'expo-file-system';
@@ -33,70 +25,40 @@ const native = vi.hoisted(() => ({
     copy: vi.fn<(destination: string) => Promise<void>>(),
     zip: vi.fn<(paths: string[], destination: string) => Promise<string>>(),
     share: vi.fn<(uri: string, options?: SharingOptions) => Promise<void>>(),
-    afterCheckpoint: vi.fn<() => Effect.Effect<void>>(),
+    exportCopy: vi.fn<(path: string, key: string | null, statements?: readonly string[]) => Promise<void>>(),
     toast: vi.fn<(options: unknown) => void>()
 }));
 
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
+vi.mock('../src/@generic/drizzle/service/database-rekey.service', async () => {
+    const Context = await import('effect/Context');
+
+    return { DatabaseRekeyService: Context.Service<object>('test/ExportRekey') };
+});
+vi.mock('../src/@generic/drizzle/utils/read-database-key.util', async () => {
+    const Effect = await import('effect/Effect');
+
+    return { readDatabaseKey: Effect.succeed('current-key') };
+});
 vi.mock('react-native-zip-archive', () => ({ zip: native.zip }));
 vi.mock('expo-sharing', () => ({ isAvailableAsync: () => Promise.resolve(true), shareAsync: native.share }));
 vi.mock('react-native-toast-message', () => ({ default: { show: native.toast } }));
 
-const checkpointResult = { busy: 0, log: 1, checkpointed: 1 };
-
-const recordStatement = (sql: string) => Effect.sync(() => void events.push(sql)).pipe(Effect.as([]));
-
-const recordRawStatement = Effect.fnUntraced(function* (sql: string) {
-    yield* recordStatement(sql);
-
-    if (sql === 'PRAGMA wal_checkpoint(FULL)') {
-        yield* native.afterCheckpoint();
-
-        return [checkpointResult];
-    }
-
-    return [];
-});
-
-const recordingConnection: SqlConnection.Connection = {
-    execute: recordStatement,
-    executeRaw: recordRawStatement,
-    executeStream: () => Stream.empty,
-    executeValues: recordStatement,
-    executeValuesUnprepared: recordStatement,
-    executeUnprepared: recordStatement
-};
-
-const makeExportLayer = Effect.fnUntraced(function* (settingsRef: Ref.Ref<SettingsEntityInterface>) {
-    const connections = SqlClient.makeSqliteAcquirers({
-        connection: Effect.succeed(recordingConnection),
-        semaphore: yield* Semaphore.make(1)
-    });
-    const client = yield* SqlClient.make({
-        acquirer: connections.acquirer,
-        borrower: run => connections.borrower(run).pipe(Effect.ensuring(Effect.yieldNow)),
-        transactionAcquirer: connections.transactionAcquirer,
-        onCommitFailure: connections.onCommitFailure,
-        compiler: Statement.makeCompilerSqlite(),
-        driver: 'recording',
-        spanAttributes: []
-    }).pipe(Effect.provide(Reactivity.layer));
-
-    const database = yield* makeEffectSqliteClientDatabase(client, { runQuery: identity });
-
-    return Layer.effect(DatabaseExportService, DatabaseExportService.make).pipe(
-        Layer.provide(
+const makeExportLayer = (settingsRef: Ref.Ref<SettingsEntityInterface>) =>
+    Layer.effect(DatabaseExportService, DatabaseExportService.make).pipe(
+        Layer.provide([
             Layer.mock(SettingsRepository)({
                 update: input =>
                     Effect.sync(() => void events.push(`settings:${Object.keys(input).join(',')}`)).pipe(
                         Effect.andThen(Ref.updateAndGet(settingsRef, settings => ({ ...settings, ...input })))
                     )
+            }),
+            Layer.mock(DatabaseRekeyService)({
+                exportEncryptedCopy: (path, key, statements) => Effect.promise(() => native.exportCopy(path, key, statements))
             })
-        ),
-        Layer.provideMerge(Layer.succeed(Db, withReplicas(database, [database]))),
-        Layer.provideMerge(Layer.succeed(SqlClient.SqlClient, client))
+        ]),
+        Layer.provideMerge(inertDbLayer)
     );
-});
 
 const saveBackup = Effect.flatMap(DatabaseExportService, service => service.saveBackup());
 
@@ -104,16 +66,14 @@ const previousSettings = { ...DEFAULT_SETTINGS, lastBackupAt: new Date('2025-01-
 
 const expectFailedBackup = Effect.fnUntraced(function* (failure: Error) {
     const settingsRef = yield* Ref.make<SettingsEntityInterface>(previousSettings);
-    const exit = yield* saveBackup.pipe(
+    const cause = yield* saveBackup.pipe(
         toastOnFailure('Could not create a backup'),
-        Effect.provide(yield* makeExportLayer(settingsRef)),
-        Effect.exit
+        Effect.provide(makeExportLayer(settingsRef)),
+        Effect.sandbox,
+        Effect.flip
     );
 
-    expect(Exit.isFailure(exit)).toBe(true);
-    if (Exit.isFailure(exit)) {
-        expect(Cause.squash(exit.cause)).toBe(failure);
-    }
+    expect(Cause.squash(cause)).toBe(failure);
     expect(yield* Ref.get(settingsRef)).toBe(previousSettings);
     expect(native.toast).toHaveBeenCalledWith({ type: 'error', text1: 'Could not create a backup', text2: failure.message });
 });
@@ -129,16 +89,19 @@ describe('DatabaseExportService', () => {
         });
         vi.spyOn(FakeFile.prototype, 'exists', 'get').mockReturnValue(true);
         FakeDirectory.pickDirectoryAsync.mockImplementation(native.picker);
-        Object.assign(checkpointResult, { busy: 0, log: 1, checkpointed: 1 });
-        native.afterCheckpoint.mockReset().mockReturnValue(Effect.void);
+        native.exportCopy.mockReset().mockImplementation(() => {
+            events.push('snapshot');
+
+            return Promise.resolve();
+        });
         native.toast.mockClear();
         native.picker.mockReset().mockImplementation(() => {
             events.push('picker');
 
             return Promise.resolve({ uri: 'file:///chosen' });
         });
-        native.copy.mockReset().mockImplementation((destination: string) => {
-            events.push(destination.includes('/cache/') ? 'snapshot' : 'saved');
+        native.copy.mockReset().mockImplementation(() => {
+            events.push('saved');
 
             return Promise.resolve();
         });
@@ -157,17 +120,9 @@ describe('DatabaseExportService', () => {
                 native.picker.mockResolvedValue({ uri: directoryUri });
                 const settingsRef = yield* Ref.make<SettingsEntityInterface>(previousSettings);
 
-                expect(yield* saveBackup.pipe(Effect.provide(yield* makeExportLayer(settingsRef)))).toBe(true);
+                expect(yield* saveBackup.pipe(Effect.provide(makeExportLayer(settingsRef)))).toBe(true);
                 expect(native.copy).toHaveBeenLastCalledWith(directoryUri);
-                expect(events).toEqual([
-                    'PRAGMA wal_checkpoint(FULL)',
-                    'snapshot',
-                    'zip',
-                    'cleanup',
-                    'saved',
-                    'cleanup',
-                    'settings:lastBackupAt'
-                ]);
+                expect(events).toEqual(['snapshot', 'zip', 'cleanup', 'saved', 'cleanup', 'settings:lastBackupAt']);
 
                 const settings = yield* Ref.get(settingsRef);
 
@@ -185,7 +140,7 @@ describe('DatabaseExportService', () => {
                 native.picker.mockRejectedValue(Object.assign(new Error('Picker cancelled'), { code }));
                 const settingsRef = yield* Ref.make<SettingsEntityInterface>(previousSettings);
 
-                expect(yield* saveBackup.pipe(Effect.provide(yield* makeExportLayer(settingsRef)))).toBe(false);
+                expect(yield* saveBackup.pipe(Effect.provide(makeExportLayer(settingsRef)))).toBe(false);
                 expect(yield* Ref.get(settingsRef)).toBe(previousSettings);
                 expect(events).toEqual([]);
                 expect(native.copy).not.toHaveBeenCalled();
@@ -196,9 +151,7 @@ describe('DatabaseExportService', () => {
     it.effect('shows the existing error toast without updating the date when the destination write fails', () =>
         Effect.gen(function* () {
             const failure = new Error('Destination write failed');
-            native.copy.mockImplementation((destination: string) =>
-                destination.includes('/cache/') ? Promise.resolve() : Promise.reject(failure)
-            );
+            native.copy.mockRejectedValue(failure);
             yield* expectFailedBackup(failure);
             expect(events.filter(event => event === 'cleanup')).toHaveLength(2);
             expect(native.share).not.toHaveBeenCalled();
@@ -217,55 +170,23 @@ describe('DatabaseExportService', () => {
     it.effect.each(['copy', 'zip'])('cleans cache files and preserves the backup date when archive %s fails', operation =>
         Effect.gen(function* () {
             const failure = new Error('Archive failed');
-            native[operation === 'copy' ? 'copy' : 'zip'].mockRejectedValue(failure);
+            native[operation === 'copy' ? 'exportCopy' : 'zip'].mockRejectedValue(failure);
             yield* expectFailedBackup(failure);
             expect(events.filter(event => event === 'cleanup')).toHaveLength(2);
         })
     );
 
-    it.effect.each([
-        { method: 'saveBackup', busy: 1, log: 1, checkpointed: 0 },
-        { method: 'exportAndShare', busy: 1, log: 1, checkpointed: 0 },
-        { method: 'saveBackup', busy: 0, log: 2, checkpointed: 1 }
-    ] as const)('rejects an unsafe checkpoint: %s', ({ method, busy, log, checkpointed }) =>
+    it.effect('exports with the current key and leaves out the iCloud sync state that a restore resets', () =>
         Effect.gen(function* () {
-            Object.assign(checkpointResult, { busy, log, checkpointed });
             const settingsRef = yield* Ref.make<SettingsEntityInterface>(previousSettings);
-            const exit = yield* Effect.flatMap(DatabaseExportService, service => service[method]()).pipe(
-                Effect.provide(yield* makeExportLayer(settingsRef)),
-                Effect.exit
+
+            yield* saveBackup.pipe(Effect.provide(makeExportLayer(settingsRef)));
+
+            expect(native.exportCopy).toHaveBeenCalledWith(
+                expect.stringMatching(/^\/cache\/budgie-backup-.*\.db$/u),
+                'current-key',
+                PORTABLE_COPY_STATEMENTS
             );
-
-            expect(Exit.isFailure(exit)).toBe(true);
-            expect(native.copy).not.toHaveBeenCalled();
-            expect(native.zip).not.toHaveBeenCalled();
-            expect(native.share).not.toHaveBeenCalled();
-            expect(yield* Ref.get(settingsRef)).toBe(previousSettings);
-        })
-    );
-
-    it.effect('keeps a competing app write outside the checkpoint-to-copy interval', () =>
-        Effect.gen(function* () {
-            const checkpointReached = yield* Deferred.make<void>();
-            const settingsRef = yield* Ref.make<SettingsEntityInterface>(previousSettings);
-            native.afterCheckpoint.mockReturnValue(Deferred.succeed(checkpointReached, undefined).pipe(Effect.andThen(Effect.yieldNow)));
-            native.copy.mockImplementation(destination =>
-                Promise.resolve().then(() => void events.push(destination.includes('/cache/') ? 'snapshot' : 'saved'))
-            );
-
-            yield* Effect.gen(function* () {
-                const client = yield* SqlClient.SqlClient;
-                const writer = yield* checkpointReached.pipe(
-                    Deferred.await,
-                    Effect.andThen(client`INSERT INTO checkpoint_probe VALUES (2)`.raw),
-                    Effect.forkChild
-                );
-
-                yield* saveBackup;
-                yield* Fiber.join(writer);
-            }).pipe(Effect.provide(yield* makeExportLayer(settingsRef)));
-
-            expect(events.indexOf('snapshot')).toBeLessThan(events.indexOf('INSERT INTO checkpoint_probe VALUES (2)'));
         })
     );
 
@@ -274,7 +195,7 @@ describe('DatabaseExportService', () => {
             const settingsRef = yield* Ref.make<SettingsEntityInterface>(previousSettings);
 
             yield* Effect.flatMap(DatabaseExportService, service => service.exportAndShare()).pipe(
-                Effect.provide(yield* makeExportLayer(settingsRef))
+                Effect.provide(makeExportLayer(settingsRef))
             );
 
             expect(native.share).toHaveBeenCalledWith(

@@ -18,7 +18,8 @@ it.effect('readStoredMovedTo skips JSON parsing when movedTo marker is absent an
         expect(readStoredMovedTo(null)).toBeNull();
         expect(readStoredMovedTo('not-even-json-without-marker')).toBeNull();
         expect(readStoredMovedTo('{"encryptedFields":{"title":"Groceries"}}')).toBeNull();
-        expect(readStoredMovedTo('{"encryptedFields":{"movedTo":"Household"}}')).toBe('Household');
+        expect(readStoredMovedTo('{"encryptedFields":{"movedTo":"Household"}}')).toBeNull();
+        expect(readStoredMovedTo('{"encryptedFields":{"movedTo":"Household","deletedAt":1}}')).toBe('Household');
     })
 );
 
@@ -73,13 +74,16 @@ it.effect('loadBase decodes stored records without invoking stringifySyncJson', 
         stringifySpy.mockClear();
 
         const entryApplyService = yield* SyncEntryApplyService;
-        const { baseRows } = yield* entryApplyService.loadBase({
-            incoming: [incomingItem],
-            sources: [incomingItem],
-            decoded: incomingItem.decoded,
-            movedTo: null,
-            movedFrom: null
-        });
+        const { baseRows } = yield* entryApplyService.loadBase(
+            {
+                incoming: [incomingItem],
+                sources: [incomingItem],
+                decoded: incomingItem.decoded,
+                movedTo: null,
+                movedFrom: null
+            },
+            false
+        );
 
         expect(stringifySpy).not.toHaveBeenCalled();
         expect(baseRows.get('tags|tag-1')?.values['title']).toBe('Travel');

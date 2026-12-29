@@ -85,6 +85,18 @@ export class TransactionTagsRepository extends Context.Service<TransactionTagsRe
         deleteByTransactionIds: (ids: number[]) =>
             Db.query(db => db.delete(TransactionTagsEntityTable).where(inArray(TransactionTagsEntityTable.transactionId, ids))),
 
+        updateByTransactionIdAndTagId: (
+            transactionId: number,
+            tagId: number,
+            input: Pick<TransactionTagsCreateEntityInterface, 'isPrimary' | 'source'>
+        ) =>
+            Db.query(db =>
+                db
+                    .update(TransactionTagsEntityTable)
+                    .set(input)
+                    .where(and(eq(TransactionTagsEntityTable.transactionId, transactionId), eq(TransactionTagsEntityTable.tagId, tagId)))
+            ),
+
         deleteByTransactionId: (id: number) =>
             Db.query(db => db.delete(TransactionTagsEntityTable).where(eq(TransactionTagsEntityTable.transactionId, id))),
 

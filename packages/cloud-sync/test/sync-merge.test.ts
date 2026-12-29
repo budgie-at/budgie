@@ -5,8 +5,11 @@ import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { SyncAccountOwnershipRepository } from '../src/apply/repository/sync-account-ownership.repository';
 import { SyncApplyRepository } from '../src/apply/repository/sync-apply.repository';
+import { SyncLeavingAccountRepository } from '../src/apply/repository/sync-leaving-account.repository';
 import { SyncMergeRepository } from '../src/apply/repository/sync-merge.repository';
+import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SyncOutboxRepository } from '../src/outbox/repository/sync-outbox.repository';
 
@@ -18,10 +21,13 @@ it.effect('undoes an outer merge before its inner merge, whichever was left firs
     const layer = Layer.effect(SyncMergeService, SyncMergeService.make).pipe(
         Layer.provide([
             CategoryRepository.layer,
+            SyncAccountOwnershipRepository.layer,
             SyncApplyRepository.layer,
             SyncApplyStateRepository.layer,
+            SyncLeavingAccountRepository.layer,
             SyncMergeRepository.layer,
             SyncOutboxRepository.layer,
+            SyncPendingRepository.layer,
             Layer.mock(UnconsolidationService, {
                 collectAffectedAccountIds: () => Effect.succeed([]),
                 unconsolidateById: mergeId => Effect.sync(() => void undoneIds.push(mergeId))

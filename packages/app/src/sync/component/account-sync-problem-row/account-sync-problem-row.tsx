@@ -27,7 +27,8 @@ export const AccountSyncProblemRow = ({ sync }: Props) => {
         return null;
     }
 
-    const message = isDefined(sync.lastErrorCode) ? t(SYNC_ERROR_LABEL[sync.lastErrorCode]) : t`Tap to retry`;
+    const { lastError } = sync;
+    const message = isDefined(sync.lastErrorCode) ? t(SYNC_ERROR_LABEL[sync.lastErrorCode]) : t`Tap to retry. Reason: ${lastError}`;
 
     return (
         <GroupedListRow
@@ -45,7 +46,7 @@ export const AccountSyncProblemRow = ({ sync }: Props) => {
             subtitle={
                 <Text
                     className="text-secondary-foreground text-[13px] leading-[18px]"
-                    numberOfLines={2}
+                    numberOfLines={4}
                     testID={AccountSyncCardSelector.LastError}
                 >
                     {message}

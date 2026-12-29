@@ -16,10 +16,13 @@ export const SYNC_MOVED_TRANSACTIONS_SQL = `WITH stranded AS (
     WHERE (t.from_account_id = ?1 OR t.to_account_id = ?1
             OR t.id IN (SELECT id FROM stranded UNION SELECT merge_id FROM stranded))
         AND t.deleted_at IS NULL
+        AND NOT (?3 AND COALESCE(t.consolidation_parent_transaction_id, t.consolidation_type) IS NOT NULL
+            AND json_extract(r.payload, '$.encryptedFields.linkId') IS NOT NULL AND json_extract(r.payload, '$.encryptedFields.legCount') = 0)
         AND NOT EXISTS (SELECT 1 FROM sync_record f
             LEFT JOIN sync_pending p ON p.sync_zone = f.sync_zone AND p.sync_id = f.sync_id AND p.payload IS NOT f.payload
             WHERE f.${SYNC_ANY_ZONE_SQL} AND json_extract(f.payload, '$.encryptedFields.movedTo') IS NULL
                 AND f.sync_id IN (r.sync_id, json_extract(r.payload, '$.encryptedFields.linkId'),
                     json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId'))
-                AND (p.id IS NOT NULL OR instr(json_extract(f.payload, '$.encryptedFields.entries',
-                    '$.encryptedFields.fromAccountSyncId', '$.encryptedFields.toAccountSyncId'), ?2) > 0))`;
+                AND (p.id IS NOT NULL OR f.sync_zone IS NOT json_extract(r.payload, '$.encryptedFields.movedFrom')
+                    AND instr(json_extract(f.payload, '$.encryptedFields.entries',
+                        '$.encryptedFields.fromAccountSyncId', '$.encryptedFields.toAccountSyncId'), ?2) > 0))`;

@@ -9,29 +9,32 @@ import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
 import { SyncOutboxEntityTable } from '../table/sync-outbox-entity.table';
 import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
 
+import type { SQL } from 'drizzle-orm';
+
 export const buildHouseholdOwnershipSql = (recordType: SyncRecordTypeEnum.ACCOUNT | SyncRecordTypeEnum.BUDGET) => {
     const table = recordType === SyncRecordTypeEnum.ACCOUNT ? AccountEntityTable : BudgetEntityTable;
 
-    return sql`NOT (
-    ${table.syncZone} = ${HOUSEHOLD_SYNC_ZONE}
-    AND NOT EXISTS (
+    const hasOwner = (condition: SQL) => sql`EXISTS (
+        SELECT 1 FROM ${SyncRecordEntityTable}
+        WHERE ${SyncRecordEntityTable.syncZone} = ${HOUSEHOLD_SYNC_ZONE}
+          AND ${SyncRecordEntityTable.syncId} = ${table.syncId}
+          AND ${SyncRecordEntityTable.recordType} = ${recordType}
+          AND json_extract(${SyncRecordEntityTable.payload}, '$.encryptedFields.ownerId') ${condition}
+    )`;
+
+    return sql`(${table.syncZone} <> ${HOUSEHOLD_SYNC_ZONE} OR (NOT ${hasOwner(sql`<> ${CURRENT_CLOUD_USER_SQL}`)} AND (
+    EXISTS (
         SELECT 1 FROM ${SyncRecordEntityTable}
         WHERE ${SyncRecordEntityTable.syncZone} = ${PERSONAL_SYNC_ZONE}
           AND ${SyncRecordEntityTable.syncId} = ${table.syncId}
           AND ${SyncRecordEntityTable.recordType} = ${recordType}
     )
-    AND NOT EXISTS (
+    OR EXISTS (
         SELECT 1 FROM ${SyncOutboxEntityTable}
         WHERE ${SyncOutboxEntityTable.syncZone} = ${PERSONAL_SYNC_ZONE}
           AND ${SyncOutboxEntityTable.syncId} = ${table.syncId}
           AND ${SyncOutboxEntityTable.recordType} = ${recordType}
     )
-    AND NOT EXISTS (
-        SELECT 1 FROM ${SyncRecordEntityTable}
-        WHERE ${SyncRecordEntityTable.syncZone} = ${HOUSEHOLD_SYNC_ZONE}
-          AND ${SyncRecordEntityTable.syncId} = ${table.syncId}
-          AND ${SyncRecordEntityTable.recordType} = ${recordType}
-          AND json_extract(${SyncRecordEntityTable.payload}, '$.encryptedFields.ownerId') = ${CURRENT_CLOUD_USER_SQL}
-    )
-)`;
+    OR ${hasOwner(sql`= ${CURRENT_CLOUD_USER_SQL}`)}
+)))`;
 };

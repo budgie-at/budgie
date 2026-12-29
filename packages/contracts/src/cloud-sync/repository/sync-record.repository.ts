@@ -9,6 +9,7 @@ import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { ARCHIVED_SYSTEM_FIELDS_PREFIX } from '../constant/archived-system-fields-prefix.constant';
+import { SYNC_DELETED_HALF_FIELD } from '../constant/sync-deleted-half-field.constant';
 import { SYNC_DELETED_RECORD_TYPE } from '../constant/sync-deleted-record-type.constant';
 import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
 import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
@@ -174,6 +175,19 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                         AND json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') IN (SELECT value FROM json_each(?2))
                     RETURNING 1 AS kept`,
                         [transactionLocalId, JSON.stringify(mergeNames)]
+                    )
+                )
+            ),
+        keepDeletedHalf: (syncZone: string, linkId: string) =>
+            Db.mutation(
+                { type: 'update', tables: ['sync_record'] },
+                Db.query(db =>
+                    db.$client.unsafe(
+                        `UPDATE sync_record AS home SET payload = json_set(home.payload, '$.encryptedFields.${SYNC_DELETED_HALF_FIELD}', half.payload)
+                    FROM sync_record half
+                    WHERE half.sync_zone = ?1 AND half.sync_id = ?2 AND half.record_type = '${SyncRecordTypeEnum.TRANSACTION_LEG}'
+                        AND home.record_type = '${SyncRecordTypeEnum.TRANSACTION}' AND home.payload LIKE '%"linkId":"' || ?2 || '"%'`,
+                        [syncZone, linkId]
                     )
                 )
             ),

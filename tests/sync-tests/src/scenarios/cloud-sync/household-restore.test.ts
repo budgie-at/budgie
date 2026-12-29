@@ -311,6 +311,8 @@ describe('cloud-sync/household restore', () => {
 
                         const sharedSyncs = () =>
                             restore.context.transport.calls.syncedScopes.filter(scope => scope === ICloudSyncScope.SHARED).length;
+
+                        yield* Effect.yieldNow;
                         const syncsBefore = sharedSyncs();
 
                         yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });

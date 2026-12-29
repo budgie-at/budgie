@@ -1,5 +1,5 @@
 import { Db, RuleActionEntityTable } from '@budgie/contracts';
-import { eq } from 'drizzle-orm';
+import { and, eq, notInArray } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -17,7 +17,14 @@ export class RuleActionRepository extends Context.Service<RuleActionRepository>(
 
             return yield* Db.query(db => db.insert(RuleActionEntityTable).values(inputs).returning());
         }),
-        deleteByRuleId: (ruleId: number) => Db.query(db => db.delete(RuleActionEntityTable).where(eq(RuleActionEntityTable.ruleId, ruleId)))
+        updateById: (id: number, input: RuleActionCreateEntityInterface) =>
+            Db.query(db => db.update(RuleActionEntityTable).set(input).where(eq(RuleActionEntityTable.id, id))),
+        deleteByRuleId: (ruleId: number, keptIds: readonly number[]) =>
+            Db.query(db =>
+                db
+                    .delete(RuleActionEntityTable)
+                    .where(and(eq(RuleActionEntityTable.ruleId, ruleId), notInArray(RuleActionEntityTable.id, [...keptIds])))
+            )
     })
 }) {
     static readonly layer = Layer.effect(RuleActionRepository, RuleActionRepository.make);
