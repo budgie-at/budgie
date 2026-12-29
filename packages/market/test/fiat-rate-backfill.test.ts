@@ -129,6 +129,18 @@ const drainFiatJob = Effect.fnUntraced(function* () {
     return { job, result };
 });
 
+const drainWithEntryUpdatePlan = Effect.fnUntraced(function* () {
+    const statements: string[] = [];
+    const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
+
+    yield* drainFiatJob().pipe(Effect.provideService(Db, observedDatabase));
+
+    const updates = statements.filter(statement => statement.includes('SET base_exchange_rate'));
+    const plan = yield* testDb.$client.unsafe<{ readonly detail: string }>(`EXPLAIN QUERY PLAN ${updates[0]}`);
+
+    return { updates, steps: plan.map(step => step.detail) };
+});
+
 const findBackfilledRates = (instrumentIds: number[]) =>
     testDb
         .select()
@@ -166,19 +178,38 @@ describe('fiat rate backfill', () => {
             const transactionIds = yield* Effect.forEach(backfilledDates, day =>
                 seedHistoryValuedExpense(account.id, dollar.id, staleRate, day)
             );
-            const statements: string[] = [];
-            const observedDatabase = yield* makeTestDatabase(testDb.$client, statement => statements.push(statement));
 
             yield* testDb.$client.unsafe('ANALYZE');
-            yield* drainFiatJob().pipe(Effect.provideService(Db, observedDatabase));
 
-            const updates = statements.filter(statement => statement.includes('SET base_exchange_rate'));
-            const plan = yield* testDb.$client.unsafe<{ readonly detail: string }>(`EXPLAIN QUERY PLAN ${updates[0]}`);
+            const { updates, steps } = yield* drainWithEntryUpdatePlan();
 
             expect(updates).toHaveLength(1);
-            expect(plan.filter(step => step.detail.includes('transaction_entries_base_valuation_idx'))).toStrictEqual([]);
+            expect(steps.filter(step => step.includes('transaction_entries_base_valuation_idx'))).toStrictEqual([]);
             expect((yield* Effect.forEach(transactionIds, findEntryValuation)).map(valuation => valuation.baseAmount)).toStrictEqual(
                 backfilledDates.map(() => 25 * PRECISION)
+            );
+        }).pipe(Effect.provide(FiatBackfillLayer))
+    );
+
+    it.effect('finds entries through an index when the statistics predate an import', () =>
+        Effect.gen(function* () {
+            const { dollar, hryvnia, account } = yield* prepareHryvniaAccount();
+            const staleRate = yield* resolveStaleRate(hryvnia.id, dollar.id);
+            const seedDay = (day: string) => seedHistoryValuedExpense(account.id, dollar.id, staleRate, day);
+
+            yield* Effect.forEach(backfilledDates.slice(0, 3), seedDay);
+            yield* testDb.$client.unsafe('ANALYZE');
+
+            const importedIds = yield* Effect.replicateEffect(seedDay('2026-06-03'), 40);
+            const { updates, steps } = yield* drainWithEntryUpdatePlan();
+
+            expect(updates).toHaveLength(1);
+            expect(steps.filter(step => /^(?:SCAN|SEARCH) te\b/u.test(step))).toStrictEqual([
+                expect.stringMatching(/^SEARCH te USING .*\(transaction_id=\?/u),
+                expect.stringMatching(/^SEARCH te USING .*\(original_transaction_id=\?/u)
+            ]);
+            expect((yield* Effect.forEach(importedIds, findEntryValuation)).map(valuation => valuation.baseAmount)).toStrictEqual(
+                importedIds.map(() => 25 * PRECISION)
             );
         }).pipe(Effect.provide(FiatBackfillLayer))
     );

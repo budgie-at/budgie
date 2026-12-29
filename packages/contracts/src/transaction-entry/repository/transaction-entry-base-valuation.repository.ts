@@ -114,6 +114,16 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                 const buildBucketRow = (bucket: (typeof buckets)[number]) =>
                     sql`(${Date.parse(`${bucket.rateDate}T00:00:00.000Z`) / 1000}, ${bucket.sourceInstrumentId}, ${'previousBaseExchangeRate' in bucket ? bucket.previousBaseExchangeRate : null}, ${bucket.baseExchangeRate})`;
 
+                const selectBucketEntries = (lookup: SQL) => sql`
+                    SELECT te.id AS entry_id, bucket.rate
+                    FROM bucket CROSS JOIN transactions dated CROSS JOIN transaction_entries te CROSS JOIN transactions t CROSS JOIN accounts a
+                    WHERE dated.operated_at >= bucket.day_start AND dated.operated_at < bucket.day_start + ${secondsPerDay} AND dated.deleted_at IS NULL
+                      AND ${lookup} AND te.deleted_at IS NULL
+                      AND t.id = te.transaction_id AND t.deleted_at IS NULL
+                      AND a.id = te.account_id AND a.deleted_at IS NULL AND a.instrument_id = bucket.instrument_id
+                      AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)}
+                      AND ${condition}`;
+
                 return Db.mutation(
                     { type: 'update', tables: ['transaction_entries'] },
                     Effect.forEach(
@@ -125,19 +135,9 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                             VALUES ${sql.join(batch.map(buildBucketRow), sql`, `)}
                         ),
                         valued AS MATERIALIZED (
-                            SELECT te.id AS entry_id, bucket.rate
-                            FROM bucket
-                            CROSS JOIN transactions dated
-                            CROSS JOIN transaction_entries te
-                            CROSS JOIN transactions t
-                            CROSS JOIN accounts a
-                            WHERE dated.operated_at >= bucket.day_start AND dated.operated_at < bucket.day_start + ${secondsPerDay} AND dated.deleted_at IS NULL
-                              AND ((te.transaction_id = dated.id AND te.original_transaction_id IS NULL) OR te.original_transaction_id = dated.id)
-                              AND te.deleted_at IS NULL
-                              AND t.id = te.transaction_id AND t.deleted_at IS NULL
-                              AND a.id = te.account_id AND a.deleted_at IS NULL AND a.instrument_id = bucket.instrument_id
-                              AND NOT ${buildMarketPricedPredicate(sql`a.type`, sql`a.instrument_id`)}
-                              AND ${condition}
+                            ${selectBucketEntries(sql`te.transaction_id = dated.id AND te.original_transaction_id IS NULL`)}
+                            UNION ALL
+                            ${selectBucketEntries(sql`te.original_transaction_id = dated.id`)}
                         )
                         UPDATE transaction_entries
                         SET ${assignment}
@@ -187,7 +187,7 @@ export class TransactionEntryBaseValuationRepository extends Context.Service<Tra
                     ),
 
                 findPendingBaseValuationBuckets: (baseInstrumentId: number) =>
-                    findBaseValuationBuckets(live => buildPendingCondition(live, baseInstrumentId)),
+                    findBaseValuationBuckets(live => and(isNotNull(live.rateDate), buildPendingCondition(live, baseInstrumentId))),
                 findBaseValuationBucketsInRange: (baseInstrumentId: number, fromDate: string, toDate: string) =>
                     findBaseValuationBuckets(live =>
                         and(
