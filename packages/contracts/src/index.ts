@@ -469,6 +469,10 @@ export { SyncZoneRoleEnum } from './cloud-sync/enum/sync-zone-role.enum';
 
 export { unpackSystemFields } from './cloud-sync/utils/unpack-system-fields.util';
 export { buildIsOwnRowSql } from './cloud-sync/utils/build-is-own-row-sql.util';
+export { SyncDocStoreEnum } from './cloud-sync/enum/sync-doc-store.enum';
+export { SYNC_SHARING_ID } from './cloud-sync/constant/sync-sharing.constant';
+export { buildDuplicateAccountSql } from './cloud-sync/utils/build-duplicate-account-sql.util';
+export { buildIsSharedSql } from './cloud-sync/utils/build-is-shared-sql.util';
 export { isOwnRow } from './cloud-sync/utils/is-own-row.util';
 export { generateSyncId } from './cloud-sync/utils/generate-sync-id.util';
 export { deriveSyncId } from './cloud-sync/utils/derive-sync-id.util';

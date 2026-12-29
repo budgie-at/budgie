@@ -1,19 +1,13 @@
 import { TestSeedService } from '@budgie-at/test-kit';
 import { BudgetRepository, computeSpent } from '@budgie/budget';
-import {
-    AccountEntityTable,
-    ExchangeRateEntityTable,
-    HOUSEHOLD_SYNC_ZONE,
-    InstrumentTypeEnum,
-    PERSONAL_SYNC_ZONE,
-    PRECISION
-} from '@budgie/contracts';
+import { AccountEntityTable, ExchangeRateEntityTable, HOUSEHOLD_SYNC_ZONE, InstrumentTypeEnum, PRECISION } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import {
     markConsolidatedChild,
+    seedHouseholdBudget,
     seedParityAccounts,
     seedParityExpense,
     seedParityIncome,
@@ -92,10 +86,10 @@ layer(TestLayer)('budget spent by category SQL aggregation parity', it => {
                 categoryId: food.id
             });
 
-            for (const syncZone of [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]) {
+            for (const budgetId of [null, yield* seedHouseholdBudget]) {
                 const [entries, aggregated] = yield* Effect.all([
-                    budgetRepository.findBudgetSpentEntries(PERIOD_START, NEXT_PERIOD_START, BASE_INSTRUMENT_ID, syncZone),
-                    budgetRepository.findBudgetSpentByCategory(PERIOD_START, NEXT_PERIOD_START, BASE_INSTRUMENT_ID, syncZone)
+                    budgetRepository.findBudgetSpentEntries(PERIOD_START, NEXT_PERIOD_START, BASE_INSTRUMENT_ID, budgetId),
+                    budgetRepository.findBudgetSpentByCategory(PERIOD_START, NEXT_PERIOD_START, BASE_INSTRUMENT_ID, budgetId)
                 ]);
                 const expected = computeSpent(entries, BASE_INSTRUMENT_ID);
 

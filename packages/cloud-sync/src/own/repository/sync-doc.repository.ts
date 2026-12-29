@@ -4,7 +4,8 @@ import {
     SyncOutboxEntityTable,
     SyncRecordEntityTable,
     SyncRecordRepository,
-    SyncRecordTypeEnum
+    SyncRecordTypeEnum,
+    SyncDocStoreEnum
 } from '@budgie/contracts';
 import { and, eq, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
@@ -15,7 +16,6 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_COPY_SCHEMA, SYNC_DOC_SCHEMA } from '../constant/sync-doc-schema.constant';
-import { SyncDocStoreEnum } from '../enum/sync-doc-store.enum';
 import { getMergeParent } from '../utils/get-merge-parent.util';
 import { listMergeSources } from '../utils/list-merge-sources.util';
 import { listSyncClaims } from '../utils/list-sync-claims.util';

@@ -21,7 +21,7 @@ import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { isUnitAccountSql } from '../../account/utils/is-unit-account-sql.util';
 import { BankIntegrationEntityTable } from '../../bank-integration/table/bank-integration-entity.table';
 import { SyncRecordTypeEnum } from '../../cloud-sync/enum/sync-record-type.enum';
-import { buildDuplicateOfOwnAccountSql } from '../../cloud-sync/utils/build-duplicate-of-own-account-sql.util';
+import { buildDuplicateAccountSql } from '../../cloud-sync/utils/build-duplicate-account-sql.util';
 import { buildHouseholdOwnershipSql } from '../../cloud-sync/utils/build-household-ownership-sql.util';
 import { DebtEventDirectionEnum } from '../../debt-event/enum/debt-event-direction.enum';
 import { DebtEventEntityTable } from '../../debt-event/table/debt-event-entity.table';
@@ -598,7 +598,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                             isNull(BankIntegrationEntityTable.deletedAt)
                         )
                     )
-                    .where(and(isNull(AccountEntityTable.deletedAt), not(buildDuplicateOfOwnAccountSql())))
+                    .where(and(isNull(AccountEntityTable.deletedAt), not(buildDuplicateAccountSql())))
                     .orderBy(
                         asc(AccountEntityTable.isActive),
                         asc(AccountEntityTable.type),

@@ -5,7 +5,7 @@ import { expect, layer } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
-import { seedParityAccounts, seedParityExpense, seedParityIncome, testDb, TestLayer } from '../harness';
+import { seedHouseholdBudget, seedParityAccounts, seedParityExpense, seedParityIncome, testDb, TestLayer } from '../harness';
 
 const PERIOD_START = new Date('2026-06-01T00:00:00.000Z');
 const NEXT_PERIOD_START = new Date('2026-07-01T00:00:00.000Z');
@@ -33,18 +33,14 @@ layer(TestLayer)('shared budget spending scope', it => {
             yield* seedParityIncome('private-salary', bankAccount.id, 1000);
             yield* seedParityIncome('shared-salary', counterpartAccount.id, 400);
 
-            const sharedSpent = yield* budgetRepository.findBudgetSpentEntries(
-                PERIOD_START,
-                NEXT_PERIOD_START,
-                INSTRUMENT_ID,
-                HOUSEHOLD_SYNC_ZONE
-            );
+            const budgetId = yield* seedHouseholdBudget;
+            const sharedSpent = yield* budgetRepository.findBudgetSpentEntries(PERIOD_START, NEXT_PERIOD_START, INSTRUMENT_ID, budgetId);
             const personalSpent = yield* budgetRepository.findBudgetSpentEntries(PERIOD_START, NEXT_PERIOD_START, INSTRUMENT_ID);
             const sharedIncome = yield* budgetRepository.findIncomeReceivedEntries(
                 PERIOD_START,
                 NEXT_PERIOD_START,
                 INSTRUMENT_ID,
-                HOUSEHOLD_SYNC_ZONE
+                budgetId
             );
             const personalIncome = yield* budgetRepository.findIncomeReceivedEntries(PERIOD_START, NEXT_PERIOD_START, INSTRUMENT_ID);
 

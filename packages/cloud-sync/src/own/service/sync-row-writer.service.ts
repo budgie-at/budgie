@@ -37,9 +37,8 @@ import type { SyncCellType } from '../../apply/type/sync-cell.type';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { SyncAggregateRecordType } from '../../mapping/type/sync-aggregate-record-type.type';
-import type { SyncDocStoreEnum } from '../enum/sync-doc-store.enum';
 import type { SyncRowRecordInterface } from '../interface/sync-row-record.interface';
-import type { Db, DbError } from '@budgie/contracts';
+import type { Db, DbError, SyncDocStoreEnum } from '@budgie/contracts';
 
 export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/cloud-sync/SyncRowWriter', {
     make: Effect.gen(function* () {

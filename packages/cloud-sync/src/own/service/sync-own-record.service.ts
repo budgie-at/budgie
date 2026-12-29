@@ -5,7 +5,9 @@ import {
     SyncRecordTypeEnum,
     TransactionConsolidationRepository,
     TransactionUpdatedByEnum,
-    isPreExistingCanonical
+    isPreExistingCanonical,
+    SyncDocStoreEnum,
+    SYNC_SHARING_ID
 } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Clock from 'effect/Clock';
@@ -26,10 +28,8 @@ import { SyncAggregateLoader } from '../../upload/service/sync-aggregate-loader.
 import { SYNC_CLAIM_NAMES } from '../constant/sync-claim-names.constant';
 import { SYNC_RECORD_ORDER } from '../constant/sync-record-order.constant';
 import { SYNC_REQUIRED_TABLES } from '../constant/sync-required-tables.constant';
-import { SYNC_SHARING_ID } from '../constant/sync-sharing.constant';
 import { SYNC_UNIT_COLUMNS } from '../constant/sync-unit-columns.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
-import { SyncDocStoreEnum } from '../enum/sync-doc-store.enum';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
 import { buildSyncMergeGraph } from '../utils/build-sync-merge-graph.util';
 import { getMergeParent } from '../utils/get-merge-parent.util';

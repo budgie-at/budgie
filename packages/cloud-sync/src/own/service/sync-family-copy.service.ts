@@ -5,7 +5,9 @@ import {
     PERSONAL_SYNC_ZONE,
     SettingsRepository,
     SyncRecordTypeEnum,
-    TransactionConsolidationTypeEnum
+    TransactionConsolidationTypeEnum,
+    SyncDocStoreEnum,
+    SYNC_SHARING_ID
 } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -15,9 +17,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isString } from '@rnw-community/shared';
 
-import { SYNC_SHARING_ID } from '../constant/sync-sharing.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
-import { SyncDocStoreEnum } from '../enum/sync-doc-store.enum';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
 import { buildSyncMergeGraph } from '../utils/build-sync-merge-graph.util';
 import { isSyncDocGone } from '../utils/is-sync-doc-gone.util';
