@@ -6,7 +6,7 @@ import * as TestClock from 'effect/testing/TestClock';
 
 import { openOwnFamily } from '../../harness/cloud/own-devices';
 import { OWN_ITEMS } from '../../harness/cloud/own-items';
-import { deliver, splitByAccount } from '../../harness/cloud/own-steps';
+import { deliver, splitByAccount, unseenBy } from '../../harness/cloud/own-steps';
 
 import type { OwnDevice } from '../../harness/cloud/own-devices';
 
@@ -352,5 +352,94 @@ it.effect('the family does not see what was removed from a budget before it was 
         yield* partner.expectCount('budget_sinking_funds', 0);
         expect(published()).not.toContain('Car');
         expect(published()).not.toContain('Mine');
+    })
+);
+
+it.effect('a limit follows the last change by hand, and an automatic one only when it knows that change', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+        const limits = `SELECT json_array(b.other_limit, l.limit_amount) AS value FROM budgets b INNER JOIN budget_category_limits l ON l.budget_id = b.id`;
+        const tune = (amount: number) => [
+            `UPDATE budgets SET other_limit = ${amount}`,
+            `UPDATE budget_category_limits SET limit_amount = ${amount}`
+        ];
+        const set = (amount: number, seconds: number) => [
+            `UPDATE budgets SET other_limit = ${amount}, other_limit_user_edited_at = ${seconds}`,
+            `UPDATE budget_category_limits SET limit_amount = ${amount}, user_edited_at = ${seconds}`
+        ];
+
+        yield* addEverything(phone);
+        yield* runAll(phone, set(10, 5));
+        yield* settle;
+        yield* runAll(phone, set(150, 8));
+        yield* phone.provide(phone.own.absorb());
+        yield* TestClock.adjust(5000);
+        yield* runAll(tablet, tune(110));
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* settle;
+        expect(yield* tablet.column(limits)).toEqual(['[150,150]']);
+        yield* runAll(tablet, tune(120));
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        expect(yield* phone.column(limits)).toEqual(['[120,120]']);
+    })
+);
+
+it.effect('a rule switched off before its category arrives keeps the category', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* runAll(phone, [
+            ADD_CATEGORY,
+            ADD_RULE,
+            addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category'))
+        ]);
+        yield* phone.publish();
+        yield* deliver(
+            tablet,
+            unseenBy(phone, tablet).filter(({ recordType }) => recordType !== 'Category')
+        );
+        yield* tablet.run('UPDATE rules SET enabled = 0');
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* phone.expectCount('rules WHERE enabled = 0', 1);
+        yield* tablet.expectCount('rule_actions WHERE category_id IS NOT NULL', 1);
+    })
+);
+
+it.effect('the family never learns the new name of a category that is no parent of a shared one any more', () =>
+    Effect.gen(function* () {
+        const { phone, shared, settle, published } = yield* openOwnFamily;
+
+        yield* phone.run(ADD_CATEGORY);
+        yield* phone.run(`INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Parent', 'Wallet', 'a-parent', 'personal')`);
+        yield* phone.run(`UPDATE categories SET parent_id = ${idOf('categories', 'a-parent')} WHERE sync_id = 'my-category'`);
+        yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
+        yield* phone.share(shared);
+        yield* settle;
+        expect(published()).toContain('Parent');
+        yield* phone.run(`UPDATE categories SET parent_id = NULL, title = 'Child' WHERE sync_id = 'my-category'`);
+        yield* phone.run(`UPDATE categories SET title = 'Secret' WHERE sync_id = 'a-parent'`);
+        yield* settle;
+        expect(published()).toContain('Child');
+        expect(published()).not.toContain('Secret');
+        yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 0);
+    })
+);
+
+it.effect('nothing is left to publish after leaving the family', () =>
+    Effect.gen(function* () {
+        const { phone, shared, settle } = yield* openOwnFamily;
+
+        yield* phone.run(ADD_TAG);
+        yield* phone.share(shared);
+        yield* settle;
+        yield* phone.run(`UPDATE tags SET title = 'Holiday' WHERE sync_id = 'my-tag'`);
+        yield* phone.edit(`UPDATE transactions SET comment = 'Edited' WHERE external_id = 'tx-expense'`);
+        yield* phone.publish(2);
+        yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 2);
+        yield* phone.leave;
+        yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 0);
     })
 );

@@ -129,7 +129,11 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         })
                 ),
             removeExternalIdAlias: (externalId: string) =>
-                Db.query(db => db.delete(AccountExternalIdEntityTable).where(eq(AccountExternalIdEntityTable.externalId, externalId))),
+                Db.query(db =>
+                    db
+                        .delete(AccountExternalIdEntityTable)
+                        .where(and(isOwnRow(AccountExternalIdEntityTable), eq(AccountExternalIdEntityTable.externalId, externalId)))
+                ),
             findLatestExternalIdAlias: (accountId: number, excludedExternalId: string | null) =>
                 Db.query(db =>
                     db

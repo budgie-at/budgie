@@ -31,7 +31,11 @@ export const SYNC_UNIT_BY_FIELD: Readonly<Record<string, Readonly<Record<string,
         entries: SYNC_UNIT.CORE
     },
     [SyncRecordTypeEnum.BANK_INTEGRATION]: COMMON_UNITS,
-    [SyncRecordTypeEnum.BUDGET]: { ...COMMON_UNITS, instrumentCodeDefinition: 'instrumentCode' },
+    [SyncRecordTypeEnum.BUDGET]: {
+        ...COMMON_UNITS,
+        instrumentCodeDefinition: 'instrumentCode',
+        otherLimitUserEditedAt: 'otherLimit'
+    },
     [SyncRecordTypeEnum.CATEGORY]: COMMON_UNITS,
     [SyncRecordTypeEnum.DEBT_EVENT]: {
         ...COMMON_UNITS,

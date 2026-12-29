@@ -328,11 +328,15 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                             marked = isEmptyArray(changed) ? yield* docRepository.findMarkedCopies(limit) : [];
                         }
 
-                        yield* docRepository.markCopies(changed.map(({ name }) => syncIdOf(name)));
+                        const names = changed.map(({ name }) => name);
+                        const labels = (yield* docRepository.findCopies(names)).filter(({ recordType }) => labelTypes.has(recordType));
+                        const released = new Set(labels.flatMap(({ copy }) => listSyncReferences(copy.value ?? {})));
+
+                        yield* docRepository.markCopies(names.map(syncIdOf));
 
                         const withdrawn = changed.filter(({ copy }) => !isDefined(copy.value));
 
-                        return isNotEmptyArray(withdrawn) ? withdrawn : changed;
+                        return isNotEmptyArray(withdrawn) ? withdrawn : changed.filter(({ name }) => !released.has(syncIdOf(name)));
                     })
                 );
             }),
@@ -353,9 +357,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                         }
 
                         yield* docRepository.remove(SyncDocStoreEnum.FAMILY, names);
-                        const marked = yield* docRepository.findMarkedCopies(Number.MAX_SAFE_INTEGER);
-
-                        yield* docRepository.forgetChanges(SyncDocStoreEnum.FAMILY, marked);
+                        yield* docRepository.forgetCopyMarks;
                     })
                 );
             })

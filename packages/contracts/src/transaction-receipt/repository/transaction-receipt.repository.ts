@@ -87,13 +87,14 @@ export class TransactionReceiptRepository extends Context.Service<TransactionRec
 
             return {
                 findByFingerprint: (fingerprint: string) =>
-                    Db.query(db => db.query.TransactionReceiptEntityTable.findFirst({ where: { fingerprint } })),
+                    Db.query(db => db.query.TransactionReceiptEntityTable.findFirst({ where: { RAW: isOwnRow, fingerprint } })),
                 deleteForDeletedTransaction: (fingerprint: string) =>
                     Db.query(db =>
                         db
                             .delete(TransactionReceiptEntityTable)
                             .where(
                                 and(
+                                    isOwnRow(TransactionReceiptEntityTable),
                                     eq(TransactionReceiptEntityTable.fingerprint, fingerprint),
                                     inArray(
                                         TransactionReceiptEntityTable.transactionId,

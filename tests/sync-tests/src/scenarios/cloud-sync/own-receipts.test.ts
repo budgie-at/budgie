@@ -1,3 +1,4 @@
+import { AccountRepository, TransactionReceiptRepository } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -250,5 +251,25 @@ it.effect('the family does not see a receipt that belongs to a private payment n
         yield* settle;
         yield* expectReceipts([phone, tablet], ['tx-other']);
         yield* partner.expectCount('transaction_receipts', 1);
+    })
+);
+
+it.effect('a receipt and a bank number of the family do not count as mine', () =>
+    Effect.gen(function* () {
+        const { phone, partner, shared, settle } = yield* openOwnFamily;
+
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* phone.share(shared);
+        yield* settle;
+        yield* partner.expectCount('transaction_receipts', 1);
+        yield* partner.run(`INSERT INTO account_external_ids (account_id, external_id, sync_id, sync_zone)
+            SELECT id, 'same-number', 'number', 'a' FROM accounts WHERE sync_zone = 'a'`);
+        yield* partner.onServices(
+            Effect.gen(function* () {
+                expect(yield* (yield* TransactionReceiptRepository).findByFingerprint('same-receipt')).toBeUndefined();
+                yield* (yield* AccountRepository).removeExternalIdAlias('same-number');
+            }).pipe(Effect.provide([TransactionReceiptRepository.layer, AccountRepository.layer]))
+        );
+        yield* partner.expectCount(`account_external_ids WHERE external_id = 'same-number'`, 1);
     })
 );

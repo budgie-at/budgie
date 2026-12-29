@@ -225,6 +225,7 @@ it.effect('another phone drops an account the first one did not have and keeps w
 
         yield* switchFirst(phone);
         yield* tablet.openAccount('only-here');
+        yield* tablet.expectCount(`accounts WHERE external_id = 'only-here'`, 1);
         yield* tablet.run(`UPDATE settings SET default_account_id = (SELECT id FROM accounts WHERE external_id = 'only-here')`);
         yield* tablet.provide(tablet.switching.prepare());
         yield* tablet.run(`DELETE FROM sync_outbox`);
@@ -236,5 +237,54 @@ it.effect('another phone drops an account the first one did not have and keeps w
         yield* settleOwnDevices([tablet, phone]);
         expect(yield* phone.column(TITLES)).toContain('Added meanwhile');
         expect(yield* tablet.column(LIVE)).toEqual(yield* phone.column(LIVE));
+    })
+);
+
+it.effect('a payment added during the switch keeps its amount, its account and its category', () =>
+    Effect.gen(function* () {
+        const { phone, tablet } = yield* openOldFamily;
+
+        yield* switchFirst(phone);
+        yield* tablet.openAccount('only-here');
+        yield* tablet.run(`INSERT INTO categories (title, title_search, icon, sync_id) VALUES ('Only here', 'only here', 'Wallet', 'only-category')`);
+        yield* tablet.run(`INSERT INTO categories (title, title_search, icon, sync_id) VALUES ('Unused', 'unused', 'Wallet', 'unused')`);
+        yield* tablet.provide(tablet.switching.prepare());
+
+        const [accountId] = yield* tablet.column<number>(`SELECT id AS value FROM accounts WHERE external_id = 'only-here'`);
+
+        yield* tablet.seed.bankPairExpense(
+            { externalId: 'meanwhile', operatedAt: new Date(Date.UTC(2026, 9, 5)) },
+            { accountId, amount: 5 * PRECISION, mccCategoryId: null }
+        );
+        yield* tablet.refreshBalances;
+        yield* tablet.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE sync_id = 'only-category')
+            WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'meanwhile')`);
+        yield* tablet.fetch;
+        yield* tablet.provide(tablet.switching.removeUnknown);
+        yield* tablet.expectCount(`categories WHERE sync_id = 'unused'`, 0);
+        yield* settleOwnDevices([tablet, phone]);
+
+        for (const device of [phone, tablet]) {
+            yield* device.expectCount(
+                `transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id INNER JOIN accounts a ON a.id = e.account_id
+                INNER JOIN categories c ON c.id = e.category_id
+                WHERE t.external_id = 'meanwhile' AND a.external_id = 'only-here' AND c.sync_id = 'only-category' AND e.amount > 0`,
+                1
+            );
+            yield* device.matchesLedger;
+        }
+    })
+);
+
+it.effect('the switch notices a lost payment on an account whose balance the bank corrects', () =>
+    Effect.gen(function* () {
+        const { phone } = yield* openOldFamily;
+
+        yield* phone.run(`INSERT INTO bank_syncs (account_id, provider, mode, reconciled_balance, reconciled_at)
+            SELECT id, 'MONOBANK', 'FORWARD', 100, 1900000000 FROM accounts WHERE title LIKE 'a-%'`);
+        yield* phone.run(`CREATE TEMP TRIGGER lose_payment AFTER DELETE ON sync_record BEGIN DELETE FROM transactions WHERE external_id = 'a-extra'; END`);
+        yield* Effect.addFinalizer(() => Effect.orDie(phone.run('DROP TRIGGER lose_payment')));
+        expect(yield* Effect.flip(phone.provide(phone.switching.prepare()))).toMatchObject({ reason: 'BALANCE_CHANGED' });
+        yield* phone.expectCount(`transactions WHERE external_id = 'a-extra'`, 1);
     })
 );

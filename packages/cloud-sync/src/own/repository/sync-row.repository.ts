@@ -91,8 +91,16 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
             },
             removeRows: (tableName: string, localIds: readonly number[]) =>
                 Effect.forEach(
-                    [...(tableName === 'categories' ? CATEGORY_DEPENDENT_TABLES : []), tableName],
-                    each => change(each, `DELETE FROM "${each}" WHERE ${each === tableName ? 'id' : 'category_id'} ${listed}`, [JSON.stringify(localIds)]),
+                    [
+                        ...(tableName === 'categories'
+                            ? [
+                                  ['transaction_entries', `UPDATE transaction_entries SET category_id = NULL WHERE category_id ${listed}`],
+                                  ...CATEGORY_DEPENDENT_TABLES.map(each => [each, `DELETE FROM "${each}" WHERE category_id ${listed}`])
+                              ]
+                            : []),
+                        [tableName, `DELETE FROM "${tableName}" WHERE id ${listed}`]
+                    ],
+                    ([table, statement]) => change(table, statement, [JSON.stringify(localIds)]),
                     { discard: true }
                 ),
             removeAccounts: (accountIds: readonly number[]) =>

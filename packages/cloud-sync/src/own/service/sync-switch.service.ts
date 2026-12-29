@@ -15,6 +15,7 @@ import { SyncSwitchStoppedError } from '../error/sync-switch-stopped.error';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
 import { SyncRowRepository } from '../repository/sync-row.repository';
 
+import { SyncOwnRecordService } from './sync-own-record.service';
 import { SyncRowWriter } from './sync-row-writer.service';
 
 export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@budgie/cloud-sync/SyncSwitchService', {
@@ -27,6 +28,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
         const docRepository = yield* SyncDocRepository;
         const rowRepository = yield* SyncRowRepository;
         const rowWriter = yield* SyncRowWriter;
+        const ownRecordService = yield* SyncOwnRecordService;
         const stateTables = ['sync_record', 'sync_outbox', 'sync_pending', 'sync_zone_registry'];
 
         const findIds = (statement: string) =>
@@ -41,9 +43,10 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
         const findBalances = Effect.fnUntraced(function* (accountIds: readonly number[]) {
             yield* balanceRefresher.refresh(accountIds);
 
-            const balances = yield* accountBalanceRepository.getByAccountIds([...accountIds]);
+            const stored = yield* accountBalanceRepository.getByAccountIds([...accountIds]);
+            const days = yield* accountBalanceRepository.getDailyLedgerChanges(accountIds);
 
-            return new Map(balances.map(({ accountId, amount }) => [accountId, amount]));
+            return { days, stored: new Map(stored.map(({ accountId, amount }) => [accountId, amount])) };
         });
 
         const keepLabels = Effect.fnUntraced(function* (tableName: string) {
@@ -117,7 +120,19 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             ),
             keepUnknown: docRepository.markUnknown,
             removeUnknown: Db.transaction(
-                Effect.flatMap(docRepository.findUnknownIds, syncIds => rowWriter.remove(PERSONAL_SYNC_ZONE, syncIds))
+                Effect.gen(function* () {
+                    let known: readonly string[] = [];
+                    let unknown = yield* docRepository.findUnknownIds;
+
+                    while (unknown.length !== known.length) {
+                        known = unknown;
+                        yield* ownRecordService.absorb();
+                        yield* docRepository.markNamedUnknown;
+                        unknown = yield* docRepository.findUnknownIds;
+                    }
+
+                    yield* rowWriter.remove(PERSONAL_SYNC_ZONE, unknown);
+                })
             )
         };
     })
@@ -129,6 +144,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             HouseholdShareService.layer,
             HouseholdShareRepository.layer,
             SyncDocRepository.layer,
+            SyncOwnRecordService.layer,
             SyncRowRepository.layer,
             SyncRowWriter.layer
         ])

@@ -66,7 +66,10 @@ const labelAction = (table: 'categories' | 'tags') => (turn: OwnTurnInterface) =
     const archive = `UPDATE ${table} SET deleted_at = 5 WHERE sync_id = ?1`;
     const remove = `DELETE FROM ${table} WHERE sync_id = ?1`;
 
-    return runItem(turn, table, chance < 0.6 ? [add, change] : [chance < 0.8 ? archive : remove]);
+    const release = `UPDATE transaction_entries SET category_id = 1 WHERE category_id = (SELECT id FROM categories WHERE sync_id = ?1)`;
+    const removal = [...(table === 'categories' ? [release] : []), remove];
+
+    return runItem(turn, table, chance < 0.6 ? [add, change] : chance < 0.8 ? [archive] : removal);
 };
 
 const limitAction = (turn: OwnTurnInterface) => {
@@ -85,7 +88,7 @@ const limitAction = (turn: OwnTurnInterface) => {
         ...(random() < 0.7
             ? [
                   `INSERT INTO budget_category_limits (budget_id, category_id, limit_amount, user_edited_at, sync_id, sync_zone)
-                  SELECT id, ${categoryId}, ${turn.step + 1}, ${random() < 0.5 ? 7 : 'NULL'}, ?2, 'personal' FROM budgets WHERE sync_id = ?1`
+                  SELECT id, ${categoryId}, ${turn.step + 1}, ${random() < 0.5 ? turn.step + 1 : 'NULL'}, ?2, 'personal' FROM budgets WHERE sync_id = ?1`
               ]
             : [`UPDATE budgets SET overall_limit = ${turn.step} WHERE sync_id = ?1`])
     ]);

@@ -90,22 +90,33 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 ? isDefined(value['deletedAt']) === isDefined(other['deletedAt'])
                 : Equal.equals(toComparable(value), toComparable(other));
 
-        const isUserValue = (unit: string, value: EncodedSyncFieldsType, isUserEdit: boolean, previousRank: number): boolean => {
+        const rankSyncUnit = (
+            unit: string,
+            value: EncodedSyncFieldsType,
+            { isUser, now }: SyncEditAuthorInterface,
+            previousRank: number
+        ): number => {
             if (unit === SYNC_UNIT.CATEGORY) {
-                return value['categorySource'] === CategorySourceEnum.USER && (isDefined(value['categorySyncId']) || previousRank === 1);
+                const isUserCategory = value['categorySource'] === CategorySourceEnum.USER;
+
+                return isUserCategory && (isDefined(value['categorySyncId']) || previousRank === 1) ? 1 : 0;
+            }
+
+            if (unit === 'otherLimit') {
+                return Number(value['otherLimitUserEditedAt'] ?? 0);
             }
 
             if (unit.startsWith('categoryLimits/')) {
-                return !isDefined(value['syncId']) || isDefined(value['userEditedAt']);
+                return isDefined(value['syncId']) ? Number(value['userEditedAt'] ?? 0) : now;
             }
 
-            return isUserEdit || userUnits.has(unit);
+            return isUser || userUnits.has(unit) ? 1 : 0;
         };
 
         const stampSyncUnits = (
             units: Readonly<Record<string, EncodedSyncFieldsType>>,
             doc: SyncDocType,
-            { isUser, now, device }: SyncEditAuthorInterface
+            author: SyncEditAuthorInterface
         ): SyncDocType =>
             Object.fromEntries(
                 Object.entries(units).map(([unit, value]) => {
@@ -113,7 +124,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
                     return [
                         unit,
-                        [value, [isUserValue(unit, value, isUser, previousRank) ? 1 : 0, Math.max(now, previousTime + 1), device]]
+                        [value, [rankSyncUnit(unit, value, author, previousRank), Math.max(author.now, previousTime + 1), author.device]]
                     ];
                 })
             );
@@ -346,7 +357,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 const heldFor = held.get(syncId);
 
                 return Object.entries(actual).filter(([unit, value]) => {
-                    const isLinked = linkedUnits.has(unit);
+                    const isLinked = recordType === SyncRecordTypeEnum.TRANSACTION && linkedUnits.has(unit);
                     const isMarked =
                         isDefined(marked) &&
                         (isEmptyArray(marked) ||

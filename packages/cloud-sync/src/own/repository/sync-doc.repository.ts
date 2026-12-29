@@ -109,6 +109,31 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     AND sync_id NOT IN (SELECT sync_id FROM sync_outbox WHERE sync_zone = '${PERSONAL_SYNC_ZONE}')`
         ).join(' UNION ALL ');
 
+        const markUnknown = (condition: string) =>
+            change(
+                'sync_outbox',
+                `INSERT INTO sync_outbox (record_type, sync_zone, sync_id) SELECT recordType, '${PERSONAL_SYNC_ZONE}', syncId
+                FROM (${selectUnknown}) unknown WHERE ${condition} ON CONFLICT (sync_zone, sync_id) DO NOTHING`
+            );
+
+        const findMarks = (isLabel: boolean, limit: number) =>
+            Effect.map(
+                Db.unsafeRead<{ readonly syncId: string }>(
+                    `SELECT mark.sync_id AS syncId FROM sync_outbox mark
+                    LEFT JOIN sync_record own ON own.sync_zone = ?2 AND own.sync_id = mark.sync_id
+                    WHERE mark.sync_zone = ?1 AND COALESCE(own.record_type IN (?3, ?4), 0) = ?5 ORDER BY mark.id LIMIT ?6`,
+                    [
+                        SyncDocStoreEnum.FAMILY,
+                        SyncDocStoreEnum.OWN,
+                        SyncRecordTypeEnum.CATEGORY,
+                        SyncRecordTypeEnum.TAG,
+                        Number(isLabel),
+                        limit
+                    ]
+                ),
+                rows => rows.map(({ syncId }) => syncId)
+            );
+
         return {
             findDocs,
             findUnknownIds: Effect.map(
@@ -117,10 +142,9 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                 ),
                 rows => rows.map(({ syncId }) => syncId)
             ),
-            markUnknown: change(
-                'sync_outbox',
-                `INSERT INTO sync_outbox (record_type, sync_zone, sync_id) SELECT recordType, '${PERSONAL_SYNC_ZONE}', syncId
-                FROM (${selectUnknown}) WHERE true ON CONFLICT (sync_zone, sync_id) DO NOTHING`
+            markUnknown: markUnknown('true'),
+            markNamedUnknown: markUnknown(
+                `EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = '${SyncDocStoreEnum.WAITING}' AND instr(payload, unknown.syncId) > 0)`
             ),
             findGroup: Effect.fn('SyncDocRepository.findGroup')(function* (
                 syncIds: readonly string[],
@@ -307,15 +331,8 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                 SyncDocStoreEnum.OWN
             ),
             findMarkedCopies: (limit: number) =>
-                Effect.map(
-                    Db.unsafeRead<{ readonly syncId: string; readonly isLabel: number }>(
-                        `SELECT mark.sync_id AS syncId, COALESCE(own.record_type IN (?3, ?4), 0) AS isLabel FROM sync_outbox mark
-                        LEFT JOIN sync_record own ON own.sync_zone = ?2 AND own.sync_id = mark.sync_id
-                        WHERE mark.sync_zone = ?1 ORDER BY isLabel, mark.id LIMIT ?5`,
-                        [SyncDocStoreEnum.FAMILY, SyncDocStoreEnum.OWN, SyncRecordTypeEnum.CATEGORY, SyncRecordTypeEnum.TAG, limit]
-                    ),
-                    rows => rows.filter(({ isLabel }) => isLabel === rows[0].isLabel).map(({ syncId }) => syncId)
-                )
+                Effect.filterOrElse(findMarks(false, limit), isNotEmptyArray, () => findMarks(true, Number.MAX_SAFE_INTEGER)),
+            forgetCopyMarks: change('sync_outbox', 'DELETE FROM sync_outbox WHERE sync_zone = ?', SyncDocStoreEnum.FAMILY)
         };
     })
 }) {
