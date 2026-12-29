@@ -26,9 +26,11 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
         let openTransactionCount = 0;
         let hasUserChange = false;
         let isFlushScheduled = false;
+        let missedFlushCount = 0;
         let isCoolingDown = false;
         const flushHandle = yield* FiberHandle.make();
         const cooldownHandle = yield* FiberHandle.make();
+        const idleHandle = yield* FiberHandle.make();
         const runFlush = yield* FiberHandle.runtime(flushHandle)();
         const runCooldown = yield* FiberHandle.runtime(cooldownHandle)();
         let deleteDependents: Map<string, string[]> | null = null;
@@ -73,7 +75,7 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
         const refresh = (isCooldownOver: boolean): void => {
             isCoolingDown &&= !isCooldownOver;
 
-            if (isCoolingDown || openTransactionCount > 0 || staleTableNames.size === 0) {
+            if (isCoolingDown || openTransactionCount > 0 || changedTableNames.size > 0 || staleTableNames.size === 0) {
                 return;
             }
 
@@ -94,7 +96,15 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
         const flush = (): void => {
             isFlushScheduled = false;
 
-            if (openTransactionCount > 0 || changedTableNames.size === 0) {
+            if (openTransactionCount > 0) {
+                missedFlushCount += 1;
+
+                return;
+            }
+
+            missedFlushCount = 0;
+
+            if (changedTableNames.size === 0) {
                 return;
             }
 
@@ -114,6 +124,12 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
                 return;
             }
 
+            if (missedFlushCount > 1 && !isCoolingDown) {
+                flush();
+
+                return;
+            }
+
             refresh(false);
 
             if (!isFlushScheduled && changedTableNames.size > 0) {
@@ -130,6 +146,7 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
                 staleTableNames.clear();
                 hasUserChange = false;
                 isFlushScheduled = false;
+                missedFlushCount = 0;
                 isCoolingDown = false;
             }).pipe(Effect.andThen(FiberHandle.clear(flushHandle)), Effect.andThen(FiberHandle.clear(cooldownHandle))),
             refreshWhenIdle: (activeWorkCount: Stream.Stream<number>) =>
@@ -140,10 +157,15 @@ export class DatabaseChangeService extends Context.Service<DatabaseChangeService
                         Effect.sync(() => {
                             refresh(true);
                         })
-                    )
+                    ),
+                    FiberHandle.run(idleHandle, { onlyIfMissing: true })
                 ),
-            record: (mutation: DbMutationInterface) =>
+            record: (mutation: DbMutationInterface, isConnectionClosed: () => boolean = () => false) =>
                 Effect.map(DatabaseChangeService.IsBackgroundWrite, isBackgroundWrite => {
+                    if (isConnectionClosed()) {
+                        return;
+                    }
+
                     hasUserChange ||= !isBackgroundWrite;
                     mutation.tables.forEach(tableName => {
                         addChangedTable(tableName, mutation.type === 'delete');

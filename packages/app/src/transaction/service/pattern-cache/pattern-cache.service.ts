@@ -2,9 +2,11 @@ import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as Stream from 'effect/Stream';
 
 import { isDefined } from '@rnw-community/shared';
+
+import { DatabaseChangeService } from '../../../@generic/drizzle/service/database-change.service';
 
 import type { Db, DbError, RepeatedTransactionPatternInterface } from '@budgie/contracts';
 
@@ -17,19 +19,20 @@ type PatternComputeType = Effect.Effect<RepeatedTransactionPatternInterface[], D
 
 export class PatternCacheService extends Context.Service<PatternCacheService>()('@budgie/app/PatternCacheService', {
     make: Effect.gen(function* () {
-        const reactivity = yield* Reactivity.Reactivity;
+        const databaseChangeService = yield* DatabaseChangeService;
         const capacity = 40;
         const ttlMs = 30_000;
-        const trackedTables = ['transactions', 'transaction_entries', 'transaction_tags'];
+        const trackedTables = new Set(['transactions', 'transaction_entries', 'transaction_tags']);
         const entries = new Map<string, CacheEntryInterface<RepeatedTransactionPatternInterface[]>>();
 
         const invalidate = () => {
             entries.clear();
         };
 
-        yield* Effect.acquireRelease(
-            Effect.sync(() => reactivity.registerUnsafe(trackedTables, invalidate)),
-            unregister => Effect.sync(unregister)
+        yield* databaseChangeService.changes.pipe(
+            Stream.filter(changedTables => changedTables.some(table => trackedTables.has(table))),
+            Stream.runForEach(() => Effect.sync(invalidate)),
+            Effect.forkScoped({ startImmediately: true })
         );
 
         return {
@@ -61,5 +64,5 @@ export class PatternCacheService extends Context.Service<PatternCacheService>()(
         };
     })
 }) {
-    static readonly layer = Layer.effect(PatternCacheService, PatternCacheService.make);
+    static readonly layer = Layer.effect(PatternCacheService, PatternCacheService.make).pipe(Layer.provide(DatabaseChangeService.layer));
 }

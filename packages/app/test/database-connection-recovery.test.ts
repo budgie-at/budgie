@@ -5,8 +5,10 @@ import { Db, SettingsEntityTable, SettingsRepository, TagEntityTable } from '@bu
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
+import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
+import * as Scheduler from 'effect/Scheduler';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 
@@ -202,6 +204,42 @@ const trackAnnouncements = Effect.gen(function* () {
     return announcements;
 });
 
+class YieldOnceScheduler extends Scheduler.MixedScheduler {
+    private operationCount = 0;
+
+    constructor(private readonly yieldAt: number) {
+        super();
+    }
+
+    get hasYielded(): boolean {
+        return this.operationCount >= this.yieldAt;
+    }
+
+    override shouldYield(): boolean {
+        this.operationCount += 1;
+
+        return this.operationCount === this.yieldAt;
+    }
+}
+
+const closeWhileWriteYields = (write: typeof writeTagsRaw, yieldAt: number) =>
+    Effect.gen(function* () {
+        const { db, close } = yield* DatabaseConnectionService.make;
+        const announcements = yield* trackAnnouncements;
+        const scheduler = new YieldOnceScheduler(yieldAt);
+        const writer = yield* write.pipe(
+            Effect.provideService(Db, db),
+            Effect.provideService(Scheduler.Scheduler, scheduler),
+            Effect.forkChild({ startImmediately: true })
+        );
+
+        yield* close;
+        yield* Fiber.await(writer);
+        yield* TestClock.adjust('5 seconds');
+
+        return { hasYielded: scheduler.hasYielded, announced: [...announcements.refreshed, ...announcements.published] };
+    }).pipe(Effect.scoped, Effect.provide(connectionDependencies));
+
 describe('connection close', () => {
     beforeEach(() => {
         resetStorage();
@@ -248,6 +286,23 @@ describe('connection close', () => {
 
             expect(announcements).toEqual({ refreshed: [], published: [] });
         }).pipe(Effect.scoped, Effect.provide(connectionDependencies))
+    );
+
+    it.effect.each([
+        { kind: 'builder', write: Effect.ignore(writeSettings) },
+        { kind: 'raw', write: writeTagsRaw }
+    ])('ignores a $kind write wherever it yields to the close', ({ write }) =>
+        Effect.gen(function* () {
+            const results = yield* Effect.forEach(
+                Array.from({ length: 60 }, (_, index) => index + 1),
+                yieldAt => closeWhileWriteYields(write, yieldAt)
+            );
+            const yielded = results.filter(({ hasYielded }) => hasYielded);
+
+            expect(yielded.length).toBeGreaterThan(10);
+            expect(yielded.length).toBeLessThan(results.length);
+            expect(yielded.flatMap(({ announced }) => announced)).toEqual([]);
+        })
     );
 
     it.effect('refreshes writes of the next connection while the closed one stays silent', () =>

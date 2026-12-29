@@ -168,8 +168,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         yield* Scope.addFinalizer(scope, Effect.andThen(Ref.set(isClosed, true), databaseChangeService.discardPending));
 
         const primary = yield* makeEffectSqliteClientDatabase(writer, {
-            onMutate: mutation =>
-                Effect.flatMap(Ref.get(isClosed), closed => (closed ? Effect.void : databaseChangeService.record(mutation))),
+            onMutate: mutation => databaseChangeService.record(mutation, () => Ref.getUnsafe(isClosed)),
             runQuery: identity
         });
         const createReplica = (reader: SqlClient.SqlClient) =>

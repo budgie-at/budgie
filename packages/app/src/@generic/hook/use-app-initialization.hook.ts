@@ -132,9 +132,7 @@ const initializeAppServices = Effect.gen(function* () {
     const appDataSyncService = yield* AppDataSyncService;
     const onboardingService = yield* OnboardingService;
 
-    yield* Effect.flatMap(DatabaseChangeService, service =>
-        service.refreshWhenIdle(SubscriptionRef.changes(workload.foregroundCount))
-    ).pipe(Effect.forkDetach);
+    yield* Effect.flatMap(DatabaseChangeService, service => service.refreshWhenIdle(SubscriptionRef.changes(workload.foregroundCount)));
     yield* Effect.forkDetach(appDataSyncService.drainWalletCapturesOnInvocation);
     yield* registerBackgroundTasks;
     yield* Effect.flatMap(WidgetSnapshotService, service => service.start());
