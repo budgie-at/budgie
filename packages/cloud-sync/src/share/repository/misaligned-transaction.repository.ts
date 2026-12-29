@@ -6,7 +6,7 @@ import { isNotEmptyArray } from '@rnw-community/shared';
 
 const hasRowsOutsidePersonalZone = Db.unsafeRead(
     `SELECT 1 AS isFound WHERE ${['accounts', 'transactions', 'transaction_entries', 'transaction_rejected_groups']
-        .map(tableName => `EXISTS (SELECT 1 FROM ${tableName} WHERE sync_zone < ?1 OR sync_zone > ?1)`)
+        .map(tableName => `(SELECT MIN(sync_zone) FROM ${tableName}) < ?1 OR (SELECT MAX(sync_zone) FROM ${tableName}) > ?1`)
         .join(' OR ')}`,
     [PERSONAL_SYNC_ZONE]
 ).pipe(Effect.map(isNotEmptyArray));

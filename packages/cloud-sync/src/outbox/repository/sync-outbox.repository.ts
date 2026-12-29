@@ -11,7 +11,7 @@ import {
     SYNC_MOVED_FROM_MARKER_PREFIX,
     SYNC_MOVED_TO_MARKER_PREFIX
 } from '@budgie/contracts';
-import { and, asc, count, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -29,6 +29,7 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>()('@budgie/cloud-sync/SyncOutboxRepository', {
     make: Effect.sync(() => {
         const pendingSortLimit = 1000;
+        const pendingSeekLimit = 10_000;
         const readColumn = <TColumn extends SQLiteColumn>(column: TColumn) => sql`${column}`.mapWith(column);
 
         const enqueueRows = Effect.fnUntraced(function* (syncZone: string, isUnrecordedOnly: boolean) {
@@ -145,6 +146,13 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                         .limit(1)
                         .offset(pendingSortLimit)
                 );
+                const isLargeQueue = isNotEmptyArray(beyondSortLimit);
+                const firstSendableId = sql`coalesce(
+                    (SELECT min(id) FROM (SELECT id, sync_zone FROM sync_outbox ORDER BY id LIMIT ${pendingSortLimit})
+                        WHERE ${inArray(sql`sync_zone`, [...sendableZones])}),
+                    (SELECT CASE WHEN count(*) < ${pendingSeekLimit} THEN min(id) END
+                        FROM (SELECT id FROM ${byZone} WHERE ${isSendable} LIMIT ${pendingSeekLimit})),
+                    (SELECT min(id) FROM sync_outbox))`;
 
                 return yield* Db.query(db =>
                     db
@@ -158,9 +166,10 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                             syncRevision: readColumn(table.syncRevision),
                             createdAt: readColumn(table.createdAt)
                         })
-                        .from(isNotEmptyArray(beyondSortLimit) ? sql`${table} NOT INDEXED` : byZone)
+                        .from(isLargeQueue ? sql`${table} NOT INDEXED` : byZone)
                         .where(
                             and(
+                                ...(isLargeQueue ? [gte(table.id, firstSendableId)] : []),
                                 isSendable,
                                 sql`(${table.operation} <> ${SyncOutboxOperationEnum.DELETE} OR NOT EXISTS (
                                     SELECT 1 FROM sync_outbox destination, json_each(destination.changed_columns) marker

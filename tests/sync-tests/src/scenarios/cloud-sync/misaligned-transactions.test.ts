@@ -15,11 +15,15 @@ const seedPersonalExpense = Effect.gen(function* () {
 });
 
 describe('cloud-sync/misaligned-transactions', () => {
-    it.effect('reads no ledger rows while everything is personal', () =>
+    it.effect.each([
+        { statistics: 'shipped', prepare: Effect.void },
+        { statistics: 'stale one-row', prepare: testDb.$client.unsafe('ANALYZE') }
+    ])('reads no ledger rows while everything is personal with $statistics statistics', ({ prepare }) =>
         Effect.gen(function* () {
             const repository = yield* HouseholdShareRepository;
 
             yield* seedPersonalExpense;
+            yield* prepare;
 
             const plan = yield* explainQueryPlan(repository.findMisalignedTransactionIds);
 

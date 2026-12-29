@@ -96,6 +96,56 @@ describe('cloud-sync/upload-service', () => {
                 );
                 expect(plan.some(step => step.includes('ORDER BY'))).toBe(isSorted);
                 expect(plan.some(step => step === 'SCAN sync_outbox')).toBe(!isSorted);
+                expect(plan.includes('SEARCH sync_outbox USING INTEGER PRIMARY KEY (rowid>?)')).toBe(!isSorted);
+            })
+        )
+    );
+
+    it.effect.each([
+        { position: 'behind a paused backlog', leading: 0, sendable: 1001, firstId: 1, syncIdStep: -1, expected: [1502, 1503, 1504] },
+        {
+            position: 'around a paused backlog with negative ids',
+            leading: 1,
+            sendable: 1001,
+            firstId: -5000,
+            syncIdStep: -1,
+            expected: [1, 1503, 1504]
+        },
+        {
+            position: 'behind a paused backlog past the seek limit',
+            leading: 0,
+            sendable: 11_000,
+            firstId: 1,
+            syncIdStep: 1,
+            expected: [1502, 1503, 1504]
+        }
+    ])('reads sendable rows $position in outbox order and skips the held one', ({ leading, sendable, firstId, syncIdStep, expected }) =>
+        withUnorderedSelectsReversed(
+            Effect.gen(function* () {
+                const outbox = yield* SyncOutboxRepository;
+
+                yield* clearOutbox;
+                yield* testDb.$client.unsafe(
+                    `WITH RECURSIVE ids(position) AS (SELECT 1 UNION ALL SELECT position + 1 FROM ids WHERE position < ?1 + 1500 + ?3)
+                    INSERT INTO sync_outbox (id, record_type, sync_zone, sync_id)
+                    SELECT position + ?2 - 1, 'Transaction', CASE WHEN position > ?1 AND position <= ?1 + 1500 THEN 'household' ELSE 'personal' END,
+                        'row-' || (50000 + CAST(?4 AS INTEGER) * position) FROM ids ORDER BY position`,
+                    [leading, firstId, sendable, syncIdStep]
+                );
+                yield* testDb.$client.unsafe(
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                    VALUES ('personal', ?, 'Transaction', 'Account', 'missing', '{}')`,
+                    [`row-${50_000 + syncIdStep * (leading + 1501)}`]
+                );
+
+                const pending = yield* outbox.findPending(3, [PERSONAL_SYNC_ZONE]);
+                const plan = yield* explainQueryPlan(outbox.findPending(3, [PERSONAL_SYNC_ZONE]));
+
+                expect(pending.map(({ syncId }) => syncId)).toEqual(expected.map(position => `row-${50_000 + syncIdStep * position}`));
+                expect(plan).toContain('SEARCH sync_outbox USING INTEGER PRIMARY KEY (rowid>?)');
+                expect(
+                    plan.filter(step => step === 'SEARCH sync_outbox USING COVERING INDEX sync_outbox_record_unq (sync_zone=?)')
+                ).toHaveLength(2);
             })
         )
     );
