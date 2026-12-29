@@ -4,7 +4,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -88,7 +89,7 @@ const REPLACEMENT_MATCHING_BANK_TRANSACTION_COUNT_SQL = `
     INNER JOIN transactions replacement_bank_transaction
         ON replacement_bank_transaction.id = replacement_bank_entry.transaction_id
         AND replacement_bank_transaction.deleted_at IS NULL
-        AND replacement_bank_transaction.consolidation_parent_transaction_id IS NULL
+        AND replacement_bank_transaction.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('replacement_bank_transaction')}
         AND replacement_bank_transaction.consolidation_type IS NULL
         AND replacement_bank_transaction.operated_at BETWEEN candidate.p2pSourceOperatedAt - ${TRANSFER_PAIR_P2P_FIAT_TIME_WINDOW_SECONDS}
             AND candidate.p2pSourceOperatedAt + ${TRANSFER_PAIR_P2P_FIAT_TIME_WINDOW_SECONDS}
@@ -133,7 +134,7 @@ const SCOPED_REPLACEMENT_SOURCE_CONDITION_SQL = `
             INNER JOIN transactions scoped_replacement_bank_transaction
                 ON scoped_replacement_bank_transaction.id = scoped_replacement_bank_entry.transaction_id
                 AND scoped_replacement_bank_transaction.deleted_at IS NULL
-                AND scoped_replacement_bank_transaction.consolidation_parent_transaction_id IS NULL
+                AND scoped_replacement_bank_transaction.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('scoped_replacement_bank_transaction')}
                 AND scoped_replacement_bank_transaction.consolidation_type IS NULL
                 AND scoped_replacement_bank_transaction.id IN (SELECT id FROM scoped_ids)
                 AND scoped_replacement_bank_transaction.operated_at BETWEEN p2p_source.operated_at - ${TRANSFER_PAIR_P2P_FIAT_TIME_WINDOW_SECONDS}
@@ -200,7 +201,7 @@ export const buildP2pFiatAuthoritativeRepairCandidateSql = (scope: Consolidation
                 ${buildConsolidationScanScopeSql(scope, 'p2p_source.operated_at')}
             WHERE canonical.type = '${TransactionTypeEnum.TRANSFER}'
                 AND canonical.consolidation_type = '${TransactionConsolidationTypeEnum.P2P_FIAT_TRANSFER}'
-                AND canonical.consolidation_parent_transaction_id IS NULL
+                AND canonical.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('canonical')}
                 AND canonical.updated_by IS NULL
                 AND canonical.deleted_at IS NULL
                 AND (

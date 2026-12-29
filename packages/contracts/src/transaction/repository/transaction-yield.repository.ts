@@ -13,6 +13,7 @@ import { Db } from '../../@generic/service/db.service';
 import { AccountTypeEnum } from '../../account/enum/account-type.enum';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { INVESTMENTS_CATEGORY_ID } from '../../category/constant/investments-category-id.constant';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { CategorySourceEnum } from '../../transaction-entry/enum/category-source.enum';
 import { TransactionEntryKindEnum } from '../../transaction-entry/enum/transaction-entry-kind.enum';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
@@ -34,6 +35,7 @@ export class TransactionYieldRepository extends Context.Service<TransactionYield
             const buildUnclassifiedYieldCondition = (query: YieldTagCandidateQueryInterface) =>
                 and(
                     transactionFilters.buildVisibleTransactionCondition(),
+                    isOwnRow(TransactionEntityTable),
                     isNull(TransactionEntityTable.yieldKind),
                     inArray(TransactionEntityTable.type, [TransactionTypeEnum.INCOME, TransactionTypeEnum.EXPENSE]),
                     or(
@@ -173,6 +175,7 @@ export class TransactionYieldRepository extends Context.Service<TransactionYield
                             .where(
                                 and(
                                     transactionFilters.buildVisibleTransactionCondition(),
+                                    isOwnRow(TransactionEntityTable),
                                     eq(TransactionEntityTable.type, TransactionTypeEnum.INCOME),
                                     isNull(TransactionEntityTable.yieldKind),
                                     inArray(TransactionEntityTable.externalSource, [...externalSources]),

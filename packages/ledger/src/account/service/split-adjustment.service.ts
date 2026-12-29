@@ -136,7 +136,7 @@ export class SplitAdjustmentService extends Context.Service<SplitAdjustmentServi
 
                 yield* Db.transaction(
                     Effect.gen(function* () {
-                        const accounts = (yield* accountRepository.getAllActiveAccounts).filter(
+                        const accounts = (yield* accountRepository.findOwnActiveAccounts).filter(
                             account => isDefined(account.syncId) && (!isDefined(accountIds) || accountIds.includes(account.id))
                         );
                         const holdings = yield* wealthSeriesService.loadSplitHoldings(baseInstrument.id, accounts);

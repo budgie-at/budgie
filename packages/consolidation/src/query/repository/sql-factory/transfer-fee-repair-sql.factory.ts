@@ -1,4 +1,10 @@
-import { CategorySourceEnum, TransactionConsolidationTypeEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
+import {
+    CategorySourceEnum,
+    TransactionConsolidationTypeEnum,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum,
+    buildIsOwnRowSql
+} from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -51,7 +57,7 @@ const buildMovedTransferFeesCteSql = (canonicalTransactionId: number | null): st
         WHERE canonical.deleted_at IS NULL
             ${isDefined(canonicalTransactionId) ? `AND canonical.id = ${canonicalTransactionId}` : ''}
             AND canonical.type = '${TransactionTypeEnum.TRANSFER}'
-            AND canonical.consolidation_parent_transaction_id IS NULL
+            AND canonical.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('canonical')}
             AND canonical.updated_by IS NULL
             AND canonical.consolidation_type IN (
                 '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}',

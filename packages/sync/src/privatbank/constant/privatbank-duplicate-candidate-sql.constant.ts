@@ -1,4 +1,4 @@
-import { PRIVATBANK_STATEMENT_TIME_ID_SINCE } from '@budgie/contracts';
+import { PRIVATBANK_STATEMENT_TIME_ID_SINCE, buildIsOwnRowSql } from '@budgie/contracts';
 
 const SAME_IMPORT_MAX_SECONDS = 600;
 
@@ -10,7 +10,7 @@ WITH payments AS (
     SELECT tx.id, tx.created_at, tx.created_at AS imported_at, tx.import_fingerprint, tx.operated_at, 0 AS is_merged, ${buildEntryMatchKeySql('tx', 'entry')} AS match_key
     FROM transactions tx
     INNER JOIN transaction_entries entry ON entry.transaction_id = tx.id AND entry.deleted_at IS NULL AND entry.original_transaction_id IS NULL AND entry.type <> 'FEE'
-    WHERE tx.external_source = 'PRIVATBANK' AND tx.deleted_at IS NULL AND tx.consolidation_parent_transaction_id IS NULL
+    WHERE ${buildIsOwnRowSql('tx')} AND tx.external_source = 'PRIVATBANK' AND tx.deleted_at IS NULL AND tx.consolidation_parent_transaction_id IS NULL
     UNION ALL
     SELECT source.id, source.created_at, source.created_at, source.import_fingerprint, source.operated_at, 1, ${buildEntryMatchKeySql('source', 'moved')}
     FROM transactions source

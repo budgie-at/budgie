@@ -1,4 +1,4 @@
-import { BudgetLimitSourceEnum, BudgetRolloverModeEnum, Db } from '@budgie/contracts';
+import { BudgetLimitSourceEnum, BudgetRolloverModeEnum, Db, OWN_SYNC_ZONES } from '@budgie/contracts';
 import { addMilliseconds } from 'date-fns/addMilliseconds';
 import { addMonths } from 'date-fns/addMonths';
 import { min } from 'date-fns/min';
@@ -432,7 +432,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             closeDuePeriods: Effect.fn('BudgetPeriodCloseService.closeDuePeriods')(function* (now: Date) {
                 const budget = yield* budgetRepository.findMain;
 
-                if (!isDefined(budget) || !isPositiveNumber(budget.instrumentId)) {
+                if (!isDefined(budget) || !OWN_SYNC_ZONES.includes(budget.syncZone) || !isPositiveNumber(budget.instrumentId)) {
                     return;
                 }
 

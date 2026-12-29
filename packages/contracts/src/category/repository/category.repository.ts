@@ -14,6 +14,7 @@ import { makeTranslatableRepository } from '../../@generic/utils/make-translatab
 import { DefaultCategoryTranslationEntityTable } from '../../category-translation/table/default-category-translation-entity.table';
 import { PERSONAL_SYNC_ZONE } from '../../cloud-sync/constant/personal-sync-zone.constant';
 import { deriveSeedSyncId } from '../../cloud-sync/utils/derive-seed-sync-id.util';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { CommentEmbeddingEntityTable } from '../../comment-embedding/table/comment-embedding-entity.table';
 import { MerchantEmbeddingEntityTable } from '../../merchant-embedding/table/merchant-embedding-entity.table';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
@@ -217,7 +218,7 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                 Db.query(db => buildLocalizedCategoryBaseQuery(db, language).where(inArray(CategoryEntityTable.id, ids))),
             findAllNonSystem: Db.query(db =>
                 db.query.CategoryEntityTable.findMany({
-                    where: { isSystemCategory: false }
+                    where: { RAW: isOwnRow, isSystemCategory: false }
                 })
             )
         };

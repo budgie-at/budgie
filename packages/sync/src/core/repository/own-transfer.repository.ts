@@ -13,7 +13,8 @@ import {
     TransactionTypeEnum,
     UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID,
     buildNotRejectedPairCondition,
-    transactionFilters
+    transactionFilters,
+    isOwnRow
 } from '@budgie/contracts';
 import { and, eq, gt, gte, inArray, isNull, like, lte, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
@@ -40,6 +41,7 @@ export class OwnTransferRepository extends Context.Service<OwnTransferRepository
                 .where(
                     and(
                         transactionFilters.buildVisibleTransactionCondition(),
+                        isOwnRow(TransactionEntityTable),
                         isNull(AccountEntityTable.deletedAt),
                         transactionFilters.buildCategorizableEntryCondition(),
                         entryCondition
@@ -210,13 +212,14 @@ export class OwnTransferRepository extends Context.Service<OwnTransferRepository
                                 ),
                                 inArray(source.id, transactionIds),
                                 transactionFilters.buildVisibleTransactionCondition(),
+                                isOwnRow(TransactionEntityTable),
                                 isNull(TransactionEntityTable.consolidationType)
                             )
                         );
                 }),
             findAccounts: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
-                    where: { deletedAt: { isNull: true }, isExternal: false, NOT: { type: AccountTypeEnum.DEBT } },
+                    where: { RAW: isOwnRow, deletedAt: { isNull: true }, isExternal: false, NOT: { type: AccountTypeEnum.DEBT } },
                     with: { instrument: { columns: { type: true } } }
                 })
             ),

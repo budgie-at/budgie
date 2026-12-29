@@ -6,6 +6,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from '../constant/bank-authoritative-account-types.constant';
 import { AccountCreateEntityInterface } from '../entity/account-create-entity.interface';
 import { AccountUpdateEntityInterface } from '../entity/account-update-entity.interface';
@@ -23,6 +24,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
             const { debtType, excludeTypes, includeTypes, excludeAccountId, onlyActive } = filter;
 
             return {
+                RAW: isOwnRow,
                 parentId: { isNull: true },
                 deletedAt: { isNull: true },
                 titleSearch: { like: `%${search.toLowerCase()}%` },
@@ -73,7 +75,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
 
                 return yield* Db.query(db =>
                     db.query.AccountEntityTable.findMany({
-                        where: { externalId: { in: externalIds }, deletedAt: { isNull: true } }
+                        where: { RAW: isOwnRow, externalId: { in: externalIds }, deletedAt: { isNull: true } }
                     })
                 );
             }),
@@ -84,7 +86,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
 
                 return yield* Db.query(db =>
                     db.query.AccountEntityTable.findMany({
-                        where: { iban: { in: ibans }, deletedAt: { isNull: true } }
+                        where: { RAW: isOwnRow, iban: { in: ibans }, deletedAt: { isNull: true } }
                     })
                 );
             }),
@@ -96,7 +98,9 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 }
 
                 return yield* Db.query(db =>
-                    db.query.AccountEntityTable.findMany({ where: { OR: [{ externalId: { in: keys } }, { iban: { in: keys } }] } })
+                    db.query.AccountEntityTable.findMany({
+                        where: { RAW: isOwnRow, OR: [{ externalId: { in: keys } }, { iban: { in: keys } }] }
+                    })
                 );
             }),
             findExternalIdAliases: Effect.fn('AccountRepository.findExternalIdAliases')(function* (externalIds: string[]) {
@@ -109,7 +113,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         .select({ externalId: AccountExternalIdEntityTable.externalId, account: getTableColumns(AccountEntityTable) })
                         .from(AccountExternalIdEntityTable)
                         .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, AccountExternalIdEntityTable.accountId))
-                        .where(inArray(AccountExternalIdEntityTable.externalId, externalIds))
+                        .where(and(isOwnRow(AccountExternalIdEntityTable), inArray(AccountExternalIdEntityTable.externalId, externalIds)))
                 );
             }),
             addExternalIdAlias: (externalId: string, accountId: number) =>
@@ -156,12 +160,15 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         .where(and(eq(AccountEntityTable.id, id), eq(AccountEntityTable.isExternal, false)))
                         .returning({ id: AccountEntityTable.id })
                 ),
-            findExternal: Db.query(db => db.query.AccountEntityTable.findMany({ where: { isExternal: true } })),
+            findExternal: Db.query(db => db.query.AccountEntityTable.findMany({ where: { RAW: isOwnRow, isExternal: true } })),
             deleteById: (id: number) => Db.query(db => db.delete(AccountEntityTable).where(eq(AccountEntityTable.id, id))),
             getAllActiveAccounts: Db.query(db => db.select().from(AccountEntityTable).where(isNull(AccountEntityTable.deletedAt))),
+            findOwnActiveAccounts: Db.query(db =>
+                db.query.AccountEntityTable.findMany({ where: { RAW: isOwnRow, deletedAt: { isNull: true } } })
+            ),
             findActiveInstallmentAccounts: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
-                    where: { deletedAt: { isNull: true }, debtType: AccountDebtTypeEnum.INSTALLMENT }
+                    where: { RAW: isOwnRow, deletedAt: { isNull: true }, debtType: AccountDebtTypeEnum.INSTALLMENT }
                 })
             ),
             getAllActiveAccountsExceptBankAuthoritative: Db.query(db =>
@@ -186,7 +193,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
             findByExternalSource: (externalSource: ExternalSourceEnum) =>
                 Db.query(db =>
                     db.query.AccountEntityTable.findMany({
-                        where: { externalSource, deletedAt: { isNull: true } }
+                        where: { RAW: isOwnRow, externalSource, deletedAt: { isNull: true } }
                     })
                 ),
             bulkCreate,

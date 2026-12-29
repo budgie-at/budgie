@@ -9,7 +9,6 @@ import {
     BudgetKindEnum,
     Db,
     ExchangeRateEntityTable,
-    HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     TransactionConsolidationTypeEnum,
     TransactionEntityTable,
@@ -18,12 +17,13 @@ import {
     TransactionTagsEntityTable,
     TransactionTypeEnum,
     buildHouseholdOwnershipSql,
+    isOwnRow,
     SyncRecordTypeEnum,
     YieldKindEnum,
     buildSpendingEntryCondition
 } from '@budgie/contracts';
 import { startOfDay } from 'date-fns/startOfDay';
-import { and, asc, between, eq, gte, isNull, min, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gte, isNull, min, ne, notInArray, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -102,9 +102,9 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
             );
 
         const buildBudgetScopeConditions = (budgetSyncZone: string) =>
-            budgetSyncZone === HOUSEHOLD_SYNC_ZONE
-                ? [eq(AccountEntityTable.syncZone, HOUSEHOLD_SYNC_ZONE)]
-                : [buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)];
+            budgetSyncZone === PERSONAL_SYNC_ZONE
+                ? [buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)]
+                : [ne(AccountEntityTable.syncZone, PERSONAL_SYNC_ZONE)];
 
         const buildEntryQuery = <TSelection extends SelectedFields>(
             db: DB,
@@ -167,7 +167,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
             findMain: Db.query(db =>
                 db.query.BudgetEntityTable.findFirst({
                     where: { deletedAt: { isNull: true }, kind: BudgetKindEnum.MAIN },
-                    orderBy: { updatedAt: 'desc' }
+                    orderBy: budget => [desc(isOwnRow(budget)), desc(budget.updatedAt)]
                 })
             ),
             findAllMain: Db.query(db =>
@@ -200,7 +200,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                 db
                     .select({ earliest: min(TransactionEntityTable.operatedAt) })
                     .from(TransactionEntityTable)
-                    .where(isNull(TransactionEntityTable.deletedAt))
+                    .where(and(isOwnRow(TransactionEntityTable), isNull(TransactionEntityTable.deletedAt)))
             ).pipe(Effect.map(([row]) => row.earliest ?? null)),
             findBudgetSpentEntries: (
                 periodStart: Date,

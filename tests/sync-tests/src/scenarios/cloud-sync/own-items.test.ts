@@ -239,7 +239,10 @@ it.effect('the family sees the debts of a shared account without a payment that 
         yield* partner.expectCount(`debt_events WHERE sync_zone = 'a' AND transaction_id IS NULL AND amount = 10`, 1);
         yield* phone.share(shared);
         yield* settle;
-        yield* partner.expectCount(`debt_events WHERE sync_zone = 'a' AND transaction_id IS NOT NULL AND transaction_entry_id IS NOT NULL`, 1);
+        yield* partner.expectCount(
+            `debt_events WHERE sync_zone = 'a' AND transaction_id IS NOT NULL AND transaction_entry_id IS NOT NULL`,
+            1
+        );
         yield* phone.remove('tx-expense', 'hard');
         yield* settle;
         yield* partner.expectCount(`debt_events WHERE sync_zone = 'a'`, 0);

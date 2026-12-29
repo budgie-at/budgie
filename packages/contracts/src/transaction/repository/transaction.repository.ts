@@ -2,6 +2,8 @@ import * as Arr from 'effect/Array';
 import * as DateTime from 'effect/DateTime';
 
 import { SyncRecordTypeEnum } from '../../cloud-sync/enum/sync-record-type.enum';
+import { buildIsOwnRowSql } from '../../cloud-sync/utils/build-is-own-row-sql.util';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 /* eslint-disable max-lines -- Transaction repository is the kitchen sink for tx queries + filter builders + bank-sync helpers */
 import {
     SQL,
@@ -112,7 +114,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
         ) =>
             Db.query(db =>
                 db.query.TransactionEntityTable.findMany({
-                    where: { ...where, deletedAt: { isNull: true }, consolidationParentTransactionId: { isNull: true } },
+                    where: { ...where, RAW: isOwnRow, deletedAt: { isNull: true }, consolidationParentTransactionId: { isNull: true } },
                     with: { [TransactionAssociationEnum.ENTRIES]: { where: transactionFilters.ledgerEntryFilter } },
                     ...(isDefined(orderBy) && { orderBy })
                 })
@@ -369,6 +371,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 return yield* Db.query(db =>
                     db.query.TransactionEntityTable.findMany({
                         where: {
+                            RAW: isOwnRow,
                             deletedAt: { isNull: true },
                             consolidationParentTransactionId: { isNull: true },
                             type: { in: [TransactionTypeEnum.INCOME, TransactionTypeEnum.EXPENSE] },
@@ -393,6 +396,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     Db.query(db =>
                         db.query.TransactionEntityTable.findMany({
                             where: {
+                                RAW: isOwnRow,
                                 id: { in: chunk },
                                 deletedAt: { isNull: true },
                                 consolidationParentTransactionId: { isNull: true },
@@ -643,6 +647,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 WHERE te.mcc_category_id = ?
                   AND te.category_id IS NOT NULL
                   AND t.deleted_at IS NULL
+                  AND ${buildIsOwnRowSql('t')}
                   AND te.deleted_at IS NULL
             )
             SELECT category_id AS categoryId, COUNT(*) AS count
@@ -707,6 +712,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         orderBy: (transaction, { desc }) => [desc(transaction.id)],
                         limit,
                         where: {
+                            RAW: isOwnRow,
                             deletedAt: { isNull: true },
                             consolidationParentTransactionId: { isNull: true },
                             type: { ne: TransactionTypeEnum.ADJUSTMENT },
@@ -946,6 +952,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         .from(TransactionEntityTable)
                         .where(
                             and(
+                                isOwnRow(TransactionEntityTable),
                                 isNull(TransactionEntityTable.deletedAt),
                                 eq(TransactionEntityTable.externalSource, externalSource),
                                 like(TransactionEntityTable.title, `${titlePrefix}%`),

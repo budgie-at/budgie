@@ -49,7 +49,7 @@ const atStep = (step: OnboardingStepEnum, createdAt = DEFAULT_SETTINGS.createdAt
     return Layer.effect(OnboardingService, OnboardingService.make).pipe(
         Layer.provide([
             Layer.mock(AccountService)({ create }),
-            Layer.mock(AccountRepository)({ getAllActiveAccounts: Effect.succeed([]) }),
+            Layer.mock(AccountRepository)({ findOwnActiveAccounts: Effect.succeed([]) }),
             Layer.mock(InstrumentRepository)({}),
             Layer.mock(SettingsRepository)({
                 getSettings: () => Effect.sync(getSettings),

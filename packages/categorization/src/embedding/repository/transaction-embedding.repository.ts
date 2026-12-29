@@ -6,7 +6,8 @@ import {
     MccCategoryEntityTable,
     TransactionEntityTable,
     TransactionEntryEntityTable,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    isOwnRow
 } from '@budgie/contracts';
 import { and, count, desc, eq, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
@@ -210,7 +211,10 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                 ),
 
                 markAllForEmbedding: Db.query(db =>
-                    db.update(TransactionEntityTable).set({ needsEmbedding: true }).where(isNull(TransactionEntityTable.deletedAt))
+                    db
+                        .update(TransactionEntityTable)
+                        .set({ needsEmbedding: true })
+                        .where(and(isOwnRow(TransactionEntityTable), isNull(TransactionEntityTable.deletedAt)))
                 )
             };
         })

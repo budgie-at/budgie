@@ -3,7 +3,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS } from '../../../shared/constant/transfer-pair-fast-time-window.constant';
@@ -53,7 +54,7 @@ export const BRIDGE_CLAIM_REPAIR_CANDIDATES_SQL = `
                     INNER JOIN transactions fx_expense ON
                         fx_expense.type = '${TransactionTypeEnum.EXPENSE}'
                         AND fx_expense.deleted_at IS NULL
-                        AND fx_expense.consolidation_parent_transaction_id IS NULL
+                        AND fx_expense.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('fx_expense')}
                         AND fx_expense.operated_at BETWEEN claimed_income.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                             AND claimed_income.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     INNER JOIN transaction_entries fx_expense_entry ON
@@ -75,7 +76,7 @@ export const BRIDGE_CLAIM_REPAIR_CANDIDATES_SQL = `
                     WHERE canonical.type = '${TransactionTypeEnum.TRANSFER}'
                         AND canonical.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
                         AND canonical.deleted_at IS NULL
-                        AND canonical.consolidation_parent_transaction_id IS NULL
+                        AND canonical.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('canonical')}
                         AND canonical.updated_by IS NULL
                         AND fx_instrument.id != income_instrument.id
                         AND (

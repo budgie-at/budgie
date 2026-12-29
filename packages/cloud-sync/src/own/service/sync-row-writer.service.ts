@@ -305,7 +305,10 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
             return records.map(({ fields, ...record }) => ({
                 ...record,
                 fields: {
-                    ...omitSyncFields(fields, isRemoved(fields['transactionSyncId']) ? ['transactionSyncId', 'transactionEntrySyncId'] : []),
+                    ...omitSyncFields(
+                        fields,
+                        isRemoved(fields['transactionSyncId']) ? ['transactionSyncId', 'transactionEntrySyncId'] : []
+                    ),
                     ...(isDefined(fields['transactionSyncId']) &&
                         (isRemoved(fields['transactionSyncId']) || !isOwner(record.syncId, fields['transactionSyncId'])) && {
                             deletedAt: fields['operatedAt']

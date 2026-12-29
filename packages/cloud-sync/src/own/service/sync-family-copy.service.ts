@@ -89,10 +89,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                     const fields = projectSyncFields(recordType, syncId, doc, graph);
 
                     return openIds.has(syncId)
-                        ? omitSyncFields(fields, [
-                              'integrationSyncId',
-                              ...(openIds.has(fields['parentSyncId']) ? [] : ['parentSyncId'])
-                          ])
+                        ? omitSyncFields(fields, ['integrationSyncId', ...(openIds.has(fields['parentSyncId']) ? [] : ['parentSyncId'])])
                         : null;
                 }
 
