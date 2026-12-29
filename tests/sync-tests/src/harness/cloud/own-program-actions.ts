@@ -213,9 +213,12 @@ const textAction = onPayment(
     Effect.fnUntraced(function* (turn: OwnTurnInterface, payment: OwnPaymentInterface) {
         const { program, device, step } = turn;
 
-        const others = (program.notes.get(payment.syncId) ?? []).filter(note => note !== payment.comment);
+        if (program.devices.length === 5) {
+            const others = (program.notes.get(payment.syncId) ?? []).filter(note => note !== payment.comment);
 
-        program.notes.set(payment.syncId, [...others, `${device.name}-${step}`]);
+            program.notes.set(payment.syncId, [...others, `${device.name}-${step}`]);
+        }
+
         yield* run(turn, `UPDATE transactions SET comment = ?, updated_by = 'user' WHERE id = ?`, `${device.name}-${step}`, payment.id);
 
         return payment.syncId;

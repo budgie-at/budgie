@@ -109,7 +109,7 @@ export const editsOf = (database: DB) => {
     const withServices = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof mergeServices> | Db>) =>
         effect.pipe(Effect.provide(mergeServices), Effect.provideService(Db, database));
     const onServices = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof mergeServices> | Db>) =>
-        withServices(effect).pipe(Effect.andThen(assertStoredBalancesMatchLedger(database)));
+        withServices(effect).pipe(Effect.tap(assertStoredBalancesMatchLedger(database)));
     const undoById = (id: number) => onServices(Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(id)));
 
     return {
