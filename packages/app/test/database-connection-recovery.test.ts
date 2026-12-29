@@ -1,4 +1,4 @@
-import { beforeEach, vi } from 'bun:test';
+import { afterEach, beforeEach, vi } from 'bun:test';
 import { inspect } from 'node:util';
 
 import { CloudSyncRestorePhaseEnum, CloudSyncStateStore } from '@budgie/cloud-sync';
@@ -6,10 +6,12 @@ import { SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
+import * as Fiber from 'effect/Fiber';
 import * as Layer from 'effect/Layer';
 import * as Logger from 'effect/Logger';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Scope from 'effect/Scope';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { DatabaseOpenError } from '../src/@generic/drizzle/error/database-open.error';
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
@@ -34,14 +36,29 @@ import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
 const nextOpens = vi.hoisted<Effect.Effect<unknown, unknown, Scope.Scope | Reactivity.Reactivity>[]>(() => []);
 const closeWrites = vi.hoisted(() => new Map<string, string>());
+const heldCachedKey = vi.hoisted(() => new Map<string, PromiseWithResolvers<void>>());
 const capturedStatements = vi.hoisted<{ current: string[][] | null; existingVectorTables: readonly string[] }>(() => ({
     current: null,
     existingVectorTables: []
 }));
 
-vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
-vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
+vi.mock('expo-secure-store', async () => {
+    const fake = await import('./fixture/expo-secure-store-fake');
+    const holdCachedKey = <A>(operation: string, entryKey: string, call: () => Promise<A>) =>
+        (entryKey === 'database_raw_key' ? heldCachedKey.get(operation)?.promise.then(call) : undefined) ?? call();
+
+    return {
+        ...fake,
+        getItemAsync: (...parameters: Parameters<typeof fake.getItemAsync>) =>
+            holdCachedKey('read', parameters[0], () => fake.getItemAsync(...parameters)),
+        setItemAsync: (...parameters: Parameters<typeof fake.setItemAsync>) =>
+            holdCachedKey('write', parameters[0], () => fake.setItemAsync(...parameters)),
+        deleteItemAsync: (...parameters: Parameters<typeof fake.deleteItemAsync>) =>
+            holdCachedKey('delete', parameters[0], () => fake.deleteItemAsync(...parameters))
+    };
+});
+vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('@effect/sql-sqlite-react-native/SqliteClient', async () => ({ withAsyncQuery: (await import('effect/Function')).identity }));
 vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-app-fake'));
 vi.mock('../src/@generic/drizzle/utils/resolve-backup-file.util', async () => {
@@ -178,11 +195,13 @@ const changePin = (onCommit: Effect.Effect<void>) =>
     );
 const storePin = Effect.sync(() => void secrets.set('user_pin', 'new-pin'));
 const killBeforeStoringPin = changePin(Effect.sync(takeSnapshot).pipe(Effect.andThen(storePin))).pipe(Effect.andThen(restartAfterKill));
-const boot = Effect.exit(
+const settle = Effect.repeat(TestClock.adjust(0), { times: 20 });
+const openAtStartup = Effect.exit(
     Effect.flatMap(DatabaseConnectionService, () => Effect.void).pipe(
         Effect.provide(DatabaseConnectionService.layer.pipe(Layer.provide(Reactivity.layer)))
     )
 );
+const boot = Effect.tap(openAtStartup, () => settle);
 const readSyncState = Effect.flatMap(CloudSyncStateStore, store => store.read).pipe(Effect.provide(importDependenciesLayer));
 const databaseFiles = () => Object.fromEntries([...storage.files].filter(([path]) => path.startsWith('documents/SQLite/')));
 const expectBoot = (files: Record<string, string>, pin: string) =>
@@ -608,6 +627,23 @@ describe('raw key cache', () => {
             yield* expectBoot({ [databasePath]: liveContents }, pin);
             expect(openedKeys()).toEqual(writerAndReaders(pin));
         });
+    const holdCachedKey = (operation: 'read' | 'write' | 'delete') => {
+        const held = Promise.withResolvers<void>();
+        heldCachedKey.set(operation, held);
+
+        return Effect.andThen(Effect.sync(held.resolve), settle);
+    };
+    const startBoot = Effect.tap(Effect.forkChild(openAtStartup), () => settle);
+    const expectPinChangeAfter = (release: Effect.Effect<void>) =>
+        Effect.gen(function* () {
+            const changing = yield* Effect.forkChild(persistDatabaseKey('new-pin'));
+            yield* settle;
+            expect(changing.pollUnsafe()).toBeUndefined();
+
+            yield* release;
+            yield* Fiber.join(changing);
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'new-pin' });
+        });
     const expectPinFallback = Effect.gen(function* () {
         expect(Exit.isSuccess(yield* boot)).toBe(true);
         expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin', [RAW_KEY_ENTRY]: turnedOffKey });
@@ -625,6 +661,13 @@ describe('raw key cache', () => {
         storage.files.set(databasePath, contents);
         storage.files.set('backup', 'another-database-file@backup-pin');
         vi.mocked(openSqliteClient).mockClear();
+    });
+
+    afterEach(() => {
+        heldCachedKey.forEach(held => {
+            held.resolve();
+        });
+        heldCachedKey.clear();
     });
 
     it.effect('opens the writer and the readers with the cached key', () =>
@@ -728,6 +771,78 @@ describe('raw key cache', () => {
 
             expect(Exit.isSuccess(yield* boot)).toBe(true);
             expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+        })
+    );
+
+    it.effect('waits up to two seconds for the cached key and then opens with the PIN', () =>
+        Effect.gen(function* () {
+            const release = holdCachedKey('read');
+            const booting = yield* startBoot;
+            yield* TestClock.adjust('1999 millis');
+            expect(booting.pollUnsafe()).toBeUndefined();
+
+            yield* TestClock.adjust('1 millis');
+            yield* settle;
+            const isReady = booting.pollUnsafe() !== undefined;
+            yield* release;
+
+            expect(isReady).toBe(true);
+            expect(Exit.isSuccess(yield* Fiber.join(booting))).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin', [RAW_KEY_ENTRY]: cachedKey });
+        })
+    );
+
+    it.effect('uses a cached key that arrives within two seconds', () =>
+        Effect.gen(function* () {
+            const release = holdCachedKey('read');
+            const booting = yield* startBoot;
+            yield* TestClock.adjust('1 second');
+            yield* release;
+
+            expect(Exit.isSuccess(yield* Fiber.join(booting))).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders(`x'${key}${salt}'`));
+        })
+    );
+
+    it.effect('opens nothing and keeps the cached key when startup is cancelled while reading it', () =>
+        Effect.gen(function* () {
+            const release = holdCachedKey('read');
+            yield* Fiber.interrupt(yield* startBoot);
+            yield* release;
+            yield* TestClock.adjust('10 seconds');
+
+            expect(openSqliteClient).not.toHaveBeenCalled();
+            expect(storage.files.has(attemptPath)).toBe(false);
+            heldCachedKey.clear();
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(openedKeys()).toEqual(writerAndReaders(`x'${key}${salt}'`));
+        })
+    );
+
+    it.effect('opens with the PIN while a slow write turns the cached key off, and a PIN change waits for that write', () =>
+        Effect.gen(function* () {
+            storage.files.set(attemptPath, '');
+            const release = holdCachedKey('write');
+            const booting = yield* startBoot;
+
+            expect(booting.pollUnsafe()).toBeDefined();
+            expect(openedKeys()).toEqual(writerAndReaders('old-pin'));
+            expect(storage.files.has(attemptPath)).toBe(true);
+            yield* expectPinChangeAfter(release);
+            expect(storage.files.has(attemptPath)).toBe(false);
+        })
+    );
+
+    it.effect('starts a new install while a leftover key is slowly deleted, and a PIN change waits for that deletion', () =>
+        Effect.gen(function* () {
+            storage.files.clear();
+            const release = holdCachedKey('delete');
+            const booting = yield* startBoot;
+
+            expect(booting.pollUnsafe()).toBeDefined();
+            expect(secrets.has('user_pin')).toBe(false);
+            yield* expectPinChangeAfter(release);
         })
     );
 

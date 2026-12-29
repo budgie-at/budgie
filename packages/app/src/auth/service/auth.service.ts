@@ -7,12 +7,13 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import { isDefined, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
 import { DatabaseLifecycleOperationEnum } from '../../@generic/drizzle/enum/database-lifecycle-operation.enum';
 import { DatabaseLifecycleService } from '../../@generic/drizzle/service/database-lifecycle.service';
 import { DatabaseRekeyService } from '../../@generic/drizzle/service/database-rekey.service';
 import { RekeyParamsInterface } from '../../@generic/drizzle/service/interface/rekey-params.interface';
+import { databaseKeyCache } from '../../@generic/drizzle/utils/database-key-cache.util';
 import { persistDatabaseKey } from '../../@generic/drizzle/utils/persist-database-key.util';
 import { reloadApp } from '../../@generic/utils/reload-app.util';
 import { WidgetSnapshotService } from '../../widget/service/widget-snapshot.service';
@@ -82,11 +83,7 @@ export class AuthService extends Context.Service<AuthService>()('@budgie/app/Aut
 
         return {
             ensurePinBackgroundAccessibility: Effect.fn('AuthService.ensurePinBackgroundAccessibility')(function* () {
-                const pin = yield* getPin();
-
-                if (isNotEmptyString(pin)) {
-                    yield* Effect.promise(() => SecureStore.setItemAsync(PIN_KEY, pin, PIN_SECURE_STORE_OPTIONS));
-                }
+                yield* databaseKeyCache.refreshPin;
             }),
             getBiometricTypes: Effect.fn('AuthService.getBiometricTypes')(
                 function* () {

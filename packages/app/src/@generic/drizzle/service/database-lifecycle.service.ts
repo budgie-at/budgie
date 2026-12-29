@@ -15,6 +15,7 @@ import { HistoricalMarketDataDrainerService } from '../../../market-data/service
 import { RuleApplicationDrainerService } from '../../../rule/service/rule-application-drainer.service';
 import { transferConsolidationDrainerLayer } from '../../../sync/layer/transfer-consolidation-drainer.layer';
 import { Workload } from '../../service/workload.service';
+import { liveDatabaseGate } from '../utils/live-database-gate.util';
 
 import { DatabaseConnectionService } from './database-connection.service';
 
@@ -58,7 +59,7 @@ export class DatabaseLifecycleService extends Context.Service<DatabaseLifecycleS
             yield* historicalMarketDataDrainerService.cancelScheduledDrain;
             yield* workload.awaitForegroundIdle.pipe(Effect.timeoutOption(drainTimeoutMs));
             yield* workload
-                .runForeground(work)
+                .runForeground(liveDatabaseGate.replace(work))
                 .pipe(
                     Effect.onError(() =>
                         Effect.flatMap(Ref.get(isClosed), closed =>

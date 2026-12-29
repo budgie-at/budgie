@@ -5,6 +5,8 @@ import * as SecureStore from 'expo-secure-store';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
+import { PIN_KEY } from '../../../auth/constant/pin-key.constant';
+import { PIN_SECURE_STORE_OPTIONS } from '../../../auth/constant/pin-secure-store-options.constant';
 import { RAW_DATABASE_KEY, RAW_DATABASE_KEY_OPTIONS } from '../constant/raw-database-key.constant';
 
 import { readDatabaseKey } from './read-database-key.util';
@@ -19,6 +21,12 @@ const deleteCachedKey = Effect.promise(() => SecureStore.deleteItemAsync(RAW_DAT
 );
 
 export const databaseKeyCache = {
+    runInOrder: runLocked,
+    refreshPin: runLocked(
+        Effect.flatMap(readDatabaseKey, pin =>
+            isNotEmptyString(pin) ? Effect.promise(() => SecureStore.setItemAsync(PIN_KEY, pin, PIN_SECURE_STORE_OPTIONS)) : Effect.void
+        )
+    ),
     invalidate: (persistPin: Effect.Effect<void>) =>
         runLocked(Effect.suspend(() => Ref.set(currentLease, {})).pipe(Effect.andThen(deleteCachedKey), Effect.andThen(persistPin))),
     acquire: runLocked(

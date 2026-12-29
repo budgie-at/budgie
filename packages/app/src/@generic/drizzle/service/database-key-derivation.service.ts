@@ -19,6 +19,7 @@ import { waitForIdle } from '../../utils/wait-for-idle.util';
 import { DB_NAME } from '../constant/db-name.constant';
 import { advancePbkdf2 } from '../utils/advance-pbkdf2.util';
 import { databaseKeyCache } from '../utils/database-key-cache.util';
+import { liveDatabaseGate } from '../utils/live-database-gate.util';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
 import { startPbkdf2 } from '../utils/start-pbkdf2.util';
 import { toSqlcipherRawKey } from '../utils/to-sqlcipher-raw-key.util';
@@ -77,14 +78,27 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                     Effect.catchCauseIf(Cause.hasInterruptsOnly, () => runToCompletionInLane(effect))
                 );
 
+            const writeProgress = (salt: string, state: Pbkdf2StateInterface) =>
+                rawDatabaseKeyStore.write({
+                    salt,
+                    completedRounds: state.completedRounds,
+                    chain: bytesToHex(state.chain),
+                    accumulator: bytesToHex(state.accumulator)
+                });
+
             const storeWhenItOpensDatabase = Effect.fnUntraced(
-                function* (publish: Effect.Success<typeof databaseKeyCache.acquire>['publish'], salt: string, key: string) {
+                function* (publish: Effect.Success<typeof databaseKeyCache.acquire>['publish'], salt: string, state: Pbkdf2StateInterface) {
+                    const key = bytesToHex(state.accumulator);
+
                     if (yield* publish(rawDatabaseKeyStore.write({ salt, key: null }))) {
-                        yield* openSqliteClient(DB_NAME, toSqlcipherRawKey(key, salt)).pipe(
+                        const openOnce = openSqliteClient(DB_NAME, toSqlcipherRawKey(key, salt)).pipe(
                             Effect.scoped,
                             Effect.provideService(Reactivity.Reactivity, reactivity)
                         );
-                        yield* publish(rawDatabaseKeyStore.write({ salt, key }));
+
+                        const isChecked = yield* liveDatabaseGate.check(openOnce);
+
+                        yield* publish(isChecked ? rawDatabaseKeyStore.write({ salt, key }) : writeProgress(salt, state));
                     }
                 },
                 Effect.catchTags({ DatabaseOpenError: () => Effect.logWarning('database-key-derivation:key-rejected') })
@@ -121,21 +135,15 @@ export class DatabaseKeyDerivationService extends Context.Service<DatabaseKeyDer
                         yield* waitForIdle;
                         state = yield* runStep(keyedPin, state);
 
-                        if (state.completedRounds % roundsPerCheckpoint === 0) {
-                            const writeProgress = rawDatabaseKeyStore.write({
-                                salt,
-                                completedRounds: state.completedRounds,
-                                chain: bytesToHex(state.chain),
-                                accumulator: bytesToHex(state.accumulator)
-                            });
-
-                            if (!(yield* runToCompletionInLane(publish(writeProgress)))) {
-                                return;
-                            }
+                        if (
+                            state.completedRounds % roundsPerCheckpoint === 0 &&
+                            !(yield* runToCompletionInLane(publish(writeProgress(salt, state))))
+                        ) {
+                            return;
                         }
                     }
 
-                    yield* runToCompletionInLane(storeWhenItOpensDatabase(publish, salt, bytesToHex(state.accumulator)));
+                    yield* runToCompletionInLane(storeWhenItOpensDatabase(publish, salt, state));
                 })
             };
         })

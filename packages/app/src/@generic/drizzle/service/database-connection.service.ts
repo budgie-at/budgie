@@ -10,17 +10,20 @@ import { identity } from 'effect/Function';
 import * as Layer from 'effect/Layer';
 import * as Scope from 'effect/Scope';
 import { File, FileMode } from 'expo-file-system';
+import * as SecureStore from 'expo-secure-store';
 
 import { getErrorMessage, isDefined, isNotEmptyString } from '@rnw-community/shared';
 
+import { PIN_KEY } from '../../../auth/constant/pin-key.constant';
+import { PIN_SECURE_STORE_OPTIONS } from '../../../auth/constant/pin-secure-store-options.constant';
 import { recoverInterruptedRestore } from '../../../cloud-backup/utils/recover-interrupted-restore.util';
 import { deleteIfExists } from '../../utils/delete-if-exists.util';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
 import { DB_NAME } from '../constant/db-name.constant';
 import { REPLACED_DATABASE_PREFIX } from '../constant/replaced-database-prefix.constant';
 import { DatabaseOpenError } from '../error/database-open.error';
+import { databaseKeyCache } from '../utils/database-key-cache.util';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
-import { persistDatabaseKey } from '../utils/persist-database-key.util';
 import { readDatabaseKey } from '../utils/read-database-key.util';
 import { toSqlcipherRawKey } from '../utils/to-sqlcipher-raw-key.util';
 
@@ -36,6 +39,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         const databaseChangeService = yield* DatabaseChangeService;
         const databaseSwapService = yield* DatabaseSwapService;
         const rawDatabaseKeyStore = yield* RawDatabaseKeyStore;
+        const cachedKeyReadTimeoutMs = 2_000;
         const vectorTableNames = ['merchant_embedding_vec', 'comment_embedding_vec'];
         const scope = yield* Scope.make();
 
@@ -150,7 +154,12 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
 
         const openWithRawKey = Effect.fnUntraced(
             function* (pin: string | null) {
-                const record = isNotEmptyString(pin) ? yield* rawDatabaseKeyStore.read : null;
+                const record = isNotEmptyString(pin)
+                    ? yield* rawDatabaseKeyStore.read.pipe(
+                          Effect.timeout(cachedKeyReadTimeoutMs),
+                          Effect.orElseSucceed(() => null)
+                      )
+                    : null;
 
                 if (!isDefined(record) || !('key' in record) || !isDefined(record.key) || record.salt !== (yield* readFileSalt)) {
                     return null;
@@ -158,9 +167,15 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
 
                 const attempt = new File(DATABASE_DIRECTORY, 'raw-key-attempt');
                 const finishAttempt = Effect.ignoreCause(Effect.sync(() => void deleteIfExists(attempt)));
-                const turnOffRawKey = rawDatabaseKeyStore
-                    .write({ salt: record.salt, key: null })
-                    .pipe(Effect.andThen(finishAttempt), Effect.andThen(Effect.logWarning('sqlite:raw-key-turned-off')), Effect.as(null));
+                const turnOffRawKey = databaseKeyCache
+                    .runInOrder(rawDatabaseKeyStore.write({ salt: record.salt, key: null }))
+                    .pipe(
+                        Effect.andThen(finishAttempt),
+                        Effect.andThen(Effect.logWarning('sqlite:raw-key-turned-off')),
+                        Effect.ignoreCause,
+                        Effect.forkDetach({ startImmediately: true }),
+                        Effect.as(null)
+                    );
 
                 if (attempt.exists) {
                     return yield* turnOffRawKey;
@@ -186,12 +201,20 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
             )
         );
 
-        if (!DATABASE_DIRECTORY.exists) {
-            yield* persistDatabaseKey(null).pipe(Effect.catchCause(Effect.logError));
+        const isNewInstall = !DATABASE_DIRECTORY.exists;
+
+        if (isNewInstall) {
+            yield* Effect.promise(() => SecureStore.deleteItemAsync(PIN_KEY, PIN_SECURE_STORE_OPTIONS)).pipe(
+                Effect.catchCause(Effect.logError)
+            );
         }
 
         const isLiveBeforeRecovery = new File(DATABASE_DIRECTORY, DB_NAME).exists;
         const [pendingSwap, storedKey] = yield* Effect.all([databaseSwapService.read, readDatabaseKey], { concurrency: 'unbounded' });
+
+        if (isNewInstall) {
+            yield* Effect.forkDetach(databaseKeyCache.invalidate(Effect.void), { startImmediately: true });
+        }
 
         yield* recoverInterruptedRestore.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
         yield* recoverMissingDatabase(pendingSwap?.backupName ?? null);
