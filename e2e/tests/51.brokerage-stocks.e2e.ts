@@ -107,7 +107,8 @@ test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie 
         await core.done(ctx);
         await expect(core.byId(screen, 'Brokerage.PriceInput')).toHaveValue('120', { timeout: 10_000 });
         await replaceDigits('Brokerage.PriceInput', '125');
-        await expect(core.byId(screen, 'Brokerage.SaveButton')).toHaveText(/Sell · \$500/, { timeout: 3_000 });
+        await replaceDigits('Brokerage.FeeInput', '5');
+        await expect(core.byId(screen, 'Brokerage.SaveButton')).toHaveText(/Sell · \$495/, { timeout: 3_000 });
         await saveTrade('AccountDetails.Page');
     });
 
@@ -117,7 +118,7 @@ test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie 
         await core.expectId(ctx, 'CurrencyMarket.Header.BGTX', 10_000);
         await core.expectText(ctx, '6 BGTX');
         await core.scrollTo(ctx, 'CurrencyMarket.Holdings.RealizedProfit.BGTX');
-        await core.expectText(ctx, '+$100', 10_000);
+        await core.expectText(ctx, '+$95', 10_000);
     });
 
     await core.phase('editing the buy to the broker total moves the cost basis', async () => {
@@ -139,17 +140,23 @@ test('51 manual brokerage with stocks', { tags: ['accounts'] }, async ({ budgie 
         await core.tapUntil(ctx, position, () => core.expectId(ctx, 'CurrencyMarket.Header.BGTX', 10_000));
         await core.scrollTo(ctx, 'CurrencyMarket.Holdings.CostBasis.BGTX');
         await core.expectText(ctx, '$660', 10_000);
+        await core.scrollTo(ctx, 'CurrencyMarket.Holdings.RealizedProfit.BGTX');
+        await core.expectText(ctx, '+$55', 10_000);
     });
 
     await core.phase('a euro-quoted listing shows its price change in euros', async () => {
         await core.openLink(ctx, 'budgie://institution/1');
         await core.expectId(ctx, 'Institution.Page', 10_000);
         if (core.isIos(ctx)) {
-            await expect(screen.getByRole('button', { name: /^Sell BGTX, \$500, 4 BGTX @ \$125/ }).first()).toBeVisible({
+            await expect(screen.getByRole('button', { name: /^Sell BGTX, \$495, 4 BGTX @ \$125, Fee \$5/ }).first()).toBeVisible({
                 timeout: 10_000
             });
         } else {
-            await expectTransactionSubtitle(ctx, screen.getByRole('button', { name: /^Sell BGTX, \$500$/ }).first(), /^4 BGTX @ \$125$/);
+            await expectTransactionSubtitle(
+                ctx,
+                screen.getByRole('button', { name: /^Sell BGTX, \$495$/ }).first(),
+                /^4 BGTX @ \$125, Fee \$5$/
+            );
         }
         await pickSecurity('BGEU');
         await typeDigits('Brokerage.QuantityInput', '1');

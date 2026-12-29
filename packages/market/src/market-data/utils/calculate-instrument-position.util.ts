@@ -14,8 +14,8 @@ class InstrumentPositionLotQueue {
         this.lots = lots;
     }
 
-    open(): InstrumentPositionLotInterface[] {
-        return this.lots.slice(this.head);
+    open(): readonly InstrumentPositionLotInterface[] {
+        return this.head === 0 ? this.lots : this.lots.slice(this.head);
     }
 
     add(lot: InstrumentPositionLotInterface): void {
@@ -44,7 +44,7 @@ class InstrumentPositionLotQueue {
             remainingAmount -= consumedAmount;
         }
         if (this.head * 2 >= this.lots.length) {
-            this.lots = this.open();
+            this.lots = this.lots.slice(this.head);
             this.head = 0;
         }
 

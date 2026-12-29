@@ -167,7 +167,7 @@ it.effect('sells the oldest open lots through a long interleaved history without
         const entries = Object.freeze(
             Array.from({ length: 100 }, (_, index) => [
                 { type: TransactionEntryTypeEnum.DEBIT, amount: PRECISION, baseAmount: (index + 1) * PRECISION },
-                ...(index < 60 ? [{ type: TransactionEntryTypeEnum.CREDIT, amount: PRECISION, baseAmount: 100 * PRECISION }] : []),
+                ...(index >= 40 ? [{ type: TransactionEntryTypeEnum.CREDIT, amount: PRECISION, baseAmount: 100 * PRECISION }] : []),
                 ...(index === 60 ? [{ type: TransactionEntryTypeEnum.DEBIT, amount: 0, baseAmount: PRECISION }] : [])
             ]).flat()
         );
