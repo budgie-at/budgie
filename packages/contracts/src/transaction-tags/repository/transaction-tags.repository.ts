@@ -5,6 +5,7 @@ import * as Layer from 'effect/Layer';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
@@ -97,7 +98,7 @@ export class TransactionTagsRepository extends Context.Service<TransactionTagsRe
         deleteByTransactionId: (id: number) =>
             Db.query(db => db.delete(TransactionTagsEntityTable).where(eq(TransactionTagsEntityTable.transactionId, id))),
 
-        truncate: Db.query(db => db.delete(TransactionTagsEntityTable))
+        truncateOwn: Db.query(db => db.delete(TransactionTagsEntityTable).where(isOwnRow(TransactionTagsEntityTable)))
     })
 }) {
     static readonly layer = Layer.effect(TransactionTagsRepository, TransactionTagsRepository.make);

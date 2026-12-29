@@ -29,6 +29,7 @@ const native = vi.hoisted(() => ({
     toast: vi.fn<(options: unknown) => void>()
 }));
 
+vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 vi.mock('../src/@generic/drizzle/service/database-rekey.service', async () => {
     const Context = await import('effect/Context');

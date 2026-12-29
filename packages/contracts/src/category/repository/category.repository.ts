@@ -143,12 +143,9 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                         .set({ categoryId: toCategoryId })
                         .where(eq(TransactionEntryEntityTable.categoryId, fromCategoryId))
                 ),
-            truncate: (includeDefault: boolean) =>
-                Db.query(db =>
-                    db
-                        .delete(CategoryEntityTable)
-                        .where(includeDefault ? eq(CategoryEntityTable.isSystemCategory, false) : eq(CategoryEntityTable.isDefault, false))
-                ),
+            truncateOwnCustom: Db.query(db =>
+                db.delete(CategoryEntityTable).where(and(isOwnRow(CategoryEntityTable), eq(CategoryEntityTable.isDefault, false)))
+            ),
             findAllNonSystemLocalized: (language: LanguageEnum, syncZone: string = PERSONAL_SYNC_ZONE) =>
                 Db.query(db =>
                     buildLocalizedCategoryBaseQuery(db, language).where(

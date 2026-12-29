@@ -6,6 +6,8 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
+import { SyncDocStoreEnum } from '../../cloud-sync/enum/sync-doc-store.enum';
+import { SyncRecordEntityTable } from '../../cloud-sync/table/sync-record-entity.table';
 import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from '../constant/bank-authoritative-account-types.constant';
 import { AccountCreateEntityInterface } from '../entity/account-create-entity.interface';
@@ -201,7 +203,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 Db.query(db =>
                     db.update(AccountEntityTable).set({ updatedAt: new Date() }).where(inArray(AccountEntityTable.id, accountIds))
                 ),
-            truncate: Db.query(db => db.delete(AccountEntityTable)),
+            truncateOwn: Db.query(db => db.delete(AccountEntityTable).where(isOwnRow(AccountEntityTable))),
             count: Db.query(db => db.select({ count: count() }).from(AccountEntityTable).where(isNull(AccountEntityTable.deletedAt))),
             findBySearchQuery: (search: string, filter: AccountFilterInterface = {}) =>
                 Db.query(db =>
@@ -229,7 +231,14 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
             ),
             getAllArchived: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
-                    where: { parentId: { isNull: true }, deletedAt: { isNotNull: true } },
+                    where: {
+                        RAW: table => sql`${isOwnRow(table)} AND NOT EXISTS (SELECT 1 FROM ${SyncRecordEntityTable}
+                            WHERE ${SyncRecordEntityTable.syncZone} IN ${[SyncDocStoreEnum.OWN, SyncDocStoreEnum.WAITING]}
+                              AND ${SyncRecordEntityTable.syncId} = ${table.syncId}
+                              AND json_extract(${SyncRecordEntityTable.payload}, '$.GONE[0].isRemoved'))`,
+                        parentId: { isNull: true },
+                        deletedAt: { isNotNull: true }
+                    },
                     with: { [AccountAssociationEnum.INSTRUMENT]: true },
                     orderBy: (table, { desc: descending }) => [descending(table.deletedAt)]
                 })

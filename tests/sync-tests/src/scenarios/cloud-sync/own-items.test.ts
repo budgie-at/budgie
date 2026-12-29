@@ -1,3 +1,5 @@
+import { AccountRepository } from '@budgie/contracts';
+import { AccountArchiveService } from '@budgie/ledger';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
@@ -266,5 +268,38 @@ it.effect('a rule whose account has not arrived waits for it', () =>
         yield* settle;
         yield* expectSameItems(phone, tablet);
         yield* tablet.expectCount('rule_actions WHERE account_id IS NOT NULL', 1);
+    })
+);
+
+it.effect('the archive shows my archived accounts, not those deleted for good and not those of the family', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, hidden, settle } = yield* openOwnFamily;
+        const listArchive = (device: OwnDevice) =>
+            device.onServices(Effect.flatMap(AccountRepository, repository => repository.getAllArchived).pipe(Effect.provide(AccountRepository.layer)));
+        const archive = (accountSyncId: string) => phone.run(`UPDATE accounts SET deleted_at = 5 WHERE sync_id = '${accountSyncId}'`);
+
+        yield* phone.share(shared);
+        yield* settle;
+        yield* archive(shared);
+        yield* archive(hidden);
+        yield* settle;
+
+        for (const device of [phone, tablet]) {
+            expect((yield* listArchive(device)).map(({ syncId }) => syncId).sort()).toEqual([shared, hidden].sort());
+        }
+
+        expect(yield* listArchive(partner)).toEqual([]);
+        yield* phone.onServices(
+            Effect.gen(function* () {
+                const [account] = yield* phone.column<number>(`SELECT id AS value FROM accounts WHERE sync_id = '${hidden}'`);
+
+                yield* (yield* AccountArchiveService).deleteById(account);
+            })
+        );
+        yield* settle;
+
+        for (const device of [phone, tablet]) {
+            expect((yield* listArchive(device)).map(({ syncId }) => syncId)).toEqual([shared]);
+        }
     })
 );

@@ -410,7 +410,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 return batches.flat().filter(transaction => isNotEmptyArray(transaction.entries));
             }),
 
-            getAllAfter: (cursorId: number | null, limit: number) =>
+            getOwnAfter: (cursorId: number | null, limit: number) =>
                 Db.query(db =>
                     db.query.TransactionEntityTable.findMany({
                         with: {
@@ -431,6 +431,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                         orderBy: (transaction, { desc }) => [desc(transaction.id)],
                         limit,
                         where: {
+                            RAW: isOwnRow,
                             deletedAt: { isNull: true },
                             consolidationParentTransactionId: { isNull: true },
                             ...(isDefined(cursorId) && { id: { lt: cursorId } })
@@ -735,7 +736,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     })
                 ),
 
-            truncate: Db.query(db => db.delete(TransactionEntityTable)),
+            truncateOwn: Db.query(db => db.delete(TransactionEntityTable).where(isOwnRow(TransactionEntityTable))),
 
             reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (accountIds: readonly number[]) {
                 const isTrade = inArray(TransactionEntityTable.id, buildTradeTransactionIds(accountIds));

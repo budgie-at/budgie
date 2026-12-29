@@ -7,6 +7,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
@@ -283,7 +284,7 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                         chunk => deleteLiveEntries(inArray(TransactionEntryEntityTable.transactionId, chunk)),
                         { discard: true }
                     ),
-                truncate: Db.query(db => db.delete(TransactionEntryEntityTable)),
+                truncateOwn: Db.query(db => db.delete(TransactionEntryEntityTable).where(isOwnRow(TransactionEntryEntityTable))),
                 archiveByIds: (ids: readonly number[]) => setEntriesArchived(true, inArray(TransactionEntryEntityTable.id, [...ids])),
                 restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
                 archiveByAccountIds: (accountIds: number[]) => setEntriesArchived(true, buildArchivableEntryCondition(accountIds)),
