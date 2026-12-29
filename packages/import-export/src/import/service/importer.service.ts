@@ -31,7 +31,7 @@ import * as Layer from 'effect/Layer';
 import * as Result from 'effect/Result';
 import Papa from 'papaparse';
 
-import { getErrorMessage, isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { ImportRowError } from '../error/import-row.error';
 import { inferCsvDecimalSeparator } from '../utils/infer-csv-decimal-separator.util';
@@ -282,6 +282,10 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
 
             if (isDefined(structuralError)) {
                 return yield* ImportRowError.make({ reason: structuralError.message, rowColumns: (meta.fields ?? []).join(',') });
+            }
+
+            if (!isNotEmptyArray(data)) {
+                return yield* ImportRowError.make({ reason: 'CSV file has no transactions', rowColumns: (meta.fields ?? []).join(',') });
             }
 
             return data;

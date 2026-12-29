@@ -51,6 +51,13 @@ describe('importer replaceAll', () => {
         )
     );
 
+    it.effect.each([
+        ['only the header', header],
+        ['only the header and blank lines', `${header}\n\n`]
+    ] as const)('rejects a CSV with %s before touching existing data', ([, csv]) =>
+        expectReplaceFailsKeepingData(csv, 'CSV file has no transactions')
+    );
+
     it.effect('replaces the accounts when one of them is the default account', () =>
         Effect.gen(function* () {
             const importerService = yield* ImporterService;
