@@ -26,6 +26,7 @@ import { BankIntegrationRepository, Db, SyncIdentityRepository, SyncRepository, 
 import * as Effect from 'effect/Effect';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
+import * as Queue from 'effect/Queue';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Stream from 'effect/Stream';
 
@@ -395,11 +396,13 @@ export const syncService = Effect.gen(function* () {
     const sentService = yield* CloudSyncSentService;
     const engineService = yield* CloudSyncEngineService;
     const householdService = yield* CloudSyncHouseholdService;
-    const { stampEvent } = yield* CloudSyncSessionState;
+    const { stampEvent, finishedSyncs } = yield* CloudSyncSessionState;
 
     return {
         ...service,
         stampEvent,
+        takeFinishedSyncs: Queue.clear(finishedSyncs),
+        handleFinishedSync: fetchService.handleFinishedSync,
         stopEngine: engineService.stopEngineUnlocked(),
         handleFetchedChanges: fetchService.handleFetchedChanges,
         handleStateSerialization: fetchService.handleStateSerialization,

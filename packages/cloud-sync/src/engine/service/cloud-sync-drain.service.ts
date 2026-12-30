@@ -4,6 +4,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
+import * as Queue from 'effect/Queue';
 import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 
@@ -51,6 +52,9 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         const uploadBatchSize = 200;
         const heartbeatIntervalMilliseconds = 24 * 60 * 60 * 1000;
 
+        const isTemporary = ({ code }: CloudSyncTransportError) =>
+            code === ICloudErrorCode.NETWORK_UNAVAILABLE || code === ICloudErrorCode.SERVICE_BUSY;
+
         const reportSendFailure = (error: CloudSyncTransportError) => state.patch(state.failurePatch(CloudSyncStageEnum.SEND, error.code));
 
         const stopEngineUnlocked = Effect.fnUntraced(function* (
@@ -97,8 +101,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             }
 
             if (
-                error.code === ICloudErrorCode.NETWORK_UNAVAILABLE ||
-                error.code === ICloudErrorCode.SERVICE_BUSY ||
+                isTemporary(error) ||
                 (isDefined(current.blocked) &&
                     (error.code === ICloudErrorCode.UNKNOWN || error.code === ICloudErrorCode.BATCH_REQUEST_FAILED))
             ) {
@@ -113,7 +116,17 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         }, state.locked);
 
         const triggerSyncNow = Effect.fn('CloudSyncDrainService.triggerSyncNow')(function* (targetScope: ICloudSyncScope) {
+            const sync = { isFinished: false };
+
+            state.syncs.set(targetScope, sync);
             yield* transport.syncNow(targetScope).pipe(
+                Effect.andThen(
+                    Effect.suspend(() => {
+                        sync.isFinished = true;
+
+                        return Queue.offer(state.finishedSyncs, targetScope);
+                    })
+                ),
                 Effect.catchTag('CloudSyncTransportError', error => handleSyncNowFailure(targetScope, error)),
                 logAndContinue,
                 Effect.forkDetach
@@ -203,7 +216,15 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         });
 
         const drainOwnUnlocked = Effect.fnUntraced(function* () {
-            if (yield* ownService.drain().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure))) {
+            const isFetchNeeded = yield* ownService
+                .drain()
+                .pipe(
+                    Effect.catchTag('CloudSyncTransportError', error =>
+                        Effect.as(isTemporary(error) ? Effect.void : reportSendFailure(error), false)
+                    )
+                );
+
+            if (isFetchNeeded) {
                 yield* triggerSyncNow(scope);
             }
 

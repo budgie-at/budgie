@@ -1,5 +1,6 @@
 import {
     CloudSyncEventKindEnum,
+    CloudSyncStatusEnum,
     HouseholdShareService,
     HouseholdShareStateEnum,
     ICloudShareChange,
@@ -660,5 +661,175 @@ it.effect('leaving also deletes copies that are still on their way, and the memb
         expect([...(cloud.find('_a', FAMILY_ZONE)?.deleted.keys() ?? [])][0]).toBe('copy/_b/member');
         yield* settlePhones(cloud, phones);
         yield* expectApart(cloud, phones);
+    })
+);
+
+it.effect.each([{ isAnsweredLate: false }, { isAnsweredLate: true }])(
+    'a fetch that failed does not count as read, and publishing goes on once the network is back: answered late $isAnsweredLate',
+    ({ isAnsweredLate }) =>
+        Effect.gen(function* () {
+            const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
+            const [owner, phone, tablet] = phones;
+            const { hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+
+            yield* tablet.setNetwork({ isAnsweredLate });
+            cloud.fullAccounts.add('_a');
+            yield* tablet.bank('b1-expense-new', { seconds: 900 });
+            yield* tablet.sync;
+
+            const [paymentId] = yield* tablet.column<string>(
+                `SELECT sync_id AS value FROM transactions WHERE external_id = 'b1-expense-new'`
+            );
+
+            yield* phone.sync;
+            yield* hide(paymentId);
+            yield* phone.sync;
+            cloud.fullAccounts.clear();
+            yield* tablet.setOffline(true);
+            yield* tablet.sync;
+            yield* tablet.setOffline(false);
+            yield* tablet.act(service => service.drain);
+            expect(listSaves(paymentId)).toEqual([]);
+            yield* tablet.edit(`UPDATE transactions SET comment = 'Lunch' WHERE external_id = 'b1-expense'`);
+            yield* tablet.sync;
+            yield* owner.sync;
+            yield* owner.expectCount(`transactions WHERE sync_zone = '_b' AND comment = 'Lunch'`, 1);
+            expect(listSaves(paymentId)).toEqual([]);
+            yield* settlePhones(cloud, phones);
+            yield* expectSwitched(cloud, [phone, tablet]);
+        })
+);
+
+it.effect.each([{ isAnsweredLate: false }, { isAnsweredLate: true }])(
+    'copies are published as soon as the own zone was read, without another sync: answered late $isAnsweredLate',
+    ({ isAnsweredLate }) =>
+        Effect.gen(function* () {
+            const { cloud, phones, phone } = yield* openFamily;
+            const { accountId, paymentId, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+
+            yield* phone.setNetwork({ isAnsweredLate });
+            yield* phone.share(accountId);
+            yield* phone.act(service => service.drain);
+            expect(listSaves(paymentId)).toHaveLength(1);
+        })
+);
+
+it.effect('stopping the family ends it here also when its zone cannot be deleted, and changes nothing when iCloud is not reached', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, tablet } = yield* openFamily;
+
+        yield* phone.setOffline(true);
+        expect((yield* Effect.exit(phone.ask(service => service.stopHouseholdSharing())))._tag).toBe('Failure');
+        yield* phone.setOffline(false);
+        yield* phone.sync;
+        yield* expectSeen(phone, '_b', 1, 2);
+
+        cloud.isDeleteHeld = true;
+        yield* phone.act(service => service.stopHouseholdSharing());
+        yield* expectSeen(phone, '_b', 0, 0);
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 0);
+        yield* tablet.edit(`UPDATE transactions SET comment = 'Late' WHERE external_id = 'a1-expense'`);
+        yield* tablet.sync;
+        yield* phone.sync;
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 0);
+        yield* expectSeen(phone, '_b', 0, 0);
+        cloud.isDeleteHeld = false;
+        yield* settlePhones(cloud, phones);
+        yield* expectApart(cloud, phones);
+        expect(cloud.find('_a', FAMILY_ZONE)).toBeUndefined();
+    })
+);
+
+it.effect(
+    'a family that the owner stopped ends also when the app dies in the middle of it',
+    () =>
+        Effect.gen(function* () {
+            let steps = 2;
+
+            for (let step = 2; step <= steps; step += 1) {
+                const { cloud, phones, phone } = yield* openFamily;
+
+                yield* phone.crashAfter(step);
+                yield* phone.act(service => service.stopHouseholdSharing());
+                steps = phone.calls.isDead ? step + 1 : step;
+                yield* phone.reopen;
+                yield* settlePhones(cloud, phones);
+                yield* expectApart(cloud, phones);
+                expect(cloud.find('_a', FAMILY_ZONE)).toBeUndefined();
+            }
+
+            expect(steps).toBeGreaterThan(4);
+        }),
+    120_000
+);
+
+it.effect('a sharing record that cannot be read takes nothing away, and a readable one is used', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+        const records = cloud.find('_a', yield* phone.zoneLabel)?.records;
+        const record = records?.get('sharing');
+
+        expect(record).toBeDefined();
+
+        if (record !== undefined) {
+            records?.set('sharing', { ...record, fields: { doc: 'broken' } });
+        }
+
+        yield* phone.run(`DELETE FROM sync_record WHERE sync_id = 'sharing'`);
+        yield* phone.edit(`UPDATE transactions SET comment = 'Lunch' WHERE external_id = 'a1-expense'`);
+        yield* phone.sync;
+        yield* partner.sync;
+        yield* expectSeen(partner, '_a', 1, 2);
+
+        if (record !== undefined) {
+            records?.set('sharing', record);
+        }
+
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 1, 2);
+        yield* partner.expectCount(`transactions WHERE sync_zone = '_a' AND comment = 'Lunch'`, 1);
+    })
+);
+
+it.effect('many copies that have to wait do not hold back a removal', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+        const { paymentId, hide } = yield* addHiddenAccount(cloud, phones, phone);
+
+        yield* Effect.forEach(Array.from({ length: 220 }), (_item, index) => phone.bank(`a1-expense-${index}`, { seconds: 1000 + index }));
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 1, 222);
+
+        const [lastId] = yield* phone.column<string>(
+            `SELECT MAX(sync_id) AS value FROM transactions WHERE sync_zone = 'personal' AND external_id LIKE 'a1-expense%'`
+        );
+
+        yield* phone.edit(`UPDATE transactions SET comment = hex(zeroblob(475000)) WHERE sync_id = '${paymentId}'`);
+        yield* phone.edit(`UPDATE transactions SET comment = 'Waits' WHERE external_id LIKE 'a1-expense%'`);
+        yield* hide(lastId);
+        yield* phone.sync;
+        yield* phone.sync;
+        yield* partner.sync;
+        yield* expectSeen(partner, '_a', 1, 221);
+        yield* partner.expectCount(`transactions WHERE comment = 'Waits'`, 0);
+    })
+);
+
+it.effect('a read that fails for a moment is not an error, and the copies follow', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+        const before = phone.statuses.length;
+
+        yield* phone.setNetwork({ isReadFailing: true });
+        yield* phone.edit(`UPDATE transactions SET comment = 'Lunch' WHERE external_id = 'a1-expense'`);
+        yield* phone.sync;
+        yield* phone.reopen;
+        yield* phone.setNetwork({ isReadFailing: true });
+        yield* phone.sync;
+        expect(phone.statuses.slice(before).map(({ status }) => status)).not.toContain(CloudSyncStatusEnum.ERROR);
+        expect(phone.failures).toEqual([]);
+        yield* phone.setNetwork({ isReadFailing: false });
+        yield* settlePhones(cloud, phones);
+        yield* partner.expectCount(`transactions WHERE sync_zone = '_a' AND comment = 'Lunch'`, 1);
     })
 );

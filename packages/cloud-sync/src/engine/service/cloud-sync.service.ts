@@ -48,7 +48,7 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
         const consumers = yield* FiberSet.make();
         const lifecycle = yield* Semaphore.make(1);
         const { reconfigure, reconfigureUnlocked, stopEngineUnlocked } = engineService;
-        const { discoverHousehold, finishHouseholdCleanupUnlocked } = householdService;
+        const { discoverHousehold } = householdService;
 
         const dispatchEvent = (item: CloudSyncEventType) => {
             switch (item.kind) {
@@ -87,15 +87,14 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
             }
 
             if (current.isEngineRunning) {
+                yield* state.patch({
+                    isQuotaExceeded: current.isQuotaExceeded && state.quotaKeys.size > 0,
+                    ...(current.blocked === CloudSyncStatusEnum.ERROR && { blocked: null })
+                });
                 state.failedKeys.clear();
                 state.quotaKeys.clear();
-                state.fetches.delete(scope);
-
-                if (current.blocked === CloudSyncStatusEnum.ERROR) {
-                    yield* state.patch({ blocked: null });
-                }
-                yield* drainService.drainUnlocked();
                 yield* drainService.triggerSyncNow(scope);
+                yield* drainService.drainUnlocked();
 
                 if (current.isSharedEngineRunning) {
                     yield* drainService.triggerSyncNow(ICloudSyncScope.SHARED);
@@ -128,6 +127,7 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
                 transport.events.pipe(Stream.map(state.stampEvent), Stream.buffer({ capacity: 'unbounded' })),
                 dispatchEvent
             );
+            yield* forkConsumer(Stream.fromQueue(state.finishedSyncs), fetchService.handleFinishedSync);
             yield* forkConsumer(
                 Stream.filter(host.foregroundChanges, isForeground => isForeground),
                 () => foreground().pipe(Effect.andThen(discoverHousehold), Effect.andThen(host.bumpHouseholdRefresh))
@@ -182,7 +182,6 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
                     yield* forkConsumers();
                 }
 
-                yield* locked(finishHouseholdCleanupUnlocked());
                 yield* reconfigure;
                 yield* discoverHousehold;
             }, lifecycle.withPermits(1))

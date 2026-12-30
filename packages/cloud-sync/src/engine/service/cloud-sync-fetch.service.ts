@@ -188,8 +188,6 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* stateStore.update({ stateSerialization: event.stateSerialization });
             }, lockedEvent),
             handleWillFetch: Effect.fn('CloudSyncFetchService.handleWillFetch')(function* (event: ICloudScopedEvent) {
-                state.fetches.set(event.scope, false);
-
                 if (event.scope === ICloudSyncScope.SHARED) {
                     return;
                 }
@@ -259,8 +257,8 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             handleDidFetch: Effect.fn('CloudSyncFetchService.handleDidFetch')(function* (event: ICloudScopedEvent) {
                 const isBatchFailed = yield* Ref.get(state.isBatchFailed);
 
-                if (!isBatchFailed && state.fetches.has(event.scope)) {
-                    state.fetches.set(event.scope, true);
+                if (!isBatchFailed) {
+                    state.handledFetches.set(event.scope, event);
                 }
 
                 if (event.scope === ICloudSyncScope.SHARED) {
@@ -322,7 +320,13 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* drainUnlocked();
                 yield* householdService.removeFormerMembersUnlocked();
                 yield* switchService.advanceUnlocked();
-            }, lockedEvent)
+            }, lockedEvent),
+            handleFinishedSync: Effect.fn('CloudSyncFetchService.handleFinishedSync')(function* (finishedScope: ICloudSyncScope) {
+                if (state.isFetched(finishedScope)) {
+                    yield* drainUnlocked();
+                    yield* switchService.advanceUnlocked();
+                }
+            }, state.locked)
         };
     })
 }) {

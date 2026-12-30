@@ -45,6 +45,7 @@ interface ZoneInterface {
 const MINE = '__defaultOwner__';
 const BATCH_SIZE = 100;
 const MAX_NAME_LENGTH = 255;
+const MAX_WAIT = 20_000;
 
 export class FakeICloud {
     readonly zones = new Map<string, ZoneInterface>();
@@ -123,7 +124,13 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         deletes: new Map<string, ICloudRecordId>()
     });
     const engines = { [ICloudSyncScope.PRIVATE]: makeEngine(), [ICloudSyncScope.SHARED]: makeEngine() };
-    const network = { isOffline: false, isSendHeld: false, onEvent: (event: CloudSyncEventType) => event };
+    const network = {
+        isOffline: false,
+        isSendHeld: false,
+        isReadFailing: false,
+        isAnsweredLate: false,
+        onEvent: (event: CloudSyncEventType) => event
+    };
     const emit = (event: CloudSyncEventType) => {
         events.push(network.onEvent(event));
     };
@@ -316,6 +323,12 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         }
     };
 
+    const waitForHandlers = Effect.gen(function* () {
+        for (let turn = 0; turn < MAX_WAIT && isNotEmptyArray(events); turn += 1) {
+            yield* Effect.yieldNow;
+        }
+    });
+
     const layer = Layer.succeed(CloudSyncTransport, {
         events: Stream.empty,
         getAccountStatus: run(() => ({ status: ICloudAccountStatusEnum.AVAILABLE, userRecordName: person })),
@@ -328,17 +341,26 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
                 engines[scope] = makeEngine();
             }),
         syncNow: scope =>
-            call(
-                Effect.suspend(() => {
-                    if (!engines[scope].isRunning) {
-                        return failWith(ICloudErrorCode.SYNC_NOT_STARTED);
-                    }
+            beforeCall.pipe(
+                Effect.andThen(
+                    Effect.suspend(() => {
+                        if (!engines[scope].isRunning) {
+                            return failWith(ICloudErrorCode.SYNC_NOT_STARTED);
+                        }
 
-                    fetchChanges(scope);
-                    sendChanges(scope);
+                        if (network.isOffline) {
+                            emit({ kind: CloudSyncEventKindEnum.WILL_FETCH, event: { scope } });
+                            emit({ kind: CloudSyncEventKindEnum.DID_FETCH, event: { scope } });
 
-                    return Effect.void;
-                })
+                            return failWith(ICloudErrorCode.NETWORK_UNAVAILABLE);
+                        }
+
+                        fetchChanges(scope);
+
+                        return network.isAnsweredLate ? waitForHandlers : Effect.void;
+                    })
+                ),
+                Effect.andThen(Effect.sync(() => void sendChanges(scope)))
             ),
         ensureZone: (_scope, zoneName) =>
             call(
@@ -365,6 +387,10 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
                 Effect.suspend(() => {
                     const zone = findZone(scope, zoneName);
                     const stored = cloud.hiddenNames.has(recordName) ? void 0 : zone?.records.get(recordName);
+
+                    if (network.isReadFailing) {
+                        return failWith(ICloudErrorCode.SERVICE_BUSY);
+                    }
 
                     if (cloud.purgedZones.has(`${person}|${zoneName}`)) {
                         return failWith(ICloudErrorCode.USER_DELETED_ZONE);

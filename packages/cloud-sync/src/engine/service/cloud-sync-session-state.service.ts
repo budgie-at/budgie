@@ -8,6 +8,7 @@ import {
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Queue from 'effect/Queue';
 import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
@@ -81,7 +82,10 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const pausedLabels = new Set<string>();
         const sentDocs = new Map<string, SyncStoredDocInterface>();
         const sentCopies = new Map<string, SyncStoredCopyInterface>();
-        const fetches = new Map<ICloudSyncScope, boolean>();
+        const syncs = new Map<ICloudSyncScope, { isFinished: boolean }>();
+        const finishedSyncs = yield* Queue.unbounded<ICloudSyncScope>();
+        const lastFetches = new Map<ICloudSyncScope, ICloudScopedEvent>();
+        const handledFetches = new Map<ICloudSyncScope, ICloudScopedEvent>();
         const noFetch: CloudSyncPrivateFetchInterface = { isRunning: false, automation: null, stateSerialization: null };
         const privateFetch = yield* Ref.make(noFetch);
         const download = yield* Ref.make<CloudSyncDownloadInterface | null>(null);
@@ -202,6 +206,10 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                     runByEvent.set(item.event, engineRuns.get(item.event.scope) ?? {});
                 }
 
+                if (item.kind === CloudSyncEventKindEnum.WILL_FETCH || item.kind === CloudSyncEventKindEnum.DID_FETCH) {
+                    lastFetches.set(item.event.scope, item.event);
+                }
+
                 return item;
             },
             isBatchFailed,
@@ -216,8 +224,11 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             pausedLabels,
             sentDocs,
             sentCopies,
-            fetches,
-            isFetched: (scope: ICloudSyncScope): boolean => fetches.get(scope) === true,
+            syncs,
+            finishedSyncs,
+            handledFetches,
+            isFetched: (scope: ICloudSyncScope): boolean =>
+                syncs.get(scope)?.isFinished === true && handledFetches.has(scope) && handledFetches.get(scope) === lastFetches.get(scope),
             privateFetch,
             patchPrivateFetch: (partial: Partial<CloudSyncPrivateFetchInterface>) =>
                 Ref.update(privateFetch, current => ({ ...current, ...partial })),
@@ -294,7 +305,9 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 pausedLabels.clear();
                 sentDocs.clear();
                 sentCopies.clear();
-                fetches.clear();
+                syncs.clear();
+                lastFetches.clear();
+                handledFetches.clear();
 
                 return Effect.andThen(Ref.set(download, null), Ref.set(privateFetch, noFetch));
             }),

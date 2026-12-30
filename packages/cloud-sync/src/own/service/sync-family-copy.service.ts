@@ -338,26 +338,31 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                     })
                 );
             }),
-            findUploads: Effect.fn('SyncFamilyCopyService.findUploads')(function* (limit: number) {
+            findUploads: Effect.fn('SyncFamilyCopyService.findUploads')(function* (
+                limit: number,
+                isSendable: (copy: SyncStoredCopyInterface) => boolean = () => true
+            ) {
                 const me = yield* findPerson;
 
                 return yield* Db.transaction(
                     Effect.gen(function* () {
                         const member = yield* findMember(me);
                         let changed: readonly SyncStoredCopyInterface[] = [];
+                        let sendable: readonly SyncStoredCopyInterface[] = [];
                         let batchSize = limit;
                         let marked = isDefined(member) ? yield* markRepository.findMarkedCopies(batchSize) : [];
 
                         while (isDefined(member) && isNotEmptyArray(marked)) {
-                            changed = yield* buildUploads(me, member, marked);
+                            changed = [...changed, ...(yield* buildUploads(me, member, marked))];
+                            sendable = changed.filter(isSendable);
                             yield* markRepository.forgetChanges(SyncDocStoreEnum.FAMILY, marked);
                             batchSize *= 2;
-                            marked = isEmptyArray(changed) ? yield* markRepository.findMarkedCopies(batchSize) : [];
+                            marked = isEmptyArray(sendable) ? yield* markRepository.findMarkedCopies(batchSize) : [];
                         }
 
                         yield* markRepository.markCopies(changed.map(({ name }) => syncIdOf(name)));
 
-                        return changed.slice(0, limit);
+                        return sendable.slice(0, limit);
                     })
                 );
             }),

@@ -81,7 +81,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
 
                 state.sentCopies.clear();
                 state.engineRuns.delete(ICloudSyncScope.SHARED);
-                state.fetches.delete(ICloudSyncScope.SHARED);
+                state.syncs.delete(ICloudSyncScope.SHARED);
 
                 if (state.isSwitched()) {
                     yield* familyCopyService.forget();
@@ -209,8 +209,47 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     );
                 });
 
+            const deleteHouseholdZone = Effect.suspend(() =>
+                transport.stopSharing(state.householdZoneName()).pipe(
+                    Effect.catchTags({ CloudSyncTransportError: () => Effect.void }),
+                    Effect.andThen(transport.deleteZone(scope, state.householdZoneName())),
+                    Effect.as(true),
+                    Effect.catchTags({
+                        CloudSyncTransportError: error => Effect.succeed(isZoneGone(error))
+                    })
+                )
+            );
+
+            const finishHouseholdCleanupUnlocked = Effect.fnUntraced(
+                function* () {
+                    if (!(yield* stateStore.read).isHouseholdCleanupPending) {
+                        return;
+                    }
+
+                    if (state.zones.get(HOUSEHOLD_SYNC_ZONE)?.role === SyncZoneRoleEnum.OWNER) {
+                        yield* endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
+                    }
+
+                    if ((yield* transport.getAccountStatus).status !== ICloudAccountStatusEnum.AVAILABLE) {
+                        return;
+                    }
+
+                    if (yield* deleteHouseholdZone) {
+                        yield* stateStore.update({ isHouseholdCleanupPending: false });
+                    }
+                },
+                Effect.catchTags({ CloudSyncTransportError: () => Effect.void })
+            );
+
+            const removeHouseholdUnlocked = Effect.fnUntraced(function* () {
+                yield* stateStore.update({ isHouseholdCleanupPending: true });
+                yield* finishHouseholdCleanupUnlocked();
+            });
+
             const discoverHouseholdUnlocked = Effect.fnUntraced(
                 function* () {
+                    yield* finishHouseholdCleanupUnlocked();
+
                     const existingHousehold = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
 
                     if (isDefined(existingHousehold)) {
@@ -246,42 +285,6 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 Effect.catchTags({ CloudSyncTransportError: () => Effect.void })
             );
 
-            const deleteHouseholdZone = Effect.suspend(() =>
-                transport.stopSharing(state.householdZoneName()).pipe(
-                    Effect.catchTags({ CloudSyncTransportError: () => Effect.void }),
-                    Effect.andThen(transport.deleteZone(scope, state.householdZoneName())),
-                    Effect.as(true),
-                    Effect.catchTags({
-                        CloudSyncTransportError: error => Effect.succeed(isZoneGone(error))
-                    })
-                )
-            );
-
-            const removeHouseholdUnlocked = Effect.fnUntraced(function* () {
-                if (!(yield* deleteHouseholdZone)) {
-                    yield* stateStore.update({ isHouseholdCleanupPending: true });
-                }
-
-                yield* endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
-            });
-
-            const finishHouseholdCleanupUnlocked = Effect.fnUntraced(
-                function* () {
-                    if (!(yield* stateStore.read).isHouseholdCleanupPending) {
-                        return;
-                    }
-
-                    if ((yield* transport.getAccountStatus).status !== ICloudAccountStatusEnum.AVAILABLE) {
-                        return;
-                    }
-
-                    if (yield* deleteHouseholdZone) {
-                        yield* stateStore.update({ isHouseholdCleanupPending: false });
-                    }
-                },
-                Effect.catchTags({ CloudSyncTransportError: () => Effect.void })
-            );
-
             const prepareHouseholdOwnerZone = Effect.fn('CloudSyncHouseholdService.prepareHouseholdOwnerZone')(function* () {
                 const existing = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
 
@@ -310,7 +313,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             const removeFormerMembersUnlocked = Effect.fnUntraced(
                 function* () {
                     const people =
-                        state.zones.get(HOUSEHOLD_SYNC_ZONE)?.role === SyncZoneRoleEnum.OWNER
+                        state.isSwitched() && state.zones.get(HOUSEHOLD_SYNC_ZONE)?.role === SyncZoneRoleEnum.OWNER
                             ? yield* familyCopyService.findOtherPeople()
                             : [];
 
@@ -384,9 +387,11 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     yield* refreshPrivateOwnerName();
                 }),
                 stopHouseholdSharing: Effect.fn('CloudSyncHouseholdService.stopHouseholdSharing')(function* () {
-                    yield* transport.stopSharing(state.householdZoneName());
-                    yield* transport.deleteZone(scope, state.householdZoneName());
-                    yield* endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
+                    yield* stateStore.update({ isHouseholdCleanupPending: true });
+                    yield* transport
+                        .stopSharing(state.householdZoneName())
+                        .pipe(Effect.tapErrorTag('CloudSyncTransportError', () => stateStore.update({ isHouseholdCleanupPending: false })));
+                    yield* finishHouseholdCleanupUnlocked();
                 }, locked),
                 removeEmptyHousehold: Effect.fn('CloudSyncHouseholdService.removeEmptyHousehold')(removeHouseholdUnlocked, locked),
                 leaveHousehold: Effect.fn('CloudSyncHouseholdService.leaveHousehold')(function* () {

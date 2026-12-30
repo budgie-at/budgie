@@ -7,7 +7,7 @@ import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
 import { SyncOwnRecordService } from '../../own/service/sync-own-record.service';
@@ -61,7 +61,14 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             isAttempt: boolean,
             writeRows: ReturnType<typeof switchRows.addToZone>
         ) {
+            yield* householdService.finishHouseholdCleanupUnlocked();
+
             const before = yield* stateStore.read;
+
+            if (before.isHouseholdCleanupPending) {
+                return;
+            }
+
             const moved = yield* Effect.exit(
                 Effect.gen(function* () {
                     yield* drainService.stopEngineUnlocked();
@@ -73,7 +80,6 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                     yield* stateStore.update({
                         stateSerialization: null,
                         sharedStateSerialization: null,
-                        isHouseholdCleanupPending: false,
                         householdOwnerDisplayName: null
                     });
                     yield* Db.transaction(
@@ -212,11 +218,15 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             } else if (yield* isOldSyncFinished()) {
                 const now = yield* Clock.currentTimeMillis;
                 const { attemptZoneName } = yield* Ref.get(state.session);
+                const isClaimed =
+                    switched?.isDone === false &&
+                    isPositiveNumber(switched.claimedAt) &&
+                    now - switched.claimedAt <= takeoverAfterMilliseconds;
 
-                if (isDefined(switched) && switched.zone === attemptZoneName) {
-                    yield* moveToZone(switched, true, switchRows.addToZone([]));
-                } else if (switched?.isDone !== false || now - switched.claimedAt > takeoverAfterMilliseconds) {
+                if (!isClaimed) {
                     yield* claim(switched);
+                } else if (switched.zone === attemptZoneName) {
+                    yield* moveToZone(switched, true, switchRows.addToZone([]));
                 }
             }
         });

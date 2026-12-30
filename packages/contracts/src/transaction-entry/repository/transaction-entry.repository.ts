@@ -133,12 +133,14 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 }),
                 bulkCreate: Effect.fn('TransactionEntryRepository.bulkCreate')((inputs: TransactionEntryCreateEntityInterface[]) =>
                     isNotEmptyArray(inputs)
-                        ? Effect.forEach(Arr.chunksOf(inputs, 50), chunk =>
+                        ? requireOwnAccounts(inputs).pipe(
                               Effect.andThen(
-                                  requireOwnAccounts(chunk),
-                                  Db.query(db => db.insert(TransactionEntryEntityTable).values(chunk).returning())
-                              )
-                          ).pipe(Effect.map(Arr.flatten))
+                                  Effect.forEach(Arr.chunksOf(inputs, 50), chunk =>
+                                      Db.query(db => db.insert(TransactionEntryEntityTable).values(chunk).returning())
+                                  )
+                              ),
+                              Effect.map(Arr.flatten)
+                          )
                         : Effect.succeed([])
                 ),
                 updateById: Effect.fn('TransactionEntryRepository.updateById')(function* (

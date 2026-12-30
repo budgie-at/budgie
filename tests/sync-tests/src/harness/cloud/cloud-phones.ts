@@ -11,7 +11,7 @@ import * as Scope from 'effect/Scope';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { FakeICloud, makeFakeICloudClient } from './fake-icloud';
 import { openOwnDevices } from './own-devices';
@@ -109,7 +109,8 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
         for (let turn = 0; turn < MAX_TURNS; turn += 1) {
             yield* pause;
 
-            const event = session.client.events.shift();
+            const { events } = session.client;
+            const [event] = events;
 
             if (calls.isDead) {
                 return;
@@ -117,7 +118,15 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
 
             if (isDefined(event)) {
                 yield* attempt(service => service.dispatchEvent(event));
-            } else if (!(yield* session.client.sendPending)) {
+                events.shift();
+                continue;
+            }
+
+            const finished = yield* session.provide(session.service.takeFinishedSyncs);
+
+            yield* Effect.forEach(finished, scope => attempt(service => service.handleFinishedSync(scope)));
+
+            if (isEmptyArray(finished) && !(yield* session.client.sendPending)) {
                 return;
             }
         }
@@ -175,6 +184,10 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
         setOffline: (isOffline: boolean) =>
             Effect.sync(() => {
                 session.client.network.isOffline = isOffline;
+            }),
+        setNetwork: (network: Partial<typeof session.client.network>) =>
+            Effect.sync(() => {
+                Object.assign(session.client.network, network);
             }),
         holdSends: (isSendHeld: boolean) =>
             Effect.sync(() => {
