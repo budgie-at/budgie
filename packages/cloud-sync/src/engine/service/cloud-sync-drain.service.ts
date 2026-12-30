@@ -4,7 +4,6 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
-import * as Queue from 'effect/Queue';
 import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 
@@ -116,17 +115,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         }, state.locked);
 
         const triggerSyncNow = Effect.fn('CloudSyncDrainService.triggerSyncNow')(function* (targetScope: ICloudSyncScope) {
-            const sync = { isFinished: false };
-
-            state.syncs.set(targetScope, sync);
-            yield* transport.syncNow(targetScope).pipe(
-                Effect.andThen(
-                    Effect.suspend(() => {
-                        sync.isFinished = true;
-
-                        return Queue.offer(state.finishedSyncs, targetScope);
-                    })
-                ),
+            yield* transport.syncNow(state.startRead(targetScope)).pipe(
                 Effect.catchTag('CloudSyncTransportError', error => handleSyncNowFailure(targetScope, error)),
                 logAndContinue,
                 Effect.forkDetach

@@ -7,6 +7,7 @@ import {
     ICloudParticipantAcceptanceStatus,
     ICloudParticipantPermission,
     ICloudParticipantRole,
+    ICloudShareChange,
     ICloudSyncScope,
     ICloudZoneChangeReason
 } from '@budgie/cloud-sync';
@@ -56,6 +57,7 @@ export class FakeICloud {
     readonly saves: string[] = [];
     isSwitchHeld = false;
     isHidingIds = false;
+    isInviteCancelled = false;
     isDeleteHeld = false;
     version = 0;
 
@@ -129,6 +131,8 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         isSendHeld: false,
         isReadFailing: false,
         isAnsweredLate: false,
+        isAnsweredAfterStop: false,
+        userRecordName: person,
         onEvent: (event: CloudSyncEventType) => event
     };
     const emit = (event: CloudSyncEventType) => {
@@ -329,19 +333,23 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         }
     });
 
+    const lateSaves: ICloudRecordPayload[] = [];
     const layer = Layer.succeed(CloudSyncTransport, {
         events: Stream.empty,
-        getAccountStatus: run(() => ({ status: ICloudAccountStatusEnum.AVAILABLE, userRecordName: person })),
+        getAccountStatus: run(() => ({ status: ICloudAccountStatusEnum.AVAILABLE, userRecordName: network.userRecordName })),
         startSync: (scope, state) =>
             run(() => {
                 engines[scope] = { ...makeEngine(), ...readToken(state), isRunning: true };
             }),
         stopSync: scope =>
             run(() => {
+                lateSaves.push(...(network.isAnsweredAfterStop ? engines[scope].saves.values() : []));
                 engines[scope] = makeEngine();
             }),
-        syncNow: scope =>
-            beforeCall.pipe(
+        syncNow: start => {
+            const { scope } = start;
+
+            return beforeCall.pipe(
                 Effect.andThen(
                     Effect.suspend(() => {
                         if (!engines[scope].isRunning) {
@@ -360,8 +368,14 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
                         return network.isAnsweredLate ? waitForHandlers : Effect.void;
                     })
                 ),
-                Effect.andThen(Effect.sync(() => void sendChanges(scope)))
-            ),
+                Effect.andThen(
+                    Effect.sync(() => {
+                        sendChanges(scope);
+                        emit({ kind: CloudSyncEventKindEnum.SYNC_FINISHED, event: start });
+                    })
+                )
+            );
+        },
         ensureZone: (_scope, zoneName) =>
             call(
                 Effect.suspend(() => {
@@ -425,7 +439,12 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
             }),
         createHouseholdShare: zoneName =>
             run(() => {
-                cloud.ensure(person, zoneName).members ??= new Set([person]);
+                const zone = cloud.ensure(person, zoneName);
+
+                if (!cloud.isInviteCancelled) {
+                    zone.members ??= new Set([person]);
+                    emit({ kind: CloudSyncEventKindEnum.SHARE_CHANGED, event: { zoneName, change: ICloudShareChange.SAVED } });
+                }
             }),
         getShareParticipants: zoneName =>
             call(
@@ -480,6 +499,20 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         events,
         layer,
         network,
+        fetch: Effect.sync(() => {
+            fetchChanges(ICloudSyncScope.PRIVATE);
+        }),
+        answerLateSaves: Effect.sync(() => {
+            const savedRecords = lateSaves
+                .splice(0)
+                .map(payload => saveOne(ICloudSyncScope.PRIVATE, payload))
+                .flatMap(result => ('systemFields' in result ? [result] : []));
+
+            emit({
+                kind: CloudSyncEventKindEnum.SENT_CHANGES,
+                event: { scope: ICloudSyncScope.PRIVATE, savedRecords, failedSaves: [], deletedRecords: [], failedDeletes: [] }
+            });
+        }),
         sendPending: Effect.sync(() => {
             for (const scope of [ICloudSyncScope.PRIVATE, ICloudSyncScope.SHARED]) {
                 if (engines[scope].isRunning && !network.isOffline) {

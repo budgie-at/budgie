@@ -164,10 +164,9 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             handleStateSerialization: Effect.fn('CloudSyncFetchService.handleStateSerialization')(function* (
                 event: ICloudStateSerializationEvent
             ) {
-                const isBatchFailed = yield* Ref.get(state.isBatchFailed);
                 const download = yield* Ref.get(state.download);
 
-                if (isBatchFailed || state.ownerTransferRetries.size > 0 || isDefined(download)) {
+                if (state.failedBatches.has(event.scope) || state.ownerTransferRetries.size > 0 || isDefined(download)) {
                     return;
                 }
 
@@ -255,11 +254,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* state.publish;
             }, lockedBatch),
             handleDidFetch: Effect.fn('CloudSyncFetchService.handleDidFetch')(function* (event: ICloudScopedEvent) {
-                const isBatchFailed = yield* Ref.get(state.isBatchFailed);
-
-                if (!isBatchFailed) {
-                    state.handledFetches.set(event.scope, event);
-                }
+                const isBatchFailed = state.failedBatches.has(event.scope);
 
                 if (event.scope === ICloudSyncScope.SHARED) {
                     if (!isBatchFailed && !state.isSwitched()) {
@@ -321,12 +316,14 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* householdService.removeFormerMembersUnlocked();
                 yield* switchService.advanceUnlocked();
             }, lockedEvent),
-            handleFinishedSync: Effect.fn('CloudSyncFetchService.handleFinishedSync')(function* (finishedScope: ICloudSyncScope) {
-                if (state.isFetched(finishedScope)) {
+            handleFinishedSync: Effect.fn('CloudSyncFetchService.handleFinishedSync')(function* (start: ICloudScopedEvent) {
+                state.finishRead(start);
+
+                if (state.isFetched(start.scope)) {
                     yield* drainUnlocked();
                     yield* switchService.advanceUnlocked();
                 }
-            }, state.locked)
+            }, lockedEvent)
         };
     })
 }) {

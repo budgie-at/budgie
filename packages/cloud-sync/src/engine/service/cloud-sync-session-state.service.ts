@@ -8,7 +8,6 @@ import {
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import * as Queue from 'effect/Queue';
 import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
@@ -70,7 +69,6 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const attemptLabel = 'switch';
         const ownerTransferRetries = new Map<string, Set<string>>();
         const privateOwnerName = yield* Ref.make<string | null>(null);
-        const isBatchFailed = yield* Ref.make(false);
         const zones = new Map<string, Pick<SyncZoneRegistryEntityInterface, 'databaseScope' | 'ownerName' | 'role' | 'zoneName'>>();
         const labelByZone = new Map<string, string>();
         const pushed = new Map<string, CloudSyncPushedItemInterface>();
@@ -82,16 +80,21 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const pausedLabels = new Set<string>();
         const sentDocs = new Map<string, SyncStoredDocInterface>();
         const sentCopies = new Map<string, SyncStoredCopyInterface>();
-        const syncs = new Map<ICloudSyncScope, { isFinished: boolean }>();
-        const finishedSyncs = yield* Queue.unbounded<ICloudSyncScope>();
-        const lastFetches = new Map<ICloudSyncScope, ICloudScopedEvent>();
-        const handledFetches = new Map<ICloudSyncScope, ICloudScopedEvent>();
+        const lateKeys = new Set<string>();
+        const failedBatches = new Set<ICloudSyncScope>();
+        const reads = new Map<ICloudSyncScope, ICloudScopedEvent>();
+        const finishedReads = new WeakSet<ICloudScopedEvent>();
         const noFetch: CloudSyncPrivateFetchInterface = { isRunning: false, automation: null, stateSerialization: null };
         const privateFetch = yield* Ref.make(noFetch);
         const download = yield* Ref.make<CloudSyncDownloadInterface | null>(null);
 
         const engineRuns = new Map<ICloudSyncScope, object>();
         const runByEvent = new WeakMap<ICloudScopedEvent, object>();
+
+        const forgetSent = (label: string, sent: Map<string, unknown>): void => {
+            [...sent.keys()].forEach(name => lateKeys.add(buildCloudSyncKey(label, name)));
+            sent.clear();
+        };
 
         const isSwitched = (): boolean => isOwnZoneName(zones.get(PERSONAL_SYNC_ZONE)?.zoneName);
 
@@ -197,7 +200,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             lockedEvent,
             lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>, event: ICloudScopedEvent) =>
                 lockedEvent(
-                    Effect.tapCause(effect, () => Ref.set(isBatchFailed, true)),
+                    Effect.tapCause(effect, () => Effect.sync(() => failedBatches.add(event.scope))),
                     event
                 ),
             engineRuns,
@@ -206,13 +209,9 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                     runByEvent.set(item.event, engineRuns.get(item.event.scope) ?? {});
                 }
 
-                if (item.kind === CloudSyncEventKindEnum.WILL_FETCH || item.kind === CloudSyncEventKindEnum.DID_FETCH) {
-                    lastFetches.set(item.event.scope, item.event);
-                }
-
                 return item;
             },
-            isBatchFailed,
+            failedBatches,
             session,
             zones,
             pushed,
@@ -224,11 +223,27 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             pausedLabels,
             sentDocs,
             sentCopies,
-            syncs,
-            finishedSyncs,
-            handledFetches,
-            isFetched: (scope: ICloudSyncScope): boolean =>
-                syncs.get(scope)?.isFinished === true && handledFetches.has(scope) && handledFetches.get(scope) === lastFetches.get(scope),
+            lateKeys,
+            forgetSent,
+            startRead: (scope: ICloudSyncScope): ICloudScopedEvent => {
+                const start = { scope };
+
+                reads.set(scope, start);
+
+                return start;
+            },
+            finishRead: (start: ICloudScopedEvent): void => {
+                finishedReads.add(start);
+            },
+            invalidateRead: (scope: ICloudSyncScope): void => {
+                reads.delete(scope);
+            },
+            isReadStarted: (scope: ICloudSyncScope): boolean => reads.has(scope),
+            isFetched: (scope: ICloudSyncScope): boolean => {
+                const start = reads.get(scope);
+
+                return isDefined(start) && finishedReads.has(start) && !failedBatches.has(scope);
+            },
             privateFetch,
             patchPrivateFetch: (partial: Partial<CloudSyncPrivateFetchInterface>) =>
                 Ref.update(privateFetch, current => ({ ...current, ...partial })),
@@ -303,11 +318,10 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 failedKeys.clear();
                 quotaKeys.clear();
                 pausedLabels.clear();
-                sentDocs.clear();
-                sentCopies.clear();
-                syncs.clear();
-                lastFetches.clear();
-                handledFetches.clear();
+                forgetSent(PERSONAL_SYNC_ZONE, sentDocs);
+                forgetSent(HOUSEHOLD_SYNC_ZONE, sentCopies);
+                failedBatches.clear();
+                reads.clear();
 
                 return Effect.andThen(Ref.set(download, null), Ref.set(privateFetch, noFetch));
             }),

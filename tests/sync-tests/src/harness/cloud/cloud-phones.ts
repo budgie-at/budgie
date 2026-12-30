@@ -7,11 +7,12 @@ import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
+import * as PubSub from 'effect/PubSub';
 import * as Scope from 'effect/Scope';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { FakeICloud, makeFakeICloudClient } from './fake-icloud';
 import { openOwnDevices } from './own-devices';
@@ -33,6 +34,7 @@ const YIELDS = 30;
 const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: OwnDevice) {
     const person = `_${device.person}`;
     const store = makeFakeStateStore();
+    const foreground = yield* PubSub.unbounded<boolean>();
     const statuses: CloudSyncStatusInterface[] = [];
     const failures: string[] = [];
     const calls = { count: 0, crashAt: Number.MAX_SAFE_INTEGER, isDead: false, safetyCopies: 0, isCopyFailing: false };
@@ -54,7 +56,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
     const host = Layer.succeed(CloudSyncHost, {
         deviceName: device.name,
         isForeground: Effect.succeed(false),
-        foregroundChanges: Stream.never,
+        foregroundChanges: Stream.fromPubSub(foreground),
         publishStatus: status => Effect.sync(() => void statuses.push(status)),
         publishHousehold: () => Effect.void,
         publishHouseholdOwnerName: () => Effect.void,
@@ -122,11 +124,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
                 continue;
             }
 
-            const finished = yield* session.provide(session.service.takeFinishedSyncs);
-
-            yield* Effect.forEach(finished, scope => attempt(service => service.handleFinishedSync(scope)));
-
-            if (isEmptyArray(finished) && !(yield* session.client.sendPending)) {
+            if (!(yield* session.client.sendPending)) {
                 return;
             }
         }
@@ -134,8 +132,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
         failures.push(`${device.name} never settles`);
     });
     const open = Effect.gen(function* () {
-        yield* attempt(service => service.reconfigure);
-        yield* attempt(service => service.discoverHousehold);
+        yield* attempt(service => service.start());
         yield* settle;
     });
     const reopen = Effect.gen(function* () {
@@ -167,6 +164,12 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
 
                 events.push(...events.splice(0).filter(event => !isLost(event)));
             }),
+        goToBackground: Effect.andThen(PubSub.publish(foreground, false), pause),
+        automaticFetch: Effect.suspend(() => session.client.fetch),
+        answerLateSaves: Effect.andThen(
+            Effect.suspend(() => session.client.answerLateSaves),
+            settle
+        ),
         startFetch: Effect.suspend(() => session.provide(session.service.retry)).pipe(Effect.andThen(pause)),
         act: (effect: Parameters<typeof attempt>[0]) => Effect.andThen(attempt(effect), settle),
         crashAfter: (steps: number) =>

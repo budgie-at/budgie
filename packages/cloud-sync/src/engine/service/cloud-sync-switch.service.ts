@@ -61,14 +61,7 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             isAttempt: boolean,
             writeRows: ReturnType<typeof switchRows.addToZone>
         ) {
-            yield* householdService.finishHouseholdCleanupUnlocked();
-
             const before = yield* stateStore.read;
-
-            if (before.isHouseholdCleanupPending) {
-                return;
-            }
-
             const moved = yield* Effect.exit(
                 Effect.gen(function* () {
                     yield* drainService.stopEngineUnlocked();
@@ -208,6 +201,10 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
         });
 
         const takeOrClaim = Effect.fnUntraced(function* (switched: CloudSyncSwitchRecordInterface | null) {
+            if (!(yield* householdService.finishHouseholdCleanupUnlocked())) {
+                return;
+            }
+
             const names = switched?.isDone === true ? yield* ownService.findDocNames(switched.zone) : null;
             const download = yield* Ref.get(state.download);
 

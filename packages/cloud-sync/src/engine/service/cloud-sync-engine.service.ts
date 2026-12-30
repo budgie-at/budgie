@@ -252,7 +252,6 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 yield* stateStore.update({ stateSerialization: null, restorePhase: CloudSyncRestorePhaseEnum.FETCHING });
             }
 
-            yield* Ref.set(state.isBatchFailed, false);
             state.engineRuns.set(scope, {});
             const startedFrom = yield* transport.startSync(scope, stateSerialization).pipe(
                 Effect.as(stateSerialization),

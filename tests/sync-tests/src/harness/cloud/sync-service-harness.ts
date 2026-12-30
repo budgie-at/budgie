@@ -26,7 +26,6 @@ import { BankIntegrationRepository, Db, SyncIdentityRepository, SyncRepository, 
 import * as Effect from 'effect/Effect';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
-import * as Queue from 'effect/Queue';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Stream from 'effect/Stream';
 
@@ -43,6 +42,7 @@ import type {
     ICloudOwnedHousehold,
     ICloudRecordId,
     ICloudRecordPayload,
+    ICloudScopedEvent,
     ICloudSentChangesEvent,
     ICloudShareParticipant,
     ICloudZoneInventoryRecord,
@@ -161,7 +161,7 @@ const makeFakeTransport = () => {
                     calls.isRunning = false;
                 }
             }),
-        syncNow: (syncScope: ICloudSyncScope) =>
+        syncNow: ({ scope: syncScope }: ICloudScopedEvent) =>
             Effect.suspend(() => {
                 calls.syncedScopes.push(syncScope);
 
@@ -396,13 +396,11 @@ export const syncService = Effect.gen(function* () {
     const sentService = yield* CloudSyncSentService;
     const engineService = yield* CloudSyncEngineService;
     const householdService = yield* CloudSyncHouseholdService;
-    const { stampEvent, finishedSyncs } = yield* CloudSyncSessionState;
+    const { stampEvent } = yield* CloudSyncSessionState;
 
     return {
         ...service,
         stampEvent,
-        takeFinishedSyncs: Queue.clear(finishedSyncs),
-        handleFinishedSync: fetchService.handleFinishedSync,
         stopEngine: engineService.stopEngineUnlocked(),
         handleFetchedChanges: fetchService.handleFetchedChanges,
         handleStateSerialization: fetchService.handleStateSerialization,
@@ -415,8 +413,7 @@ export const syncService = Effect.gen(function* () {
         handleAccountChange: engineService.handleAccountChange,
         invite: householdService.invite,
         stopHouseholdSharing: householdService.stopHouseholdSharing,
-        removeParticipant: householdService.removeParticipant,
-        prepareHouseholdOwnerZone: householdService.prepareHouseholdOwnerZone
+        removeParticipant: householdService.removeParticipant
     };
 });
 

@@ -27,7 +27,13 @@ describe('cloud-sync/household empty zone', () => {
                     const service = yield* syncService;
                     const registry = yield* SyncZoneRegistryRepository;
 
-                    yield* service.prepareHouseholdOwnerZone();
+                    owner.transport.behavior.ownedHousehold = {
+                        zoneName: HOUSEHOLD_CLOUD_ZONE,
+                        shareRecordName: 'cloudkit.zoneshare'
+                    };
+                    yield* service.invite();
+                    expect(owner.transport.calls.createdShares).toEqual([HOUSEHOLD_CLOUD_ZONE]);
+                    yield* service.discoverHousehold;
                     yield* service.reconfigure;
                     yield* service.handleSentChanges(
                         sentEvent({ savedRecords: savedFrom(owner.transport.calls.savedBatches[0], 'system-meta') })

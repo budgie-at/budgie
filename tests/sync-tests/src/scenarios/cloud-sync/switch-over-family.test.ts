@@ -30,6 +30,14 @@ const accept = Effect.fnUntraced(function* (cloud: FakeICloud, partner: CloudPho
     });
 });
 
+const stopSharing = (cloud: FakeICloud) => {
+    const family = cloud.find('_a', FAMILY_ZONE);
+
+    if (family !== undefined) {
+        family.members = null;
+    }
+};
+
 const shareFirstAccount = Effect.fnUntraced(function* (phone: CloudPhone) {
     const [syncId] = yield* phone.column<string>(
         `SELECT sync_id AS value FROM accounts WHERE sync_zone = 'personal' AND external_id = 'mono-from'`
@@ -632,6 +640,7 @@ it.effect('a new family waits until the former one is deleted', () =>
         const { cloud, phones, phone, partner } = yield* openFamily;
 
         cloud.isDeleteHeld = true;
+        stopSharing(cloud);
         yield* phone.push({
             kind: CloudSyncEventKindEnum.SHARE_CHANGED,
             event: { zoneName: FAMILY_ZONE, change: ICloudShareChange.STOPPED }
@@ -741,10 +750,11 @@ it.effect('stopping the family ends it here also when its zone cannot be deleted
 );
 
 it.effect(
-    'a family that the owner stopped ends also when the app dies in the middle of it',
+    'a family that the owner stops ends completely or stays complete when the app dies in the middle of it',
     () =>
         Effect.gen(function* () {
             let steps = 2;
+            let ended = 0;
 
             for (let step = 2; step <= steps; step += 1) {
                 const { cloud, phones, phone } = yield* openFamily;
@@ -752,13 +762,25 @@ it.effect(
                 yield* phone.crashAfter(step);
                 yield* phone.act(service => service.stopHouseholdSharing());
                 steps = phone.calls.isDead ? step + 1 : step;
+
+                const isStopped = cloud.find('_a', FAMILY_ZONE)?.members?.has('_b') !== true;
+
                 yield* phone.reopen;
                 yield* settlePhones(cloud, phones);
-                yield* expectApart(cloud, phones);
-                expect(cloud.find('_a', FAMILY_ZONE)).toBeUndefined();
+                expect(phone.store.state.isHouseholdCleanupPending).toBe(false);
+
+                if (isStopped) {
+                    ended += 1;
+                    yield* expectApart(cloud, phones);
+                    expect(cloud.find('_a', FAMILY_ZONE)).toBeUndefined();
+                } else {
+                    yield* expectSeen(phone, '_b', 1, 2);
+                    yield* expectSeen(phones[2], '_a', 1, 2);
+                }
             }
 
-            expect(steps).toBeGreaterThan(4);
+            expect(steps - 1).toBeGreaterThan(ended);
+            expect(ended).toBeGreaterThan(3);
         }),
     120_000
 );
@@ -831,5 +853,230 @@ it.effect('a read that fails for a moment is not an error, and the copies follow
         yield* phone.setNetwork({ isReadFailing: false });
         yield* settlePhones(cloud, phones);
         yield* partner.expectCount(`transactions WHERE sync_zone = '_a' AND comment = 'Lunch'`, 1);
+    })
+);
+
+it.effect.each([{ isInviting: true }, { isInviting: false }])(
+    'a family that one phone stopped never becomes the start of the next one on another phone: inviting $isInviting',
+    ({ isInviting }) =>
+        Effect.gen(function* () {
+            const { cloud, phones, phone, tablet, partner } = yield* openFamily;
+
+            cloud.isDeleteHeld = true;
+            yield* phone.act(service => service.stopHouseholdSharing());
+            expect(copiesOf(cloud, '_b')).not.toEqual([]);
+            expect(copiesOf(cloud, '_a').length).toBeGreaterThan(1);
+            expect((yield* Effect.exit(tablet.ask(service => service.invite())))._tag).toBe('Failure');
+            cloud.isDeleteHeld = false;
+
+            if (isInviting) {
+                yield* tablet.act(service => service.invite());
+                expect(copiesOf(cloud, '_b')).toEqual([]);
+                expect(copiesOf(cloud, '_a')).toEqual(['copy/_a/member']);
+                yield* expectSeen(tablet, '_b', 0, 0);
+                yield* settlePhones(cloud, [phone, tablet]);
+                yield* accept(cloud, partner);
+                yield* settlePhones(cloud, phones);
+                yield* expectSeen(partner, '_a', 0, 0);
+                expect(phone.store.state.isHouseholdCleanupPending).toBe(false);
+                yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 1);
+                yield* shareFirstAccount(tablet);
+                yield* settlePhones(cloud, phones);
+                yield* expectSeen(partner, '_a', 1, 2);
+            } else {
+                yield* settlePhones(cloud, phones);
+                yield* expectApart(cloud, phones);
+                expect(cloud.find('_a', FAMILY_ZONE)).toBeUndefined();
+            }
+
+            yield* expectSwitched(cloud, [phone, tablet]);
+        })
+);
+
+it.effect('an invitation that was not sent leaves no family, and a second one keeps what was chosen since', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1', 'b1']);
+        const [phone, partner] = phones;
+
+        yield* settlePhones(cloud, phones);
+        cloud.isInviteCancelled = true;
+        yield* phone.act(service => service.invite());
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 0);
+        cloud.isInviteCancelled = false;
+        yield* phone.act(service => service.invite());
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 1);
+        yield* shareFirstAccount(phone);
+        yield* phone.act(service => service.invite());
+        yield* accept(cloud, partner);
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 1, 2);
+    })
+);
+
+it.effect('a former family is not cleaned up in the iCloud account of somebody else', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+
+        cloud.isDeleteHeld = true;
+        yield* phone.act(service => service.stopHouseholdSharing());
+        cloud.isDeleteHeld = false;
+        yield* phone.setNetwork({ userRecordName: '_z' });
+        yield* phone.sync;
+        yield* phone.act(service => service.stopHouseholdSharing());
+        expect(phone.store.state.isHouseholdCleanupPending).toBe(true);
+        expect(cloud.find('_a', FAMILY_ZONE)).toBeDefined();
+        phone.store.state = { ...phone.store.state, isHouseholdCleanupPending: false };
+        expect((yield* Effect.exit(phone.ask(service => service.invite())))._tag).toBe('Failure');
+        expect(cloud.find('_a', FAMILY_ZONE)?.members).toBeNull();
+        phone.store.state = { ...phone.store.state, isHouseholdCleanupPending: true };
+        yield* phone.setNetwork({ userRecordName: '_a' });
+        yield* settlePhones(cloud, phones);
+        expect(phone.store.state.isHouseholdCleanupPending).toBe(false);
+        expect(cloud.find('_a', FAMILY_ZONE)).toBeUndefined();
+        yield* expectSeen(partner, '_a', 0, 0);
+    })
+);
+
+it.effect('an invitation is accepted only after the own former family is cleaned up', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone } = yield* openFamily;
+        const other = cloud.ensure('_c', FAMILY_ZONE);
+
+        cloud.isDeleteHeld = true;
+        yield* phone.act(service => service.stopHouseholdSharing());
+        other.members = new Set(['_c', '_a']);
+        yield* phone.push({
+            kind: CloudSyncEventKindEnum.SHARE_ACCEPTED,
+            event: { zoneName: FAMILY_ZONE, ownerName: '_c', outcome: ICloudShareOutcome.ACCEPTED }
+        });
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 0);
+        cloud.isDeleteHeld = false;
+        yield* settlePhones(cloud, phones);
+        expect(phone.store.state.isHouseholdCleanupPending).toBe(false);
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household' AND owner_name = '_c'`, 1);
+        expect([...other.records.keys()]).toEqual(['copy/_a/member']);
+    })
+);
+
+it.effect('a membership that is gone from iCloud is written again, and publishing goes on', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+
+        cloud.find('_a', FAMILY_ZONE)?.records.delete('copy/_a/member');
+        yield* phone.edit(`UPDATE transactions SET comment = 'Lunch' WHERE external_id = 'a1-expense'`);
+        yield* settlePhones(cloud, [phone]);
+        yield* phone.sync;
+        yield* phone.sync;
+        expect(copiesOf(cloud, '_a')).toContain('copy/_a/member');
+        yield* shareFirstAccount(phone);
+        yield* settlePhones(cloud, phones);
+        yield* partner.expectCount(`transactions WHERE sync_zone = '_a' AND comment = 'Lunch'`, 1);
+    })
+);
+
+const addWaitingCopy = Effect.fnUntraced(function* (names: readonly string[]) {
+    const { cloud, phones } = yield* openFamilyOf(names);
+    const [owner, phone, tablet] = phones;
+    const family = yield* addHiddenAccount(cloud, phones, phone);
+
+    cloud.fullAccounts.add('_a');
+    yield* tablet.bank('b1-expense-new', { seconds: 900 });
+    yield* tablet.sync;
+
+    const [paymentId] = yield* tablet.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'b1-expense-new'`);
+
+    yield* phone.sync;
+    cloud.fullAccounts.clear();
+
+    return { ...family, cloud, phones, owner, phone, tablet, paymentId };
+});
+
+it.effect('the end of an older sync does not count for a newer one', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, tablet, paymentId, hide, listSaves } = yield* addWaitingCopy(['a1', 'b1', 'b2']);
+
+        yield* tablet.startFetch;
+        yield* hide(paymentId);
+        yield* phone.sync;
+        yield* tablet.startFetch;
+        yield* tablet.settle;
+        expect(listSaves(paymentId)).toEqual([]);
+        yield* settlePhones(cloud, phones);
+        yield* expectSwitched(cloud, [phone, tablet]);
+    })
+);
+
+it.effect('a phone in the background reads its own zone again before it sends the next copies', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
+        const [, phone, tablet] = phones;
+        const { hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+
+        cloud.fullAccounts.add('_a');
+        yield* Effect.forEach(Array.from({ length: 220 }), (_item, index) => tablet.bank(`b1-expense-${index}`, { seconds: 1000 + index }));
+        yield* settlePhones(cloud, [tablet, phone]);
+        cloud.fullAccounts.clear();
+        yield* tablet.holdSends(true);
+        yield* tablet.sync;
+
+        const [lastId] = yield* tablet.column<string>(
+            `SELECT MAX(sync_id) AS value FROM transactions WHERE sync_zone = 'personal' AND external_id LIKE 'b1-expense%'`
+        );
+
+        yield* tablet.goToBackground;
+        yield* hide(lastId);
+        cloud.fullAccounts.add('_a');
+        yield* phone.sync;
+        cloud.fullAccounts.clear();
+        yield* tablet.holdSends(false);
+        yield* tablet.settle;
+        expect(copiesOf(cloud, '_b').length).toBeGreaterThan(210);
+        expect(listSaves(lastId)).toEqual([]);
+        yield* settlePhones(cloud, phones);
+        yield* expectSwitched(cloud, [phone, tablet]);
+    })
+);
+
+it.effect('an automatic fetch that brings a shared account before its payments publishes nothing old', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
+        const [, phone, tablet] = phones;
+        const { accountId, paymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+
+        yield* hide(paymentId);
+        yield* phone.sync;
+        cloud.hiddenNames.add(paymentId);
+        yield* tablet.sync;
+        yield* phone.share(accountId);
+        yield* phone.sync;
+        yield* tablet.automaticFetch;
+        cloud.reveal();
+        yield* tablet.settle;
+        expect(listSaves(paymentId)).toEqual([]);
+        yield* settlePhones(cloud, phones);
+        yield* expectSwitched(cloud, [phone, tablet]);
+    })
+);
+
+it.effect('a family record that cannot be read does not hold back the own zone', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
+        const [, phone, tablet] = phones;
+        const family = cloud.find('_a', FAMILY_ZONE);
+
+        cloud.version += 1;
+        family?.records.set('copy/_a/newer', { recordType: 'SyncDoc', schemaVersion: 99, fields: {}, version: cloud.version });
+        yield* phone.startFetch;
+        yield* phone.settle;
+        yield* tablet.edit(`UPDATE transactions SET comment = 'Lunch' WHERE external_id = 'b1-expense'`);
+        yield* tablet.sync;
+
+        const before = phone.store.state;
+
+        yield* phone.automaticFetch;
+        yield* phone.settle;
+        yield* phone.expectCount(`transactions WHERE sync_zone = 'personal' AND comment = 'Lunch'`, 1);
+        expect(phone.store.state.stateSerialization).not.toBe(before.stateSerialization);
+        expect(phone.store.state.sharedStateSerialization).toBe(before.sharedStateSerialization);
     })
 );

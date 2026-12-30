@@ -340,7 +340,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
             }),
             findUploads: Effect.fn('SyncFamilyCopyService.findUploads')(function* (
                 limit: number,
-                isSendable: (copy: SyncStoredCopyInterface) => boolean = () => true
+                isSendable: (copy: SyncStoredCopyInterface) => boolean
             ) {
                 const me = yield* findPerson;
 

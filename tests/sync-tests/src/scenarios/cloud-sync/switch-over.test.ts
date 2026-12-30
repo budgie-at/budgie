@@ -269,6 +269,26 @@ it.effect('a phone that takes the zone imports again what only it had imported',
     })
 );
 
+it.effect('a phone that takes the zone asks its bank again at once, whatever the pause between two requests is', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+        const [phone, tablet] = phones;
+
+        yield* tablet.setOffline(true);
+        yield* tablet.bank('a1-expense-late', { seconds: 600 });
+        yield* tablet.run(`INSERT INTO bank_syncs (account_id, provider, mode, forward_sync_from_at, forward_synced_at)
+            SELECT id, IIF(external_id = 'mono-from', 'ENABLE_BANKING', 'INZHUR'), 'FORWARD', 1890000000, 1000 FROM accounts`);
+        yield* tablet.run(`UPDATE accounts SET external_source = 'ENABLE_BANKING'`);
+        yield* settlePhones(cloud, [phone]);
+        yield* tablet.setOffline(false);
+        yield* settlePhones(cloud, phones);
+        yield* tablet.expectCount(`transactions WHERE external_id LIKE '%-late'`, 0);
+        expect(
+            yield* tablet.column(`SELECT json_array(provider, forward_sync_from_at, forward_synced_at) AS value FROM bank_syncs ORDER BY 1`)
+        ).toEqual([`["ENABLE_BANKING",${OPERATED_AT.getTime() / 1000 + 600},null]`, '["INZHUR",1890000000,1000]']);
+    })
+);
+
 it.effect('a phone that takes the zone reads the whole Binance history of the key again', () =>
     Effect.gen(function* () {
         const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
@@ -583,6 +603,7 @@ it.effect('a switch waits until the former family is deleted', () =>
         yield* settlePhones(cloud, phones);
         expect(yield* phone.zoneLabel).toBe('Personal');
         expect(phone.statuses.at(-1)?.status).toBe(CloudSyncStatusEnum.IDLE);
+        expect(cloud.find('_a', 'switch-v3')).toBeUndefined();
         cloud.isDeleteHeld = false;
         yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
@@ -624,6 +645,29 @@ it.effect('a zone with a payment that cannot be written never replaces the data'
 
         yield* tablet.reopen;
         yield* settlePhones(cloud, phones);
+        yield* expectSwitched(cloud, phones);
+    })
+);
+
+it.effect('a save that an earlier engine answers late does not count for the newer change', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+        const [phone, tablet] = phones;
+        const edit = (comment: string) => phone.edit(`UPDATE transactions SET comment = '${comment}' WHERE external_id = 'a1-expense'`);
+
+        yield* settlePhones(cloud, phones);
+        yield* phone.setNetwork({ isAnsweredAfterStop: true });
+        yield* phone.holdSends(true);
+        yield* edit('Old');
+        yield* phone.act(service => service.drain);
+        yield* phone.ask(service => service.stopEngine);
+        yield* phone.setNetwork({ isAnsweredAfterStop: false });
+        yield* edit('New');
+        yield* phone.act(service => service.reconfigure);
+        yield* phone.answerLateSaves;
+        yield* phone.holdSends(false);
+        yield* settlePhones(cloud, phones);
+        yield* tablet.expectCount(`transactions WHERE external_id = 'a1-expense' AND comment = 'New'`, 1);
         yield* expectSwitched(cloud, phones);
     })
 );

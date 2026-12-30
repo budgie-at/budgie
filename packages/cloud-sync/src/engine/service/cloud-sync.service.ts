@@ -66,6 +66,8 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
                     return fetchService.handleWillFetch(item.event);
                 case CloudSyncEventKindEnum.DID_FETCH:
                     return fetchService.handleDidFetch(item.event);
+                case CloudSyncEventKindEnum.SYNC_FINISHED:
+                    return fetchService.handleFinishedSync(item.event);
                 case CloudSyncEventKindEnum.SHARE_ACCEPTED:
                     return householdService.handleShareAccepted(item.event);
                 case CloudSyncEventKindEnum.SHARE_CHANGED:
@@ -77,9 +79,8 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
 
         const foreground = Effect.fn('CloudSyncService.foreground')(function* () {
             const current = yield* Ref.get(state.session);
-            const isBatchFailed = yield* Ref.get(state.isBatchFailed);
 
-            if (current.isEngineRunning && isBatchFailed) {
+            if (current.isEngineRunning && state.failedBatches.size > 0) {
                 yield* stopEngineUnlocked();
                 yield* reconfigureUnlocked();
 
@@ -127,10 +128,12 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
                 transport.events.pipe(Stream.map(state.stampEvent), Stream.buffer({ capacity: 'unbounded' })),
                 dispatchEvent
             );
-            yield* forkConsumer(Stream.fromQueue(state.finishedSyncs), fetchService.handleFinishedSync);
-            yield* forkConsumer(
-                Stream.filter(host.foregroundChanges, isForeground => isForeground),
-                () => foreground().pipe(Effect.andThen(discoverHousehold), Effect.andThen(host.bumpHouseholdRefresh))
+            yield* forkConsumer(host.foregroundChanges, isForeground =>
+                isForeground
+                    ? foreground().pipe(Effect.andThen(discoverHousehold), Effect.andThen(host.bumpHouseholdRefresh))
+                    : Effect.sync(() => {
+                          state.invalidateRead(scope);
+                      })
             );
             yield* forkConsumer(
                 Stream.concat(Stream.fromEffect(host.isForeground), host.foregroundChanges).pipe(

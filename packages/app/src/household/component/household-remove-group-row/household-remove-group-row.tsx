@@ -13,7 +13,7 @@ import { HouseholdRemoveGroupRowSelector } from './household-remove-group-row.se
 export const HouseholdRemoveGroupRow = () => {
     const { t } = useLingui();
     const { run, isLoading } = useSingleFlight();
-    const removeEmptyGroup = Effect.flatMap(CloudSyncHouseholdService, householdService => householdService.removeEmptyHousehold()).pipe(
+    const removeEmptyGroup = Effect.flatMap(CloudSyncHouseholdService, householdService => householdService.stopHouseholdSharing()).pipe(
         Effect.tap(() =>
             Effect.sync(() => {
                 showSuccessToast(t`Family group removed`);
