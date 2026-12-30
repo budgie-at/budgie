@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { mobile } from '@e2e-dev/mobile';
-import { simlockDevices } from '@mobile-ci/e2e-simlock';
+import { leaseFirst, simlockDevices } from '@mobile-ci/e2e-simlock';
 import { E2E_DROP_APP } from '@mobile-ci/e2e-simlock/exec';
 
 import { BUNDLE_ID } from './budgie/fixtures.ts';
@@ -29,22 +29,27 @@ const env = (name: string): string => {
  */
 function simlockTarget(platform: 'ios' | 'android', device: string, sessionPrefix: string): E2EConfig['targets'][number] {
     process.env.E2E_SESSION ??= `${sessionPrefix}-${randomBytes(4).toString('hex')}`;
+    const farm = simlockDevices({
+        url: env('SIMLOCK_URL'),
+        token: env('SIMLOCK_TOKEN'),
+        platform,
+        tenant: 'budgie-e2e',
+        device,
+        ...(platform === 'ios' && { extraApps: [E2E_DROP_APP] })
+    });
     return {
         name: platform,
-        engine: mobile({
-            platform,
-            session: process.env.E2E_SESSION,
-            settle: Number(process.env.E2E_SETTLE ?? 400),
-            transition: Number(process.env.E2E_TRANSITION ?? 800),
-            device: simlockDevices({
-                url: env('SIMLOCK_URL'),
-                token: env('SIMLOCK_TOKEN'),
+        // Waits in the farm's queue, then starts with as many workers as it got devices.
+        engine: leaseFirst(
+            mobile({
                 platform,
-                tenant: 'budgie-e2e',
-                device,
-                ...(platform === 'ios' && { extraApps: [E2E_DROP_APP] })
-            })
-        }),
+                session: process.env.E2E_SESSION,
+                settle: Number(process.env.E2E_SETTLE ?? 400),
+                transition: Number(process.env.E2E_TRANSITION ?? 800),
+                device: farm
+            }),
+            farm
+        ),
         app: {
             bundleId: BUNDLE_ID,
             // E2E_APP_PATH: set by mobile-ci's e2e job (and by the local runner scripts).

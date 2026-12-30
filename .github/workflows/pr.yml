@@ -247,7 +247,7 @@ jobs:
         permissions:
             contents: write
             pull-requests: write
-        uses: rnw-community/mobile-ci/.github/workflows/expo-ota-preview.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
+        uses: rnw-community/mobile-ci/.github/workflows/expo-ota-preview.yml@891f0b9a7f49a121f9eb2b7a28c556affab4b1e9 # v6.0.0
         with:
             app-dir: packages/app
             scheme: budgie
@@ -266,7 +266,7 @@ jobs:
         permissions:
             contents: read
             pull-requests: read
-        uses: rnw-community/mobile-ci/.github/workflows/expo-fingerprint-guard.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
+        uses: rnw-community/mobile-ci/.github/workflows/expo-fingerprint-guard.yml@891f0b9a7f49a121f9eb2b7a28c556affab4b1e9 # v6.0.0
         with:
             working-directory: packages/app
             platforms: ios,android
@@ -292,7 +292,7 @@ jobs:
             contents: read
             packages: write
             actions: read
-        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
+        uses: rnw-community/mobile-ci/.github/workflows/ios-e2e.yml@891f0b9a7f49a121f9eb2b7a28c556affab4b1e9 # v6.0.0
         with:
             control-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
@@ -339,8 +339,8 @@ jobs:
             e2e-workers: '6'
             e2e-retries: '1'
             e2e-retry-engine-failures: true
-            e2e-timeout-minutes: 100
-            e2e-capacity-wait-minutes: 25
+            # Up to 25 minutes for devices, then about two hours if the farm gives only one.
+            e2e-timeout-minutes: 180
             # The public gateway, not the LAN address: only one Linux host shares the farm's LAN,
             # and the tunnel costs nothing measurable (10 flows: 4m12s public, 4m03s-4m25s LAN).
             simlock-url: https://simlock.vitaliiyehorov.dev
