@@ -160,7 +160,8 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
                     db.$client.unsafe(
                         `UPDATE bank_syncs SET status = IIF(status = '${SyncStatusEnum.SYNCING}', '${SyncStatusEnum.IDLE}', status),
                             forward_sync_from_at = IIF(mode = 'BACKWARD', forward_sync_from_at, MIN(COALESCE(forward_sync_from_at, oldest.at), oldest.at)),
-                            forward_synced_at = MIN(forward_synced_at, oldest.at), backward_sync_from_at = IIF(mode = 'BACKWARD', NULL, backward_sync_from_at),
+                            forward_synced_at = IIF(provider IN ('${ExternalSourceEnum.MONOBANK}', '${ExternalSourceEnum.ENABLE_BANKING}'), NULL, MIN(forward_synced_at, oldest.at)),
+                            backward_sync_from_at = IIF(mode = 'BACKWARD', NULL, backward_sync_from_at),
                             backward_synced_at = IIF(mode = 'BACKWARD', NULL, backward_synced_at), binance_trade_cursor = NULL
                         FROM ${oldest} WHERE bank_syncs.account_id = oldest.accountId`,
                         parameters

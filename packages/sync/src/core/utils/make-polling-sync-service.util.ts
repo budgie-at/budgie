@@ -94,6 +94,13 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             return false;
         }
 
+        const stored = yield* syncRepository.getById(pendingSync.id);
+        if (!isDefined(stored)) {
+            failedSyncId = null;
+
+            return true;
+        }
+
         return yield* Effect.onExit(
             Effect.gen(function* () {
                 const sync = yield* syncRepository.update(pendingSync.id, { status: SyncStatusEnum.SYNCING });
