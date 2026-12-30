@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useBudgetDetailsData } from '../../hooks/use-budget-details-data.hook';
 import { BudgetDetailsEditButton } from '../budget-details-edit-button/budget-details-edit-button';
 import { BudgetDetailsOverview } from '../budget-details-overview/budget-details-overview';

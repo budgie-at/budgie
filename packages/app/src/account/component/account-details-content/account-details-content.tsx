@@ -3,12 +3,12 @@ import { View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { CollapsibleChromeScrollFade } from '../../../@generic/component/collapsible-chrome-scroll-fade/collapsible-chrome-scroll-fade';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { InstallmentPlanScheduleSummary } from '../../../installment-plan/component/installment-plan-schedule-summary/installment-plan-schedule-summary';
 import { CollapsibleChromeTransactionList } from '../../../transaction/components/collapsible-chrome-transaction-list/collapsible-chrome-transaction-list';
 import { ACCOUNT_DETAILS_SCREEN_CHROME_CONFIG } from '../../constant/account-details-screen-chrome-config.constant';

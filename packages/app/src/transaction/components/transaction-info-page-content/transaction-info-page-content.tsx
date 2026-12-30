@@ -7,10 +7,10 @@ import { View } from 'react-native';
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { isNotEmptyArray, emptyFn } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { dismissAllOrReplace } from '../../../@generic/utils/dismiss-all-or-replace.util';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useGetEnabledRulesQuery } from '../../../rule/query/use-get-enabled-rules.query';
 import { foreignTransferLegAtom } from '../../constant/foreign-transfer-leg-atom.constant';
 import { useRevertConsolidation } from '../../hook/use-revert-consolidation.hook';

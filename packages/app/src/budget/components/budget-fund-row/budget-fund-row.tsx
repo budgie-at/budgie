@@ -4,8 +4,8 @@ import { router } from 'expo-router';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useToday } from '../../../@generic/hook/use-today.hook';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useGetCategoryByIdQuery } from '../../../category/query/use-get-category-by-id.query';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { BudgetSelector } from '../../budget.selector';

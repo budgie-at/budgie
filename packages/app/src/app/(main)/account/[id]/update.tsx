@@ -3,10 +3,10 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../../../@generic/utils/is-view-only-row.util';
 import { EmptyScreen } from '../../../../@generic/component/empty-screen/empty-screen';
 import { useCloseMissingRoute } from '../../../../@generic/hook/use-close-missing-route.hook';
 import { IdParamInterface } from '../../../../@generic/interface/id-param.interface';
+import { isViewOnlyRow } from '../../../../@generic/utils/is-view-only-row.util';
 import { UpdateDebtAccount } from '../../../../account/component/update-debt-account/update-debt-account';
 import { UpdateDepositAccount } from '../../../../account/component/update-deposit-account/update-deposit-account';
 import { UpdateInstallmentPlanAccount } from '../../../../account/component/update-installment-plan-account/update-installment-plan-account';

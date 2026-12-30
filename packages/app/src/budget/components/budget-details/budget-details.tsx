@@ -3,9 +3,9 @@ import { View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { BudgetSelector } from '../../budget.selector';
 import { BudgetHighlightContext } from '../../context/budget-highlight.context';
 import { useBudgetDetailsData } from '../../hooks/use-budget-details-data.hook';

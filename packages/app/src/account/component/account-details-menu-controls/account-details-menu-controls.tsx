@@ -4,8 +4,8 @@ import { View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { AnimatedBackdrop } from '../../../@generic/component/animated-backdrop/animated-backdrop';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { isListedSecurityType } from '../../../instrument/utils/is-listed-security-type.util';
 import { isInzhurFundAccount } from '../../../inzhur/utils/is-inzhur-fund-account.util';
 import { CreateTransactionMenu } from '../../../transaction/components/create-transaction-menu/create-transaction-menu';

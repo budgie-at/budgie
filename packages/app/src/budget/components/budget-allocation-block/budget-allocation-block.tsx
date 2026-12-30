@@ -3,11 +3,11 @@ import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { EntranceReveal } from '../../../@generic/component/entrance-reveal/entrance-reveal';
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { BudgetSelector } from '../../budget.selector';

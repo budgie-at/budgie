@@ -7,11 +7,11 @@ import { AccessibilityActionEvent, View } from 'react-native';
 
 import { EmptyFn, isDefined } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { ACCOUNT_SYNC_STATE_LABEL } from '../../constant/account-sync-state-label.constant';
 import { ACCOUNT_TYPE_SWATCH } from '../../constant/account-type-swatch.constant';
 import { AccountRowLeadingContext } from '../../context/account-row-leading.context';
@@ -28,7 +28,15 @@ import { AccountCardBaseSelector } from './account-card-base.selector';
 interface Props {
     readonly account: Pick<
         AccountWithSyncEntityInterface,
-        'id' | 'title' | 'icon' | 'iban' | 'type' | 'integrationId' | 'syncZone' | AccountAssociationEnum.SYNC | AccountAssociationEnum.INSTRUMENT
+        | 'id'
+        | 'title'
+        | 'icon'
+        | 'iban'
+        | 'type'
+        | 'integrationId'
+        | 'syncZone'
+        | AccountAssociationEnum.SYNC
+        | AccountAssociationEnum.INSTRUMENT
     >;
     readonly balance: number;
     readonly convertedBalance: number | null;
