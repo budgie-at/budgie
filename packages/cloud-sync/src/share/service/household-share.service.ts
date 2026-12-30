@@ -22,7 +22,10 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
+import { syncAccountBalanceRefresherLayer } from '../../apply/layer/sync-account-balance-refresher.layer';
+import { CLOUD_SYNC_RECORDS } from '../../engine/constant/cloud-sync-records.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
 import { HouseholdShareStateEnum } from '../enum/household-share-state.enum';
 import { HouseholdShareRepository } from '../repository/household-share.repository';
 import { HouseholdTakenTransactionRepository } from '../repository/household-taken-transaction.repository';
@@ -36,6 +39,7 @@ const TAKEN_TRANSACTION_NAMESPACE = '63223f2a-9706-4646-8d17-4edc649fbb8b';
 const BUDGET_CHILD_TABLES = ['budget_category_limits', 'budget_sinking_funds', 'budget_limit_changes'] as const;
 
 type LabeledTableType = 'categories' | 'tags';
+type SharedTableType = 'accounts' | 'budgets';
 type LabeledMemoType = Map<string, number>;
 
 export class HouseholdShareService extends Context.Service<HouseholdShareService>()('@budgie/cloud-sync/HouseholdShareService', {
@@ -47,7 +51,38 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const zoneRegistryRepository = yield* SyncZoneRegistryRepository;
         const transactionYieldRepository = yield* TransactionYieldRepository;
 
-        const isAvailable = zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE).pipe(Effect.map(isDefined));
+        const familyCopyService = yield* SyncFamilyCopyService;
+
+        const isSwitched = zoneRegistryRepository
+            .findByLabel(PERSONAL_SYNC_ZONE)
+            .pipe(Effect.map(zone => zone?.zoneName.startsWith(CLOUD_SYNC_RECORDS.ownZonePrefix) ?? false));
+
+        const isAvailable = Effect.gen(function* () {
+            const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
+
+            return isDefined(household) && (!(yield* isSwitched) || (yield* familyCopyService.findSharing()).isMember);
+        });
+
+        const findSharedIds = Effect.fnUntraced(function* (tableName: SharedTableType) {
+            if (yield* isSwitched) {
+                const { syncIds } = yield* familyCopyService.findSharing();
+
+                return yield* repository.findOwnIds(tableName, syncIds);
+            }
+
+            return yield* tableName === 'accounts'
+                ? repository.findAccountIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE)
+                : repository.findBudgetIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
+        });
+
+        const findSharedAccountIds = findSharedIds('accounts');
+        const findSharedBudgetIds = findSharedIds('budgets');
+
+        const shareCopies = (tableName: SharedTableType, syncIds: readonly string[], isShared: boolean) =>
+            Db.mutation(
+                { type: 'update', tables: [tableName] },
+                Db.transaction(Effect.forEach(syncIds, syncId => familyCopyService.share(syncId, isShared), { discard: true }))
+            );
 
         const requireHousehold = Effect.fnUntraced(function* () {
             if (!(yield* isAvailable)) {
@@ -299,13 +334,24 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             to: string,
             ownedIds: ReadonlySet<number> | null
         ) {
+            const isCopied = yield* isSwitched;
             const accounts = (yield* repository.findAccounts(family)).filter(
-                account => account.syncZone === from && (!isDefined(ownedIds) || ownedIds.has(account.id))
+                account => account.syncZone === (isCopied ? PERSONAL_SYNC_ZONE : from) && (!isDefined(ownedIds) || ownedIds.has(account.id))
             );
             const accountIds = accounts.map(({ id }) => id);
             const memo: LabeledMemoType = new Map();
 
             if (isEmptyArray(accounts)) {
+                return null;
+            }
+
+            if (isCopied) {
+                yield* shareCopies(
+                    'accounts',
+                    accounts.map(({ syncId }) => syncId),
+                    to === HOUSEHOLD_SYNC_ZONE
+                );
+
                 return null;
             }
 
@@ -364,8 +410,16 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             ownedIds: ReadonlySet<number> | null
         ) {
             const budget = yield* repository.findBudget(budgetId);
+            const isCopied = yield* isSwitched;
+            const sourceZone = isCopied ? PERSONAL_SYNC_ZONE : from;
 
-            if (!isDefined(budget) || budget.syncZone !== from || (isDefined(ownedIds) && !ownedIds.has(budgetId))) {
+            if (!isDefined(budget) || budget.syncZone !== sourceZone || (isDefined(ownedIds) && !ownedIds.has(budgetId))) {
+                return;
+            }
+
+            if (isCopied) {
+                yield* shareCopies('budgets', [budget.syncId], to === HOUSEHOLD_SYNC_ZONE);
+
                 return;
             }
 
@@ -401,9 +455,6 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 })
             );
         });
-
-        const findSharedAccountIds = repository.findAccountIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
-        const findSharedBudgetIds = repository.findBudgetIdsSharedByThisUser(HOUSEHOLD_SYNC_ZONE);
 
         const alignLabels = Effect.fnUntraced(function* () {
             const memo: LabeledMemoType = new Map();
@@ -467,7 +518,10 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const shareApprovedFamily = Effect.fnUntraced(
             function* (accountIds: readonly number[], approved: ReadonlySet<number>) {
                 yield* requireHousehold();
-                const family = yield* repository.findFamilyAccountIds(accountIds, PERSONAL_SYNC_ZONE);
+                const sharedIds = yield* findSharedAccountIds;
+                const family = (yield* repository.findFamilyAccountIds(accountIds, PERSONAL_SYNC_ZONE)).filter(
+                    id => !sharedIds.includes(id)
+                );
 
                 if (family.some(id => !approved.has(id))) {
                     return { pending: family, moved: null };
@@ -510,11 +564,11 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 return HouseholdShareStateEnum.SHARED_BY_OTHER;
             }
 
-            if (syncZone !== HOUSEHOLD_SYNC_ZONE) {
-                return HouseholdShareStateEnum.PRIVATE;
+            if (sharedIds.includes(id)) {
+                return HouseholdShareStateEnum.SHARED_BY_ME;
             }
 
-            return sharedIds.includes(id) ? HouseholdShareStateEnum.SHARED_BY_ME : HouseholdShareStateEnum.SHARED_BY_OTHER;
+            return syncZone === HOUSEHOLD_SYNC_ZONE ? HouseholdShareStateEnum.SHARED_BY_OTHER : HouseholdShareStateEnum.PRIVATE;
         };
 
         return {
@@ -522,27 +576,34 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             findShareEverything: repository.findShareEverything,
             findShareEverythingState: Effect.fn('HouseholdShareService.findShareEverythingState')(function* () {
                 const isHouseholdAvailable = yield* isAvailable;
-                const isEnabled = yield* repository.findShareEverything;
+                const includesLaterAccounts = !(yield* isSwitched);
+                const sharedIds = yield* findSharedAccountIds;
+                const liveIds = yield* repository.findLiveAccountIds;
+                const isEnabled = includesLaterAccounts
+                    ? yield* repository.findShareEverything
+                    : isNotEmptyArray(liveIds) && liveIds.every(id => sharedIds.includes(id));
 
-                return { isAvailable: isHouseholdAvailable, isEnabled } satisfies HouseholdShareEverythingStateInterface;
+                return {
+                    isAvailable: isHouseholdAvailable,
+                    isEnabled,
+                    includesLaterAccounts
+                } satisfies HouseholdShareEverythingStateInterface;
             }),
             findAccountShareStatus: Effect.fn('HouseholdShareService.findAccountShareStatus')(function* (accountId: number) {
-                const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
                 const accounts = yield* repository.findAccounts([accountId]);
                 const sharedIds = yield* findSharedAccountIds;
 
                 return {
-                    isAvailable: isDefined(household),
+                    isAvailable: yield* isAvailable,
                     state: resolveShareState(accounts.at(0)?.syncZone, accountId, sharedIds)
                 } satisfies HouseholdShareStatusInterface;
             }),
             findBudgetShareStatus: Effect.fn('HouseholdShareService.findBudgetShareStatus')(function* (budgetId: number) {
-                const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
                 const budget = yield* repository.findBudget(budgetId);
                 const sharedIds = yield* findSharedBudgetIds;
 
                 return {
-                    isAvailable: isDefined(household),
+                    isAvailable: yield* isAvailable,
                     state: resolveShareState(budget?.syncZone, budgetId, sharedIds)
                 } satisfies HouseholdShareStatusInterface;
             }),
@@ -559,8 +620,15 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                     yield* requireHousehold();
                 }
 
-                yield* repository.setShareEverything(isEnabled);
-                yield* applyShareEverything();
+                if (yield* isSwitched) {
+                    const accountIds = yield* repository.findLiveAccountIds;
+                    const target = isEnabled ? HOUSEHOLD_SYNC_ZONE : PERSONAL_SYNC_ZONE;
+
+                    yield* moveAccountRows(accountIds, PERSONAL_SYNC_ZONE, target, null);
+                } else {
+                    yield* repository.setShareEverything(isEnabled);
+                    yield* applyShareEverything();
+                }
             }),
             shareBudget: Effect.fn('HouseholdShareService.shareBudget')(function* (budgetId: number) {
                 yield* requireHousehold();
@@ -599,7 +667,8 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             SyncOutboxRepository.layer,
             SyncApplyStateRepository.layer,
             SyncZoneRegistryRepository.layer,
-            TransactionYieldRepository.layer
+            TransactionYieldRepository.layer,
+            SyncFamilyCopyService.layer.pipe(Layer.provide(syncAccountBalanceRefresherLayer))
         ])
     );
 }

@@ -1,5 +1,5 @@
 import { resetTestDb } from '@budgie-at/test-kit';
-import { HouseholdShareService, SyncApplyService, SyncUploadService } from '@budgie/cloud-sync';
+import { CloudSyncInstallId, HouseholdShareService, SyncApplyService, SyncUploadService } from '@budgie/cloud-sync';
 import {
     PERSONAL_SYNC_ZONE,
     HOUSEHOLD_SYNC_ZONE,
@@ -21,7 +21,11 @@ import type { FakeCloudDeliveryOptionsInterface } from './fake-cloud-delivery-op
 import type { FakeCloudTransport } from './fake-cloud-transport';
 import type { DB } from '@budgie/contracts';
 
-const shareLayer = Layer.mergeAll(deviceLayer, HouseholdShareService.layer, SyncUploadService.layer, SyncZoneRegistryRepository.layer);
+export const testShareServiceLayer = HouseholdShareService.layer.pipe(
+    Layer.provide(Layer.succeed(CloudSyncInstallId, Effect.succeed('share-test')))
+);
+
+const shareLayer = Layer.mergeAll(deviceLayer, testShareServiceLayer, SyncUploadService.layer, SyncZoneRegistryRepository.layer);
 
 export const onShareDevice = <A, E>(
     database: DB,

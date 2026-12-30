@@ -98,6 +98,14 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             findPersonalAccountIds: select<{ readonly id: number }>(`SELECT id FROM accounts WHERE sync_zone = ? ORDER BY id`, [
                 PERSONAL_SYNC_ZONE
             ]).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            findLiveAccountIds: select<{ readonly id: number }>(`SELECT id FROM accounts WHERE sync_zone = ? AND deleted_at IS NULL`, [
+                PERSONAL_SYNC_ZONE
+            ]).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            findOwnIds: (tableName: string, syncIds: readonly string[]) =>
+                select<{ readonly id: number }>(
+                    `SELECT id FROM "${tableName}" WHERE sync_zone = ? AND sync_id IN (SELECT value FROM json_each(?))`,
+                    [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
+                ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
             setZone: (tableName: string, ids: readonly number[], zone: string) =>
                 executeChunked([tableName], ids, marks => `UPDATE "${tableName}" SET sync_zone = ? WHERE id IN (${marks})`, [zone]),
             setChildZone: (childTable: string, parentColumn: string, parentIds: readonly number[], zone: string) =>

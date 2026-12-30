@@ -6261,6 +6261,14 @@ msgstr "Include in net worth"
 msgid "Include one‑offs"
 msgstr "Include one‑offs"
 
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Includes accounts you add later."
+msgstr "Includes accounts you add later."
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Includes accounts you add later. Starts when you sign in to iCloud."
+msgstr "Includes accounts you add later. Starts when you sign in to iCloud."
+
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Includes crypto"
 msgstr "Includes crypto"
@@ -12458,6 +12466,10 @@ msgstr "Your entries are encrypted. Next, choose what to track by hand."
 #: src/household/utils/get-household-summary-labels.util.ts
 msgid "Your family"
 msgstr "Your family"
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
+msgstr "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
 
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all shares the accounts you have now, not ones you add later."

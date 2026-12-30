@@ -8,13 +8,14 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { OPERATED_AT, queryRows, testDb } from '../../harness';
+import { testShareServiceLayer } from '../../harness/cloud/share-harness';
 import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
 
 const FAMILY_ZONE = 'family-member';
 const ZONES = [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, FAMILY_ZONE] as const;
 
 const layer = Layer.mergeAll(
-    HouseholdShareService.layer,
+    testShareServiceLayer,
     AccountRepository.layer,
     BudgetRepository.layer,
     TransactionRepository.layer,

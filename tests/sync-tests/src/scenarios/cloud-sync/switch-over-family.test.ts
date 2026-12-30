@@ -1,12 +1,15 @@
-import { CloudSyncEventKindEnum, ICloudShareOutcome } from '@budgie/cloud-sync';
+import { CloudSyncEventKindEnum, HouseholdShareService, HouseholdShareStateEnum, ICloudShareOutcome } from '@budgie/cloud-sync';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { expectSwitched, openOldPhones, settlePhones } from '../../harness/cloud/cloud-phones';
 import { LIVE } from '../../harness/cloud/own-program-checks';
+import { onShareDevice } from '../../harness/cloud/share-harness';
 
 import type { CloudPhone } from '../../harness/cloud/cloud-phones';
 import type { FakeICloud } from '../../harness/cloud/fake-icloud';
+import type { Db } from '@budgie/contracts';
+import type * as Context from 'effect/Context';
 
 const FAMILY_ZONE = 'household-v3';
 
@@ -35,6 +38,25 @@ const expectSeen = (phone: CloudPhone, person: string, accounts: number, payment
     ]);
 
 const copiesOf = (cloud: FakeICloud, person: string) => cloud.names('_a', FAMILY_ZONE).filter(name => name.startsWith(`copy/${person}/`));
+
+const sharing = <A, E>(
+    { database }: Pick<CloudPhone, 'database'>,
+    run: (service: Context.Service.Shape<typeof HouseholdShareService>) => Effect.Effect<A, E, Db>
+) => onShareDevice(database, Effect.flatMap(HouseholdShareService, run));
+
+const accountStates = (phone: CloudPhone) =>
+    Effect.gen(function* () {
+        const ids = yield* phone.column<number>(
+            `SELECT id AS value FROM accounts WHERE deleted_at IS NULL ORDER BY sync_zone = 'personal' DESC, external_id, id`
+        );
+        const statuses = yield* Effect.forEach(ids, id => sharing(phone, service => service.findAccountShareStatus(id)));
+
+        expect(statuses.every(({ isAvailable }) => isAvailable)).toBe(true);
+
+        return statuses.map(({ state }) => state);
+    });
+
+const { PRIVATE, SHARED_BY_ME, SHARED_BY_OTHER } = HouseholdShareStateEnum;
 
 const openFamily = Effect.gen(function* () {
     const { cloud, phones } = yield* openOldPhones(['a1', 'a2', 'b1']);
@@ -171,5 +193,104 @@ it.effect('a restored copy does not keep the data of a person who left in the me
         yield* tablet.restoreCopy;
         yield* settlePhones(cloud, phones);
         yield* expectApart(cloud, phones);
+    })
+);
+
+it.effect('the share switches of accounts and budgets work after the switch', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, tablet, partner } = yield* openFamily;
+        const [mineId] = yield* phone.column<number>(
+            `SELECT id AS value FROM accounts WHERE external_id = 'mono-from' AND sync_zone = 'personal'`
+        );
+
+        for (const each of phones) {
+            expect(yield* accountStates(each)).toEqual([SHARED_BY_ME, PRIVATE, SHARED_BY_OTHER]);
+        }
+
+        yield* sharing(phone, service => service.unshareAccount(mineId));
+        expect(yield* accountStates(phone)).toEqual([PRIVATE, PRIVATE, SHARED_BY_OTHER]);
+        yield* phone.run(`INSERT INTO budgets (name, kind, period, period_start_day, use_last_day_of_month, overall_limit, other_limit, instrument_id, sync_id, sync_zone)
+            VALUES ('Food', 'MAIN', 'MONTHLY', 1, 0, 100, 10, 1, 'food', 'personal')`);
+        yield* sharing(phone, service => service.shareBudget(1));
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 0, 0);
+        yield* partner.expectCount(`budgets WHERE sync_zone = '_a' AND name = 'Food'`, 1);
+        expect((yield* sharing(tablet, service => service.findBudgetShareStatus(1))).state).toBe(SHARED_BY_ME);
+        expect((yield* sharing(partner, service => service.findBudgetShareStatus(1))).state).toBe(SHARED_BY_OTHER);
+
+        yield* sharing(tablet, service => service.unshareBudget(1));
+        yield* settlePhones(cloud, phones);
+        yield* partner.expectCount(`budgets WHERE sync_zone = '_a' AND deleted_at IS NULL`, 0);
+        expect((yield* sharing(phone, service => service.findBudgetShareStatus(1))).state).toBe(PRIVATE);
+        yield* expectSwitched(cloud, [phone, tablet]);
+        yield* expectSwitched(cloud, [partner]);
+    })
+);
+
+it.effect('sharing all accounts covers the accounts of that moment', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+        const state = sharing(phone, service => service.findShareEverythingState());
+
+        expect(yield* state).toEqual({ isAvailable: true, isEnabled: false, includesLaterAccounts: false });
+        yield* sharing(phone, service => service.setShareEverything(true));
+        expect((yield* state).isEnabled).toBe(true);
+
+        const later = yield* phone.seed.account({ title: 'Later' });
+
+        yield* settlePhones(cloud, phones);
+        yield* partner.expectCount(`accounts WHERE sync_zone = '_a' AND deleted_at IS NULL`, 2);
+        expect((yield* state).isEnabled).toBe(false);
+        expect((yield* sharing(phone, service => service.findAccountShareStatus(later.id))).state).toBe(PRIVATE);
+
+        yield* phone.run(`UPDATE accounts SET deleted_at = 1 WHERE id = ${later.id}`);
+        expect((yield* state).isEnabled).toBe(true);
+        yield* sharing(phone, service => service.setShareEverything(false));
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 0, 0);
+    })
+);
+
+it.effect('a new account under a shared one is shared without a question', () =>
+    Effect.gen(function* () {
+        const { phone } = yield* openFamily;
+        const [parentId] = yield* phone.column<number>(
+            `SELECT id AS value FROM accounts WHERE external_id = 'mono-from' AND sync_zone = 'personal'`
+        );
+        const child = yield* phone.seed.account({ title: 'Child', parentId });
+
+        yield* sharing(phone, service => service.shareAccountsWithConfirmation([child.id], Effect.die('asked')));
+        expect((yield* sharing(phone, service => service.findAccountShareStatus(child.id))).state).toBe(SHARED_BY_ME);
+    })
+);
+
+it.effect('nothing can be shared before iCloud has the own membership', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1']);
+        const [phone] = phones;
+
+        yield* settlePhones(cloud, phones);
+        yield* phone.holdSends(true);
+        yield* phone.act(service => service.invite());
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 1);
+        expect((yield* sharing(phone, service => service.findShareEverythingState())).isAvailable).toBe(false);
+        expect((yield* Effect.exit(sharing(phone, service => service.setShareEverything(true))))._tag).toBe('Failure');
+        yield* phone.holdSends(false);
+        yield* settlePhones(cloud, phones);
+        expect((yield* sharing(phone, service => service.findShareEverythingState())).isAvailable).toBe(true);
+    })
+);
+
+it.effect('a share switch tells the sync that an account changed', () =>
+    Effect.gen(function* () {
+        const { phone } = yield* openFamily;
+        const changed: string[] = [];
+        const onMutate: typeof phone.database.$onMutate = ({ tables }) => Effect.sync(() => void changed.push(...tables.map(String)));
+        const database = new Proxy(phone.database, {
+            get: (target, key) => (key === '$onMutate' ? onMutate : Reflect.get(target, key))
+        });
+
+        yield* sharing({ database }, service => service.setShareEverything(true));
+        expect(changed).toContain('accounts');
     })
 );

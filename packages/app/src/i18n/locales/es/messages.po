@@ -6260,6 +6260,14 @@ msgstr "Incluir en el patrimonio neto"
 msgid "Include one‑offs"
 msgstr "Incluir gastos únicos"
 
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Includes accounts you add later."
+msgstr "Incluye las cuentas que añadas después."
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Includes accounts you add later. Starts when you sign in to iCloud."
+msgstr "Incluye las cuentas que añadas después. Empieza cuando inicies sesión en iCloud."
+
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Includes crypto"
 msgstr "Incluye criptomonedas"
@@ -12457,6 +12465,10 @@ msgstr "Tus registros están cifrados. Ahora elige qué quieres registrar a mano
 #: src/household/utils/get-household-summary-labels.util.ts
 msgid "Your family"
 msgstr "Tu familia"
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
+msgstr "Tu familia puede ver las cuentas y transacciones compartidas. La cuenta principal y todas sus subcuentas se comparten juntas. Si compartes todas las cuentas, se incluirán las que añadas más adelante."
 
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all shares the accounts you have now, not ones you add later."

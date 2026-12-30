@@ -46,7 +46,13 @@ export const HouseholdShareSection = () => {
 
     const hasJoinedMember = isNotEmptyArray(joinedMembers);
     const isChoosing = isMember || hasJoinedMember;
-    const { title, footer } = getHouseholdShareLabels(t, { isAvailable, isMember, organizerName, hasJoinedMember });
+    const { title, footer } = getHouseholdShareLabels(t, {
+        isAvailable,
+        isMember,
+        organizerName,
+        hasJoinedMember,
+        includesLaterAccounts: everything.includesLaterAccounts
+    });
 
     return (
         <Animated.View entering={PRESENCE_ENTERING} exiting={PRESENCE_EXITING}>
