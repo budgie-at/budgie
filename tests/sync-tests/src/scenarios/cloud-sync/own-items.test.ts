@@ -627,3 +627,23 @@ it.effect('the family never learns the new name of a category two levels above o
         yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 0);
     })
 );
+
+it.effect('my other phone never publishes the new name of a category before the one that left it', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, shared, settle, published } = yield* openOwnFamily;
+
+        yield* phone.run(ADD_CATEGORY);
+        yield* phone.run(`INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Parent', 'Wallet', 'a-parent', 'personal')`);
+        yield* phone.run(`UPDATE categories SET parent_id = ${idOf('categories', 'a-parent')} WHERE sync_id = 'my-category'`);
+        yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
+        yield* phone.share(shared);
+        yield* settle;
+        yield* phone.run(`UPDATE categories SET parent_id = NULL WHERE sync_id = 'my-category'`);
+        yield* phone.run(`UPDATE categories SET title = 'Secret' WHERE sync_id = 'a-parent'`);
+        yield* phone.publish(1);
+        yield* tablet.sync;
+        yield* settle;
+        expect(published()).not.toContain('Secret');
+        yield* tablet.expectCount(`categories WHERE title = 'Secret'`, 1);
+    })
+);

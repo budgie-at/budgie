@@ -540,11 +540,20 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     )).map(row => [row.syncId, row])
                 );
 
-                return waiting.map(row => ({
+                const uploads = waiting.map(row => ({
                     ...row,
                     doc: { ...own.get(row.syncId)?.doc, ...row.doc },
                     tag: own.get(row.syncId)?.tag ?? null
                 }));
+                const released = new Set(
+                    uploads.map(({ syncId, doc }) => {
+                        const parent = own.get(syncId)?.doc['parentSyncId']?.[0]['parentSyncId'];
+
+                        return parent === doc['parentSyncId']?.[0]['parentSyncId'] ? null : parent;
+                    })
+                );
+
+                return uploads.filter(({ syncId }) => !released.has(syncId));
             }),
             share: Effect.fn('SyncOwnRecordService.share')(function* (accountSyncId: string, member: string | null) {
                 const now = yield* Clock.currentTimeMillis;
