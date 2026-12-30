@@ -20,7 +20,7 @@
 #
 # Needs SIMLOCK_URL and SIMLOCK_TOKEN (a simlock agent token; see the farm's
 # handoff), Node 24, and the e2e project's dependencies
-# (`npm ci` in e2e/). Runs on Linux or a Mac alike: no local simulator is used.
+# (`npm ci && npm run simlock:install` in e2e/). Runs on Linux or a Mac alike: no local simulator is used.
 #
 # Usage:
 #   bash tests/app-tests/scripts/capture-store-screenshots.sh --app <path/to/.app> [options]
@@ -120,7 +120,7 @@ if [ "$DRY_RUN" = 'false' ]; then
     APP_PATH=$(CDPATH= cd -- "$APP_PATH" && pwd)
     [ -n "${SIMLOCK_URL:-}" ] || fail "SIMLOCK_URL is required: the simlock gateway the capture leases simulators from"
     [ -n "${SIMLOCK_TOKEN:-}" ] || fail "SIMLOCK_TOKEN is required: a simlock agent token"
-    [ -d "$E2E_DIR/node_modules" ] || fail "the e2e project has no dependencies; run 'npm ci' in $E2E_DIR"
+    [ -d "$E2E_DIR/node_modules/@mobile-ci/e2e-simlock" ] || fail "the e2e project has no dependencies; run 'npm ci && npm run simlock:install' in $E2E_DIR"
 fi
 mkdir -p "$OUTPUT_ROOT"
 OUTPUT_ROOT=$(CDPATH= cd -- "$OUTPUT_ROOT" && pwd)

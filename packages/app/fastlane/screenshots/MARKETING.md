@@ -195,7 +195,7 @@ No phone preview is offered as a native iPad preview. Processing can take up to
 24 hours. See [Apple app preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/).
 
 From this repository, on any host that reaches the simlock farm, with a current
-E2E app (`tests/app-tests/E2E-RUNBOOK.md`) and `npm ci` done in `e2e/`:
+E2E app (`tests/app-tests/E2E-RUNBOOK.md`) and `npm ci && npm run simlock:install` done in `e2e/`:
 
 ```bash
 SIMLOCK_URL=<gateway> SIMLOCK_TOKEN=<agent token> \

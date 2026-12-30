@@ -138,13 +138,17 @@ a Mac. Tests that drive an iOS-only surface carry `platforms: ['ios']`.
 Farm jobs queue so that overlapping runs do not split the farm into runs of one
 or two devices. The queue is `e2e-concurrency-group`, which holds the farm for the
 suite job only; a `concurrency` group on the calling job would also hold it while
-the app is planned and repacked. iOS has two queues, picked by the parity of
-the run number (`ios-farm-lane`), because the farm usually has room for a second
-iOS suite; `media-smoke` and `store-screenshots` share the first one
-(`store-screenshots` still queues its whole call; one call never sets both). Android
-has one queue, because other users of the farm rarely leave room for a second
-Android suite. Check the farm's free devices (`simlock --gateway stats`) before
-adding a queue or raising `e2e-workers`.
+the app is planned and repacked. Only `store-screenshots` queues its whole call; one
+call never sets both. iOS has two queues, picked by the parity of the run number
+(`ios-farm-lane`), because the farm usually has room for a second iOS suite;
+`media-smoke` and the iOS store capture share the first one. Android has one queue
+for its suite and its store capture, because other users of the farm rarely leave
+room for a second Android run. The suite then waits up to 20 minutes in the farm's
+own queue and starts with the devices it has 5 minutes after the first one
+(`leaseFirst` in `e2e/support/config.ts`). The time limits leave room for a run that gets only one
+device: about two hours for the iOS suite. Keep the workers of all queues, and of both
+store capture devices, within what the farm runs at once for all repos (20 iOS, 10
+Android): mobile-ci lowers them to the free devices only for store captures.
 
 `.github/workflows/ios-native-cache.yml` is the warm-up that publishes both bases.
 It runs on a push to `main` touching `packages/app/**`, the lockfile or the
@@ -653,12 +657,12 @@ export class RefundService extends Context.Service<RefundService>()('@budgie/app
 
 ### Every simulator runs slim (canonical rule)
 
-Every iOS simulator this repo touches — local Mac, remote Mac fleet, or CI — runs slim, in the order **boot → slim → install → drive**. The rule, the reasoning, and the `profiles/ci.json` profile are owned by mobile-ci: [docs/self-hosted-runners.md#every-simulator-runs-slim](https://github.com/rnw-community/mobile-ci/blob/v5.1.0/docs/self-hosted-runners.md#every-simulator-runs-slim). Budgie commits no profile and no copy of the helper.
+Every iOS simulator this repo touches — local Mac, remote Mac fleet, or CI — runs slim, in the order **boot → slim → install → drive**. The rule, the reasoning, and the `profiles/ci.json` profile are owned by mobile-ci: [docs/self-hosted-runners.md#every-simulator-runs-slim](https://github.com/rnw-community/mobile-ci/blob/v6.0.0/docs/self-hosted-runners.md#every-simulator-runs-slim). Budgie commits no profile and no copy of the helper.
 
 How to invoke it here:
 
 - Once per Mac: `brew install mobai-app/tap/simslim`.
-- By hand: `xcrun simctl boot <udid>`, then `. tests/app-tests/scripts/mobile-ci-slim-simulator.sh && slim_simulator <udid>`, then install and drive. That shim fetches mobile-ci's shared `scripts/slim-simulator.sh` at `MOBILE_CI_REF` (the single pin, currently v5.1.0 by SHA), caches it, and fails fast when it cannot. Every repo script that boots a simulator sources it.
+- By hand: `xcrun simctl boot <udid>`, then `. tests/app-tests/scripts/mobile-ci-slim-simulator.sh && slim_simulator <udid>`, then install and drive. That shim fetches mobile-ci's shared `scripts/slim-simulator.sh` at `MOBILE_CI_REF` (the single pin, currently v6.0.0 by SHA), caches it, and fails fast when it cannot. Every repo script that boots a simulator sources it.
 - In CI nothing is passed: every simulator comes from the simlock farm, whose workers boot them slim before a lease is granted.
 
 ### serve-sim
@@ -685,9 +689,9 @@ The dev box is Linux and cannot boot iOS simulators. It reaches two Macs over SS
 
 Rules:
 
-1. Use the repo's own pipeline, not hand-driven sims, to produce committed assets: `capture-store-screenshots.sh --app <Base.app>` with `--config .github/landing-media.config.json` (the default config is the store one — always pass it), from this Linux box with `SIMLOCK_URL`/`SIMLOCK_TOKEN` set and `npm ci` done in `e2e/`, then compose and manifest. It captures through the e2e project's media capture (`e2e/media.config.ts`; scenes in `e2e/support/media/scenes.ts`) on leased simulators. `serve-sim` (`.agents/skills/serve-sim/SKILL.md`) is for interactive tapping/preview, not for capture.
+1. Use the repo's own pipeline, not hand-driven sims, to produce committed assets: `capture-store-screenshots.sh --app <Base.app>` with `--config .github/landing-media.config.json` (the default config is the store one — always pass it), from this Linux box with `SIMLOCK_URL`/`SIMLOCK_TOKEN` set and `npm ci && npm run simlock:install` done in `e2e/`, then compose and manifest. It captures through the e2e project's media capture (`e2e/media.config.ts`; scenes in `e2e/support/media/scenes.ts`) on leased simulators. `serve-sim` (`.agents/skills/serve-sim/SKILL.md`) is for interactive tapping/preview, not for capture.
 2. `compose-web-media.sh` runs on this Linux box (the Mac's `/bin/bash` 3.2 has no `mapfile`): from the raw tree (`landing-raw/raw/ios/<device-slug>/<locale>/<appearance>/`), `bash packages/app/fastlane/screenshots/design/compose-web-media.sh --raw-dir <raw> --output packages/landing/public/media --scenes <a,b>` and `bun run --filter @budgie-at/landing media:manifest`.
-    The canonical copies of `frame-device.sh`, `compose-web-media.sh` and `compose-web-clips.sh` now live in rnw-community/mobile-ci `scripts/media/` (lifted from these, pixel-parity tested against them), wrapped by the `rnw-community/mobile-ci/actions/compose-media@v5.1.0` action. No CI job composes media today, so the local scripts stay (`compose-screenshots.sh` sources `frame-device.sh`, and `test-compose-web-*.sh` cover them); a CI media job must use the action, not these scripts. To run the pinned upstream version locally (its flags differ: `--input-dir <raw>/ios/iphone-17-pro-max --output-dir <out> --output-template '{slug}/{dir}/{name}@2x'`): `for f in media-common.sh frame-device.sh compose-web-media.sh compose-web-clips.sh; do curl -fsSL "https://raw.githubusercontent.com/rnw-community/mobile-ci/v5.1.0/scripts/media/$f" -o "/tmp/mobile-ci-media/$f"; done` (after `mkdir -p /tmp/mobile-ci-media`).
+    The canonical copies of `frame-device.sh`, `compose-web-media.sh` and `compose-web-clips.sh` now live in rnw-community/mobile-ci `scripts/media/` (lifted from these, pixel-parity tested against them), wrapped by the `rnw-community/mobile-ci/actions/compose-media@v6.0.0` action. No CI job composes media today, so the local scripts stay (`compose-screenshots.sh` sources `frame-device.sh`, and `test-compose-web-*.sh` cover them); a CI media job must use the action, not these scripts. To run the pinned upstream version locally (its flags differ: `--input-dir <raw>/ios/iphone-17-pro-max --output-dir <out> --output-template '{slug}/{dir}/{name}@2x'`): `for f in media-common.sh frame-device.sh compose-web-media.sh compose-web-clips.sh; do curl -fsSL "https://raw.githubusercontent.com/rnw-community/mobile-ci/v6.0.0/scripts/media/$f" -o "/tmp/mobile-ci-media/$f"; done` (after `mkdir -p /tmp/mobile-ci-media`).
 3. Pass the packaged `Base.app` of the current branch with `--app` (a CI `ios-e2e-app-e2e` artifact, or the AI build's `ios-e2e-app-e2e-ai` for the AI scenes). Rebuild when app UI changed.
 4. A single-scene run replaces the whole device raw directory, so pass every scene you need to one invocation.
 5. **Interactive simulator runs (dev checks)** — use `serve-sim` (Evan Bacon): `npx --yes serve-sim`. Both Macs need `simslim` on `PATH` (`brew install mobai-app/tap/simslim`) because every simulator runs slim — see [Simulator Dev Testing](#every-simulator-runs-slim-canonical-rule). Verified path on macmini (Xcode 26.6 + iOS 26.5 runtime):

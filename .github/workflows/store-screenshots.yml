@@ -42,7 +42,7 @@ jobs:
             group: ios-simulator-farm
             queue: max
             cancel-in-progress: false
-        uses: rnw-community/mobile-ci/.github/workflows/store-screenshots.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
+        uses: rnw-community/mobile-ci/.github/workflows/store-screenshots.yml@891f0b9a7f49a121f9eb2b7a28c556affab4b1e9 # v6.0.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             config-path: .github/store-screenshots.config.json
@@ -66,6 +66,7 @@ jobs:
                 extra.aiEnabled=false
                 extra.loggingEnabled=false
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
+            capture-timeout-minutes: 180
             # The iOS cells are captured by the e2e project's media capture (e2e/media.config.ts,
             # e2e/support/media) from Linux against the Mac Studio simlock farm, one job per
             # manifest device; it seeds every cell itself (seed-screenshot-scene.sh) and handles
@@ -92,10 +93,10 @@ jobs:
             packages: write
             actions: read
         concurrency:
-            group: android-store-screenshots
+            group: android-emulator-farm
             queue: max
             cancel-in-progress: false
-        uses: rnw-community/mobile-ci/.github/workflows/store-screenshots.yml@b5c87d443049d8da37f67dec08816b8bea95dfda # v5.1.0
+        uses: rnw-community/mobile-ci/.github/workflows/store-screenshots.yml@891f0b9a7f49a121f9eb2b7a28c556affab4b1e9 # v6.0.0
         with:
             control-runner-labels: '["self-hosted","linux-portable-2x4"]'
             config-path: .github/store-screenshots-android.config.json
@@ -120,7 +121,7 @@ jobs:
             e2e-dir: e2e
             e2e-android-command: npx e2e run --config media.config.ts --target android
             e2e-runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
-            e2e-workers: '4'
+            e2e-workers: '3'
             e2e-retries: '1'
             simlock-url: https://simlock.vitaliiyehorov.dev
             post-capture-command: |

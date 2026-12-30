@@ -37,7 +37,7 @@ The deployed `dark` variant and the versioned `6.117.0-dark` recapture are commi
 
 Build the E2E app first (or take a CI `ios-e2e-app-e2e` artifact) — see
 `tests/app-tests/E2E-RUNBOOK.md` — then, from any host, with the e2e project's
-dependencies installed (`npm ci` in `e2e/`):
+dependencies installed (`npm ci && npm run simlock:install` in `e2e/`):
 
 ```bash
 SIMLOCK_URL=<gateway> SIMLOCK_TOKEN=<agent token> \
