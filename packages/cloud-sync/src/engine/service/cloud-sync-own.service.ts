@@ -68,8 +68,6 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             Schema.Struct({ zone: Schema.String, claimedAt: Schema.Finite, isDone: Schema.Boolean, lineageId: Schema.String })
         );
 
-        const familyLabelPrefix = `${HOUSEHOLD_SYNC_ZONE}|`;
-        const personalLabelPrefix = `${PERSONAL_SYNC_ZONE}|`;
         const toWireName = (copyName: string) => `${copyPrefix}${copyName}`;
         const toCopyName = (recordName: string) => recordName.slice(copyPrefix.length);
 
@@ -80,8 +78,11 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             recordName: toWireName(copyName)
         });
 
-        const listFailed = (prefix: string) =>
-            [...state.failedKeys].filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length));
+        const listFailed = (label: string) => {
+            const prefix = buildCloudSyncKey(label, '');
+
+            return [...state.failedKeys].filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length));
+        };
 
         const decode = Effect.fnUntraced(function* <A>(schema: Schema.Codec<A, string>, records: readonly ICloudFetchedRecord[]) {
             const decoded = yield* Effect.forEach(records, record =>
@@ -257,7 +258,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
         const uploadDocs = Effect.fnUntraced(function* () {
             yield* ownRecordService.absorb();
 
-            const findUploads = Effect.suspend(() => ownRecordService.findUploads(uploadBatchSize, listFailed(personalLabelPrefix)));
+            const findUploads = Effect.suspend(() => ownRecordService.findUploads(uploadBatchSize, listFailed(PERSONAL_SYNC_ZONE)));
             let uploads = yield* findUploads;
 
             while (isNotEmptyArray(uploads) && (yield* sendDocs(uploads)) === 0) {
@@ -288,7 +289,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             const familyScope = state.scopeOf(HOUSEHOLD_SYNC_ZONE);
             const isReady = familyScope === ICloudSyncScope.PRIVATE || (yield* Ref.get(state.session)).isSharedEngineRunning;
 
-            if (!state.zones.has(HOUSEHOLD_SYNC_ZONE) || !isReady || state.failedKeys.has(`${personalLabelPrefix}${SYNC_SHARING_ID}`)) {
+            if (!state.zones.has(HOUSEHOLD_SYNC_ZONE) || !isReady || listFailed(PERSONAL_SYNC_ZONE).includes(SYNC_SHARING_ID)) {
                 return [];
             }
 
@@ -298,7 +299,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 return staleScopes;
             }
 
-            const failed = new Set(listFailed(familyLabelPrefix));
+            const failed = new Set(listFailed(HOUSEHOLD_SYNC_ZONE));
             const uploads = yield* familyCopyService.findUploads(uploadBatchSize + failed.size);
 
             yield* sendCopies(uploads.filter(({ name }) => !failed.has(toWireName(name))));
@@ -425,7 +426,6 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 yield* transport.addPendingSaves(ICloudSyncScope.PRIVATE, [
                     toPayload(zone, CLOUD_SYNC_RECORDS.switchRecordName, tag, content)
                 ]);
-                yield* state.patch({ isSwitchSaving: true });
             }),
             decodeDocs,
             listCopyIds: Effect.fn('CloudSyncOwnService.listCopyIds')(function* (isRemoved: (person: string) => boolean) {

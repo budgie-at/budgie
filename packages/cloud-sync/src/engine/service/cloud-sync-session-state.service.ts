@@ -59,7 +59,6 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             fetchedRecordCount: 0,
             isInitialFetchComplete: false,
             attemptZoneName: null,
-            isSwitchSaving: false,
             isSwitchStopped: false
         });
         const attemptLabel = 'switch';

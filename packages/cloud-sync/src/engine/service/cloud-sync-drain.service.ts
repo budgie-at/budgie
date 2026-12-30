@@ -71,8 +71,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 isAwaitingMeta: false,
                 isReconciling: false,
                 isHouseholdReconciling: false,
-                isFetching: false,
-                isSwitchSaving: false
+                isFetching: false
             });
         });
 

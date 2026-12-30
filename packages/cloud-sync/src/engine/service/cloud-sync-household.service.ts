@@ -233,16 +233,14 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             );
 
             const deleteHouseholdZone = Effect.suspend(() =>
-                transport
-                    .stopSharing(state.householdZoneName())
-                    .pipe(
-                        Effect.catchTags({ CloudSyncTransportError: () => Effect.void }),
-                        Effect.andThen(Effect.suspend(() => transport.deleteZone(scope, state.householdZoneName()))),
-                        Effect.as(true),
-                        Effect.catchTags({
-                            CloudSyncTransportError: error => Effect.succeed(error.code === ICloudErrorCode.ZONE_NOT_FOUND)
-                        })
-                    )
+                transport.stopSharing(state.householdZoneName()).pipe(
+                    Effect.catchTags({ CloudSyncTransportError: () => Effect.void }),
+                    Effect.andThen(transport.deleteZone(scope, state.householdZoneName())),
+                    Effect.as(true),
+                    Effect.catchTags({
+                        CloudSyncTransportError: error => Effect.succeed(error.code === ICloudErrorCode.ZONE_NOT_FOUND)
+                    })
+                )
             );
 
             const finishHouseholdCleanupUnlocked = Effect.fnUntraced(

@@ -213,14 +213,9 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
 
         const advanceSwitch = Effect.fnUntraced(function* (event: ICloudSentChangesEvent) {
             const failure = event.failedSaves.find(({ zoneName }) => zoneName === CLOUD_SYNC_RECORDS.switchZoneName);
-            const isSaved = event.savedRecords.some(({ zoneName }) => zoneName === CLOUD_SYNC_RECORDS.switchZoneName);
 
             if (failure?.isRetried === true) {
                 return;
-            }
-
-            if (isSaved || isDefined(failure)) {
-                yield* patch({ isSwitchSaving: false });
             }
 
             if (isDefined(failure) && failure.code !== ICloudErrorCode.SERVER_RECORD_CHANGED) {
