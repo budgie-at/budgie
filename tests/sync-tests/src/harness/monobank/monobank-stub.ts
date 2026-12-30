@@ -20,6 +20,13 @@ export const monobankStub = {
     statement: (txs: StatementItem[]): void => {
         mockServer.use(http.get(STATEMENT_ENDPOINT, () => HttpResponse.json(txs)));
     },
+    statementsInWindow: (txs: StatementItem[]): void => {
+        mockServer.use(
+            http.get(STATEMENT_ENDPOINT, ({ params }) =>
+                HttpResponse.json(txs.filter(({ time }) => time >= Number(params['from']) && time <= Number(params['to'])))
+            )
+        );
+    },
     statementBatches: (batches: StatementItem[][]): void => {
         mockServer.use(http.get(STATEMENT_ENDPOINT, () => HttpResponse.json([])));
         for (const batch of [...batches].reverse()) {

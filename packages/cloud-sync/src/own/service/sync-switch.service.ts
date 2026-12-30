@@ -147,8 +147,9 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
                 { type: 'update', tables: ['bank_syncs'] },
                 Db.query(db =>
                     db.$client.unsafe(
-                        `UPDATE bank_syncs SET forward_sync_from_at = MIN(forward_sync_from_at, oldest.at),
-                            forward_synced_at = MIN(forward_synced_at, oldest.at), binance_trade_cursor = NULL
+                        `UPDATE bank_syncs SET forward_sync_from_at = IIF(mode = 'BACKWARD', forward_sync_from_at, MIN(COALESCE(forward_sync_from_at, oldest.at), oldest.at)),
+                            forward_synced_at = MIN(forward_synced_at, oldest.at), backward_sync_from_at = IIF(mode = 'BACKWARD', NULL, backward_sync_from_at),
+                            backward_synced_at = IIF(mode = 'BACKWARD', NULL, backward_synced_at), binance_trade_cursor = NULL
                         FROM (SELECT line.account_id AS accountId, MIN(item.operated_at) AS at FROM transactions item
                             INNER JOIN transaction_entries line ON COALESCE(line.original_transaction_id, line.transaction_id) = item.id
                             WHERE item.sync_zone = ?1 AND item.external_id IS NOT NULL AND item.sync_id IN (SELECT value FROM json_each(?2))
