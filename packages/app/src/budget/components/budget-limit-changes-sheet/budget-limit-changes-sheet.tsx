@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { FormsheetHeader } from '../../../@generic/component/formsheet-header/formsheet-header';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
@@ -66,11 +67,13 @@ export const BudgetLimitChangesSheet = ({ budget }: Props) => {
                         ))}
                     </GroupedListSection>
                 )}
-                <BudgetAutoTuneSwitchRow
-                    value={budget.isAutoTuneEnabled}
-                    onValueChange={handleAutoTuneChange}
-                    testID={BudgetSelector.LimitChangesAutoTuneSwitch}
-                />
+                {isViewOnlyRow(budget) ? null : (
+                    <BudgetAutoTuneSwitchRow
+                        value={budget.isAutoTuneEnabled}
+                        onValueChange={handleAutoTuneChange}
+                        testID={BudgetSelector.LimitChangesAutoTuneSwitch}
+                    />
+                )}
             </LoadingContent>
         </ScrollableSheetCard>
     );

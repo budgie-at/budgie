@@ -10,6 +10,7 @@ import * as ReactHookForm from 'react-hook-form';
 
 import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../@generic/utils/is-view-only-row.util';
 import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useToday } from '../../@generic/hook/use-today.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
@@ -257,7 +258,10 @@ export const useBudgetForm = ({ defaultInstrumentId, editingId, templateKind = n
         handlePeriodChange,
         isEditing,
         budget,
-        isUnavailable: isEditing && !isBudgetLoading && (!isDefined(budget) || budget.id !== editingId || isError || isCategoryLimitsError),
+        isUnavailable:
+            isEditing &&
+            !isBudgetLoading &&
+            (!isDefined(budget) || budget.id !== editingId || isViewOnlyRow(budget) || isError || isCategoryLimitsError),
         isError: isError || isCategoryLimitsError,
         isSubmitting,
         isLoading:

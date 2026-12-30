@@ -1,4 +1,4 @@
-import { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
+import { TransactionTypeEnum, TransactionWithRelationsEntityInterface } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useRouter } from 'expo-router';
 import { ComponentType, ReactElement, RefCallback, useRef } from 'react';
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { BudgieLegendList } from '../../../@generic/component/budgie-legend-list/budgie-legend-list';
 import { PopoverMenuAnchor } from '../../../@generic/component/popover-menu/popover-menu';
 import {
@@ -67,11 +68,15 @@ export const TransactionSectionsList = ({
     const menuRef = useRef<TransactionListContextMenuRefInterface>(null);
 
     const handlePress = (transaction: TransactionWithRelationsEntityInterface) => {
-        router.push(getTransactionHref(transaction));
+        if (transaction.type !== TransactionTypeEnum.ADJUSTMENT || !isViewOnlyRow(transaction)) {
+            router.push(getTransactionHref(transaction));
+        }
     };
 
     const handleLongPress = (transaction: TransactionWithRelationsEntityInterface, anchor: PopoverMenuAnchor) => {
-        menuRef.current?.open(transaction, anchor);
+        if (!isViewOnlyRow(transaction)) {
+            menuRef.current?.open(transaction, anchor);
+        }
     };
 
     const renderItem = ({ item }: { item: TransactionListItemType }) =>

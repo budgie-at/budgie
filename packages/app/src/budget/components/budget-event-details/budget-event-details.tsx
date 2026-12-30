@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { useBudgetDetailsData } from '../../hooks/use-budget-details-data.hook';
@@ -29,7 +30,7 @@ export const BudgetEventDetails = ({ budget }: Props) => {
             title={budget.name}
             subtitle={dateLabel}
             leading={<HeaderBackButton />}
-            trailing={<BudgetDetailsEditButton onPress={handleEditPress} />}
+            trailing={isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />}
         >
             <View collapsable={false} className="gap-y-3xl">
                 <BudgetDetailsOverview

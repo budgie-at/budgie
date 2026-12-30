@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useToday } from '../../../@generic/hook/use-today.hook';
 import { useGetCategoryByIdQuery } from '../../../category/query/use-get-category-by-id.query';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
@@ -43,14 +44,17 @@ export const BudgetFundRow = ({ fund, budget, currencySymbol }: Props) => {
         router.push({ pathname: '/budget/fund', params: { id: String(fund.id) } });
     };
 
+    const isViewOnly = isViewOnlyRow(budget);
+    const chevron = isViewOnly ? null : <BudgetRowChevron />;
+
     return (
-        <BudgetListRow icon={icon} testID={BudgetSelector.DetailsFundRow(fund.id)} onPress={handlePress}>
+        <BudgetListRow icon={icon} testID={BudgetSelector.DetailsFundRow(fund.id)} {...(!isViewOnly && { onPress: handlePress })}>
             <BudgetNamedProgressRowHeader
                 name={fund.name}
                 amount={fund.fundedAmount}
                 limit={fund.targetAmount}
                 currencySymbol={currencySymbol}
-                trailing={<BudgetRowChevron />}
+                trailing={chevron}
             />
             <BudgetLimitBar
                 spent={fund.fundedAmount}

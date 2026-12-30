@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { BudgetSelector } from '../../budget.selector';
@@ -51,7 +52,7 @@ export const BudgetDetails = ({ budget }: Props) => {
             title={budget.name}
             subtitle={dateLabel}
             leading={<HeaderBackButton />}
-            trailing={<BudgetDetailsEditButton onPress={handleEditPress} />}
+            trailing={isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />}
             scrollViewProps={scrollViewProps}
             testID={BudgetSelector.DetailsScreen}
         >

@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 
 import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { EntranceReveal } from '../../../@generic/component/entrance-reveal/entrance-reveal';
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
@@ -47,6 +48,10 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
             router.push({ pathname: '/budget/edit', params: { id: String(budget.id) } });
         }
     };
+
+    if (!hasCategoryLimits && isViewOnlyRow(budget)) {
+        return null;
+    }
 
     const rows = hasCategoryLimits ? (
         <>

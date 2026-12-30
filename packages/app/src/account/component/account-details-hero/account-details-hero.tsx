@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CollapsibleChromeScrollFade } from '../../../@generic/component/collapsible-chrome-scroll-fade/collapsible-chrome-scroll-fade';
 import { MOTION_FADE_IN, MOTION_FADE_OUT, MOTION_LAYOUT } from '../../../@generic/constant/motion.constant';
 import { SecurityPositionGainLine } from '../../../brokerage/component/security-position-gain-line/security-position-gain-line';
@@ -34,6 +35,7 @@ interface Props {
         | 'instrumentId'
         | 'externalSource'
         | 'integrationId'
+        | 'syncZone'
         | AccountAssociationEnum.INSTRUMENT
     >;
     readonly balance: number;
@@ -75,7 +77,7 @@ export const AccountDetailsHero = ({ account, balance }: Props) => {
 
             {isAutomatic ? <AccountDetailsAutomaticNotice /> : null}
 
-            {account.isActive || isAutomatic ? null : (
+            {account.isActive || isAutomatic || isViewOnlyRow(account) ? null : (
                 <Animated.View entering={MOTION_FADE_IN} exiting={MOTION_FADE_OUT}>
                     <AccountDetailsHiddenPill account={account} />
                 </Animated.View>

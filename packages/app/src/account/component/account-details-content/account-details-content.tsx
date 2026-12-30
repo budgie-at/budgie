@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { CollapsibleChromeHeader } from '../../../@generic/component/collapsible-chrome-header/collapsible-chrome-header';
 import { CollapsibleChromeScrollFade } from '../../../@generic/component/collapsible-chrome-scroll-fade/collapsible-chrome-scroll-fade';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
@@ -38,7 +39,7 @@ export const AccountDetailsContent = ({ account, balance }: Props) => {
     const debtProgressSummary = useDebtAccountProgressSummaryQuery(account.id, isDebt);
     const isStaticHeader = useIsStaticAccountDetailsHeader();
     const instrumentSymbol = account.instrument.symbol;
-    const headerTrailing = isUntrackedOwnAccount(account) ? null : <AccountActionsMenu account={account} />;
+    const headerTrailing = isUntrackedOwnAccount(account) || isViewOnlyRow(account) ? null : <AccountActionsMenu account={account} />;
 
     const accountSummary = isDebt ? (
         <CollapsibleChromeScrollFade>

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { SettingsPageSelector } from '../../../app/(tabs)/settings/settings-page.selector';
 import { useGetActiveBudgetQuery } from '../../../budget/query/use-get-active-budget.query';
 import { SettingsRowAccessory } from '../settings-row-accessory/settings-row-accessory';
@@ -13,9 +14,11 @@ export const BudgetManagementCard = () => {
     const { t } = useLingui();
     const { budget, isLoading: isBudgetLoading } = useGetActiveBudgetQuery();
 
+    const ownBudget = isDefined(budget) && !isViewOnlyRow(budget) ? budget : null;
+
     const handlePress = () => {
-        if (isDefined(budget)) {
-            void router.push({ pathname: '/budget/edit', params: { id: String(budget.id) } });
+        if (isDefined(ownBudget)) {
+            void router.push({ pathname: '/budget/edit', params: { id: String(ownBudget.id) } });
 
             return;
         }
@@ -23,7 +26,7 @@ export const BudgetManagementCard = () => {
         void router.push('/budget/create');
     };
 
-    const budgetValue = isDefined(budget) ? budget.name : t`Not set`;
+    const budgetValue = isDefined(ownBudget) ? ownBudget.name : t`Not set`;
 
     return (
         <SettingsRow

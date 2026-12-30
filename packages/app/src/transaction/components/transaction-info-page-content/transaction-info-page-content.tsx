@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 import { isNotEmptyArray, emptyFn } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
 import { dismissAllOrReplace } from '../../../@generic/utils/dismiss-all-or-replace.util';
@@ -46,6 +47,7 @@ interface Props {
 
 export const TransactionInfoPageContent = ({ transaction, editHref, actionItems, onDelete, onFeePress, onOpenSources }: Props) => {
     const isReadOnly = AsyncResult.getOrElse(useLiveAtomValue(foreignTransferLegAtom(transaction.id)), () => true);
+    const isViewOnly = isViewOnlyRow(transaction);
     const editableHref = isReadOnly ? null : editHref;
     const handleFeePress = isReadOnly ? emptyFn : onFeePress;
     const { minimumHeight, handoff, onAmountLayout, onTitleLayout, onBodyLayout, onContentLayout, scrollRef, handleScrollEnd } =
@@ -79,11 +81,11 @@ export const TransactionInfoPageContent = ({ transaction, editHref, actionItems,
                             <TransactionInfoMoneyRows transaction={transaction} onFeePress={handleFeePress} />
                             {isRefundPurchase ? <TransactionInfoRefundSummary transaction={transaction} /> : null}
                             <TransactionInfoCategoryRows transaction={transaction} />
-                            <TransactionInfoYieldRow transaction={transaction} />
+                            {isViewOnly ? null : <TransactionInfoYieldRow transaction={transaction} />}
                             <TransactionInfoTagsSection transaction={transaction} />
                         </TransactionInfoGroup>
 
-                        <TransactionInfoNoteGroup transaction={transaction} onOpenSources={onOpenSources} />
+                        <TransactionInfoNoteGroup transaction={transaction} {...(!isViewOnly && { onOpenSources })} />
 
                         <TransactionInfoSimilarCard transaction={transaction} />
 
