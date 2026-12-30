@@ -1,19 +1,10 @@
-import { CloudSyncInstallId, SyncOwnRecordService, SyncSwitchService, syncAccountBalanceRefresherLayer } from '@budgie/cloud-sync';
-import {
-    AccountRepository,
-    ExternalSourceEnum,
-    SyncModeEnum,
-    SyncRecordTypeEnum,
-    SyncRepository,
-    TransactionEntryTypeEnum
-} from '@budgie/contracts';
+import { AccountRepository, ExternalSourceEnum, SyncModeEnum, SyncRepository, TransactionEntryTypeEnum } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { MonobankSyncService, ResyncService, SyncHistoryDepthEnum } from '@budgie/sync';
 import { afterEach, describe, expect, it, vi } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as FiberSet from 'effect/FiberSet';
-import * as Layer from 'effect/Layer';
 
 import { emptyFn } from '@rnw-community/shared';
 
@@ -25,6 +16,7 @@ import {
     monobankStub,
     seed,
     skipRequestedSync,
+    takeZoneWithoutPayments,
     TestLayer
 } from '../../harness';
 
@@ -58,21 +50,6 @@ const expectReconciledTo = Effect.fnUntraced(function* (accountId: number, setup
     expect(yield* fetchBalanceAdjustments(accountId)).toStrictEqual([expect.objectContaining({ amount: setupBalance - HISTORY_LEDGER })]);
     expect(yield* fetchAccountBalance(accountId)).toBe(setupBalance);
 });
-
-const cloudLayer = Layer.mergeAll(SyncOwnRecordService.layer, SyncSwitchService.layer).pipe(
-    Layer.provide([syncAccountBalanceRefresherLayer, Layer.succeed(CloudSyncInstallId, Effect.succeed('phone'))])
-);
-
-const takeZoneWithoutPayments = Effect.gen(function* () {
-    const ownRecordService = yield* SyncOwnRecordService;
-    const switchService = yield* SyncSwitchService;
-
-    yield* ownRecordService.absorb();
-
-    const records = yield* ownRecordService.findUploads(1000);
-
-    yield* switchService.replaceWithZone(records.filter(({ recordType }) => recordType !== SyncRecordTypeEnum.TRANSACTION));
-}).pipe(Effect.provide(cloudLayer));
 
 describe('monobank/setup-balance', () => {
     afterEach(() => {
@@ -161,6 +138,24 @@ describe('monobank/setup-balance', () => {
             monobankStub.statementsInWindow(HISTORY);
             yield* skipRequestedSync(monobankSyncService.setAccountSyncEnabled(account.id, true));
             yield* monobankSyncService.sync();
+            yield* expectReconciledTo(account.id, 1_500_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('imports a payment again that a switch of the sync removed while a request was on its way', () =>
+        Effect.gen(function* () {
+            const monobankSyncService = yield* MonobankSyncService;
+            const runPromise = yield* FiberSet.makeRuntimePromise<Services>();
+            const account = yield* setupMonobankSync(buildMonobank.account({ id: 'mono-late', balance: 150_000 }));
+            let requests = 0;
+
+            monobankStub.statementsInWindow(HISTORY, () => {
+                requests += 1;
+
+                return requests === 2 ? runPromise(takeZoneWithoutPayments) : void 0;
+            });
+            yield* monobankSyncService.sync();
+            expect(requests).toBeGreaterThan(2);
             yield* expectReconciledTo(account.id, 1_500_000_000);
         }).pipe(Effect.provide(TestLayer))
     );

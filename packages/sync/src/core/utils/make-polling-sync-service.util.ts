@@ -96,13 +96,13 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
 
         return yield* Effect.onExit(
             Effect.gen(function* () {
-                yield* syncRepository.setStatus(pendingSync.id, SyncStatusEnum.SYNCING);
+                const sync = yield* syncRepository.update(pendingSync.id, { status: SyncStatusEnum.SYNCING });
                 const result = yield* Effect.ensuring(
-                    definition.executeSyncBatch(pendingSync, token),
+                    definition.executeSyncBatch(sync, token),
                     rateGate.recordCompletion(token, definition.rateLimitMs)
                 );
-                yield* applyProgressUpdate(pendingSync, result);
-                if (pendingSync.mode === SyncModeEnum.FORWARD && result.completed) {
+                const isApplied = yield* syncRepository.whileSyncing(sync.id, applyProgressUpdate(sync, result));
+                if (isApplied && sync.mode === SyncModeEnum.FORWARD && result.completed) {
                     processedForwardSyncIds.add(pendingSync.id);
                 }
                 failedSyncId = null;

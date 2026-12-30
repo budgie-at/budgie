@@ -1,4 +1,4 @@
-import { AccountRepository, SyncModeEnum, SyncRepository } from '@budgie/contracts';
+import { AccountRepository, SyncModeEnum, SyncRepository, SyncStatusEnum } from '@budgie/contracts';
 import { AccountBalanceIncrementalService } from '@budgie/ledger';
 import { getUnixTime } from 'date-fns/getUnixTime';
 import { min } from 'date-fns/min';
@@ -93,6 +93,11 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
         const markRunDeferred = Effect.sync(() => {
             run = { ...run, isDeferred: true };
         });
+
+        const saveProgress = <E, R>(sync: SyncEntityInterface, write: Effect.Effect<unknown, E, R>) =>
+            databaseLock
+                .withPermit(syncRepository.whileSyncing(sync.id, write))
+                .pipe(Effect.flatMap(isSaved => (isSaved ? Effect.void : markRunDeferred)));
 
         const resolveWindowStart = (sync: SyncEntityInterface): Date =>
             sync.mode !== SyncModeEnum.BACKWARD && isDefined(sync.forwardSyncedAt)
@@ -214,7 +219,7 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 ? (persistedCapitalPendingFromAtBySyncId.get(sync.id) ?? null)
                 : pendingFromAt;
             if ((persistedCapitalPendingFromAt?.getTime() ?? null) !== (capitalPendingFromAt?.getTime() ?? null)) {
-                yield* databaseLock.withPermit(syncRepository.update(sync.id, { binanceCapitalPendingFromAt: capitalPendingFromAt }));
+                yield* saveProgress(sync, syncRepository.update(sync.id, { binanceCapitalPendingFromAt: capitalPendingFromAt }));
                 persistedCapitalPendingFromAtBySyncId.set(sync.id, capitalPendingFromAt);
             }
 
@@ -289,7 +294,8 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 if (isRunDeferred() || client.isSourceSkipped(source)) {
                     return committedCount;
                 }
-                yield* databaseLock.withPermit(
+                yield* saveProgress(
+                    sync,
                     binanceHistoryProgressService.save(integration.id, source, { ...progress, headAt: run.startedAtMs })
                 );
             }
@@ -299,7 +305,8 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
             const nextTailAt = client.isSourceSkipped(source)
                 ? run.startedAtMs
                 : (client.getDeferredFrontierMs(source) ?? lookbackSeconds * 1000);
-            yield* databaseLock.withPermit(
+            yield* saveProgress(
+                sync,
                 binanceHistoryProgressService.save(integration.id, source, {
                     headAt: run.startedAtMs,
                     tailAt: Math.min(tailAt, nextTailAt)
@@ -322,7 +329,7 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 eligibleSoldOffBaseAssets: yield* binanceAssetCodeService.resolveEligibleSoldOffBaseAssets(provider)
             });
             const createdCount = yield* commitTransfers(transfers, token);
-            yield* binanceTradeCursorService.persistTradeCursors(sync, client);
+            yield* saveProgress(sync, binanceTradeCursorService.persistTradeCursors(sync, client));
             patchTokenRun(token, { transfersSynced: true });
 
             return createdCount;
@@ -396,7 +403,7 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
             return changedCount;
         });
 
-        const completeIntegrationBackwardSyncs = Effect.fnUntraced(function* (token: string) {
+        const completeIntegrationBackwardSyncs = Effect.fnUntraced(function* (sync: SyncEntityInterface, token: string) {
             const { sourcesSynced, transfersSynced } = getTokenRun(token);
             if (isRunDeferred() || !sourcesSynced || !transfersSynced) {
                 return;
@@ -407,7 +414,8 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 if ((yield* syncIntegrationTokenService.resolveAccountToken(provider, backwardSync.accountId)) === token) {
                     yield* syncRepository.update(backwardSync.id, {
                         ...resolveSyncProgressUpdate(backwardSync, { transactions: [], nextTo: now, nextFrom: now, completed: true }, now),
-                        forwardSyncedAt: now
+                        forwardSyncedAt: now,
+                        ...(backwardSync.id === sync.id && { status: SyncStatusEnum.SYNCING })
                     });
                 }
             }
@@ -442,8 +450,8 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                           runSyncPhases(sync, externalAccountId, token),
                           Effect.orDie(Effect.suspend(() => binanceTradeCursorService.persistRunWarning(sync, getRunSignedClient(token))))
                       );
-                yield* completeIntegrationBackwardSyncs(token);
-                yield* correctBalances(token);
+                yield* saveProgress(sync, completeIntegrationBackwardSyncs(sync, token));
+                yield* saveProgress(sync, correctBalances(token));
                 if (isPositiveNumber(changedCount)) {
                     yield* accountBalanceIncrementalService.updateAllBalances(true);
                     yield* syncWorkload.enqueueTransferConsolidation();

@@ -22,6 +22,7 @@ const resyncAndMeasure = Effect.fnUntraced(function* (accountId: number, count: 
     yield* syncRepository.resetForWindowedResync(accountId, new Date(2026, 0, 1));
     monobankStub.statementBatches([buildRows(count, amount)]);
     const bulkUpdateSpy = vi.spyOn(transactionService, 'bulkUpdateImported');
+    const progressSpy = vi.spyOn(syncRepository, 'whileSyncing');
     let topLevelTransactionCount = 0;
     const statementSpy = vi.spyOn(DatabaseSync.prototype, 'prepare');
 
@@ -37,40 +38,44 @@ const resyncAndMeasure = Effect.fnUntraced(function* (accountId: number, count: 
     );
     const statements = statementSpy.mock.calls.map(([sqlText]) => sqlText);
     const bulkUpdateCallCount = bulkUpdateSpy.mock.calls.length;
+    const progressCount = progressSpy.mock.calls.length;
     statementSpy.mockRestore();
+    progressSpy.mockRestore();
     bulkUpdateSpy.mockRestore();
 
     return {
         bulkUpdateCallCount,
-        topLevelTransactionCount,
+        topLevelTransactionCount: topLevelTransactionCount - progressCount,
         statementCount: statements.length,
         transactionCount: statements.filter(sqlText => sqlText.startsWith('SAVEPOINT')).length
     };
 });
 
 describe('monobank/resync-existing-batch', () => {
-    it.effect('resyncs a page of existing rows in one page, balance and installment scan transaction without per-row lookups', () =>
-        Effect.gen(function* () {
-            const monobankSyncService = yield* MonobankSyncService;
-            const { account } = yield* setupMonobankFixture();
-            monobankStub.statementBatches([buildRows(LARGE_PAGE_SIZE, -1000)]);
-            yield* monobankSyncService.sync();
+    it.effect(
+        'resyncs a page of existing rows in one page, balance and installment scan transaction, one per saved progress, without per-row lookups',
+        () =>
+            Effect.gen(function* () {
+                const monobankSyncService = yield* MonobankSyncService;
+                const { account } = yield* setupMonobankFixture();
+                monobankStub.statementBatches([buildRows(LARGE_PAGE_SIZE, -1000)]);
+                yield* monobankSyncService.sync();
 
-            const small = yield* resyncAndMeasure(account.id, SMALL_PAGE_SIZE, -2000);
-            const large = yield* resyncAndMeasure(account.id, LARGE_PAGE_SIZE, -3000);
-            const entries = yield* testDb
-                .select()
-                .from(TransactionEntryEntityTable)
-                .where(like(TransactionEntryEntityTable.externalId, 'tx-resync-%'));
+                const small = yield* resyncAndMeasure(account.id, SMALL_PAGE_SIZE, -2000);
+                const large = yield* resyncAndMeasure(account.id, LARGE_PAGE_SIZE, -3000);
+                const entries = yield* testDb
+                    .select()
+                    .from(TransactionEntryEntityTable)
+                    .where(like(TransactionEntryEntityTable.externalId, 'tx-resync-%'));
 
-            expect(small.bulkUpdateCallCount).toBe(1);
-            expect(large.bulkUpdateCallCount).toBe(1);
-            expect(small.topLevelTransactionCount).toBe(3);
-            expect(large.topLevelTransactionCount).toBe(3);
-            expect(large.transactionCount).toBe(small.transactionCount);
-            expect(large.statementCount - small.statementCount).toBeLessThanOrEqual(2 * (LARGE_PAGE_SIZE - SMALL_PAGE_SIZE));
-            expect(entries).toHaveLength(LARGE_PAGE_SIZE);
-            expect(entries.every(entry => entry.amount === 30 * PRECISION)).toBe(true);
-        }).pipe(Effect.provide(TestLayer))
+                expect(small.bulkUpdateCallCount).toBe(1);
+                expect(large.bulkUpdateCallCount).toBe(1);
+                expect(small.topLevelTransactionCount).toBe(3);
+                expect(large.topLevelTransactionCount).toBe(3);
+                expect(large.transactionCount).toBe(small.transactionCount);
+                expect(large.statementCount - small.statementCount).toBeLessThanOrEqual(2 * (LARGE_PAGE_SIZE - SMALL_PAGE_SIZE));
+                expect(entries).toHaveLength(LARGE_PAGE_SIZE);
+                expect(entries.every(entry => entry.amount === 30 * PRECISION)).toBe(true);
+            }).pipe(Effect.provide(TestLayer))
     );
 });

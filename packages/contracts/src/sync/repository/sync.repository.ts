@@ -228,6 +228,12 @@ export class SyncRepository extends Context.Service<SyncRepository>()('@budgie/c
             ),
             setStatus: (id: number, status: SyncStatusEnum) =>
                 Db.query(db => db.update(SyncEntityTable).set({ status }).where(eq(SyncEntityTable.id, id))),
+            whileSyncing: <E, R>(id: number, write: Effect.Effect<unknown, E, R>) =>
+                Db.transaction(
+                    Effect.flatMap(getById(id), sync =>
+                        sync?.status === SyncStatusEnum.SYNCING ? Effect.as(write, true) : Effect.succeed(false)
+                    )
+                ),
             deleteByAccountId: (accountId: number) =>
                 Db.query(db => db.delete(SyncEntityTable).where(eq(SyncEntityTable.accountId, accountId))),
             setEnabled: (accountId: number, enabled: boolean) =>

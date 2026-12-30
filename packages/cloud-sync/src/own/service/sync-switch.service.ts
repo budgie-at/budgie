@@ -2,8 +2,10 @@ import {
     AccountBalanceRepository,
     AccountTypeEnum,
     Db,
+    ExternalSourceEnum,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
+    SyncStatusEnum,
     TransactionConsolidationRepository,
     isPreExistingCanonical
 } from '@budgie/contracts';
@@ -142,23 +144,39 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             )
         );
 
-        const rewindBankImports = (syncIds: readonly string[]) =>
-            Db.mutation(
-                { type: 'update', tables: ['bank_syncs'] },
+        const rewindBankImports = (syncIds: readonly string[]) => {
+            const oldest = `(SELECT account.id AS accountId, account.integration_id AS integrationId, MIN(item.operated_at) AS at FROM transactions item
+                INNER JOIN transaction_entries line ON COALESCE(line.original_transaction_id, line.transaction_id) = item.id
+                INNER JOIN accounts imported ON imported.id = line.account_id
+                INNER JOIN accounts account ON account.id = imported.id
+                    OR (imported.external_source = '${ExternalSourceEnum.BINANCE}' AND account.integration_id = imported.integration_id)
+                WHERE item.sync_zone = ?1 AND item.external_id IS NOT NULL AND item.sync_id IN (SELECT value FROM json_each(?2))
+                GROUP BY account.id) oldest`;
+            const parameters = [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)];
+
+            return Db.mutation(
+                { type: 'update', tables: ['bank_syncs', 'bank_integrations'] },
                 Db.query(db =>
                     db.$client.unsafe(
-                        `UPDATE bank_syncs SET forward_sync_from_at = IIF(mode = 'BACKWARD', forward_sync_from_at, MIN(COALESCE(forward_sync_from_at, oldest.at), oldest.at)),
+                        `UPDATE bank_syncs SET status = IIF(status = '${SyncStatusEnum.SYNCING}', '${SyncStatusEnum.IDLE}', status),
+                            forward_sync_from_at = IIF(mode = 'BACKWARD', forward_sync_from_at, MIN(COALESCE(forward_sync_from_at, oldest.at), oldest.at)),
                             forward_synced_at = MIN(forward_synced_at, oldest.at), backward_sync_from_at = IIF(mode = 'BACKWARD', NULL, backward_sync_from_at),
                             backward_synced_at = IIF(mode = 'BACKWARD', NULL, backward_synced_at), binance_trade_cursor = NULL
-                        FROM (SELECT line.account_id AS accountId, MIN(item.operated_at) AS at FROM transactions item
-                            INNER JOIN transaction_entries line ON COALESCE(line.original_transaction_id, line.transaction_id) = item.id
-                            WHERE item.sync_zone = ?1 AND item.external_id IS NOT NULL AND item.sync_id IN (SELECT value FROM json_each(?2))
-                            GROUP BY line.account_id) oldest
-                        WHERE bank_syncs.account_id = oldest.accountId`,
-                        [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
+                        FROM ${oldest} WHERE bank_syncs.account_id = oldest.accountId`,
+                        parameters
+                    )
+                ).pipe(
+                    Effect.andThen(
+                        Db.query(db =>
+                            db.$client.unsafe(
+                                `UPDATE bank_integrations SET history_progress = NULL WHERE id IN (SELECT oldest.integrationId FROM ${oldest})`,
+                                parameters
+                            )
+                        )
                     )
                 )
             );
+        };
 
         const hasWaitingRecords = Effect.map(findIds('SELECT id FROM sync_pending LIMIT 1'), isNotEmptyArray);
 
@@ -178,6 +196,12 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
                 yield* forgetBankBalances;
                 yield* removeUndoneMerges(records);
                 yield* ownRecordService.receive(records);
+
+                const unreadableIds = yield* findIds(`SELECT id FROM sync_pending WHERE missing_record_type = 'unreadable' LIMIT 1`);
+
+                if (isNotEmptyArray(unreadableIds)) {
+                    return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.RECORDS_WAITING });
+                }
             }
         });
 
