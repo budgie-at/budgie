@@ -76,6 +76,12 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const findSharedAccountIds = findSharedIds('accounts');
         const findSharedBudgetIds = findSharedIds('budgets');
 
+        const isEveryAccountShared = Effect.zipWith(
+            repository.findLiveAccountIds,
+            findSharedAccountIds,
+            (liveIds, sharedIds) => isNotEmptyArray(liveIds) && liveIds.every(id => sharedIds.includes(id))
+        );
+
         const shareCopies = (tableName: SharedTableType, syncIds: readonly string[], isShared: boolean) =>
             Db.mutation(
                 { type: 'update', tables: [tableName] },
@@ -574,11 +580,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             findShareEverythingState: Effect.fn('HouseholdShareService.findShareEverythingState')(function* () {
                 const isHouseholdAvailable = yield* isAvailable;
                 const includesLaterAccounts = !(yield* isSwitched);
-                const sharedIds = yield* findSharedAccountIds;
-                const liveIds = yield* repository.findLiveAccountIds;
-                const isEnabled = includesLaterAccounts
-                    ? yield* repository.findShareEverything
-                    : isNotEmptyArray(liveIds) && liveIds.every(id => sharedIds.includes(id));
+                const isEnabled = yield* includesLaterAccounts ? repository.findShareEverything : isEveryAccountShared;
 
                 return {
                     isAvailable: isHouseholdAvailable,

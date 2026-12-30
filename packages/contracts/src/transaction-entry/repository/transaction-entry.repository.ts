@@ -34,6 +34,11 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
 
             const requireOwnAccounts = Effect.fnUntraced(function* (inputs: readonly TransactionEntryUpdateInputInterface[]) {
                 const accountIds = [...new Set(inputs.map(({ accountId }) => accountId).filter(isDefined))];
+
+                if (!isNotEmptyArray(accountIds)) {
+                    return;
+                }
+
                 const [foreign] = yield* Db.query(db =>
                     db
                         .select({ id: AccountEntityTable.id })
