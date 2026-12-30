@@ -6260,14 +6260,6 @@ msgstr "Ins Nettovermögen einbeziehen"
 msgid "Include one‑offs"
 msgstr "Einmalige Ausgaben einbeziehen"
 
-#: src/household/utils/get-household-share-labels.util.ts
-msgid "Includes accounts you add later."
-msgstr "Gilt auch für Konten, die du später hinzufügst."
-
-#: src/household/utils/get-household-share-labels.util.ts
-msgid "Includes accounts you add later. Starts when you sign in to iCloud."
-msgstr "Gilt auch für später hinzugefügte Konten. Startet, wenn du dich bei iCloud anmeldest."
-
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Includes crypto"
 msgstr "Inklusive Krypto"
@@ -9991,6 +9983,14 @@ msgid "Shares"
 msgstr "Anteile"
 
 #: src/household/utils/get-household-share-labels.util.ts
+msgid "Shares the accounts you have now, not ones you add later."
+msgstr "Teilt die Konten, die du jetzt hast, nicht die später hinzugefügten."
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Shares the accounts you have now, not ones you add later. Starts when you sign in to iCloud."
+msgstr "Teilt die Konten, die du jetzt hast, nicht die später hinzugefügten. Startet, wenn du dich bei iCloud anmeldest."
+
+#: src/household/utils/get-household-share-labels.util.ts
 msgid "Sharing"
 msgstr "Teilen"
 
@@ -12459,8 +12459,8 @@ msgid "Your family"
 msgstr "Deine Familie"
 
 #: src/household/utils/get-household-share-labels.util.ts
-msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
-msgstr "Deine Familie kann geteilte Konten und Transaktionen sehen. Ein Hauptkonto und alle seine Unterkonten werden zusammen geteilt. Wenn du alle Konten teilst, gilt das auch für später hinzugefügte Konten."
+msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all shares the accounts you have now, not ones you add later."
+msgstr "Deine Familie kann geteilte Konten und Transaktionen sehen. Ein Hauptkonto und alle seine Unterkonten werden zusammen geteilt. „Alle Konten teilen“ teilt die Konten, die du jetzt hast, nicht die später hinzugefügten."
 
 #: src/household/utils/update-household-account-sharing.util.ts
 msgid "Your family will be able to see every selected account, its parent account, all sub-accounts in each group and their transactions."

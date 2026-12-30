@@ -10,10 +10,10 @@ export const getHouseholdShareLabels = (
     { isAvailable, isMember, organizerName, hasJoinedMember }: HouseholdShareLabelsInterface
 ) => {
     const soloFooter = isAvailable
-        ? t(msg`Includes accounts you add later.`)
-        : t(msg`Includes accounts you add later. Starts when you sign in to iCloud.`);
+        ? t(msg`Shares the accounts you have now, not ones you add later.`)
+        : t(msg`Shares the accounts you have now, not ones you add later. Starts when you sign in to iCloud.`);
     const familyFooter = t(
-        msg`Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later.`
+        msg`Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all shares the accounts you have now, not ones you add later.`
     );
     const memberTitle = isDefined(organizerName) ? t(msg`Share your accounts with ${organizerName}`) : t(msg`Share your accounts`);
     const ownerTitle = hasJoinedMember ? t(msg`Choose what to share`) : t(msg`Sharing`);
