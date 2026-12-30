@@ -4,7 +4,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { ARCHIVED_SOURCE_EXPENSE_DUPLICATE_BUCKET } from '../../../shared/constant/archived-source-expense-duplicate-bucket.constant';
@@ -34,7 +35,7 @@ const LEGACY_CSV_EXISTING_TRANSFER_LEGS_SQL = `FROM transactions existing_transf
                 INNER JOIN accounts target_account ON target_account.id = target_entry.account_id AND target_account.deleted_at IS NULL`;
 
 const LEGACY_CSV_EXISTING_TRANSFER_CONDITIONS_SQL = scopedSql`existing_transfer.type = '${TransactionTypeEnum.TRANSFER}' AND existing_transfer.external_source = '${ExternalSourceEnum.CSV}' AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('existing_transfer')}
                     AND (existing_transfer.consolidation_type IS NULL OR existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}')
                     AND existing_transfer.from_account_id IS NOT NULL AND existing_transfer.to_account_id IS NOT NULL
                     ${operatedAtScopeSql('existing_transfer.operated_at')}
@@ -56,7 +57,7 @@ export const EXISTING_TRANSFER_LEGACY_CSV_DUPLICATE_CANDIDATES_SQL = scopedSql`S
                 ${LEGACY_CSV_EXISTING_TRANSFER_LEGS_SQL} AND target_account.is_active = 0
                 CROSS JOIN transactions income_tx INDEXED BY transactions_visible_type_operated_idx
                     ON income_tx.type = '${TransactionTypeEnum.INCOME}' AND income_tx.external_source = '${ExternalSourceEnum.PRIVATBANK}' AND income_tx.deleted_at IS NULL
-                    AND income_tx.consolidation_parent_transaction_id IS NULL
+                    AND income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('income_tx')}
                     AND income_tx.operated_at BETWEEN existing_transfer.operated_at - ${LEGACY_CSV_DUPLICATE_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${LEGACY_CSV_DUPLICATE_TIME_WINDOW_SECONDS}
                 INNER JOIN transaction_entries income_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
@@ -84,7 +85,7 @@ export const EXISTING_TRANSFER_LEGACY_CSV_DUPLICATE_CANDIDATES_SQL = scopedSql`S
                 CROSS JOIN transactions expense_tx INDEXED BY transactions_visible_type_operated_idx
                     ON expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND expense_tx.external_source IN ('${ExternalSourceEnum.MONOBANK}', '${ExternalSourceEnum.PRIVATBANK}') AND expense_tx.deleted_at IS NULL
-                    AND expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('expense_tx')}
                     AND expense_tx.operated_at BETWEEN existing_transfer.operated_at - ${LEGACY_CSV_DUPLICATE_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${LEGACY_CSV_DUPLICATE_TIME_WINDOW_SECONDS}
                 INNER JOIN transaction_entries expense_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
@@ -113,7 +114,7 @@ export const EXISTING_TRANSFER_LEGACY_CSV_DUPLICATE_CANDIDATES_SQL = scopedSql`S
                 CROSS JOIN transactions expense_tx INDEXED BY transactions_visible_type_operated_idx
                     ON expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND expense_tx.external_source IN ('${ExternalSourceEnum.MONOBANK}', '${ExternalSourceEnum.PRIVATBANK}', '${ExternalSourceEnum.ERSTE}')
-                    AND expense_tx.deleted_at IS NULL AND expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND expense_tx.deleted_at IS NULL AND expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('expense_tx')}
                     AND expense_tx.operated_at BETWEEN existing_transfer.operated_at - ${ARCHIVED_SOURCE_EXPENSE_DUPLICATE_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${ARCHIVED_SOURCE_EXPENSE_DUPLICATE_TIME_WINDOW_SECONDS}
                 INNER JOIN transaction_entries expense_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON

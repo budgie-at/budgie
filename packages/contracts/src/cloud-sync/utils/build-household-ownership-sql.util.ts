@@ -22,7 +22,7 @@ export const buildHouseholdOwnershipSql = (recordType: SyncRecordTypeEnum.ACCOUN
           AND json_extract(${SyncRecordEntityTable.payload}, '$.encryptedFields.ownerId') ${condition}
     )`;
 
-    return sql`(${table.syncZone} <> ${HOUSEHOLD_SYNC_ZONE} OR (NOT ${hasOwner(sql`<> ${CURRENT_CLOUD_USER_SQL}`)} AND (
+    return sql`(${table.syncZone} = ${PERSONAL_SYNC_ZONE} OR (${table.syncZone} = ${HOUSEHOLD_SYNC_ZONE} AND NOT ${hasOwner(sql`<> ${CURRENT_CLOUD_USER_SQL}`)} AND (
     EXISTS (
         SELECT 1 FROM ${SyncRecordEntityTable}
         WHERE ${SyncRecordEntityTable.syncZone} = ${PERSONAL_SYNC_ZONE}

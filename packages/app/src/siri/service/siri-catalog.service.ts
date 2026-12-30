@@ -210,7 +210,7 @@ export class SiriCatalogService extends Context.Service<SiriCatalogService>()('@
         const toTitleRecord = ({ id, title }: Pick<AccountEntityInterface, 'id' | 'title'>) => ({ id: String(id), title });
 
         const buildWalletAccountRecords = Effect.fn('SiriCatalogService.buildWalletAccountRecords')(function* () {
-            const accounts = yield* accountRepository.getAllActiveAccounts;
+            const accounts = yield* accountRepository.findOwnActiveAccounts;
 
             return accounts.filter(account => account.isActive).map(toTitleRecord);
         });

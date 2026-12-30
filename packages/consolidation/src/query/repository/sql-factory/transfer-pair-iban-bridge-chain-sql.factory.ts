@@ -1,4 +1,10 @@
-import { TransactionEntryKindEnum, TransactionEntryTypeEnum, TransactionTypeEnum, buildNotRejectedMembersSql } from '@budgie/contracts';
+import {
+    TransactionEntryKindEnum,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum,
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
+} from '@budgie/contracts';
 
 import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';
 import { TRANSFER_MCC_GROUP_ID } from '../../../shared/constant/transfer-mcc-group-id.constant';
@@ -103,7 +109,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                     source_expense_entry.transaction_id = source_expense_tx.id
                     AND source_expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND source_expense_tx.deleted_at IS NULL
-                    AND source_expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND source_expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('source_expense_tx')}
                 INNER JOIN accounts source_account ON
                     source_account.id = source_expense_entry.account_id
                     AND source_account.deleted_at IS NULL
@@ -113,7 +119,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transactions bridge_income_tx ON
                     bridge_income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND bridge_income_tx.deleted_at IS NULL
-                    AND bridge_income_tx.consolidation_parent_transaction_id IS NULL
+                    AND bridge_income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bridge_income_tx')}
                     AND bridge_income_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('bridge_income_tx.operated_at')}
@@ -133,7 +139,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transactions bridge_expense_tx ON
                     bridge_expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND bridge_expense_tx.deleted_at IS NULL
-                    AND bridge_expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND bridge_expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bridge_expense_tx')}
                     AND bridge_expense_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('bridge_expense_tx.operated_at')}
@@ -151,7 +157,7 @@ export const IBAN_BRIDGE_CHAIN_TRANSFER_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transactions target_income_tx ON
                     target_income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND target_income_tx.deleted_at IS NULL
-                    AND target_income_tx.consolidation_parent_transaction_id IS NULL
+                    AND target_income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('target_income_tx')}
                     AND target_income_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('target_income_tx.operated_at')}

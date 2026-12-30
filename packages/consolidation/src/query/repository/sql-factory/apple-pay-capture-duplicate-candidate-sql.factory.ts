@@ -4,7 +4,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
@@ -37,7 +38,7 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
         WHERE capture_tx.external_source IN ('${ExternalSourceEnum.APPLE_PAY_AUTOMATION}', '${ExternalSourceEnum.RECEIPT}')
             AND capture_tx.type = '${TransactionTypeEnum.EXPENSE}'
             AND capture_tx.deleted_at IS NULL
-            AND capture_tx.consolidation_parent_transaction_id IS NULL
+            AND capture_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('capture_tx')}
             AND (capture_tx.consolidation_type IS NULL
                 OR capture_tx.consolidation_type = '${TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE}')
             ${operatedAtScopeSql('capture_tx.operated_at', APPLE_PAY_CAPTURE_TIME_WINDOW_SECONDS)}
@@ -91,7 +92,7 @@ export const APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL = scopedSql`
             AND bank_entry.type = '${TransactionEntryTypeEnum.CREDIT}'
             AND bank_entry.amount > 0
         WHERE bank_tx.deleted_at IS NULL
-            AND bank_tx.consolidation_parent_transaction_id IS NULL
+            AND bank_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bank_tx')}
             AND (bank_tx.consolidation_type IS NULL OR (
                 bank_tx.consolidation_type = '${TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE}'
                 AND NOT EXISTS (

@@ -12,6 +12,7 @@ import { buildCategoryTranslationJoinCondition } from '../../@generic/utils/buil
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { DefaultCategoryTranslationEntityTable } from '../../category-translation/table/default-category-translation-entity.table';
 import { CategoryEntityTable } from '../../category/table/category-entity.table';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { TransactionTagsEntityTable } from '../../transaction-tags/table/transaction-tags-entity.table';
@@ -51,6 +52,7 @@ export class TransactionPatternRepository extends Context.Service<TransactionPat
                     inArray(TransactionEntryEntityTable.categoryId, [...new Set(patterns.map(pattern => pattern.categoryId))]),
                     inArray(getTitleSource(groupColumn), [...new Set(patterns.map(pattern => pattern.title))]),
                     buildTitleScopeCondition(groupColumn),
+                    isOwnRow(TransactionEntityTable),
                     transactionFilters.buildVisibleTransactionCondition(),
                     transactionFilters.buildCategorizableEntryCondition()
                 );
@@ -193,6 +195,7 @@ export class TransactionPatternRepository extends Context.Service<TransactionPat
 
                 const conditions: SQL[] = [
                     eq(TransactionEntityTable.type, query.type),
+                    isOwnRow(TransactionEntityTable),
                     transactionFilters.buildVisibleTransactionCondition(),
                     eq(TransactionEntryEntityTable.type, entryType),
                     transactionFilters.buildCategorizableEntryCondition(),

@@ -3,7 +3,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID
+    UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
@@ -57,7 +58,7 @@ export const EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL = scopedSql`SELECT
                 CROSS JOIN transactions income_tx INDEXED BY transactions_visible_type_operated_idx
                     ON income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND income_tx.deleted_at IS NULL
-                    AND income_tx.consolidation_parent_transaction_id IS NULL
+                    AND income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('income_tx')}
                     AND income_tx.operated_at BETWEEN existing_transfer.operated_at - ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('income_tx.operated_at')}
@@ -73,7 +74,7 @@ export const EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL = scopedSql`SELECT
                 LEFT JOIN mcc_categories income_mcc ON income_mcc.id = income_entry.mcc_category_id
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('existing_transfer')}
                     AND (
                         existing_transfer.consolidation_type IS NULL
                         OR (existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}' AND existing_transfer.updated_by IS NULL)

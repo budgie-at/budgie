@@ -20,7 +20,7 @@ import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-defi
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { HouseholdShareService } from '../../share/service/household-share.service';
 import { buildRemappedMembersSql } from '../../share/utils/build-remapped-members-sql.util';
-import { buildHouseholdRemovalStatements } from '../utils/build-household-removal-statements.util';
+import { buildZoneRemovalStatements } from '../utils/build-zone-removal-statements.util';
 
 export class HouseholdMembershipService extends Context.Service<HouseholdMembershipService>()(
     '@budgie/cloud-sync/HouseholdMembershipService',
@@ -59,9 +59,13 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
 
             const removeHouseholdRows = Db.mutation(
                 { type: 'delete', tables: touchedTables },
-                Effect.forEach(buildHouseholdRemovalStatements(''), statement => Db.query(db => db.$client.unsafe(statement)), {
-                    discard: true
-                })
+                Effect.forEach(
+                    buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`),
+                    statement => Db.query(db => db.$client.unsafe(statement)),
+                    {
+                        discard: true
+                    }
+                )
             );
 
             const moveTableToPersonal = (tableName: string) =>

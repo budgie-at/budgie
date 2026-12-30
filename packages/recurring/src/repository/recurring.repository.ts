@@ -18,7 +18,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    YieldKindEnum
+    YieldKindEnum,
+    isOwnRow
 } from '@budgie/contracts';
 import { and, asc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
@@ -121,6 +122,7 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                         .where(
                             and(
                                 ...kindConditions[kind],
+                                isOwnRow(TransactionEntityTable),
                                 transactionFilters.buildVisibleTransactionCondition(),
                                 transactionFilters.buildCategorizableEntryCondition(),
                                 transactionFilters.buildNonDebtAccountCondition(),
@@ -165,7 +167,7 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                 db
                     .select()
                     .from(RecurringSeriesEntityTable)
-                    .where(isNull(RecurringSeriesEntityTable.deletedAt))
+                    .where(and(isOwnRow(RecurringSeriesEntityTable), isNull(RecurringSeriesEntityTable.deletedAt)))
                     .orderBy(RecurringSeriesEntityTable.id)
             ),
             findSeriesById: (id: number) =>
@@ -195,7 +197,7 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                         .leftJoin(rates, eq(rates.instrumentId, RecurringSeriesEntityTable.instrumentId))
                         .leftJoin(CategoryEntityTable, eq(RecurringSeriesEntityTable.categoryId, CategoryEntityTable.id))
                         .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(language))
-                        .where(and(isNull(RecurringSeriesEntityTable.deletedAt), filter))
+                        .where(and(isOwnRow(RecurringSeriesEntityTable), isNull(RecurringSeriesEntityTable.deletedAt), filter))
                         .orderBy(asc(RecurringSeriesEntityTable.id));
                 }).pipe(Effect.map((rows): readonly RecurringSeriesRowInterface[] => rows)),
             createSeries: (input: RecurringSeriesCreateEntityInterface) =>

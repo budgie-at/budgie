@@ -1,5 +1,5 @@
 import { BudgetPeriodCloseService, BudgetPeriodSnapshotRepository, BudgetRepository, computeSpent } from '@budgie/budget';
-import { PERSONAL_SYNC_ZONE, AccountTypeEnum, BudgetKindEnum } from '@budgie/contracts';
+import { AccountTypeEnum, BudgetKindEnum } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -44,9 +44,9 @@ layer(TestLayer)('event budgets', it => {
             const budgetRepository = yield* BudgetRepository;
             const { tag } = yield* seedTripExpenses();
             const entries = yield* budgetRepository.findEventSpentEntries(EVENT_STARTS_AT, EVENT_WINDOW_END, {
+                id: 1,
                 instrumentId: 1,
-                tagId: tag.id,
-                syncZone: PERSONAL_SYNC_ZONE
+                tagId: tag.id
             });
 
             expect(computeSpent(entries, 1).spentOverall).toBe(units(140));
@@ -61,9 +61,9 @@ layer(TestLayer)('event budgets', it => {
 
             expect(
                 yield* budgetRepository.findEventSpentEntries(EVENT_STARTS_AT, EVENT_WINDOW_END, {
+                    id: 1,
                     instrumentId: 1,
-                    tagId: null,
-                    syncZone: PERSONAL_SYNC_ZONE
+                    tagId: null
                 })
             ).toEqual([]);
         })

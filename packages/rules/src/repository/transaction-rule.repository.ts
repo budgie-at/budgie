@@ -5,7 +5,8 @@ import {
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionTypeEnum,
-    TransactionUpdatedByEnum
+    TransactionUpdatedByEnum,
+    isOwnRow
 } from '@budgie/contracts';
 import { and, desc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
@@ -39,6 +40,7 @@ export class TransactionRuleRepository extends Context.Service<TransactionRuleRe
         const buildVisibleNonAdjustmentWhere = (...extra: readonly SQL[]): SQL | undefined =>
             and(
                 transactionFilters.buildVisibleTransactionCondition(),
+                isOwnRow(TransactionEntityTable),
                 ne(TransactionEntityTable.type, TransactionTypeEnum.ADJUSTMENT),
                 HAS_LIVE_LEDGER_ENTRY_SQL,
                 ...extra

@@ -7,7 +7,8 @@ import {
     TransactionEntryRepository,
     TransactionEntryTypeEnum,
     TransactionRepository,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 import { AccountArchiveService, AccountBalanceIncrementalService, TransactionService } from '@budgie/ledger';
 import * as Context from 'effect/Context';
@@ -96,6 +97,7 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
         const buildSameCardCountSql = (deletedCondition: string): string => String.raw`
             SELECT COUNT(*) FROM accounts same_card
             WHERE same_card.deleted_at ${deletedCondition}
+                AND ${buildIsOwnRowSql('same_card')}
                 AND same_card.is_external = 0
                 AND same_card.type = '${AccountTypeEnum.BANK_SYNC}'
                 AND ${buildProviderSql('same_card')} = ${buildProviderSql('live')}
@@ -113,12 +115,14 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
             INNER JOIN accounts archived ON
                 archived.id != live.id
                 AND archived.deleted_at IS NOT NULL
+                AND ${buildIsOwnRowSql('archived')}
                 AND archived.is_external = 0
                 AND archived.type = live.type
                 AND ${buildProviderSql('archived')} = ${buildProviderSql('live')}
                 AND archived.instrument_id = live.instrument_id
                 AND archived.external_id = live.external_id
             WHERE live.deleted_at IS NULL
+                AND ${buildIsOwnRowSql('live')}
                 AND live.is_external = 0
                 AND live.type = '${AccountTypeEnum.BANK_SYNC}'
                 AND live.external_id IS NOT NULL

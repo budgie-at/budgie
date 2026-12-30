@@ -5,7 +5,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
@@ -150,7 +151,7 @@ const buildExpenseEntriesSql = (scope: ConsolidationScanScopeInterface | null, i
                 AND expense_entry.original_transaction_id IS NULL AND expense_entry.kind = '${TransactionEntryKindEnum.PRIMARY}'
                 AND expense_entry.type = '${TransactionEntryTypeEnum.CREDIT}' AND expense_entry.amount > 0
             INNER JOIN accounts expense_account ON expense_account.id = expense_entry.account_id AND expense_account.deleted_at IS NULL AND expense_account.is_external = 0
-            WHERE income_bounds.operatedAtFrom IS NOT NULL AND expense_tx.deleted_at IS NULL AND expense_tx.consolidation_parent_transaction_id IS NULL
+            WHERE income_bounds.operatedAtFrom IS NOT NULL AND expense_tx.deleted_at IS NULL AND expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('expense_tx')}
                 AND (expense_tx.consolidation_type IS NULL OR expense_tx.consolidation_type = '${TransactionConsolidationTypeEnum.REFUND}')
                 AND expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                 AND expense_tx.operated_at BETWEEN income_bounds.operatedAtFrom AND income_bounds.operatedAtTo
@@ -187,7 +188,7 @@ const buildIncomeEntriesSql = (scope: ConsolidationScanScopeInterface | null, in
                 AND income_entry.original_transaction_id IS NULL AND income_entry.kind = '${TransactionEntryKindEnum.PRIMARY}'
                 AND income_entry.type = '${TransactionEntryTypeEnum.DEBIT}' AND income_entry.amount > 0
             INNER JOIN accounts income_account ON income_account.id = income_entry.account_id AND income_account.deleted_at IS NULL AND income_account.is_external = 0
-            WHERE income_tx.deleted_at IS NULL AND income_tx.consolidation_parent_transaction_id IS NULL
+            WHERE income_tx.deleted_at IS NULL AND income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('income_tx')}
                 AND income_tx.consolidation_type IS NULL AND income_tx.type = '${TransactionTypeEnum.INCOME}'
                 ${includeReview ? '' : 'AND income_tx.refund_auto_pair_disabled = 0'}
                 AND NOT EXISTS (

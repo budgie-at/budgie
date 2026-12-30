@@ -40,6 +40,7 @@ vi.mock('../src/@generic/drizzle/utils/read-database-key.util', async () => {
 
     return { readDatabaseKey: Effect.succeed('current-key') };
 });
+vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('react-native-zip-archive', () => ({ zip: native.zip }));
 vi.mock('expo-sharing', () => ({ isAvailableAsync: () => Promise.resolve(true), shareAsync: native.share }));
 vi.mock('react-native-toast-message', () => ({ default: { show: native.toast } }));

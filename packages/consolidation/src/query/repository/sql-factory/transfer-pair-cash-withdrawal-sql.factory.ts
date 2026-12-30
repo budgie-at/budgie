@@ -7,7 +7,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -56,6 +57,7 @@ const buildCandidatesSql = (scope: ConsolidationScanScopeInterface | null, condi
                 WHERE cash_account.deleted_at IS NULL
                     AND cash_account.is_active = 1
                     AND cash_account.type = 'CASH'
+                    AND ${buildIsOwnRowSql('cash_account')}
             ),
             cash_account_counts AS (
                 SELECT
@@ -79,7 +81,7 @@ const buildCandidatesSql = (scope: ConsolidationScanScopeInterface | null, condi
                 expense_entry.transaction_id = expense_tx.id
                 AND expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                 AND expense_tx.deleted_at IS NULL
-                AND expense_tx.consolidation_parent_transaction_id IS NULL
+                AND expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('expense_tx')}
                 AND expense_tx.consolidation_type IS NOT '${TransactionConsolidationTypeEnum.REFUND}'
             INNER JOIN accounts source_account ON
                 source_account.id = expense_entry.account_id

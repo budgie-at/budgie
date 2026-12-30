@@ -224,11 +224,11 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                                   window.periodStart,
                                   window.nextPeriodStart,
                                   budget.instrumentId,
-                                  budget.syncZone
+                                  budget.id
                               ),
                     installmentPayments: isEvent
                         ? Effect.succeed([])
-                        : budgetRepository.findInstallmentPayments(window.periodStart, window.nextPeriodStart, budget.syncZone),
+                        : budgetRepository.findInstallmentPayments(window.periodStart, window.nextPeriodStart, budget.id),
                     installmentCharges: isEvent ? Effect.succeed([]) : loadInstallmentCharges(budget.instrumentId),
                     spentContext: isEvent
                         ? budgetRepository.findEventSpentEntries(window.periodStart, window.nextPeriodStart, budget).pipe(
@@ -362,7 +362,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                         window.periodStart,
                         window.nextPeriodStart,
                         budget.instrumentId,
-                        budget.syncZone
+                        budget.id
                     );
                 }
 

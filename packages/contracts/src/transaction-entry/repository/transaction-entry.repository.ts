@@ -12,6 +12,7 @@ import { Db } from '../../@generic/service/db.service';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { CategoryEntityTable } from '../../category/table/category-entity.table';
 import { deriveSeedSyncId } from '../../cloud-sync/utils/derive-seed-sync-id.util';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { DebtEventSourceEnum } from '../../debt-event/enum/debt-event-source.enum';
 import { DebtEventEntityTable } from '../../debt-event/table/debt-event-entity.table';
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';
@@ -283,7 +284,7 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                         chunk => deleteLiveEntries(inArray(TransactionEntryEntityTable.transactionId, chunk)),
                         { discard: true }
                     ),
-                truncate: Db.query(db => db.delete(TransactionEntryEntityTable)),
+                truncateOwn: Db.query(db => db.delete(TransactionEntryEntityTable).where(isOwnRow(TransactionEntryEntityTable))),
                 archiveByIds: (ids: readonly number[]) => setEntriesArchived(true, inArray(TransactionEntryEntityTable.id, [...ids])),
                 restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
                 archiveByAccountIds: (accountIds: number[]) => setEntriesArchived(true, buildArchivableEntryCondition(accountIds)),

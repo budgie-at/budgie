@@ -2,6 +2,7 @@ import * as Effect from 'effect/Effect';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { FAMILY_ITEMS, OWN_ITEMS } from './own-items';
 import { checkStoredBalances, settleOwnProgram } from './own-program-state';
 import { queryRows } from './share-harness';
 
@@ -13,7 +14,7 @@ interface BalanceInterface {
     readonly amount: number;
 }
 
-const LIVE = `SELECT json_array(t.sync_id, t.type, t.title, t.comment, p.sync_id, t.consolidation_type, f.sync_id, o.sync_id, t.exchange_rate, t.updated_by,
+export const LIVE = `SELECT json_array(t.sync_id, t.type, t.title, t.comment, p.sync_id, t.consolidation_type, f.sync_id, o.sync_id, t.exchange_rate, t.updated_by,
         t.external_id, t.operated_at) AS value
     FROM transactions t LEFT JOIN transactions p ON p.id = t.consolidation_parent_transaction_id LEFT JOIN accounts f ON f.id = t.from_account_id
     LEFT JOIN accounts o ON o.id = t.to_account_id WHERE t.sync_zone = 'personal' AND t.deleted_at IS NULL
@@ -40,6 +41,8 @@ const LEAVES = `SELECT a.sync_id AS syncId, COALESCE(SUM(CASE e.type WHEN 'DEBIT
         AND EXISTS (SELECT 1 FROM transactions t WHERE t.id = COALESCE(e.original_transaction_id, e.transaction_id) AND t.deleted_at IS NULL
             AND (t.consolidation_type IS NULL OR t.external_id IS NOT NULL))
     WHERE a.sync_zone = 'personal' AND a.deleted_at IS NULL GROUP BY a.id ORDER BY 1`;
+
+const listSyncIds = (rows: readonly BalanceInterface[]) => JSON.stringify(rows.map(({ syncId }) => syncId));
 
 const isSame = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -68,6 +71,19 @@ const checkSamePhones = Effect.fnUntraced(function* (program: OwnProgramInterfac
 
     for (const other of others) {
         const theirs = yield* readLive(other);
+
+        const items = yield* other.column<string>(OWN_ITEMS);
+        const myItems = yield* first.column<string>(OWN_ITEMS);
+
+        if (!isSame(myItems, items)) {
+            program.flag(
+                'items of a person differ',
+                first.name,
+                myItems.filter(row => !items.includes(row)),
+                other.name,
+                items.filter(row => !myItems.includes(row))
+            );
+        }
 
         if (mine.join('\n') !== theirs.join('\n')) {
             program.flag(
@@ -108,6 +124,16 @@ const checkFamilyView = Effect.fnUntraced(function* (
 
         if (!isSame(seen, isTogether ? open : [])) {
             program.flag('the family sees something else', person, 'on', reader.name, seen, open);
+        }
+
+        if (isTogether) {
+            const names = listSyncIds(open);
+            const items = yield* queryRows(reader.database, FAMILY_ITEMS, [person, names]);
+            const expected = yield* queryRows(first.database, FAMILY_ITEMS, ['personal', names]);
+
+            if (!isSame(items, expected)) {
+                program.flag('the family sees other items', person, 'on', reader.name, items, expected);
+            }
         }
     }
 });
