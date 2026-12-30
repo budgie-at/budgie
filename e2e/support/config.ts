@@ -42,7 +42,8 @@ function simlockTarget(platform: 'ios' | 'android', device: string, sessionPrefi
                 platform,
                 tenant: 'budgie-e2e',
                 device,
-                ...(platform === 'ios' && { extraApps: [E2E_DROP_APP] })
+                ...(platform === 'ios' && { extraApps: [E2E_DROP_APP] }),
+                ...(platform === 'android' && { osVersion: '34', imageTag: 'aosp_atd' })
             })
         }),
         app: {
