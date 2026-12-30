@@ -18,7 +18,9 @@ import { BankOwnershipService } from '../src/engine/service/bank-ownership.servi
 import { CloudSyncDrainService } from '../src/engine/service/cloud-sync-drain.service';
 import { CloudSyncFetchService } from '../src/engine/service/cloud-sync-fetch.service';
 import { CloudSyncHouseholdService } from '../src/engine/service/cloud-sync-household.service';
+import { CloudSyncOwnService } from '../src/engine/service/cloud-sync-own.service';
 import { CloudSyncSessionState } from '../src/engine/service/cloud-sync-session-state.service';
+import { CloudSyncSwitchService } from '../src/engine/service/cloud-sync-switch.service';
 import { SyncRestoreReconciliationService } from '../src/reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudSyncScope } from '../src/transport/enum/icloud-sync-scope.enum';
 
@@ -149,7 +151,14 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
     });
     const householdLayer = Layer.mock(CloudSyncHouseholdService, {
         isHouseholdShareActive: () => Effect.succeed(false),
-        endHouseholdUnlocked: () => Effect.void
+        endHouseholdUnlocked: () => Effect.void,
+        removeFormerMembersUnlocked: () => Effect.void
+    });
+    const ownLayer = Layer.mock(CloudSyncOwnService, {
+        receive: () => Effect.succeed(makeBatchResult({}))
+    });
+    const switchLayer = Layer.mock(CloudSyncSwitchService, {
+        advanceUnlocked: () => Effect.void
     });
     const fetchLayer = Layer.effect(CloudSyncFetchService, CloudSyncFetchService.make).pipe(
         Layer.provide(
@@ -164,7 +173,9 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
                 automationLayer,
                 sessionStateLayer,
                 drainLayer,
-                householdLayer
+                householdLayer,
+                ownLayer,
+                switchLayer
             )
         ),
         Layer.provideMerge(dbLayer)
