@@ -1,4 +1,11 @@
-import { CloudSyncEventKindEnum, HouseholdShareService, HouseholdShareStateEnum, ICloudShareOutcome } from '@budgie/cloud-sync';
+import {
+    CloudSyncEventKindEnum,
+    HouseholdShareService,
+    HouseholdShareStateEnum,
+    ICloudShareOutcome,
+    ICloudSyncScope,
+    ICloudZoneChangeReason
+} from '@budgie/cloud-sync';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -264,18 +271,18 @@ it.effect('a new account under a shared one is shared without a question', () =>
     })
 );
 
-it.effect('nothing can be shared before iCloud has the own membership', () =>
+it.effect('nothing can be shared until iCloud has space for the own membership', () =>
     Effect.gen(function* () {
         const { cloud, phones } = yield* openOldPhones(['a1']);
         const [phone] = phones;
 
         yield* settlePhones(cloud, phones);
-        yield* phone.holdSends(true);
+        cloud.fullAccounts.add('_a');
         yield* phone.act(service => service.invite());
         yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 1);
         expect((yield* sharing(phone, service => service.findShareEverythingState())).isAvailable).toBe(false);
         expect((yield* Effect.exit(sharing(phone, service => service.setShareEverything(true))))._tag).toBe('Failure');
-        yield* phone.holdSends(false);
+        cloud.fullAccounts.clear();
         yield* settlePhones(cloud, phones);
         expect((yield* sharing(phone, service => service.findShareEverythingState())).isAvailable).toBe(true);
     })
@@ -292,5 +299,33 @@ it.effect('a share switch tells the sync that an account changed', () =>
 
         yield* sharing({ database }, service => service.setShareEverything(true));
         expect(changed).toContain('accounts');
+    })
+);
+
+it.effect('copies in the family zone are emptied when the own zone is lost, until the person shares again', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, tablet, partner } = yield* openFamily;
+        const zoneName = yield* phone.zoneLabel;
+
+        [zoneName, 'switch-v3', 'Personal'].forEach(lost => cloud.drop('_a', lost));
+
+        for (const each of [phone, tablet]) {
+            yield* each.push({
+                kind: CloudSyncEventKindEnum.ZONE_CHANGE,
+                event: {
+                    scope: ICloudSyncScope.PRIVATE,
+                    modified: [],
+                    deleted: [{ zoneName, ownerName: '__defaultOwner__', reason: ICloudZoneChangeReason.ENCRYPTED_DATA_RESET }]
+                }
+            });
+        }
+
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 0, 0);
+        yield* expectSeen(phone, '_b', 1, 2);
+        yield* shareFirstAccount(phone);
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 1, 2);
+        yield* expectSwitched(cloud, [phone, tablet]);
     })
 );

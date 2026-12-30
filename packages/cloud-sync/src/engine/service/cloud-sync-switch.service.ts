@@ -173,7 +173,8 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                 !current.isQuotaExceeded &&
                 state.pushed.size + state.pausedLabels.size === 0 &&
                 state.fetchedScopes.has(scope) &&
-                (!current.isSharedEngineRunning || state.fetchedScopes.has(ICloudSyncScope.SHARED))
+                (!current.isSharedEngineRunning || state.fetchedScopes.has(ICloudSyncScope.SHARED)) &&
+                !(yield* switchRows.hasWaitingRecords)
             );
         });
 
@@ -184,11 +185,11 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
         return {
             advanceUnlocked: Effect.fn('CloudSyncSwitchService.advanceUnlocked')(
                 function* () {
-                    const { isEngineRunning, isSwitchSaving, isSwitchStopped, attemptZoneName } = yield* Ref.get(state.session);
+                    const { isEngineRunning, isSwitchStopped, attemptZoneName } = yield* Ref.get(state.session);
                     const isMoved = state.isOwnZoneReady();
                     const isWaiting = isMoved && (!isDefined(attemptZoneName) || !(yield* isEverythingConfirmed));
 
-                    if (!isEngineRunning || isSwitchSaving || isSwitchStopped || isWaiting) {
+                    if (!isEngineRunning || isSwitchStopped || isWaiting) {
                         return;
                     }
 

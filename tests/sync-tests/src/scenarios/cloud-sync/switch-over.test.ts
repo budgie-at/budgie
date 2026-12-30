@@ -270,3 +270,24 @@ it.effect('records of the new sync that an older app kept do not stop the switch
         yield* expectSwitched(cloud, phones);
     })
 );
+
+it.effect('a phone claims nothing while old records wait, and takes a finished zone in spite of them', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+        const [phone, tablet] = phones;
+
+        for (const each of phones) {
+            yield* each.run(`INSERT INTO sync_pending (record_type, sync_zone, sync_id, missing_record_type, missing_sync_id, payload)
+                VALUES ('Transaction', 'personal', 'waiting', 'Account', 'unknown', '{}')`);
+        }
+
+        yield* settlePhones(cloud, phones);
+        expect(cloud.find('_a', 'switch-v3')).toBeUndefined();
+        expect(yield* phone.zoneLabel).toBe('Personal');
+
+        yield* phone.run(`DELETE FROM sync_pending`);
+        yield* settlePhones(cloud, phones);
+        yield* expectSwitched(cloud, phones);
+        yield* tablet.expectCount('sync_pending', 0);
+    })
+);

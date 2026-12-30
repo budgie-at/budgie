@@ -51,10 +51,10 @@ Any change that adds or changes a synced record type, column or enum value bumps
 The zone name in the `personal` row of `sync_zone_registry` tells which sync a phone uses: `Personal` is the old sync, `personal-v3-<id>` the new one, and `personal-v3-lost` a phone of the new sync that waits for another zone. `CloudSyncSessionState.isSwitched()` reads it. The old sync stays until every phone has switched. On the wire a record is one `SyncDoc` with a JSON `doc`; family copies in `household-v3` are named `copy/<person>/<syncId>`, because iCloud refuses names that start with `_`.
 
 - `SyncOwnRecordService`: my zone. A record is `{ unit: [value, stamp] }`; `absorb` turns local changes into waiting units, `receive` merges downloaded ones, and the later stamp wins per unit. Changes by hand rank above automatic ones; the rank of a budget limit is the time of its last change by hand.
-- `SyncFamilyCopyService`: the family zone. Each person publishes copies calculated from their own confirmed records and only reads the copies of others.
+- `SyncFamilyCopyService`: the family zone. Each person publishes copies calculated from their own confirmed records and only reads the copies of others. The share switches call `HouseholdShareService`, which moves rows on the old sync and calls `share` here on the new one, once the own membership is in iCloud. There "share all" covers the accounts of that moment.
 - `SyncRowReader`: reads synced rows and their lines from SQL as wire fields.
 - `SyncRowWriter`: the only place that writes synced rows to SQL. A record whose references have not arrived waits in `sync_pending`.
-- `SyncSwitchService`: moves a phone from today's sync to its own zone in one transaction, and undoes everything when a balance would change. The first phone and a restored backup use `addToZone`, every other phone `replaceWithZone` with the complete content of the zone.
+- `SyncSwitchService`: moves a phone from today's sync to its own zone in one transaction, and undoes everything when a balance would change. The first phone and a restored backup use `addToZone`, every other phone `replaceWithZone` with the complete content of the zone. Records still waiting in `sync_pending` stop a phone from starting a zone, but not from taking a finished one.
 
 ## Engine services
 

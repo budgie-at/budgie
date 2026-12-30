@@ -12,7 +12,7 @@ import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { HouseholdMembershipService } from '../../household/service/household-membership.service';
 import { HouseholdShareRepository } from '../../share/repository/household-share.repository';
@@ -93,12 +93,6 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
                 return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.OWNER_UNKNOWN });
             }
 
-            const waitingIds = yield* findIds('SELECT id FROM sync_pending LIMIT 1');
-
-            if (isNotEmptyArray(waitingIds)) {
-                return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.RECORDS_WAITING });
-            }
-
             const accountIds = [
                 ...sharedAccountIds,
                 ...(yield* findIds(`SELECT id FROM accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`))
@@ -165,7 +159,13 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
                 )
             );
 
+        const hasWaitingRecords = Effect.map(findIds('SELECT id FROM sync_pending LIMIT 1'), isNotEmptyArray);
+
         const load = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
+            if (isEmptyArray(records) && (yield* hasWaitingRecords)) {
+                return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.RECORDS_WAITING });
+            }
+
             yield* prepare;
 
             if (isNotEmptyArray(records)) {
@@ -176,6 +176,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
         });
 
         return {
+            hasWaitingRecords,
             addToZone: Effect.fn('SyncSwitchService.addToZone')(function* (records: readonly SyncStoredDocInterface[]) {
                 yield* Db.transaction(Effect.andThen(load(records), markRepository.markUnknown));
             }),
