@@ -23,6 +23,9 @@ const listUnitLines = (doc: SyncDocType, field: string): readonly EncodedSyncFie
         .filter(line => isDefined(line['syncId']));
 
 const REMOVED_FIELDS = [
+    'externalId',
+    'iban',
+    'integrationSyncId',
     'externalIds',
     'conditions',
     'actions',

@@ -137,15 +137,32 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             yield* rowWriter.remove(PERSONAL_SYNC_ZONE, [...new Set(merges.map(({ parent }) => parent))]);
         });
 
+        const forgetBankBalances = Db.mutation(
+            { type: 'update', tables: ['bank_syncs'] },
+            Db.query(db =>
+                db.$client.unsafe(`UPDATE bank_syncs SET setup_balance = NULL, balance_adjustment_transaction_id = NULL, reconciled_at = NULL,
+                    reconciled_balance = NULL, reconciliation_transaction_id = NULL`)
+            )
+        );
+
+        const load = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
+            yield* prepare;
+
+            if (isNotEmptyArray(records)) {
+                yield* forgetBankBalances;
+                yield* removeUndoneMerges(records);
+                yield* ownRecordService.receive(records);
+            }
+        });
+
         return {
             addToZone: Effect.fn('SyncSwitchService.addToZone')(function* (records: readonly SyncStoredDocInterface[]) {
-                yield* Db.transaction(Effect.all([prepare, removeUndoneMerges(records), ownRecordService.receive(records), docRepository.markUnknown], { discard: true }));
+                yield* Db.transaction(Effect.andThen(load(records), docRepository.markUnknown));
             }),
             replaceWithZone: Effect.fn('SyncSwitchService.replaceWithZone')(function* (records: readonly SyncStoredDocInterface[]) {
                 yield* Db.transaction(
                     Effect.gen(function* () {
-                        yield* prepare;
-                        yield* ownRecordService.receive(records);
+                        yield* load(records);
 
                         const unknownIds = yield* docRepository.findUnknownIds;
 

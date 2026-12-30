@@ -320,17 +320,19 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                     Effect.gen(function* () {
                         const member = yield* findMember(me);
                         let changed: readonly SyncStoredCopyInterface[] = [];
-                        let marked = isDefined(member) ? yield* docRepository.findMarkedCopies(limit) : [];
+                        let batchSize = limit;
+                        let marked = isDefined(member) ? yield* docRepository.findMarkedCopies(batchSize) : [];
 
                         while (isDefined(member) && isNotEmptyArray(marked)) {
                             changed = yield* buildUploads(me, member, marked);
                             yield* docRepository.forgetChanges(SyncDocStoreEnum.FAMILY, marked);
-                            marked = isEmptyArray(changed) ? yield* docRepository.findMarkedCopies(limit) : [];
+                            batchSize *= 2;
+                            marked = isEmptyArray(changed) ? yield* docRepository.findMarkedCopies(batchSize) : [];
                         }
 
                         yield* docRepository.markCopies(changed.map(({ name }) => syncIdOf(name)));
 
-                        return changed;
+                        return changed.slice(0, limit);
                     })
                 );
             }),

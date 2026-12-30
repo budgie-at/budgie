@@ -66,7 +66,6 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const getInstallId = yield* CloudSyncInstallId;
         const batchSize = 500;
         const sharingRecordType = 'Sharing';
-        const copiedForAllTypes = new Set<string>([sharingRecordType, SyncRecordTypeEnum.ACCOUNT]);
         const linkedUnits = new Set<string>([SYNC_UNIT.CORE, SYNC_UNIT.CATEGORY, SYNC_UNIT.INTO]);
         const userUnits = new Set<string>([SYNC_UNIT.GONE, SYNC_UNIT.INTO, ...Object.keys(SYNC_CLAIM_NAMES)]);
 
@@ -91,8 +90,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 ? isDefined(value['deletedAt']) === isDefined(other['deletedAt'])
                 : Equal.equals(toComparable(value), toComparable(other));
 
-        const readLimitEdit = (value: EncodedSyncFieldsType) =>
-            [value['deletedAt'], value['userEditedAt'], value['otherLimitUserEditedAt']].find(isNumber);
+        const readLimitChoice = (value: EncodedSyncFieldsType) =>
+            [value['deletedAt'], value['userEditedAt'], value['otherLimitUserEditedAt'], value['rolloverMode']].map(part => part ?? null);
 
         const rankSyncUnit = (
             unit: string,
@@ -108,10 +107,10 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
             if (unit === 'otherLimit' || unit.startsWith('categoryLimits/')) {
                 const isRemoved = unit !== 'otherLimit' && !isDefined(value['syncId']);
-                const editedAt = isRemoved ? now : readLimitEdit(value);
-                const isRolloverChanged = isDefined(previousValue['rolloverMode']) && value['rolloverMode'] !== previousValue['rolloverMode'];
+                const choice = readLimitChoice(value);
+                const editedAt = isRemoved ? now : (choice.find(isNumber) ?? 0);
 
-                return !isRolloverChanged && editedAt === readLimitEdit(previousValue) ? previousRank : Math.max(editedAt ?? 0, previousRank + 1);
+                return Equal.equals(choice, readLimitChoice(previousValue)) ? previousRank : Math.max(editedAt, previousRank + 1);
             }
 
             return isUser || userUnits.has(unit) ? 1 : 0;
@@ -162,8 +161,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const hasPrimaryTag = readSyncLines(fields['tags']).some(tag => tag['isPrimary'] === true);
             const missingLines = ['tags', 'actions'].flatMap(field => {
                 const current = readSyncLines(fields[field]);
-                const isReplaced = ({ type }: EncodedSyncFieldsType) =>
-                    isDefined(type) && type !== RuleActionTypeEnum.ADD_TAG && current.some(line => line['type'] === type);
+                const isExclusive = ({ type }: EncodedSyncFieldsType) => isDefined(type) && type !== RuleActionTypeEnum.ADD_TAG;
+                const isReplaced = (line: EncodedSyncFieldsType) => isExclusive(line) && current.some(isExclusive);
                 const waiting = readSyncLines(expected[field])
                     .filter(line => listSyncReferences(line).some(syncId => missing.has(syncId)) && !isReplaced(line))
                     .map(line => (hasPrimaryTag ? { ...line, isPrimary: false } : line));
@@ -484,8 +483,14 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const confirm = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
             const syncIds = records.map(({ syncId }) => syncId);
             const waiting = yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, syncIds);
-            const previous = [...waiting, ...(yield* docRepository.findDocs(SyncDocStoreEnum.OWN, syncIds))];
-            const touched = [...new Set([...syncIds, ...previous.map(({ doc }) => getMergeParent(doc)).filter(isDefined)])];
+            const own = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, syncIds);
+            const previous = [...waiting, ...own];
+            const changedIds = [...new Set([...syncIds, ...previous.map(({ doc }) => getMergeParent(doc)).filter(isDefined)])];
+            const touched = [...changedIds, ...(yield* docRepository.findDebtEventIds(changedIds))];
+            const wasGone = new Map(own.map(({ syncId, doc }) => [syncId, isSyncDocGone(doc)]));
+            const isForAllCopies = ({ syncId, recordType, doc }: SyncStoredDocInterface) =>
+                recordType === sharingRecordType ||
+                (recordType === SyncRecordTypeEnum.ACCOUNT && wasGone.get(syncId) !== isSyncDocGone(doc));
             const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
             const open = waiting.map(row => ({
                 ...row,
@@ -500,11 +505,10 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 SyncDocStoreEnum.WAITING,
                 open.filter(({ doc }) => isNotEmptyArray(Object.keys(doc)))
             );
-            yield* records.some(({ recordType }) => copiedForAllTypes.has(recordType))
+            yield* records.some(isForAllCopies)
                 ? docRepository.markAllCopies
                 : docRepository.markCopies([
                       ...touched,
-                      ...(yield* docRepository.findDebtEventIds(touched)),
                       ...(yield* docRepository.findClaims(claims, [SyncDocStoreEnum.OWN])).map(({ syncId }) => syncId)
                   ]);
 
@@ -518,10 +522,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     Effect.gen(function* () {
                         const unreadable = yield* absorb();
                         const { touched, claims } = yield* confirm(records);
-                        const projected = yield* projectClaimants(claims, [
-                            ...touched,
-                            ...(yield* docRepository.findDebtEventIds(touched))
-                        ]);
+                        const projected = yield* projectClaimants(claims, touched);
 
                         yield* rowWriter.write(PERSONAL_SYNC_ZONE, projected, new Set(unreadable));
                     })

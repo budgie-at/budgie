@@ -99,3 +99,17 @@ it.effect('a refund to a private account leaves a shared budget the same on ever
         expect(yield* spent).toEqual([0, 0, 0]);
     })
 );
+
+it.effect('a shared budget no longer counts an archived account, on every phone', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, settle } = yield* openOwnFamily;
+        const spent = Effect.andThen(settle, Effect.forEach([phone, tablet, partner], spentOn));
+
+        yield* phone.run(ADD_BUDGET);
+        yield* phone.share('budget');
+        yield* phone.share(shared);
+        expect(yield* spent).toEqual([10, 10, 10]);
+        yield* phone.run(`UPDATE accounts SET deleted_at = 5 WHERE sync_id = '${shared}'`);
+        expect(yield* spent).toEqual([0, 0, 0]);
+    })
+);

@@ -279,6 +279,9 @@ it.effect('another phone gets exactly what the first one had', () =>
         yield* tablet.edit(`UPDATE transactions SET comment = 'Old note' WHERE external_id = 'a-extra'`);
         yield* tablet.run(`DELETE FROM transactions WHERE external_id = 'a-income'`);
         yield* tablet.refreshBalances;
+        yield* tablet.run(`INSERT INTO bank_syncs (account_id, provider, mode, reconciled_balance, reconciled_at)
+            SELECT a.id, 'MONOBANK', 'FORWARD', b.amount, 1900000000 FROM accounts a INNER JOIN account_balances b ON b.account_id = a.id
+            WHERE a.title LIKE 'a-%' AND a.sync_zone = 'personal'`);
         yield* switchNext(tablet);
 
         for (const query of [LIVE, TITLES, BALANCES, `SELECT sync_id AS value FROM categories UNION ALL SELECT sync_id FROM tags ORDER BY 1`]) {

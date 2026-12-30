@@ -620,10 +620,14 @@ it.effect('a limit set again at once, or on a phone whose clock is behind, stays
         yield* expectSameItems(phone, tablet);
         yield* tablet.expectCount(live(50), 1);
         yield* tablet.expectCount('budgets WHERE other_limit = 50', 1);
-        yield* phone.run('UPDATE budget_category_limits SET deleted_at = 4500');
+        yield* phone.run('UPDATE budget_category_limits SET deleted_at = 4000');
+        yield* phone.publish();
+        yield* TestClock.adjust(60000);
+        yield* tablet.run('UPDATE budget_category_limits SET limit_amount = 55');
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
         yield* settle;
         yield* expectSameItems(phone, tablet);
-        yield* tablet.expectCount(live(50), 0);
+        yield* tablet.expectCount('budget_category_limits WHERE deleted_at IS NULL', 0);
     })
 );
 
@@ -648,6 +652,43 @@ it.effect('a category chosen for a rule replaces the one that has not arrived ye
         yield* settle;
         yield* expectSameItems(phone, tablet);
         expect(yield* phone.column('SELECT sync_id AS value FROM rule_actions ORDER BY 1')).toEqual(['action-tag', 'chosen']);
+    })
+);
+
+it.effect('a rule turned into a transfer does not get back the category that has not arrived yet', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, hidden, settle } = yield* openOwnFamily;
+
+        yield* runAll(phone, [
+            ADD_CATEGORY,
+            ADD_RULE,
+            addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category'))
+        ]);
+        yield* phone.publish();
+        yield* deliver(
+            tablet,
+            unseenBy(phone, tablet).filter(({ recordType }) => recordType !== 'Category')
+        );
+        yield* tablet.run(addAction('chosen', 'CONVERT_TO_TRANSFER', 'account_id', idOf('accounts', hidden)));
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        expect(yield* phone.column('SELECT sync_id AS value FROM rule_actions')).toEqual(['chosen']);
+    })
+);
+
+it.effect('an account deleted for good is unknown to the bank and can be added again', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, hidden, settle } = yield* openOwnFamily;
+
+        yield* phone.run(`UPDATE accounts SET iban = 'IBAN' WHERE sync_id = '${hidden}'`);
+        yield* settle;
+        yield* phone.run(`DELETE FROM accounts WHERE sync_id = '${hidden}'`);
+        yield* settle;
+
+        for (const device of [phone, tablet]) {
+            yield* device.expectCount(`accounts WHERE sync_id = '${hidden}' AND (external_id IS NOT NULL OR iban IS NOT NULL)`, 0);
+        }
     })
 );
 
