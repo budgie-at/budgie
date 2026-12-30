@@ -541,6 +541,44 @@ it.effect('my other phone never publishes the new name of a tag before the payme
     })
 );
 
+it.effect('my other phone never publishes the new name of a tag whose removal still waits, also when nothing was published yet', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, settle, published } = yield* openOwnFamily;
+
+        yield* phone.share(shared);
+        yield* settle;
+        yield* phone.run(ADD_TAG.replace('my-tag', '0-tag'));
+        yield* phone.run(`INSERT INTO transaction_tags (transaction_id, tag_id, is_primary, source, sync_id, sync_zone)
+            SELECT id, ${idOf('tags', '0-tag')}, 0, 'USER', 'line', 'personal' FROM transactions WHERE external_id = 'tx-expense'`);
+        yield* phone.publish(2);
+        yield* phone.run('DELETE FROM transaction_tags');
+        yield* phone.run(`UPDATE tags SET title = 'Secret' WHERE sync_id = '0-tag'`);
+        yield* phone.publish(1);
+        yield* tablet.sync;
+        yield* settle;
+        expect(published()).not.toContain('Secret');
+        yield* tablet.expectCount(`tags WHERE title = 'Secret'`, 1);
+        yield* partner.expectCount('tags', 0);
+    })
+);
+
+it.effect('a rollover chosen by hand is not undone by a later automatic limit', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* addEverything(phone);
+        yield* settle;
+        yield* phone.run(`UPDATE budget_category_limits SET rollover_mode = 'SURPLUS'`);
+        yield* tablet.run('UPDATE budget_category_limits SET limit_amount = 25');
+        yield* phone.publish();
+        yield* TestClock.adjust(60000);
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* tablet.expectCount(`budget_category_limits WHERE rollover_mode = 'SURPLUS'`, 1);
+    })
+);
+
 it.effect('an account archived on one phone is no longer the default of the other one', () =>
     Effect.gen(function* () {
         const { phone, tablet, shared, hidden, settle } = yield* openOwnFamily;

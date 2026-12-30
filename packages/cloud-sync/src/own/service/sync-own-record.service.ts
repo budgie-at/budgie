@@ -109,8 +109,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             if (unit === 'otherLimit' || unit.startsWith('categoryLimits/')) {
                 const isRemoved = unit !== 'otherLimit' && !isDefined(value['syncId']);
                 const editedAt = isRemoved ? now : readLimitEdit(value);
+                const isRolloverChanged = isDefined(previousValue['rolloverMode']) && value['rolloverMode'] !== previousValue['rolloverMode'];
 
-                return editedAt === readLimitEdit(previousValue) ? previousRank : Math.max(editedAt ?? 0, previousRank + 1);
+                return !isRolloverChanged && editedAt === readLimitEdit(previousValue) ? previousRank : Math.max(editedAt ?? 0, previousRank + 1);
             }
 
             return isUser || userUnits.has(unit) ? 1 : 0;

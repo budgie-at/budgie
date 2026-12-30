@@ -54,9 +54,12 @@ it.effect('a backup holds my data without the payments of the family and without
         const phone = yield* openCouple;
         const mine = yield* phone.column(MY_ACCOUNTS);
 
+        yield* phone.run(`INSERT INTO sync_pending (record_type, sync_zone, sync_id, missing_record_type, missing_sync_id, payload)
+            VALUES ('Rule', 'personal', 'waiting', 'categories', 'unknown', '{}')`);
         yield* Effect.forEach(PREPARE_COPY, statement => phone.run(statement.replaceAll('migrated.', '')));
         yield* Effect.forEach(FOREIGN, table => phone.expectCount(`${table} WHERE sync_zone NOT IN ('personal', 'household')`, 0));
         yield* phone.expectCount('transactions', 1);
+        yield* phone.expectCount('sync_pending', 0);
         yield* phone.expectCount('pragma_foreign_key_check', 0);
         expect(yield* phone.column(MY_ACCOUNTS)).toEqual(mine);
     })

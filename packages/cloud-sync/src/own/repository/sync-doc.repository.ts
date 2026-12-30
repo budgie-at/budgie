@@ -1,5 +1,4 @@
 import {
-    CURRENT_CLOUD_USER_SQL,
     Db,
     PERSONAL_SYNC_ZONE,
     SYNC_SHARING_ID,
@@ -43,8 +42,13 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
             sql`${SyncRecordEntityTable.syncId} IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))`;
 
         const isLabel = sql`${SyncRecordEntityTable.recordType} IN (${SyncRecordTypeEnum.CATEGORY}, ${SyncRecordTypeEnum.TAG})`;
-        const isSeenByFamily = sql`EXISTS (SELECT 1 FROM sync_record copy WHERE copy.sync_zone = ${SyncDocStoreEnum.FAMILY}
-            AND copy.sync_id = ${CURRENT_CLOUD_USER_SQL} || '/' || ${SyncRecordEntityTable.syncId} AND json_extract(copy.payload, '$.value') IS NOT NULL)`;
+        const sharedIds = sql`(SELECT key FROM sync_record sharing, json_each(sharing.payload)
+            WHERE sharing.sync_zone = ${SyncDocStoreEnum.OWN} AND sharing.sync_id = ${SYNC_SHARING_ID} AND json_extract(value, '$[0].member') IS NOT NULL)`;
+        const isNamedForFamily = sql`EXISTS (SELECT 1 FROM sync_record own WHERE own.sync_zone = ${SyncDocStoreEnum.OWN}
+            AND instr(own.payload, ${SyncRecordEntityTable.syncId}) > 0 AND CASE own.record_type
+                WHEN ${SyncRecordTypeEnum.BUDGET} THEN own.sync_id IN ${sharedIds}
+                WHEN ${SyncRecordTypeEnum.TRANSACTION} THEN NOT EXISTS (SELECT 1 FROM json_each(own.payload, '$.CORE[0].entries') entries, json_each(entries.value)
+                    line WHERE json_extract(line.value, '$.accountSyncId') NOT IN ${sharedIds}) END)`;
 
         const findRows = (store: SyncDocStoreEnum, condition?: SQL, limit = Number.MAX_SAFE_INTEGER) =>
             Db.query(db =>
@@ -205,7 +209,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
             }),
             findWaiting: Effect.fn('SyncDocRepository.findWaiting')(function* (limit: number) {
                 const steps = [
-                    and(isLabel, not(isSeenByFamily)),
+                    and(isLabel, not(isNamedForFamily)),
                     and(not(isLabel), ne(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)),
                     isLabel,
                     eq(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)
