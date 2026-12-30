@@ -111,7 +111,7 @@ assert_fails 'no --scenes match fails closed' bash "$TARGET" --config "$CONFIG" 
 # A capture run against a stubbed npx: it records the env the e2e project gets and writes
 # every planned PNG unless SKIP names one.
 E2E="$WORK_DIR/e2e"
-mkdir -p "$E2E/node_modules" "$WORK_DIR/bin" "$WORK_DIR/Base.app"
+mkdir -p "$E2E/node_modules/@mobile-ci/e2e-simlock" "$WORK_DIR/bin" "$WORK_DIR/Base.app"
 cat > "$WORK_DIR/bin/npx" <<'STUB'
 #!/bin/bash
 {
