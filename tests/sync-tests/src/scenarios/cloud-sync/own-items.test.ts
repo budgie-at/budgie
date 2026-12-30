@@ -408,26 +408,6 @@ it.effect('a rule switched off before its category arrives keeps the category', 
     })
 );
 
-it.effect('the family never learns the new name of a category that is no parent of a shared one any more', () =>
-    Effect.gen(function* () {
-        const { phone, shared, settle, published } = yield* openOwnFamily;
-
-        yield* phone.run(ADD_CATEGORY);
-        yield* phone.run(`INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Parent', 'Wallet', 'a-parent', 'personal')`);
-        yield* phone.run(`UPDATE categories SET parent_id = ${idOf('categories', 'a-parent')} WHERE sync_id = 'my-category'`);
-        yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
-        yield* phone.share(shared);
-        yield* settle;
-        expect(published()).toContain('Parent');
-        yield* phone.run(`UPDATE categories SET parent_id = NULL, title = 'Child' WHERE sync_id = 'my-category'`);
-        yield* phone.run(`UPDATE categories SET title = 'Secret' WHERE sync_id = 'a-parent'`);
-        yield* settle;
-        expect(published()).toContain('Child');
-        expect(published()).not.toContain('Secret');
-        yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 0);
-    })
-);
-
 it.effect('nothing is left to publish after leaving the family', () =>
     Effect.gen(function* () {
         const { phone, shared, settle } = yield* openOwnFamily;
@@ -602,57 +582,6 @@ it.effect('a limit set again at once, or on a phone whose clock is behind, stays
         yield* settle;
         yield* expectSameItems(phone, tablet);
         yield* tablet.expectCount(live(50), 0);
-    })
-);
-
-for (const isInterrupted of [false, true]) {
-    it.effect(`the family never learns the new name of a category two levels above one that moved away${isInterrupted ? ', also when the upload stops' : ''}`, () =>
-        Effect.gen(function* () {
-            const { phone, tablet, partner, shared, settle, published } = yield* openOwnFamily;
-            const names = `SELECT title AS value FROM categories WHERE sync_zone = 'a' ORDER BY 1`;
-            const addAbove = (syncId: string, child: string) => [
-                `INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Above', 'Wallet', '${syncId}', 'personal')`,
-                `UPDATE categories SET parent_id = ${idOf('categories', syncId)} WHERE sync_id = '${child}'`
-            ];
-
-            yield* runAll(phone, [ADD_CATEGORY, ...addAbove('middle', 'my-category'), ...addAbove('a-top', 'middle')]);
-            yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
-            yield* phone.share(shared);
-            yield* settle;
-            expect(published()).toContain('Above');
-            yield* phone.run(`UPDATE categories SET parent_id = NULL WHERE sync_id = 'my-category'`);
-            yield* phone.run(`UPDATE categories SET title = 'Secret' WHERE sync_id = 'a-top'`);
-
-            if (isInterrupted) {
-                yield* phone.publish(1);
-                yield* tablet.sync;
-            }
-
-            yield* settle;
-            expect(published()).not.toContain('Secret');
-            expect(yield* partner.column(names)).toEqual(['Mine']);
-            yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 0);
-        })
-    );
-}
-
-it.effect('my other phone never publishes the new name of a category before the one that left it', () =>
-    Effect.gen(function* () {
-        const { phone, tablet, shared, settle, published } = yield* openOwnFamily;
-
-        yield* phone.run(ADD_CATEGORY);
-        yield* phone.run(`INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Parent', 'Wallet', 'a-parent', 'personal')`);
-        yield* phone.run(`UPDATE categories SET parent_id = ${idOf('categories', 'a-parent')} WHERE sync_id = 'my-category'`);
-        yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
-        yield* phone.share(shared);
-        yield* settle;
-        yield* phone.run(`UPDATE categories SET parent_id = NULL WHERE sync_id = 'my-category'`);
-        yield* phone.run(`UPDATE categories SET title = 'Secret' WHERE sync_id = 'a-parent'`);
-        yield* phone.publish(1);
-        yield* tablet.sync;
-        yield* settle;
-        expect(published()).not.toContain('Secret');
-        yield* tablet.expectCount(`categories WHERE title = 'Secret'`, 1);
     })
 );
 

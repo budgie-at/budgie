@@ -48,7 +48,7 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
         const pendingRepository = yield* SyncPendingRepository;
         const stateRepository = yield* SyncApplyStateRepository;
         const balanceRefresher = yield* SyncAccountBalanceRefresher;
-        const parentTables = new Set(['accounts', 'transactions', 'transaction_entries']);
+        const labelTables = new Set(['categories', 'tags']);
         const decodeFields = Schema.decodeUnknownOption(Schema.fromJsonString(SYNC_UNIT_SCHEMA));
         const unreadableHold = { tableName: 'unreadable', key: '' };
 
@@ -72,7 +72,7 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
 
                     rows.forEach(({ key, localId }) => ids.set(getSyncRowKey(tableName, key), localId));
                 } else {
-                    const zones = parentTables.has(tableName) ? [syncZone] : [syncZone, PERSONAL_SYNC_ZONE];
+                    const zones = labelTables.has(tableName) ? [syncZone, PERSONAL_SYNC_ZONE] : [syncZone];
                     const rows = yield* applyRepository.findLocalIdsBySyncIds(tableName, keys);
 
                     for (const zone of zones) {

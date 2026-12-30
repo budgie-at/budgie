@@ -40,7 +40,6 @@ import { listMergeSources } from '../utils/list-merge-sources.util';
 import { listSyncClaims } from '../utils/list-sync-claims.util';
 import { listSyncReferences } from '../utils/list-sync-references.util';
 import { omitSyncFields } from '../utils/omit-sync-fields.util';
-import { pickLeavingFirst } from '../utils/pick-leaving-first.util';
 import { projectSyncFields } from '../utils/project-sync-fields.util';
 import { readSyncLines } from '../utils/read-sync-lines.util';
 import { splitSyncUnits } from '../utils/split-sync-units.util';
@@ -79,9 +78,6 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     return isDefined(cell) && (!isDefined(otherCell) || isLaterSyncStamp(cell[1], otherCell[1]));
                 })
             );
-
-        const omitUnknownUnits = (doc: SyncDocType): SyncDocType =>
-            Object.fromEntries(Object.entries(doc).filter(([, cell]) => cell?.[1][1] !== 0));
 
         const valuationFields = ['baseInstrumentCode', 'baseInstrumentCodeDefinition', 'baseExchangeRate', 'baseAmount'];
 
@@ -362,22 +358,19 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     })
                 );
             };
-            const isMarked = (syncId: string, unit: string) => {
-                const marked = marks.get(syncId);
-
-                return (
-                    isDefined(marked) &&
-                    (isEmptyArray(marked) ||
-                        (SYNC_UNIT_COLUMNS[recordType].get(unit.split('/')[0]) ?? []).some(column => marked.includes(column)))
-                );
-            };
             const listChangedUnits = (syncId: string, actual: Readonly<Record<string, EncodedSyncFieldsType>>) => {
+                const marked = docs.has(syncId) ? marks.get(syncId) : [];
                 const heldFor = held.get(syncId);
 
                 return Object.entries(actual).filter(([unit, value]) => {
                     const isLinked = recordType === SyncRecordTypeEnum.TRANSACTION && linkedUnits.has(unit);
+                    const isMarked =
+                        isDefined(marked) &&
+                        (isEmptyArray(marked) ||
+                            (SYNC_UNIT_COLUMNS[recordType].get(unit.split('/')[0]) ?? []).some(column => marked.includes(column)));
+
                     return (
-                        (!docs.has(syncId) || isMarked(syncId, unit) || ((isLinked || isDefined(SYNC_CLAIM_NAMES[unit])) && !isDefined(heldFor))) &&
+                        (isMarked || ((isLinked || isDefined(SYNC_CLAIM_NAMES[unit])) && !isDefined(heldFor))) &&
                         !(isLinked && isDefined(heldFor) && SYNC_REQUIRED_TABLES.includes(heldFor)) &&
                         !isSameSyncUnit(unit, value, project(syncId)[unit])
                     );
@@ -403,14 +396,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                         ])
                     );
 
-                    const stamped = Object.entries(stampSyncUnits(signed, doc, { isUser, now, device })).map(
-                        ([unit, cell]): [string, SyncDocType[string]] =>
-                            isDefined(cell) && !docs.has(syncId) && !isMarked(syncId, unit)
-                                ? [unit, [cell[0], [0, 0, device]]]
-                                : [unit, cell]
-                    );
-
-                    edits.set(syncId, pickLaterSyncUnits(Object.fromEntries(stamped), doc));
+                    edits.set(syncId, pickLaterSyncUnits(stampSyncUnits(signed, doc, { isUser, now, device }), doc));
                 } else if (marks.has(syncId) && docs.has(syncId) && doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] !== true) {
                     edits.set(
                         syncId,
@@ -502,7 +488,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
             const open = waiting.map(row => ({
                 ...row,
-                doc: pickLaterSyncUnits(omitUnknownUnits(row.doc), confirmed.get(row.syncId) ?? {})
+                doc: pickLaterSyncUnits(row.doc, confirmed.get(row.syncId) ?? {})
             }));
 
             const claims = listDocClaims([...records, ...previous].map(({ doc }) => doc));
@@ -555,17 +541,11 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                         waiting.map(({ syncId }) => syncId)
                     )).map(row => [row.syncId, row])
                 );
-                const uploads = waiting.map(row => ({
+
+                return waiting.map(row => ({
                     ...row,
                     doc: { ...own.get(row.syncId)?.doc, ...row.doc },
                     tag: own.get(row.syncId)?.tag ?? null
-                }));
-                const parentOf = (doc: SyncDocType = {}) => doc['parentSyncId']?.[0]['parentSyncId'];
-
-                return pickLeavingFirst(uploads, ({ syncId, doc }) => ({
-                    syncId,
-                    before: parentOf(own.get(syncId)?.doc),
-                    after: parentOf(doc)
                 }));
             }),
             share: Effect.fn('SyncOwnRecordService.share')(function* (accountSyncId: string, member: string | null) {

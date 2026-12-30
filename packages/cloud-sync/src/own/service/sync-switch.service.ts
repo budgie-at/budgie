@@ -17,6 +17,8 @@ import { SyncRowRepository } from '../repository/sync-row.repository';
 import { SyncOwnRecordService } from './sync-own-record.service';
 import { SyncRowWriter } from './sync-row-writer.service';
 
+import type { SyncStoredDocInterface } from '../interface/sync-stored-doc.interface';
+
 export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@budgie/cloud-sync/SyncSwitchService', {
     make: Effect.gen(function* () {
         const accountBalanceRepository = yield* AccountBalanceRepository;
@@ -69,70 +71,67 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             yield* shareRepository.setChildZone('rule_actions', 'rule_id', ruleIds, PERSONAL_SYNC_ZONE);
         });
 
-        return {
-            prepare: Effect.fn('SyncSwitchService.prepare')(
-                function* () {
-                    const sharedAccountIds = yield* householdShareService.findSharedAccountIds;
-                    const sharedBudgetIds = yield* householdShareService.findSharedBudgetIds;
-                    const isOwnerUnknown =
-                        (yield* findWithoutOwner('accounts')).some(id => !sharedAccountIds.includes(id)) ||
-                        (yield* findWithoutOwner('budgets')).some(id => !sharedBudgetIds.includes(id));
+        const prepare = Effect.gen(function* () {
+            const sharedAccountIds = yield* householdShareService.findSharedAccountIds;
+            const sharedBudgetIds = yield* householdShareService.findSharedBudgetIds;
+            const isOwnerUnknown =
+                (yield* findWithoutOwner('accounts')).some(id => !sharedAccountIds.includes(id)) ||
+                (yield* findWithoutOwner('budgets')).some(id => !sharedBudgetIds.includes(id));
 
-                    if (isOwnerUnknown) {
-                        return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.OWNER_UNKNOWN });
-                    }
+            if (isOwnerUnknown) {
+                return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.OWNER_UNKNOWN });
+            }
 
-                    const waitingIds = yield* findIds('SELECT id FROM sync_pending LIMIT 1');
+            const waitingIds = yield* findIds('SELECT id FROM sync_pending LIMIT 1');
 
-                    if (isNotEmptyArray(waitingIds)) {
-                        return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.RECORDS_WAITING });
-                    }
+            if (isNotEmptyArray(waitingIds)) {
+                return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.RECORDS_WAITING });
+            }
 
-                    const accountIds = [
-                        ...sharedAccountIds,
-                        ...(yield* findIds(`SELECT id FROM accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`))
-                    ];
-                    const balances = yield* findBalances(accountIds);
+            const accountIds = [
+                ...sharedAccountIds,
+                ...(yield* findIds(`SELECT id FROM accounts WHERE sync_zone = '${PERSONAL_SYNC_ZONE}'`))
+            ];
+            const balances = yield* findBalances(accountIds);
 
-                    yield* householdShareService.setShareEverything(false);
-                    yield* householdShareService.unshareAccounts(sharedAccountIds);
-                    yield* Effect.forEach(sharedBudgetIds, budgetId => householdShareService.unshareBudget(budgetId), { discard: true });
-                    yield* householdShareService.alignZones();
-                    yield* keepLabels('categories');
-                    yield* keepLabels('tags');
-                    yield* keepRules;
-                    yield* householdMembershipService.dropHouseholdData();
-                    yield* Db.mutation(
-                        { type: 'delete', tables: stateTables },
-                        Effect.forEach(stateTables, tableName => Db.query(db => db.$client.unsafe(`DELETE FROM ${tableName}`)), {
-                            discard: true
-                        })
-                    );
-
-                    const balancesAfter = yield* findBalances(accountIds);
-
-                    if (!Equal.equals(balancesAfter, balances)) {
-                        return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.BALANCE_CHANGED });
-                    }
-                },
-                effect => Db.transaction(effect)
-            ),
-            keepUnknown: docRepository.markUnknown,
-            removeUnknown: Db.transaction(
-                Effect.gen(function* () {
-                    let known: readonly string[] = [];
-                    let unknown = yield* docRepository.findUnknownIds;
-
-                    while (unknown.length !== known.length) {
-                        known = unknown;
-                        yield* ownRecordService.absorb();
-                        yield* docRepository.markNamedUnknown;
-                        unknown = yield* docRepository.findUnknownIds;
-                    }
-
-                    yield* rowWriter.remove(PERSONAL_SYNC_ZONE, unknown);
+            yield* householdShareService.setShareEverything(false);
+            yield* householdShareService.unshareAccounts(sharedAccountIds);
+            yield* Effect.forEach(sharedBudgetIds, budgetId => householdShareService.unshareBudget(budgetId), { discard: true });
+            yield* householdShareService.alignZones();
+            yield* keepLabels('categories');
+            yield* keepLabels('tags');
+            yield* keepRules;
+            yield* householdMembershipService.dropHouseholdData();
+            yield* Db.mutation(
+                { type: 'delete', tables: stateTables },
+                Effect.forEach(stateTables, tableName => Db.query(db => db.$client.unsafe(`DELETE FROM ${tableName}`)), {
+                    discard: true
                 })
-            )
+            );
+
+            const balancesAfter = yield* findBalances(accountIds);
+
+            if (!Equal.equals(balancesAfter, balances)) {
+                return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.BALANCE_CHANGED });
+            }
+        });
+
+        return {
+            addToZone: Effect.fn('SyncSwitchService.addToZone')(function* (records: readonly SyncStoredDocInterface[]) {
+                yield* Db.transaction(Effect.all([prepare, ownRecordService.receive(records), docRepository.markUnknown], { discard: true }));
+            }),
+            replaceWithZone: Effect.fn('SyncSwitchService.replaceWithZone')(function* (records: readonly SyncStoredDocInterface[]) {
+                yield* Db.transaction(
+                    Effect.gen(function* () {
+                        yield* prepare;
+                        yield* ownRecordService.receive(records);
+
+                        const unknownIds = yield* docRepository.findUnknownIds;
+
+                        yield* rowWriter.remove(PERSONAL_SYNC_ZONE, unknownIds);
+                    })
+                );
+            })
         };
     })
 }) {
