@@ -299,4 +299,4 @@ Rules for the record:
 
 - Never paste balances, account titles, device names or Apple ID addresses; use aliases, counts and the first 8 characters of a `sync_id` when an account must be identified.
 - Every phase epic closes only with a recorded run against the **Production** schema, taken on a build signed with a distribution profile.
-- Validation for the closing PR is unchanged: `bun run format && bun run ts && bun run lint && bun run deadcode && bun run cpd`.
+- Validation for the closing PR is unchanged: follow the root `AGENTS.md`.

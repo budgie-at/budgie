@@ -643,7 +643,7 @@ export class RefundService extends Context.Service<RefundService>()('@budgie/app
 ## Workflow
 
 1. **Fresh clone:** `bun install`
-2. **After contracts changes:** `bun run build --filter=@budgie/contracts` if Metro needs the new output; `ts` and `test` build it themselves
+2. **After contracts changes:** `bun run build --filter=@budgie/contracts` if Metro or `db:generate` needs the new output; the root `ts` and `test` build it themselves
 3. **Before commit:** Husky runs `bun run ts`, then lint-staged applies Oxlint, Oxfmt, and package sorting before commitlint validates the message
 4. **Before the push:** Run `bun run format && bun run ts && bun run lint` and the tests you added or changed once, on the final version. CI runs `deadcode`, `cpd`, the builds and every whole suite, so don't run those locally first. Run one only to reproduce a CI failure, or for what CI doesn't cover.
 5. **Commit after every accepted change.** During interactive/live-tweak sessions, each user-approved fix or feature increment gets its own focused conventional commit immediately (validated via ts + lint first) — do not batch unrelated accepted changes into one commit or leave approved work uncommitted.
@@ -707,7 +707,7 @@ Never print `~/.cloudflared` secrets or tunnel tokens; kill Metro/serve-sim/clou
 3. A deep link is acceptable only for navigation shortcuts, for example opening Settings at a specific anchor.
 4. Seed fixtures through simulator or emulator setup scripts, not through hidden app services.
 5. Run e2e verification only against a clean E2E build from the current branch. Dev-client or Metro runs are useful for debugging, but they are not acceptance evidence and must not be reported as passing E2E.
-6. CI's iOS E2E job on the current head is the verification. To reproduce a failure, or for what that job doesn't cover, build the E2E app with `APP_VARIANT=e2e` (or take the branch's `ios-e2e-app-e2e` CI artifact), then run the specs concerned against it on the simlock farm (`npx e2e run --target ios` in `e2e/`, with `E2E_APP_PATH`, `SIMLOCK_URL` and `SIMLOCK_TOKEN` set). Local build/run procedure and cache/stale-binary traps: `tests/app-tests/E2E-RUNBOOK.md`.
+6. A passed iOS E2E job in CI on the current head is the verification; a skipped one proves nothing. To reproduce a failure, or for what that job skips or doesn't cover, build the E2E app with `APP_VARIANT=e2e` (or take the branch's `ios-e2e-app-e2e` CI artifact), then run the specs concerned against it on the simlock farm (`npx e2e run --target ios` in `e2e/`, with `E2E_APP_PATH`, `SIMLOCK_URL` and `SIMLOCK_TOKEN` set). Local build/run procedure and cache/stale-binary traps: `tests/app-tests/E2E-RUNBOOK.md`.
 7. If an e2e test needs a stable selector for an existing control, add a `testID` to that control instead of using fragile coordinates where possible.
 8. Any new `testID` or other app-code change used by E2E requires rebuilding and reinstalling the E2E app before rerunning the test.
 9. When an app component derives a child or state-specific `testID` from a base id, use `testID` from `packages/app/src/@generic/utils/test-id.util.ts` and spread it in JSX, for example `<Text {...testID(parentTestID, 'Label')} />`. If the component already has a `testID` prop in scope, alias the import as `testIDProps`. Do not hand-build strings like `` `${testID}.Label` `` inside components. Selector factory files that intentionally create canonical ids are excluded.

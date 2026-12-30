@@ -398,4 +398,4 @@ export { AccountEntityRelations } from './account/relations/account-entity.relat
 
 ## After Changes
 
-`ts` and `test` rebuild this package themselves. Metro needs `bun run build --filter=@budgie/contracts` from the root. If the table structure changed, also run `bun run db:generate` in `packages/app`.
+The root `ts` and `test` build this package for the packages that use it. Metro and `db:generate` read its `dist`: run `bun run build --filter=@budgie/contracts` from the root first. If the table structure changed, then run `bun run db:generate` in `packages/app`.
