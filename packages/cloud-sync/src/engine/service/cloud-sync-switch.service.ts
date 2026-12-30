@@ -65,7 +65,11 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             const moved = yield* Effect.exit(
                 Effect.gen(function* () {
                     yield* drainService.stopEngineUnlocked();
-                    yield* safetyCopy.createForSwitch;
+
+                    if (before.isSwitchCopyKept !== true) {
+                        yield* safetyCopy.createForSwitch;
+                    }
+
                     yield* stateStore.update({
                         stateSerialization: null,
                         sharedStateSerialization: null,
@@ -83,7 +87,7 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                             }
                         })
                     ).pipe(Effect.onError(() => stateStore.update(before)));
-                    yield* stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE });
+                    yield* stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE, isSwitchCopyKept: true });
                 })
             );
 
@@ -124,6 +128,12 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             });
         });
 
+        const isEverythingConfirmed = Effect.gen(function* () {
+            const uploads = yield* ownRecordService.findUploads(1);
+
+            return state.sentDocs.size === 0 && isEmptyArray(uploads) && !(yield* switchRows.hasUnreadChanges);
+        });
+
         const confirmAttempt = Effect.fnUntraced(function* (
             switched: CloudSyncSwitchRecordInterface | null,
             attemptZoneName: string | null
@@ -133,7 +143,9 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                 yield* engineService.loseZoneUnlocked();
                 yield* engineService.reconfigureUnlocked();
             } else if (isDefined(switched) && !switched.isDone) {
-                yield* ownService.saveSwitch({ ...switched, isDone: true });
+                if (yield* isEverythingConfirmed) {
+                    yield* ownService.saveSwitch({ ...switched, isDone: true });
+                }
             } else {
                 yield* zoneRegistryRepository.remove(state.attemptLabel);
                 yield* state.refreshZones();
@@ -183,16 +195,10 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                 !current.isAwaitingMeta &&
                 !current.isQuotaExceeded &&
                 state.pushed.size + state.failedKeys.size + state.pausedLabels.size === 0 &&
-                state.fetchedScopes.has(scope) &&
-                (!current.isSharedEngineRunning || state.fetchedScopes.has(ICloudSyncScope.SHARED)) &&
+                state.isFetched(scope) &&
+                (!current.isSharedEngineRunning || state.isFetched(ICloudSyncScope.SHARED)) &&
                 !(yield* switchRows.hasWaitingRecords)
             );
-        });
-
-        const isEverythingConfirmed = Effect.gen(function* () {
-            const uploads = yield* ownRecordService.findUploads(1);
-
-            return state.sentDocs.size === 0 && isEmptyArray(uploads) && !(yield* switchRows.hasUnreadChanges);
         });
 
         const takeOrClaim = Effect.fnUntraced(function* (switched: CloudSyncSwitchRecordInterface | null) {
@@ -205,9 +211,13 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                 yield* restart();
             } else if (yield* isOldSyncFinished()) {
                 const now = yield* Clock.currentTimeMillis;
-                const isClaimed = switched?.isDone === false && now - switched.claimedAt <= takeoverAfterMilliseconds;
+                const { attemptZoneName } = yield* Ref.get(state.session);
 
-                yield* isClaimed ? Effect.void : claim(switched);
+                if (isDefined(switched) && switched.zone === attemptZoneName) {
+                    yield* moveToZone(switched, true, switchRows.addToZone([]));
+                } else if (switched?.isDone !== false || now - switched.claimedAt > takeoverAfterMilliseconds) {
+                    yield* claim(switched);
+                }
             }
         });
 
@@ -217,21 +227,14 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                 function* () {
                     const { isEngineRunning, isSwitchStopped, attemptZoneName } = yield* Ref.get(state.session);
                     const isMoved = state.isOwnZoneReady();
-                    const isWaiting = isMoved && (!isDefined(attemptZoneName) || !(yield* isEverythingConfirmed));
 
-                    if (!isEngineRunning || isSwitchStopped || isWaiting) {
+                    if (!isEngineRunning || isSwitchStopped || (isMoved && !isDefined(attemptZoneName))) {
                         return;
                     }
 
                     const switched = yield* ownService.readSwitch();
 
-                    if (isMoved) {
-                        yield* confirmAttempt(switched, attemptZoneName);
-                    } else if (isDefined(switched) && switched.zone === attemptZoneName) {
-                        yield* moveToZone(switched, true, switchRows.addToZone([]));
-                    } else {
-                        yield* takeOrClaim(switched);
-                    }
+                    yield* isMoved ? confirmAttempt(switched, attemptZoneName) : takeOrClaim(switched);
                 },
                 Effect.catchTag('CloudSyncTransportError', () => Effect.void)
             )

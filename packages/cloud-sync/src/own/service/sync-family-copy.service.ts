@@ -48,6 +48,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         const budgetType: string = SyncRecordTypeEnum.BUDGET;
         const debtType: string = SyncRecordTypeEnum.DEBT_EVENT;
         const personOf = (name: string) => name.slice(0, name.indexOf('/'));
+        const memberNameOf = (person: string) => `${person}${memberSuffix}`;
         const isOfPerson = (name: string) => ![PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].includes(personOf(name));
         const syncIdOf = (name: string) => name.slice(name.indexOf('/') + 1);
 
@@ -192,7 +193,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         const findPerson = findKnownPerson.pipe(Effect.flatMap(Effect.fromNullishOr), Effect.orDie);
 
         const findMember = Effect.fnUntraced(function* (person: string) {
-            const [membership] = yield* docRepository.findCopies([`${person}${memberSuffix}`]);
+            const [membership] = yield* docRepository.findCopies([memberNameOf(person)]);
 
             return isDefined(membership) ? membership.copy.member : null;
         });
@@ -265,6 +266,14 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         });
 
         return {
+            memberNameOf,
+            findPerson: findKnownPerson,
+            findOtherPeople: Effect.fn('SyncFamilyCopyService.findOtherPeople')(function* () {
+                const me = yield* findKnownPerson;
+                const names = yield* docRepository.findCopyNames;
+
+                return [...new Set(names.map(personOf))].filter(person => person !== me);
+            }),
             findSharing: Effect.fn('SyncFamilyCopyService.findSharing')(function* () {
                 const me = yield* findKnownPerson;
                 const member = isDefined(me) ? yield* findMember(me) : null;

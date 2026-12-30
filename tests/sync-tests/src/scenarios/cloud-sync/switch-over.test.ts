@@ -252,21 +252,20 @@ it.effect('a phone that takes the zone imports again what only it had imported',
 
         yield* tablet.setOffline(true);
         yield* tablet.bank('a1-expense-late', { seconds: 600 });
-        yield* tablet.run(`INSERT INTO bank_syncs (account_id, provider, mode, setup_balance, forward_sync_from_at, forward_synced_at)
-            SELECT id, 'MONOBANK', CASE external_id WHEN 'mono-from' THEN 'FORWARD' ELSE 'BACKWARD' END, 7, 1890000000, 1890000000 FROM accounts`);
+        yield* tablet.bank('a1-income-late', { seconds: 700 });
+        yield* tablet.run(`INSERT INTO bank_syncs (account_id, provider, mode, setup_balance, forward_sync_from_at, forward_synced_at, backward_sync_from_at)
+            SELECT id, 'MONOBANK', IIF(external_id = 'mono-from', 'FORWARD', 'BACKWARD'), 7, IIF(external_id = 'mono-from', NULL, 1890000000), 1890000000, 1
+            FROM accounts`);
         yield* settlePhones(cloud, [phone]);
         yield* tablet.setOffline(false);
         yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
-        yield* tablet.expectCount(`transactions WHERE external_id = 'a1-expense-late'`, 0);
+        yield* tablet.expectCount(`transactions WHERE external_id LIKE '%-late'`, 0);
         expect(
             yield* tablet.column(
-                `SELECT json_array(mode, setup_balance, forward_sync_from_at, forward_synced_at) AS value FROM bank_syncs ORDER BY mode`
+                `SELECT json_array(mode, setup_balance, forward_sync_from_at, backward_sync_from_at) AS value FROM bank_syncs ORDER BY mode`
             )
-        ).toEqual([
-            '["BACKWARD",7,1890000000,1890000000]',
-            `["FORWARD",null,${OPERATED_AT.getTime() / 1000 + 600},${OPERATED_AT.getTime() / 1000 + 600}]`
-        ]);
+        ).toEqual(['["BACKWARD",7,1890000000,null]', `["FORWARD",null,${OPERATED_AT.getTime() / 1000 + 600},1]`]);
     })
 );
 
@@ -461,6 +460,49 @@ it.effect('events of a stopped engine change nothing', () =>
         yield* phone.settle;
         expect(phone.store.state.stateSerialization).toBeNull();
         yield* phone.reopen;
+        yield* expectSwitched(cloud, phones);
+    })
+);
+
+it.effect('a claim is not carried out while old records wait', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+        const [phone] = phones;
+
+        yield* phone.holdSends(true);
+        yield* phone.sync;
+        yield* phone.run(`INSERT INTO sync_pending (record_type, sync_zone, sync_id, missing_record_type, missing_sync_id, payload)
+            VALUES ('Transaction', 'personal', 'waiting', 'Account', 'unknown', '{}')`);
+        yield* phone.holdSends(false);
+        yield* phone.sync;
+        expect(yield* phone.zoneLabel).toBe('Personal');
+        expect(phone.statuses.at(-1)?.status).toBe(CloudSyncStatusEnum.IDLE);
+        expect(readSwitchRecord(cloud)).not.toContain('"claimedAt":0');
+        yield* phone.run(`DELETE FROM sync_pending`);
+        yield* settlePhones(cloud, phones);
+        yield* expectSwitched(cloud, phones);
+    })
+);
+
+it.effect('a phone with a change that iCloud refuses still notices that another one took over', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+        const [phone, tablet] = phones;
+
+        yield* settlePhones(cloud, [phone]);
+        yield* phone.setOffline(true);
+        yield* reopenSwitch(cloud, phone);
+        yield* phone.edit(TOO_LONG);
+        yield* TestClock.adjust('8 days');
+        yield* tablet.sync;
+        yield* tablet.sync;
+        yield* phone.setOffline(false);
+        yield* phone.reopen;
+        yield* phone.sync;
+        yield* phone.sync;
+        expect(yield* phone.zoneLabel).toBe(yield* tablet.zoneLabel);
+        yield* phone.edit(`UPDATE transactions SET comment = 'Short' WHERE external_id = 'a1-expense'`);
+        yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
     })
 );

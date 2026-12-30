@@ -171,7 +171,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     and(isLabel, not(isNamedForFamily)),
                     and(not(isLabel), ne(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)),
                     isLabel,
-                    eq(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)
+                    ...(isEmptyArray(skippedIds) ? [eq(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)] : [])
                 ];
 
                 for (const condition of steps) {
@@ -204,16 +204,18 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     rows => new Set(rows.map(({ syncId }) => syncId))
                 ),
             findAccountIds: (syncIds: readonly string[]) =>
-                Effect.map(
-                    Db.unsafeRead<{ readonly id: number }>(
-                        `SELECT id FROM accounts WHERE sync_zone = ?1 AND (sync_id IN (SELECT value FROM json_each(?2)) OR id IN (
+                isEmptyArray(syncIds)
+                    ? Effect.succeed([])
+                    : Effect.map(
+                          Db.unsafeRead<{ readonly id: number }>(
+                              `SELECT id FROM accounts WHERE sync_zone = ?1 AND (sync_id IN (SELECT value FROM json_each(?2)) OR id IN (
                             SELECT line.account_id FROM transaction_entries line INNER JOIN transactions item
                                 ON item.id = COALESCE(line.original_transaction_id, line.transaction_id)
                             WHERE item.sync_zone = ?1 AND item.sync_id IN (SELECT value FROM json_each(?2))))`,
-                        [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
-                    ),
-                    rows => rows.map(({ id }) => id)
-                ),
+                              [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
+                          ),
+                          rows => rows.map(({ id }) => id)
+                      ),
             findCopyNames: Effect.map(findRows(SyncDocStoreEnum.FAMILY), rows => rows.map(({ syncId }) => syncId)),
             saveDocs: (store: SyncDocStoreEnum, rows: readonly SyncStoredDocInterface[]) =>
                 recordRepository.bulkUpsert(

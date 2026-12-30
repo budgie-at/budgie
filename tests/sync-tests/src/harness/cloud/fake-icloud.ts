@@ -55,6 +55,7 @@ export class FakeICloud {
     readonly saves: string[] = [];
     isSwitchHeld = false;
     isHidingIds = false;
+    isDeleteHeld = false;
     version = 0;
 
     find(owner: string, zoneName: string) {
@@ -350,7 +351,15 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
                 })
             ),
         deleteZone: (_scope, zoneName) =>
-            call(Effect.suspend(() => (cloud.drop(person, zoneName) ? Effect.void : failWith(cloud.missingCode(person, zoneName))))),
+            call(
+                Effect.suspend(() => {
+                    if (cloud.isDeleteHeld) {
+                        return failWith(ICloudErrorCode.SERVICE_BUSY);
+                    }
+
+                    return cloud.drop(person, zoneName) ? Effect.void : failWith(cloud.missingCode(person, zoneName));
+                })
+            ),
         fetchRecord: (scope, zoneName, recordName) =>
             call(
                 Effect.suspend(() => {

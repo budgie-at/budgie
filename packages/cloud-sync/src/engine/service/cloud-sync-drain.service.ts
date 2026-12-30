@@ -62,8 +62,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 yield* transport.stopSync(ICloudSyncScope.SHARED).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
             }
 
-            state.clearTracking();
-            yield* Ref.set(state.download, null);
+            yield* state.clearTracking;
             yield* state.patch({
                 ...terminalStatus,
                 isEngineRunning: false,
@@ -204,7 +203,9 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         });
 
         const drainOwnUnlocked = Effect.fnUntraced(function* () {
-            yield* ownService.drain().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
+            if (yield* ownService.drain().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure))) {
+                yield* triggerSyncNow(scope);
+            }
 
             if (state.isOwnZoneReady() && (yield* Ref.get(state.session)).isEngineRunning) {
                 yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));

@@ -97,11 +97,13 @@ describe('restore safety copy expiry', () => {
             expect(storage.files.get(`documents/SQLite/${SWITCH_SAFETY_FILE}`)).toBe('switch-copy');
         }).pipe(Effect.provide(inertDbLayer))
     );
-    it.effect('keeps the first copy of the switch', () =>
+    it.effect('does not take the copy of an earlier attempt for the copy of the switch', () =>
         Effect.gen(function* () {
-            storage.files.set(`documents/SQLite/${SWITCH_SAFETY_FILE}`, 'first-copy');
-            yield* (yield* CloudSyncSafetyCopy).createForSwitch;
-            expect(storage.files.get(`documents/SQLite/${SWITCH_SAFETY_FILE}`)).toBe('first-copy');
+            const safety = yield* CloudSyncSafetyCopy;
+
+            storage.files.set(`documents/SQLite/${SWITCH_SAFETY_FILE}`, 'first-attempt');
+            expect(Exit.isFailure(yield* Effect.exit(safety.createForSwitch))).toBe(true);
+            expect(storage.files.get(`documents/SQLite/${SWITCH_SAFETY_FILE}`)).toBe('first-attempt');
         }).pipe(Effect.provide(cloudSyncSafetyCopyLayer), Effect.provide(safetyCopyDependencies))
     );
     it.effect.each(['copy', 'move'])('retries interrupted recovery after a failed %s', failure =>

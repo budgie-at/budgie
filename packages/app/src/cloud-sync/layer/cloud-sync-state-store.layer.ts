@@ -23,7 +23,8 @@ export const cloudSyncStateStoreLayer = Layer.effect(
                 resolvedLineageId: NullableString,
                 restorePhase: Schema.Enum(CloudSyncRestorePhaseEnum),
                 isHouseholdCleanupPending: Schema.Boolean,
-                householdOwnerDisplayName: NullableString
+                householdOwnerDisplayName: NullableString,
+                isSwitchCopyKept: Schema.optionalKey(Schema.Boolean)
             })
         );
         const emptyState: CloudSyncStateInterface = {

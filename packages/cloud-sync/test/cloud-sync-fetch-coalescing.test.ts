@@ -178,11 +178,12 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
                 switchLayer
             )
         ),
-        Layer.provideMerge(dbLayer)
+        Layer.provideMerge(Layer.merge(dbLayer, sessionStateLayer))
     );
 
-    const run = <A, E>(body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db>) =>
-        Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
+    const run = <A, E>(
+        body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db | CloudSyncSessionState>
+    ) => Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
 
     return { afterApplyCalls, applyModes, callOrder, awaitedZones, ownerTransferCalls, publishedStatuses, stateStoreUpdates, run };
 };
@@ -456,6 +457,28 @@ it.effect('applies awaited records only after the last batch, for the zones of t
             yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
 
             expect(context.awaitedZones).toEqual([[], [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]]);
+        })
+    );
+});
+
+it.effect('keeps nothing of a fetch whose engine stopped', () => {
+    const context = makeTestContext([makeBatchResult({ touchedRows: { transactions: ['tx-stopped'] } })]);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            const state = yield* CloudSyncSessionState;
+
+            yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'stopped-token' });
+            yield* state.clearTracking;
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+            expect(context.afterApplyCalls).toEqual([]);
+            expect(context.stateStoreUpdates).toEqual([]);
+
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'next-token' });
+            expect(context.stateStoreUpdates).toEqual([{ stateSerialization: 'next-token' }]);
         })
     );
 });

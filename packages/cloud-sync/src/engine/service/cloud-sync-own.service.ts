@@ -2,7 +2,6 @@ import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_SHARING_ID,
-    SettingsRepository,
     SyncDocStoreEnum,
     SyncRecordTypeEnum,
     generateSyncId
@@ -51,7 +50,6 @@ import type { CloudSyncSwitchRecordInterface } from '../interface/cloud-sync-swi
 export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()('@budgie/cloud-sync/CloudSyncOwnService', {
     make: Effect.gen(function* () {
         const transport = yield* CloudSyncTransport;
-        const settingsRepository = yield* SettingsRepository;
         const ownRecordService = yield* SyncOwnRecordService;
         const familyCopyService = yield* SyncFamilyCopyService;
         const docRepository = yield* SyncDocRepository;
@@ -72,22 +70,21 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
 
         const toWireName = (copyName: string) => `${copyPrefix}${copyName}`;
         const toCopyName = (recordName: string) => recordName.slice(copyPrefix.length);
-
-        const toMemberName = (person: string) => `${person}/member`;
         const toRecordId = (copyName: string): ICloudRecordId => ({
             zoneName: CLOUD_SYNC_RECORDS.familyZoneName,
             ownerName: state.zones.get(HOUSEHOLD_SYNC_ZONE)?.ownerName ?? ICLOUD_DEFAULT_OWNER_NAME,
             recordName: toWireName(copyName)
         });
 
-        const personOf = (copyName: string) => copyName.slice(0, copyName.indexOf('/'));
-        const findPerson = Effect.map(settingsRepository.getSettings(), ({ cloudUserRecordName }) => cloudUserRecordName);
-
         const findRecord = (scope: ICloudSyncScope, zoneName: string, recordName: string) =>
             transport.fetchRecord(scope, zoneName, recordName).pipe(Effect.catchIf(isZoneGone, () => Effect.succeed(null)));
 
         const findMember = (person: string) =>
-            findRecord(state.scopeOf(HOUSEHOLD_SYNC_ZONE), CLOUD_SYNC_RECORDS.familyZoneName, toWireName(toMemberName(person)));
+            findRecord(
+                state.scopeOf(HOUSEHOLD_SYNC_ZONE),
+                CLOUD_SYNC_RECORDS.familyZoneName,
+                toWireName(familyCopyService.memberNameOf(person))
+            );
 
         const listNames = (label: string, keys: Iterable<string>) => {
             const prefix = buildCloudSyncKey(label, '');
@@ -122,11 +119,20 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             return isNotEmptyArray(newer);
         });
 
+        const refuse = (record: ICloudFetchedRecord) => {
+            state.failedKeys.add(buildCloudSyncKey(state.labelOf(record) ?? '', record.recordName));
+
+            return Effect.andThen(
+                Ref.set(state.isBatchFailed, true),
+                state.patch(state.failurePatch(CloudSyncStageEnum.SYNC, ICloudErrorCode.UNKNOWN))
+            );
+        };
+
         const decode = Effect.fnUntraced(function* <A>(schema: Schema.Codec<A, string>, records: readonly ICloudFetchedRecord[]) {
             const decoded = yield* Effect.forEach(records, record =>
                 Schema.decodeUnknownEffect(schema)(record.encryptedFields['doc']).pipe(
                     Effect.map(content => ({ ...content, name: record.recordName, tag: record.systemFields })),
-                    Effect.tapError(Effect.logError),
+                    Effect.tapError(error => Effect.andThen(Effect.logError(error), refuse(record))),
                     Effect.option
                 )
             );
@@ -191,6 +197,16 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             return tracker.toResult(0, [], []);
         });
 
+        const receiveCopies = Effect.fnUntraced(function* (copies: readonly SyncStoredCopyInterface[], removedNames: readonly string[]) {
+            const person = yield* familyCopyService.findPerson;
+
+            if ([...copies.map(({ name }) => name), ...removedNames].some(name => name.startsWith(`${person}/`))) {
+                state.fetches.delete(ICloudSyncScope.PRIVATE);
+            }
+
+            yield* familyCopyService.receive(copies, removedNames);
+        });
+
         const receive = Effect.fn('CloudSyncOwnService.receive')(function* (
             records: readonly ICloudFetchedRecord[],
             deletions: readonly ICloudFetchedDeletion[]
@@ -231,7 +247,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             }
 
             if (isNotEmptyArray(newCopies) || isNotEmptyArray(removedNames)) {
-                yield* familyCopyService.receive(newCopies, removedNames);
+                yield* receiveCopies(newCopies, removedNames);
             }
 
             return yield* buildResult(newDocs, newCopies);
@@ -248,13 +264,15 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 return 0;
             }
 
-            const payloads = uploads.map(({ name, tag, content }) => toPayload(zone, name, tag, content));
+            const payloads = uploads
+                .filter(({ name }) => !state.failedKeys.has(buildCloudSyncKey(label, name)))
+                .map(({ name, tag, content }) => toPayload(zone, name, tag, content));
             const accepted = payloads.filter(({ encryptedFields }) => utf8ToBytes(encryptedFields.doc).length <= SYNC_RECORD_MAX_BYTES);
             const acceptedNames = new Set(accepted.map(({ recordName }) => recordName));
 
             yield* reject(
                 label,
-                uploads.map(({ name }) => name).filter(name => !acceptedNames.has(name))
+                payloads.map(({ recordName }) => recordName).filter(name => !acceptedNames.has(name))
             );
 
             if (isNotEmptyArray(accepted)) {
@@ -277,12 +295,15 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 }))
             );
 
-        const sendDocs = (uploads: readonly SyncStoredDocInterface[]) =>
-            send(
+        const sendDocs = (uploads: readonly SyncStoredDocInterface[]) => {
+            state.fetches.delete(ICloudSyncScope.PRIVATE);
+
+            return send(
                 PERSONAL_SYNC_ZONE,
                 state.sentDocs,
                 uploads.map(row => ({ name: row.syncId, tag: row.tag, content: { recordType: row.recordType, doc: row.doc }, row }))
             );
+        };
 
         const uploadDocs = Effect.fnUntraced(function* () {
             const unreadable = yield* ownRecordService.absorb();
@@ -298,23 +319,25 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
         });
 
         const isMembershipKnown = Effect.fnUntraced(function* () {
-            const person = (yield* findPerson) ?? '';
-            const name = toMemberName(person);
+            const person = (yield* familyCopyService.findPerson) ?? '';
+            const name = familyCopyService.memberNameOf(person);
             const [stored] = yield* docRepository.findCopies([name]);
             const record = yield* findMember(person);
+            const [current] = yield* decodeCopies(listDocRecords([record].filter(isDefined), HOUSEHOLD_SYNC_ZONE));
+            const isKnown = isDefined(current) && Equal.equals(current.copy, stored?.copy);
 
-            if (!isDefined(record)) {
+            if (isDefined(current) && !isKnown) {
+                yield* receiveCopies([current], []);
+            } else if (!isDefined(record) && !isDefined(stored)) {
                 yield* sendCopies([{ name, recordType: memberType, copy: { value: null, member: generateSyncId() }, tag: null }]);
-            } else if (stored?.tag !== record.systemFields) {
-                yield* decodeCopies([record]).pipe(Effect.flatMap(copies => familyCopyService.receive(copies, [])));
             }
 
-            return isDefined(record);
+            return isKnown;
         });
 
         const isSharingKnown = Effect.fnUntraced(function* () {
             const record = yield* findRecord(ICloudSyncScope.PRIVATE, state.zones.get(PERSONAL_SYNC_ZONE)?.zoneName ?? '', SYNC_SHARING_ID);
-            const current = yield* decodeDocs([record].filter(isDefined));
+            const current = yield* decodeDocs(listDocRecords([record].filter(isDefined), PERSONAL_SYNC_ZONE));
             const stored = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, [SYNC_SHARING_ID]);
 
             return Equal.equals(
@@ -324,28 +347,31 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
         });
 
         const findCopyUploads = Effect.fnUntraced(function* () {
-            const failed = new Set(listFailed(HOUSEHOLD_SYNC_ZONE));
-            const uploads = yield* familyCopyService.findUploads(uploadBatchSize + failed.size);
+            const isEverythingSent = isEmptyArray(listFailed(PERSONAL_SYNC_ZONE));
+            const uploads = yield* familyCopyService.findUploads(uploadBatchSize + listFailed(HOUSEHOLD_SYNC_ZONE).length);
 
-            return uploads.filter(({ name }) => !failed.has(toWireName(name)));
+            return uploads.filter(({ copy }) => isEverythingSent || !isDefined(copy.value));
         });
 
         const uploadCopies = Effect.fnUntraced(function* () {
-            const isFetched = [ICloudSyncScope.PRIVATE, state.scopeOf(HOUSEHOLD_SYNC_ZONE)].every(scope => state.fetchedScopes.has(scope));
-
-            if (!state.zones.has(HOUSEHOLD_SYNC_ZONE) || !isFetched || listFailed(PERSONAL_SYNC_ZONE).includes(SYNC_SHARING_ID)) {
-                return;
+            if (!state.zones.has(HOUSEHOLD_SYNC_ZONE)) {
+                return false;
             }
 
             const { isMember } = yield* familyCopyService.findSharing();
-            const waiting = yield* findCopyUploads();
-            const isPublished = isMember && isEmptyArray(waiting);
+            const uploads = isMember ? yield* findCopyUploads() : [];
 
-            if (!isPublished && (yield* isMembershipKnown()) && (yield* isSharingKnown())) {
-                const uploads = yield* findCopyUploads();
+            if (isMember && isEmptyArray(uploads)) {
+                return false;
+            }
 
+            const isFetched = [ICloudSyncScope.PRIVATE, state.scopeOf(HOUSEHOLD_SYNC_ZONE)].every(state.isFetched);
+
+            if (isFetched && (yield* isMembershipKnown()) && (yield* isSharingKnown())) {
                 yield* sendCopies(uploads);
             }
+
+            return !state.fetches.has(ICloudSyncScope.PRIVATE);
         });
 
         const settleCopies = Effect.fnUntraced(function* (copies: readonly SyncStoredCopyInterface[]) {
@@ -354,7 +380,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             yield* familyCopyService.acknowledge(copies.filter(copy => !members.includes(copy)));
 
             if (isNotEmptyArray(members)) {
-                yield* familyCopyService.receive(members, []);
+                yield* receiveCopies(members, []);
             }
         });
 
@@ -367,17 +393,17 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             yield* ownRecordService.acknowledge(docs.map(doc => ({ ...doc, tag: null })));
 
             if (isNotEmptyArray(copyNames)) {
-                yield* familyCopyService.receive([], copyNames);
+                yield* receiveCopies([], copyNames);
             }
         });
 
         const deleteCopiesOf = Effect.fnUntraced(function* (people: readonly string[]) {
-            const names = (yield* docRepository.findCopyNames).filter(name => people.includes(personOf(name)));
+            const stored = yield* docRepository.findCopyNames;
+            const names = [...people.map(familyCopyService.memberNameOf), ...stored, ...[...state.sentCopies.keys()].map(toCopyName)];
+            const removed = [...new Set(names)].filter(name => people.some(person => name.startsWith(`${person}/`)));
 
-            yield* transport.addPendingDeletes(
-                state.scopeOf(HOUSEHOLD_SYNC_ZONE),
-                [...new Set([...names, ...people.map(toMemberName)])].map(toRecordId)
-            );
+            yield* transport.addPendingDeletes(state.scopeOf(HOUSEHOLD_SYNC_ZONE), removed.map(toRecordId));
+            removed.forEach(name => state.sentCopies.delete(toWireName(name)));
         });
 
         const removePerson = Effect.fn('CloudSyncOwnService.removePerson')(function* (person: string) {
@@ -386,7 +412,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
 
             const member = yield* findMember(person);
 
-            if (isDefined(member)) {
+            if (isNotEmptyArray(listDocRecords([member].filter(isDefined), HOUSEHOLD_SYNC_ZONE))) {
                 return yield* CloudSyncTransportError.make({ code: ICloudErrorCode.UNKNOWN, message: 'membership is still in iCloud' });
             }
         });
@@ -396,25 +422,17 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             findRecord,
             deleteCopiesOf,
             removePerson,
-            removeMe: Effect.flatMap(findPerson, person => (isDefined(person) ? removePerson(person) : Effect.void)),
-            findOtherPeople: Effect.fn('CloudSyncOwnService.findOtherPeople')(function* () {
-                const me = yield* findPerson;
-                const names = yield* docRepository.findCopyNames;
-
-                return [...new Set(names.map(personOf))].filter(person => person !== me);
-            }),
+            removeMe: Effect.flatMap(familyCopyService.findPerson, person => (isDefined(person) ? removePerson(person) : Effect.void)),
             drain: Effect.fn('CloudSyncOwnService.drain')(function* () {
                 const { isEngineRunning } = yield* Ref.get(state.session);
 
                 if (!isEngineRunning || !state.isOwnZoneReady() || isBusy(PERSONAL_SYNC_ZONE, state.sentDocs)) {
-                    return;
+                    return false;
                 }
 
                 yield* uploadDocs();
 
-                if (state.sentDocs.size === 0 && !isBusy(HOUSEHOLD_SYNC_ZONE, state.sentCopies)) {
-                    yield* uploadCopies();
-                }
+                return state.sentDocs.size === 0 && !isBusy(HOUSEHOLD_SYNC_ZONE, state.sentCopies) && (yield* uploadCopies());
             }),
             settle: Effect.fn('CloudSyncOwnService.settle')(function* (event: ICloudSentChangesEvent) {
                 const failures = event.failedSaves.filter(
@@ -503,17 +521,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                     Effect.catchIf(isZoneGone, () => Effect.succeed(null))
                 ),
             readDownload: Effect.fn('CloudSyncOwnService.readDownload')(function* (records: readonly ICloudFetchedRecord[]) {
-                if (yield* isUpdateRequired(records)) {
-                    return [];
-                }
-
-                const docs = yield* decodeDocs(records);
-
-                if (docs.length < records.length) {
-                    yield* state.patch(state.failurePatch(CloudSyncStageEnum.SYNC, ICloudErrorCode.UNKNOWN));
-                }
-
-                return docs;
+                return (yield* isUpdateRequired(records)) ? [] : yield* decodeDocs(records);
             })
         };
     })

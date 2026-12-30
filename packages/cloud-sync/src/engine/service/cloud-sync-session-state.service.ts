@@ -37,6 +37,7 @@ import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.
 import type { ICloudScopedEvent } from '../../transport/interface/icloud-scoped-event.interface';
 import type { CloudSyncDownloadInterface } from '../interface/cloud-sync-download.interface';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
+import type { CloudSyncPrivateFetchInterface } from '../interface/cloud-sync-private-fetch.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
 import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
 import type { CloudSyncEventType } from '../type/cloud-sync-event.type';
@@ -80,7 +81,9 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const pausedLabels = new Set<string>();
         const sentDocs = new Map<string, SyncStoredDocInterface>();
         const sentCopies = new Map<string, SyncStoredCopyInterface>();
-        const fetchedScopes = new Set<ICloudSyncScope>();
+        const fetches = new Map<ICloudSyncScope, boolean>();
+        const noFetch: CloudSyncPrivateFetchInterface = { isRunning: false, automation: null, stateSerialization: null };
+        const privateFetch = yield* Ref.make(noFetch);
         const download = yield* Ref.make<CloudSyncDownloadInterface | null>(null);
 
         const engineRuns = new Map<ICloudSyncScope, object>();
@@ -213,7 +216,11 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             pausedLabels,
             sentDocs,
             sentCopies,
-            fetchedScopes,
+            fetches,
+            isFetched: (scope: ICloudSyncScope): boolean => fetches.get(scope) === true,
+            privateFetch,
+            patchPrivateFetch: (partial: Partial<CloudSyncPrivateFetchInterface>) =>
+                Ref.update(privateFetch, current => ({ ...current, ...partial })),
             download,
             attemptLabel,
             isSwitched,
@@ -275,7 +282,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 failedKeys.delete(itemKey);
                 pushed.delete(itemKey);
             },
-            clearTracking: (): void => {
+            clearTracking: Effect.suspend(() => {
                 engineRuns.clear();
                 ownerTransferRetries.clear();
                 pushed.clear();
@@ -287,8 +294,10 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 pausedLabels.clear();
                 sentDocs.clear();
                 sentCopies.clear();
-                fetchedScopes.clear();
-            },
+                fetches.clear();
+
+                return Effect.andThen(Ref.set(download, null), Ref.set(privateFetch, noFetch));
+            }),
             refreshZones: Effect.fnUntraced(function* () {
                 yield* loadZones();
 

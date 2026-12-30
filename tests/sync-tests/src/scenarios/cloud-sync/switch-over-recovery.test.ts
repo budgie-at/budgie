@@ -104,6 +104,7 @@ it.effect('sync stops when the zone is deleted, and turning it on again writes e
         yield* expectSwitched(cloud, phones);
         expect(yield* phone.zoneLabel).not.toBe(zoneName);
         expect(yield* tablet.column(LIVE)).toEqual(before);
+        expect([phone.calls.safetyCopies, tablet.calls.safetyCopies]).toEqual([1, 1]);
     })
 );
 
@@ -186,5 +187,37 @@ it.effect('a restored backup does not bring back a merge that was undone after i
         yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
         yield* phone.expectCount(`transactions WHERE sync_id = 'a1-merge' AND deleted_at IS NULL`, 0);
+    })
+);
+
+it.effect('a record that cannot be read is shown and read again once it is repaired', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, tablet, zoneName } = yield* openSwitched;
+        const [syncId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-expense'`);
+        const { stateSerialization } = tablet.store.state;
+
+        yield* phone.edit(`UPDATE transactions SET comment = 'Repaired' WHERE external_id = 'a1-expense'`);
+        yield* phone.sync;
+
+        const records = cloud.find('_a', zoneName)?.records;
+        const record = records?.get(syncId);
+
+        if (record !== undefined) {
+            records?.set(syncId, { ...record, fields: { doc: 'broken' } });
+        }
+
+        yield* tablet.sync;
+        yield* tablet.edit(`UPDATE transactions SET title = 'Tablet' WHERE external_id = 'a1-expense'`);
+        yield* tablet.sync;
+        expect(tablet.store.state.stateSerialization).toBe(stateSerialization);
+        expect(tablet.statuses.at(-1)?.status).toBe(CloudSyncStatusEnum.ERROR);
+
+        if (record !== undefined) {
+            records?.set(syncId, record);
+        }
+
+        yield* settlePhones(cloud, phones);
+        yield* expectSwitched(cloud, phones);
+        yield* tablet.expectCount(`transactions WHERE comment = 'Repaired' AND title = 'Tablet'`, 1);
     })
 );

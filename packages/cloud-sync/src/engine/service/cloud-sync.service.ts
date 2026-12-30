@@ -89,6 +89,7 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
             if (current.isEngineRunning) {
                 state.failedKeys.clear();
                 state.quotaKeys.clear();
+                state.fetches.delete(scope);
 
                 if (current.blocked === CloudSyncStatusEnum.ERROR) {
                     yield* state.patch({ blocked: null });
