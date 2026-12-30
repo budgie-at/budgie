@@ -5,7 +5,7 @@ Shared domain model and type system for Budgie. Contains Drizzle ORM tables, Eff
 ## Commands
 
 ```bash
-bun run build                    # Build package (required after changes)
+bun run build                    # Build package
 bun run ts                       # Native TypeScript 7 check
 bun run lint                     # Oxlint (incl. local `lint-rules/` plugin)
 ```
@@ -398,10 +398,4 @@ export { AccountEntityRelations } from './account/relations/account-entity.relat
 
 ## After Changes
 
-After modifying contracts, rebuild for app to see changes:
-
-```bash
-bun run build
-# Then in app:
-cd ../app && bun run db:generate  # If table structure changed
-```
+`ts` and `test` rebuild this package themselves. Metro needs `bun run build --filter=@budgie/contracts` from the root. If the table structure changed, also run `bun run db:generate` in `packages/app`.
