@@ -145,8 +145,10 @@ iOS suite; `media-smoke` and `store-screenshots` share the first one
 has one queue, because other users of the farm rarely leave room for a second
 Android suite. The suite then waits up to 20 minutes in the farm's own queue and
 starts with the devices it has 5 minutes after the first one (`leaseFirst` in
-`e2e/support/config.ts`). Keep `e2e-workers` times the queues within what the farm
-runs at once for all repos (20 iOS, 10 Android): mobile-ci does not lower it.
+`e2e/support/config.ts`). The time limits leave room for a run that gets only one
+device: about two hours for the iOS suite. Keep the workers of all queues, and of both
+store capture devices, within what the farm runs at once for all repos (20 iOS, 10
+Android): mobile-ci does not lower them.
 
 `.github/workflows/ios-native-cache.yml` is the warm-up that publishes both bases.
 It runs on a push to `main` touching `packages/app/**`, the lockfile or the

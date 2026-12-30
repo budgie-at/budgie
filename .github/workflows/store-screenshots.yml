@@ -66,6 +66,7 @@ jobs:
                 extra.aiEnabled=false
                 extra.loggingEnabled=false
             build-runner-labels: '["self-hosted","macOS","ARM64","macos-maestro"]'
+            capture-timeout-minutes: 180
             # The iOS cells are captured by the e2e project's media capture (e2e/media.config.ts,
             # e2e/support/media) from Linux against the Mac Studio simlock farm, one job per
             # manifest device; it seeds every cell itself (seed-screenshot-scene.sh) and handles
@@ -120,7 +121,7 @@ jobs:
             e2e-dir: e2e
             e2e-android-command: npx e2e run --config media.config.ts --target android
             e2e-runner-labels: '["self-hosted","trf-linux-amd64-4x8"]'
-            e2e-workers: '4'
+            e2e-workers: '3'
             e2e-retries: '1'
             simlock-url: https://simlock.vitaliiyehorov.dev
             post-capture-command: |

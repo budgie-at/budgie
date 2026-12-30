@@ -83,7 +83,6 @@ jobs:
             e2e-workers: '4'
             e2e-retries: '1'
             e2e-retry-engine-failures: true
-            # Up to 25 minutes for devices, then about 35 if the farm gives only one.
             e2e-timeout-minutes: 90
             simlock-url: https://simlock.vitaliiyehorov.dev
             install-command: bun install --frozen-lockfile

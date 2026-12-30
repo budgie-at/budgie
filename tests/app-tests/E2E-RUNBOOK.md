@@ -10,7 +10,7 @@ gh run download <run-id> -n ios-e2e-app-e2e -D /tmp/app && tar -xzf /tmp/app/ios
 #    (local build on a Mac: see "Building locally" below)
 
 # 1. The e2e project's dependencies (its own npm project, not a Bun workspace)
-cd e2e && npm ci
+cd e2e && npm ci && npm run simlock:install
 
 # 2. Run one test file, or the whole suite, against simulators leased from the farm
 E2E_APP_PATH=/tmp/app/Base.app SIMLOCK_URL=<gateway> SIMLOCK_TOKEN=<agent token> \
@@ -18,8 +18,8 @@ E2E_APP_PATH=/tmp/app/Base.app SIMLOCK_URL=<gateway> SIMLOCK_TOKEN=<agent token>
 ```
 
 `SIMLOCK_URL` is `https://simlock.vitaliiyehorov.dev` (the farm's public gateway, which CI uses; `http://10.10.1.28:4700` on the Mac Studio's LAN only); a token comes
-from the farm's handoff, never from the CI secret. `E2E_WORKERS=<n>` leases n
-simulators and spreads the tests over them. The run report, junit and per-test
+from the farm's handoff, never from the CI secret. `E2E_WORKERS=<n>` leases up to n
+simulators, as many as the farm has, and spreads the tests over them. The run report, junit and per-test
 traces land in `e2e/.e2e/`; a failed test's `trace.md` has every step and the whole
 accessibility tree at the failure, the fastest way to the real testIDs.
 

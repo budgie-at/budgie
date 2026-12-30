@@ -339,7 +339,6 @@ jobs:
             e2e-workers: '6'
             e2e-retries: '1'
             e2e-retry-engine-failures: true
-            # Up to 25 minutes for devices, then about two hours if the farm gives only one.
             e2e-timeout-minutes: 180
             # The public gateway, not the LAN address: only one Linux host shares the farm's LAN,
             # and the tunnel costs nothing measurable (10 flows: 4m12s public, 4m03s-4m25s LAN).

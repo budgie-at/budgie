@@ -55,7 +55,6 @@ jobs:
             e2e-workers: '3'
             e2e-retries: '1'
             e2e-retry-engine-failures: true
-            # Up to 25 minutes for devices, then about two hours if the farm gives only one.
             e2e-timeout-minutes: 180
             simlock-url: https://simlock.vitaliiyehorov.dev
         secrets:

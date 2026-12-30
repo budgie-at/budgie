@@ -39,7 +39,6 @@ function simlockTarget(platform: 'ios' | 'android', device: string, sessionPrefi
     });
     return {
         name: platform,
-        // Waits in the farm's queue, then starts with as many workers as it got devices.
         engine: leaseFirst(
             mobile({
                 platform,
