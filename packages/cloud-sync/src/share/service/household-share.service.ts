@@ -4,6 +4,7 @@ import {
     CategoryEntityTable,
     TagEntityTable,
     HOUSEHOLD_SYNC_ZONE,
+    OWN_SYNC_ZONES,
     PERSONAL_SYNC_ZONE,
     SyncOutboxOperationEnum,
     SyncRecordTypeEnum,
@@ -505,6 +506,10 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         );
 
         const resolveShareState = (syncZone: string | undefined, id: number, sharedIds: readonly number[]) => {
+            if (isDefined(syncZone) && !OWN_SYNC_ZONES.includes(syncZone)) {
+                return HouseholdShareStateEnum.SHARED_BY_OTHER;
+            }
+
             if (syncZone !== HOUSEHOLD_SYNC_ZONE) {
                 return HouseholdShareStateEnum.PRIVATE;
             }
