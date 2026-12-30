@@ -300,7 +300,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                         UNION SELECT source.consolidation_parent_transaction_id FROM linked INNER JOIN transactions source ON source.id = linked.id
                             AND source.consolidation_parent_transaction_id IS NOT NULL
                     )
-                    SELECT source.sync_id AS source, parent.sync_id AS parent, parent.consolidation_type AS consolidationType,
+                    SELECT source.sync_id AS source, parent.sync_id AS parent, parent.id AS parentId, parent.consolidation_type AS consolidationType,
                         parent.external_id AS externalId, parent.external_source AS externalSource
                     FROM linked INNER JOIN transactions source ON source.id = linked.id
                     INNER JOIN transactions parent ON parent.id = source.consolidation_parent_transaction_id

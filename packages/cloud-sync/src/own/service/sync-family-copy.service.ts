@@ -75,7 +75,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
             return {
                 ...fields,
                 categoryLimits: JSON.stringify(live['categoryLimits']),
-                limitChanges: JSON.stringify(live['limitChanges'].filter(line => limited.has(line['categorySyncId']))),
+                limitChanges: JSON.stringify(live['limitChanges'].filter(({ categorySyncId }) => !isDefined(categorySyncId) || limited.has(categorySyncId))),
                 sinkingFunds: JSON.stringify(live['sinkingFunds'].map(line => omitSyncFields(line, ['recurringSeriesSyncId'])))
             };
         };

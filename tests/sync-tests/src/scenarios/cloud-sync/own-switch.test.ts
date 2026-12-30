@@ -146,6 +146,37 @@ it.effect('after a restore iCloud wins, and what it does not know is added', () 
     })
 );
 
+it.effect('a restored backup does not bring back a merge that was undone, and keeps one that iCloud never saw', () =>
+    Effect.gen(function* () {
+        const { phone, tablet } = yield* openOldFamily;
+
+        yield* phone.unmerge('a-merge');
+        yield* phone.refreshBalances;
+
+        const before = yield* balancesOf(phone);
+
+        yield* switchFirst(phone);
+        yield* tablet.expectCount(`transactions WHERE sync_id = 'a-merge'`, 1);
+
+        const [accountId] = yield* tablet.column<number>(`SELECT id AS value FROM accounts WHERE title = 'a-mono-from'`);
+        const input = { accountId, amount: 5 * PRECISION, mccCategoryId: null };
+
+        yield* tablet.seed.bankPairExpense({ externalId: 'only-expense', operatedAt: new Date(Date.UTC(2026, 9, 5)) }, input);
+        yield* tablet.seed.bankPairIncome({ externalId: 'only-income', operatedAt: new Date(Date.UTC(2026, 9, 5)) }, input);
+        yield* tablet.insertMerge('only-merge', 'only-expense', 'only-income');
+        yield* tablet.provide(tablet.switching.addToZone(zoneOf(tablet)));
+        yield* settleOwnDevices([tablet, phone]);
+
+        for (const device of [phone, tablet]) {
+            yield* device.expectCount(`transactions WHERE sync_id = 'a-merge'`, 0);
+            yield* device.expectCount(`transactions WHERE sync_id = 'only-merge' AND deleted_at IS NULL`, 1);
+            yield* device.matchesLedger;
+        }
+
+        expect(yield* balancesOf(tablet)).toEqual(before);
+    })
+);
+
 it.effect('the switch stops while something still waits or this phone does not know who I am', () =>
     Effect.gen(function* () {
         const { phone, partner } = yield* openOldFamily;

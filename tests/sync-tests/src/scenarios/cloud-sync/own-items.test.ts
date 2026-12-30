@@ -29,6 +29,8 @@ const addLimit = (syncId: string, categoryId: number, amount: number, isByHand =
     VALUES (${idOf('budgets', 'budget')}, ${categoryId}, ${amount}, ${isByHand ? 7 : 'NULL'}, '${syncId}', 'personal')`;
 const addAction = (syncId: string, type: string, column: string, value: string) =>
     `INSERT INTO rule_actions (rule_id, type, ${column}, sync_id, sync_zone) VALUES (${idOf('rules', 'rule')}, '${type}', ${value}, '${syncId}', 'personal')`;
+const LIMIT_CHANGE = `INSERT INTO budget_limit_changes (budget_id, previous_amount, new_amount, reason, periods_observed, period_start, sync_id, sync_zone)
+    VALUES (${idOf('budgets', 'budget')}, 10, 12, 'UNDER_SPENT', 3, 1, 'limit-change', 'personal')`;
 const addDebt = (syncId: string, amount: number) =>
     `INSERT INTO debt_events (debt_account_id, transaction_id, transaction_entry_id, direction, source, amount, sync_id, sync_zone)
     SELECT account_id, transaction_id, id, 'OPEN', 'TRANSFER', ${amount}, '${syncId}', 'personal' FROM transaction_entries
@@ -345,10 +347,12 @@ it.effect('the family does not see what was removed from a budget before it was 
         yield* addEverything(phone);
         yield* phone.run(`UPDATE budget_sinking_funds SET deleted_at = 5`);
         yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 5`);
+        yield* phone.run(LIMIT_CHANGE);
         yield* phone.share('budget');
         yield* settle;
         yield* partner.expectCount(`budgets WHERE sync_zone = 'a'`, 1);
         yield* partner.expectCount('budget_category_limits', 0);
+        yield* partner.expectCount('budget_limit_changes WHERE category_id IS NULL', 1);
         yield* partner.expectCount('budget_sinking_funds', 0);
         expect(published()).not.toContain('Car');
         expect(published()).not.toContain('Mine');

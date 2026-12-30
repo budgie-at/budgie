@@ -1,4 +1,12 @@
-import { AccountBalanceRepository, AccountTypeEnum, Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE } from '@budgie/contracts';
+import {
+    AccountBalanceRepository,
+    AccountTypeEnum,
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    TransactionConsolidationRepository,
+    isPreExistingCanonical
+} from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Equal from 'effect/Equal';
@@ -29,6 +37,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
         const rowRepository = yield* SyncRowRepository;
         const rowWriter = yield* SyncRowWriter;
         const ownRecordService = yield* SyncOwnRecordService;
+        const consolidationRepository = yield* TransactionConsolidationRepository;
         const stateTables = ['sync_record', 'sync_outbox', 'sync_pending', 'sync_zone_registry'];
 
         const findIds = (statement: string) =>
@@ -116,9 +125,21 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             }
         });
 
+        const removeUndoneMerges = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
+            const known = new Set(records.map(({ syncId }) => syncId));
+            const undone = (yield* docRepository.findLinks([...known])).filter(
+                link => known.has(link.source) && !known.has(link.parent) && !isPreExistingCanonical(link)
+            );
+            const merges = yield* Effect.filter(undone, ({ parentId }) =>
+                Effect.map(consolidationRepository.isRetypedTransfer(parentId), isRetyped => !isRetyped)
+            );
+
+            yield* rowWriter.remove(PERSONAL_SYNC_ZONE, [...new Set(merges.map(({ parent }) => parent))]);
+        });
+
         return {
             addToZone: Effect.fn('SyncSwitchService.addToZone')(function* (records: readonly SyncStoredDocInterface[]) {
-                yield* Db.transaction(Effect.all([prepare, ownRecordService.receive(records), docRepository.markUnknown], { discard: true }));
+                yield* Db.transaction(Effect.all([prepare, removeUndoneMerges(records), ownRecordService.receive(records), docRepository.markUnknown], { discard: true }));
             }),
             replaceWithZone: Effect.fn('SyncSwitchService.replaceWithZone')(function* (records: readonly SyncStoredDocInterface[]) {
                 yield* Db.transaction(
@@ -144,7 +165,8 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             SyncDocRepository.layer,
             SyncOwnRecordService.layer,
             SyncRowRepository.layer,
-            SyncRowWriter.layer
+            SyncRowWriter.layer,
+            TransactionConsolidationRepository.layer
         ])
     );
 }
