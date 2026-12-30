@@ -43,6 +43,14 @@ vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (p
 
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 
+const safetyCopyDependencies = Layer.mergeAll(
+    inertDbLayer,
+    FetchHttpClient.layer,
+    Reactivity.layer,
+    Layer.mock(LedgerWorkload)({}),
+    Layer.mock(TransferConsolidationBankFlow)({}),
+    Layer.succeed(P2pTransferTitleResolver, () => 'unused')
+);
 const safetyPath = `documents/SQLite/${RESTORE_SAFETY_FILES.copy}`;
 
 describe('restore safety copy expiry', () => {
@@ -55,17 +63,7 @@ describe('restore safety copy expiry', () => {
             expect(Exit.isFailure(yield* Effect.exit(safety.create))).toBe(true);
             expect(storage.files.get(safetyPath)).toBe('previous-copy');
             expect(storage.modified.get(safetyPath)).toBe(123);
-        }).pipe(
-            Effect.provide(cloudSyncSafetyCopyLayer),
-            Effect.provide([
-                inertDbLayer,
-                FetchHttpClient.layer,
-                Reactivity.layer,
-                Layer.mock(LedgerWorkload)({}),
-                Layer.mock(TransferConsolidationBankFlow)({}),
-                Layer.succeed(P2pTransferTitleResolver, () => 'unused')
-            ])
-        )
+        }).pipe(Effect.provide(cloudSyncSafetyCopyLayer), Effect.provide(safetyCopyDependencies))
     );
     it.effect('keeps the previous safety copy when exporting fails', () =>
         Effect.gen(function* () {
@@ -98,6 +96,13 @@ describe('restore safety copy expiry', () => {
             expect(storage.files.get(safetyPath)).toBe('previous-copy');
             expect(storage.files.get(`documents/SQLite/${SWITCH_SAFETY_FILE}`)).toBe('switch-copy');
         }).pipe(Effect.provide(inertDbLayer))
+    );
+    it.effect('keeps the first copy of the switch', () =>
+        Effect.gen(function* () {
+            storage.files.set(`documents/SQLite/${SWITCH_SAFETY_FILE}`, 'first-copy');
+            yield* (yield* CloudSyncSafetyCopy).createForSwitch;
+            expect(storage.files.get(`documents/SQLite/${SWITCH_SAFETY_FILE}`)).toBe('first-copy');
+        }).pipe(Effect.provide(cloudSyncSafetyCopyLayer), Effect.provide(safetyCopyDependencies))
     );
     it.effect.each(['copy', 'move'])('retries interrupted recovery after a failed %s', failure =>
         Effect.gen(function* () {

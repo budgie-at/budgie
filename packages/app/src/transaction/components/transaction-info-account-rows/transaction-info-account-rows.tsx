@@ -1,4 +1,4 @@
-import { HOUSEHOLD_SYNC_ZONE, TransactionTypeEnum, UserIconNameEnum } from '@budgie/contracts';
+import { PERSONAL_SYNC_ZONE, TransactionTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 
 import { isDefined } from '@rnw-community/shared';
@@ -23,7 +23,7 @@ export const TransactionInfoAccountRows = ({ transaction }: Props) => {
     const showToAccount = isTransfer && isDefined(transaction.toAccount);
     const showAccount = !isTransfer && isDefined(account);
     const { syncId, syncZone } = transaction;
-    const hasPrivateSide = isTransfer && syncZone === HOUSEHOLD_SYNC_ZONE && isDefined(syncId);
+    const hasPrivateSide = isTransfer && syncZone !== PERSONAL_SYNC_ZONE && isDefined(syncId);
     const showPrivateFrom = hasPrivateSide && !isDefined(transaction.fromAccount);
     const showPrivateTo = hasPrivateSide && !isDefined(transaction.toAccount);
 
