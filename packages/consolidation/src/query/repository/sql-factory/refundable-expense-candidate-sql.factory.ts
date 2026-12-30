@@ -59,8 +59,7 @@ const buildManualCurrentTransactionSql = (): string => `
     current_tx AS (
         SELECT id, type, title, operated_at, external_source
         FROM transactions
-        WHERE id = ? AND ${buildIsOwnRowSql('transactions')}
-          AND deleted_at IS NULL
+        WHERE id = ? AND deleted_at IS NULL AND ${buildIsOwnRowSql('transactions')}
           AND consolidation_parent_transaction_id IS NULL
           AND consolidation_type IS NULL
           AND type = '${TransactionTypeEnum.INCOME}'

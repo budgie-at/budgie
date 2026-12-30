@@ -3,11 +3,11 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isEmptyArray } from '@rnw-community/shared';
 
-import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
 import { TRANSACTION_TAGS_PREFER_USER_SOURCE_CONFLICT } from '../constant/transaction-tags-prefer-user-source-conflict.constant';
 import { TransactionTagsCreateEntityInterface } from '../entity/transaction-tags-create-entity.interface';
@@ -19,7 +19,7 @@ import type { TagSourceEnum } from '../enum/tag-source.enum';
 export class TransactionTagsRepository extends Context.Service<TransactionTagsRepository>()('@budgie/contracts/TransactionTagsRepository', {
     make: Effect.succeed({
         findByTransactionIds: Effect.fn('TransactionTagsRepository.findByTransactionIds')(function* (transactionIds: readonly number[]) {
-            if (!isNotEmptyArray(transactionIds)) {
+            if (isEmptyArray(transactionIds)) {
                 return [];
             }
 
@@ -29,7 +29,7 @@ export class TransactionTagsRepository extends Context.Service<TransactionTagsRe
         }),
 
         bulkCreate: Effect.fn('TransactionTagsRepository.bulkCreate')(function* (inputs: TransactionTagsCreateEntityInterface[]) {
-            if (!isNotEmptyArray(inputs)) {
+            if (isEmptyArray(inputs)) {
                 return [];
             }
 
@@ -47,7 +47,7 @@ export class TransactionTagsRepository extends Context.Service<TransactionTagsRe
             tagId: number,
             source: TagSourceEnum
         ) {
-            if (!isNotEmptyArray(transactionIds)) {
+            if (isEmptyArray(transactionIds)) {
                 return [];
             }
 
@@ -70,7 +70,7 @@ export class TransactionTagsRepository extends Context.Service<TransactionTagsRe
             transactionId: number,
             tagIds: readonly number[]
         ) {
-            if (!isNotEmptyArray(tagIds)) {
+            if (isEmptyArray(tagIds)) {
                 return;
             }
 

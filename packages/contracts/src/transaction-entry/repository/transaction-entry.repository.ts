@@ -7,12 +7,12 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { CategoryEntityTable } from '../../category/table/category-entity.table';
 import { deriveSeedSyncId } from '../../cloud-sync/utils/derive-seed-sync-id.util';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { DebtEventSourceEnum } from '../../debt-event/enum/debt-event-source.enum';
 import { DebtEventEntityTable } from '../../debt-event/table/debt-event-entity.table';
 import { TransactionTypeEnum } from '../../transaction/enum/transaction-type.enum';

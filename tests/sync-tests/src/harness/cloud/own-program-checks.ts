@@ -42,6 +42,8 @@ const LEAVES = `SELECT a.sync_id AS syncId, COALESCE(SUM(CASE e.type WHEN 'DEBIT
             AND (t.consolidation_type IS NULL OR t.external_id IS NOT NULL))
     WHERE a.sync_zone = 'personal' AND a.deleted_at IS NULL GROUP BY a.id ORDER BY 1`;
 
+const listSyncIds = (rows: readonly BalanceInterface[]) => JSON.stringify(rows.map(({ syncId }) => syncId));
+
 const isSame = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
 const readLive = (device: OwnDevice) =>
@@ -125,7 +127,7 @@ const checkFamilyView = Effect.fnUntraced(function* (
         }
 
         if (isTogether) {
-            const names = JSON.stringify(open.map(({ syncId }) => syncId));
+            const names = listSyncIds(open);
             const items = yield* queryRows(reader.database, FAMILY_ITEMS, [person, names]);
             const expected = yield* queryRows(first.database, FAMILY_ITEMS, ['personal', names]);
 

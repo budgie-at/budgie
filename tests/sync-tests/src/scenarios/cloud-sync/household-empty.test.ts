@@ -93,8 +93,8 @@ describe('cloud-sync/household empty zone', () => {
     });
 
     it('scopes every removal statement to the attached backup copy', () => {
-        expect(buildZoneRemovalStatements('migrated.', `= '${HOUSEHOLD_SYNC_ZONE}'`).map(statement => statement.replaceAll('migrated.', ''))).toEqual(
-            buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`)
-        );
+        expect(
+            buildZoneRemovalStatements('migrated.', `= '${HOUSEHOLD_SYNC_ZONE}'`).map(statement => statement.replaceAll('migrated.', ''))
+        ).toEqual(buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`));
     });
 });

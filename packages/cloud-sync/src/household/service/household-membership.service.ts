@@ -59,9 +59,13 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
 
             const removeHouseholdRows = Db.mutation(
                 { type: 'delete', tables: touchedTables },
-                Effect.forEach(buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`), statement => Db.query(db => db.$client.unsafe(statement)), {
-                    discard: true
-                })
+                Effect.forEach(
+                    buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`),
+                    statement => Db.query(db => db.$client.unsafe(statement)),
+                    {
+                        discard: true
+                    }
+                )
             );
 
             const moveTableToPersonal = (tableName: string) =>

@@ -83,6 +83,6 @@ it.effect('the bank fee of a payment inside the family keeps its category', () =
         yield* partner.share(theirs);
         yield* settle;
         yield* match(phone);
-        expect((yield* phone.column(MINE)).sort()).toEqual(['["TRANSFER",1,0,1,1000000]', SENT]);
+        expect(yield* phone.column(`${MINE} ORDER BY e.type DESC`)).toEqual(['["TRANSFER",1,0,1,1000000]', SENT]);
     })
 );

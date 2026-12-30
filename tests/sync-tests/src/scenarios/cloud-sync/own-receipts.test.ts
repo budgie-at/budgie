@@ -236,7 +236,9 @@ it.effect('the family does not see a receipt that belongs to a private payment n
         yield* phone.bank('tx-third', { seconds: 30 });
         yield* phone.edit(`UPDATE transaction_entries SET account_id = (SELECT id FROM accounts WHERE sync_id = '${hidden}')
             WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-third')`);
-        yield* phone.edit(`UPDATE transactions SET from_account_id = (SELECT id FROM accounts WHERE sync_id = '${hidden}') WHERE external_id = 'tx-third'`);
+        yield* phone.edit(
+            `UPDATE transactions SET from_account_id = (SELECT id FROM accounts WHERE sync_id = '${hidden}') WHERE external_id = 'tx-third'`
+        );
         yield* phone.run(addReceipt('tx-expense'));
         yield* settle;
         yield* tablet.run(MOVE_RECEIPT);

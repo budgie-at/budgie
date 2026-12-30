@@ -354,7 +354,9 @@ describe('cloud-sync/the household ends for a person with transfers to a shared 
         it.effect.each(briefRows)('keeps the private money of $name in a backup: $delivery', ({ write, balance, delivery }) =>
             Effect.gen(function* () {
                 yield* start(write, delivery);
-                yield* Effect.forEach(buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`), statement => testDb.$client.unsafe(statement));
+                yield* Effect.forEach(buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`), statement =>
+                    testDb.$client.unsafe(statement)
+                );
                 expect(yield* balancesOf(testDb)).toEqual({ Private: balance });
                 yield* assertStoredBalancesMatchLedger(testDb);
             })

@@ -67,9 +67,9 @@ const labelAction = (table: 'categories' | 'tags') => (turn: OwnTurnInterface) =
     const remove = `DELETE FROM ${table} WHERE sync_id = ?1`;
 
     const release = `UPDATE transaction_entries SET category_id = 1 WHERE category_id = (SELECT id FROM categories WHERE sync_id = ?1)`;
-    const removal = [...(table === 'categories' ? [release] : []), remove];
+    const removal = chance < 0.8 ? [archive] : [...(table === 'categories' ? [release] : []), remove];
 
-    return runItem(turn, table, chance < 0.6 ? [add, change] : chance < 0.8 ? [archive] : removal);
+    return runItem(turn, table, chance < 0.6 ? [add, change] : removal);
 };
 
 const limitAction = (turn: OwnTurnInterface) => {

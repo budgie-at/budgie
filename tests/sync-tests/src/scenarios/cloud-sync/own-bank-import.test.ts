@@ -11,7 +11,8 @@ const LINES = `transaction_entries WHERE transaction_id = (SELECT id FROM transa
 
 const EDITS: Readonly<Record<string, (device: OwnDevice) => Effect.Effect<unknown, unknown>>> = {
     'a note': device => device.edit(`UPDATE transactions SET comment = 'Lunch', updated_by = 'user' WHERE external_id = 'both'`),
-    'a category': device => device.edit(`UPDATE transaction_entries SET category_id = 3, category_source = 'USER' WHERE id IN (SELECT id FROM ${LINES})`),
+    'a category': device =>
+        device.edit(`UPDATE transaction_entries SET category_id = 3, category_source = 'USER' WHERE id IN (SELECT id FROM ${LINES})`),
     'a suggested category': device =>
         device.edit(`UPDATE transaction_entries SET category_id = 3, category_source = 'AI' WHERE id IN (SELECT id FROM ${LINES})`),
     'the other account': device => device.convertExpense('both'),

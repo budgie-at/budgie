@@ -3,8 +3,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql,
-    buildIsOwnRowSql
+    buildIsOwnRowSql,
+    buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
 import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';

@@ -36,6 +36,8 @@ const addDebt = (syncId: string, amount: number) =>
     SELECT account_id, transaction_id, id, 'OPEN', 'TRANSFER', ${amount}, '${syncId}', 'personal' FROM transaction_entries
     WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-expense')`;
 
+const readZone = ({ zone }: OwnDevice) => JSON.stringify([...zone.records.values()]);
+
 const runAll = (device: OwnDevice, statements: readonly string[]) =>
     Effect.forEach(statements, text => device.run(text), { discard: true });
 
@@ -65,6 +67,38 @@ const expectSameItems = Effect.fnUntraced(function* (phone: OwnDevice, tablet: O
     }
 });
 
+const bringRuleBeforeCategory = Effect.fnUntraced(function* (phone: OwnDevice, tablet: OwnDevice) {
+    yield* runAll(phone, [
+        ADD_CATEGORY,
+        ADD_RULE,
+        ADD_CONDITION,
+        addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category'))
+    ]);
+    yield* phone.publish();
+    yield* deliver(
+        tablet,
+        unseenBy(phone, tablet).filter(({ recordType }) => recordType !== 'Category')
+    );
+});
+
+const tuneAfterChoice = Effect.fnUntraced(function* <A, E, R>(
+    phone: OwnDevice,
+    tablet: OwnDevice,
+    settle: Effect.Effect<A, E, R>,
+    choice: string
+) {
+    yield* addEverything(phone);
+    yield* phone.run(addLimit('tuned', 4, 40, false));
+    yield* settle;
+    yield* phone.run(choice);
+    yield* phone.provide(phone.own.absorb());
+    yield* TestClock.adjust(5000);
+    yield* tablet.run(`UPDATE budget_category_limits SET limit_amount = 42 WHERE sync_id = 'tuned'`);
+    yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+    yield* settle;
+    yield* expectSameItems(phone, tablet);
+});
+
 it.effect('everything a phone knows arrives on the other one, except the key of the bank', () =>
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
@@ -75,7 +109,7 @@ it.effect('everything a phone knows arrives on the other one, except the key of 
         yield* tablet.expectCount(`budget_sinking_funds WHERE recurring_series_id IS NOT NULL`, 1);
         yield* tablet.expectCount(`debt_events WHERE transaction_entry_id IS NOT NULL`, 1);
         yield* tablet.expectCount(`bank_integrations WHERE token = 'secret-token'`, 0);
-        expect(JSON.stringify([...phone.zone.records.values()])).not.toContain('secret-token');
+        expect(readZone(phone)).not.toContain('secret-token');
         yield* tablet.run(`UPDATE bank_integrations SET token = 'tablet-token', label = 'Card'`);
         yield* settle;
         yield* expectSameItems(phone, tablet);
@@ -127,16 +161,12 @@ it.effect('a limit set by hand is not replaced by a later automatic one', () =>
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* addEverything(phone);
-        yield* phone.run(addLimit('tuned', 4, 40, false));
-        yield* settle;
-        yield* phone.run(`UPDATE budget_category_limits SET limit_amount = 41, user_edited_at = 8 WHERE sync_id = 'tuned'`);
-        yield* phone.provide(phone.own.absorb());
-        yield* TestClock.adjust(5000);
-        yield* tablet.run(`UPDATE budget_category_limits SET limit_amount = 42 WHERE sync_id = 'tuned'`);
-        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
-        yield* settle;
-        yield* expectSameItems(phone, tablet);
+        yield* tuneAfterChoice(
+            phone,
+            tablet,
+            settle,
+            `UPDATE budget_category_limits SET limit_amount = 41, user_edited_at = 8 WHERE sync_id = 'tuned'`
+        );
         yield* tablet.expectCount('budget_category_limits WHERE limit_amount = 41', 1);
     })
 );
@@ -294,7 +324,9 @@ it.effect('the archive shows my archived accounts, not those deleted for good an
     Effect.gen(function* () {
         const { phone, tablet, partner, shared, hidden, settle } = yield* openOwnFamily;
         const listArchive = (device: OwnDevice) =>
-            device.onServices(Effect.flatMap(AccountRepository, repository => repository.getAllArchived).pipe(Effect.provide(AccountRepository.layer)));
+            device.onServices(
+                Effect.flatMap(AccountRepository, repository => repository.getAllArchived).pipe(Effect.provide(AccountRepository.layer))
+            );
         const archive = (accountSyncId: string) => phone.run(`UPDATE accounts SET deleted_at = 5 WHERE sync_id = '${accountSyncId}'`);
 
         yield* phone.share(shared);
@@ -304,7 +336,7 @@ it.effect('the archive shows my archived accounts, not those deleted for good an
         yield* settle;
 
         for (const device of [phone, tablet]) {
-            expect((yield* listArchive(device)).map(({ syncId }) => syncId).sort()).toEqual([shared, hidden].sort());
+            expect(new Set((yield* listArchive(device)).map(({ syncId }) => syncId))).toEqual(new Set([shared, hidden]));
         }
 
         expect(yield* listArchive(partner)).toEqual([]);
@@ -393,16 +425,7 @@ it.effect('a rule switched off before its category arrives keeps the category', 
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* runAll(phone, [
-            ADD_CATEGORY,
-            ADD_RULE,
-            addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category'))
-        ]);
-        yield* phone.publish();
-        yield* deliver(
-            tablet,
-            unseenBy(phone, tablet).filter(({ recordType }) => recordType !== 'Category')
-        );
+        yield* bringRuleBeforeCategory(phone, tablet);
         yield* tablet.run('UPDATE rules SET enabled = 0');
         yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
         yield* settle;
@@ -432,16 +455,7 @@ it.effect('an automatic limit that was removed does not come back with a later a
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* addEverything(phone);
-        yield* phone.run(addLimit('tuned', 4, 40, false));
-        yield* settle;
-        yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 9 WHERE sync_id = 'tuned'`);
-        yield* phone.provide(phone.own.absorb());
-        yield* TestClock.adjust(5000);
-        yield* tablet.run(`UPDATE budget_category_limits SET limit_amount = 42 WHERE sync_id = 'tuned'`);
-        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
-        yield* settle;
-        yield* expectSameItems(phone, tablet);
+        yield* tuneAfterChoice(phone, tablet, settle, `UPDATE budget_category_limits SET deleted_at = 9 WHERE sync_id = 'tuned'`);
         yield* tablet.expectCount(`budget_category_limits WHERE category_id = 4 AND deleted_at IS NULL`, 0);
     })
 );
@@ -458,7 +472,10 @@ it.effect('a debt of the family stays when only its payment becomes private', ()
         const stored = family.records.get(`a/${syncId}`);
 
         yield* partner.provide(
-            partner.copies.receive(stored === undefined ? [] : [{ ...stored.record, copy: { ...stored.record.copy, value: null }, tag: 'gone' }], [])
+            partner.copies.receive(
+                stored === undefined ? [] : [{ ...stored.record, copy: { ...stored.record.copy, value: null }, tag: 'gone' }],
+                []
+            )
         );
         yield* partner.expectCount(`transactions WHERE sync_id = '${syncId}'`, 0);
         yield* partner.expectCount(`debt_events WHERE sync_zone = 'a' AND transaction_id IS NULL AND amount = 10`, 1);
@@ -504,17 +521,7 @@ it.effect('a rule whose words change before its category arrives keeps the categ
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* runAll(phone, [
-            ADD_CATEGORY,
-            ADD_RULE,
-            ADD_CONDITION,
-            addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category'))
-        ]);
-        yield* phone.publish();
-        yield* deliver(
-            tablet,
-            unseenBy(phone, tablet).filter(({ recordType }) => recordType !== 'Category')
-        );
+        yield* bringRuleBeforeCategory(phone, tablet);
         yield* tablet.run(`UPDATE rule_conditions SET value = 'market'`);
         yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
         yield* settle;
@@ -659,16 +666,7 @@ it.effect('a rule turned into a transfer does not get back the category that has
     Effect.gen(function* () {
         const { phone, tablet, hidden, settle } = yield* openOwnFamily;
 
-        yield* runAll(phone, [
-            ADD_CATEGORY,
-            ADD_RULE,
-            addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category'))
-        ]);
-        yield* phone.publish();
-        yield* deliver(
-            tablet,
-            unseenBy(phone, tablet).filter(({ recordType }) => recordType !== 'Category')
-        );
+        yield* bringRuleBeforeCategory(phone, tablet);
         yield* tablet.run(addAction('chosen', 'CONVERT_TO_TRANSFER', 'account_id', idOf('accounts', hidden)));
         yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
         yield* settle;

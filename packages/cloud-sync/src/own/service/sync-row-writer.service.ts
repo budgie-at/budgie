@@ -37,6 +37,7 @@ import type { SyncCellType } from '../../apply/type/sync-cell.type';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { SyncAggregateRecordType } from '../../mapping/type/sync-aggregate-record-type.type';
+import type { SyncWireValueType } from '../../mapping/type/sync-wire-value.type';
 import type { SyncRowRecordInterface } from '../interface/sync-row-record.interface';
 import type { Db, DbError, SyncDocStoreEnum } from '@budgie/contracts';
 
@@ -298,7 +299,7 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
                 }
             }
 
-            const isOwner = (syncId: string, claim: unknown) => owners.get(`${claim}`)?.syncId === syncId;
+            const isOwner = (syncId: string, claim: SyncWireValueType) => owners.get(`${claim}`)?.syncId === syncId;
             const { docs } = yield* docRepository.findGroup(
                 records.map(({ fields }) => fields['transactionSyncId']).filter(isString),
                 stores

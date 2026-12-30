@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, inArray, isNotNull, isNull, ne, notInArray, or } from 'drizzle-orm';
+import { and, eq, exists, gte, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm';
 import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -9,11 +9,9 @@ import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared'
 import { LanguageEnum } from '../../@generic/enum/language.enum';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
-import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { RETYPED_TRANSFER_SQL } from '../constant/retyped-transfer-sql.constant';
 import { TransactionConsolidationTypeEnum } from '../enum/transaction-consolidation-type.enum';
-import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionEntityTable } from '../table/transaction-entity.table';
 
 import type { ConsolidationSourceRowInterface } from '../interface/consolidation-source-row.interface';
@@ -277,25 +275,6 @@ export class TransactionConsolidationRepository extends Context.Service<Transact
 
                 isRetypedTransfer: (transactionId: number) =>
                     Db.unsafeRead<{ readonly id: number }>(RETYPED_TRANSFER_SQL, [transactionId]).pipe(Effect.map(isNotEmptyArray)),
-                markAsTransfers: Effect.fn('TransactionConsolidationRepository.markAsTransfers')(function* (ids: readonly number[]) {
-                    yield* Db.query(db =>
-                        db
-                            .update(TransactionEntityTable)
-                            .set({ type: TransactionTypeEnum.TRANSFER })
-                            .where(inArray(TransactionEntityTable.id, [...ids]))
-                    );
-                    yield* Db.query(db =>
-                        db
-                            .update(TransactionEntryEntityTable)
-                            .set({ categoryId: null })
-                            .where(
-                                and(
-                                    inArray(TransactionEntryEntityTable.transactionId, [...ids]),
-                                    ne(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.FEE)
-                                )
-                            )
-                    );
-                }, Db.transaction),
                 clearConsolidationParent: (canonicalTransactionId: number) =>
                     Db.query(db =>
                         db

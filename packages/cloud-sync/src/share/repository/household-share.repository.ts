@@ -232,8 +232,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     [zone]
                 ),
             findRulesWithoutSharedAccount: select<Pick<HouseholdRowIdentityInterface, 'id'>>(
-                `SELECT id FROM rules WHERE sync_zone = ?1 AND NOT EXISTS (SELECT 1 FROM rule_actions ra
-                    INNER JOIN accounts a ON a.id = ra.account_id WHERE ra.rule_id = rules.id AND a.sync_zone = ?1)`,
+                `SELECT id FROM rules WHERE sync_zone = ?1 AND id NOT IN (SELECT rule_id FROM rule_actions WHERE account_id IN (SELECT id FROM accounts WHERE sync_zone = ?1))`,
                 [HOUSEHOLD_SYNC_ZONE]
             ),
             findRuleActionReferences: (ruleId: number) =>

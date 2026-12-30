@@ -32,11 +32,11 @@ export class TransactionYieldRepository extends Context.Service<TransactionYield
     '@budgie/contracts/TransactionYieldRepository',
     {
         make: Effect.sync(() => {
+            const isOwnWithoutYield = and(isOwnRow(TransactionEntityTable), isNull(TransactionEntityTable.yieldKind));
             const buildUnclassifiedYieldCondition = (query: YieldTagCandidateQueryInterface) =>
                 and(
                     transactionFilters.buildVisibleTransactionCondition(),
-                    isOwnRow(TransactionEntityTable),
-                    isNull(TransactionEntityTable.yieldKind),
+                    isOwnWithoutYield,
                     inArray(TransactionEntityTable.type, [TransactionTypeEnum.INCOME, TransactionTypeEnum.EXPENSE]),
                     or(
                         isNotNull(TransactionEntityTable.fundAccountId),
@@ -175,9 +175,8 @@ export class TransactionYieldRepository extends Context.Service<TransactionYield
                             .where(
                                 and(
                                     transactionFilters.buildVisibleTransactionCondition(),
-                                    isOwnRow(TransactionEntityTable),
+                                    isOwnWithoutYield,
                                     eq(TransactionEntityTable.type, TransactionTypeEnum.INCOME),
-                                    isNull(TransactionEntityTable.yieldKind),
                                     inArray(TransactionEntityTable.externalSource, [...externalSources]),
                                     or(
                                         ...likePatterns.flatMap(pattern => [

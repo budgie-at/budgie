@@ -1023,6 +1023,29 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                 }
             }),
 
+            markAsTransfers: Effect.fn('TransactionRepository.markAsTransfers')(
+                function* (ids: readonly number[]) {
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntityTable)
+                            .set({ type: TransactionTypeEnum.TRANSFER })
+                            .where(inArray(TransactionEntityTable.id, [...ids]))
+                    );
+                    yield* Db.query(db =>
+                        db
+                            .update(TransactionEntryEntityTable)
+                            .set({ categoryId: null })
+                            .where(
+                                and(
+                                    inArray(TransactionEntryEntityTable.transactionId, [...ids]),
+                                    ne(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.FEE)
+                                )
+                            )
+                    );
+                },
+                effect => Db.transaction(effect)
+            ),
+
             countAllActive: Db.query(db =>
                 db.select({ value: count() }).from(TransactionEntityTable).where(isNull(TransactionEntityTable.deletedAt))
             ).pipe(Effect.map(([row]) => row.value))

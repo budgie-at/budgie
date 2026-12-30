@@ -40,7 +40,9 @@ const openCouple = Effect.gen(function* () {
 
     for (const device of devices) {
         yield* device.run(`INSERT INTO categories (title, title_search, icon, sync_id) VALUES ('Kids', 'kids', 'Wallet', 'kids')`);
-        yield* device.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE sync_id = 'kids'), category_source = 'USER'`);
+        yield* device.run(
+            `UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE sync_id = 'kids'), category_source = 'USER'`
+        );
     }
 
     yield* settleOwnDevices(devices);

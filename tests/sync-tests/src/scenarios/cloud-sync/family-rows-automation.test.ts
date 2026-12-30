@@ -4,6 +4,7 @@ import { RecurringService } from '@budgie/recurring';
 import { OwnTransferRepairService, SyncRepairService } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Equal from 'effect/Equal';
 
 import { seed, seedOwnMonobankTransferExpense, testDb, testQueryService, TestLayer } from '../../harness';
 import { queryRows } from '../../harness/cloud/share-harness';
@@ -31,7 +32,10 @@ const expectChange = Effect.fnUntraced(function* <A, E, R>(automation: Effect.Ef
     const before = yield* queryRows(testDb, ROWS);
 
     yield* automation;
-    expect(JSON.stringify(yield* queryRows(testDb, ROWS)) !== JSON.stringify(before)).toBe(isExpected);
+
+    const after = yield* queryRows(testDb, ROWS);
+
+    expect(Equal.equals(after, before)).toBe(!isExpected);
 });
 
 const seedTransferPair = Effect.flatMap(testQueryService.findMccByCode('4829'), mcc => seed.amountTransferPair(5 * PRECISION, mcc.id, NOW));
@@ -72,7 +76,7 @@ describe('cloud-sync/automation and the payments of the family', () => {
         name: string,
         seedRows: Effect.Effect<A, E, Layer.Success<typeof TestLayer>>,
         automation: Effect.Effect<A2, E2, Layer.Success<typeof TestLayer>>
-    ) =>
+    ) => {
         it.effect.each([true, false])(`${name}: my rows change: %s`, isMine =>
             Effect.gen(function* () {
                 yield* seedRows;
@@ -80,6 +84,7 @@ describe('cloud-sync/automation and the payments of the family', () => {
                 yield* expectChange(automation, isMine);
             }).pipe(Effect.provide(TestLayer))
         );
+    };
 
     changesOnlyMine(
         'transfers',

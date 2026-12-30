@@ -210,7 +210,12 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                     .where(and(isOwnRow(TransactionEntityTable), isNull(TransactionEntityTable.deletedAt)))
             ).pipe(Effect.map(([row]) => row.earliest ?? null)),
             findBudgetSpentEntries: (periodStart: Date, nextPeriodStart: Date, baseInstrumentId: number, budgetId: number | null = null) =>
-                findEntries(buildRefundAdjustedAmountSql(budgetId), buildSpentWhere(periodStart, nextPeriodStart), baseInstrumentId, budgetId),
+                findEntries(
+                    buildRefundAdjustedAmountSql(budgetId),
+                    buildSpentWhere(periodStart, nextPeriodStart),
+                    baseInstrumentId,
+                    budgetId
+                ),
             findBudgetSpentByCategory: (
                 periodStart: Date,
                 nextPeriodStart: Date,

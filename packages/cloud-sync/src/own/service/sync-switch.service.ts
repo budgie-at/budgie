@@ -20,6 +20,7 @@ import { HouseholdShareService } from '../../share/service/household-share.servi
 import { SyncSwitchStopEnum } from '../enum/sync-switch-stop.enum';
 import { SyncSwitchStoppedError } from '../error/sync-switch-stopped.error';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
+import { SyncMarkRepository } from '../repository/sync-mark.repository';
 import { SyncRowRepository } from '../repository/sync-row.repository';
 
 import { SyncOwnRecordService } from './sync-own-record.service';
@@ -34,6 +35,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
         const householdShareService = yield* HouseholdShareService;
         const shareRepository = yield* HouseholdShareRepository;
         const docRepository = yield* SyncDocRepository;
+        const markRepository = yield* SyncMarkRepository;
         const rowRepository = yield* SyncRowRepository;
         const rowWriter = yield* SyncRowWriter;
         const ownRecordService = yield* SyncOwnRecordService;
@@ -140,7 +142,8 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
         const forgetBankBalances = Db.mutation(
             { type: 'update', tables: ['bank_syncs'] },
             Db.query(db =>
-                db.$client.unsafe(`UPDATE bank_syncs SET setup_balance = NULL, balance_adjustment_transaction_id = NULL, reconciled_at = NULL,
+                db.$client
+                    .unsafe(`UPDATE bank_syncs SET setup_balance = NULL, balance_adjustment_transaction_id = NULL, reconciled_at = NULL,
                     reconciled_balance = NULL, reconciliation_transaction_id = NULL`)
             )
         );
@@ -157,14 +160,14 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
 
         return {
             addToZone: Effect.fn('SyncSwitchService.addToZone')(function* (records: readonly SyncStoredDocInterface[]) {
-                yield* Db.transaction(Effect.andThen(load(records), docRepository.markUnknown));
+                yield* Db.transaction(Effect.andThen(load(records), markRepository.markUnknown));
             }),
             replaceWithZone: Effect.fn('SyncSwitchService.replaceWithZone')(function* (records: readonly SyncStoredDocInterface[]) {
                 yield* Db.transaction(
                     Effect.gen(function* () {
                         yield* load(records);
 
-                        const unknownIds = yield* docRepository.findUnknownIds;
+                        const unknownIds = yield* markRepository.findUnknownIds;
 
                         yield* rowWriter.remove(PERSONAL_SYNC_ZONE, unknownIds);
                     })
@@ -180,6 +183,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             HouseholdShareService.layer,
             HouseholdShareRepository.layer,
             SyncDocRepository.layer,
+            SyncMarkRepository.layer,
             SyncOwnRecordService.layer,
             SyncRowRepository.layer,
             SyncRowWriter.layer,
