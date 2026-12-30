@@ -5,7 +5,15 @@ import * as TestClock from 'effect/testing/TestClock';
 
 import { AMOUNT } from '../../harness/cloud/merge-edits';
 import { openOwnFamily } from '../../harness/cloud/own-devices';
-import { ADD_CATEGORY, PICK_CATEGORY, bankIntoLateAccount, deliver, publishBeforeAccount, unseenBy } from '../../harness/cloud/own-steps';
+import {
+    ADD_CATEGORY,
+    PICK_CATEGORY,
+    bankIntoLateAccount,
+    deliver,
+    publishBeforeAccount,
+    runUnsent,
+    unseenBy
+} from '../../harness/cloud/own-steps';
 
 const EXPENSE = `(SELECT id FROM transactions WHERE external_id = 'tx-expense')`;
 const FOREIGN_TEXT = `SELECT title || comment AS value FROM transactions WHERE sync_zone = 'a' ORDER BY 1`;
@@ -70,14 +78,14 @@ it.effect('a main tag that has not arrived does not end up beside another main t
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* phone.run(addTag('first'));
+        yield* runUnsent(phone, addTag('first'));
         yield* phone.run(linkTag('first'));
         yield* settle;
-        yield* tablet.run(addTag('second'));
+        yield* runUnsent(tablet, addTag('second'));
         yield* tablet.edit(linkTag('second'));
         yield* settle;
-        yield* phone.run(addTag('second'));
-        yield* tablet.run(addTag('first'));
+        yield* runUnsent(phone, addTag('second'));
+        yield* runUnsent(tablet, addTag('first'));
         yield* phone.edit(`UPDATE transactions SET comment = 'again' WHERE external_id = 'tx-expense'`);
         yield* settle;
         yield* phone.expectCount('transaction_tags', 2);
@@ -123,7 +131,7 @@ it.effect('a payment deleted while it waits for its category does not come back'
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* phone.run(ADD_CATEGORY);
+        yield* runUnsent(phone, ADD_CATEGORY);
         yield* phone.edit(PICK_CATEGORY);
         yield* settle;
         yield* tablet.expectCount('sync_pending', 1);
@@ -179,7 +187,7 @@ it.effect('a payment that waits for two things names both', () =>
             phone,
             Effect.all([
                 bankIntoLateAccount(phone),
-                phone.run(ADD_CATEGORY),
+                runUnsent(phone, ADD_CATEGORY),
                 phone.edit(PICK_CATEGORY.replace('tx-expense', 'tx-income')),
                 phone.mergeRefund('tx-late', 'tx-income')
             ])

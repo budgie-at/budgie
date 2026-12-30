@@ -458,6 +458,7 @@ export { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from './account/constant/bank-author
 export { CRYPTO_ACCOUNT_TYPES } from './account/constant/crypto-account-types.constant';
 
 export { PERSONAL_SYNC_ZONE } from './cloud-sync/constant/personal-sync-zone.constant';
+export { OWN_SYNC_ZONES } from './cloud-sync/constant/own-sync-zones.constant';
 export { HOUSEHOLD_SYNC_ZONE } from './cloud-sync/constant/household-sync-zone.constant';
 export { CURRENT_CLOUD_USER_SQL } from './cloud-sync/constant/current-cloud-user-sql.constant';
 export { RANDOM_SYNC_ID_SQL } from './cloud-sync/constant/random-sync-id-sql.constant';
@@ -468,6 +469,12 @@ export { SyncDatabaseScopeEnum } from './cloud-sync/enum/sync-database-scope.enu
 export { SyncZoneRoleEnum } from './cloud-sync/enum/sync-zone-role.enum';
 
 export { unpackSystemFields } from './cloud-sync/utils/unpack-system-fields.util';
+export { buildIsOwnRowSql } from './cloud-sync/utils/build-is-own-row-sql.util';
+export { SyncDocStoreEnum } from './cloud-sync/enum/sync-doc-store.enum';
+export { SYNC_SHARING_ID } from './cloud-sync/constant/sync-sharing.constant';
+export { buildDuplicateAccountSql } from './cloud-sync/utils/build-duplicate-account-sql.util';
+export { buildIsSharedSql } from './cloud-sync/utils/build-is-shared-sql.util';
+export { isOwnRow } from './cloud-sync/utils/is-own-row.util';
 export { generateSyncId } from './cloud-sync/utils/generate-sync-id.util';
 export { deriveSyncId } from './cloud-sync/utils/derive-sync-id.util';
 export { deriveBankTransactionSyncId } from './cloud-sync/utils/derive-bank-transaction-sync-id.util';

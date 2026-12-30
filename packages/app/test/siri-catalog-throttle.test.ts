@@ -97,7 +97,8 @@ const makeSiriTestLayer = (changesLayer: Layer.Layer<DatabaseChangeService>) =>
                 changesLayer,
                 Layer.mock(SettingsRepository)({ findSettings: Effect.undefined }),
                 Layer.mock(AccountRepository)({
-                    getAllActiveAccounts: Effect.suspend(() => publishGate).pipe(Effect.as([buildAccount()]))
+                    findOwnActiveAccounts: Effect.suspend(() => publishGate).pipe(Effect.as([buildAccount()])),
+                    getAllActiveAccounts: Effect.succeed([buildAccount()])
                 }),
                 Layer.mock(CategoryRepository)({ findAllNonSystemLocalized: () => Effect.succeed([]) }),
                 Layer.mock(SpendingQueryService)({ byCategory: () => Effect.succeed([]) }),

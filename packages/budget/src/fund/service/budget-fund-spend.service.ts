@@ -42,7 +42,7 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
         };
 
         const findSpentWithDrawsAgainst = Effect.fn('BudgetFundSpendService.findSpentWithDrawsAgainst')(function* (
-            budget: Pick<BudgetEntityInterface, 'instrumentId' | 'syncZone'>,
+            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
             funds: readonly BudgetFundMatchInterface[],
             periodStart: Date,
             nextPeriodStart: Date
@@ -51,12 +51,7 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
             const intervalRows = yield* Effect.forEach(
                 intervals,
                 interval =>
-                    budgetRepository.findBudgetSpentEntries(
-                        interval.periodStart,
-                        interval.nextPeriodStart,
-                        budget.instrumentId,
-                        budget.syncZone
-                    ),
+                    budgetRepository.findBudgetSpentEntries(interval.periodStart, interval.nextPeriodStart, budget.instrumentId, budget.id),
                 { concurrency: 'unbounded' }
             );
             const seenEntryIds = new Set<number>();
@@ -84,7 +79,7 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
         });
 
         const findSpentWithDraws = Effect.fn('BudgetFundSpendService.findSpentWithDraws')(function* (
-            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId' | 'syncZone'>,
+            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
             periodStart: Date,
             nextPeriodStart: Date
         ) {
@@ -97,7 +92,7 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
             findSpentWithDraws,
             findSpentWithDrawsAgainst,
             findSpentEntries: Effect.fn('BudgetFundSpendService.findSpentEntries')(function* (
-                budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId' | 'syncZone'>,
+                budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
                 periodStart: Date,
                 nextPeriodStart: Date
             ) {

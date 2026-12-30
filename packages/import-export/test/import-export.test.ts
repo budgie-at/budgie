@@ -34,7 +34,7 @@ const snapshotTransactions = Effect.gen(function* () {
     const categoryRepository = yield* CategoryRepository;
     const accounts = yield* accountRepository.getAll;
     const categories = yield* categoryRepository.findAllNonSystem;
-    const transactions = yield* transactionRepository.getAllAfter(null, 100);
+    const transactions = yield* transactionRepository.getOwnAfter(null, 100);
     const instrumentIdByAccountId = new Map(accounts.map(account => [account.id, account.instrumentId]));
     const categoryTitleById = new Map(categories.map(category => [category.id, category.title]));
 
@@ -95,7 +95,7 @@ describe('import-export', () => {
                 {
                     entries: [{ accountId }]
                 }
-            ] = yield* transactionRepository.getAllAfter(null, 1);
+            ] = yield* transactionRepository.getOwnAfter(null, 1);
 
             yield* database
                 .update(TransactionEntityTable)

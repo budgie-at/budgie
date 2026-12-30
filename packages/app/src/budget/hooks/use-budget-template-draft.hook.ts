@@ -5,6 +5,7 @@ import {
     resolveGenericBudgetTemplate
 } from '@budgie/budget';
 import {
+    BudgetEntityTable,
     AccountEntityTable,
     CategoryEntityTable,
     CategoryRepository,
@@ -60,6 +61,7 @@ export const suggestedBudgetTemplateAtom = Atom.family((key: { readonly nowTimes
             TransactionEntryEntityTable,
             TransactionEntityTable,
             AccountEntityTable,
+            BudgetEntityTable,
             ExchangeRateEntityTable,
             SyncRecordEntityTable,
             SyncOutboxEntityTable,

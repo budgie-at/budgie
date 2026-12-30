@@ -61,10 +61,12 @@ const SERIES_ID = '01a2adf8-76f3-77a4-bb38-bd9726992833';
 const SHARED_SPENT = 5_000_000;
 const PRIVATE_SPENT = 1_000_000;
 
-const readSharedSpent = (database: DB, budgetSyncZone: string) =>
-    Effect.flatMap(BudgetRepository, repository =>
-        repository.findBudgetSpentEntries(PERIOD_START, NEXT_PERIOD_START, 1, budgetSyncZone)
-    ).pipe(
+const readSharedSpent = (database: DB, isShared: boolean) =>
+    Effect.gen(function* () {
+        const budget = yield* database.query.BudgetEntityTable.findFirst();
+
+        return yield* (yield* BudgetRepository).findBudgetSpentEntries(PERIOD_START, NEXT_PERIOD_START, 1, isShared ? budget?.id : null);
+    }).pipe(
         Effect.provide(BudgetRepository.layer),
         Effect.provideService(Db, database),
         Effect.map(entries => computeSpent(entries, 1).spentOverall)
@@ -195,10 +197,10 @@ describe('cloud-sync/share-budgets', () => {
                         `SELECT g.title AS title, g.sync_zone AS zone FROM budgets b INNER JOIN tags g ON g.id = b.tag_id`
                     )
                 ).toEqual([{ title: 'family trip', zone: HOUSEHOLD_SYNC_ZONE }]);
-                expect(yield* readSharedSpent(testDb, HOUSEHOLD_SYNC_ZONE)).toBe(SHARED_SPENT);
-                expect(yield* readSharedSpent(deviceB, HOUSEHOLD_SYNC_ZONE)).toBe(SHARED_SPENT);
-                expect(yield* readSharedSpent(testDb, PERSONAL_SYNC_ZONE)).toBe(SHARED_SPENT + PRIVATE_SPENT);
-                expect(yield* readSharedSpent(deviceB, PERSONAL_SYNC_ZONE)).toBe(0);
+                expect(yield* readSharedSpent(testDb, true)).toBe(SHARED_SPENT);
+                expect(yield* readSharedSpent(deviceB, true)).toBe(SHARED_SPENT);
+                expect(yield* readSharedSpent(testDb, false)).toBe(SHARED_SPENT + PRIVATE_SPENT);
+                expect(yield* readSharedSpent(deviceB, false)).toBe(0);
 
                 yield* deviceB.$client.unsafe(`UPDATE budgets SET overall_limit = 120000000 WHERE sync_zone = ?`, [HOUSEHOLD_SYNC_ZONE]);
                 yield* new TestSeedService(deviceB).manualExpense({
@@ -227,7 +229,7 @@ describe('cloud-sync/share-budgets', () => {
                             HOUSEHOLD_SYNC_ZONE
                         ])
                     ).toEqual([{ limit_amount: 35_000_000 }]);
-                    expect(yield* readSharedSpent(database, HOUSEHOLD_SYNC_ZONE)).toBe(SHARED_SPENT + 2_000_000);
+                    expect(yield* readSharedSpent(database, true)).toBe(SHARED_SPENT + 2_000_000);
                     expect(yield* countRows(database, `sync_pending`)).toBe(0);
                     yield* expectLedgers(database);
                 }

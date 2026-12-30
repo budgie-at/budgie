@@ -1,5 +1,11 @@
 import { assertStoredBalancesMatchLedger, buildTestDb, resetTestDb } from '@budgie-at/test-kit';
-import { CloudSyncInstallId, SyncFamilyCopyService, SyncOwnRecordService, syncAccountBalanceRefresherLayer } from '@budgie/cloud-sync';
+import {
+    CloudSyncInstallId,
+    SyncFamilyCopyService,
+    SyncOwnRecordService,
+    SyncSwitchService,
+    syncAccountBalanceRefresherLayer
+} from '@budgie/cloud-sync';
 import { Db } from '@budgie/contracts';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -30,14 +36,15 @@ export const makeFamilyZone = (host: string): FamilyZone => new OwnCloudZone<Syn
 const openOwnDevice = Effect.fnUntraced(function* (database: DB, name: string, zone: OwnCloudZone<SyncStoredDocInterface>) {
     const person = zone.host;
     const services = yield* Layer.build(
-        Layer.mergeAll(SyncOwnRecordService.layer, SyncFamilyCopyService.layer).pipe(
+        Layer.mergeAll(SyncOwnRecordService.layer, SyncFamilyCopyService.layer, SyncSwitchService.layer).pipe(
             Layer.provide([syncAccountBalanceRefresherLayer, Layer.succeed(CloudSyncInstallId, Effect.succeed(name))])
         )
     );
-    const provide = <A, E>(effect: Effect.Effect<A, E, Db | SyncOwnRecordService | SyncFamilyCopyService>) =>
+    const provide = <A, E>(effect: Effect.Effect<A, E, Db | SyncOwnRecordService | SyncFamilyCopyService | SyncSwitchService>) =>
         effect.pipe(Effect.provideContext(services), Effect.provideService(Db, database));
     const own = yield* provide(SyncOwnRecordService);
     const copies = yield* provide(SyncFamilyCopyService);
+    const switching = yield* provide(SyncSwitchService);
     const seen = { own: 0, family: 0 };
     const sent = { own: new Set<string>(), family: new Set<string>() };
     let family: FamilyZone | null = null;
@@ -163,6 +170,7 @@ const openOwnDevice = Effect.fnUntraced(function* (database: DB, name: string, z
         provide,
         own,
         copies,
+        switching,
         seen,
         fetch,
         fetchFamily,

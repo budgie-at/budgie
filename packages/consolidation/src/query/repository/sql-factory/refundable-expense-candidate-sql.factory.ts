@@ -2,7 +2,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
@@ -58,8 +59,7 @@ const buildManualCurrentTransactionSql = (): string => `
     current_tx AS (
         SELECT id, type, title, operated_at, external_source
         FROM transactions
-        WHERE id = ?
-          AND deleted_at IS NULL
+        WHERE id = ? AND deleted_at IS NULL AND ${buildIsOwnRowSql('transactions')}
           AND consolidation_parent_transaction_id IS NULL
           AND consolidation_type IS NULL
           AND type = '${TransactionTypeEnum.INCOME}'
@@ -152,7 +152,7 @@ const buildManualCandidateCapacitySql = (): string => `
 const buildManualCandidateWhereSql = (useAsciiSqlSearch: boolean): string => `
     WHERE candidate.id != current_tx.id
       AND candidate.deleted_at IS NULL
-      AND candidate.consolidation_parent_transaction_id IS NULL
+      AND candidate.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('candidate')}
       AND candidate.operated_at <= current_tx.operated_at
       AND candidate.type = '${TransactionTypeEnum.EXPENSE}'
       AND (candidate.consolidation_type IS NULL OR candidate.consolidation_type = '${TransactionConsolidationTypeEnum.REFUND}')

@@ -6,7 +6,8 @@ import {
     TransactionConsolidationTypeEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
@@ -82,7 +83,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 CROSS JOIN transactions duplicate_tx INDEXED BY transactions_visible_type_operated_idx ON
                     duplicate_tx.type IN ('${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.TRANSFER}')
                     AND duplicate_tx.deleted_at IS NULL
-                    AND duplicate_tx.consolidation_parent_transaction_id IS NULL
+                    AND duplicate_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('duplicate_tx')}
                     AND duplicate_tx.operated_at BETWEEN existing_transfer.operated_at - ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('duplicate_tx.operated_at')}
@@ -92,7 +93,7 @@ export const MANUAL_TRANSFER_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND duplicate_entry.amount = source_entry.amount
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('existing_transfer')}
                     AND (existing_transfer.updated_by IS NULL OR existing_transfer.consolidation_type IS NULL)
                     AND COALESCE(existing_transfer.consolidation_type, '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}') IN (
                         '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}', '${TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER}'

@@ -2,6 +2,7 @@ import { SyncRecordTypeEnum } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { SYNC_LINE_KEYS } from '../constant/sync-line-keys.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
 
 import { findOnlyCategoryLine } from './find-only-category-line.util';
@@ -15,9 +16,29 @@ import type { SyncMergeGraphType } from '../type/sync-merge-graph.type';
 
 const TRANSACTION_TYPE: string = SyncRecordTypeEnum.TRANSACTION;
 
+const listUnitLines = (doc: SyncDocType, field: string): readonly EncodedSyncFieldsType[] =>
+    Object.entries(doc)
+        .filter(([unit]) => unit.startsWith(`${field}/`))
+        .map(([, cell]) => cell?.[0] ?? {})
+        .filter(line => isDefined(line['syncId']));
+
+const REMOVED_FIELDS = [
+    'externalId',
+    'iban',
+    'integrationSyncId',
+    'externalIds',
+    'conditions',
+    'actions',
+    'transactionSyncId',
+    'transactionEntrySyncId',
+    ...Object.keys(SYNC_LINE_KEYS)
+];
+
 const joinSyncUnits = (doc: SyncDocType): EncodedSyncFieldsType => {
     const fields: EncodedSyncFieldsType = Object.fromEntries(
-        Object.entries(doc).flatMap(([unit, cell]) => (isDefined(cell) && unit !== SYNC_UNIT.CATEGORY ? Object.entries(cell[0]) : []))
+        Object.entries(doc).flatMap(([unit, cell]) =>
+            isDefined(cell) && unit !== SYNC_UNIT.CATEGORY && !unit.includes('/') ? Object.entries(cell[0]) : []
+        )
     );
     const lines = readSyncLines(fields['entries']);
     const only = findOnlyCategoryLine(lines);
@@ -27,7 +48,13 @@ const joinSyncUnits = (doc: SyncDocType): EncodedSyncFieldsType => {
         ...omitSyncFields(fields, ['of', 'isRemoved', 'entries']),
         ...(isNotEmptyArray(lines) && {
             entries: JSON.stringify(lines.map(line => (line === only ? { ...line, ...category } : line)))
-        })
+        }),
+        ...Object.fromEntries(
+            Object.keys(SYNC_LINE_KEYS)
+                .map(field => [field, listUnitLines(doc, field)] as const)
+                .filter(([, unitLines]) => isNotEmptyArray(unitLines))
+                .map(([field, unitLines]) => [field, JSON.stringify(unitLines)])
+        )
     };
 };
 
@@ -41,7 +68,7 @@ export const projectSyncFields = (
     const isRemoved = doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] === true;
 
     if (recordType !== TRANSACTION_TYPE) {
-        return omitSyncFields(fields, isRemoved ? ['externalIds'] : []);
+        return omitSyncFields(fields, isRemoved ? REMOVED_FIELDS : []);
     }
 
     const parent = graph.findParent(syncId);

@@ -21,7 +21,7 @@ const snapshotData = Effect.gen(function* () {
     const accountRepository = yield* AccountRepository;
     const transactionRepository = yield* TransactionRepository;
     const accounts = yield* accountRepository.getAll;
-    const transactions = yield* transactionRepository.getAllAfter(null, 100);
+    const transactions = yield* transactionRepository.getOwnAfter(null, 100);
 
     return {
         accounts: accounts.map(account => [account.id, account.title] as const),
@@ -135,7 +135,7 @@ describe('importer strict amounts', () => {
             expect(result.transactions.map(transaction => transaction.amount)).toEqual([1234, 12.5, 1234.56]);
             expect(result.transactions[0].entries.map(entry => entry.amount)).toEqual([1234, 1234]);
             const transactionRepository = yield* TransactionRepository;
-            const stored = yield* transactionRepository.getAllAfter(null, 100);
+            const stored = yield* transactionRepository.getOwnAfter(null, 100);
             expect(
                 stored.flatMap(transaction => transaction.entries.map(entry => entry.amount)).sort((left, right) => left - right)
             ).toEqual([12500000, 12500000, 1234000000, 1234000000, 1234560000]);

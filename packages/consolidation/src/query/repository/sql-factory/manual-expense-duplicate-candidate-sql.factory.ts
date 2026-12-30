@@ -4,7 +4,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { isDefined } from '@rnw-community/shared';
@@ -30,7 +31,7 @@ const MANUAL_ROW_COLUMNS_SQL = `
             manual_account.instrument_id AS instrumentId`;
 const MANUAL_TX_COMMON_PREDICATES_SQL = `manual_tx.type IN (${MANUAL_DUPLICATE_TRANSACTION_TYPES_SQL})
             AND manual_tx.deleted_at IS NULL
-            AND manual_tx.consolidation_parent_transaction_id IS NULL
+            AND manual_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('manual_tx')}
             AND manual_tx.consolidation_type IS NULL`;
 const MANUAL_ENTRY_COMMON_PREDICATES_SQL = `manual_entry.deleted_at IS NULL
             AND manual_entry.original_transaction_id IS NULL
@@ -121,7 +122,7 @@ const buildEligiblePairsSql = (manualCteName: string): string => `
             AND synced_tx.operated_at BETWEEN manual.operatedAt - ${MANUAL_EXPENSE_DUPLICATE_TIME_WINDOW_SECONDS}
                 AND manual.operatedAt + ${MANUAL_EXPENSE_DUPLICATE_TIME_WINDOW_SECONDS}
             AND synced_tx.deleted_at IS NULL
-            AND synced_tx.consolidation_parent_transaction_id IS NULL
+            AND synced_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('synced_tx')}
             AND synced_tx.consolidation_type IS NULL
             AND synced_tx.external_id IS NOT NULL
             AND synced_tx.external_source IS NOT NULL

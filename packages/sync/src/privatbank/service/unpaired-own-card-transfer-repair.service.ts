@@ -15,7 +15,8 @@ import {
     TransactionTypeEnum,
     buildNotRejectedPairCondition,
     convertFromMicroUnits,
-    transactionFilters
+    transactionFilters,
+    isOwnRow
 } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
@@ -144,7 +145,7 @@ export class UnpairedOwnCardTransferRepairService extends Context.Service<Unpair
                     AND counterpart_account.id != own_account.id
                     AND (${sql.raw(buildCardMaskPredicate('counterpart_account'))})
                 ${supersededJoin}
-                WHERE ${and(transactionFilters.buildVisibleTransactionCondition(), isNull(TransactionEntityTable.updatedBy))}
+                WHERE ${and(transactionFilters.buildVisibleTransactionCondition(), isOwnRow(TransactionEntityTable), isNull(TransactionEntityTable.updatedBy))}
                     ${isDefined(transactionId) ? sql`AND transactions.id = ${transactionId}` : sql``}
                     AND transactions.external_source = ${ExternalSourceEnum.PRIVATBANK}
                     AND transactions.type IN (${TransactionTypeEnum.INCOME}, ${TransactionTypeEnum.EXPENSE})

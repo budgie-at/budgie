@@ -3,7 +3,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { IBAN_BRIDGE_CHAIN_FX_TOLERANCE } from '../../../shared/constant/iban-bridge-chain-fx-tolerance.constant';
@@ -104,14 +105,14 @@ export const EXISTING_TRANSFER_BRIDGE_CANDIDATES_SQL = scopedSql`
                     bridge_income_tx.id = bridge_income_entry.transaction_id
                     AND bridge_income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND bridge_income_tx.deleted_at IS NULL
-                    AND bridge_income_tx.consolidation_parent_transaction_id IS NULL
+                    AND bridge_income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bridge_income_tx')}
                     AND bridge_income_tx.operated_at BETWEEN existing_transfer.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('bridge_income_tx.operated_at')}
                 INNER JOIN transactions source_expense_tx ON
                     source_expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND source_expense_tx.deleted_at IS NULL
-                    AND source_expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND source_expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('source_expense_tx')}
                     AND source_expense_tx.consolidation_type IS NOT '${TransactionConsolidationTypeEnum.REFUND}'
                     AND source_expense_tx.operated_at BETWEEN bridge_income_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND bridge_income_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
@@ -136,7 +137,7 @@ export const EXISTING_TRANSFER_BRIDGE_CANDIDATES_SQL = scopedSql`
                     AND aer.quote_instrument_id = bridge_account.instrument_id
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('existing_transfer')}
                     AND existing_transfer.from_account_id IS NOT NULL
                     AND existing_transfer.to_account_id IS NOT NULL
                     ${operatedAtScopeSql('existing_transfer.operated_at')}

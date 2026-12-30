@@ -46,11 +46,13 @@ Any change that adds or changes a synced record type, column or enum value bumps
 
 ## Own records
 
-`own/` is the first step of the family sync redesign: accounts and transactions, run only by `tests/sync-tests/src/scenarios/cloud-sync/own-*.test.ts`. The app does not use it yet.
+`own/` is the family sync redesign: one iCloud zone per person for every synced record type, and calculated copies for the family. Only `tests/sync-tests/src/scenarios/cloud-sync/own-*.test.ts` run it so far; the app does not use it yet.
 
-- `SyncOwnRecordService`: my zone. A record is `{ unit: [value, stamp] }`; `absorb` turns local changes into waiting units, `receive` merges downloaded ones, and the later stamp wins per unit.
+- `SyncOwnRecordService`: my zone. A record is `{ unit: [value, stamp] }`; `absorb` turns local changes into waiting units, `receive` merges downloaded ones, and the later stamp wins per unit. Changes by hand rank above automatic ones; the rank of a budget limit is the time of its last change by hand.
 - `SyncFamilyCopyService`: the family zone. Each person publishes copies calculated from their own confirmed records and only reads the copies of others.
+- `SyncRowReader`: reads synced rows and their lines from SQL as wire fields.
 - `SyncRowWriter`: the only place that writes synced rows to SQL. A record whose references have not arrived waits in `sync_pending`.
+- `SyncSwitchService`: moves a phone from today's sync to its own zone in one transaction, and undoes everything when a balance would change. The first phone and a restored backup use `addToZone`, every other phone `replaceWithZone` with the complete content of the zone.
 
 ## Engine services
 

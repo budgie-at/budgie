@@ -9,21 +9,22 @@ import {
     BudgetKindEnum,
     Db,
     ExchangeRateEntityTable,
-    HOUSEHOLD_SYNC_ZONE,
-    PERSONAL_SYNC_ZONE,
     TransactionConsolidationTypeEnum,
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionEntryTypeEnum,
     TransactionTagsEntityTable,
     TransactionTypeEnum,
+    buildDuplicateAccountSql,
     buildHouseholdOwnershipSql,
+    buildIsSharedSql,
+    isOwnRow,
     SyncRecordTypeEnum,
     YieldKindEnum,
     buildSpendingEntryCondition
 } from '@budgie/contracts';
 import { startOfDay } from 'date-fns/startOfDay';
-import { and, asc, between, eq, gte, isNull, min, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gte, isNull, min, ne, not, notInArray, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -36,7 +37,15 @@ import type { SelectedFields } from 'drizzle-orm/sqlite-core';
 
 export class BudgetRepository extends Context.Service<BudgetRepository>()('@budgie/budget/BudgetRepository', {
     make: Effect.sync(() => {
-        const buildRefundAdjustedAmountSql = () =>
+        const buildIsSharedBudgetSql = (budgetId: number | null) =>
+            sql`EXISTS (SELECT 1 FROM ${BudgetEntityTable} WHERE ${BudgetEntityTable.id} = ${budgetId} AND ${buildIsSharedSql(BudgetEntityTable)})`;
+
+        const buildLineScopeSql = (alias: string, budgetId: number | null) =>
+            sql`(NOT ${buildIsSharedBudgetSql(budgetId)} OR ${sql.identifier(alias)}.account_id IN (
+                SELECT ${AccountEntityTable.id} FROM ${AccountEntityTable} WHERE ${buildIsSharedSql(AccountEntityTable)}
+            ))`;
+
+        const buildRefundAdjustedAmountSql = (budgetId: number | null) =>
             sql<number>`CASE
         WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
         THEN ${TransactionEntryEntityTable.amount} - (
@@ -47,6 +56,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                   AND refund_entry.original_transaction_id IS NOT NULL
                   AND refund_entry.deleted_at IS NULL
                   AND refund_entry.type = ${TransactionEntryTypeEnum.DEBIT}
+                  AND ${buildLineScopeSql('refund_entry', budgetId)}
             ), 0)
             * ${TransactionEntryEntityTable.amount}
             / NULLIF(COALESCE((
@@ -56,6 +66,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                   AND ledger_credit.original_transaction_id IS NULL
                   AND ledger_credit.deleted_at IS NULL
                   AND ledger_credit.type = ${TransactionEntryTypeEnum.CREDIT}
+                  AND ${buildLineScopeSql('ledger_credit', budgetId)}
             ), 0), 0)
         )
         ELSE ${TransactionEntryEntityTable.amount}
@@ -101,10 +112,11 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                 sql`${TransactionEntityTable.id} IN (SELECT ${TransactionTagsEntityTable.transactionId} FROM ${TransactionTagsEntityTable} WHERE ${TransactionTagsEntityTable.tagId} = ${tagId})`
             );
 
-        const buildBudgetScopeConditions = (budgetSyncZone: string) =>
-            budgetSyncZone === HOUSEHOLD_SYNC_ZONE
-                ? [eq(AccountEntityTable.syncZone, HOUSEHOLD_SYNC_ZONE)]
-                : [buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)];
+        const buildScopeCondition = (budgetId: number | null) => sql`CASE
+            WHEN ${buildIsSharedBudgetSql(budgetId)}
+            THEN ${and(buildIsSharedSql(AccountEntityTable), not(buildDuplicateAccountSql(true)))}
+            ELSE ${buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)}
+        END`;
 
         const buildEntryQuery = <TSelection extends SelectedFields>(
             db: DB,
@@ -127,12 +139,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                 )
                 .where(where);
 
-        const findEntries = (
-            amountSql: SQL<number>,
-            where: SQL | undefined,
-            baseInstrumentId: number,
-            budgetSyncZone = PERSONAL_SYNC_ZONE
-        ) =>
+        const findEntries = (amountSql: SQL<number>, where: SQL | undefined, baseInstrumentId: number, budgetId: number | null = null) =>
             Db.query(db =>
                 buildEntryQuery(
                     db,
@@ -144,7 +151,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                         transactionId: TransactionEntityTable.id,
                         entryId: TransactionEntryEntityTable.id
                     },
-                    and(where, ...buildBudgetScopeConditions(budgetSyncZone)),
+                    and(where, buildScopeCondition(budgetId)),
                     baseInstrumentId
                 )
             );
@@ -167,7 +174,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
             findMain: Db.query(db =>
                 db.query.BudgetEntityTable.findFirst({
                     where: { deletedAt: { isNull: true }, kind: BudgetKindEnum.MAIN },
-                    orderBy: { updatedAt: 'desc' }
+                    orderBy: budget => [desc(isOwnRow(budget)), desc(budget.updatedAt)]
                 })
             ),
             findAllMain: Db.query(db =>
@@ -200,27 +207,22 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                 db
                     .select({ earliest: min(TransactionEntityTable.operatedAt) })
                     .from(TransactionEntityTable)
-                    .where(isNull(TransactionEntityTable.deletedAt))
+                    .where(and(isOwnRow(TransactionEntityTable), isNull(TransactionEntityTable.deletedAt)))
             ).pipe(Effect.map(([row]) => row.earliest ?? null)),
-            findBudgetSpentEntries: (
-                periodStart: Date,
-                nextPeriodStart: Date,
-                baseInstrumentId: number,
-                budgetSyncZone = PERSONAL_SYNC_ZONE
-            ) =>
+            findBudgetSpentEntries: (periodStart: Date, nextPeriodStart: Date, baseInstrumentId: number, budgetId: number | null = null) =>
                 findEntries(
-                    buildRefundAdjustedAmountSql(),
+                    buildRefundAdjustedAmountSql(budgetId),
                     buildSpentWhere(periodStart, nextPeriodStart),
                     baseInstrumentId,
-                    budgetSyncZone
+                    budgetId
                 ),
             findBudgetSpentByCategory: (
                 periodStart: Date,
                 nextPeriodStart: Date,
                 baseInstrumentId: number,
-                budgetSyncZone = PERSONAL_SYNC_ZONE
+                budgetId: number | null = null
             ) => {
-                const amountSql = buildRefundAdjustedAmountSql();
+                const amountSql = buildRefundAdjustedAmountSql(budgetId);
                 const convertedAmountSql = sql<number>`CASE
                     WHEN ${AccountEntityTable.instrumentId} = ${baseInstrumentId} OR ${ExchangeRateEntityTable.rate} IS NULL
                     THEN ${amountSql}
@@ -231,7 +233,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                     buildEntryQuery(
                         db,
                         { spent: sql<number>`COALESCE(SUM(${convertedAmountSql}), 0)`.as('spent') },
-                        and(buildSpentWhere(periodStart, nextPeriodStart), ...buildBudgetScopeConditions(budgetSyncZone)),
+                        and(buildSpentWhere(periodStart, nextPeriodStart), buildScopeCondition(budgetId)),
                         baseInstrumentId
                     ).groupBy(TransactionEntryEntityTable.categoryId)
                 ).pipe(
@@ -247,28 +249,28 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                 periodStart: Date,
                 nextPeriodStart: Date,
                 baseInstrumentId: number,
-                budgetSyncZone = PERSONAL_SYNC_ZONE
+                budgetId: number | null = null
             ) =>
                 findEntries(
                     sql<number>`${TransactionEntryEntityTable.amount}`,
                     buildIncomeWhere(periodStart, nextPeriodStart),
                     baseInstrumentId,
-                    budgetSyncZone
+                    budgetId
                 ),
             findEventSpentEntries: (
                 periodStart: Date,
                 nextPeriodStart: Date,
-                budget: Pick<BudgetEntityInterface, 'instrumentId' | 'tagId' | 'syncZone'>
+                budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId' | 'tagId'>
             ) =>
                 isDefined(budget.tagId)
                     ? findEntries(
-                          buildRefundAdjustedAmountSql(),
+                          buildRefundAdjustedAmountSql(budget.id),
                           buildEventWhere(periodStart, nextPeriodStart, budget.tagId),
                           budget.instrumentId,
-                          budget.syncZone
+                          budget.id
                       )
                     : Effect.succeed([]),
-            findInstallmentPayments: (periodStart: Date, nextPeriodStart: Date, budgetSyncZone = PERSONAL_SYNC_ZONE) =>
+            findInstallmentPayments: (periodStart: Date, nextPeriodStart: Date, budgetId: number | null = null) =>
                 Db.query(db =>
                     db
                         .select({ transactionId: TransactionEntityTable.id, installmentAccountId: DebtEventEntityTable.debtAccountId })
@@ -281,7 +283,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                                 eq(AccountEntityTable.debtType, AccountDebtTypeEnum.INSTALLMENT),
                                 isNull(DebtEventEntityTable.deletedAt),
                                 between(TransactionEntityTable.operatedAt, periodStart, new Date(nextPeriodStart.getTime() - 1)),
-                                ...buildBudgetScopeConditions(budgetSyncZone)
+                                buildScopeCondition(budgetId)
                             )
                         )
                 )

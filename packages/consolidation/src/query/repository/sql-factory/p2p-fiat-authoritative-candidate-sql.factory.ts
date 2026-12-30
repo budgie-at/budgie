@@ -5,7 +5,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { P2P_FIAT_BANK_ACCOUNT_TYPE_SQL } from '../../../shared/constant/p2p-fiat-bank-account-type-sql.constant';
@@ -39,7 +40,7 @@ export const buildP2pFiatAuthoritativeCandidateSql = scopedSql`
             ON p2p_transaction.id = p2p_entry.transaction_id
             AND p2p_transaction.type IN ('${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.INCOME}')
             AND p2p_transaction.deleted_at IS NULL
-            AND p2p_transaction.consolidation_parent_transaction_id IS NULL
+            AND p2p_transaction.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('p2p_transaction')}
             AND p2p_transaction.external_id LIKE '%${P2P_ORDER_EXTERNAL_ID_MARKER}%'
         INNER JOIN accounts p2p_account
             ON p2p_account.id = p2p_entry.account_id
@@ -83,7 +84,7 @@ export const buildP2pFiatAuthoritativeCandidateSql = scopedSql`
         INNER JOIN transactions bank_transaction
             ON bank_transaction.type IN ('${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.INCOME}')
             AND bank_transaction.deleted_at IS NULL
-            AND bank_transaction.consolidation_parent_transaction_id IS NULL
+            AND bank_transaction.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bank_transaction')}
             AND bank_transaction.consolidation_type IS NOT '${TransactionConsolidationTypeEnum.REFUND}'
             AND bank_transaction.operated_at BETWEEN p2p_bounds.operatedAtFrom AND p2p_bounds.operatedAtTo
             ${operatedAtScopeSql('bank_transaction.operated_at')}

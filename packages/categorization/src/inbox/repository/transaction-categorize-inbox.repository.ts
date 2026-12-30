@@ -12,7 +12,8 @@ import {
     TransactionEntityTable,
     TransactionEntryEntityTable,
     TransactionTagsEntityTable,
-    insertTransactionTag
+    insertTransactionTag,
+    isOwnRow
 } from '@budgie/contracts';
 import { and, desc, eq, inArray, isNotNull, isNull, ne, notExists, notInArray, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
@@ -86,6 +87,7 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
 
             const buildInboxRowsWhere = (filters: TransactionFilterInterface, entryCondition: SQL | undefined) =>
                 and(
+                    isOwnRow(TransactionEntityTable),
                     transactionFilters.buildFilterWhere(filters),
                     transactionFilters.buildCategorizableTypeCondition(filters.types),
                     entryCondition
@@ -94,6 +96,7 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
             const buildEvidenceWhere = (labelConditions: SQL[]) =>
                 and(
                     ...labelConditions,
+                    isOwnRow(TransactionEntityTable),
                     transactionFilters.buildCategorizableEntryCondition(),
                     transactionFilters.buildVisibleTransactionCondition(),
                     transactionFilters.buildCategorizableTypeCondition(null)

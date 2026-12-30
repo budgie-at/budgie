@@ -2,7 +2,7 @@ import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.consta
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
 import { householdReadyAtom } from '@app/household/constant/household-ready-atom.constant';
 import { makeTestDbLayer, resetTestDb } from '@budgie-at/test-kit';
-import { CloudSyncStatusEnum, buildHouseholdRemovalStatements, ICloudSyncScope } from '@budgie/cloud-sync';
+import { CloudSyncStatusEnum, buildZoneRemovalStatements, ICloudSyncScope } from '@budgie/cloud-sync';
 import { Db, HOUSEHOLD_SYNC_ZONE, SyncDatabaseScopeEnum, SyncZoneRegistryRepository, SyncZoneRoleEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -93,8 +93,8 @@ describe('cloud-sync/household empty zone', () => {
     });
 
     it('scopes every removal statement to the attached backup copy', () => {
-        expect(buildHouseholdRemovalStatements('migrated.').map(statement => statement.replaceAll('migrated.', ''))).toEqual(
-            buildHouseholdRemovalStatements('')
-        );
+        expect(
+            buildZoneRemovalStatements('migrated.', `= '${HOUSEHOLD_SYNC_ZONE}'`).map(statement => statement.replaceAll('migrated.', ''))
+        ).toEqual(buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`));
     });
 });

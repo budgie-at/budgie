@@ -109,7 +109,7 @@ export class ExporterService extends Context.Service<ExporterService>()('@budgie
             lookup: ExportLookupInterface
         ) {
             const rows: ExportRowInterface[] = [];
-            let transactions = yield* transactionRepository.getAllAfter(null, batchSize);
+            let transactions = yield* transactionRepository.getOwnAfter(null, batchSize);
 
             while (isNotEmptyArray(transactions)) {
                 for (const transaction of transactions) {
@@ -117,7 +117,7 @@ export class ExporterService extends Context.Service<ExporterService>()('@budgie
                 }
 
                 yield* YIELD_TO_UI;
-                transactions = yield* transactionRepository.getAllAfter(transactions[transactions.length - 1].id, batchSize);
+                transactions = yield* transactionRepository.getOwnAfter(transactions[transactions.length - 1].id, batchSize);
             }
 
             return rows;

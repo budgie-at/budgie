@@ -66,7 +66,7 @@ const makeTestLayer = (capturesRef: { current: WalletCaptureNativeRecordInterfac
             reactivityLayer,
             Layer.mock(AccountRepository)({
                 findById: () => Effect.succeed(makeAccount()),
-                getAllActiveAccounts: Effect.succeed([makeAccount()])
+                findOwnActiveAccounts: Effect.succeed([makeAccount()])
             }),
             Layer.mock(SettingsRepository)({ getSettings: () => Effect.succeed(DEFAULT_SETTINGS) }),
             Layer.mock(TransactionRepository)({ findPotentialExpenseDuplicate: () => Effect.succeed(null) }),

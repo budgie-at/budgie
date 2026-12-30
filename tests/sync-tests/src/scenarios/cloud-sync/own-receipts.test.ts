@@ -1,3 +1,4 @@
+import { AccountRepository, TransactionReceiptRepository } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -11,6 +12,7 @@ import {
     expectReceipts,
     expectReceiptsAfterSettling,
     rescanAfterDeletion,
+    runUnsent,
     splitByAccount,
     splitByPayment,
     syncIdOf,
@@ -88,7 +90,7 @@ it.effect('a payment that gave its receipt away does not take it back when it is
     Effect.gen(function* () {
         const { phone, tablet, settle } = yield* openOwnFamily;
 
-        yield* phone.run(ADD_CATEGORY);
+        yield* runUnsent(phone, ADD_CATEGORY);
         yield* phone.edit(PICK_CATEGORY);
         yield* phone.run(addReceipt('tx-expense'));
         yield* phone.bank('tx-other', { seconds: 20 });
@@ -200,5 +202,76 @@ it.effect('a payment that waits for its account does not take back a receipt sca
         yield* tablet.provide(tablet.own.absorb());
         yield* deliver(tablet, accounts);
         yield* expectReceiptsAfterSettling(phone, tablet, settle, ['tx-other']);
+    })
+);
+
+for (const isMovedBack of [true, false]) {
+    it.effect(`a receipt two phones moved apart is on the same payment everywhere after it is ${isMovedBack ? 'moved' : 'removed'}`, () =>
+        Effect.gen(function* () {
+            const { phone, tablet, settle } = yield* openOwnFamily;
+            const receiptOf = (externalId: string) =>
+                `UPDATE transaction_receipts SET transaction_id = (SELECT id FROM transactions WHERE external_id = '${externalId}')`;
+
+            yield* phone.bank('tx-other', { seconds: 20 });
+            yield* phone.bank('tx-third', { seconds: 30 });
+            yield* phone.run(addReceipt('tx-expense'));
+            yield* settle;
+            yield* tablet.run(MOVE_RECEIPT);
+            yield* tablet.provide(tablet.own.absorb());
+            yield* phone.run(receiptOf('tx-third'));
+            yield* settle;
+            yield* expectReceipts([phone, tablet], ['tx-third']);
+            yield* phone.run(isMovedBack ? MOVE_RECEIPT : 'DELETE FROM transaction_receipts');
+            yield* settle;
+            yield* expectReceipts([phone, tablet], ['tx-other']);
+        })
+    );
+}
+
+it.effect('the family does not see a receipt that belongs to a private payment now', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, hidden, settle } = yield* openOwnFamily;
+
+        yield* phone.bank('tx-other', { seconds: 20 });
+        yield* phone.bank('tx-third', { seconds: 30 });
+        yield* phone.edit(`UPDATE transaction_entries SET account_id = (SELECT id FROM accounts WHERE sync_id = '${hidden}')
+            WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-third')`);
+        yield* phone.edit(
+            `UPDATE transactions SET from_account_id = (SELECT id FROM accounts WHERE sync_id = '${hidden}') WHERE external_id = 'tx-third'`
+        );
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* settle;
+        yield* tablet.run(MOVE_RECEIPT);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* phone.run(`UPDATE transaction_receipts SET transaction_id = (SELECT id FROM transactions WHERE external_id = 'tx-third')`);
+        yield* phone.share(shared);
+        yield* settle;
+        yield* expectReceipts([phone, tablet], ['tx-third']);
+        yield* partner.expectCount(`transactions WHERE sync_zone = 'a'`, 2);
+        yield* expectReceipts([partner], []);
+        yield* phone.run('DELETE FROM transaction_receipts');
+        yield* settle;
+        yield* expectReceipts([phone, tablet], ['tx-other']);
+        yield* partner.expectCount('transaction_receipts', 1);
+    })
+);
+
+it.effect('a receipt and a bank number of the family do not count as mine', () =>
+    Effect.gen(function* () {
+        const { phone, partner, shared, settle } = yield* openOwnFamily;
+
+        yield* phone.run(addReceipt('tx-expense'));
+        yield* phone.share(shared);
+        yield* settle;
+        yield* partner.expectCount('transaction_receipts', 1);
+        yield* partner.run(`INSERT INTO account_external_ids (account_id, external_id, sync_id, sync_zone)
+            SELECT id, 'same-number', 'number', 'a' FROM accounts WHERE sync_zone = 'a'`);
+        yield* partner.onServices(
+            Effect.gen(function* () {
+                expect(yield* (yield* TransactionReceiptRepository).findByFingerprint('same-receipt')).toBeUndefined();
+                yield* (yield* AccountRepository).removeExternalIdAlias('same-number');
+            }).pipe(Effect.provide([TransactionReceiptRepository.layer, AccountRepository.layer]))
+        );
+        yield* partner.expectCount(`account_external_ids WHERE external_id = 'same-number'`, 1);
     })
 );
