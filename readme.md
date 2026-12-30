@@ -147,8 +147,10 @@ bun run --filter @budgie-at/landing start
 Run these before committing, in this order:
 
 ```bash
-bun run format && bun run ts && bun run lint && bun run deadcode && bun run cpd
+bun run format && bun run ts && bun run lint
 ```
+
+Also run the tests you added or changed. CI runs Knip, jscpd, the builds and the suites. Android E2E runs only with the `android-e2e` label, and the media smoke test only when its files change.
 
 - `bun run test` runs the Turborepo `test` task. Domain packages keep suites in `packages/<name>/test/`, the app has a small node suite in `packages/app/test/`, and cross-package scenarios live in `tests/sync-tests`, `tests/budget-tests` and `tests/consolidation-tests`. There are no component tests.
 - End-to-end tests live in `e2e/` and run against an E2E build of the app on iOS simulators. See [the E2E runbook](tests/app-tests/E2E-RUNBOOK.md).

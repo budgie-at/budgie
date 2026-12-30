@@ -7,7 +7,7 @@ can move to `rnw-community/rnw-community` as `@rnw-community/react-native-amount
 ## Package Commands
 
 ```bash
-bun run test && bun run build && bun run ts && bun run lint
+bun run test && bun run ts && bun run lint
 ```
 
 ## Rules
