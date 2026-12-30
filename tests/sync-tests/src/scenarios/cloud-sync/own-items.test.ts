@@ -451,7 +451,7 @@ it.effect('an automatic limit that was removed does not come back with a later a
         yield* addEverything(phone);
         yield* phone.run(addLimit('tuned', 4, 40, false));
         yield* settle;
-        yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 5 WHERE sync_id = 'tuned'`);
+        yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 9 WHERE sync_id = 'tuned'`);
         yield* phone.provide(phone.own.absorb());
         yield* TestClock.adjust(5000);
         yield* tablet.run(`UPDATE budget_category_limits SET limit_amount = 42 WHERE sync_id = 'tuned'`);
@@ -497,5 +497,133 @@ it.effect('removing all my categories leaves the payments of the family alone', 
         );
         expect(lines).toBeGreaterThan(0);
         yield* partner.expectCount('transaction_entries', lines);
+    })
+);
+
+it.effect('a limit set by hand after it was removed on another phone stays', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* addEverything(phone);
+        yield* settle;
+        yield* phone.run(`UPDATE budget_category_limits SET deleted_at = 8`);
+        yield* tablet.run(`UPDATE budget_category_limits SET limit_amount = 90, user_edited_at = 9`);
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* TestClock.adjust(60000);
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* phone.expectCount('budget_category_limits WHERE limit_amount = 90 AND deleted_at IS NULL', 1);
+    })
+);
+
+it.effect('a rule whose words change before its category arrives keeps the category', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* runAll(phone, [
+            ADD_CATEGORY,
+            ADD_RULE,
+            ADD_CONDITION,
+            addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category'))
+        ]);
+        yield* phone.publish();
+        yield* deliver(
+            tablet,
+            unseenBy(phone, tablet).filter(({ recordType }) => recordType !== 'Category')
+        );
+        yield* tablet.run(`UPDATE rule_conditions SET value = 'market'`);
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* phone.expectCount(`rule_conditions WHERE value = 'market'`, 1);
+        yield* tablet.expectCount('rule_actions WHERE category_id IS NOT NULL', 1);
+    })
+);
+
+it.effect('my other phone never publishes the new name of a tag before the payment that lost it', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, shared, settle, published } = yield* openOwnFamily;
+
+        yield* phone.run(ADD_TAG.replace('my-tag', '0-tag'));
+        yield* phone.run(`INSERT INTO transaction_tags (transaction_id, tag_id, is_primary, source, sync_id, sync_zone)
+            SELECT id, ${idOf('tags', '0-tag')}, 0, 'USER', 'line', 'personal' FROM transactions WHERE external_id = 'tx-expense'`);
+        yield* phone.share(shared);
+        yield* settle;
+        expect(published()).toContain('Trip');
+        yield* phone.run('DELETE FROM transaction_tags');
+        yield* phone.run(`UPDATE tags SET title = 'Secret' WHERE sync_id = '0-tag'`);
+        yield* phone.publish(1);
+        yield* tablet.sync;
+        expect(published()).not.toContain('Secret');
+        yield* settle;
+        expect(published()).not.toContain('Secret');
+        yield* tablet.expectCount(`tags WHERE title = 'Secret'`, 1);
+    })
+);
+
+it.effect('an account archived on one phone is no longer the default of the other one', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, shared, hidden, settle } = yield* openOwnFamily;
+        const makeDefault = (syncId: string) => tablet.run(`UPDATE settings SET default_account_id = ${idOf('accounts', syncId)}`);
+        const archive = (syncId: string) => phone.run(`UPDATE accounts SET deleted_at = 5 WHERE sync_id = '${syncId}'`);
+
+        yield* makeDefault(hidden);
+        yield* archive(shared);
+        yield* settle;
+        yield* tablet.expectCount('settings WHERE default_account_id IS NULL', 0);
+        yield* archive(hidden);
+        yield* settle;
+        yield* tablet.expectCount('settings WHERE default_account_id IS NULL', 1);
+    })
+);
+
+it.effect('a limit set again at once, or on a phone whose clock is behind, stays', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+        const live = (amount: number) => `budget_category_limits WHERE limit_amount = ${amount} AND deleted_at IS NULL`;
+
+        yield* addEverything(phone);
+        yield* settle;
+        yield* phone.run('DELETE FROM budget_category_limits');
+        yield* settle;
+        yield* phone.run(addLimit('again', 1, 30));
+        yield* settle;
+        yield* tablet.expectCount(live(30), 1);
+        yield* tablet.run(`UPDATE budget_category_limits SET limit_amount = 40, user_edited_at = 5000`);
+        yield* tablet.run(`UPDATE budgets SET other_limit = 40, other_limit_user_edited_at = 5000`);
+        yield* settle;
+        yield* phone.run(`UPDATE budget_category_limits SET limit_amount = 50, user_edited_at = 4000`);
+        yield* phone.run(`UPDATE budgets SET other_limit = 50, other_limit_user_edited_at = 4000`);
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* tablet.expectCount(live(50), 1);
+        yield* tablet.expectCount('budgets WHERE other_limit = 50', 1);
+        yield* phone.run('UPDATE budget_category_limits SET deleted_at = 4500');
+        yield* settle;
+        yield* expectSameItems(phone, tablet);
+        yield* tablet.expectCount(live(50), 0);
+    })
+);
+
+it.effect('the family never learns the new name of a category two levels above one that moved away', () =>
+    Effect.gen(function* () {
+        const { phone, partner, shared, settle, published } = yield* openOwnFamily;
+        const names = `SELECT title AS value FROM categories WHERE sync_zone = 'a' ORDER BY 1`;
+        const addAbove = (syncId: string, child: string) => [
+            `INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Above', 'Wallet', '${syncId}', 'personal')`,
+            `UPDATE categories SET parent_id = ${idOf('categories', syncId)} WHERE sync_id = '${child}'`
+        ];
+
+        yield* runAll(phone, [ADD_CATEGORY, ...addAbove('middle', 'my-category'), ...addAbove('top', 'middle')]);
+        yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
+        yield* phone.share(shared);
+        yield* settle;
+        expect(published()).toContain('Above');
+        yield* phone.run(`UPDATE categories SET parent_id = NULL WHERE sync_id = 'my-category'`);
+        yield* phone.run(`UPDATE categories SET title = 'Secret' WHERE sync_id = 'top'`);
+        yield* settle;
+        expect(published()).not.toContain('Secret');
+        expect(yield* partner.column(names)).toEqual(['Mine']);
+        yield* phone.expectCount(`sync_outbox WHERE sync_zone = 'FAMILY'`, 0);
     })
 );

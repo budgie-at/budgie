@@ -329,14 +329,26 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                         }
 
                         const names = changed.map(({ name }) => name);
-                        const labels = (yield* docRepository.findCopies(names)).filter(({ recordType }) => labelTypes.has(recordType));
-                        const released = new Set(labels.flatMap(({ copy }) => listSyncReferences(copy.value ?? {})));
+                        const parents = new Map(
+                            (yield* docRepository.findCopies(names)).map(({ name, copy }) => [name, copy.value?.['parentSyncId']])
+                        );
+                        const moved = changed.filter(
+                            ({ name, recordType, copy }) =>
+                                labelTypes.has(recordType) &&
+                                isDefined(parents.get(name)) &&
+                                parents.get(name) !== copy.value?.['parentSyncId']
+                        );
+                        const released = new Set(moved.map(({ name }) => parents.get(name)));
 
                         yield* docRepository.markCopies(names.map(syncIdOf));
 
                         const withdrawn = changed.filter(({ copy }) => !isDefined(copy.value));
 
-                        return isNotEmptyArray(withdrawn) ? withdrawn : changed.filter(({ name }) => !released.has(syncIdOf(name)));
+                        if (isNotEmptyArray(withdrawn)) {
+                            return withdrawn;
+                        }
+
+                        return isNotEmptyArray(moved) ? moved.filter(({ name }) => !released.has(syncIdOf(name))) : changed;
                     })
                 );
             }),

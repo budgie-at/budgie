@@ -37,7 +37,15 @@ import type { SelectedFields } from 'drizzle-orm/sqlite-core';
 
 export class BudgetRepository extends Context.Service<BudgetRepository>()('@budgie/budget/BudgetRepository', {
     make: Effect.sync(() => {
-        const buildRefundAdjustedAmountSql = () =>
+        const buildIsSharedBudgetSql = (budgetId: number | null) =>
+            sql`EXISTS (SELECT 1 FROM ${BudgetEntityTable} WHERE ${BudgetEntityTable.id} = ${budgetId} AND ${buildIsSharedSql(BudgetEntityTable)})`;
+
+        const buildLineScopeSql = (alias: string, budgetId: number | null) =>
+            sql`(NOT ${buildIsSharedBudgetSql(budgetId)} OR ${sql.identifier(alias)}.account_id IN (
+                SELECT ${AccountEntityTable.id} FROM ${AccountEntityTable} WHERE ${buildIsSharedSql(AccountEntityTable)}
+            ))`;
+
+        const buildRefundAdjustedAmountSql = (budgetId: number | null) =>
             sql<number>`CASE
         WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
         THEN ${TransactionEntryEntityTable.amount} - (
@@ -48,6 +56,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                   AND refund_entry.original_transaction_id IS NOT NULL
                   AND refund_entry.deleted_at IS NULL
                   AND refund_entry.type = ${TransactionEntryTypeEnum.DEBIT}
+                  AND ${buildLineScopeSql('refund_entry', budgetId)}
             ), 0)
             * ${TransactionEntryEntityTable.amount}
             / NULLIF(COALESCE((
@@ -57,6 +66,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                   AND ledger_credit.original_transaction_id IS NULL
                   AND ledger_credit.deleted_at IS NULL
                   AND ledger_credit.type = ${TransactionEntryTypeEnum.CREDIT}
+                  AND ${buildLineScopeSql('ledger_credit', budgetId)}
             ), 0), 0)
         )
         ELSE ${TransactionEntryEntityTable.amount}
@@ -103,7 +113,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
             );
 
         const buildScopeCondition = (budgetId: number | null) => sql`CASE
-            WHEN EXISTS (SELECT 1 FROM ${BudgetEntityTable} WHERE ${BudgetEntityTable.id} = ${budgetId} AND ${buildIsSharedSql(BudgetEntityTable)})
+            WHEN ${buildIsSharedBudgetSql(budgetId)}
             THEN ${and(buildIsSharedSql(AccountEntityTable), not(buildDuplicateAccountSql(buildIsSharedSql)))}
             ELSE ${buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)}
         END`;
@@ -200,14 +210,14 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                     .where(and(isOwnRow(TransactionEntityTable), isNull(TransactionEntityTable.deletedAt)))
             ).pipe(Effect.map(([row]) => row.earliest ?? null)),
             findBudgetSpentEntries: (periodStart: Date, nextPeriodStart: Date, baseInstrumentId: number, budgetId: number | null = null) =>
-                findEntries(buildRefundAdjustedAmountSql(), buildSpentWhere(periodStart, nextPeriodStart), baseInstrumentId, budgetId),
+                findEntries(buildRefundAdjustedAmountSql(budgetId), buildSpentWhere(periodStart, nextPeriodStart), baseInstrumentId, budgetId),
             findBudgetSpentByCategory: (
                 periodStart: Date,
                 nextPeriodStart: Date,
                 baseInstrumentId: number,
                 budgetId: number | null = null
             ) => {
-                const amountSql = buildRefundAdjustedAmountSql();
+                const amountSql = buildRefundAdjustedAmountSql(budgetId);
                 const convertedAmountSql = sql<number>`CASE
                     WHEN ${AccountEntityTable.instrumentId} = ${baseInstrumentId} OR ${ExchangeRateEntityTable.rate} IS NULL
                     THEN ${amountSql}
@@ -249,7 +259,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
             ) =>
                 isDefined(budget.tagId)
                     ? findEntries(
-                          buildRefundAdjustedAmountSql(),
+                          buildRefundAdjustedAmountSql(budget.id),
                           buildEventWhere(periodStart, nextPeriodStart, budget.tagId),
                           budget.instrumentId,
                           budget.id

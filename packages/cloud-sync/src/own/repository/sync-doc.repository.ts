@@ -7,7 +7,7 @@ import {
     SyncRecordTypeEnum,
     SyncDocStoreEnum
 } from '@budgie/contracts';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, not, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -39,6 +39,9 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
 
         const isListed = (syncIds: readonly string[]) =>
             sql`${SyncRecordEntityTable.syncId} IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))`;
+
+        const isKnownLabel = sql`${SyncRecordEntityTable.recordType} IN (${SyncRecordTypeEnum.CATEGORY}, ${SyncRecordTypeEnum.TAG})
+            AND EXISTS (SELECT 1 FROM sync_record own WHERE own.sync_zone = ${SyncDocStoreEnum.OWN} AND own.sync_id = ${SyncRecordEntityTable.syncId})`;
 
         const findRows = (store: SyncDocStoreEnum, condition?: SQL, limit = Number.MAX_SAFE_INTEGER) =>
             Db.query(db =>
@@ -205,7 +208,11 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                         .flatMap(([value, stamp]) => listSyncClaims(value).map(claim => ({ syncId, claim, stamp })))
                 );
             }),
-            findWaiting: (limit: number) => Effect.flatMap(findRows(SyncDocStoreEnum.WAITING, sql`true`, limit), readDocs),
+            findWaiting: (limit: number) =>
+                findRows(SyncDocStoreEnum.WAITING, not(isKnownLabel), limit).pipe(
+                    Effect.filterOrElse(isNotEmptyArray, () => findRows(SyncDocStoreEnum.WAITING)),
+                    Effect.flatMap(readDocs)
+                ),
             findCopies: (names: readonly string[]) => Effect.flatMap(findRows(SyncDocStoreEnum.FAMILY, isListed(names)), readCopies),
             findCopiesOf: (person: string) =>
                 Effect.flatMap(

@@ -4,7 +4,7 @@ import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
-import { makeFamilyZone, openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
+import { makeFamilyZone, openOwnDevices, openOwnFamily, settleOwnDevices } from '../../harness/cloud/own-devices';
 
 import type { OwnDevice } from '../../harness/cloud/own-devices';
 
@@ -78,5 +78,21 @@ it.effect('a shared budget counts what is shared, a joint bank account once, the
         yield* settleOwnDevices(devices);
         expect(yield* spentOn(phone)).toBe(15);
         yield* partner.expectCount('budgets', 0);
+    })
+);
+
+it.effect('a refund to a private account leaves a shared budget the same on every phone', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, hidden, settle } = yield* openOwnFamily;
+        const spent = Effect.andThen(settle, Effect.forEach([phone, tablet, partner], spentOn));
+
+        yield* phone.run(ADD_BUDGET);
+        yield* phone.mergeRefund('tx-expense', 'tx-income');
+        expect(yield* spentOn(phone)).toBe(0);
+        yield* phone.share('budget');
+        yield* phone.share(shared);
+        expect(yield* spent).toEqual([10, 10, 10]);
+        yield* phone.share(hidden);
+        expect(yield* spent).toEqual([0, 0, 0]);
     })
 );

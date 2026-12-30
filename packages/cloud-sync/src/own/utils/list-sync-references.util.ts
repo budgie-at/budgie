@@ -6,7 +6,7 @@ import { readSyncLines } from './read-sync-lines.util';
 
 import type { EncodedSyncFieldsType } from '../../mapping/type/encoded-sync-fields.type';
 
-const LINE_FIELDS = ['entries', 'tags', ...Object.keys(SYNC_LINE_KEYS)];
+const LINE_FIELDS = ['entries', 'tags', 'actions', ...Object.keys(SYNC_LINE_KEYS)];
 
 export const listSyncReferences = (fields: EncodedSyncFieldsType): readonly string[] => [
     ...Object.entries(fields).flatMap(([field, value]) => (field.endsWith('SyncId') && isString(value) ? [value] : [])),

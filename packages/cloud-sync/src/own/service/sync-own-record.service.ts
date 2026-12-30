@@ -18,7 +18,7 @@ import * as Layer from 'effect/Layer';
 import * as Order from 'effect/Order';
 import * as Result from 'effect/Result';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNumber, isString } from '@rnw-community/shared';
 
 import { SyncPendingRepository } from '../../apply/repository/sync-pending.repository';
 import { CloudSyncInstallId } from '../../engine/port/cloud-sync-install-id.port';
@@ -90,11 +90,14 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 ? isDefined(value['deletedAt']) === isDefined(other['deletedAt'])
                 : Equal.equals(toComparable(value), toComparable(other));
 
+        const readLimitEdit = (value: EncodedSyncFieldsType) =>
+            [value['deletedAt'], value['userEditedAt'], value['otherLimitUserEditedAt']].find(isNumber);
+
         const rankSyncUnit = (
             unit: string,
             value: EncodedSyncFieldsType,
             { isUser, now }: SyncEditAuthorInterface,
-            previousRank: number
+            [previousValue, [previousRank]]: NonNullable<SyncDocType[string]>
         ): number => {
             if (unit === SYNC_UNIT.CATEGORY) {
                 const isUserCategory = value['categorySource'] === CategorySourceEnum.USER;
@@ -102,12 +105,11 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 return isUserCategory && (isDefined(value['categorySyncId']) || previousRank === 1) ? 1 : 0;
             }
 
-            if (unit === 'otherLimit') {
-                return Number(value['otherLimitUserEditedAt'] ?? 0);
-            }
+            if (unit === 'otherLimit' || unit.startsWith('categoryLimits/')) {
+                const isRemoved = unit !== 'otherLimit' && !isDefined(value['syncId']);
+                const editedAt = isRemoved ? now : readLimitEdit(value);
 
-            if (unit.startsWith('categoryLimits/')) {
-                return isDefined(value['syncId']) && !isDefined(value['deletedAt']) ? Number(value['userEditedAt'] ?? 0) : now;
+                return editedAt === readLimitEdit(previousValue) ? previousRank : Math.max(editedAt ?? 0, previousRank + 1);
             }
 
             return isUser || userUnits.has(unit) ? 1 : 0;
@@ -120,11 +122,11 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         ): SyncDocType =>
             Object.fromEntries(
                 Object.entries(units).map(([unit, value]) => {
-                    const [previousRank, previousTime] = doc[unit]?.[1] ?? [0, 0];
+                    const previous = doc[unit] ?? [{}, [0, 0, author.device]];
 
                     return [
                         unit,
-                        [value, [rankSyncUnit(unit, value, author, previousRank), Math.max(author.now, previousTime + 1), author.device]]
+                        [value, [rankSyncUnit(unit, value, author, previous), Math.max(author.now, previous[1][1] + 1), author.device]]
                     ];
                 })
             );
@@ -155,11 +157,18 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             expected: EncodedSyncFieldsType = {}
         ): EncodedSyncFieldsType => {
             const expectedLines = new Map(readSyncLines(expected['entries']).map(line => [line['syncId'], line]));
-            const tags = readSyncLines(fields['tags']);
-            const hasPrimaryTag = tags.some(tag => tag['isPrimary'] === true);
-            const missingTags = readSyncLines(expected['tags'])
-                .filter(tag => listSyncReferences(tag).some(syncId => missing.has(syncId)))
-                .map(tag => (hasPrimaryTag ? { ...tag, isPrimary: false } : tag));
+            const hasPrimaryTag = readSyncLines(fields['tags']).some(tag => tag['isPrimary'] === true);
+            const missingLines = ['tags', 'actions'].flatMap(field => {
+                const waiting = readSyncLines(expected[field])
+                    .filter(line => listSyncReferences(line).some(syncId => missing.has(syncId)))
+                    .map(line => (hasPrimaryTag ? { ...line, isPrimary: false } : line));
+                const lines = Arr.sort(
+                    [...readSyncLines(fields[field]), ...waiting],
+                    Order.mapInput(Order.String, (line: EncodedSyncFieldsType) => `${line['syncId']}`)
+                );
+
+                return isNotEmptyArray(waiting) ? [[field, JSON.stringify(lines)]] : [];
+            });
 
             return {
                 ...keepInFields(fields, missing, expected),
@@ -168,14 +177,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                         readSyncLines(fields['entries']).map(line => keepInFields(line, missing, expectedLines.get(line['syncId'])))
                     )
                 }),
-                ...(isNotEmptyArray(missingTags) && {
-                    tags: JSON.stringify(
-                        Arr.sort(
-                            [...tags, ...missingTags],
-                            Order.mapInput(Order.String, (tag: EncodedSyncFieldsType) => `${tag['syncId']}`)
-                        )
-                    )
-                })
+                ...Object.fromEntries(missingLines)
             };
         };
 
@@ -352,19 +354,22 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     })
                 );
             };
+            const isMarked = (syncId: string, unit: string) => {
+                const marked = marks.get(syncId);
+
+                return (
+                    isDefined(marked) &&
+                    (isEmptyArray(marked) ||
+                        (SYNC_UNIT_COLUMNS[recordType].get(unit.split('/')[0]) ?? []).some(column => marked.includes(column)))
+                );
+            };
             const listChangedUnits = (syncId: string, actual: Readonly<Record<string, EncodedSyncFieldsType>>) => {
-                const marked = docs.has(syncId) ? marks.get(syncId) : [];
                 const heldFor = held.get(syncId);
 
                 return Object.entries(actual).filter(([unit, value]) => {
                     const isLinked = recordType === SyncRecordTypeEnum.TRANSACTION && linkedUnits.has(unit);
-                    const isMarked =
-                        isDefined(marked) &&
-                        (isEmptyArray(marked) ||
-                            (SYNC_UNIT_COLUMNS[recordType].get(unit.split('/')[0]) ?? []).some(column => marked.includes(column)));
-
                     return (
-                        (isMarked || ((isLinked || isDefined(SYNC_CLAIM_NAMES[unit])) && !isDefined(heldFor))) &&
+                        (!docs.has(syncId) || isMarked(syncId, unit) || ((isLinked || isDefined(SYNC_CLAIM_NAMES[unit])) && !isDefined(heldFor))) &&
                         !(isLinked && isDefined(heldFor) && SYNC_REQUIRED_TABLES.includes(heldFor)) &&
                         !isSameSyncUnit(unit, value, project(syncId)[unit])
                     );
@@ -390,7 +395,14 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                         ])
                     );
 
-                    edits.set(syncId, pickLaterSyncUnits(stampSyncUnits(signed, doc, { isUser, now, device }), doc));
+                    const stamped = Object.entries(stampSyncUnits(signed, doc, { isUser, now, device })).map(
+                        ([unit, cell]): [string, SyncDocType[string]] =>
+                            isDefined(cell) && !docs.has(syncId) && !isMarked(syncId, unit)
+                                ? [unit, [cell[0], [0, 0, device]]]
+                                : [unit, cell]
+                    );
+
+                    edits.set(syncId, pickLaterSyncUnits(Object.fromEntries(stamped), doc));
                 } else if (marks.has(syncId) && docs.has(syncId) && doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] !== true) {
                     edits.set(
                         syncId,

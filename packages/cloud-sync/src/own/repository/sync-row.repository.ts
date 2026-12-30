@@ -118,6 +118,12 @@ export class SyncRowRepository extends Context.Service<SyncRowRepository>()('@bu
                     ([tableName, statement]) => change(tableName, statement, [JSON.stringify(accountIds)]),
                     { discard: true }
                 ),
+            clearArchivedDefault: change(
+                'settings',
+                `UPDATE settings SET default_account_id = NULL
+                WHERE default_account_id IN (SELECT id FROM accounts WHERE deleted_at IS NOT NULL)`,
+                []
+            ),
             refreshSearch: (tableName: string, localIds: readonly number[]) =>
                 change(tableName, `UPDATE "${tableName}" SET title_search = lower(title) WHERE id ${listed}`, [JSON.stringify(localIds)])
         };

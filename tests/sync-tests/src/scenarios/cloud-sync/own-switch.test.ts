@@ -1,6 +1,7 @@
 import { HOUSEHOLD_SYNC_ZONE, PRECISION, SyncZoneRoleEnum } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { FakeCloudTransport } from '../../harness/cloud/fake-cloud-transport';
 import { openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
@@ -286,5 +287,29 @@ it.effect('the switch notices a lost payment on an account whose balance the ban
         yield* Effect.addFinalizer(() => Effect.orDie(phone.run('DROP TRIGGER lose_payment')));
         expect(yield* Effect.flip(phone.provide(phone.switching.prepare()))).toMatchObject({ reason: 'BALANCE_CHANGED' });
         yield* phone.expectCount(`transactions WHERE external_id = 'a-extra'`, 1);
+    })
+);
+
+it.effect('a note added before iCloud answers does not bring an old amount back', () =>
+    Effect.gen(function* () {
+        const { phone, tablet } = yield* openOldFamily;
+        const amounts = `SELECT json_array(t.comment, e.amount) AS value FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id
+            WHERE t.external_id = 'a-extra' ORDER BY 1`;
+
+        yield* switchFirst(phone);
+        yield* phone.run(`UPDATE transaction_entries SET amount = 77 WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'a-extra')`);
+        yield* phone.refreshBalances;
+        yield* phone.publish();
+        yield* tablet.provide(tablet.switching.prepare());
+        yield* TestClock.adjust(60000);
+        yield* tablet.edit(`UPDATE transactions SET comment = 'New note' WHERE external_id = 'a-extra'`);
+        yield* tablet.fetch;
+        yield* tablet.provide(tablet.switching.removeUnknown);
+        yield* settleOwnDevices([tablet, phone]);
+
+        for (const device of [phone, tablet]) {
+            expect(new Set(yield* device.column(amounts))).toEqual(new Set(['["New note",77]']));
+            yield* device.matchesLedger;
+        }
     })
 );

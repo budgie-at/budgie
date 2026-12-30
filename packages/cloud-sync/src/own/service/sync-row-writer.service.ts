@@ -269,6 +269,10 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
                 yield* rowRepository.refreshSearch(parent.tableName, writtenIds);
             }
 
+            if (recordType === SyncRecordTypeEnum.ACCOUNT) {
+                yield* rowRepository.clearArchivedDefault;
+            }
+
             if (recordType !== SyncRecordTypeEnum.TRANSACTION) {
                 return accountsBefore;
             }
