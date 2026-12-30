@@ -26,14 +26,18 @@ import { toCloudSyncEnvelope } from '../utils/to-cloud-sync-envelope.util';
 import { BankOwnershipService } from './bank-ownership.service';
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
 import { CloudSyncHouseholdService } from './cloud-sync-household.service';
+import { CloudSyncOwnService } from './cloud-sync-own.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
+import { CloudSyncSwitchService } from './cloud-sync-switch.service';
 
 import type { SyncApplyResultInterface } from '../../apply/interface/sync-apply-result.interface';
 import type { SyncIncomingDeletionInterface } from '../../apply/interface/sync-incoming-deletion.interface';
 import type { SyncIncomingRecordInterface } from '../../apply/interface/sync-incoming-record.interface';
 import type { ICloudFetchedChangesEvent } from '../../transport/interface/icloud-fetched-changes-event.interface';
+import type { ICloudFetchedDeletion } from '../../transport/interface/icloud-fetched-deletion.interface';
 import type { ICloudScopedEvent } from '../../transport/interface/icloud-scoped-event.interface';
 import type { ICloudStateSerializationEvent } from '../../transport/interface/icloud-state-serialization-event.interface';
+import type { CloudSyncDownloadInterface } from '../interface/cloud-sync-download.interface';
 
 export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService>()('@budgie/cloud-sync/CloudSyncFetchService', {
     make: Effect.gen(function* () {
@@ -46,6 +50,8 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
         const bankOwnershipService = yield* BankOwnershipService;
         const automationService = yield* SyncAutomationService;
         const state = yield* CloudSyncSessionState;
+        const ownService = yield* CloudSyncOwnService;
+        const switchService = yield* CloudSyncSwitchService;
         const drainService = yield* CloudSyncDrainService;
         const householdService = yield* CloudSyncHouseholdService;
         const scope = ICloudSyncScope.PRIVATE;
@@ -139,6 +145,22 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             state.ownerTransferRetries.clear();
         });
 
+        const keepDownloaded = Effect.fnUntraced(function* (download: CloudSyncDownloadInterface, event: ICloudFetchedChangesEvent) {
+            const isWanted = ({ zoneName, recordType }: Pick<ICloudFetchedDeletion, 'zoneName' | 'recordType'>) =>
+                zoneName === download.zoneName && recordType === CLOUD_SYNC_RECORDS.docRecordType;
+
+            for (const doc of yield* ownService.decodeDocs(event.records.filter(isWanted))) {
+                download.records.set(doc.syncId, doc);
+            }
+
+            event.deletions.filter(isWanted).forEach(({ recordName }) => download.records.delete(recordName));
+            yield* Ref.update(state.session, current => ({
+                ...current,
+                fetchedRecordCount: current.fetchedRecordCount + event.records.length
+            }));
+            yield* state.publish;
+        });
+
         const completeSharedReconciliation = Effect.fnUntraced(function* () {
             const household = state.zones.get(HOUSEHOLD_SYNC_ZONE);
 
@@ -157,13 +179,16 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 event: ICloudStateSerializationEvent
             ) {
                 const isBatchFailed = yield* Ref.get(state.isBatchFailed);
+                const download = yield* Ref.get(state.download);
 
-                if (isBatchFailed || state.ownerTransferRetries.size > 0) {
+                if (isBatchFailed || state.ownerTransferRetries.size > 0 || isDefined(download)) {
                     return;
                 }
 
                 if (event.scope === ICloudSyncScope.SHARED) {
-                    yield* stateStore.update({ sharedStateSerialization: event.stateSerialization });
+                    if ((yield* Ref.get(state.session)).isSharedEngineRunning) {
+                        yield* stateStore.update({ sharedStateSerialization: event.stateSerialization });
+                    }
 
                     return;
                 }
@@ -189,6 +214,14 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* patch({ isFetching: true });
             }, locked),
             handleFetchedChanges: Effect.fn('CloudSyncFetchService.handleFetchedChanges')(function* (event: ICloudFetchedChangesEvent) {
+                const download = yield* Ref.get(state.download);
+
+                if (isDefined(download)) {
+                    yield* keepDownloaded(download, event);
+
+                    return;
+                }
+
                 const records: SyncIncomingRecordInterface[] = [];
                 const deletions: SyncIncomingDeletionInterface[] = [];
 
@@ -210,7 +243,9 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     }
                 }
 
-                const result = yield* applyService.apply({ records, deletions }, true);
+                const result = state.isSwitched()
+                    ? yield* ownService.receive(event.records, event.deletions)
+                    : yield* applyService.apply({ records, deletions }, true);
 
                 yield* state.trackPausedZones(result.pausedZones);
 
@@ -241,8 +276,12 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             handleDidFetch: Effect.fn('CloudSyncFetchService.handleDidFetch')(function* (event: ICloudScopedEvent) {
                 const isBatchFailed = yield* Ref.get(state.isBatchFailed);
 
+                if (!isBatchFailed) {
+                    state.fetchedScopes.add(event.scope);
+                }
+
                 if (event.scope === ICloudSyncScope.SHARED) {
-                    if (!isBatchFailed) {
+                    if (!isBatchFailed && !state.isSwitched()) {
                         yield* applyAwaited(event.scope);
                         yield* flushOwnerTransferRetries();
 
@@ -266,8 +305,12 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     return;
                 }
 
-                yield* applyAwaited(event.scope).pipe(Effect.onError(() => patch({ isFetching: false })));
-                yield* flushOwnerTransferRetries().pipe(Effect.onError(() => patch({ isFetching: false })));
+                const download = yield* Ref.get(state.download);
+
+                if (!state.isSwitched() && !isDefined(download)) {
+                    yield* applyAwaited(event.scope).pipe(Effect.onError(() => patch({ isFetching: false })));
+                    yield* flushOwnerTransferRetries().pipe(Effect.onError(() => patch({ isFetching: false })));
+                }
 
                 if (isDefined(deferredSerialization)) {
                     yield* stateStore.update({ stateSerialization: deferredSerialization });
@@ -292,11 +335,20 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 state.quotaKeys.clear();
                 yield* bankOwnershipService.evaluate();
                 yield* drainUnlocked();
+                yield* householdService.removeFormerMembersUnlocked();
+                yield* switchService.advanceUnlocked();
             }, locked)
         };
     })
 }) {
     static readonly layer = Layer.effect(CloudSyncFetchService, CloudSyncFetchService.make).pipe(
-        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer, CloudSyncDrainService.layer, CloudSyncHouseholdService.layer])
+        Layer.provide([
+            cloudSyncDomainLayer,
+            CloudSyncSessionState.layer,
+            CloudSyncOwnService.layer,
+            CloudSyncDrainService.layer,
+            CloudSyncHouseholdService.layer,
+            CloudSyncSwitchService.layer
+        ])
     );
 }

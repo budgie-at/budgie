@@ -29,7 +29,10 @@ import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 
 import type { SyncOwnerTransferRetryInterface } from '../../apply/interface/sync-owner-transfer-retry.interface';
 import type { SyncPausedZoneInterface } from '../../apply/interface/sync-paused-zone.interface';
+import type { SyncStoredCopyInterface } from '../../own/interface/sync-stored-copy.interface';
+import type { SyncStoredDocInterface } from '../../own/interface/sync-stored-doc.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
+import type { CloudSyncDownloadInterface } from '../interface/cloud-sync-download.interface';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
 import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
@@ -54,8 +57,12 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             errorReason: CloudSyncErrorReasonEnum.UNKNOWN,
             lastSyncedAt: null,
             fetchedRecordCount: 0,
-            isInitialFetchComplete: false
+            isInitialFetchComplete: false,
+            attemptZoneName: null,
+            isSwitchSaving: false,
+            isSwitchStopped: false
         });
+        const attemptLabel = 'switch';
         const ownerTransferRetries = new Map<string, Set<string>>();
         const privateOwnerName = yield* Ref.make<string | null>(null);
         const isBatchFailed = yield* Ref.make(false);
@@ -68,6 +75,36 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const failedKeys = new Set<string>();
         const quotaKeys = new Set<string>();
         const pausedLabels = new Set<string>();
+        const sentDocs = new Map<string, SyncStoredDocInterface>();
+        const sentCopies = new Map<string, SyncStoredCopyInterface>();
+        const fetchedScopes = new Set<ICloudSyncScope>();
+        const download = yield* Ref.make<CloudSyncDownloadInterface | null>(null);
+
+        const isSwitched = (): boolean => zones.get(PERSONAL_SYNC_ZONE)?.zoneName.startsWith(CLOUD_SYNC_RECORDS.ownZonePrefix) ?? false;
+
+        const registerPrivateZone = (zoneLabel: string, zoneName: string) =>
+            zoneRegistryRepository.upsert({
+                zoneLabel,
+                zoneName,
+                ownerName: ICLOUD_DEFAULT_OWNER_NAME,
+                databaseScope: SyncDatabaseScopeEnum.PRIVATE,
+                role: SyncZoneRoleEnum.OWNER
+            });
+
+        const loadZones = Effect.fnUntraced(function* () {
+            const rows = yield* zoneRegistryRepository.findAll;
+            const attempt = rows.find(({ zoneLabel }) => zoneLabel === attemptLabel);
+
+            zones.clear();
+            labelByZone.clear();
+
+            for (const zone of rows.filter(row => row !== attempt)) {
+                zones.set(zone.zoneLabel, zone);
+                labelByZone.set(buildCloudSyncKey(zone.ownerName, zone.zoneName), zone.zoneLabel);
+            }
+
+            yield* Ref.update(session, current => ({ ...current, attemptZoneName: attempt?.zoneName ?? null }));
+        });
 
         const publishOwnerNameForRole = Effect.fnUntraced(function* (role: SyncZoneRoleEnum | undefined) {
             const storedOwnerName = role === SyncZoneRoleEnum.PARTICIPANT ? (yield* stateStore.read).householdOwnerDisplayName : null;
@@ -99,7 +136,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 .publishStatus({
                     status:
                         current.blocked ??
-                        (current.isAwaitingMeta || current.isFetching || pushed.size > 0
+                        (current.isAwaitingMeta || current.isFetching || pushed.size + sentDocs.size + sentCopies.size > 0
                             ? CloudSyncStatusEnum.SYNCING
                             : CloudSyncStatusEnum.IDLE),
                     lastSyncedAt: current.lastSyncedAt,
@@ -147,6 +184,15 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             failedKeys,
             quotaKeys,
             pausedLabels,
+            sentDocs,
+            sentCopies,
+            fetchedScopes,
+            download,
+            attemptLabel,
+            isSwitched,
+            isOwnZoneReady: (): boolean => isSwitched() && zones.get(PERSONAL_SYNC_ZONE)?.zoneName !== CLOUD_SYNC_RECORDS.lostZoneName,
+            householdZoneName: (): string => (isSwitched() ? CLOUD_SYNC_RECORDS.familyZoneName : CLOUD_SYNC_RECORDS.householdZoneName),
+            registerPrivateZone,
             trackPausedZones: Effect.fnUntraced(function* (pausedZones: readonly SyncPausedZoneInterface[]) {
                 pausedZones.forEach(({ syncZone }) => pausedLabels.add(syncZone));
                 yield* Ref.update(session, current => {
@@ -211,30 +257,24 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 failedKeys.clear();
                 quotaKeys.clear();
                 pausedLabels.clear();
+                sentDocs.clear();
+                sentCopies.clear();
+                fetchedScopes.clear();
             },
             refreshZones: Effect.fnUntraced(function* () {
-                yield* zoneRegistryRepository.upsert({
-                    zoneLabel: PERSONAL_SYNC_ZONE,
-                    zoneName: CLOUD_SYNC_RECORDS.personalZoneName,
-                    ownerName: ICLOUD_DEFAULT_OWNER_NAME,
-                    databaseScope: SyncDatabaseScopeEnum.PRIVATE,
-                    role: SyncZoneRoleEnum.OWNER
-                });
-                zones.clear();
-                labelByZone.clear();
+                yield* loadZones();
 
-                for (const zone of yield* zoneRegistryRepository.findAll) {
-                    zones.set(zone.zoneLabel, zone);
-                    labelByZone.set(buildCloudSyncKey(zone.ownerName, zone.zoneName), zone.zoneLabel);
+                if (!isSwitched()) {
+                    yield* registerPrivateZone(PERSONAL_SYNC_ZONE, CLOUD_SYNC_RECORDS.personalZoneName);
+                    yield* loadZones();
                 }
 
                 yield* publishOwnerNameForRole(zones.get(HOUSEHOLD_SYNC_ZONE)?.role);
                 yield* publish;
             }),
             publishStoredOwnerName: Effect.fnUntraced(function* () {
-                const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
-
-                yield* publishOwnerNameForRole(household?.role);
+                yield* loadZones();
+                yield* publishOwnerNameForRole(zones.get(HOUSEHOLD_SYNC_ZONE)?.role);
             })
         };
     })

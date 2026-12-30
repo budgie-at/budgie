@@ -1,0 +1,445 @@
+import {
+    HOUSEHOLD_SYNC_ZONE,
+    PERSONAL_SYNC_ZONE,
+    SYNC_SHARING_ID,
+    SettingsRepository,
+    SyncDocStoreEnum,
+    SyncRecordTypeEnum,
+    generateSyncId
+} from '@budgie/contracts';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
+import * as Ref from 'effect/Ref';
+import * as Schema from 'effect/Schema';
+
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+
+import { SyncApplyTracker } from '../../apply/utils/sync-apply-tracker.util';
+import { SYNC_RECORD_MAX_BYTES } from '../../mapping/constant/sync-record-max-bytes.constant';
+import { SYNC_COPY_SCHEMA, SYNC_DOC_SCHEMA } from '../../own/constant/sync-doc-schema.constant';
+import { SyncDocRepository } from '../../own/repository/sync-doc.repository';
+import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
+import { SyncOwnRecordService } from '../../own/service/sync-own-record.service';
+import { isSyncDocGone } from '../../own/utils/is-sync-doc-gone.util';
+import { ICLOUD_DEFAULT_OWNER_NAME } from '../../transport/constant/icloud-default-owner-name.constant';
+import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
+import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
+import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
+import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
+import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
+import { CloudSyncTransportError } from '../error/cloud-sync-transport.error';
+import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
+import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
+import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
+
+import { CloudSyncSessionState } from './cloud-sync-session-state.service';
+
+import type { SyncStoredCopyInterface } from '../../own/interface/sync-stored-copy.interface';
+import type { SyncStoredDocInterface } from '../../own/interface/sync-stored-doc.interface';
+import type { ICloudFetchedDeletion } from '../../transport/interface/icloud-fetched-deletion.interface';
+import type { ICloudFetchedRecord } from '../../transport/interface/icloud-fetched-record.interface';
+import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
+import type { ICloudSentChangesEvent } from '../../transport/interface/icloud-sent-changes-event.interface';
+import type { CloudSyncSwitchRecordInterface } from '../interface/cloud-sync-switch-record.interface';
+
+export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()('@budgie/cloud-sync/CloudSyncOwnService', {
+    make: Effect.gen(function* () {
+        const transport = yield* CloudSyncTransport;
+        const settingsRepository = yield* SettingsRepository;
+        const ownRecordService = yield* SyncOwnRecordService;
+        const familyCopyService = yield* SyncFamilyCopyService;
+        const docRepository = yield* SyncDocRepository;
+        const state = yield* CloudSyncSessionState;
+        const uploadBatchSize = 200;
+        const memberType = 'Member';
+        const copyPrefix = 'copy/';
+        const transactionType: string = SyncRecordTypeEnum.TRANSACTION;
+        const automatedTables: Readonly<Record<string, string | undefined>> = {
+            [SyncRecordTypeEnum.TRANSACTION]: 'transactions',
+            [SyncRecordTypeEnum.RECURRING_SERIES]: 'recurring_series'
+        };
+        const DocSchema = Schema.fromJsonString(Schema.Struct({ recordType: Schema.String, doc: SYNC_DOC_SCHEMA }));
+        const CopySchema = Schema.fromJsonString(Schema.Struct({ recordType: Schema.String, copy: SYNC_COPY_SCHEMA }));
+        const SwitchSchema = Schema.fromJsonString(
+            Schema.Struct({ zone: Schema.String, claimedAt: Schema.Finite, isDone: Schema.Boolean, lineageId: Schema.String })
+        );
+
+        const familyLabelPrefix = `${HOUSEHOLD_SYNC_ZONE}|`;
+        const personalLabelPrefix = `${PERSONAL_SYNC_ZONE}|`;
+        const toWireName = (copyName: string) => `${copyPrefix}${copyName}`;
+        const toCopyName = (recordName: string) => recordName.slice(copyPrefix.length);
+
+        const toMemberName = (person: string) => `${person}/member`;
+        const toRecordId = (copyName: string): ICloudRecordId => ({
+            zoneName: CLOUD_SYNC_RECORDS.familyZoneName,
+            ownerName: state.zones.get(HOUSEHOLD_SYNC_ZONE)?.ownerName ?? ICLOUD_DEFAULT_OWNER_NAME,
+            recordName: toWireName(copyName)
+        });
+
+        const listFailed = (prefix: string) =>
+            [...state.failedKeys].filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length));
+
+        const decode = Effect.fnUntraced(function* <A>(schema: Schema.Codec<A, string>, records: readonly ICloudFetchedRecord[]) {
+            const decoded = yield* Effect.forEach(records, record =>
+                Schema.decodeUnknownEffect(schema)(record.encryptedFields['doc']).pipe(
+                    Effect.map(content => ({ ...content, name: record.recordName, tag: record.systemFields })),
+                    Effect.tapError(Effect.logError),
+                    Effect.option
+                )
+            );
+
+            return decoded.flatMap(Option.toArray);
+        });
+
+        const decodeDocs = (records: readonly ICloudFetchedRecord[]) =>
+            Effect.map(decode(DocSchema, records), decoded =>
+                decoded.map(({ name, ...row }): SyncStoredDocInterface => ({ ...row, syncId: name }))
+            );
+
+        const decodeCopies = (records: readonly ICloudFetchedRecord[]) =>
+            Effect.map(decode(CopySchema, records), decoded =>
+                decoded.map((row): SyncStoredCopyInterface => ({ ...row, name: toCopyName(row.name) }))
+            );
+
+        const toPayload = (
+            zone: Pick<ICloudRecordId, 'zoneName' | 'ownerName'>,
+            recordName: string,
+            systemFields: string | null,
+            content: object
+        ) => ({
+            zoneName: zone.zoneName,
+            ownerName: zone.ownerName,
+            recordName,
+            recordType: CLOUD_SYNC_RECORDS.docRecordType,
+            systemFields,
+            schemaVersion: CLOUD_SYNC_RECORDS.docSchemaVersion,
+            encryptedFields: { doc: JSON.stringify(content) }
+        });
+
+        const listDocRecords = <T extends Pick<ICloudFetchedDeletion, 'zoneName' | 'ownerName' | 'recordType'>>(
+            records: readonly T[],
+            label: string
+        ) => records.filter(record => record.recordType === CLOUD_SYNC_RECORDS.docRecordType && state.labelOf(record) === label);
+
+        const buildResult = Effect.fnUntraced(function* (
+            docs: readonly SyncStoredDocInterface[],
+            copies: readonly SyncStoredCopyInterface[]
+        ) {
+            const tracker = new SyncApplyTracker(false);
+
+            for (const { syncId, recordType, doc } of docs) {
+                const tableName = automatedTables[recordType];
+
+                if (isSyncDocGone(doc)) {
+                    tracker.addDeleted(recordType, syncId);
+                } else if (isDefined(tableName)) {
+                    tracker.addTouched(recordType, syncId, [[tableName, syncId]]);
+                }
+            }
+
+            for (const { name, recordType } of copies.filter(copy => copy.recordType === transactionType)) {
+                tracker.addTouched(recordType, name, [['transactions', name.slice(name.indexOf('/') + 1)]]);
+            }
+
+            const accountIds = yield* docRepository.findAccountIds(docs.map(({ syncId }) => syncId));
+
+            tracker.addAccountIds(accountIds);
+
+            return tracker.toResult(0, [], []);
+        });
+
+        const receive = Effect.fn('CloudSyncOwnService.receive')(function* (
+            records: readonly ICloudFetchedRecord[],
+            deletions: readonly ICloudFetchedDeletion[]
+        ) {
+            const isFamilyFound = records.some(
+                ({ zoneName, ownerName }) => zoneName === CLOUD_SYNC_RECORDS.familyZoneName && ownerName === ICLOUD_DEFAULT_OWNER_NAME
+            );
+
+            if (isFamilyFound && !state.zones.has(HOUSEHOLD_SYNC_ZONE)) {
+                yield* state.registerPrivateZone(HOUSEHOLD_SYNC_ZONE, CLOUD_SYNC_RECORDS.familyZoneName);
+                yield* state.refreshZones();
+            }
+
+            const personal = listDocRecords(records, PERSONAL_SYNC_ZONE);
+            const family = listDocRecords(records, HOUSEHOLD_SYNC_ZONE);
+            const newer = [...personal, ...family].filter(({ schemaVersion }) => schemaVersion > CLOUD_SYNC_RECORDS.docSchemaVersion);
+
+            if (isNotEmptyArray(newer)) {
+                yield* Ref.set(state.isBatchFailed, true);
+
+                return new SyncApplyTracker(false).toResult(
+                    0,
+                    newer.map(record => ({ syncZone: state.labelOf(record) ?? '', requiredSchemaVersion: record.schemaVersion })),
+                    []
+                );
+            }
+
+            const docs = yield* decodeDocs(personal);
+            const copies = yield* decodeCopies(family);
+            const knownDocs = yield* docRepository.findDocs(
+                SyncDocStoreEnum.OWN,
+                docs.map(({ syncId }) => syncId)
+            );
+            const knownCopies = yield* docRepository.findCopies(copies.map(({ name }) => name));
+            const known = new Set([
+                ...knownDocs.map(({ syncId, tag }) => buildCloudSyncKey(syncId, `${tag}`)),
+                ...knownCopies.map(({ name, tag }) => buildCloudSyncKey(name, `${tag}`))
+            ]);
+            const newDocs = docs.filter(({ syncId, tag }) => !known.has(buildCloudSyncKey(syncId, `${tag}`)));
+            const newCopies = copies.filter(({ name, tag }) => !known.has(buildCloudSyncKey(name, `${tag}`)));
+            const removedNames = listDocRecords(deletions, HOUSEHOLD_SYNC_ZONE).map(({ recordName }) => toCopyName(recordName));
+
+            if (isNotEmptyArray(newDocs)) {
+                yield* ownRecordService.receive(newDocs);
+            }
+
+            if (isNotEmptyArray(newCopies) || isNotEmptyArray(removedNames)) {
+                yield* familyCopyService.receive(newCopies, removedNames);
+            }
+
+            return yield* buildResult(newDocs, newCopies);
+        });
+
+        const send = Effect.fnUntraced(function* <T>(
+            label: string,
+            sent: Map<string, T>,
+            uploads: readonly { readonly name: string; readonly tag: string | null; readonly content: object; readonly row: T }[]
+        ) {
+            const zone = state.zones.get(label);
+
+            if (!isDefined(zone)) {
+                return 0;
+            }
+
+            const payloads = uploads.map(({ name, tag, content }) => toPayload(zone, name, tag, content));
+            const accepted = payloads.filter(({ encryptedFields }) => utf8ToBytes(encryptedFields.doc).length <= SYNC_RECORD_MAX_BYTES);
+            const acceptedNames = new Set(accepted.map(({ recordName }) => recordName));
+
+            if (accepted.length < uploads.length) {
+                uploads
+                    .filter(({ name }) => !acceptedNames.has(name))
+                    .forEach(({ name }) => state.failedKeys.add(buildCloudSyncKey(label, name)));
+                yield* state.patch({ blocked: CloudSyncStatusEnum.ERROR, errorReason: CloudSyncErrorReasonEnum.CHANGES_REJECTED });
+            }
+
+            if (isNotEmptyArray(accepted)) {
+                yield* transport.addPendingSaves(state.scopeOf(label), accepted);
+                uploads.filter(({ name }) => acceptedNames.has(name)).forEach(({ name, row }) => sent.set(name, row));
+            }
+
+            return accepted.length;
+        });
+
+        const sendCopies = (uploads: readonly SyncStoredCopyInterface[]) =>
+            send(
+                HOUSEHOLD_SYNC_ZONE,
+                state.sentCopies,
+                uploads.map(row => ({
+                    name: toWireName(row.name),
+                    tag: row.tag,
+                    content: { recordType: row.recordType, copy: row.copy },
+                    row
+                }))
+            );
+
+        const sendDocs = (uploads: readonly SyncStoredDocInterface[]) =>
+            send(
+                PERSONAL_SYNC_ZONE,
+                state.sentDocs,
+                uploads.map(row => ({ name: row.syncId, tag: row.tag, content: { recordType: row.recordType, doc: row.doc }, row }))
+            );
+
+        const uploadDocs = Effect.fnUntraced(function* () {
+            yield* ownRecordService.absorb();
+
+            const findUploads = Effect.suspend(() => ownRecordService.findUploads(uploadBatchSize, listFailed(personalLabelPrefix)));
+            let uploads = yield* findUploads;
+
+            while (isNotEmptyArray(uploads) && (yield* sendDocs(uploads)) === 0) {
+                uploads = yield* findUploads;
+            }
+        });
+
+        const isMembershipKnown = Effect.fnUntraced(function* () {
+            const { cloudUserRecordName } = yield* settingsRepository.getSettings();
+            const name = toMemberName(cloudUserRecordName ?? '');
+            const [stored] = yield* docRepository.findCopies([name]);
+            const record = yield* transport.fetchRecord(
+                state.scopeOf(HOUSEHOLD_SYNC_ZONE),
+                CLOUD_SYNC_RECORDS.familyZoneName,
+                toWireName(name)
+            );
+
+            if (!isDefined(record)) {
+                yield* sendCopies([{ name, recordType: memberType, copy: { value: null, member: generateSyncId() }, tag: null }]);
+            } else if (stored?.tag !== record.systemFields) {
+                yield* decodeCopies([record]).pipe(Effect.flatMap(copies => familyCopyService.receive(copies, [])));
+            }
+
+            return isDefined(record);
+        });
+
+        const uploadCopies = Effect.fnUntraced(function* () {
+            const familyScope = state.scopeOf(HOUSEHOLD_SYNC_ZONE);
+            const isReady = familyScope === ICloudSyncScope.PRIVATE || (yield* Ref.get(state.session)).isSharedEngineRunning;
+
+            if (!state.zones.has(HOUSEHOLD_SYNC_ZONE) || !isReady || state.failedKeys.has(`${personalLabelPrefix}${SYNC_SHARING_ID}`)) {
+                return [];
+            }
+
+            const staleScopes = [...new Set([familyScope, ICloudSyncScope.PRIVATE])].filter(scope => !state.fetchedScopes.has(scope));
+
+            if (isNotEmptyArray(staleScopes) || !(yield* isMembershipKnown())) {
+                return staleScopes;
+            }
+
+            const failed = new Set(listFailed(familyLabelPrefix));
+            const uploads = yield* familyCopyService.findUploads(uploadBatchSize + failed.size);
+
+            yield* sendCopies(uploads.filter(({ name }) => !failed.has(toWireName(name))));
+
+            return [];
+        });
+
+        const settleCopies = Effect.fnUntraced(function* (copies: readonly SyncStoredCopyInterface[]) {
+            const members = copies.filter(({ recordType }) => recordType === memberType);
+
+            yield* familyCopyService.acknowledge(copies.filter(copy => !members.includes(copy)));
+
+            if (isNotEmptyArray(members)) {
+                yield* familyCopyService.receive(members, []);
+            }
+        });
+
+        const forgetMissing = Effect.fnUntraced(function* (missing: readonly ICloudRecordId[], deleted: readonly ICloudRecordId[]) {
+            const listNames = (records: readonly ICloudRecordId[], label: string) =>
+                records.filter(record => state.labelOf(record) === label).map(({ recordName }) => recordName);
+            const docs = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, listNames(missing, PERSONAL_SYNC_ZONE));
+            const copyNames = listNames([...missing, ...deleted], HOUSEHOLD_SYNC_ZONE).map(toCopyName);
+
+            yield* ownRecordService.acknowledge(docs.map(doc => ({ ...doc, tag: null })));
+
+            if (isNotEmptyArray(copyNames)) {
+                yield* familyCopyService.receive([], copyNames);
+            }
+        });
+
+        return {
+            receive,
+            drain: Effect.fn('CloudSyncOwnService.drain')(function* () {
+                const { isEngineRunning } = yield* Ref.get(state.session);
+                const isBusy = state.sentDocs.size + state.sentCopies.size + state.quotaKeys.size + state.pausedLabels.size > 0;
+
+                if (!isEngineRunning || !state.isOwnZoneReady() || isBusy) {
+                    return [];
+                }
+
+                yield* uploadDocs();
+
+                if (state.sentDocs.size > 0) {
+                    state.fetchedScopes.clear();
+
+                    return [];
+                }
+
+                return yield* uploadCopies();
+            }),
+            settle: Effect.fn('CloudSyncOwnService.settle')(function* (event: ICloudSentChangesEvent) {
+                const failures = event.failedSaves.filter(
+                    failure =>
+                        !failure.isRetried && failure.recordType === CLOUD_SYNC_RECORDS.docRecordType && isDefined(state.labelOf(failure))
+                );
+                const take = <T extends { readonly tag: string | null }>(label: string, sent: Map<string, T>) => {
+                    const saved = event.savedRecords.flatMap(record => {
+                        const row = state.labelOf(record) === label ? sent.get(record.recordName) : void 0;
+
+                        return isDefined(row) ? [{ ...row, tag: record.systemFields }] : [];
+                    });
+
+                    [...event.savedRecords, ...failures]
+                        .filter(record => state.labelOf(record) === label)
+                        .forEach(({ recordName }) => sent.delete(recordName));
+
+                    return saved;
+                };
+
+                yield* ownRecordService.acknowledge(take(PERSONAL_SYNC_ZONE, state.sentDocs));
+                yield* settleCopies(take(HOUSEHOLD_SYNC_ZONE, state.sentCopies));
+                yield* forgetMissing(
+                    failures.filter(({ code }) => code === ICloudErrorCode.UNKNOWN_ITEM),
+                    [...event.deletedRecords, ...event.failedDeletes.filter(({ code }) => code === ICloudErrorCode.UNKNOWN_ITEM)]
+                );
+
+                const isBatchOnly = failures.every(({ code }) => code === ICloudErrorCode.BATCH_REQUEST_FAILED);
+                const rejected = failures.filter(
+                    ({ code, serverRecord }) =>
+                        code !== ICloudErrorCode.UNKNOWN_ITEM &&
+                        !isDefined(serverRecord) &&
+                        (isBatchOnly || code !== ICloudErrorCode.BATCH_REQUEST_FAILED)
+                );
+
+                for (const { code, ...record } of rejected) {
+                    const key = buildCloudSyncKey(state.labelOf(record) ?? '', record.recordName);
+
+                    state.failedKeys.add(key);
+
+                    if (code === ICloudErrorCode.QUOTA_EXCEEDED) {
+                        state.quotaKeys.add(key);
+                    }
+
+                    yield* state.patch(
+                        code === ICloudErrorCode.QUOTA_EXCEEDED
+                            ? { isQuotaExceeded: true }
+                            : state.failurePatch(CloudSyncStageEnum.SEND, code)
+                    );
+                }
+
+                return yield* receive(failures.map(({ serverRecord }) => serverRecord).filter(isDefined), []);
+            }),
+            readSwitch: Effect.fn('CloudSyncOwnService.readSwitch')(function* () {
+                const record = yield* transport.fetchRecord(
+                    ICloudSyncScope.PRIVATE,
+                    CLOUD_SYNC_RECORDS.switchZoneName,
+                    CLOUD_SYNC_RECORDS.switchRecordName
+                );
+
+                if (!isDefined(record)) {
+                    return null;
+                }
+
+                const content = yield* Schema.decodeUnknownEffect(SwitchSchema)(record.encryptedFields['doc']).pipe(
+                    Effect.mapError(({ message }) => CloudSyncTransportError.make({ code: ICloudErrorCode.UNKNOWN, message }))
+                );
+
+                return { ...content, tag: record.systemFields } satisfies CloudSyncSwitchRecordInterface;
+            }),
+            saveSwitch: Effect.fn('CloudSyncOwnService.saveSwitch')(function* ({ tag, ...content }: CloudSyncSwitchRecordInterface) {
+                const zone = { zoneName: CLOUD_SYNC_RECORDS.switchZoneName, ownerName: ICLOUD_DEFAULT_OWNER_NAME };
+
+                yield* transport.ensureZone(ICloudSyncScope.PRIVATE, zone.zoneName);
+                yield* transport.addPendingSaves(ICloudSyncScope.PRIVATE, [
+                    toPayload(zone, CLOUD_SYNC_RECORDS.switchRecordName, tag, content)
+                ]);
+                yield* state.patch({ isSwitchSaving: true });
+            }),
+            decodeDocs,
+            listCopyIds: Effect.fn('CloudSyncOwnService.listCopyIds')(function* (isRemoved: (person: string) => boolean) {
+                const names = yield* docRepository.findCopyNames;
+
+                return names.filter(name => isRemoved(name.slice(0, name.indexOf('/')))).map(toRecordId);
+            }),
+            memberIdOf: (person: string) => toRecordId(toMemberName(person)),
+            findPerson: Effect.map(settingsRepository.getSettings(), ({ cloudUserRecordName }) => cloudUserRecordName),
+            forgetFamily: familyCopyService.forget()
+        };
+    })
+}) {
+    static readonly layer = Layer.effect(CloudSyncOwnService, CloudSyncOwnService.make).pipe(
+        Layer.provide([cloudSyncDomainLayer, SyncDocRepository.layer, CloudSyncSessionState.layer])
+    );
+}

@@ -26,6 +26,7 @@ import { CloudSyncInstallId } from '../port/cloud-sync-install-id.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 
+import { CloudSyncOwnService } from './cloud-sync-own.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
@@ -45,6 +46,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         const recordRepository = yield* SyncRecordRepository;
         const householdShareService = yield* HouseholdShareService;
         const state = yield* CloudSyncSessionState;
+        const ownService = yield* CloudSyncOwnService;
         const scope = ICloudSyncScope.PRIVATE;
         const uploadBatchSize = 200;
         const heartbeatIntervalMilliseconds = 24 * 60 * 60 * 1000;
@@ -61,6 +63,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             }
 
             state.clearTracking();
+            yield* Ref.set(state.download, null);
             yield* state.patch({
                 ...terminalStatus,
                 isEngineRunning: false,
@@ -68,7 +71,8 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 isAwaitingMeta: false,
                 isReconciling: false,
                 isHouseholdReconciling: false,
-                isFetching: false
+                isFetching: false,
+                isSwitchSaving: false
             });
         });
 
@@ -200,7 +204,27 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             }
         });
 
+        const drainOwnUnlocked = Effect.fnUntraced(function* () {
+            const staleScopes = yield* ownService.drain().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
+
+            yield* Effect.forEach(staleScopes, triggerSyncNow, { discard: true });
+
+            if (state.isOwnZoneReady() && (yield* Ref.get(state.session)).isEngineRunning) {
+                yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
+            }
+
+            yield* state.publish;
+        });
+
         const drainUnlocked = Effect.fnUntraced(function* () {
+            const download = yield* Ref.get(state.download);
+
+            if (state.isSwitched() || isDefined(download)) {
+                yield* drainOwnUnlocked();
+
+                return;
+            }
+
             const current = yield* Ref.get(state.session);
             const isPrivateReady = current.isEngineRunning && !current.isAwaitingMeta && !current.isReconciling;
 
@@ -367,6 +391,6 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
     })
 }) {
     static readonly layer = Layer.effect(CloudSyncDrainService, CloudSyncDrainService.make).pipe(
-        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer])
+        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer, CloudSyncOwnService.layer])
     );
 }
