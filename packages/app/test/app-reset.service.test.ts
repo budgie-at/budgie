@@ -86,6 +86,7 @@ describe('app reset', () => {
             storage.files.set('documents/SQLite/budgie.db.replaced-123', 'original');
             storage.files.set('documents/SQLite/budgie.db.replaced-123-wal', 'original-wal');
             storage.files.set('documents/SQLite/budgie.db.bak', 'rekey-backup');
+            storage.files.set('documents/SQLite/pre-switch.db', 'switch-copy');
             storage.files.set('documents/cloud-sync-state.json', '{"boundUserRecordName":"owner"}');
             storage.files.set('documents/cloud-sync-state.json.tmp', '{"boundUserRecordName":"owner"}');
 
@@ -94,6 +95,7 @@ describe('app reset', () => {
             );
 
             expect([...storage.files.keys()].filter(path => path.startsWith('documents/SQLite/budgie.db'))).toEqual([]);
+            expect(storage.files.has('documents/SQLite/pre-switch.db')).toBe(false);
             expect(storage.files.has('documents/cloud-sync-state.json')).toBe(false);
             expect(storage.files.has('documents/cloud-sync-state.json.tmp')).toBe(false);
         })

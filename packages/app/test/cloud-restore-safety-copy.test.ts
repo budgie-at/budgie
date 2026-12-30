@@ -13,7 +13,7 @@ import * as TestClock from 'effect/testing/TestClock';
 
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { RESTORE_SAFETY_COPY_LIFETIME_MILLISECONDS } from '../src/cloud-backup/constant/restore-safety-copy-lifetime.constant';
-import { RESTORE_SAFETY_FILES } from '../src/cloud-backup/constant/restore-safety-files.constant';
+import { RESTORE_SAFETY_FILES, SWITCH_SAFETY_FILE } from '../src/cloud-backup/constant/restore-safety-files.constant';
 import { recoverInterruptedRestore } from '../src/cloud-backup/utils/recover-interrupted-restore.util';
 import { writeRestoreSafetyCopy } from '../src/cloud-backup/utils/write-restore-safety-copy.util';
 import { cloudSyncSafetyCopyLayer } from '../src/cloud-sync/layer/cloud-sync-safety-copy.layer';
@@ -82,6 +82,21 @@ describe('restore safety copy expiry', () => {
             ).toBe(true);
             expect(storage.files.get(safetyPath)).toBe('previous-copy');
             expect(storage.modified.get(safetyPath)).toBe(123);
+        }).pipe(Effect.provide(inertDbLayer))
+    );
+    it.effect('writes the copy of the switch beside the copy of a restore', () =>
+        Effect.gen(function* () {
+            storage.files.set(safetyPath, 'previous-copy');
+            yield* writeRestoreSafetyCopy(null, SWITCH_SAFETY_FILE).pipe(
+                Effect.provide(
+                    Layer.mock(DatabaseRekeyService)({
+                        exportEncryptedCopy: () =>
+                            Effect.sync(() => void storage.files.set(`documents/SQLite/${RESTORE_SAFETY_FILES.partial}`, 'switch-copy'))
+                    })
+                )
+            );
+            expect(storage.files.get(safetyPath)).toBe('previous-copy');
+            expect(storage.files.get(`documents/SQLite/${SWITCH_SAFETY_FILE}`)).toBe('switch-copy');
         }).pipe(Effect.provide(inertDbLayer))
     );
     it.effect.each(['copy', 'move'])('retries interrupted recovery after a failed %s', failure =>

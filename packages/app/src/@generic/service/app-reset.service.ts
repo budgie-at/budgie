@@ -10,6 +10,7 @@ import { isDefined } from '@rnw-community/shared';
 import { AiModelResidencyService } from '../../ai/service/ai-model-residency.service';
 import { AiStorageReplacementService } from '../../ai/service/ai-storage-replacement.service';
 import { AuthService } from '../../auth/service/auth.service';
+import { SWITCH_SAFETY_FILE } from '../../cloud-backup/constant/restore-safety-files.constant';
 import { cloudSyncStateStoreLayer } from '../../cloud-sync/layer/cloud-sync-state-store.layer';
 import { SiriCatalogService } from '../../siri/service/siri-catalog.service';
 import { EnableBankingSecureStore } from '../../sync/service/enable-banking-secure-store.service';
@@ -62,7 +63,11 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
 
             if (DATABASE_DIRECTORY.exists) {
                 DATABASE_DIRECTORY.list()
-                    .filter(entry => [REPLACED_DATABASE_PREFIX, UNOPENABLE_DATABASE_PREFIX].some(prefix => entry.name.startsWith(prefix)))
+                    .filter(entry =>
+                        [REPLACED_DATABASE_PREFIX, UNOPENABLE_DATABASE_PREFIX, SWITCH_SAFETY_FILE].some(prefix =>
+                            entry.name.startsWith(prefix)
+                        )
+                    )
                     .forEach(entry => {
                         entry.delete();
                     });
