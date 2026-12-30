@@ -39,6 +39,7 @@ jobs:
             e2e-runner-labels: '["self-hosted","trf-linux-amd64-2x4"]'
             e2e-workers: '1'
             e2e-retries: '1'
+            e2e-timeout-minutes: 90
             simlock-url: https://simlock.vitaliiyehorov.dev
             build-timeout-minutes: 120
             install-command: bun install --frozen-lockfile

@@ -93,7 +93,7 @@ jobs:
             packages: write
             actions: read
         concurrency:
-            group: android-store-screenshots
+            group: android-emulator-farm
             queue: max
             cancel-in-progress: false
         uses: rnw-community/mobile-ci/.github/workflows/store-screenshots.yml@891f0b9a7f49a121f9eb2b7a28c556affab4b1e9 # v6.0.0

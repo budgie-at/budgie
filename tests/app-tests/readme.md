@@ -22,7 +22,7 @@ own stills, driven by `.github/landing-media.config.json` (the same
 mobile-ci schema as the store config, iPhone 17 Pro Max only).
 
 ```bash
-SIMLOCK_URL=... SIMLOCK_TOKEN=... bun run media:capture --app <Base.app>   # any host; e2e/ needs `npm ci`
+SIMLOCK_URL=... SIMLOCK_TOKEN=... bun run media:capture --app <Base.app>   # any host; e2e/ needs `npm ci && npm run simlock:install`
 bun run media:compose
 bun run media:manifest
 ```
