@@ -234,6 +234,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                 .where(
                                     and(
                                         inArray(TransactionEntityTable.syncId, syncIds.slice(start, start + 500)),
+                                        isOwnRow(TransactionEntityTable),
                                         transactionFilters.buildVisibleTransactionCondition()
                                     )
                                 )

@@ -1,4 +1,4 @@
-import { AccountTypeEnum, ExternalSourceEnum, PRECISION } from '@budgie/contracts';
+import { AccountTypeEnum, ExternalSourceEnum, PRECISION, TransactionEntryRepository, TransactionEntryTypeEnum } from '@budgie/contracts';
 import { TransferConsolidationService } from '@budgie/ledger';
 import { RecurringService } from '@budgie/recurring';
 import { OwnTransferRepairService, SyncRepairService } from '@budgie/sync';
@@ -108,6 +108,30 @@ describe('cloud-sync/automation and the payments of the family', () => {
             yield* seedArchivedCard;
             yield* giveToFamily('deleted_at IS NULL');
             yield* expectChange(duplicates, false);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([true, false])('money moves only on my accounts: %s', isMine =>
+        Effect.gen(function* () {
+            const account = yield* seed.account();
+            const { id: transactionId } = yield* seed.manualExpense({ accountId: account.id, amount: PRECISION, operatedAt: NOW });
+            const entries = yield* TransactionEntryRepository;
+            const input = {
+                accountId: account.id,
+                transactionId,
+                amount: PRECISION,
+                exchangeRate: 1,
+                type: TransactionEntryTypeEnum.CREDIT,
+                externalId: null,
+                categoryId: null,
+                mccCategoryId: null
+            };
+
+            yield* isMine ? Effect.void : giveToFamily();
+
+            for (const write of [Effect.asVoid(entries.create(input)), Effect.asVoid(entries.bulkCreate([input]))]) {
+                expect((yield* Effect.exit(write))._tag).toBe(isMine ? 'Success' : 'Failure');
+            }
         }).pipe(Effect.provide(TestLayer))
     );
 });

@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, isNotNull, isNull, notExists, notInArray, or, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, isNull, not, notExists, notInArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -31,6 +31,21 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
     {
         make: Effect.sync(() => {
             const queryBuilder = new QueryBuilder();
+
+            const requireOwnAccounts = Effect.fnUntraced(function* (inputs: readonly TransactionEntryUpdateInputInterface[]) {
+                const accountIds = [...new Set(inputs.map(({ accountId }) => accountId).filter(isDefined))];
+                const [foreign] = yield* Db.query(db =>
+                    db
+                        .select({ id: AccountEntityTable.id })
+                        .from(AccountEntityTable)
+                        .where(and(inArray(AccountEntityTable.id, accountIds), not(isOwnRow(AccountEntityTable))))
+                        .limit(1)
+                );
+
+                if (isDefined(foreign)) {
+                    return yield* Effect.die(new Error(`Account ${foreign.id} belongs to another person`));
+                }
+            });
 
             const deleteLiveEntries = (...conditions: SQL[]) =>
                 Db.query(db =>
@@ -114,7 +129,10 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 bulkCreate: Effect.fn('TransactionEntryRepository.bulkCreate')((inputs: TransactionEntryCreateEntityInterface[]) =>
                     isNotEmptyArray(inputs)
                         ? Effect.forEach(Arr.chunksOf(inputs, 50), chunk =>
-                              Db.query(db => db.insert(TransactionEntryEntityTable).values(chunk).returning())
+                              Effect.andThen(
+                                  requireOwnAccounts(chunk),
+                                  Db.query(db => db.insert(TransactionEntryEntityTable).values(chunk).returning())
+                              )
                           ).pipe(Effect.map(Arr.flatten))
                         : Effect.succeed([])
                 ),
@@ -122,6 +140,8 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     id: number,
                     input: TransactionEntryUpdateInputInterface
                 ) {
+                    yield* requireOwnAccounts([input]);
+
                     const [transactionEntry] = yield* Db.query(db =>
                         db.update(TransactionEntryEntityTable).set(input).where(eq(TransactionEntryEntityTable.id, id)).returning()
                     );
@@ -178,7 +198,8 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                             )
                     ),
                 create: (input: TransactionEntryCreateEntityInterface) =>
-                    Db.query(db => db.insert(TransactionEntryEntityTable).values([input]).returning()).pipe(
+                    requireOwnAccounts([input]).pipe(
+                        Effect.andThen(Db.query(db => db.insert(TransactionEntryEntityTable).values([input]).returning())),
                         Effect.map(([transactionEntry]) => transactionEntry)
                     ),
                 findNonTransferByTransactionIdAndExternalId: (transactionId: number, externalId: string) =>
