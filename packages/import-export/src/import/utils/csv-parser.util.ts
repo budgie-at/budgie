@@ -1,3 +1,4 @@
+import { detectCsvNewline } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import Papa, { ParseResult } from 'papaparse';
 
@@ -57,6 +58,7 @@ export const parseCsvOverview = (csvText: string) =>
         Papa.parse<Record<string, string>>(csvText, {
             header: true,
             skipEmptyLines: true,
+            newline: detectCsvNewline(csvText),
             chunk: ({ data, meta }: ParseResult<Record<string, string>>) => {
                 initializeHeaders(meta.fields);
                 rowCount += data.length;

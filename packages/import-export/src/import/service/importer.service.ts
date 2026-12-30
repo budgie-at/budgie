@@ -7,6 +7,7 @@ import {
     CategorySourceEnum,
     DEFAULT_CATEGORY_ICON,
     Db,
+    detectCsvNewline,
     ExternalSourceEnum,
     InstrumentEntityInterface,
     InstrumentRepository,
@@ -275,7 +276,12 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
 
         const parseCsv = Effect.fnUntraced(function* (csvText: string) {
             const { data, errors, meta } = yield* Effect.try({
-                try: () => Papa.parse<Record<string, string>>(csvText, { header: true, skipEmptyLines: true }),
+                try: () =>
+                    Papa.parse<Record<string, string>>(csvText, {
+                        header: true,
+                        skipEmptyLines: true,
+                        newline: detectCsvNewline(csvText)
+                    }),
                 catch: error => ImportRowError.make({ reason: getErrorMessage(error), rowColumns: '' })
             });
             const structuralError = errors.find(error => error.type !== 'FieldMismatch' && error.code !== 'InvalidQuotes');

@@ -1,3 +1,4 @@
+import { detectCsvNewline } from '@budgie/contracts';
 import { millisecondsInSecond } from 'date-fns/constants';
 import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
@@ -119,6 +120,8 @@ const buildTransactionsByCurrency = (
 
 export const parseWiseCsv = (text: string): Effect.Effect<ReadonlyMap<string, SyncTransactionInterface[]>, string> =>
     Effect.promise(() => import('papaparse')).pipe(
-        Effect.map(({ parse }) => parse<Record<string, string>>(text, { header: true, skipEmptyLines: true })),
+        Effect.map(({ parse }) =>
+            parse<Record<string, string>>(text, { header: true, skipEmptyLines: true, newline: detectCsvNewline(text) })
+        ),
         Effect.flatMap(({ data, errors, meta }) => Effect.fromResult(buildTransactionsByCurrency(data, errors, meta.fields)))
     );

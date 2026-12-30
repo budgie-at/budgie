@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { parseWiseCsv, SyncTransactionTypeEnum } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -90,5 +92,18 @@ describe('enable-banking/wise-csv-parser', () => {
 
                 expect(error).toContain('CARD-1000020');
             })
+    );
+
+    it.effect('never lets Papa Parse guess the newline, which is quadratic in Hermes', () =>
+        Effect.gen(function* () {
+            const replace = vi.spyOn(String.prototype, 'replace');
+
+            yield* parseWiseCsv(readWiseStatement(WISE_STATEMENT.GBP));
+            const patterns = replace.mock.calls.map(([pattern]) => (pattern instanceof RegExp ? pattern.source : ''));
+            replace.mockRestore();
+
+            expect(patterns).not.toEqual([]);
+            expect(patterns.filter(pattern => pattern.includes('[^]*?'))).toEqual([]);
+        })
     );
 });
