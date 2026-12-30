@@ -467,7 +467,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     })
                 );
             }),
-            acknowledge: (records: readonly SyncStoredDocInterface[]) => Db.transaction(confirm(records)),
+            acknowledge: (records: readonly SyncStoredDocInterface[]) =>
+                isNotEmptyArray(records) ? Effect.asVoid(Db.transaction(confirm(records))) : Effect.void,
             findUploads: Effect.fn('SyncOwnRecordService.findUploads')(function* (limit: number, skippedIds: readonly string[] = []) {
                 if (skippedIds.includes(SYNC_SHARING_ID)) {
                     return [];

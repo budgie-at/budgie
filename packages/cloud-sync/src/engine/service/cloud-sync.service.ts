@@ -123,7 +123,10 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
             );
 
         const forkConsumers = Effect.fnUntraced(function* () {
-            yield* forkConsumer(transport.events, dispatchEvent);
+            yield* forkConsumer(
+                transport.events.pipe(Stream.map(state.stampEvent), Stream.buffer({ capacity: 'unbounded' })),
+                dispatchEvent
+            );
             yield* forkConsumer(
                 Stream.filter(host.foregroundChanges, isForeground => isForeground),
                 () => foreground().pipe(Effect.andThen(discoverHousehold), Effect.andThen(host.bumpHouseholdRefresh))
@@ -151,6 +154,7 @@ export class CloudSyncService extends Context.Service<CloudSyncService>()('@budg
         });
 
         return {
+            dispatchEvent,
             reconfigure,
             drain,
             discoverHousehold,

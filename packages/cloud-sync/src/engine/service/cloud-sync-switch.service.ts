@@ -9,6 +9,7 @@ import * as Ref from 'effect/Ref';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
+import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
 import { SyncOwnRecordService } from '../../own/service/sync-own-record.service';
 import { SyncSwitchService } from '../../own/service/sync-switch.service';
 import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
@@ -27,7 +28,8 @@ import { CloudSyncHouseholdService } from './cloud-sync-household.service';
 import { CloudSyncOwnService } from './cloud-sync-own.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
-import type { SyncStoredDocInterface } from '../../own/interface/sync-stored-doc.interface';
+import type { ICloudFetchedRecord } from '../../transport/interface/icloud-fetched-record.interface';
+import type { CloudSyncDownloadInterface } from '../interface/cloud-sync-download.interface';
 import type { CloudSyncSwitchRecordInterface } from '../interface/cloud-sync-switch-record.interface';
 
 export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchService>()('@budgie/cloud-sync/CloudSyncSwitchService', {
@@ -39,12 +41,14 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
         const zoneRegistryRepository = yield* SyncZoneRegistryRepository;
         const switchRows = yield* SyncSwitchService;
         const ownRecordService = yield* SyncOwnRecordService;
+        const familyCopyService = yield* SyncFamilyCopyService;
         const state = yield* CloudSyncSessionState;
         const ownService = yield* CloudSyncOwnService;
         const drainService = yield* CloudSyncDrainService;
         const engineService = yield* CloudSyncEngineService;
         const householdService = yield* CloudSyncHouseholdService;
         const scope = ICloudSyncScope.PRIVATE;
+        const missingBatchSize = 50;
         const takeoverAfterMilliseconds = Duration.toMillis(Duration.days(7));
 
         const restart = Effect.fnUntraced(function* () {
@@ -53,12 +57,14 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
         });
 
         const moveToZone = Effect.fnUntraced(function* (
-            zoneName: string,
-            attemptZoneName: string | null,
+            switched: CloudSyncSwitchRecordInterface,
+            isAttempt: boolean,
             writeRows: ReturnType<typeof switchRows.addToZone>
         ) {
+            const before = yield* stateStore.read;
             const moved = yield* Effect.exit(
                 Effect.gen(function* () {
+                    yield* drainService.stopEngineUnlocked();
                     yield* safetyCopy.createForSwitch;
                     yield* stateStore.update({
                         stateSerialization: null,
@@ -66,32 +72,36 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                         isHouseholdCleanupPending: false,
                         householdOwnerDisplayName: null
                     });
-                    yield* drainService.stopEngineUnlocked();
                     yield* Db.transaction(
                         Effect.gen(function* () {
-                            yield* ownService.forgetFamily;
+                            yield* familyCopyService.forget();
                             yield* writeRows;
-                            yield* state.registerPrivateZone(PERSONAL_SYNC_ZONE, zoneName);
+                            yield* state.registerPrivateZone(PERSONAL_SYNC_ZONE, switched.zone);
 
-                            if (isDefined(attemptZoneName)) {
-                                yield* state.registerPrivateZone(state.attemptLabel, attemptZoneName);
+                            if (isAttempt) {
+                                yield* state.registerPrivateZone(state.attemptLabel, switched.zone);
                             }
                         })
-                    );
+                    ).pipe(Effect.onError(() => stateStore.update(before)));
                     yield* stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE });
                 })
             );
 
-            if (Exit.isFailure(moved)) {
-                yield* Effect.logError(moved.cause);
-                yield* state.patch({ isSwitchStopped: true });
+            if (Exit.isSuccess(moved)) {
+                yield* engineService.reconfigureUnlocked();
+                yield* householdService.discoverHouseholdUnlocked();
+
+                return;
             }
 
-            yield* restart();
+            yield* Effect.logError(moved.cause);
+            yield* state.patch({ isSwitchStopped: true });
+            yield* engineService.reconfigureUnlocked();
+            yield* state.patch(state.failurePatch(CloudSyncStageEnum.SYNC, ICloudErrorCode.UNKNOWN));
 
-            yield* Exit.isFailure(moved)
-                ? state.patch(state.failurePatch(CloudSyncStageEnum.SYNC, ICloudErrorCode.UNKNOWN))
-                : householdService.discoverHouseholdUnlocked();
+            if (isAttempt) {
+                yield* ownService.saveSwitch({ ...switched, claimedAt: 0 });
+            }
         });
 
         const claim = Effect.fnUntraced(function* (previous: CloudSyncSwitchRecordInterface | null) {
@@ -130,36 +140,37 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             }
         });
 
-        const findDocNames = (zoneName: string) =>
-            transport.fetchZoneInventory(scope, zoneName).pipe(
-                Effect.map(records =>
-                    records.filter(({ recordType }) => recordType === CLOUD_SYNC_RECORDS.docRecordType).map(({ recordName }) => recordName)
-                ),
-                Effect.catchIf(
-                    ({ code }) => code === ICloudErrorCode.ZONE_NOT_FOUND || code === ICloudErrorCode.USER_DELETED_ZONE,
-                    () => Effect.succeed(null)
+        const keepDownloaded = Effect.fnUntraced(function* (download: CloudSyncDownloadInterface, records: readonly ICloudFetchedRecord[]) {
+            const docs = yield* ownService.readDownload(
+                records.filter(
+                    ({ zoneName, recordType }) => zoneName === download.zoneName && recordType === CLOUD_SYNC_RECORDS.docRecordType
                 )
             );
 
-        const takeZone = Effect.fnUntraced(function* (switched: CloudSyncSwitchRecordInterface) {
-            const names = yield* findDocNames(switched.zone);
+            docs.forEach(doc => download.records.set(doc.syncId, doc));
+        });
+
+        const takeZone = Effect.fnUntraced(function* (switched: CloudSyncSwitchRecordInterface, names: readonly string[]) {
             const download = yield* Ref.get(state.download);
 
-            if (!isDefined(names)) {
-                yield* claim(switched);
-            } else if (download?.zoneName !== switched.zone) {
+            if (download?.zoneName !== switched.zone) {
                 yield* restart();
-            } else if (isNotEmptyArray(names) && names.every(name => download.records.has(name))) {
-                const records = names.map(name => download.records.get(name)).filter(isDefined) satisfies readonly SyncStoredDocInterface[];
-                const { restorePhase } = yield* stateStore.read;
 
-                yield* moveToZone(
-                    switched.zone,
-                    null,
-                    state.isSwitched() || restorePhase !== CloudSyncRestorePhaseEnum.NONE
-                        ? switchRows.addToZone(records)
-                        : switchRows.replaceWithZone(records)
-                );
+                return;
+            }
+
+            const missing = names.filter(name => !download.records.has(name)).slice(0, missingBatchSize);
+            const found = yield* Effect.forEach(missing, name => ownService.findRecord(scope, switched.zone, name));
+
+            yield* keepDownloaded(download, found.filter(isDefined));
+
+            const records = names.map(name => download.records.get(name)).filter(isDefined);
+
+            if (isNotEmptyArray(records) && records.length === names.length) {
+                const { restorePhase } = yield* stateStore.read;
+                const isAdding = state.isSwitched() || restorePhase !== CloudSyncRestorePhaseEnum.NONE;
+
+                yield* moveToZone(switched, false, isAdding ? switchRows.addToZone(records) : switchRows.replaceWithZone(records));
             }
         });
 
@@ -171,18 +182,37 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                 !current.isHouseholdReconciling &&
                 !current.isAwaitingMeta &&
                 !current.isQuotaExceeded &&
-                state.pushed.size + state.pausedLabels.size === 0 &&
+                state.pushed.size + state.failedKeys.size + state.pausedLabels.size === 0 &&
                 state.fetchedScopes.has(scope) &&
                 (!current.isSharedEngineRunning || state.fetchedScopes.has(ICloudSyncScope.SHARED)) &&
                 !(yield* switchRows.hasWaitingRecords)
             );
         });
 
-        const isEverythingConfirmed = Effect.suspend(() =>
-            state.sentDocs.size === 0 ? Effect.map(ownRecordService.findUploads(1), isEmptyArray) : Effect.succeed(false)
-        );
+        const isEverythingConfirmed = Effect.gen(function* () {
+            const uploads = yield* ownRecordService.findUploads(1);
+
+            return state.sentDocs.size === 0 && isEmptyArray(uploads) && !(yield* switchRows.hasUnreadChanges);
+        });
+
+        const takeOrClaim = Effect.fnUntraced(function* (switched: CloudSyncSwitchRecordInterface | null) {
+            const names = switched?.isDone === true ? yield* ownService.findDocNames(switched.zone) : null;
+            const download = yield* Ref.get(state.download);
+
+            if (isDefined(switched) && isDefined(names)) {
+                yield* takeZone(switched, names);
+            } else if (isDefined(download)) {
+                yield* restart();
+            } else if (yield* isOldSyncFinished()) {
+                const now = yield* Clock.currentTimeMillis;
+                const isClaimed = switched?.isDone === false && now - switched.claimedAt <= takeoverAfterMilliseconds;
+
+                yield* isClaimed ? Effect.void : claim(switched);
+            }
+        });
 
         return {
+            keepDownloaded,
             advanceUnlocked: Effect.fn('CloudSyncSwitchService.advanceUnlocked')(
                 function* () {
                     const { isEngineRunning, isSwitchStopped, attemptZoneName } = yield* Ref.get(state.session);
@@ -198,13 +228,9 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
                     if (isMoved) {
                         yield* confirmAttempt(switched, attemptZoneName);
                     } else if (isDefined(switched) && switched.zone === attemptZoneName) {
-                        yield* moveToZone(attemptZoneName, attemptZoneName, switchRows.addToZone([]));
-                    } else if (switched?.isDone === true) {
-                        yield* takeZone(switched);
-                    } else if (yield* isOldSyncFinished()) {
-                        const now = yield* Clock.currentTimeMillis;
-
-                        yield* isDefined(switched) && now - switched.claimedAt <= takeoverAfterMilliseconds ? Effect.void : claim(switched);
+                        yield* moveToZone(switched, true, switchRows.addToZone([]));
+                    } else {
+                        yield* takeOrClaim(switched);
                     }
                 },
                 Effect.catchTag('CloudSyncTransportError', () => Effect.void)

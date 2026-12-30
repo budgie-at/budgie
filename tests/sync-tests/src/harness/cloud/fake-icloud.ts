@@ -49,6 +49,7 @@ const MAX_NAME_LENGTH = 255;
 export class FakeICloud {
     readonly zones = new Map<string, ZoneInterface>();
     readonly hiddenNames = new Set<string>();
+    readonly purgedZones = new Set<string>();
     readonly fullAccounts = new Set<string>();
     readonly wrongNames: string[] = [];
     readonly saves: string[] = [];
@@ -64,12 +65,22 @@ export class FakeICloud {
         const zone = this.find(owner, zoneName) ?? { owner, zoneName, records: new Map(), deleted: new Map(), members: null };
 
         this.zones.set(`${owner}|${zoneName}`, zone);
+        this.purgedZones.delete(`${owner}|${zoneName}`);
 
         return zone;
     }
 
     drop(owner: string, zoneName: string) {
         return this.zones.delete(`${owner}|${zoneName}`);
+    }
+
+    purge(owner: string, zoneName: string) {
+        this.drop(owner, zoneName);
+        this.purgedZones.add(`${owner}|${zoneName}`);
+    }
+
+    missingCode(owner: string, zoneName: string) {
+        return this.purgedZones.has(`${owner}|${zoneName}`) ? ICloudErrorCode.USER_DELETED_ZONE : ICloudErrorCode.ZONE_NOT_FOUND;
     }
 
     visibleTo(person: string, scope: ICloudSyncScope) {
@@ -111,7 +122,10 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         deletes: new Map<string, ICloudRecordId>()
     });
     const engines = { [ICloudSyncScope.PRIVATE]: makeEngine(), [ICloudSyncScope.SHARED]: makeEngine() };
-    const network = { isOffline: false, isSendHeld: false };
+    const network = { isOffline: false, isSendHeld: false, onEvent: (event: CloudSyncEventType) => event };
+    const emit = (event: CloudSyncEventType) => {
+        events.push(network.onEvent(event));
+    };
     const seenOwner = (owner: string) => (owner === person ? MINE : owner);
     const realOwner = (owner: string) => (owner === MINE ? person : owner);
     const keyOf = ({ ownerName, zoneName, recordName }: ICloudRecordId) => `${ownerName}|${zoneName}|${recordName}`;
@@ -139,7 +153,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
     const emitState = (scope: ICloudSyncScope) => {
         const { version, known } = engines[scope];
 
-        events.push({
+        emit({
             kind: CloudSyncEventKindEnum.STATE_SERIALIZATION,
             event: { scope, stateSerialization: [version, ...known].join(' ') }
         });
@@ -167,10 +181,10 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
             ];
         });
 
-        events.push({ kind: CloudSyncEventKindEnum.WILL_FETCH, event: { scope } });
+        emit({ kind: CloudSyncEventKindEnum.WILL_FETCH, event: { scope } });
 
         if (isNotEmptyArray(lost)) {
-            events.push({
+            emit({
                 kind: CloudSyncEventKindEnum.ZONE_CHANGE,
                 event: {
                     scope,
@@ -189,7 +203,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         for (let index = 0; index < changes.length; index += BATCH_SIZE) {
             const batch = changes.slice(index, index + BATCH_SIZE);
 
-            events.push({
+            emit({
                 kind: CloudSyncEventKindEnum.FETCHED_CHANGES,
                 event: {
                     scope,
@@ -203,7 +217,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         engine.version = cloud.version;
         engine.known = names;
         emitState(scope);
-        events.push({ kind: CloudSyncEventKindEnum.DID_FETCH, event: { scope } });
+        emit({ kind: CloudSyncEventKindEnum.DID_FETCH, event: { scope } });
     };
 
     const saveOne = (scope: ICloudSyncScope, payload: ICloudRecordPayload): ICloudSavedRecord | ICloudFailedSave => {
@@ -221,7 +235,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         });
 
         if (!isDefined(zone)) {
-            return fail(ICloudErrorCode.ZONE_NOT_FOUND);
+            return fail(cloud.missingCode(realOwner(payload.ownerName), payload.zoneName));
         }
 
         if (payload.recordName.startsWith('_') || payload.recordName.length > MAX_NAME_LENGTH) {
@@ -264,7 +278,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         const stored = zone?.records.get(id.recordName);
 
         if (!isDefined(zone) || !isDefined(stored)) {
-            const code = isDefined(zone) ? ICloudErrorCode.UNKNOWN_ITEM : ICloudErrorCode.ZONE_NOT_FOUND;
+            const code = isDefined(zone) ? ICloudErrorCode.UNKNOWN_ITEM : cloud.missingCode(realOwner(id.ownerName), id.zoneName);
 
             return { ...idOf(id), isRetried: false, code, message: code };
         }
@@ -287,7 +301,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
 
             saves.forEach(payload => engine.saves.delete(keyOf(payload)));
             deletes.forEach(id => engine.deletes.delete(keyOf(id)));
-            events.push({
+            emit({
                 kind: CloudSyncEventKindEnum.SENT_CHANGES,
                 event: {
                     scope,
@@ -336,14 +350,20 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
                 })
             ),
         deleteZone: (_scope, zoneName) =>
-            call(Effect.suspend(() => (cloud.drop(person, zoneName) ? Effect.void : failWith(ICloudErrorCode.ZONE_NOT_FOUND)))),
+            call(Effect.suspend(() => (cloud.drop(person, zoneName) ? Effect.void : failWith(cloud.missingCode(person, zoneName))))),
         fetchRecord: (scope, zoneName, recordName) =>
-            run(() => {
-                const zone = findZone(scope, zoneName);
-                const stored = zone?.records.get(recordName);
+            call(
+                Effect.suspend(() => {
+                    const zone = findZone(scope, zoneName);
+                    const stored = cloud.hiddenNames.has(recordName) ? void 0 : zone?.records.get(recordName);
 
-                return isDefined(zone) && isDefined(stored) ? toFetched(zone, recordName, stored) : null;
-            }),
+                    if (cloud.purgedZones.has(`${person}|${zoneName}`)) {
+                        return failWith(ICloudErrorCode.USER_DELETED_ZONE);
+                    }
+
+                    return Effect.succeed(isDefined(zone) && isDefined(stored) ? toFetched(zone, recordName, stored) : null);
+                })
+            ),
         fetchZoneInventory: (scope, zoneName) =>
             call(
                 Effect.suspend(() => {
@@ -351,7 +371,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
 
                     return isDefined(zone)
                         ? Effect.succeed([...zone.records].map(([recordName, { recordType }]) => ({ recordName, recordType })))
-                        : failWith(ICloudErrorCode.ZONE_NOT_FOUND);
+                        : failWith(cloud.missingCode(person, zoneName));
                 })
             ),
         addPendingSaves: (scope, records) =>
@@ -409,7 +429,14 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
                     zone.members = null;
                 }
             }),
-        leaveShare: zoneName => run(() => void findZone(ICloudSyncScope.SHARED, zoneName)?.members?.delete(person)),
+        leaveShare: zoneName =>
+            call(
+                Effect.suspend(() =>
+                    findZone(ICloudSyncScope.SHARED, zoneName)?.members?.delete(person) === true
+                        ? Effect.void
+                        : failWith(ICloudErrorCode.ZONE_NOT_FOUND)
+                )
+            ),
         removeParticipant: (zoneName, participantId) =>
             run(() => void findZone(ICloudSyncScope.PRIVATE, zoneName)?.members?.delete(participantId))
     });

@@ -353,12 +353,14 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                 );
             }),
             acknowledge: Effect.fn('SyncFamilyCopyService.acknowledge')(function* (records: readonly SyncStoredCopyInterface[]) {
-                const me = yield* findPerson;
+                if (isNotEmptyArray(records)) {
+                    const me = yield* findPerson;
 
-                yield* Db.transaction(saveCopies(me, records));
+                    yield* Db.transaction(saveCopies(me, records));
+                }
             }),
             forget: Effect.fn('SyncFamilyCopyService.forget')(function* () {
-                const me = yield* findPerson;
+                const me = yield* findKnownPerson;
 
                 yield* Db.transaction(
                     Effect.gen(function* () {

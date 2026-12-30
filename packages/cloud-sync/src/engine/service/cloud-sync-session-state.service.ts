@@ -20,22 +20,26 @@ import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncEventKindEnum } from '../enum/cloud-sync-event-kind.enum';
 import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
 import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
+import { isOwnZoneName } from '../utils/is-own-zone-name.util';
 
 import type { SyncOwnerTransferRetryInterface } from '../../apply/interface/sync-owner-transfer-retry.interface';
 import type { SyncPausedZoneInterface } from '../../apply/interface/sync-paused-zone.interface';
 import type { SyncStoredCopyInterface } from '../../own/interface/sync-stored-copy.interface';
 import type { SyncStoredDocInterface } from '../../own/interface/sync-stored-doc.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
+import type { ICloudScopedEvent } from '../../transport/interface/icloud-scoped-event.interface';
 import type { CloudSyncDownloadInterface } from '../interface/cloud-sync-download.interface';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
 import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
+import type { CloudSyncEventType } from '../type/cloud-sync-event.type';
 import type { SyncZoneRegistryEntityInterface } from '@budgie/contracts';
 
 export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState>()('@budgie/cloud-sync/CloudSyncSessionState', {
@@ -79,7 +83,19 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const fetchedScopes = new Set<ICloudSyncScope>();
         const download = yield* Ref.make<CloudSyncDownloadInterface | null>(null);
 
-        const isSwitched = (): boolean => zones.get(PERSONAL_SYNC_ZONE)?.zoneName.startsWith(CLOUD_SYNC_RECORDS.ownZonePrefix) ?? false;
+        const engineRuns = new Map<ICloudSyncScope, object>();
+        const runByEvent = new WeakMap<ICloudScopedEvent, object>();
+
+        const isSwitched = (): boolean => isOwnZoneName(zones.get(PERSONAL_SYNC_ZONE)?.zoneName);
+
+        const lockedEvent = <A, E, R>(effect: Effect.Effect<A, E, R>, event: ICloudScopedEvent) =>
+            lock.withPermits(1)(
+                Effect.suspend(() => {
+                    const run = runByEvent.get(event);
+
+                    return isDefined(run) && run !== engineRuns.get(event.scope) ? Effect.void : effect;
+                })
+            );
 
         const registerPrivateZone = (zoneLabel: string, zoneName: string) =>
             zoneRegistryRepository.upsert({
@@ -171,8 +187,20 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                     )
                 ),
             locked: lock.withPermits(1),
-            lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-                lock.withPermits(1)(Effect.tapCause(effect, () => Ref.set(isBatchFailed, true))),
+            lockedEvent,
+            lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>, event: ICloudScopedEvent) =>
+                lockedEvent(
+                    Effect.tapCause(effect, () => Ref.set(isBatchFailed, true)),
+                    event
+                ),
+            engineRuns,
+            stampEvent: (item: CloudSyncEventType): CloudSyncEventType => {
+                if ('scope' in item.event && item.kind !== CloudSyncEventKindEnum.ACCOUNT_CHANGE) {
+                    runByEvent.set(item.event, engineRuns.get(item.event.scope) ?? {});
+                }
+
+                return item;
+            },
             isBatchFailed,
             session,
             zones,
@@ -248,6 +276,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 pushed.delete(itemKey);
             },
             clearTracking: (): void => {
+                engineRuns.clear();
                 ownerTransferRetries.clear();
                 pushed.clear();
                 itemKeyByRecordKey.clear();

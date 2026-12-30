@@ -22,6 +22,7 @@ import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { SyncAutomationService } from '../../automation/service/sync-automation.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudAccountChangeType } from '../../transport/enum/icloud-account-change-type.enum';
 import { ICloudAccountStatusEnum } from '../../transport/enum/icloud-account-status.enum';
@@ -41,6 +42,7 @@ import { CloudSyncSafetyCopy } from '../port/cloud-sync-safety-copy.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
 import { automateSyncApplyResult } from '../utils/automate-sync-apply-result.util';
+import { isZoneGone } from '../utils/is-zone-gone.util';
 
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
 import { CloudSyncHouseholdService } from './cloud-sync-household.service';
@@ -66,6 +68,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         const reconciliationService = yield* SyncRestoreReconciliationService;
         const pendingRepository = yield* SyncPendingRepository;
         const zoneRegistryRepository = yield* SyncZoneRegistryRepository;
+        const familyCopyService = yield* SyncFamilyCopyService;
         const state = yield* CloudSyncSessionState;
         const ownService = yield* CloudSyncOwnService;
         const drainService = yield* CloudSyncDrainService;
@@ -83,7 +86,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 return Option.some(switched.lineageId);
             }
 
-            const meta = yield* transport.fetchRecord(scope, CLOUD_SYNC_RECORDS.personalZoneName, CLOUD_SYNC_RECORDS.metaRecordName);
+            const meta = yield* ownService.findRecord(scope, CLOUD_SYNC_RECORDS.personalZoneName, CLOUD_SYNC_RECORDS.metaRecordName);
 
             return isDefined(meta)
                 ? Option.map(Schema.decodeUnknownOption(MetaFieldsSchema)(meta.encryptedFields), ({ lineageId }) => lineageId)
@@ -130,7 +133,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
             yield* stateStore.update({ stateSerialization: null, sharedStateSerialization: null, householdOwnerDisplayName: null });
             yield* Db.transaction(
                 Effect.gen(function* () {
-                    yield* ownService.forgetFamily;
+                    yield* familyCopyService.forget();
                     yield* resetRepository.clearPendingWork();
                     yield* zoneRegistryRepository.remove(HOUSEHOLD_SYNC_ZONE);
                     yield* zoneRegistryRepository.remove(state.attemptLabel);
@@ -168,7 +171,13 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
 
             const switched = yield* ownService.readSwitch();
 
-            return switched?.isDone === true ? { zoneName: switched.zone, records: new Map<string, SyncStoredDocInterface>() } : null;
+            if (switched?.isDone !== true) {
+                return null;
+            }
+
+            const names = yield* ownService.findDocNames(switched.zone);
+
+            return isDefined(names) ? { zoneName: switched.zone, records: new Map<string, SyncStoredDocInterface>() } : null;
         });
 
         const startEngineUnlocked = Effect.fnUntraced(function* (userRecordName: string) {
@@ -237,6 +246,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
             }
 
             yield* Ref.set(state.isBatchFailed, false);
+            state.engineRuns.set(scope, {});
             const startedFrom = yield* transport.startSync(scope, stateSerialization).pipe(
                 Effect.as(stateSerialization),
                 Effect.catchTag('CloudSyncTransportError', error =>
@@ -357,6 +367,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
             }
 
             yield* resetRepository.clearSyncedData();
+            yield* zoneRegistryRepository.remove(PERSONAL_SYNC_ZONE);
             yield* settingsRepository.update({ isOnboardingCompleted: true, cloudSyncEnabled: true });
             yield* identityRepository.adoptLineageId(zoneLineageId.value);
             yield* stateStore.update({
@@ -370,12 +381,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
         });
 
         const deleteOwnZone = (zoneName: string) =>
-            transport.deleteZone(scope, zoneName).pipe(
-                Effect.catchIf(
-                    error => error.code === ICloudErrorCode.ZONE_NOT_FOUND,
-                    () => Effect.void
-                )
-            );
+            transport.deleteZone(scope, zoneName).pipe(Effect.catchIf(isZoneGone, () => Effect.void));
 
         const keepThisDevice = Effect.fnUntraced(function* () {
             yield* safetyCopy.create;
@@ -388,7 +394,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                 yield* deleteOwnZone(CLOUD_SYNC_RECORDS.switchZoneName);
             }
 
-            yield* transport.deleteZone(scope, CLOUD_SYNC_RECORDS.personalZoneName);
+            yield* deleteOwnZone(CLOUD_SYNC_RECORDS.personalZoneName);
             yield* forgetZoneUnlocked();
             yield* patch({ blocked: null, fetchedRecordCount: 0, isInitialFetchComplete: false });
             yield* reconfigureUnlocked();

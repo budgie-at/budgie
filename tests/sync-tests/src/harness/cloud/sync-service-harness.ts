@@ -18,6 +18,7 @@ import {
     CloudSyncFetchService,
     CloudSyncHouseholdService,
     CloudSyncSentService,
+    CloudSyncSessionState,
     ICloudErrorCode,
     ICloudSyncScope
 } from '@budgie/cloud-sync';
@@ -321,7 +322,8 @@ export const makeSyncServiceLayer = (options: {
         CloudSyncEngineService.layer,
         CloudSyncFetchService.layer,
         CloudSyncHouseholdService.layer,
-        CloudSyncSentService.layer
+        CloudSyncSentService.layer,
+        CloudSyncSessionState.layer
     ).pipe(Layer.provideMerge(dependencies));
 };
 
@@ -393,9 +395,11 @@ export const syncService = Effect.gen(function* () {
     const sentService = yield* CloudSyncSentService;
     const engineService = yield* CloudSyncEngineService;
     const householdService = yield* CloudSyncHouseholdService;
+    const { stampEvent } = yield* CloudSyncSessionState;
 
     return {
         ...service,
+        stampEvent,
         stopEngine: engineService.stopEngineUnlocked(),
         handleFetchedChanges: fetchService.handleFetchedChanges,
         handleStateSerialization: fetchService.handleStateSerialization,

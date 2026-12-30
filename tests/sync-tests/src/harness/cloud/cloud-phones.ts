@@ -1,6 +1,6 @@
 import { PORTABLE_COPY_STATEMENTS } from '@app/@generic/drizzle/constant/portable-copy-statements.constant';
 import { IMPORTED_CLOUD_SYNC_STATE } from '@app/cloud-sync/constant/imported-cloud-sync-state.constant';
-import { CloudSyncEventKindEnum, CloudSyncHost, CloudSyncSafetyCopy, CloudSyncStateStore } from '@budgie/cloud-sync';
+import { CloudSyncHost, CloudSyncSafetyCopy, CloudSyncStateStore } from '@budgie/cloud-sync';
 import { Db } from '@budgie/contracts';
 import { expect } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
@@ -29,29 +29,6 @@ export type CloudPhone = Effect.Success<ReturnType<typeof openCloudPhone>>;
 
 const MAX_TURNS = 5000;
 const YIELDS = 30;
-
-const dispatch = (service: SyncServiceType, item: CloudSyncEventType) => {
-    switch (item.kind) {
-        case CloudSyncEventKindEnum.STATE_SERIALIZATION:
-            return service.handleStateSerialization(item.event);
-        case CloudSyncEventKindEnum.FETCHED_CHANGES:
-            return service.handleFetchedChanges(item.event);
-        case CloudSyncEventKindEnum.SENT_CHANGES:
-            return service.handleSentChanges(item.event);
-        case CloudSyncEventKindEnum.ZONE_CHANGE:
-            return service.handleZoneChange(item.event);
-        case CloudSyncEventKindEnum.WILL_FETCH:
-            return service.handleWillFetch(item.event);
-        case CloudSyncEventKindEnum.DID_FETCH:
-            return service.handleDidFetch(item.event);
-        case CloudSyncEventKindEnum.SHARE_ACCEPTED:
-            return service.handleShareAccepted(item.event);
-        case CloudSyncEventKindEnum.SHARE_CHANGED:
-            return service.handleShareChanged(item.event);
-        default:
-            return service.handleAccountChange(item.event);
-    }
-};
 
 const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: OwnDevice) {
     const person = `_${device.person}`;
@@ -110,7 +87,11 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
         const provide = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof layer> | Db>) =>
             effect.pipe(Effect.provideContext(services), Effect.provideService(Db, device.database));
 
-        return { client, scope, provide, service: yield* provide(syncService) };
+        const service = yield* provide(syncService);
+
+        client.network.onEvent = service.stampEvent;
+
+        return { client, scope, provide, service };
     });
     let session = yield* launch;
 
@@ -135,7 +116,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
             }
 
             if (isDefined(event)) {
-                yield* attempt(service => dispatch(service, event));
+                yield* attempt(service => service.dispatchEvent(event));
             } else if (!(yield* session.client.sendPending)) {
                 return;
             }
@@ -171,6 +152,13 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
         open,
         reopen,
         settle,
+        loseEvents: (isLost: (event: CloudSyncEventType) => boolean) =>
+            Effect.sync(() => {
+                const { events } = session.client;
+
+                events.push(...events.splice(0).filter(event => !isLost(event)));
+            }),
+        startFetch: Effect.suspend(() => session.provide(session.service.retry)).pipe(Effect.andThen(pause)),
         act: (effect: Parameters<typeof attempt>[0]) => Effect.andThen(attempt(effect), settle),
         crashAfter: (steps: number) =>
             Effect.sync(() => {

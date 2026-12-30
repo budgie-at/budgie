@@ -2,6 +2,7 @@ import {
     CloudSyncEventKindEnum,
     HouseholdShareService,
     HouseholdShareStateEnum,
+    ICloudShareChange,
     ICloudShareOutcome,
     ICloudSyncScope,
     ICloudZoneChangeReason
@@ -307,7 +308,7 @@ it.effect('copies in the family zone are emptied when the own zone is lost, unti
         const { cloud, phones, phone, tablet, partner } = yield* openFamily;
         const zoneName = yield* phone.zoneLabel;
 
-        [zoneName, 'switch-v3', 'Personal'].forEach(lost => cloud.drop('_a', lost));
+        [zoneName, 'switch-v3', 'Personal'].forEach(lost => cloud.purge('_a', lost));
 
         for (const each of [phone, tablet]) {
             yield* each.push({
@@ -327,5 +328,152 @@ it.effect('copies in the family zone are emptied when the own zone is lost, unti
         yield* settlePhones(cloud, phones);
         yield* expectSeen(partner, '_a', 1, 2);
         yield* expectSwitched(cloud, [phone, tablet]);
+    })
+);
+
+it.effect('a payment that moved to a private account is not published by a phone that does not know it yet', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, tablet } = yield* openFamily;
+        const hidden = yield* phone.seed.account({ title: 'Hidden' });
+        const [paymentId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-income'`);
+        const [accountId] = yield* phone.column<string>(
+            `SELECT sync_id AS value FROM accounts WHERE sync_zone = 'personal' AND external_id = 'mono-to'`
+        );
+
+        yield* phone.run(`UPDATE accounts SET title_search = LOWER(title) WHERE id = ${hidden.id}`);
+        yield* settlePhones(cloud, phones);
+        yield* phone.run(`UPDATE transactions SET to_account_id = ${hidden.id} WHERE external_id = 'a1-income'`);
+        yield* phone.edit(`UPDATE transaction_entries SET account_id = ${hidden.id}
+            WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'a1-income')`);
+        yield* phone.share(accountId);
+        yield* phone.sync;
+        cloud.hiddenNames.add(paymentId);
+        yield* tablet.startFetch;
+        yield* tablet.loseEvents(({ kind }) =>
+            [CloudSyncEventKindEnum.DID_FETCH, CloudSyncEventKindEnum.STATE_SERIALIZATION].includes(kind)
+        );
+        yield* tablet.settle;
+        yield* tablet.act(service => service.drain);
+        expect(copiesOf(cloud, '_a')).not.toContain(`copy/_a/${paymentId}`);
+        cloud.reveal();
+        yield* tablet.reopen;
+        yield* settlePhones(cloud, phones);
+        expect(cloud.saves.filter(save => save.endsWith(`copy/_a/${paymentId}`))).toEqual([]);
+        yield* expectSwitched(cloud, [phone, tablet]);
+    })
+);
+
+it.effect('a phone that was offline does not publish to an account that is private again', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, tablet, partner } = yield* openFamily;
+        const [accountId] = yield* phone.column<string>(
+            `SELECT sync_id AS value FROM accounts WHERE sync_zone = 'personal' AND external_id = 'mono-from'`
+        );
+
+        yield* tablet.setOffline(true);
+        yield* tablet.bank('a1-expense-offline', { seconds: 800 });
+        yield* phone.share(accountId, false);
+        yield* phone.sync;
+        yield* tablet.setOffline(false);
+
+        const [paymentId] = yield* tablet.column<string>(
+            `SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-expense-offline'`
+        );
+
+        yield* tablet.act(service => service.drain);
+        yield* settlePhones(cloud, [tablet, phone, partner]);
+        yield* phone.expectCount(`transactions WHERE external_id = 'a1-expense-offline'`, 1);
+        expect(cloud.saves.filter(save => save.endsWith(`copy/_a/${paymentId}`))).toEqual([]);
+        yield* expectSeen(partner, '_a', 0, 0);
+        yield* expectSwitched(cloud, phones.slice(0, 2));
+    })
+);
+
+it.effect('a person is removed only after their membership is gone from iCloud', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+        const remove = phone.ask(service => service.removeParticipant('_b'));
+
+        yield* phone.holdSends(true);
+        expect((yield* Effect.exit(remove))._tag).toBe('Failure');
+        expect(cloud.find('_a', FAMILY_ZONE)?.members?.has(partner.person)).toBe(true);
+        yield* phone.holdSends(false);
+        yield* phone.act(service => service.removeParticipant('_b'));
+        expect(copiesOf(cloud, '_b')).toEqual([]);
+        yield* settlePhones(cloud, phones);
+        yield* expectApart(cloud, phones);
+    })
+);
+
+it.effect('leaving a family that is gone still ends it on this phone', () =>
+    Effect.gen(function* () {
+        const { cloud, partner } = yield* openFamily;
+
+        cloud.drop('_a', FAMILY_ZONE);
+        yield* partner.ask(service => service.stopEngine);
+        yield* partner.act(service => service.leaveHousehold());
+        yield* expectSeen(partner, '_a', 0, 0);
+        yield* partner.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 0);
+        yield* partner.reopen;
+        yield* expectSwitched(cloud, [partner]);
+    })
+);
+
+it.effect('the end of the old share does not end the new family', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+
+        yield* phone.push({
+            kind: CloudSyncEventKindEnum.SHARE_CHANGED,
+            event: { zoneName: 'Household', change: ICloudShareChange.STOPPED }
+        });
+        yield* settlePhones(cloud, phones);
+        yield* expectSeen(partner, '_a', 1, 2);
+        yield* expectSeen(phone, '_b', 1, 2);
+    })
+);
+
+it.effect('records that arrive after the family ended do not bring it back', () =>
+    Effect.gen(function* () {
+        const { cloud, phones, phone, partner } = yield* openFamily;
+
+        yield* partner.edit(`UPDATE transactions SET comment = 'Late' WHERE external_id = 'b1-expense'`);
+        yield* partner.sync;
+        yield* phone.startFetch;
+        yield* phone.act(service => service.stopHouseholdSharing());
+        yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'household'`, 0);
+        yield* expectSeen(phone, '_b', 0, 0);
+        yield* settlePhones(cloud, phones);
+        yield* expectApart(cloud, phones);
+    })
+);
+
+it.effect('a full family zone does not hold back the own zone', () =>
+    Effect.gen(function* () {
+        const { cloud, partner } = yield* openFamily;
+        const edit = (comment: string) => partner.edit(`UPDATE transactions SET comment = '${comment}' WHERE external_id = 'b1-expense'`);
+        const [paymentId] = yield* partner.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'b1-expense'`);
+        const countSaves = () => cloud.saves.filter(save => save.startsWith('_b personal-v3-') && save.endsWith(paymentId)).length;
+
+        cloud.fullAccounts.add('_a');
+        yield* edit('First');
+        yield* partner.sync;
+
+        const before = countSaves();
+
+        yield* edit('Second');
+        yield* partner.act(service => service.drain);
+        expect(countSaves()).toBe(before + 1);
+    })
+);
+
+it.effect('sharing no accounts any more covers archived ones', () =>
+    Effect.gen(function* () {
+        const { phone } = yield* openFamily;
+
+        yield* sharing(phone, service => service.setShareEverything(true));
+        yield* phone.run(`UPDATE accounts SET deleted_at = 1 WHERE external_id = 'mono-to'`);
+        yield* sharing(phone, service => service.setShareEverything(false));
+        expect((yield* phone.provide(phone.copies.findSharing())).syncIds).toEqual([]);
     })
 );

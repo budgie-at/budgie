@@ -204,9 +204,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         });
 
         const drainOwnUnlocked = Effect.fnUntraced(function* () {
-            const staleScopes = yield* ownService.drain().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
-
-            yield* Effect.forEach(staleScopes, triggerSyncNow, { discard: true });
+            yield* ownService.drain().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
 
             if (state.isOwnZoneReady() && (yield* Ref.get(state.session)).isEngineRunning) {
                 yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));

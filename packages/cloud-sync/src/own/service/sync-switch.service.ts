@@ -161,6 +161,11 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
 
         const hasWaitingRecords = Effect.map(findIds('SELECT id FROM sync_pending LIMIT 1'), isNotEmptyArray);
 
+        const hasUnreadChanges = Effect.map(
+            findIds(`SELECT id FROM sync_outbox WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' LIMIT 1`),
+            isNotEmptyArray
+        );
+
         const load = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
             if (isEmptyArray(records) && (yield* hasWaitingRecords)) {
                 return yield* SyncSwitchStoppedError.make({ reason: SyncSwitchStopEnum.RECORDS_WAITING });
@@ -177,6 +182,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
 
         return {
             hasWaitingRecords,
+            hasUnreadChanges,
             addToZone: Effect.fn('SyncSwitchService.addToZone')(function* (records: readonly SyncStoredDocInterface[]) {
                 yield* Db.transaction(Effect.andThen(load(records), markRepository.markUnknown));
             }),

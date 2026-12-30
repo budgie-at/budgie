@@ -23,7 +23,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { syncAccountBalanceRefresherLayer } from '../../apply/layer/sync-account-balance-refresher.layer';
-import { CLOUD_SYNC_RECORDS } from '../../engine/constant/cloud-sync-records.constant';
+import { isOwnZoneName } from '../../engine/utils/is-own-zone-name.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
 import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
 import { HouseholdShareStateEnum } from '../enum/household-share-state.enum';
@@ -53,9 +53,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
         const familyCopyService = yield* SyncFamilyCopyService;
 
-        const isSwitched = zoneRegistryRepository
-            .findByLabel(PERSONAL_SYNC_ZONE)
-            .pipe(Effect.map(zone => zone?.zoneName.startsWith(CLOUD_SYNC_RECORDS.ownZonePrefix) ?? false));
+        const isSwitched = zoneRegistryRepository.findByLabel(PERSONAL_SYNC_ZONE).pipe(Effect.map(zone => isOwnZoneName(zone?.zoneName)));
 
         const isAvailable = Effect.gen(function* () {
             const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
@@ -573,7 +571,6 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
 
         return {
             isAvailable,
-            findShareEverything: repository.findShareEverything,
             findShareEverythingState: Effect.fn('HouseholdShareService.findShareEverythingState')(function* () {
                 const isHouseholdAvailable = yield* isAvailable;
                 const includesLaterAccounts = !(yield* isSwitched);
@@ -621,7 +618,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
                 }
 
                 if (yield* isSwitched) {
-                    const accountIds = yield* repository.findLiveAccountIds;
+                    const accountIds = yield* isEnabled ? repository.findLiveAccountIds : findSharedAccountIds;
                     const target = isEnabled ? HOUSEHOLD_SYNC_ZONE : PERSONAL_SYNC_ZONE;
 
                     yield* moveAccountRows(accountIds, PERSONAL_SYNC_ZONE, target, null);

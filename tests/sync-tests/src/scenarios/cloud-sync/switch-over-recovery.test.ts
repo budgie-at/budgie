@@ -113,7 +113,7 @@ it.effect('a reset of the encryption key writes everything to a new zone without
         const before = yield* phone.column(LIVE);
 
         for (const lost of [zoneName, 'switch-v3', 'Personal']) {
-            cloud.drop('_a', lost);
+            cloud.purge('_a', lost);
         }
 
         for (const each of phones) {
@@ -134,30 +134,39 @@ it.effect('a reset of the encryption key writes everything to a new zone without
     })
 );
 
-it.effect.each([CloudSyncLineageChoiceEnum.USE_ICLOUD_DATA, CloudSyncLineageChoiceEnum.KEEP_THIS_DEVICE])(
-    'a phone with other data still asks first, and does what was chosen: %s',
-    choice =>
-        Effect.gen(function* () {
-            const { cloud, phones } = yield* openCloudPhones(['a1', 'a2']);
-            const [phone, tablet] = phones;
+it.effect.each([
+    { choice: CloudSyncLineageChoiceEnum.USE_ICLOUD_DATA, isOldZone: false },
+    { choice: CloudSyncLineageChoiceEnum.USE_ICLOUD_DATA, isOldZone: true },
+    { choice: CloudSyncLineageChoiceEnum.KEEP_THIS_DEVICE, isOldZone: false }
+])('a phone with other data still asks first, and does what was chosen: $choice, knows another zone: $isOldZone', ({ choice, isOldZone }) =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openCloudPhones(['a1', 'a2']);
+        const [phone, tablet] = phones;
 
-            yield* Effect.forEach(phones, seedPhone);
-            yield* tablet.run(`UPDATE settings SET lineage_id = 'other'`);
-            yield* phone.open;
-            yield* settlePhones(cloud, [phone]);
+        yield* Effect.forEach(phones, seedPhone);
+        yield* tablet.run(`UPDATE settings SET lineage_id = 'other'`);
+        yield* phone.open;
+        yield* settlePhones(cloud, [phone]);
+        cloud.purge('_a', 'Personal');
 
-            const [inCloud, onTablet] = [yield* phone.column(LIVE), yield* tablet.column(LIVE)];
+        if (isOldZone) {
+            cloud.ensure('_a', 'personal-v3-old');
+            yield* tablet.run(`INSERT INTO sync_zone_registry (zone_label, zone_name, owner_name, database_scope, role)
+                    VALUES ('personal', 'personal-v3-old', '__defaultOwner__', 'PRIVATE', 'OWNER')`);
+        }
 
-            yield* tablet.open;
-            expect(tablet.statuses.at(-1)?.status).toBe(CloudSyncStatusEnum.LINEAGE_CONFLICT);
-            expect(yield* tablet.column(LIVE)).toEqual(onTablet);
-            yield* tablet.act(service => service.resolveLineageConflict(choice));
-            yield* settlePhones(cloud, [tablet]);
-            yield* expectSwitched(cloud, [tablet]);
-            expect(yield* tablet.column(LIVE)).toEqual(choice === CloudSyncLineageChoiceEnum.USE_ICLOUD_DATA ? inCloud : onTablet);
-            yield* phone.sync;
-            expect(yield* phone.column(LIVE)).toEqual(inCloud);
-        })
+        const [inCloud, onTablet] = [yield* phone.column(LIVE), yield* tablet.column(LIVE)];
+
+        yield* tablet.open;
+        expect(tablet.statuses.at(-1)?.status).toBe(CloudSyncStatusEnum.LINEAGE_CONFLICT);
+        expect(yield* tablet.column(LIVE)).toEqual(onTablet);
+        yield* tablet.act(service => service.resolveLineageConflict(choice));
+        yield* settlePhones(cloud, [tablet]);
+        yield* expectSwitched(cloud, [tablet]);
+        expect(yield* tablet.column(LIVE)).toEqual(choice === CloudSyncLineageChoiceEnum.USE_ICLOUD_DATA ? inCloud : onTablet);
+        yield* phone.sync;
+        expect(yield* phone.column(LIVE)).toEqual(inCloud);
+    })
 );
 
 it.effect('a restored backup does not bring back a merge that was undone after it', () =>
