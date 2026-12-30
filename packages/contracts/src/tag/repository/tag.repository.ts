@@ -9,6 +9,7 @@ import { TRANSLATION_RESET } from '../../@generic/constant/translation-reset.con
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
 import { makeTranslatableRepository } from '../../@generic/utils/make-translatable-repository.util';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { TRANSACTION_TAGS_PREFER_USER_SOURCE_CONFLICT } from '../../transaction-tags/constant/transaction-tags-prefer-user-source-conflict.constant';
 import { TransactionTagsEntityTable } from '../../transaction-tags/table/transaction-tags-entity.table';
@@ -113,15 +114,16 @@ export class TagRepository extends Context.Service<TagRepository>()('@budgie/con
 
             return Db.query(db =>
                 db.query.TagEntityTable.findMany({
-                    ...(isNotEmptyString(search.trim()) && {
-                        where: {
+                    where: {
+                        RAW: isOwnRow,
+                        ...(isNotEmptyString(search.trim()) && {
                             OR: [
                                 { titleSearch: { like: pattern } },
                                 { RAW: (table, { like, sql }) => like(sql<string>`LOWER(COALESCE(${table.titleEn}, ''))`, pattern) },
                                 { RAW: (table, { like, sql }) => like(sql<string>`LOWER(COALESCE(${table.titleTags}, ''))`, pattern) }
                             ]
-                        }
-                    })
+                        })
+                    }
                 })
             );
         }

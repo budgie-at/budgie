@@ -379,7 +379,7 @@ describe('consolidation/removed-transfer-income', () => {
 
             expect(isNotEmptyArray(yield* markers)).toBe(true);
             expect(yield* repository.countAllActive).toBe(0);
-            expect(yield* repository.getAllAfter(null, 10)).toEqual([]);
+            expect(yield* repository.getOwnAfter(null, 10)).toEqual([]);
             expect(yield* repository.getTransactionTimeByAccountId(savings.id, 'earliest')).toBe(null);
             expect(yield* repository.findExternalSourcesByAccountId(savings.id)).toEqual([]);
             expect(yield* repository.findDeletedExternalIdsByExternalSource(ExternalSourceEnum.MONOBANK)).toEqual([]);

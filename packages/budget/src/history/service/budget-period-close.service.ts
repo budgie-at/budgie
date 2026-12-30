@@ -1,4 +1,4 @@
-import { BudgetLimitSourceEnum, BudgetRolloverModeEnum, Db } from '@budgie/contracts';
+import { BudgetLimitSourceEnum, BudgetRolloverModeEnum, Db, OWN_SYNC_ZONES } from '@budgie/contracts';
 import { addMilliseconds } from 'date-fns/addMilliseconds';
 import { addMonths } from 'date-fns/addMonths';
 import { min } from 'date-fns/min';
@@ -59,7 +59,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
         });
 
         const resolveOverallLimit = Effect.fnUntraced(function* (
-            budget: Pick<BudgetEntityInterface, 'instrumentId' | 'overallLimit' | 'limitSource' | 'syncZone'>,
+            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId' | 'overallLimit' | 'limitSource'>,
             window: BudgetPeriodWindowInterface
         ) {
             if (budget.limitSource === BudgetLimitSourceEnum.FIXED) {
@@ -70,7 +70,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 window.periodStart,
                 window.nextPeriodStart,
                 budget.instrumentId,
-                budget.syncZone
+                budget.id
             );
             const incomeReceived = computeIncomeReceived(entries, budget.instrumentId);
 
@@ -78,7 +78,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
         });
 
         const loadClosedSpend = (
-            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId' | 'syncZone'>,
+            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
             limitedCategoryIds: ReadonlySet<number>,
             isReconstructed: boolean
         ) =>
@@ -88,7 +88,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                         window.periodStart,
                         window.nextPeriodStart,
                         budget.instrumentId,
-                        budget.syncZone
+                        budget.id
                     );
 
                     return { spent, fundCovered: NO_FUND_COVERED, draws: [] };
@@ -111,7 +111,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
         const makeSnapshotPeriod = (
             budget: Pick<
                 BudgetEntityInterface,
-                'id' | 'instrumentId' | 'overallLimit' | 'otherLimit' | 'otherRolloverMode' | 'limitSource' | 'syncZone'
+                'id' | 'instrumentId' | 'overallLimit' | 'otherLimit' | 'otherRolloverMode' | 'limitSource'
             >,
             categoryLimits: readonly BudgetCategoryLimitEntityInterface[],
             isReconstructed: boolean
@@ -199,7 +199,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
         };
 
         const refreshRecentPeriods = Effect.fnUntraced(function* (
-            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId' | 'syncZone'>,
+            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
             recentSnapshots: readonly BudgetPeriodSnapshotWithCategoriesEntityInterface[]
         ) {
             const refreshable = recentSnapshots.filter(snapshot => !snapshot.isReconstructed).reverse();
@@ -216,12 +216,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 ),
                 1
             );
-            const entries = yield* budgetRepository.findBudgetSpentEntries(
-                periodStart,
-                nextPeriodStart,
-                budget.instrumentId,
-                budget.syncZone
-            );
+            const entries = yield* budgetRepository.findBudgetSpentEntries(periodStart, nextPeriodStart, budget.instrumentId, budget.id);
             const snapshotUpdates: {
                 readonly id: number;
                 readonly input: { readonly overallSpent: number; readonly otherSpent: number; readonly otherCarriedIn: number };
@@ -261,7 +256,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
         });
 
         const loadPriorConsumption = Effect.fnUntraced(function* (
-            budget: Pick<BudgetEntityInterface, 'instrumentId' | 'syncZone'>,
+            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
             fund: BudgetSinkingFundEntityInterface,
             firstWindow: BudgetPeriodWindowInterface
         ) {
@@ -275,7 +270,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 dueWindow.periodStart,
                 min([dueWindow.nextPeriodStart, firstWindow.periodStart]),
                 budget.instrumentId,
-                budget.syncZone
+                budget.id
             );
 
             return matchFundSpend(toBudgetCurrencyEntries(rows, budget.instrumentId), [fund]).reduce(
@@ -432,7 +427,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             closeDuePeriods: Effect.fn('BudgetPeriodCloseService.closeDuePeriods')(function* (now: Date) {
                 const budget = yield* budgetRepository.findMain;
 
-                if (!isDefined(budget) || !isPositiveNumber(budget.instrumentId)) {
+                if (!isDefined(budget) || !OWN_SYNC_ZONES.includes(budget.syncZone) || !isPositiveNumber(budget.instrumentId)) {
                     return;
                 }
 

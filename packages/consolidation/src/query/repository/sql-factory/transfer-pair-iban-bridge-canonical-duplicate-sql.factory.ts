@@ -4,7 +4,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL } from '../../../shared/constant/iban-bridge-consolidation-types-sql.constant';
@@ -116,7 +117,7 @@ export const IBAN_BRIDGE_CANONICAL_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND source_expense_tx.external_id IS NOT NULL
                     AND source_expense_tx.external_id != ''
                     AND source_expense_tx.deleted_at IS NULL
-                    AND source_expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND source_expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('source_expense_tx')}
                 INNER JOIN accounts source_account ON
                     source_account.id = source_expense_entry.account_id
                     AND source_account.deleted_at IS NULL
@@ -135,7 +136,7 @@ export const IBAN_BRIDGE_CANONICAL_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     AND target_income_tx.external_id IS NOT NULL
                     AND target_income_tx.external_id != ''
                     AND target_income_tx.deleted_at IS NULL
-                    AND target_income_tx.consolidation_parent_transaction_id IS NULL
+                    AND target_income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('target_income_tx')}
                     AND target_income_tx.operated_at BETWEEN source_expense_tx.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND source_expense_tx.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('target_income_tx.operated_at')}
@@ -150,7 +151,7 @@ export const IBAN_BRIDGE_CANONICAL_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transactions canonical_tx ON
                     canonical_tx.type = '${TransactionTypeEnum.TRANSFER}'
                     AND canonical_tx.deleted_at IS NULL
-                    AND canonical_tx.consolidation_parent_transaction_id IS NULL
+                    AND canonical_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('canonical_tx')}
                     AND canonical_tx.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
                     AND canonical_tx.from_account_id = source_account.id
                     AND canonical_tx.to_account_id = target_account.id

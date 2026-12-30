@@ -3,7 +3,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
@@ -75,7 +76,7 @@ export const IBAN_BRIDGE_DUPLICATE_PAIR_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transactions bridge_tx ON
                     bridge_tx.type = '${TransactionTypeEnum.TRANSFER}'
                     AND bridge_tx.deleted_at IS NULL
-                    AND bridge_tx.consolidation_parent_transaction_id IS NULL
+                    AND bridge_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bridge_tx')}
                     AND bridge_tx.updated_by IS NULL
                     AND bridge_tx.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}'
                     AND bridge_tx.from_account_id = pair_tx.from_account_id
@@ -88,7 +89,7 @@ export const IBAN_BRIDGE_DUPLICATE_PAIR_CANDIDATES_SQL = scopedSql`
                     AND ABS(bridge_target_entry.amount - pair_target_entry.amount) <= ${CANONICAL_CENT_TOLERANCE_AMOUNT}
                 WHERE pair_tx.type = '${TransactionTypeEnum.TRANSFER}'
                     AND pair_tx.deleted_at IS NULL
-                    AND pair_tx.consolidation_parent_transaction_id IS NULL
+                    AND pair_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('pair_tx')}
                     AND pair_tx.updated_by IS NULL
                     AND pair_tx.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
                     ${operatedAtScopeSql('pair_tx.operated_at')}

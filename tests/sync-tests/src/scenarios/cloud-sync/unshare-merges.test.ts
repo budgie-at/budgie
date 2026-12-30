@@ -48,23 +48,6 @@ const refundPair = (phone: Edits) =>
         yield* phone.refresh;
     });
 
-const topUp = (phone: Edits) =>
-    Effect.gen(function* () {
-        yield* phone.seed.directTransfer({
-            exchangeRate: 1,
-            operatedAt: new Date('2026-10-01T10:00:00Z'),
-            sourceAccountId: yield* phone.accountId(),
-            sourceAmount: AMOUNT,
-            sourceEntryExchangeRate: 1,
-            targetAccountId: yield* phone.accountId('mono-to'),
-            targetAmount: AMOUNT,
-            toIban: null,
-            title: 'Top up'
-        });
-        yield* phone.run(`UPDATE transactions SET external_id = 'top-up' WHERE title = 'Top up'`);
-        yield* phone.refresh;
-    });
-
 const AFTER_START = 180 * 86_400;
 
 const removedIncome = (phone: Edits) =>
@@ -298,7 +281,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 const { deviceB, phone, tablet, exchange } = yield* startShared('none', [shared], zones, delivery);
 
                 yield* phone.seed.category('Custom');
-                yield* topUp(phone);
+                yield* phone.topUp;
                 yield* phone.absorb('tx-expense', 'top-up', 'MANUAL_EXPENSE_DUPLICATE');
                 yield* exchange;
                 expect(yield* tablet.state).toEqual(yield* phone.state);
@@ -454,7 +437,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 Effect.gen(function* () {
                     const { deviceB, clouds, phone, tablet, exchange } = yield* startShared('none', [], zones, delivery);
 
-                    yield* topUp(phone);
+                    yield* phone.topUp;
                     yield* exchange;
                     yield* shareAndUpload(testDb, clouds, yield* phone.accountId(shared));
                     yield* exchange;
@@ -591,8 +574,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
             Effect.gen(function* () {
                 const { deviceB, clouds, phone, tablet, exchange } = yield* startShared('none', [], zones, delivery);
 
-                yield* topUp(phone);
-                yield* phone.refresh;
+                yield* phone.topUp;
                 yield* exchange;
                 const before = yield* phone.state;
 
@@ -634,7 +616,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 Effect.gen(function* () {
                     const { clouds, phone, tablet, exchange, replaceOnTablet } = yield* startShared('empty', [], zones, delivery);
 
-                    yield* topUp(phone);
+                    yield* phone.topUp;
                     yield* phone.openAccount('mono-new');
                     yield* exchange;
                     yield* Effect.forEach([...shared, 'mono-new'], name =>
@@ -643,7 +625,15 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                     yield* exchange;
                     yield* phone.save('top-up', { amounts: [7, 7] }, 60);
                     yield* replaceOnTablet(replaced);
-                    yield* phone.expectState({ balances: [-AMOUNT, AMOUNT], pending: 0, outbox: [], hollow: 0, entriesOfDeleted: 0 });
+                    const amount = 'order' in delivery ? AMOUNT : EDITED_AMOUNT;
+
+                    yield* phone.expectState({
+                        balances: [-amount, amount],
+                        pending: 0,
+                        outbox: [],
+                        hollow: 0,
+                        entriesOfDeleted: 0
+                    });
                     yield* expectSame(phone, tablet);
                 })
         );
@@ -721,7 +711,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                 Effect.gen(function* () {
                     const { deviceB, phone, tablet, exchange, syncFromTablet } = yield* startShared('none', shared, zones, delivery);
 
-                    yield* topUp(phone);
+                    yield* phone.topUp;
                     yield* phone.absorb('tx-expense', 'top-up', 'MANUAL_EXPENSE_DUPLICATE');
                     yield* exchange;
                     yield* phone.comment('top-up');
@@ -754,6 +744,62 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                     yield* other.deleteAccount('mono-to');
                     yield* syncFromTablet;
                     yield* phone.expectState({ balances: [-4 * AMOUNT, AMOUNT], merges: ['REFUND'], pending: 0, outbox: [], hollow: 0 });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
+        it.effect.each(orders)(
+            'keeps the money when one account of a transfer is un-shared and the other one replaced: %j',
+            ({ zones, delivery }) =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds, phone, tablet, exchange, replaceOnTablet } = yield* startShared(
+                        'automatic',
+                        ['mono-to'],
+                        zones,
+                        delivery
+                    );
+
+                    yield* phone.openAccount('mono-new');
+                    yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-new'));
+                    yield* exchange;
+                    yield* unshareOn(deviceB, 'mono-to');
+                    yield* replaceOnTablet('mono-from');
+                    yield* phone.expectState({ balances: [-AMOUNT, AMOUNT], outbox: [], hollow: 0 });
+                    yield* expectSame(phone, tablet);
+                })
+        );
+
+        it.effect.each(orders)(
+            'removes an expense from a member when it was moved to a private account and deleted: %j',
+            ({ zones, delivery }) =>
+                Effect.gen(function* () {
+                    const { phone, tablet, exchangeWithMember } = yield* startShared(
+                        'none',
+                        ['mono-from'],
+                        zones,
+                        delivery,
+                        SyncZoneRoleEnum.PARTICIPANT
+                    );
+
+                    yield* exchangeWithMember;
+                    yield* phone.seed.account({ externalId: 'mono-new' });
+                    yield* phone.move('tx-expense', 'mono-new');
+                    yield* phone.remove('tx-expense');
+                    yield* exchangeWithMember;
+                    yield* tablet.expectState({ balances: [AMOUNT], pending: 0, outbox: [] });
+                })
+        );
+
+        it.effect.each(orders)(
+            'leaves nothing waiting when the shared part of an unsent merge is deleted elsewhere: %j',
+            ({ zones, delivery }) =>
+                Effect.gen(function* () {
+                    const { deviceB, phone, tablet, syncFromTablet } = yield* startShared('none', ['mono-to'], zones, delivery);
+
+                    yield* phone.insertMerge('late', 'tx-expense', 'tx-income');
+                    yield* editsOf(deviceB).remove('tx-income', 'hard');
+                    yield* syncFromTablet;
+                    yield* phone.expectState({ merges: [], pending: 0, outbox: [], hollow: 0 });
                     yield* expectSame(phone, tablet);
                 })
         );

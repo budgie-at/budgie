@@ -1,4 +1,22 @@
-import { and, asc, count, countDistinct, desc, eq, getTableColumns, inArray, isNotNull, isNull, like, max, or, sql } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    count,
+    countDistinct,
+    desc,
+    eq,
+    getTableColumns,
+    inArray,
+    isNotNull,
+    isNull,
+    like,
+    max,
+    not,
+    notExists,
+    notInArray,
+    or,
+    sql
+} from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -14,6 +32,7 @@ import { makeTranslatableRepository } from '../../@generic/utils/make-translatab
 import { DefaultCategoryTranslationEntityTable } from '../../category-translation/table/default-category-translation-entity.table';
 import { PERSONAL_SYNC_ZONE } from '../../cloud-sync/constant/personal-sync-zone.constant';
 import { deriveSeedSyncId } from '../../cloud-sync/utils/derive-seed-sync-id.util';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { CommentEmbeddingEntityTable } from '../../comment-embedding/table/comment-embedding-entity.table';
 import { MerchantEmbeddingEntityTable } from '../../merchant-embedding/table/merchant-embedding-entity.table';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
@@ -142,12 +161,32 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                         .set({ categoryId: toCategoryId })
                         .where(eq(TransactionEntryEntityTable.categoryId, fromCategoryId))
                 ),
-            truncate: (includeDefault: boolean) =>
-                Db.query(db =>
-                    db
-                        .delete(CategoryEntityTable)
-                        .where(includeDefault ? eq(CategoryEntityTable.isSystemCategory, false) : eq(CategoryEntityTable.isDefault, false))
-                ),
+            truncateOwnCustom: Db.query(db =>
+                db.delete(CategoryEntityTable).where(
+                    and(
+                        isOwnRow(CategoryEntityTable),
+                        eq(CategoryEntityTable.isDefault, false),
+                        notInArray(
+                            CategoryEntityTable.syncId,
+                            db
+                                .select({ syncId: CategoryEntityTable.syncId })
+                                .from(CategoryEntityTable)
+                                .where(not(isOwnRow(CategoryEntityTable)))
+                        ),
+                        notExists(
+                            db
+                                .select({ id: TransactionEntryEntityTable.id })
+                                .from(TransactionEntryEntityTable)
+                                .where(
+                                    and(
+                                        eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id),
+                                        not(isOwnRow(TransactionEntryEntityTable))
+                                    )
+                                )
+                        )
+                    )
+                )
+            ),
             findAllNonSystemLocalized: (language: LanguageEnum, syncZone: string = PERSONAL_SYNC_ZONE) =>
                 Db.query(db =>
                     buildLocalizedCategoryBaseQuery(db, language).where(
@@ -215,7 +254,7 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                 Db.query(db => buildLocalizedCategoryBaseQuery(db, language).where(inArray(CategoryEntityTable.id, ids))),
             findAllNonSystem: Db.query(db =>
                 db.query.CategoryEntityTable.findMany({
-                    where: { isSystemCategory: false }
+                    where: { RAW: isOwnRow, isSystemCategory: false }
                 })
             )
         };

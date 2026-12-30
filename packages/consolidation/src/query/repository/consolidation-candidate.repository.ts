@@ -8,6 +8,7 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { ConsolidationRunCapabilities } from '../../auto/state/consolidation-run-capabilities';
 
 import { APPLE_PAY_CAPTURE_DUPLICATE_CANDIDATES_SQL } from './sql-factory/apple-pay-capture-duplicate-candidate-sql.factory';
+import { buildFamilyTransferCandidatesSql } from './sql-factory/family-transfer-candidate-sql.factory';
 import { buildHouseholdManualAccountTransferCandidatesSql } from './sql-factory/household-manual-account-transfer-candidate-sql.factory';
 import { MANUAL_EXPENSE_DUPLICATE_CANDIDATES_SQL } from './sql-factory/manual-expense-duplicate-candidate-sql.factory';
 import { buildP2pFiatAtomicCandidateSql } from './sql-factory/p2p-fiat-atomic-candidate-sql.factory';
@@ -110,6 +111,10 @@ export class ConsolidationCandidateRepository extends Context.Service<Consolidat
                         : Effect.succeed([]),
                 findHouseholdManualAccountTransferCandidates: (scope: ConsolidationScanScopeInterface | null) =>
                     find<HouseholdManualAccountTransferCandidateInterface>(buildHouseholdManualAccountTransferCandidatesSql(scope)),
+                findFamilyTransferIds: (scope: ConsolidationScanScopeInterface | null) =>
+                    find<{ readonly id: number }>(buildFamilyTransferCandidatesSql(scope)).pipe(
+                        Effect.map(rows => rows.map(({ id }) => id))
+                    ),
                 findAtmCashWithdrawalCandidatesByIds: (transactionIds: readonly number[]) =>
                     isNotEmptyArray(transactionIds)
                         ? find<AtmCashWithdrawalCandidateInterface>(buildAtmCashWithdrawalCandidatesSql(null, transactionIds))

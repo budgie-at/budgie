@@ -4,7 +4,8 @@ import {
     ExternalSourceEnum,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { ARCHIVED_SOURCE_EXPENSE_DUPLICATE_BUCKET } from '../../../shared/constant/archived-source-expense-duplicate-bucket.constant';
@@ -68,7 +69,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     ON income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND income_tx.external_source IN ('${ExternalSourceEnum.PRIVATBANK}', '${ExternalSourceEnum.MONOBANK}')
                     AND income_tx.deleted_at IS NULL
-                    AND income_tx.consolidation_parent_transaction_id IS NULL
+                    AND income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('income_tx')}
                     AND income_tx.operated_at BETWEEN existing_transfer.operated_at - ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                 INNER JOIN transaction_entries income_entry INDEXED BY transaction_entries_live_transaction_account_amount_idx ON
@@ -89,7 +90,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.external_source = '${ExternalSourceEnum.MONOBANK}'
                     AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('existing_transfer')}
                     AND existing_transfer.consolidation_type IS NULL
                     AND existing_transfer.from_account_id IS NOT NULL
                     AND existing_transfer.to_account_id IS NOT NULL
@@ -146,7 +147,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                     ON income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND income_tx.external_source = '${ExternalSourceEnum.PRIVATBANK}'
                     AND income_tx.deleted_at IS NULL
-                    AND income_tx.consolidation_parent_transaction_id IS NULL
+                    AND income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('income_tx')}
                     AND income_tx.operated_at BETWEEN existing_transfer.operated_at - ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('income_tx.operated_at')}
@@ -171,7 +172,7 @@ export const EXISTING_TRANSFER_INCOME_DUPLICATE_CANDIDATES_SQL = scopedSql`
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.external_source = '${ExternalSourceEnum.MONOBANK}'
                     AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('existing_transfer')}
                     AND existing_transfer.consolidation_type IS NULL
                     AND existing_transfer.from_account_id IS NOT NULL
                     AND existing_transfer.to_account_id IS NOT NULL

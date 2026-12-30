@@ -96,7 +96,7 @@ export class OnboardingService extends Context.Service<OnboardingService>()('@bu
             function* (accounts: readonly OnboardingAccountOptionInterface[]) {
                 const { defaultInstrumentId } = yield* settingsRepository.getSettings();
                 const instrumentId = defaultInstrumentId ?? DEFAULT_INSTRUMENT.id;
-                const existingAccounts = yield* accountRepository.getAllActiveAccounts;
+                const existingAccounts = yield* accountRepository.findOwnActiveAccounts;
                 const existingTypes = new Set(existingAccounts.map(existingAccount => existingAccount.type));
                 const accountsToCreate = accounts.filter(account => !existingTypes.has(account.type));
 

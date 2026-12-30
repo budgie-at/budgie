@@ -109,11 +109,13 @@ export const editsOf = (database: DB) => {
     const withServices = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof mergeServices> | Db>) =>
         effect.pipe(Effect.provide(mergeServices), Effect.provideService(Db, database));
     const onServices = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof mergeServices> | Db>) =>
-        withServices(effect).pipe(Effect.andThen(assertStoredBalancesMatchLedger(database)));
+        withServices(effect).pipe(Effect.tap(assertStoredBalancesMatchLedger(database)));
     const undoById = (id: number) => onServices(Effect.flatMap(TransactionService, service => service.revertConsolidationByUser(id)));
 
     return {
         seed,
+        onServices,
+        undoById,
         refresh,
         run,
         edit,
@@ -162,6 +164,20 @@ export const editsOf = (database: DB) => {
                     })
                 );
             }),
+        topUp: Effect.gen(function* () {
+            yield* seed.directTransfer({
+                exchangeRate: 1,
+                operatedAt: new Date('2026-10-01T10:00:00Z'),
+                sourceAccountId: yield* accountId(),
+                sourceAmount: AMOUNT,
+                sourceEntryExchangeRate: 1,
+                targetAccountId: yield* accountId('mono-to'),
+                targetAmount: AMOUNT,
+                toIban: null,
+                title: 'Top up'
+            });
+            yield* edit(`UPDATE transactions SET external_id = 'top-up' WHERE title = 'Top up'`);
+        }),
         capture: (seconds: number) =>
             Effect.gen(function* () {
                 yield* seed.manualExpense({
@@ -247,6 +263,10 @@ export const editsOf = (database: DB) => {
             Effect.flatMap(accountId(externalId), id =>
                 onServices(Effect.flatMap(AccountArchiveService, service => service.archiveById(id)))
             ),
+        external: (externalId: string) =>
+            Effect.flatMap(accountId(externalId), id =>
+                onServices(Effect.flatMap(AccountArchiveService, service => service.markExternalById(id)))
+            ),
         restore: (externalId: string) =>
             Effect.flatMap(accountId(externalId), id =>
                 onServices(Effect.flatMap(AccountArchiveService, service => service.restoreById(id)))
@@ -258,7 +278,8 @@ export const editsOf = (database: DB) => {
         openAccount: (externalId: string, instrumentCode?: string) =>
             run(
                 `INSERT INTO accounts (title, type, instrument_id, external_id, icon, is_active, sync_id, sync_zone, nature)
-                SELECT ?1, type, COALESCE((SELECT id FROM instruments WHERE code = ?2), instrument_id), ?1, icon, is_active, ?1, sync_zone, nature FROM accounts WHERE external_id = 'mono-from'`,
+                SELECT ?1, type, COALESCE((SELECT id FROM instruments WHERE code = ?2), instrument_id), ?1, icon, is_active, ?1, sync_zone, nature FROM accounts
+                ORDER BY external_id = 'mono-from' DESC, sync_zone = 'personal' DESC, id LIMIT 1`,
                 externalId,
                 instrumentCode ?? ''
             ),
@@ -392,3 +413,10 @@ export const editsOf = (database: DB) => {
         )
     };
 };
+
+export const nestInNewMerge = ({ run, consolidate }: Pick<ReturnType<typeof editsOf>, 'run' | 'consolidate'>) =>
+    Effect.all([
+        run(`UPDATE transactions SET external_id = 'legacy' WHERE deleted_at IS NULL AND consolidation_type = 'TRANSFER_PAIR'`),
+        consolidate,
+        run(`UPDATE transactions SET external_id = NULL WHERE external_id = 'legacy'`)
+    ]);

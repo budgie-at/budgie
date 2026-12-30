@@ -298,6 +298,7 @@ describe('enable-banking/authorization', () => {
             const malformed = yield* seedEnableBankingAccount({ hash: 'hash-schema', token: buildEnableBankingToken('session-schema-id') });
             enableBankingStub.session('session-secret-id', [{ uid: 'uid-secret', hash: 'hash-secret' }]);
             enableBankingStub.balancesError('uid-secret', { status: 500, error: 'ASPSP_ERROR' });
+            enableBankingStub.transactions('uid-secret', () => ({ status: 500, error: 'ASPSP_ERROR' }));
             mockServer.use(
                 http.get('https://api.enablebanking.com/sessions/session-schema-id', () => HttpResponse.json({ status: SYNTHETIC_SECRET }))
             );

@@ -10,6 +10,7 @@ import { transactionFilters } from '../../@generic/repository/base-transaction-f
 import { Db } from '../../@generic/service/db.service';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { AccountExternalIdEntityTable } from '../../account/table/account-external-id-entity.table';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
@@ -30,11 +31,17 @@ export class TransactionReceiptRepository extends Context.Service<TransactionRec
             const expenseEntryCondition = and(
                 eq(TransactionEntityTable.type, TransactionTypeEnum.EXPENSE),
                 transactionFilters.buildVisibleTransactionCondition(),
+                isOwnRow(TransactionEntityTable),
                 transactionFilters.buildPrimaryLedgerEntryCondition(),
                 eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.CREDIT)
             );
             const buildActiveAccountCondition = (currency: CurrencyEnum) =>
-                and(isNull(AccountEntityTable.deletedAt), eq(AccountEntityTable.isActive, true), eq(InstrumentEntityTable.code, currency));
+                and(
+                    isOwnRow(AccountEntityTable),
+                    isNull(AccountEntityTable.deletedAt),
+                    eq(AccountEntityTable.isActive, true),
+                    eq(InstrumentEntityTable.code, currency)
+                );
 
             const findCardAccountId = (cardExternalId: string, currency: CurrencyEnum) =>
                 Db.query(db =>
@@ -80,13 +87,14 @@ export class TransactionReceiptRepository extends Context.Service<TransactionRec
 
             return {
                 findByFingerprint: (fingerprint: string) =>
-                    Db.query(db => db.query.TransactionReceiptEntityTable.findFirst({ where: { fingerprint } })),
+                    Db.query(db => db.query.TransactionReceiptEntityTable.findFirst({ where: { RAW: isOwnRow, fingerprint } })),
                 deleteForDeletedTransaction: (fingerprint: string) =>
                     Db.query(db =>
                         db
                             .delete(TransactionReceiptEntityTable)
                             .where(
                                 and(
+                                    isOwnRow(TransactionReceiptEntityTable),
                                     eq(TransactionReceiptEntityTable.fingerprint, fingerprint),
                                     inArray(
                                         TransactionReceiptEntityTable.transactionId,

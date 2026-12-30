@@ -9,6 +9,7 @@ import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { DebtEventDirectionEnum } from '../enum/debt-event-direction.enum';
 import { DebtEventSourceEnum } from '../enum/debt-event-source.enum';
@@ -194,6 +195,7 @@ export class DebtEventRepository extends Context.Service<DebtEventRepository>()(
                 })
                 .where(
                     and(
+                        isOwnRow(DebtEventEntityTable),
                         eq(DebtEventEntityTable.source, DebtEventSourceEnum.INCOME_ATTACHMENT),
                         isNotNull(DebtEventEntityTable.transactionId),
                         isNull(DebtEventEntityTable.transactionEntryId),

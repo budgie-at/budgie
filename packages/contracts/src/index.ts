@@ -8,6 +8,7 @@ export { convertFromMicroUnits } from './@generic/utils/convert-from-micro-units
 export { convertToMicroUnits } from './@generic/utils/convert-to-micro-units.util';
 export { makeLoggerLayer } from './@generic/utils/make-logger-layer.util';
 export { logAndContinue } from './@generic/utils/log-and-continue.util';
+export { matchSavedRows } from './@generic/utils/match-saved-rows.util';
 
 export { ThemeEnum } from './@generic/enum/theme.enum';
 export { CurrencyEnum } from './@generic/enum/currency.enum';
@@ -386,6 +387,7 @@ export type { RuleCreateInputInterface } from './rule/input/rule-create-input.in
 export type { RuleUpdateInputInterface } from './rule/input/rule-update-input.interface';
 
 export { RuleConditionEntityTable } from './rule-condition/table/rule-condition-entity.table';
+export type { RuleConditionEntityInterface } from './rule-condition/entity/rule-condition-entity.interface';
 export type { RuleConditionCreateEntityInterface } from './rule-condition/entity/rule-condition-create-entity.interface';
 export type { RuleConditionCreateInputInterface } from './rule-condition/input/rule-condition-create-input.interface';
 
@@ -455,6 +457,7 @@ export { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from './account/constant/bank-author
 export { CRYPTO_ACCOUNT_TYPES } from './account/constant/crypto-account-types.constant';
 
 export { PERSONAL_SYNC_ZONE } from './cloud-sync/constant/personal-sync-zone.constant';
+export { OWN_SYNC_ZONES } from './cloud-sync/constant/own-sync-zones.constant';
 export { HOUSEHOLD_SYNC_ZONE } from './cloud-sync/constant/household-sync-zone.constant';
 export { CURRENT_CLOUD_USER_SQL } from './cloud-sync/constant/current-cloud-user-sql.constant';
 export { RANDOM_SYNC_ID_SQL } from './cloud-sync/constant/random-sync-id-sql.constant';
@@ -465,11 +468,18 @@ export { SyncDatabaseScopeEnum } from './cloud-sync/enum/sync-database-scope.enu
 export { SyncZoneRoleEnum } from './cloud-sync/enum/sync-zone-role.enum';
 
 export { unpackSystemFields } from './cloud-sync/utils/unpack-system-fields.util';
+export { buildIsOwnRowSql } from './cloud-sync/utils/build-is-own-row-sql.util';
+export { SyncDocStoreEnum } from './cloud-sync/enum/sync-doc-store.enum';
+export { SYNC_SHARING_ID } from './cloud-sync/constant/sync-sharing.constant';
+export { buildDuplicateAccountSql } from './cloud-sync/utils/build-duplicate-account-sql.util';
+export { buildIsSharedSql } from './cloud-sync/utils/build-is-shared-sql.util';
+export { isOwnRow } from './cloud-sync/utils/is-own-row.util';
 export { generateSyncId } from './cloud-sync/utils/generate-sync-id.util';
 export { deriveSyncId } from './cloud-sync/utils/derive-sync-id.util';
 export { deriveBankTransactionSyncId } from './cloud-sync/utils/derive-bank-transaction-sync-id.util';
 export { deriveConsolidationSyncId } from './cloud-sync/utils/derive-consolidation-sync-id.util';
 
+export { SYNC_DELETED_HALF_FIELD } from './cloud-sync/constant/sync-deleted-half-field.constant';
 export { SYNC_DELETED_RECORD_TYPE } from './cloud-sync/constant/sync-deleted-record-type.constant';
 export { SyncRecordEntityTable } from './cloud-sync/table/sync-record-entity.table';
 export { SyncOutboxEntityTable } from './cloud-sync/table/sync-outbox-entity.table';

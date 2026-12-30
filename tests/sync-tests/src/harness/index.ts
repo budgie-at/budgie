@@ -196,7 +196,8 @@ export {
     pushHouseholdZone,
     readPersonalBalances,
     readSyncIds,
-    seedHouseholdLedger
+    seedHouseholdLedger,
+    seedPersonalLedger
 } from './cloud/household-harness';
 export {
     INSTALL_ID,

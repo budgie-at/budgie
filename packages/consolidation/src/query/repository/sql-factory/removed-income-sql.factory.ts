@@ -5,7 +5,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    TransactionUpdatedByEnum
+    TransactionUpdatedByEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS } from '../../../shared/constant/existing-transfer-duplicate-time-window.constant';
@@ -31,7 +32,7 @@ const IS_NEAREST_TRANSFER_SQL = `NOT EXISTS (
                                 AND other_entry.amount = target_entry.amount
                             WHERE other_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                                 AND other_transfer.deleted_at IS NULL
-                                AND other_transfer.consolidation_parent_transaction_id IS NULL
+                                AND other_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('other_transfer')}
                                 AND (
                                     other_transfer.consolidation_type IS NULL
                                     OR (

@@ -1,4 +1,4 @@
-import { TransactionEntryTypeEnum, TransactionTypeEnum, buildNotRejectedMembersSql } from '@budgie/contracts';
+import { TransactionEntryTypeEnum, TransactionTypeEnum, buildNotRejectedMembersSql, buildIsOwnRowSql } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
 import { IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL } from '../../../shared/constant/iban-bridge-consolidation-types-sql.constant';
@@ -60,7 +60,7 @@ export const IBAN_BRIDGE_CANONICAL_SUPERSESSION_CANDIDATES_SQL = scopedSql`
                     canonical_tx.id != superseded_tx.id
                     AND canonical_tx.type = '${TransactionTypeEnum.TRANSFER}'
                     AND canonical_tx.deleted_at IS NULL
-                    AND canonical_tx.consolidation_parent_transaction_id IS NULL
+                    AND canonical_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('canonical_tx')}
                     AND canonical_tx.updated_by IS NULL
                     AND canonical_tx.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
                     AND canonical_tx.from_account_id = source_account.id
@@ -97,7 +97,7 @@ export const IBAN_BRIDGE_CANONICAL_SUPERSESSION_CANDIDATES_SQL = scopedSql`
                     ${operatedAtScopeSql('canonical_bridge_origin_tx.operated_at')}
                 WHERE superseded_tx.type = '${TransactionTypeEnum.TRANSFER}'
                     AND superseded_tx.deleted_at IS NULL
-                    AND superseded_tx.consolidation_parent_transaction_id IS NULL
+                    AND superseded_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('superseded_tx')}
                     AND superseded_tx.updated_by IS NULL
                     AND superseded_tx.consolidation_type IN (${IBAN_BRIDGE_CONSOLIDATION_TYPES_SQL})
                     AND ${buildCalibratedTransferExclusionSql('superseded_tx', 'source_account.id, bridge_account.id')}

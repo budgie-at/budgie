@@ -1,4 +1,4 @@
-import { CloudSyncTransportError, ICloudErrorCode, ICloudAccountStatusEnum, buildHouseholdRemovalStatements } from '@budgie/cloud-sync';
+import { CloudSyncTransportError, ICloudErrorCode, ICloudAccountStatusEnum, buildZoneRemovalStatements } from '@budgie/cloud-sync';
 import {
     Db,
     HOUSEHOLD_SYNC_ZONE,
@@ -8,6 +8,7 @@ import {
     SyncZoneRoleEnum
 } from '@budgie/contracts';
 import * as schema from '@budgie/contracts/schema';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import { getTableConfig } from 'drizzle-orm/sqlite-core';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
@@ -25,6 +26,7 @@ import { Platform } from 'react-native';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { appAtomRegistry } from '../../@generic/constant/app-atom-registry.constant';
+import { PORTABLE_COPY_STATEMENTS } from '../../@generic/drizzle/constant/portable-copy-statements.constant';
 import { DatabaseRekeyService } from '../../@generic/drizzle/service/database-rekey.service';
 import { readLastMigrationCreatedAt } from '../../@generic/drizzle/utils/read-last-migration-created-at.util';
 import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
@@ -131,7 +133,10 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
             const temporaryFile = new File(Paths.cache, `cloud-backup-${startedAt.getTime()}.db`);
             const temporaryPath = decodeURIComponent(temporaryFile.uri.replace(/^file:\/\//u, ''));
             const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
-            const scrubStatements = household?.role === SyncZoneRoleEnum.PARTICIPANT ? buildHouseholdRemovalStatements('migrated.') : [];
+            const scrubStatements =
+                household?.role === SyncZoneRoleEnum.PARTICIPANT
+                    ? buildZoneRemovalStatements('migrated.', `= '${HOUSEHOLD_SYNC_ZONE}'`)
+                    : [];
 
             yield* Effect.acquireUseRelease(
                 Effect.sync(() => {
@@ -139,8 +144,9 @@ export class CloudBackupService extends Context.Service<CloudBackupService>()('@
                 }),
                 () =>
                     databaseRekeyService
-                        .exportEncryptedCopy(temporaryPath, backupKey, scrubStatements)
+                        .exportEncryptedCopy(temporaryPath, backupKey, [...scrubStatements, ...PORTABLE_COPY_STATEMENTS])
                         .pipe(
+                            SqliteClient.withAsyncQuery,
                             Effect.andThen(
                                 cloudTransport.saveBackup(
                                     temporaryFile.uri,

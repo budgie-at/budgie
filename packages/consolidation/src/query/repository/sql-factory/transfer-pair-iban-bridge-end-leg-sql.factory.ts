@@ -3,7 +3,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedMembersSql
+    buildNotRejectedMembersSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
@@ -69,7 +70,7 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     AND counterpart_account.deleted_at IS NULL
                 WHERE canonical_tx.type = '${TransactionTypeEnum.TRANSFER}'
                     AND canonical_tx.deleted_at IS NULL
-                    AND canonical_tx.consolidation_parent_transaction_id IS NULL
+                    AND canonical_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('canonical_tx')}
                     AND canonical_tx.updated_by IS NULL
                     AND canonical_tx.consolidation_type = '${TransactionConsolidationTypeEnum.IBAN_BRIDGE_TRANSFER}'
                     ${operatedAtScopeSql('canonical_tx.operated_at', TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS)}
@@ -111,7 +112,7 @@ export const IBAN_BRIDGE_END_LEG_CANDIDATES_SQL = scopedSql`
                     end_leg_tx.id = end_leg_entry.transaction_id
                     AND end_leg_tx.type = invented_legs.transactionType
                     AND end_leg_tx.deleted_at IS NULL
-                    AND end_leg_tx.consolidation_parent_transaction_id IS NULL
+                    AND end_leg_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('end_leg_tx')}
                     AND end_leg_tx.consolidation_type IS NULL
                     AND end_leg_tx.operated_at BETWEEN invented_legs.canonicalOperatedAt - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND invented_legs.canonicalOperatedAt + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}

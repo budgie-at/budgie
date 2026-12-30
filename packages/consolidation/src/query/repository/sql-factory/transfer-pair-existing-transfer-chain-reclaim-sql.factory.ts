@@ -3,6 +3,7 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
+    buildIsOwnRowSql,
     buildNotRejectedMembersSql
 } from '@budgie/contracts';
 
@@ -113,7 +114,7 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transactions bridge_income_tx ON
                     bridge_income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND bridge_income_tx.deleted_at IS NULL
-                    AND bridge_income_tx.consolidation_parent_transaction_id IS NULL
+                    AND bridge_income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bridge_income_tx')}
                     AND bridge_income_tx.operated_at BETWEEN existing_transfer.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('bridge_income_tx.operated_at')}
@@ -136,7 +137,7 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                 INNER JOIN transactions bridge_expense_tx ON
                     bridge_expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND bridge_expense_tx.deleted_at IS NULL
-                    AND bridge_expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND bridge_expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('bridge_expense_tx')}
                     AND bridge_expense_tx.operated_at BETWEEN existing_transfer.operated_at - ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                         AND existing_transfer.operated_at + ${TRANSFER_PAIR_FAST_TIME_WINDOW_SECONDS}
                     ${operatedAtScopeSql('bridge_expense_tx.operated_at')}
@@ -154,7 +155,7 @@ export const EXISTING_TRANSFER_CHAIN_RECLAIM_CANDIDATES_SQL = scopedSql`
                 LEFT JOIN mcc_categories bridge_expense_mcc ON bridge_expense_mcc.id = bridge_expense_entry.mcc_category_id
                 WHERE existing_transfer.type = '${TransactionTypeEnum.TRANSFER}'
                     AND existing_transfer.deleted_at IS NULL
-                    AND existing_transfer.consolidation_parent_transaction_id IS NULL
+                    AND existing_transfer.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('existing_transfer')}
                     AND existing_transfer.updated_by IS NULL
                     AND existing_transfer.consolidation_type = '${TransactionConsolidationTypeEnum.TRANSFER_PAIR}'
                     ${operatedAtScopeSql('existing_transfer.operated_at')}

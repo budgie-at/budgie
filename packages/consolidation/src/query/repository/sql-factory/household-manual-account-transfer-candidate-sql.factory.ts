@@ -3,7 +3,8 @@ import {
     HOUSEHOLD_SYNC_ZONE,
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    TransactionTypeEnum,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
@@ -34,7 +35,7 @@ export const buildHouseholdManualAccountTransferCandidatesSql = (scope: Consolid
         AND entry.to_iban IS NOT NULL
         AND entry.to_iban != ''
         AND source.deleted_at IS NULL
-        AND source.consolidation_parent_transaction_id IS NULL
+        AND source.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('source')}
         AND source.consolidation_type IS NULL
         AND NOT ${buildBlockingRejectedGroupMemberSql('source.id')}
         AND source.type IN ('${TransactionTypeEnum.EXPENSE}', '${TransactionTypeEnum.INCOME}')

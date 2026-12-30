@@ -17,6 +17,7 @@ import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { diffSyncCells } from '../utils/diff-sync-cells.util';
 import { getSyncColumnName } from '../utils/get-sync-column-name.util';
 import { getSyncRowKey } from '../utils/get-sync-row-key.util';
+import { isSameEntryContent } from '../utils/is-same-entry-content.util';
 import { mergeSyncRow } from '../utils/merge-sync-row.util';
 import { normalizeSyncCell } from '../utils/normalize-sync-cell.util';
 import { readSyncReferenceId } from '../utils/read-sync-reference-id.util';
@@ -40,6 +41,8 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         const transactionEntryBaseValuationRepository = yield* TransactionEntryBaseValuationRepository;
         const entriesTable = 'transaction_entries';
         const transactionsTable = 'transactions';
+        const tagsTable = 'transaction_tags';
+        const conditionsTable = 'rule_conditions';
         const baseValuationProperties = ['baseInstrumentId', 'baseExchangeRate', 'baseAmount'];
         const tableColumnsCache = new WeakMap<SQLiteTable, ReturnType<typeof getTableColumns>>();
 
@@ -77,6 +80,16 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
         });
 
         const identityOf = (localRow: SyncLocalRowInterface): string => `${String(localRow['sync_zone'])}|${String(localRow['sync_id'])}`;
+
+        const isSameRow = (
+            tableName: string,
+            first: Readonly<Record<string, SyncCellType>>,
+            second: Readonly<Record<string, SyncCellType>>
+        ): boolean => {
+            const naturalKeys = tableName === entriesTable ? [] : (SYNC_CHILD_NATURAL_KEYS[tableName] ?? []);
+
+            return isSameEntryContent([first], [second], property => isEmptyArray(naturalKeys) || naturalKeys.includes(property));
+        };
 
         const passThrough = (_: Readonly<Record<string, SyncCellType>>, server: Readonly<Record<string, SyncCellType>>) => server;
 
@@ -390,12 +403,39 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             }
 
             const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
-
-            return (
+            const findByCells = (cells: Readonly<Record<string, SyncCellType>>) =>
                 candidates.find(candidate =>
-                    naturalKeys.every(property => toLocalCells(descriptor, candidate)[property] === serverCells[property])
-                ) ?? null
-            );
+                    naturalKeys.every(property => toLocalCells(descriptor, candidate)[property] === cells[property])
+                ) ?? null;
+            const adopted = findByCells(serverCells);
+            const property = naturalKeys.includes('categoryId') ? 'categoryId' : 'tagId';
+            const labelId = serverCells[property];
+
+            if (isDefined(adopted) || !naturalKeys.includes(property) || !isNumber(labelId)) {
+                return adopted;
+            }
+
+            const copyId = yield* repository.findCopyId(property === 'categoryId' ? 'categories' : 'tags', labelId);
+
+            return isDefined(copyId) ? findByCells({ ...serverCells, [property]: copyId }) : null;
+        });
+
+        const keepPrimaryTag = Effect.fnUntraced(function* (
+            tags: readonly SyncLocalRowInterface[],
+            oldRows: readonly SyncLocalRowInterface[],
+            serverRows: readonly SyncRowInterface[]
+        ) {
+            const oldPrimaryIds = [
+                ...serverRows.filter(({ values }) => normalizeSyncCell(values['isPrimary']) === 1).map(({ syncId }) => syncId),
+                ...oldRows.filter(row => row['is_primary'] === 1).map(row => row['sync_id'])
+            ];
+            const primary =
+                oldPrimaryIds.map(syncId => tags.find(tag => tag['sync_id'] === syncId)).find(isDefined) ??
+                (isNotEmptyArray(oldPrimaryIds) ? tags.at(0) : null);
+
+            if (isDefined(primary) && !tags.some(tag => tag['is_primary'] === 1)) {
+                yield* repository.updateRow(tagsTable, primary.localRowId, { is_primary: 1 });
+            }
         });
 
         const syncRows = Effect.fn('SyncChildApplyService.syncRows')(function* (
@@ -416,20 +456,37 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             const localByIdentity = new Map(localRows.map(localRow => [identityOf(localRow), localRow]));
             const matchedLocalIds = new Set<number>();
             const keptColumns: string[] = [];
+            const serverIds = new Set(serverRows.map(({ syncId }) => syncId));
+            const removedRows = yield* Effect.forEach(
+                [...baseRows.values()].filter(row => row.tableName === tableName && !serverIds.has(row.syncId)),
+                row => Effect.map(toBaseCells(descriptor, row, unitIds), cells => ({ syncId: row.syncId, cells }))
+            );
+            const isConditionEdited = (
+                localCells: Readonly<Record<string, SyncCellType>>,
+                baseCells: Readonly<Record<string, SyncCellType>> | null
+            ) => isGated && tableName === conditionsTable && isDefined(baseCells) && !isSameEntryContent([localCells], [baseCells]);
             let isWritten = false;
+
+            const oldPrimaryTags = localRows.filter(row => tableName === tagsTable && row['is_primary'] === 1);
+            const clearOldPrimaryTags = Effect.forEach(
+                oldPrimaryTags,
+                row => repository.updateRow(tableName, row.localRowId, { is_primary: 0 }),
+                { discard: true }
+            );
 
             for (const serverRow of serverRows) {
                 const serverCells = toServerCells(descriptor, serverRow, resolutions, unitIds);
                 const exactLocal = localByIdentity.get(`${serverRow.syncZone}|${serverRow.syncId}`);
+                const candidates = localRows.filter(
+                    candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
+                );
+                const replacedRows = removedRows.filter(({ cells }) => isSameRow(tableName, cells, serverCells));
+                const replacedLocal = candidates.find(
+                    row => tableName !== entriesTable && replacedRows.some(({ syncId }) => syncId === row['sync_id'])
+                );
                 const adoptedLocal = isDefined(exactLocal)
                     ? null
-                    : yield* findAdoptedLocal(
-                          serverRow,
-                          serverCells,
-                          localRows.filter(
-                              candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
-                          )
-                      );
+                    : ((yield* findAdoptedLocal(serverRow, serverCells, candidates)) ?? replacedLocal);
                 const localRow = exactLocal ?? adoptedLocal;
                 const baseRow = baseRows.get(getSyncRowKey(tableName, serverRow.syncId));
 
@@ -444,27 +501,37 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                     }
 
                     const localCells = toLocalCells(descriptor, localRow);
-                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
+                    const replacedCells = isDefined(adoptedLocal) ? (replacedRows.at(0)?.cells ?? null) : null;
+                    const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : replacedCells;
+                    const isConditionKept = isConditionEdited(localCells, baseCells);
                     const result = mergeSyncRow({
                         local: localCells,
                         base: baseCells,
-                        server: guardBaseValuation(localCells, serverCells),
+                        server: isConditionKept ? localCells : guardBaseValuation(localCells, serverCells),
                         localChanged: isGated ? null : new Set(),
                         authorship
                     });
                     const updates = diffSyncCells(descriptor, result.merged, localCells);
+
+                    if (updates['is_primary'] === 1) {
+                        yield* clearOldPrimaryTags;
+                    }
 
                     if (isNotEmptyArray(Object.keys(updates))) {
                         yield* repository.updateRow(tableName, localRow.localRowId, updates);
                         isWritten = true;
                     }
 
-                    if (isNotEmptyArray(result.keptLocal)) {
+                    if (isConditionKept || isNotEmptyArray(result.keptLocal)) {
                         keptColumns.push(tableName);
                     }
-                } else if (isGated && isDefined(baseRow)) {
+                } else if (isGated && (isDefined(baseRow) || isNotEmptyArray(replacedRows))) {
                     keptColumns.push(tableName);
                 } else {
+                    if (serverCells['isPrimary'] === 1) {
+                        yield* clearOldPrimaryTags;
+                    }
+
                     yield* insertRow(serverRow, resolutions, unitIds);
                     isWritten = true;
                 }
@@ -474,30 +541,22 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
                 candidate => !matchedLocalIds.has(candidate.localRowId) && !serverIdentities.has(identityOf(candidate))
             );
 
-            if (SYNC_ADD_ONLY_CHILD_TABLES.has(tableName)) {
-                if (isNotEmptyArray(unmatchedLocalRows)) {
-                    keptColumns.push(tableName);
-                }
+            const goneRows = unmatchedLocalRows.filter(
+                localRow =>
+                    !SYNC_ADD_ONLY_CHILD_TABLES.has(tableName) &&
+                    (!isGated ||
+                        removedRows.some(
+                            ({ syncId, cells }) =>
+                                syncId === localRow['sync_id'] || isSameRow(tableName, cells, toLocalCells(descriptor, localRow))
+                        ))
+            );
 
-                return { isWritten, keptColumns };
-            }
+            yield* Effect.forEach(goneRows, ({ localRowId }) => repository.deleteRow(tableName, localRowId), { discard: true });
 
-            for (const localRow of unmatchedLocalRows) {
-                const baseRow = baseRows.get(getSyncRowKey(tableName, String(localRow['sync_id'])));
-                const localCells = toLocalCells(descriptor, localRow);
-                const baseCells = isDefined(baseRow) ? yield* toBaseCells(descriptor, baseRow, unitIds) : null;
-                const isUnchanged =
-                    isDefined(baseCells) && Object.entries(baseCells).every(([property, cell]) => localCells[property] === cell);
-
-                if (!isGated || isUnchanged) {
-                    yield* repository.deleteRow(tableName, localRow.localRowId);
-                    isWritten = true;
-                } else {
-                    keptColumns.push(tableName);
-                }
-            }
-
-            return { isWritten, keptColumns };
+            return {
+                isWritten: isWritten || isNotEmptyArray(goneRows),
+                keptColumns: goneRows.length < unmatchedLocalRows.length ? [...keptColumns, tableName] : keptColumns
+            };
         });
 
         const syncChildTable = Effect.fn('SyncChildApplyService.syncChildTable')(function* (
@@ -507,14 +566,23 @@ export class SyncChildApplyService extends Context.Service<SyncChildApplyService
             context: ChildSyncContextInterface
         ) {
             const descriptor = SYNC_TABLE_DESCRIPTORS[tableName];
-            const localRows = yield* repository.findChildren(
+            const findRows = repository.findChildren(
                 tableName,
                 getSyncColumnName(descriptor, descriptor.parentLink?.property ?? ''),
                 parentLocalId
             );
+            const localRows = yield* findRows;
             const serverRows = unit.decoded.rows.filter(row => row.tableName === tableName);
 
-            return yield* syncRows(tableName, serverRows, localRows, context);
+            const result = yield* syncRows(tableName, serverRows, localRows, context);
+
+            if (tableName === tagsTable) {
+                const savedRows = yield* findRows;
+
+                yield* keepPrimaryTag(savedRows, localRows, serverRows);
+            }
+
+            return result;
         });
 
         return { resolveReference, preResolveRows, toBaseCells, insertRow, syncRows, syncChildTable };

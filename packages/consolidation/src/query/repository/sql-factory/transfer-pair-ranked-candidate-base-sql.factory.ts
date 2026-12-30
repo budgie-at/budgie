@@ -6,7 +6,8 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    buildNotRejectedGroupSql
+    buildNotRejectedGroupSql,
+    buildIsOwnRowSql
 } from '@budgie/contracts';
 
 import { CANONICAL_CENT_TOLERANCE_AMOUNT } from '../../../shared/constant/canonical-cent-tolerance.constant';
@@ -66,7 +67,7 @@ export const buildTransferPairRankedCandidateBaseSql = scopedSql`
                     expense_entry.transaction_id = expense_tx.id
                     AND expense_tx.type = '${TransactionTypeEnum.EXPENSE}'
                     AND expense_tx.deleted_at IS NULL
-                    AND expense_tx.consolidation_parent_transaction_id IS NULL
+                    AND expense_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('expense_tx')}
                 INNER JOIN accounts expense_account ON
                     expense_entry.account_id = expense_account.id
                     AND expense_account.deleted_at IS NULL
@@ -115,7 +116,7 @@ export const buildTransferPairRankedCandidateBaseSql = scopedSql`
                     income_entry.transaction_id = income_tx.id
                     AND income_tx.type = '${TransactionTypeEnum.INCOME}'
                     AND income_tx.deleted_at IS NULL
-                    AND income_tx.consolidation_parent_transaction_id IS NULL
+                    AND income_tx.consolidation_parent_transaction_id IS NULL AND ${buildIsOwnRowSql('income_tx')}
                 INNER JOIN accounts income_account ON
                     income_entry.account_id = income_account.id
                     AND income_account.deleted_at IS NULL
