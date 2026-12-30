@@ -27,12 +27,13 @@ export const BudgetManagementCard = () => {
     };
 
     const budgetValue = isDefined(ownBudget) ? ownBudget.name : t`Not set`;
+    const title = isDefined(budget) && !isDefined(ownBudget) ? t`Your budget` : t`Active budget`;
 
     return (
         <SettingsRow
             onPress={handlePress}
             titleTestID={SettingsPageSelector.BudgetManagementCard}
-            title={t`Active budget`}
+            title={title}
             icon={UserIconNameEnum.PiggyBank}
             variant="ghost"
             right={<SettingsRowAccessory value={budgetValue} isLoading={isBudgetLoading} />}

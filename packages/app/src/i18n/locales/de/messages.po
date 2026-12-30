@@ -4192,6 +4192,14 @@ msgstr "App-Sperre konnte nicht ausgeschaltet werden. Versuche es erneut."
 msgid "Covered by your liquid balance."
 msgstr "Durch dein liquides Guthaben gedeckt."
 
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Covers only the accounts you have now."
+msgstr "Gilt nur für deine jetzigen Konten."
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Covers only the accounts you have now. Starts when you sign in to iCloud."
+msgstr "Gilt nur für deine jetzigen Konten. Startet, wenn du dich bei iCloud anmeldest."
+
 #: src/@generic/component/searchable-page-empty-state-actions/searchable-page-empty-state-actions.tsx
 #: src/@generic/component/selector-no-results-state/selector-no-results-state.tsx
 msgid "Create “{query}”"
@@ -9965,6 +9973,7 @@ msgstr "Geteilte Konten bleiben synchron"
 msgid "Shared because you share all your accounts"
 msgstr "Geteilt, weil du alle deine Konten teilst"
 
+#: src/account/component/account-details-hero/account-details-hero.tsx
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Shared by a family member"
@@ -9989,14 +9998,6 @@ msgstr "Mit deiner Familie geteilt"
 #: src/brokerage/component/security-trade-form/security-trade-form.tsx
 msgid "Shares"
 msgstr "Anteile"
-
-#: src/household/utils/get-household-share-labels.util.ts
-msgid "Shares the accounts you have now, not ones you add later."
-msgstr "Teilt die Konten, die du jetzt hast, nicht die später hinzugefügten."
-
-#: src/household/utils/get-household-share-labels.util.ts
-msgid "Shares the accounts you have now, not ones you add later. Starts when you sign in to iCloud."
-msgstr "Teilt die Konten, die du jetzt hast, nicht die später hinzugefügten. Startet, wenn du dich bei iCloud anmeldest."
 
 #: src/household/utils/get-household-share-labels.util.ts
 msgid "Sharing"
@@ -12396,6 +12397,10 @@ msgstr "Deine Bankeinwilligung ist abgelaufen. Autorisiere diese Bank erneut, um
 msgid "Your bank is not answering right now. Sync will retry automatically."
 msgstr "Deine Bank antwortet gerade nicht. Die Synchronisierung wird automatisch wiederholt."
 
+#: src/settings/components/budget-management-card/budget-management-card.tsx
+msgid "Your budget"
+msgstr "Dein Budget"
+
 #: src/budget/service/budget-alert-monitor.service.ts
 msgid "Your budget is ahead of pace"
 msgstr "Dein Budget liegt über dem Tempo"
@@ -12467,12 +12472,12 @@ msgid "Your family"
 msgstr "Deine Familie"
 
 #: src/household/utils/get-household-share-labels.util.ts
-msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
-msgstr "Deine Familie kann geteilte Konten und Transaktionen sehen. Ein Hauptkonto und alle seine Unterkonten werden zusammen geteilt. Wenn du alle Konten teilst, gilt das auch für später hinzugefügte Konten."
+msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all covers only the accounts you have now."
+msgstr "Deine Familie kann geteilte Konten und Transaktionen sehen. Ein Hauptkonto und alle seine Unterkonten werden zusammen geteilt. „Alle deine Konten teilen“ gilt nur für deine jetzigen Konten."
 
 #: src/household/utils/get-household-share-labels.util.ts
-msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all shares the accounts you have now, not ones you add later."
-msgstr "Deine Familie kann geteilte Konten und Transaktionen sehen. Ein Hauptkonto und alle seine Unterkonten werden zusammen geteilt. „Alle Konten teilen“ teilt die Konten, die du jetzt hast, nicht die später hinzugefügten."
+msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
+msgstr "Deine Familie kann geteilte Konten und Transaktionen sehen. Ein Hauptkonto und alle seine Unterkonten werden zusammen geteilt. Wenn du alle Konten teilst, gilt das auch für später hinzugefügte Konten."
 
 #: src/household/utils/update-household-account-sharing.util.ts
 msgid "Your family will be able to see every selected account, its parent account, all sub-accounts in each group and their transactions."

@@ -13,12 +13,12 @@ export const getHouseholdShareLabels = (
         ? msg`Includes accounts you add later.`
         : msg`Includes accounts you add later. Starts when you sign in to iCloud.`;
     const onceFooter = isAvailable
-        ? msg`Shares the accounts you have now, not ones you add later.`
-        : msg`Shares the accounts you have now, not ones you add later. Starts when you sign in to iCloud.`;
+        ? msg`Covers only the accounts you have now.`
+        : msg`Covers only the accounts you have now. Starts when you sign in to iCloud.`;
     const soloFooter = includesLaterAccounts ? laterFooter : onceFooter;
     const familyFooter = includesLaterAccounts
         ? msg`Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later.`
-        : msg`Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all shares the accounts you have now, not ones you add later.`;
+        : msg`Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all covers only the accounts you have now.`;
     const memberTitle = isDefined(organizerName) ? t(msg`Share your accounts with ${organizerName}`) : t(msg`Share your accounts`);
     const ownerTitle = hasJoinedMember ? t(msg`Choose what to share`) : t(msg`Sharing`);
     const title = isMember ? memberTitle : ownerTitle;

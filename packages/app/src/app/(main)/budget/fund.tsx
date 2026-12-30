@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -14,8 +14,12 @@ export default function BudgetFundScreen() {
     const { budget, isLoading, isError } = useGetActiveBudgetQuery();
     const editingId = isDefined(id) ? Number(id) : null;
 
-    if (!isDefined(budget) || isViewOnlyRow(budget)) {
+    if (!isDefined(budget)) {
         return <BudgetPageState title={t`Set aside`} isLoading={isLoading} isError={isError} />;
+    }
+
+    if (isViewOnlyRow(budget)) {
+        return <Redirect href="/budget" />;
     }
 
     return <BudgetFundForm budget={budget} editingId={editingId} />;

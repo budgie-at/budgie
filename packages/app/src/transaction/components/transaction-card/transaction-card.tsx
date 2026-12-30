@@ -10,6 +10,8 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { PopoverMenuAnchor } from '../../../@generic/component/popover-menu/popover-menu';
+import { cn } from '../../../@generic/utils/cn.util';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { TransactionListRowPositionEnum } from '../../enum/transaction-list-row-position.enum';
 import { getTransactionDisplayTitle } from '../../utils/get-transaction-display-title.util';
 import { TransactionCardContent } from '../transaction-card-content/transaction-card-content';
@@ -29,6 +31,8 @@ export const TransactionCard = ({ transaction, position, accountId = null, onPre
     const rowRef = useRef<View>(null);
 
     const isAdjustment = isPositiveAdjustmentTransaction(transaction) || isNegativeAdjustmentTransaction(transaction);
+    const isViewOnly = isViewOnlyRow(transaction);
+    const isDisabled = isViewOnly && isAdjustment;
 
     const title = getTransactionDisplayTitle(transaction);
     let rowTestID: string = TransactionCardSelector.Card(transaction.id);
@@ -54,12 +58,13 @@ export const TransactionCard = ({ transaction, position, accountId = null, onPre
             <HapticPressable
                 pressedScale={1}
                 ref={rowRef}
-                className="px-3xl py-xl active:opacity-70"
-                accessibilityRole="button"
+                className={cn('px-3xl py-xl', !isDisabled && 'active:opacity-70')}
+                disabled={isDisabled}
+                {...(!isDisabled && { accessibilityRole: 'button' as const })}
                 testID={rowTestID}
                 collapsable={false}
                 onPress={handlePress}
-                onLongPress={handleLongPress}
+                {...(!isViewOnly && { onLongPress: handleLongPress })}
             >
                 <TransactionCardContent transaction={transaction} accountId={accountId} />
             </HapticPressable>

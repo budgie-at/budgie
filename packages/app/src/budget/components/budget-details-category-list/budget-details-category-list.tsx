@@ -5,13 +5,13 @@ import { Text } from 'react-native';
 
 import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { EntranceReveal } from '../../../@generic/component/entrance-reveal/entrance-reveal';
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { SectionHeader } from '../../../@generic/component/section-header/section-header';
 import { cn } from '../../../@generic/utils/cn.util';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useGetCategoriesByIdsQuery } from '../../../category/query/use-get-categories-by-ids.query';
 import { useGetBudgetEffectiveLimitsQuery } from '../../query/use-get-budget-effective-limits.query';
 import { BudgetDetailsCategoryRow } from '../budget-details-category-row/budget-details-category-row';
@@ -39,7 +39,6 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
     const hasCategoryLimits = isNotEmptyArray(projection.categories) || isPositiveNumber(budget.otherLimit);
 
     const isEvent = budget.kind === BudgetKindEnum.EVENT;
-    const noteClassName = hasCategoryLimits ? 'text-xs' : 'px-3xl text-[13px] leading-[18px]';
 
     const handleAddLimitsPress = () => {
         if (isEvent) {
@@ -49,9 +48,26 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
         }
     };
 
-    if (!hasCategoryLimits && isViewOnlyRow(budget)) {
+    const isEmptyViewOnly = !hasCategoryLimits && isViewOnlyRow(budget);
+    const noteClassName = hasCategoryLimits || isEmptyViewOnly ? 'text-xs' : 'px-3xl text-[13px] leading-[18px]';
+
+    if (isEmptyViewOnly && !isEvent) {
         return null;
     }
+
+    const addLimitsSection = isEmptyViewOnly ? null : (
+        <GroupedListSection footer={t`Optional. The overall limit applies without them.`}>
+            <GroupedListRow
+                left={<GroupedListIcon icon={UserIconNameEnum.ListPlus} />}
+                title={
+                    <Text className="text-default-foreground text-[17px]" numberOfLines={2}>
+                        {t`Add category limits`}
+                    </Text>
+                }
+                onPress={handleAddLimitsPress}
+            />
+        </GroupedListSection>
+    );
 
     const rows = hasCategoryLimits ? (
         <>
@@ -84,22 +100,12 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
             </Text>
         </>
     ) : (
-        <GroupedListSection footer={t`Optional. The overall limit applies without them.`}>
-            <GroupedListRow
-                left={<GroupedListIcon icon={UserIconNameEnum.ListPlus} />}
-                title={
-                    <Text className="text-default-foreground text-[17px]" numberOfLines={2}>
-                        {t`Add category limits`}
-                    </Text>
-                }
-                onPress={handleAddLimitsPress}
-            />
-        </GroupedListSection>
+        addLimitsSection
     );
 
     return (
         <EntranceReveal step={4} className="gap-y-lg">
-            <SectionHeader label={t`Categories`} />
+            {isEmptyViewOnly ? null : <SectionHeader label={t`Categories`} />}
 
             {rows}
 

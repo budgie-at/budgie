@@ -9,7 +9,6 @@ import { useForm } from 'react-hook-form';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { isViewOnlyRow } from '../../@generic/utils/is-view-only-row.util';
 import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { confirmAlert } from '../../@generic/utils/confirm-alert/confirm-alert.util';
 import { goBackOrReplace } from '../../@generic/utils/go-back-or-replace.util';
@@ -120,10 +119,7 @@ export const useBudgetEventForm = ({ defaultInstrumentId, editingId }: UseBudget
         isEditing,
         isLoading: isEditing && (isEventLoading || isCategoryLimitsLoading),
         isError: isEventError || isCategoryLimitsError,
-        isUnavailable:
-            isEditing &&
-            !isSubmitting &&
-            (isEventError || isCategoryLimitsError || (!isEventLoading && !isDefined(event)) || (isDefined(event) && isViewOnlyRow(event))),
+        isUnavailable: isEditing && !isSubmitting && (isEventError || isCategoryLimitsError || (!isEventLoading && !isDefined(event))),
         isSubmitting
     };
 };
