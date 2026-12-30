@@ -459,6 +459,7 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
 
                 if (isNotEmptyArray(householdDeletions)) {
                     yield* endHouseholdUnlocked(state.householdEndMode());
+                    yield* discoverHouseholdUnlocked();
                 }
             }, lockedBatch)
         };

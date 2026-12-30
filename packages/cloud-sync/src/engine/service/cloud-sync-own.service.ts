@@ -333,7 +333,13 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             const name = familyCopyService.memberNameOf(person);
             const [stored] = yield* docRepository.findCopies([name]);
             const record = yield* findMember(person);
-            const [current] = yield* decodeCopies(listDocRecords([record].filter(isDefined), HOUSEHOLD_SYNC_ZONE));
+            const records = listDocRecords([record].filter(isDefined), HOUSEHOLD_SYNC_ZONE);
+
+            if (yield* isUpdateRequired(records)) {
+                return false;
+            }
+
+            const [current] = yield* decodeCopies(records);
             const isKnown = isDefined(current) && Equal.equals(current.copy, stored?.copy);
 
             if (isDefined(current) && !isKnown) {
@@ -349,7 +355,13 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
 
         const isSharingKnown = Effect.fnUntraced(function* () {
             const record = yield* findRecord(ICloudSyncScope.PRIVATE, state.zones.get(PERSONAL_SYNC_ZONE)?.zoneName ?? '', SYNC_SHARING_ID);
-            const [current] = yield* decodeDocs(listDocRecords([record].filter(isDefined), PERSONAL_SYNC_ZONE));
+            const records = listDocRecords([record].filter(isDefined), PERSONAL_SYNC_ZONE);
+
+            if (yield* isUpdateRequired(records)) {
+                return false;
+            }
+
+            const [current] = yield* decodeDocs(records);
             const [stored] = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, [SYNC_SHARING_ID]);
             const isKnown = isDefined(record) === isDefined(current) && Equal.equals(current?.doc, stored?.doc);
 
@@ -382,9 +394,9 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 return false;
             }
 
-            const isFetched = [ICloudSyncScope.PRIVATE, state.scopeOf(HOUSEHOLD_SYNC_ZONE)].every(state.isFetched);
+            const isFetched = () => [ICloudSyncScope.PRIVATE, state.scopeOf(HOUSEHOLD_SYNC_ZONE)].every(state.isFetched);
 
-            if (isFetched && (yield* isMembershipKnown()) && (yield* isSharingKnown())) {
+            if (isFetched() && (yield* isMembershipKnown()) && (yield* isSharingKnown()) && isFetched()) {
                 yield* sendCopies(uploads);
             }
 
@@ -393,6 +405,10 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
 
         const settleCopies = Effect.fnUntraced(function* (copies: readonly SyncStoredCopyInterface[]) {
             const members = copies.filter(({ recordType }) => recordType === memberType);
+
+            if (isNotEmptyArray(copies)) {
+                state.invalidateRead(ICloudSyncScope.PRIVATE);
+            }
 
             yield* familyCopyService.acknowledge(copies.filter(copy => !members.includes(copy)));
 
@@ -452,19 +468,24 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 return state.sentDocs.size === 0 && !isBusy(HOUSEHOLD_SYNC_ZONE, state.sentCopies) && (yield* uploadCopies());
             }),
             settle: Effect.fn('CloudSyncOwnService.settle')(function* (event: ICloudSentChangesEvent) {
-                const failures = event.failedSaves.filter(
+                const answers = event.failedSaves.filter(
                     failure =>
                         !failure.isRetried && failure.recordType === CLOUD_SYNC_RECORDS.docRecordType && isDefined(state.labelOf(failure))
                 );
+                const late = new Set<ICloudRecordId>(
+                    [...event.savedRecords, ...answers].filter(record =>
+                        state.lateKeys.delete(buildCloudSyncKey(state.labelOf(record) ?? '', record.recordName))
+                    )
+                );
+                const failures = answers.filter(failure => !late.has(failure));
                 const take = <T extends { readonly tag: string | null }>(label: string, sent: Map<string, T>) => {
                     const saved = event.savedRecords.flatMap(record => {
                         const row = state.labelOf(record) === label ? sent.get(record.recordName) : void 0;
-                        const isLate = state.lateKeys.delete(buildCloudSyncKey(label, record.recordName));
 
-                        return isDefined(row) && !isLate ? [{ ...row, tag: record.systemFields }] : [];
+                        return isDefined(row) && !late.has(record) ? [{ ...row, tag: record.systemFields }] : [];
                     });
 
-                    [...event.savedRecords, ...failures]
+                    [...event.savedRecords, ...answers]
                         .filter(record => state.labelOf(record) === label)
                         .forEach(({ recordName }) => sent.delete(recordName));
 

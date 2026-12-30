@@ -191,6 +191,10 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     return;
                 }
 
+                if (state.isFetched(scope)) {
+                    state.invalidateRead(scope);
+                }
+
                 yield* patchPrivateFetch({ isRunning: true, stateSerialization: null });
                 yield* patch({ isFetching: true });
             }, lockedEvent),

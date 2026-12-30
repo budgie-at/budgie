@@ -1,4 +1,10 @@
-import { CloudSyncErrorReasonEnum, CloudSyncStatusEnum } from '@budgie/cloud-sync';
+import {
+    CloudSyncErrorReasonEnum,
+    CloudSyncEventKindEnum,
+    CloudSyncStatusEnum,
+    ICloudErrorCode,
+    ICloudSyncScope
+} from '@budgie/cloud-sync';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
@@ -265,7 +271,7 @@ it.effect('a phone that takes the zone imports again what only it had imported',
             yield* tablet.column(
                 `SELECT json_array(mode, setup_balance, forward_sync_from_at, backward_sync_from_at) AS value FROM bank_syncs ORDER BY mode`
             )
-        ).toEqual(['["BACKWARD",7,1890000000,null]', `["FORWARD",null,${OPERATED_AT.getTime() / 1000 + 600},1]`]);
+        ).toEqual(['["BACKWARD",7,1890000000,1890000000]', `["FORWARD",null,${OPERATED_AT.getTime() / 1000 + 600},1]`]);
     })
 );
 
@@ -668,6 +674,67 @@ it.effect('a save that an earlier engine answers late does not count for the new
         yield* phone.holdSends(false);
         yield* settlePhones(cloud, phones);
         yield* tablet.expectCount(`transactions WHERE external_id = 'a1-expense' AND comment = 'New'`, 1);
+        yield* expectSwitched(cloud, phones);
+    })
+);
+
+it.effect('a conflict that an earlier engine answers late does not bring back an older record', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+        const [phone, tablet] = phones;
+        const edit = (each: CloudPhone, comment: string) =>
+            each.edit(`UPDATE transactions SET comment = '${comment}' WHERE external_id = 'a1-expense'`);
+
+        yield* settlePhones(cloud, phones);
+
+        const zoneName = yield* phone.zoneLabel;
+        const [recordName] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-expense'`);
+
+        yield* phone.holdSends(true);
+        yield* edit(phone, 'Mine');
+        yield* phone.act(service => service.drain);
+        yield* phone.ask(service => service.stopEngine);
+        yield* edit(tablet, 'Second');
+        yield* tablet.sync;
+
+        const old = cloud.find('_a', zoneName)?.records.get(recordName);
+
+        yield* edit(tablet, 'Third');
+        yield* tablet.sync;
+        yield* phone.act(service => service.reconfigure);
+        expect(old).toBeDefined();
+
+        if (old !== undefined) {
+            const id = { zoneName, ownerName: '__defaultOwner__', recordName, recordType: old.recordType };
+
+            yield* phone.push({
+                kind: CloudSyncEventKindEnum.SENT_CHANGES,
+                event: {
+                    scope: ICloudSyncScope.PRIVATE,
+                    savedRecords: [],
+                    failedSaves: [
+                        {
+                            ...id,
+                            isRetried: false,
+                            code: ICloudErrorCode.SERVER_RECORD_CHANGED,
+                            message: '',
+                            serverRecord: {
+                                ...id,
+                                systemFields: `tag-${old.version}`,
+                                schemaVersion: old.schemaVersion,
+                                encryptedFields: old.fields
+                            }
+                        }
+                    ],
+                    deletedRecords: [],
+                    failedDeletes: []
+                }
+            });
+        }
+
+        yield* phone.expectCount(`transactions WHERE external_id = 'a1-expense' AND comment = 'Third'`, 1);
+        yield* phone.holdSends(false);
+        yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
     })
 );

@@ -169,8 +169,14 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
 
             const isBoundAccount = Effect.gen(function* () {
                 const { status, userRecordName } = yield* transport.getAccountStatus;
+                const { boundUserRecordName } = yield* stateStore.read;
 
-                return status === ICloudAccountStatusEnum.AVAILABLE && userRecordName === (yield* stateStore.read).boundUserRecordName;
+                return status === ICloudAccountStatusEnum.AVAILABLE && [null, userRecordName].includes(boundUserRecordName);
+            });
+
+            const notReadyError = CloudSyncTransportError.make({
+                code: ICloudErrorCode.SERVICE_BUSY,
+                message: 'the family zone is not ready'
             });
 
             const endOwnedHousehold = Effect.suspend(() =>
@@ -181,9 +187,17 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
 
             const isOwnShareActive = Effect.suspend(() => Effect.map(transport.findOwnedHousehold(state.householdZoneName()), isDefined));
 
-            const deleteHouseholdZone = Effect.suspend(() =>
-                transport.deleteZone(scope, state.householdZoneName()).pipe(Effect.catchIf(isZoneGone, () => Effect.void))
-            );
+            const deleteFormerHousehold = Effect.gen(function* () {
+                yield* endOwnedHousehold;
+
+                if (yield* isOwnShareActive) {
+                    return false;
+                }
+
+                yield* transport.deleteZone(scope, state.householdZoneName()).pipe(Effect.catchIf(isZoneGone, () => Effect.void));
+
+                return true;
+            });
 
             const finishHouseholdCleanupUnlocked = Effect.fnUntraced(
                 function* () {
@@ -195,9 +209,11 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                         return false;
                     }
 
-                    if (!(yield* isOwnShareActive)) {
-                        yield* endOwnedHousehold;
-                        yield* deleteHouseholdZone;
+                    const isDeleted = !(yield* isOwnShareActive) && (yield* deleteFormerHousehold);
+
+                    if (!isDeleted && !state.zones.has(HOUSEHOLD_SYNC_ZONE)) {
+                        yield* stateStore.update({ stateSerialization: null });
+                        state.failedBatches.add(scope);
                     }
 
                     yield* stateStore.update({ isHouseholdCleanupPending: false });
@@ -282,18 +298,12 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
 
             const prepareHouseholdZone = Effect.fnUntraced(function* () {
                 if (!(yield* finishHouseholdCleanupUnlocked()) || (state.isSwitched() && !(yield* isBoundAccount))) {
-                    return yield* CloudSyncTransportError.make({
-                        code: ICloudErrorCode.SERVICE_BUSY,
-                        message: 'the family zone is not ready'
-                    });
+                    return yield* notReadyError;
                 }
 
                 if (state.isSwitched() && !(yield* isOwnShareActive)) {
-                    yield* endOwnedHousehold;
-                    yield* deleteHouseholdZone;
+                    yield* deleteFormerHousehold;
                 }
-
-                yield* transport.ensureZone(scope, state.householdZoneName());
             }, locked);
 
             const removeFormerMembersUnlocked = Effect.fnUntraced(
@@ -373,8 +383,12 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     yield* transport.createHouseholdShare(state.householdZoneName());
                 }),
                 stopHouseholdSharing: Effect.fn('CloudSyncHouseholdService.stopHouseholdSharing')(function* () {
+                    if (!(yield* isBoundAccount)) {
+                        return yield* notReadyError;
+                    }
+
                     yield* stateStore.update({ isHouseholdCleanupPending: true });
-                    yield* (yield* isBoundAccount) ? transport.stopSharing(state.householdZoneName()) : Effect.void;
+                    yield* transport.stopSharing(state.householdZoneName());
                     yield* endOwnedHousehold;
                     yield* finishHouseholdCleanupUnlocked();
                 }, locked),

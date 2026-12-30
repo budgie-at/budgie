@@ -133,6 +133,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         isAnsweredLate: false,
         isAnsweredAfterStop: false,
         userRecordName: person,
+        afterLookup: Effect.void,
         onEvent: (event: CloudSyncEventType) => event
     };
     const emit = (event: CloudSyncEventType) => {
@@ -412,7 +413,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
 
                     return Effect.succeed(isDefined(zone) && isDefined(stored) ? toFetched(zone, recordName, stored) : null);
                 })
-            ),
+            ).pipe(Effect.tap(() => network.afterLookup)),
         fetchZoneInventory: (scope, zoneName) =>
             call(
                 Effect.suspend(() => {
@@ -468,7 +469,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
         findOwnedHousehold: zoneName =>
             run(() =>
                 isDefined(findZone(ICloudSyncScope.PRIVATE, zoneName)?.members) ? { zoneName, shareRecordName: 'cloudkit.zoneshare' } : null
-            ),
+            ).pipe(Effect.tap(() => network.afterLookup)),
         findJoinedHousehold: zoneName =>
             run(() => {
                 const zone = findZone(ICloudSyncScope.SHARED, zoneName);
