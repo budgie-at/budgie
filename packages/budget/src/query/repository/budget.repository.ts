@@ -114,7 +114,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
 
         const buildScopeCondition = (budgetId: number | null) => sql`CASE
             WHEN ${buildIsSharedBudgetSql(budgetId)}
-            THEN ${and(buildIsSharedSql(AccountEntityTable), not(buildDuplicateAccountSql(buildIsSharedSql)))}
+            THEN ${and(buildIsSharedSql(AccountEntityTable), not(buildDuplicateAccountSql(true)))}
             ELSE ${buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)}
         END`;
 

@@ -2,6 +2,7 @@ import {
     CategorySourceEnum,
     Db,
     PERSONAL_SYNC_ZONE,
+    RuleActionTypeEnum,
     SyncRecordTypeEnum,
     TransactionConsolidationRepository,
     TransactionUpdatedByEnum,
@@ -77,6 +78,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     return isDefined(cell) && (!isDefined(otherCell) || isLaterSyncStamp(cell[1], otherCell[1]));
                 })
             );
+
+        const omitUnknownUnits = (doc: SyncDocType): SyncDocType =>
+            Object.fromEntries(Object.entries(doc).filter(([, cell]) => cell?.[1][1] !== 0));
 
         const valuationFields = ['baseInstrumentCode', 'baseInstrumentCodeDefinition', 'baseExchangeRate', 'baseAmount'];
 
@@ -159,11 +163,14 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const expectedLines = new Map(readSyncLines(expected['entries']).map(line => [line['syncId'], line]));
             const hasPrimaryTag = readSyncLines(fields['tags']).some(tag => tag['isPrimary'] === true);
             const missingLines = ['tags', 'actions'].flatMap(field => {
+                const current = readSyncLines(fields[field]);
+                const isReplaced = ({ type }: EncodedSyncFieldsType) =>
+                    isDefined(type) && type !== RuleActionTypeEnum.ADD_TAG && current.some(line => line['type'] === type);
                 const waiting = readSyncLines(expected[field])
-                    .filter(line => listSyncReferences(line).some(syncId => missing.has(syncId)))
+                    .filter(line => listSyncReferences(line).some(syncId => missing.has(syncId)) && !isReplaced(line))
                     .map(line => (hasPrimaryTag ? { ...line, isPrimary: false } : line));
                 const lines = Arr.sort(
-                    [...readSyncLines(fields[field]), ...waiting],
+                    [...current, ...waiting],
                     Order.mapInput(Order.String, (line: EncodedSyncFieldsType) => `${line['syncId']}`)
                 );
 
@@ -492,7 +499,10 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const previous = [...waiting, ...(yield* docRepository.findDocs(SyncDocStoreEnum.OWN, syncIds))];
             const touched = [...new Set([...syncIds, ...previous.map(({ doc }) => getMergeParent(doc)).filter(isDefined)])];
             const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
-            const open = waiting.map(row => ({ ...row, doc: pickLaterSyncUnits(row.doc, confirmed.get(row.syncId) ?? {}) }));
+            const open = waiting.map(row => ({
+                ...row,
+                doc: pickLaterSyncUnits(omitUnknownUnits(row.doc), confirmed.get(row.syncId) ?? {})
+            }));
 
             const claims = listDocClaims([...records, ...previous].map(({ doc }) => doc));
 
@@ -545,15 +555,15 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     doc: { ...own.get(row.syncId)?.doc, ...row.doc },
                     tag: own.get(row.syncId)?.tag ?? null
                 }));
-                const released = new Set(
-                    uploads.map(({ syncId, doc }) => {
-                        const parent = own.get(syncId)?.doc['parentSyncId']?.[0]['parentSyncId'];
+                const parentOf = (doc: SyncDocType = {}) => doc['parentSyncId']?.[0]['parentSyncId'];
+                const moved = uploads.filter(({ syncId, doc }) => {
+                    const parent = parentOf(own.get(syncId)?.doc);
 
-                        return parent === doc['parentSyncId']?.[0]['parentSyncId'] ? null : parent;
-                    })
-                );
+                    return isDefined(parent) && parent !== parentOf(doc);
+                });
+                const released = new Set(moved.map(({ syncId }) => parentOf(own.get(syncId)?.doc)));
 
-                return uploads.filter(({ syncId }) => !released.has(syncId));
+                return isNotEmptyArray(moved) ? moved.filter(({ syncId }) => !released.has(syncId)) : uploads;
             }),
             share: Effect.fn('SyncOwnRecordService.share')(function* (accountSyncId: string, member: string | null) {
                 const now = yield* Clock.currentTimeMillis;

@@ -72,6 +72,9 @@ it.effect('a shared budget counts what is shared, a joint bank account once, the
         expect(yield* Effect.forEach(devices, cardsOn)).toEqual([['personal'], ['personal'], ['a']]);
         yield* shareOf(partner, 'mono-to');
         yield* expectSpent(13);
+        yield* shareOf(phone, 'mono-to');
+        yield* expectSpent(15);
+        yield* shareOf(phone, 'mono-to', false);
         yield* shareOf(phone, 'mono-from', false);
         yield* expectSpent(13);
         yield* phone.share('budget', false);

@@ -290,13 +290,16 @@ it.effect('the switch notices a lost payment on an account whose balance the ban
     })
 );
 
-it.effect('a note added before iCloud answers does not bring an old amount back', () =>
+it.effect('a note added before iCloud answers does not bring an old amount or an old tag back', () =>
     Effect.gen(function* () {
         const { phone, tablet } = yield* openOldFamily;
         const amounts = `SELECT json_array(t.comment, e.amount) AS value FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id
             WHERE t.external_id = 'a-extra' ORDER BY 1`;
 
         yield* switchFirst(phone);
+        yield* tablet.run(`INSERT INTO tags (title, title_search, sync_id) VALUES ('Old', 'old', 'old-tag')`);
+        yield* tablet.run(`INSERT INTO transaction_tags (transaction_id, tag_id, is_primary, source, sync_id)
+            SELECT t.id, g.id, 1, 'USER', 'old-line' FROM transactions t, tags g WHERE t.external_id = 'a-extra' AND g.sync_id = 'old-tag'`);
         yield* phone.run(`UPDATE transaction_entries SET amount = 77 WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'a-extra')`);
         yield* phone.refreshBalances;
         yield* phone.publish();
@@ -309,6 +312,7 @@ it.effect('a note added before iCloud answers does not bring an old amount back'
 
         for (const device of [phone, tablet]) {
             expect(new Set(yield* device.column(amounts))).toEqual(new Set(['["New note",77]']));
+            yield* device.expectCount('transaction_tags', 0);
             yield* device.matchesLedger;
         }
     })
