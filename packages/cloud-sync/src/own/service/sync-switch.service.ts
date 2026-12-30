@@ -143,10 +143,27 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             { type: 'update', tables: ['bank_syncs'] },
             Db.query(db =>
                 db.$client
-                    .unsafe(`UPDATE bank_syncs SET setup_balance = NULL, balance_adjustment_transaction_id = NULL, reconciled_at = NULL,
+                    .unsafe(`UPDATE bank_syncs SET setup_balance = CASE WHEN mode = 'BACKWARD' THEN setup_balance END, balance_adjustment_transaction_id = NULL, reconciled_at = NULL,
                     reconciled_balance = NULL, reconciliation_transaction_id = NULL`)
             )
         );
+
+        const rewindBankImports = (syncIds: readonly string[]) =>
+            Db.mutation(
+                { type: 'update', tables: ['bank_syncs'] },
+                Db.query(db =>
+                    db.$client.unsafe(
+                        `UPDATE bank_syncs SET forward_sync_from_at = MIN(forward_sync_from_at, oldest.at),
+                            forward_synced_at = MIN(forward_synced_at, oldest.at), binance_trade_cursor = NULL
+                        FROM (SELECT line.account_id AS accountId, MIN(item.operated_at) AS at FROM transactions item
+                            INNER JOIN transaction_entries line ON COALESCE(line.original_transaction_id, line.transaction_id) = item.id
+                            WHERE item.sync_zone = ?1 AND item.external_id IS NOT NULL AND item.sync_id IN (SELECT value FROM json_each(?2))
+                            GROUP BY line.account_id) oldest
+                        WHERE bank_syncs.account_id = oldest.accountId`,
+                        [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
+                    )
+                )
+            );
 
         const load = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
             yield* prepare;
@@ -169,6 +186,7 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
 
                         const unknownIds = yield* markRepository.findUnknownIds;
 
+                        yield* rewindBankImports(unknownIds);
                         yield* rowWriter.remove(PERSONAL_SYNC_ZONE, unknownIds);
                     })
                 );
