@@ -18,7 +18,7 @@ export const updateHouseholdAccountSharing = Effect.fn('updateHouseholdAccountSh
         accountIds,
         confirmAlert({
             title: t`Share all related accounts?`,
-            message: t`Your family will be able to see and edit every selected account, its parent account, all sub-accounts in each group and their transactions.`,
+            message: t`Your family will be able to see every selected account, its parent account, all sub-accounts in each group and their transactions.`,
             confirmText: t`Share related accounts`,
             cancelText: t`Don’t share`
         })

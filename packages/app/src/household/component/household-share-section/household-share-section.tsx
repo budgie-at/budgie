@@ -54,7 +54,7 @@ export const HouseholdShareSection = () => {
                 <GroupedListSwitchRow
                     left={<SettingsRowIcon icon={UserIconNameEnum.Layers} variant="ghost" />}
                     title={t`Share all your accounts`}
-                    subtitle={t`Family can see and edit them`}
+                    subtitle={t`Family can see them`}
                     value={everything.isEnabled}
                     isLoading={isLoading}
                     testID={HouseholdShareEverythingSectionSelector.Row}

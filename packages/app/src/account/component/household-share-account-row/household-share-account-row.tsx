@@ -20,7 +20,7 @@ export const HouseholdShareAccountRow = ({ value, onChange }: Props) => {
     const { isAvailable } = useICloudAccount();
 
     const subtitle =
-        isAvailable && isKnown && isNotEmptyArray(otherParticipants) ? t`Family can edit it` : t`Family you invite can edit it`;
+        isAvailable && isKnown && isNotEmptyArray(otherParticipants) ? t`Family can see it` : t`Family you invite can see it`;
 
     return (
         <GroupedListSwitchRow
