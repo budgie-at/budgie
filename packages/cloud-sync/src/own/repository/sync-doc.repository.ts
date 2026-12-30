@@ -1,13 +1,15 @@
 import {
+    CURRENT_CLOUD_USER_SQL,
     Db,
     PERSONAL_SYNC_ZONE,
+    SYNC_SHARING_ID,
     SyncOutboxEntityTable,
     SyncRecordEntityTable,
     SyncRecordRepository,
     SyncRecordTypeEnum,
     SyncDocStoreEnum
 } from '@budgie/contracts';
-import { and, eq, not, sql } from 'drizzle-orm';
+import { and, eq, ne, not, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -40,8 +42,9 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
         const isListed = (syncIds: readonly string[]) =>
             sql`${SyncRecordEntityTable.syncId} IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))`;
 
-        const isKnownLabel = sql`${SyncRecordEntityTable.recordType} IN (${SyncRecordTypeEnum.CATEGORY}, ${SyncRecordTypeEnum.TAG})
-            AND EXISTS (SELECT 1 FROM sync_record own WHERE own.sync_zone = ${SyncDocStoreEnum.OWN} AND own.sync_id = ${SyncRecordEntityTable.syncId})`;
+        const isLabel = sql`${SyncRecordEntityTable.recordType} IN (${SyncRecordTypeEnum.CATEGORY}, ${SyncRecordTypeEnum.TAG})`;
+        const isSeenByFamily = sql`EXISTS (SELECT 1 FROM sync_record copy WHERE copy.sync_zone = ${SyncDocStoreEnum.FAMILY}
+            AND copy.sync_id = ${CURRENT_CLOUD_USER_SQL} || '/' || ${SyncRecordEntityTable.syncId} AND json_extract(copy.payload, '$.value') IS NOT NULL)`;
 
         const findRows = (store: SyncDocStoreEnum, condition?: SQL, limit = Number.MAX_SAFE_INTEGER) =>
             Db.query(db =>
@@ -208,11 +211,24 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                         .flatMap(([value, stamp]) => listSyncClaims(value).map(claim => ({ syncId, claim, stamp })))
                 );
             }),
-            findWaiting: (limit: number) =>
-                findRows(SyncDocStoreEnum.WAITING, not(isKnownLabel), limit).pipe(
-                    Effect.filterOrElse(isNotEmptyArray, () => findRows(SyncDocStoreEnum.WAITING)),
-                    Effect.flatMap(readDocs)
-                ),
+            findWaiting: Effect.fn('SyncDocRepository.findWaiting')(function* (limit: number) {
+                const steps = [
+                    [and(isLabel, not(isSeenByFamily)), limit],
+                    [and(not(isLabel), ne(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)), limit],
+                    [isLabel, Number.MAX_SAFE_INTEGER],
+                    [undefined, limit]
+                ] as const;
+
+                for (const [condition, most] of steps) {
+                    const rows = yield* findRows(SyncDocStoreEnum.WAITING, condition, most);
+
+                    if (isNotEmptyArray(rows)) {
+                        return yield* readDocs(rows);
+                    }
+                }
+
+                return [];
+            }),
             findCopies: (names: readonly string[]) => Effect.flatMap(findRows(SyncDocStoreEnum.FAMILY, isListed(names)), readCopies),
             findCopiesOf: (person: string) =>
                 Effect.flatMap(

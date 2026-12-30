@@ -24,6 +24,7 @@ import { buildSyncMergeGraph } from '../utils/build-sync-merge-graph.util';
 import { isSyncDocGone } from '../utils/is-sync-doc-gone.util';
 import { listSyncReferences } from '../utils/list-sync-references.util';
 import { omitSyncFields } from '../utils/omit-sync-fields.util';
+import { pickLeavingFirst } from '../utils/pick-leaving-first.util';
 import { projectSyncFields } from '../utils/project-sync-fields.util';
 import { readSyncLines } from '../utils/read-sync-lines.util';
 
@@ -332,23 +333,18 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                         const parents = new Map(
                             (yield* docRepository.findCopies(names)).map(({ name, copy }) => [name, copy.value?.['parentSyncId']])
                         );
-                        const moved = changed.filter(
-                            ({ name, recordType, copy }) =>
-                                labelTypes.has(recordType) &&
-                                isDefined(parents.get(name)) &&
-                                parents.get(name) !== copy.value?.['parentSyncId']
-                        );
-                        const released = new Set(moved.map(({ name }) => parents.get(name)));
 
                         yield* docRepository.markCopies(names.map(syncIdOf));
 
                         const withdrawn = changed.filter(({ copy }) => !isDefined(copy.value));
 
-                        if (isNotEmptyArray(withdrawn)) {
-                            return withdrawn;
-                        }
-
-                        return isNotEmptyArray(moved) ? moved.filter(({ name }) => !released.has(syncIdOf(name))) : changed;
+                        return isNotEmptyArray(withdrawn)
+                            ? withdrawn
+                            : pickLeavingFirst(changed, ({ name, copy }) => ({
+                                  syncId: syncIdOf(name),
+                                  before: parents.get(name),
+                                  after: copy.value?.['parentSyncId']
+                              }));
                     })
                 );
             }),

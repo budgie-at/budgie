@@ -40,6 +40,7 @@ import { listMergeSources } from '../utils/list-merge-sources.util';
 import { listSyncClaims } from '../utils/list-sync-claims.util';
 import { listSyncReferences } from '../utils/list-sync-references.util';
 import { omitSyncFields } from '../utils/omit-sync-fields.util';
+import { pickLeavingFirst } from '../utils/pick-leaving-first.util';
 import { projectSyncFields } from '../utils/project-sync-fields.util';
 import { readSyncLines } from '../utils/read-sync-lines.util';
 import { splitSyncUnits } from '../utils/split-sync-units.util';
@@ -541,29 +542,31 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             }),
             acknowledge: (records: readonly SyncStoredDocInterface[]) => Db.transaction(confirm(records)),
             findUploads: Effect.fn('SyncOwnRecordService.findUploads')(function* (limit: number) {
-                const sharing = yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, [SYNC_SHARING_ID]);
-                const waiting = isNotEmptyArray(sharing) ? sharing : yield* docRepository.findWaiting(limit);
+                const closing = (yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, [SYNC_SHARING_ID]))
+                    .map(row => ({
+                        ...row,
+                        doc: Object.fromEntries(Object.entries(row.doc).filter(([, cell]) => !isDefined(cell?.[0]['member'])))
+                    }))
+                    .filter(({ doc }) => isNotEmptyArray(Object.keys(doc)));
+                const waiting = isNotEmptyArray(closing) ? closing : yield* docRepository.findWaiting(limit);
                 const own = new Map(
                     (yield* docRepository.findDocs(
                         SyncDocStoreEnum.OWN,
                         waiting.map(({ syncId }) => syncId)
                     )).map(row => [row.syncId, row])
                 );
-
                 const uploads = waiting.map(row => ({
                     ...row,
                     doc: { ...own.get(row.syncId)?.doc, ...row.doc },
                     tag: own.get(row.syncId)?.tag ?? null
                 }));
                 const parentOf = (doc: SyncDocType = {}) => doc['parentSyncId']?.[0]['parentSyncId'];
-                const moved = uploads.filter(({ syncId, doc }) => {
-                    const parent = parentOf(own.get(syncId)?.doc);
 
-                    return isDefined(parent) && parent !== parentOf(doc);
-                });
-                const released = new Set(moved.map(({ syncId }) => parentOf(own.get(syncId)?.doc)));
-
-                return isNotEmptyArray(moved) ? moved.filter(({ syncId }) => !released.has(syncId)) : uploads;
+                return pickLeavingFirst(uploads, ({ syncId, doc }) => ({
+                    syncId,
+                    before: parentOf(own.get(syncId)?.doc),
+                    after: parentOf(doc)
+                }));
             }),
             share: Effect.fn('SyncOwnRecordService.share')(function* (accountSyncId: string, member: string | null) {
                 const now = yield* Clock.currentTimeMillis;

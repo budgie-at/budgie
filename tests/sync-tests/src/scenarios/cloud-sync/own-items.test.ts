@@ -679,3 +679,36 @@ it.effect('a category chosen for a rule replaces the one that has not arrived ye
         expect(yield* phone.column('SELECT sync_id AS value FROM rule_actions ORDER BY 1')).toEqual(['action-tag', 'chosen']);
     })
 );
+
+it.effect('my other phone never publishes a note that was removed before the account was shared', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, settle, published } = yield* openOwnFamily;
+
+        yield* phone.edit(`UPDATE transactions SET comment = 'Secret' WHERE external_id = 'tx-expense'`);
+        yield* settle;
+        yield* phone.edit(`UPDATE transactions SET comment = '' WHERE external_id = 'tx-expense'`);
+        yield* phone.share(shared);
+        yield* phone.publish(1);
+        yield* tablet.sync;
+        yield* settle;
+        expect(published()).not.toContain('Secret');
+        yield* partner.expectCount(`transactions WHERE external_id = 'tx-expense' OR title LIKE '%tx-expense'`, 1);
+    })
+);
+
+it.effect('my other phone never publishes the old name of a category that was private until now', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, settle, published } = yield* openOwnFamily;
+
+        yield* phone.run(ADD_CATEGORY.replace("'Mine', 'mine'", "'Secret', 'secret'"));
+        yield* phone.share(shared);
+        yield* settle;
+        yield* phone.run(`UPDATE categories SET title = 'Gifts' WHERE sync_id = 'my-category'`);
+        yield* phone.run(`UPDATE transaction_entries SET category_id = ${idOf('categories', 'my-category')}`);
+        yield* phone.publish(2);
+        yield* tablet.sync;
+        yield* settle;
+        expect(published()).not.toContain('Secret');
+        yield* partner.expectCount(`categories WHERE title = 'Gifts'`, 1);
+    })
+);
