@@ -1,3 +1,4 @@
+import * as Arr from 'effect/Array';
 import { View } from 'react-native';
 
 import { useToday } from '../../../@generic/hook/use-today.hook';
@@ -33,9 +34,6 @@ export const RecurringCalendarGrid = (props: Props) => {
     const { isLoading, entriesByDay, forecastedEntriesByDay, selectedDay, onSelectDay, displayMonth, displayYear, onChangeMonth } = props;
     const today = useToday();
     const days = buildRecurringCalendarDays(displayYear, displayMonth, selectedDay, today);
-    const weeks = Array.from({ length: days.length / WEEKDAY_COUNT }, (_, index) =>
-        days.slice(index * WEEKDAY_COUNT, (index + 1) * WEEKDAY_COUNT)
-    );
     const hasRecordedEntries = entriesByDay.size > 0;
     const hasExpectedEntries = forecastedEntriesByDay.size > 0;
 
@@ -47,7 +45,7 @@ export const RecurringCalendarGrid = (props: Props) => {
                         <RecurringCalendarWeekday key={date.getDay()} date={date} />
                     ))}
                 </View>
-                {weeks.map((week, weekIndex) => (
+                {Arr.chunksOf(days, WEEKDAY_COUNT).map((week, weekIndex) => (
                     <View key={`week-${weekIndex}`} className="flex-row">
                         {week.map(day => (
                             <RecurringCalendarDay
