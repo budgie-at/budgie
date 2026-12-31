@@ -33,6 +33,9 @@ export const RecurringCalendarGrid = (props: Props) => {
     const { isLoading, entriesByDay, forecastedEntriesByDay, selectedDay, onSelectDay, displayMonth, displayYear, onChangeMonth } = props;
     const today = useToday();
     const days = buildRecurringCalendarDays(displayYear, displayMonth, selectedDay, today);
+    const weeks = Array.from({ length: days.length / WEEKDAY_COUNT }, (_, index) =>
+        days.slice(index * WEEKDAY_COUNT, (index + 1) * WEEKDAY_COUNT)
+    );
     const hasRecordedEntries = entriesByDay.size > 0;
     const hasExpectedEntries = forecastedEntriesByDay.size > 0;
 
@@ -44,18 +47,20 @@ export const RecurringCalendarGrid = (props: Props) => {
                         <RecurringCalendarWeekday key={date.getDay()} date={date} />
                     ))}
                 </View>
-                <View className="flex-row flex-wrap content-start">
-                    {days.map((day, slot) => (
-                        <RecurringCalendarDay
-                            key={`cell-${slot}`}
-                            day={day}
-                            onSelectDay={onSelectDay}
-                            isLoading={isLoading}
-                            entriesByDay={entriesByDay}
-                            forecastedEntriesByDay={forecastedEntriesByDay}
-                        />
-                    ))}
-                </View>
+                {weeks.map((week, weekIndex) => (
+                    <View key={`week-${weekIndex}`} className="flex-row">
+                        {week.map(day => (
+                            <RecurringCalendarDay
+                                key={day.date.getDay()}
+                                day={day}
+                                onSelectDay={onSelectDay}
+                                isLoading={isLoading}
+                                entriesByDay={entriesByDay}
+                                forecastedEntriesByDay={forecastedEntriesByDay}
+                            />
+                        ))}
+                    </View>
+                ))}
             </View>
             <RecurringCalendarLegend hasRecordedEntries={hasRecordedEntries} hasExpectedEntries={hasExpectedEntries} />
         </RecurringCalendarNavigation>

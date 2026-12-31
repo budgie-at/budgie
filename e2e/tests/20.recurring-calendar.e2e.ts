@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import * as b from '../support/budgie/core.ts';
 import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
@@ -21,6 +23,16 @@ test('20 recurring calendar', { tags: ['recurring'] }, async ({ budgie }) => {
         await b.tapId(ctx, 'RecurringPane.CalendarModeButton');
         await b.expectId(ctx, 'RecurringCalendar.Container', 5_000);
         await expectExpectedAndRecordedRows();
+    });
+
+    await b.phase('day 19 sits under its weekday', async () => {
+        const today = new Date();
+        const weekday = new Date(today.getFullYear(), today.getMonth(), 19).getDay();
+        const day = await b.byId(ctx.screen, 'RecurringCalendar.Day.CurrentMonth.19').boundingBox();
+        const header = await b.byId(ctx.screen, `RecurringCalendar.Weekday.${weekday}`).boundingBox();
+        assert.ok(day);
+        assert.ok(header);
+        assert.ok(Math.abs(day.x + day.width / 2 - header.x - header.width / 2) < day.width / 2);
     });
 
     await b.phase('select and deselect day 19', async () => {
