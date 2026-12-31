@@ -6,7 +6,6 @@ import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { KeyboardDoneAccessory } from '../../../@generic/component/keyboard-done-accessory/keyboard-done-accessory';
 import { ConvertToInstallmentModalSelector } from '../../../app/convert-to-installment-modal.selector';
 import { MAX_INSTALLMENT_COUNT, MIN_INSTALLMENT_COUNT } from '../../constant/convert-to-installment-form-schema.constant';
 import { useInstallmentCountDraft } from '../../hook/use-installment-count-draft.hook';
@@ -69,9 +68,6 @@ export const InstallmentCountPicker = ({ selectedCount, minimumCount = MIN_INSTA
                         maxLength={3}
                         selectTextOnFocus
                         textAlign="right"
-                        inputAccessoryViewID={ConvertToInstallmentModalSelector.CountKeyboardDone}
-                        returnKeyType="done"
-                        submitBehavior="blurAndSubmit"
                         className="h-auto min-h-[44px] min-w-[44px] px-0 py-0 text-(length:--text-xl) font-semibold text-primary tabular-nums"
                         accessibilityLabel={t`Number of months`}
                         accessibilityHint={t`Between ${lowestCount} and ${MAX_INSTALLMENT_COUNT} months`}
@@ -101,7 +97,6 @@ export const InstallmentCountPicker = ({ selectedCount, minimumCount = MIN_INSTA
                 </Text>
             ) : null}
             <InstallmentCountChips selectedCount={chipsSelectedCount} minimumCount={lowestCount} onSelect={handleSelect} />
-            <KeyboardDoneAccessory nativeID={ConvertToInstallmentModalSelector.CountKeyboardDone} />
         </View>
     );
 };

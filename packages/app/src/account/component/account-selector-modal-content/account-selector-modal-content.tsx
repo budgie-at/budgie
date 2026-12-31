@@ -20,12 +20,5 @@ export const AccountSelectorModalContent = ({ params, onCommit }: Props) => {
         }
     };
 
-    return (
-        <AccountSelectorSheetContent
-            className="pt-lg"
-            params={params}
-            onSelect={handleSelect}
-            isSearchAutoFocused={isDefined(params.origin)}
-        />
-    );
+    return <AccountSelectorSheetContent params={params} onSelect={handleSelect} isSearchAutoFocused={isDefined(params.origin)} />;
 };

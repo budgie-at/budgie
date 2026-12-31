@@ -6,13 +6,14 @@ import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
 import { SectionHeader } from '../../../@generic/component/section-header/section-header';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useGetInstrumentByIdQuery } from '../../../instrument/query/use-get-instrument-by-id.query';
 import { BudgetSelector } from '../../budget.selector';
 import { useGetBudgetProjectionQuery } from '../../query/use-get-budget-projection.query';
 import { buildBudgetDayStripCells } from '../../utils/build-budget-day-strip-cells.util';
 import { BudgetDayStripKey } from '../budget-day-strip-key/budget-day-strip-key';
-import { BudgetSafeToSpendHeader } from '../budget-safe-to-spend-header/budget-safe-to-spend-header';
+import { BudgetSafeToSpendPeriod } from '../budget-safe-to-spend-period/budget-safe-to-spend-period';
 import { BudgetSafeToSpendSummary } from '../budget-safe-to-spend-summary/budget-safe-to-spend-summary';
 import { BudgetSheetState } from '../budget-sheet-state/budget-sheet-state';
 import { BudgetUpcomingChargeRow } from '../budget-upcoming-charge-row/budget-upcoming-charge-row';
@@ -46,14 +47,14 @@ export const BudgetSafeToSpendSheet = ({ budget }: Props) => {
     ) : null;
 
     if (isError) {
-        return <BudgetSheetState title={t`Safe to spend`} isLoading={false} isError header={<BudgetSafeToSpendHeader />} />;
+        return <BudgetSheetState title={t`Safe to spend`} isLoading={false} isError />;
     }
 
     return (
         <ScrollableSheetCard
-            header={<BudgetSafeToSpendHeader budget={budget} />}
+            header={<SheetTitleRow title={t`Safe to spend`} />}
             ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
-            contentClassName="px-5xl pt-md gap-y-3xl pb-3xl"
+            contentClassName="px-3xl gap-y-3xl"
             testID={BudgetSelector.SafeToSpendSheet}
         >
             <LoadingContent
@@ -61,6 +62,8 @@ export const BudgetSafeToSpendSheet = ({ budget }: Props) => {
                 className="gap-y-3xl"
                 loadingIndicator={<ActivityIndicator size="small" className="absolute inset-x-0 top-[24px]" />}
             >
+                <BudgetSafeToSpendPeriod budget={budget} />
+
                 <BudgetSafeToSpendSummary projection={projection} currencySymbol={currencySymbol} />
 
                 {upcomingSection}

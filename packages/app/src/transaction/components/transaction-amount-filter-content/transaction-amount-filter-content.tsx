@@ -7,10 +7,10 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { AmountInput } from '../../../@generic/component/amount-input/amount-input';
 import { FilterSheetApply } from '../../../@generic/component/filter-sheet/filter-sheet-apply/filter-sheet-apply';
-import { FilterSheetFooter } from '../../../@generic/component/filter-sheet/filter-sheet-footer/filter-sheet-footer';
-import { FilterSheetHeader } from '../../../@generic/component/filter-sheet/filter-sheet-header/filter-sheet-header';
 import { FormItem } from '../../../@generic/component/form-item/form-item';
-import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
+import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
+import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { TransactionFiltersSelector } from '../transaction-filters/transaction-filters.selector';
 
@@ -39,39 +39,40 @@ export const TransactionAmountFilterContent = ({ value, onCommit }: Props) => {
     const applyLabel = hasSelected ? t`Show selected range` : t`Show all amounts`;
 
     return (
-        <SheetSurface className="flex-none pt-lg" contentClassName="flex-none" header={<FilterSheetHeader title={t`Filter by amount`} />}>
-            <View className="gap-y-4xl px-7xl pt-md pb-[16px]">
-                <Text className="text-secondary-foreground text-sm">
-                    <Trans>Show transactions when any main amount is inside this range, regardless of currency.</Trans>
-                </Text>
+        <ScrollableSheetCard
+            header={<SheetTitleRow title={t`Filter by amount`} />}
+            ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
+            contentClassName="gap-y-lg px-3xl"
+            footer={<FilterSheetApply onApply={handleApply} label={applyLabel} testID={TransactionFiltersSelector.AmountApplyButton} />}
+        >
+            <Text className="text-secondary-foreground text-center text-sm">
+                <Trans>Applies to all currencies.</Trans>
+            </Text>
 
-                <View className="gap-y-4xl">
-                    <FormItem label={t`From`}>
-                        <AmountInput
-                            size="lg"
-                            value={fromValue}
-                            onChangeValue={setFromValue}
-                            placeholder={t`Minimum amount`}
-                            testID={TransactionFiltersSelector.AmountFromInput}
-                            autoFocus
-                        />
-                    </FormItem>
+            <View className="gap-y-lg">
+                <FormItem label={t`From`}>
+                    <AmountInput
+                        size="lg"
+                        inputClassName="dark:bg-surface-fill"
+                        value={fromValue}
+                        onChangeValue={setFromValue}
+                        placeholder={t`Minimum amount`}
+                        testID={TransactionFiltersSelector.AmountFromInput}
+                        autoFocus
+                    />
+                </FormItem>
 
-                    <FormItem label={t`To`}>
-                        <AmountInput
-                            size="lg"
-                            value={toValue}
-                            onChangeValue={setToValue}
-                            placeholder={t`Maximum amount`}
-                            testID={TransactionFiltersSelector.AmountToInput}
-                        />
-                    </FormItem>
-                </View>
+                <FormItem label={t`To`}>
+                    <AmountInput
+                        size="lg"
+                        inputClassName="dark:bg-surface-fill"
+                        value={toValue}
+                        onChangeValue={setToValue}
+                        placeholder={t`Maximum amount`}
+                        testID={TransactionFiltersSelector.AmountToInput}
+                    />
+                </FormItem>
             </View>
-
-            <FilterSheetFooter>
-                <FilterSheetApply onApply={handleApply} label={applyLabel} testID={TransactionFiltersSelector.AmountApplyButton} />
-            </FilterSheetFooter>
-        </SheetSurface>
+        </ScrollableSheetCard>
     );
 };

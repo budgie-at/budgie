@@ -44,8 +44,10 @@ export const EmptyState = (props: Props) => {
                 />
             )}
 
-            <Text className={cn('text-secondary-foreground text-md mb-sm', titleClassName)}>{title}</Text>
-            <Text className={cn('text-secondary-foreground/70 text-xs', descriptionClassName)}>{description}</Text>
+            <Text accessibilityRole="header" className={cn('text-secondary-foreground text-center text-md mb-sm', titleClassName)}>
+                {title}
+            </Text>
+            <Text className={cn('text-secondary-foreground text-center text-xs', descriptionClassName)}>{description}</Text>
         </View>
     );
 };

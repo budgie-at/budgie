@@ -5,6 +5,7 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
+import { cn } from '../../../@generic/utils/cn.util';
 
 import type { TransactionPickerItemInterface } from '../../interface/transaction-picker-item.interface';
 import type { ReactNode } from 'react';
@@ -15,14 +16,16 @@ interface Props {
     readonly amount: string;
     readonly date: string;
     readonly selection: ReactNode;
+    readonly isSelected: boolean;
 }
 
-export const TransactionPickerRowContent = ({ item, title, amount, date, selection }: Props) => {
+export const TransactionPickerRowContent = ({ item, title, amount, date, selection, isSelected }: Props) => {
     const largeText = useIsAccessibilityTextSize();
     const amountClassName =
         item.type === TransactionTypeEnum.INCOME
             ? 'text-[17px] font-semibold tabular-nums text-positive-strong'
             : 'text-[17px] font-semibold tabular-nums text-primary';
+    const titleClassName = isSelected ? 'text-[16px] font-semibold text-primary' : 'text-[16px] text-primary';
     const icon = item.categoryIcon ?? UserIconNameEnum.ReceiptText;
 
     if (largeText) {
@@ -37,7 +40,7 @@ export const TransactionPickerRowContent = ({ item, title, amount, date, selecti
                 <Text maxFontSizeMultiplier={1.3} dynamicTypeRamp="caption1" className="text-[14px] font-medium text-secondary-foreground">
                     {date}
                 </Text>
-                <Text maxFontSizeMultiplier={1.3} dynamicTypeRamp="body" className="text-[16px] font-semibold text-primary">
+                <Text maxFontSizeMultiplier={1.3} dynamicTypeRamp="body" className={titleClassName}>
                     {title}
                 </Text>
                 <Text maxFontSizeMultiplier={1.3} dynamicTypeRamp="caption1" className="text-[13px] text-secondary-foreground">
@@ -59,7 +62,7 @@ export const TransactionPickerRowContent = ({ item, title, amount, date, selecti
             </View>
             <View className="flex-1 min-w-0 gap-y-sm">
                 <View className="flex-row items-start gap-x-md">
-                    <Text maxFontSizeMultiplier={1.3} dynamicTypeRamp="body" className="flex-1 text-[16px] font-semibold text-primary">
+                    <Text maxFontSizeMultiplier={1.3} dynamicTypeRamp="body" className={cn('flex-1', titleClassName)}>
                         {title}
                     </Text>
                     <View className="flex-row items-center gap-x-sm">

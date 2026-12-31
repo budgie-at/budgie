@@ -30,12 +30,11 @@ export const SelectorModalSearchHeader = (props: Props) => {
     const isBackMode = isDefined(onBack);
     const closeIcon = isBackMode ? UserIconNameEnum.ChevronLeft : UserIconNameEnum.X;
     const closeLabel = isBackMode ? t`Back` : t`Close`;
-    const resolvedTrailing = isBackMode ? (trailing ?? <View />) : trailing;
 
     return (
-        <View collapsable={false} className="px-3xl pb-md pt-md bg-surface">
+        <View collapsable={false} className="bg-surface pb-[6px]">
             <View className="pb-[10px]">
-                <SheetTitleRow title={title} trailing={resolvedTrailing} onClose={onBack} closeIcon={closeIcon} closeLabel={closeLabel} />
+                <SheetTitleRow title={title} trailing={trailing} onClose={onBack} closeIcon={closeIcon} closeLabel={closeLabel} />
             </View>
             <SelectorSearchRow
                 search={search}

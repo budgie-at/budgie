@@ -1,7 +1,6 @@
-import { View } from 'react-native';
-
+import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../constant/morphing-sheet-height-ratio.constant';
 import { GroupedListSection } from '../grouped-list-section/grouped-list-section';
-import { SheetSurface } from '../sheet-surface/sheet-surface';
+import { ScrollableSheetCard } from '../scrollable-sheet-card/scrollable-sheet-card';
 import { SheetTitleRow } from '../sheet-title-row/sheet-title-row';
 
 import type { ReactNode } from 'react';
@@ -12,12 +11,7 @@ interface Props {
 }
 
 export const SelectorSheetList = ({ title, children }: Props) => (
-    <SheetSurface className="flex-none pt-lg" contentClassName="flex-none">
-        <View className="px-xl pb-lg">
-            <SheetTitleRow title={title} />
-        </View>
-        <View className="px-3xl pb-xl">
-            <GroupedListSection>{children}</GroupedListSection>
-        </View>
-    </SheetSurface>
+    <ScrollableSheetCard header={<SheetTitleRow title={title} />} ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO} contentClassName="px-3xl">
+        <GroupedListSection>{children}</GroupedListSection>
+    </ScrollableSheetCard>
 );

@@ -1,22 +1,23 @@
 import { useWindowDimensions } from 'react-native';
-import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { Extrapolation, interpolate, interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResolveClassNames } from 'uniwind';
 
 import { isDefined, isString } from '@rnw-community/shared';
 
-import { MORPHING_SHEET_MAX_WIDTH } from '../constant/morphing-sheet-max-width.constant';
+import { MORPHING_SHEET_GAP } from '../constant/morphing-sheet-gap.constant';
+import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../constant/morphing-sheet-height-ratio.constant';
+import { MORPHING_SHEET_RADIUS } from '../constant/morphing-sheet-radius.constant';
 
+import { useMorphingSheetBottomRadius } from './use-morphing-sheet-bottom-radius.hook';
+import { useMorphingSheetFrame } from './use-morphing-sheet-frame.hook';
+import { useMorphingSheetKeyboardLift } from './use-morphing-sheet-keyboard-lift.hook';
+import { useMorphingSheetListHeight } from './use-morphing-sheet-list-height.hook';
 import { useReducedMotion } from './use-reduced-motion.hook';
 
 import type { AnchoredMorphOriginInterface } from '../interface/anchored-morph-origin.interface';
 import type { SharedValue } from 'react-native-reanimated';
 
-const PANEL_MARGIN = 12;
-const PANEL_TOP_GAP = 8;
-const PANEL_BOTTOM_GAP = 8;
-const PANEL_RADIUS = 32;
 const GHOST_FADE_END = 0.35;
 const CONTENT_FADE_START = 0.15;
 const CONTENT_FADE_END = 0.6;
@@ -31,25 +32,25 @@ export const useAnchoredMorphPanelStyle = (
     origin: AnchoredMorphOriginInterface
 ) => {
     const fitsContent = isDefined(contentHeight);
-    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-    const { top, bottom } = useSafeAreaInsets();
+    const { height: windowHeight } = useWindowDimensions();
+    const { top } = useSafeAreaInsets();
+    const { frameInset: panelLeft, frameWidth: panelWidth } = useMorphingSheetFrame();
+    const { height: maxFillHeight } = useMorphingSheetListHeight(MORPHING_SHEET_SELECTOR_HEIGHT_RATIO);
+    const keyboardAwareRadius = useMorphingSheetBottomRadius();
     const isReducedMotion = useReducedMotion();
-    const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
+    const keyboardLift = useMorphingSheetKeyboardLift();
     const { backgroundColor } = useResolveClassNames('bg-sheet-surface');
 
-    const panelWidth = Math.min(windowWidth - PANEL_MARGIN * 2, MORPHING_SHEET_MAX_WIDTH);
-    const topInset = top + PANEL_TOP_GAP;
+    const topInset = top + MORPHING_SHEET_GAP;
     const sheetColor = isString(backgroundColor) ? backgroundColor : origin.color;
 
     const panelStyle = useAnimatedStyle(() => {
         const current = progress.get();
-        const panelLeft = (windowWidth - panelWidth) / 2;
-        const keyboardInset = Math.max(Math.abs(keyboardHeight.get()), bottom);
-        const panelBottom = windowHeight - keyboardInset - PANEL_BOTTOM_GAP;
+        const panelBottom = windowHeight - keyboardLift.get() - MORPHING_SHEET_GAP;
         const measuredHeight = contentHeight?.get() ?? 0;
         const isMeasured = measuredHeight > 0;
-        const targetHeight = isMeasured ? Math.min(measuredHeight, panelBottom - topInset) : panelBottom - topInset;
-        const targetTop = isMeasured ? Math.max(topInset, Math.min(origin.rect.y, panelBottom - targetHeight)) : topInset;
+        const targetHeight = Math.min(isMeasured ? measuredHeight : maxFillHeight, panelBottom - topInset);
+        const targetTop = panelBottom - targetHeight;
 
         if (isReducedMotion) {
             return {
@@ -57,7 +58,10 @@ export const useAnchoredMorphPanelStyle = (
                 top: targetTop,
                 width: panelWidth,
                 height: targetHeight,
-                borderRadius: PANEL_RADIUS,
+                borderTopLeftRadius: MORPHING_SHEET_RADIUS,
+                borderTopRightRadius: MORPHING_SHEET_RADIUS,
+                borderBottomLeftRadius: keyboardAwareRadius.get(),
+                borderBottomRightRadius: keyboardAwareRadius.get(),
                 borderCurve: 'continuous',
                 backgroundColor: sheetColor,
                 opacity: current
@@ -69,10 +73,20 @@ export const useAnchoredMorphPanelStyle = (
             top: interpolate(current, PROGRESS_RANGE, [origin.rect.y, targetTop], Extrapolation.CLAMP),
             width: interpolate(current, PROGRESS_RANGE, [origin.rect.width, panelWidth], Extrapolation.CLAMP),
             height: interpolate(current, PROGRESS_RANGE, [origin.rect.height, targetHeight], Extrapolation.CLAMP),
-            borderTopLeftRadius: interpolate(current, PROGRESS_RANGE, [origin.radii.topLeft, PANEL_RADIUS], Extrapolation.CLAMP),
-            borderTopRightRadius: interpolate(current, PROGRESS_RANGE, [origin.radii.topRight, PANEL_RADIUS], Extrapolation.CLAMP),
-            borderBottomLeftRadius: interpolate(current, PROGRESS_RANGE, [origin.radii.bottomLeft, PANEL_RADIUS], Extrapolation.CLAMP),
-            borderBottomRightRadius: interpolate(current, PROGRESS_RANGE, [origin.radii.bottomRight, PANEL_RADIUS], Extrapolation.CLAMP),
+            borderTopLeftRadius: interpolate(current, PROGRESS_RANGE, [origin.radii.topLeft, MORPHING_SHEET_RADIUS], Extrapolation.CLAMP),
+            borderTopRightRadius: interpolate(current, PROGRESS_RANGE, [origin.radii.topRight, MORPHING_SHEET_RADIUS], Extrapolation.CLAMP),
+            borderBottomLeftRadius: interpolate(
+                current,
+                PROGRESS_RANGE,
+                [origin.radii.bottomLeft, keyboardAwareRadius.get()],
+                Extrapolation.CLAMP
+            ),
+            borderBottomRightRadius: interpolate(
+                current,
+                PROGRESS_RANGE,
+                [origin.radii.bottomRight, keyboardAwareRadius.get()],
+                Extrapolation.CLAMP
+            ),
             borderCurve: 'continuous',
             backgroundColor: interpolateColor(current, PROGRESS_RANGE, [origin.color, sheetColor])
         };
@@ -85,11 +99,11 @@ export const useAnchoredMorphPanelStyle = (
     }));
 
     const contentStyle = useAnimatedStyle(() => {
-        const keyboardInset = Math.max(settledKeyboardHeight.get(), Math.abs(keyboardHeight.get()), bottom);
+        const keyboardInset = Math.max(settledKeyboardHeight.get(), keyboardLift.get());
 
         return {
             width: panelWidth,
-            height: fitsContent ? void 0 : windowHeight - topInset - keyboardInset - PANEL_BOTTOM_GAP,
+            height: fitsContent ? void 0 : Math.min(maxFillHeight, windowHeight - topInset - keyboardInset - MORPHING_SHEET_GAP),
             opacity: interpolate(progress.get(), CONTENT_FADE_RANGE, PROGRESS_RANGE, Extrapolation.CLAMP)
         };
     });

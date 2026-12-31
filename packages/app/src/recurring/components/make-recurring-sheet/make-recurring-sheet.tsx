@@ -1,7 +1,6 @@
 import { RecurringService } from '@budgie/recurring';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
-import { View } from 'react-native';
 
 import { isNotEmptyArray } from '@rnw-community/shared';
 
@@ -68,15 +67,11 @@ export const MakeRecurringSheet = ({ transactionId, onCommit }: Props) => {
 
     return (
         <ScrollableSheetCard
-            header={
-                <View className="px-xl">
-                    <SheetTitleRow title={t`Make recurring`} />
-                </View>
-            }
+            header={<SheetTitleRow title={t`Make recurring`} />}
             ratio={MORPHING_SHEET_SELECTOR_HEIGHT_RATIO}
             testID={MakeRecurringSheetSelector.Page}
         >
-            <LoadingContent isLoading={isBusy} containerClassName="min-h-[120px]" className="gap-y-5xl px-3xl pt-xl pb-[16px]">
+            <LoadingContent isLoading={isBusy} containerClassName="min-h-[120px]" className="gap-y-5xl px-3xl">
                 <MakeRecurringSourceRow transactionId={transactionId} />
                 {existingSection}
                 <GroupedListSection>

@@ -4,6 +4,7 @@ import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller
 import { useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { MORPHING_SHEET_GAP } from '../constant/morphing-sheet-gap.constant';
 import { EASE_IN_OUT, SHEET_PRESENT_SPRING } from '../constant/motion.constant';
 
 import { useReducedMotion } from './use-reduced-motion.hook';
@@ -16,7 +17,6 @@ const DISMISS_SPRING = { ...SHEET_PRESENT_SPRING, overshootClamping: true };
 export const useMorphingSheetDismissMotion = (
     translateY: SharedValue<number>,
     visibleHeight: SharedValue<number>,
-    baseBottom: number,
     onDismiss: () => void
 ) => {
     const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
@@ -34,7 +34,7 @@ export const useMorphingSheetDismissMotion = (
         setIsClosing(true);
         Keyboard.dismiss();
 
-        const target = visibleHeight.get() + baseBottom + Math.abs(keyboardHeight.get());
+        const target = visibleHeight.get() + MORPHING_SHEET_GAP + Math.abs(keyboardHeight.get());
         const handleFinished = (isFinished?: boolean) => {
             if (isFinished) {
                 scheduleOnRN(onDismiss);

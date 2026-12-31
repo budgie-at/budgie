@@ -1,6 +1,8 @@
 import { useWindowDimensions } from 'react-native';
 import { useDerivedValue } from 'react-native-reanimated';
 
+import { MORPHING_SHEET_GAP } from '../constant/morphing-sheet-gap.constant';
+
 import { useMorphingSheetFrame } from './use-morphing-sheet-frame.hook';
 import { useReducedMotion } from './use-reduced-motion.hook';
 
@@ -16,13 +18,13 @@ export const useMorphingSheetPageRect = (
     presence: SharedValue<number>
 ) => {
     const { height: windowHeight } = useWindowDimensions();
-    const { baseBottom, frameInset } = useMorphingSheetFrame();
+    const { frameInset } = useMorphingSheetFrame();
     const isReducedMotion = useReducedMotion();
 
     return useDerivedValue<MorphingSheetPageRectInterface>(() => {
         const progress = pageProgress.get();
         const remaining = isReducedMotion ? 0 : 1 - progress;
-        const cardBottom = baseBottom + frozenLift.get();
+        const cardBottom = MORPHING_SHEET_GAP + frozenLift.get();
 
         return {
             left: frameInset * remaining,

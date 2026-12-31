@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccessibilityInfo, ScrollView, Text } from 'react-native';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { PillButton } from '../pill-button/pill-button';
+import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../constant/max-chrome-font-size-multiplier.constant';
+import { cn } from '../../utils/cn.util';
+import { Button } from '../button/button';
 
 import type { DestinationCommitCopyInterface } from '../../interface/destination-commit-copy.interface';
 
@@ -16,14 +17,12 @@ interface Props {
     readonly testID: string;
 }
 
-const MIN_BOTTOM_SPACING = 16;
-
 export const DestinationSheetFooter = ({ commitCopy, commitLabel, pickLabel, onCommit, testID }: Props) => {
-    const { bottom } = useSafeAreaInsets();
-    const style = { paddingBottom: Math.max(bottom, MIN_BOTTOM_SPACING) };
     const summary = commitCopy?.summary ?? null;
     const label = isDefined(commitCopy) ? commitLabel : pickLabel;
     const accessibilityLabel = commitCopy?.accessibilityLabel ?? pickLabel;
+    const backgroundClassName = isDefined(commitCopy) ? 'bg-destructive-action' : 'bg-cta-disabled-background';
+    const labelClassName = isDefined(commitCopy) ? 'text-white' : 'text-secondary-foreground';
 
     useEffect(() => {
         if (isNotEmptyString(summary)) {
@@ -32,19 +31,34 @@ export const DestinationSheetFooter = ({ commitCopy, commitLabel, pickLabel, onC
     }, [summary]);
 
     return (
-        <View className="z-30 gap-y-md border-t-hairline border-surface-separator bg-surface px-xl pt-lg" style={style}>
-            <View pointerEvents="none" className="absolute inset-x-0 bottom-full h-[24px] bg-linear-to-b from-surface/0 to-surface" />
+        <>
             {isNotEmptyString(summary) ? (
-                <Text className="text-secondary-foreground px-md text-[15px] leading-[20px]">{summary}</Text>
+                <ScrollView className="max-h-[120px] grow-0">
+                    <Text
+                        className="text-secondary-foreground px-3xl pb-xs text-[15px] leading-[20px]"
+                        maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
+                    >
+                        {summary}
+                    </Text>
+                </ScrollView>
             ) : null}
-            <PillButton
-                label={label}
-                accessibilityLabel={accessibilityLabel}
+            <Button
+                size="lg"
                 variant="destructive"
-                isDisabled={!isDefined(commitCopy)}
+                content={
+                    <Text
+                        className={cn('text-center text-[17px] font-semibold', labelClassName)}
+                        maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
+                    >
+                        {label}
+                    </Text>
+                }
+                accessibilityLabel={accessibilityLabel}
+                className={cn('rounded-full border-transparent opacity-100', backgroundClassName)}
+                disabled={!isDefined(commitCopy)}
                 onPress={onCommit}
                 testID={testID}
             />
-        </View>
+        </>
     );
 };

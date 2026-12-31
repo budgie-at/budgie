@@ -1,15 +1,12 @@
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-
 import { isEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
+import { SheetScrollView } from '../../../@generic/component/sheet-scroll-view/sheet-scroll-view';
 import { VoiceReviewEmptyState } from '../voice-review-empty-state/voice-review-empty-state';
 import { VoiceReviewItem } from '../voice-review-item/voice-review-item';
 import { VoiceReviewTranscript } from '../voice-review-transcript/voice-review-transcript';
 
 import type { UseVoiceReviewReturnInterface } from '../../interface/use-voice-review-return.interface';
-
-const SCROLL_CONTENT_STYLE = { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, flexGrow: 1 } as const;
 
 interface Props {
     readonly review: UseVoiceReviewReturnInterface;
@@ -33,13 +30,7 @@ export const VoiceReviewList = (props: Props) => {
     const canDelete = rows.length > 1;
 
     return (
-        <KeyboardAwareScrollView
-            className="flex-1"
-            contentContainerStyle={SCROLL_CONTENT_STYLE}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            bottomOffset={24}
-        >
+        <SheetScrollView className="flex-1" contentContainerClassName="grow px-3xl">
             <GroupedListSection>
                 {rows.map((row, index) => (
                     <VoiceReviewItem
@@ -56,6 +47,6 @@ export const VoiceReviewList = (props: Props) => {
                 ))}
             </GroupedListSection>
             <VoiceReviewTranscript text={originalText} />
-        </KeyboardAwareScrollView>
+        </SheetScrollView>
     );
 };

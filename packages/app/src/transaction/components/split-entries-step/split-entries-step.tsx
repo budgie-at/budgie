@@ -3,9 +3,9 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
+import { EntityFormSubmitButton } from '../../../@generic/component/entity-form-submit-button/entity-form-submit-button';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
-import { PillButton } from '../../../@generic/component/pill-button/pill-button';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
 import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
@@ -49,13 +49,17 @@ export const SplitEntriesStep = (props: Props) => {
 
     return (
         <ScrollableSheetCard
-            header={
-                <View className="px-xl">
-                    <SheetTitleRow title={t`Split`} trailing={<View />} />
-                </View>
-            }
+            header={<SheetTitleRow title={t`Split`} />}
             ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
-            contentClassName="px-3xl pb-xl"
+            contentClassName="px-3xl"
+            footer={
+                <EntityFormSubmitButton
+                    label={t`Done`}
+                    isReady={canConfirm}
+                    onPress={handleConfirm}
+                    testID={SplitEntriesModalContentSelector.ConfirmButton}
+                />
+            }
         >
             <GroupedListSection>
                 {entries.map((entry, index) => (
@@ -97,14 +101,6 @@ export const SplitEntriesStep = (props: Props) => {
                     </GroupedListSection>
                 </View>
             ) : null}
-            <View className="pt-3xl pb-[16px]">
-                <PillButton
-                    label={t`Done`}
-                    isDisabled={!canConfirm}
-                    onPress={handleConfirm}
-                    testID={SplitEntriesModalContentSelector.ConfirmButton}
-                />
-            </View>
         </ScrollableSheetCard>
     );
 };

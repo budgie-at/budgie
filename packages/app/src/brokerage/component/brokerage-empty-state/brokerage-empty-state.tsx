@@ -20,7 +20,7 @@ export const BrokerageEmptyState = () => {
                 title={t`No positions yet`}
                 titleClassName="text-md text-primary font-semibold"
                 description={t`Add a stock or ETF to see its value and return here.`}
-                descriptionClassName="text-[15px] text-secondary-foreground text-center"
+                descriptionClassName="text-[15px]"
                 className="py-0"
             />
             <Button

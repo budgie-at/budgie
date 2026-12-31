@@ -1,12 +1,12 @@
 import { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { ScopedVariables, useCSSVariable } from 'uniwind';
 
 import { BottomChromeInsetProvider, ScreenChromeFooter } from '@rnw-community/react-native-screen-chrome';
 import { emptyFn, isDefined } from '@rnw-community/shared';
 
+import { PageKeyboardStickyView } from '../../../@generic/component/page-keyboard-sticky-view/page-keyboard-sticky-view';
 import { SheetBottomFade } from '../../../@generic/component/sheet-bottom-fade/sheet-bottom-fade';
 import { EASE_OUT, MOTION_FAST_DURATION } from '../../../@generic/constant/motion.constant';
 import { skipOnAndroid } from '../../../@generic/utils/skip-on-android.util';
@@ -58,7 +58,7 @@ export const QuickFormLayout = (props: Props) => {
                             {children}
                         </View>
                     </QuickFormScroll>
-                    <KeyboardStickyView style={StyleSheet.absoluteFill} pointerEvents="box-none">
+                    <PageKeyboardStickyView style={StyleSheet.absoluteFill} pointerEvents="box-none">
                         <ScreenChromeFooter contentStyle={FOOTER_STYLE} includeBottomSafeArea={false} showEdgeFade={false}>
                             <View style={actionPlateStyle} className="bg-surface pt-[8px] pb-safe-or-[8px]">
                                 <SheetBottomFade className={fadeClassName} />
@@ -71,7 +71,7 @@ export const QuickFormLayout = (props: Props) => {
                                 {actions}
                             </View>
                         </ScreenChromeFooter>
-                    </KeyboardStickyView>
+                    </PageKeyboardStickyView>
                 </BottomChromeInsetProvider>
             </TransactionKeypadContext>
         </ScopedVariables>

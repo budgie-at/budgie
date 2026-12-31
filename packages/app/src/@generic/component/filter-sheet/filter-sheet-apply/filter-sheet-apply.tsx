@@ -1,8 +1,8 @@
-import { UserIconNameEnum } from '@budgie/contracts';
+import { View } from 'react-native';
 
 import { EmptyFn } from '@rnw-community/shared';
 
-import { Button } from '../../button/button';
+import { EntityFormSubmitButton } from '../../entity-form-submit-button/entity-form-submit-button';
 
 interface Props {
     readonly onApply: EmptyFn;
@@ -11,5 +11,7 @@ interface Props {
 }
 
 export const FilterSheetApply = ({ onApply, label, testID }: Props) => (
-    <Button className="grow" variant="cta" onPress={onApply} content={label} rightIcon={UserIconNameEnum.ArrowRight} testID={testID} />
+    <View className="grow">
+        <EntityFormSubmitButton label={label} isReady onPress={onApply} testID={testID} />
+    </View>
 );

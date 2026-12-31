@@ -1,20 +1,28 @@
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MORPHING_SHEET_MAX_WIDTH } from '../constant/morphing-sheet-max-width.constant';
+import { isPositiveNumber } from '@rnw-community/shared';
 
-const BOTTOM_EXTRA = 8;
-const MIN_BOTTOM_INSET = 16;
+import { MORPHING_SHEET_GAP } from '../constant/morphing-sheet-gap.constant';
+import { MORPHING_SHEET_RADIUS } from '../constant/morphing-sheet-radius.constant';
+
+const MORPHING_SHEET_MAX_WIDTH = 560;
+const DEVICE_CORNER_RADIUS = 46;
+const SQUARE_SCREEN_CORNER_RADIUS = 20;
 const TOP_MARGIN = 24;
-const SIDE_MARGIN = 16;
 
 export const useMorphingSheetFrame = () => {
     const { bottom, top } = useSafeAreaInsets();
     const { height: windowHeight, width: windowWidth } = useWindowDimensions();
-    const frameWidth = Math.min(windowWidth - SIDE_MARGIN * 2, MORPHING_SHEET_MAX_WIDTH);
+    const frameWidth = Math.min(windowWidth - MORPHING_SHEET_GAP * 2, MORPHING_SHEET_MAX_WIDTH);
+
+    const isSquareScreen = !isPositiveNumber(bottom);
+    const roundedScreenRadius = frameWidth === MORPHING_SHEET_MAX_WIDTH ? MORPHING_SHEET_RADIUS : DEVICE_CORNER_RADIUS;
 
     return {
-        baseBottom: Math.max(bottom, MIN_BOTTOM_INSET) + BOTTOM_EXTRA,
+        bottomRadius: isSquareScreen ? SQUARE_SCREEN_CORNER_RADIUS : roundedScreenRadius,
+        isSquareScreen,
+        frameWidth,
         frameHeight: windowHeight - top - TOP_MARGIN,
         frameInset: (windowWidth - frameWidth) / 2
     };

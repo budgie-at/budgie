@@ -5,9 +5,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FilterSheetApply } from '../../../@generic/component/filter-sheet/filter-sheet-apply/filter-sheet-apply';
-import { FilterSheetFooter } from '../../../@generic/component/filter-sheet/filter-sheet-footer/filter-sheet-footer';
-import { FilterSheetHeader } from '../../../@generic/component/filter-sheet/filter-sheet-header/filter-sheet-header';
-import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
+import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
+import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { toggleFilterSelection } from '../../utils/toggle-filter-selection.util';
 import { TransactionFiltersSelector } from '../transaction-filters/transaction-filters.selector';
@@ -43,26 +43,25 @@ export const TransactionTypeFilterContent = ({ value, onCommit }: Props) => {
     });
 
     return (
-        <SheetSurface className="flex-none pt-lg" contentClassName="flex-none" header={<FilterSheetHeader title={t`Type`} />}>
-            <View className="gap-y-sm px-xl pt-md pb-[16px]">
-                {TRANSACTION_TYPE_ROWS.map(row => (
-                    <View className="h-[96px] flex-row gap-x-sm" key={row.join('-')}>
-                        {row.map(type => (
-                            <View className="flex-1" key={type}>
-                                <TransactionTypeFilterItem
-                                    type={type}
-                                    onSelect={handleSelect}
-                                    isSelected={selectedTypes?.includes(type) ?? false}
-                                />
-                            </View>
-                        ))}
-                    </View>
-                ))}
-            </View>
-
-            <FilterSheetFooter>
-                <FilterSheetApply onApply={handleApply} label={applyLabel} testID={TransactionFiltersSelector.TypeApplyButton} />
-            </FilterSheetFooter>
-        </SheetSurface>
+        <ScrollableSheetCard
+            header={<SheetTitleRow title={t`Type`} />}
+            ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
+            contentClassName="gap-y-sm px-3xl"
+            footer={<FilterSheetApply onApply={handleApply} label={applyLabel} testID={TransactionFiltersSelector.TypeApplyButton} />}
+        >
+            {TRANSACTION_TYPE_ROWS.map(row => (
+                <View className="h-[96px] flex-row gap-x-sm" key={row.join('-')}>
+                    {row.map(type => (
+                        <View className="flex-1" key={type}>
+                            <TransactionTypeFilterItem
+                                type={type}
+                                onSelect={handleSelect}
+                                isSelected={selectedTypes?.includes(type) ?? false}
+                            />
+                        </View>
+                    ))}
+                </View>
+            ))}
+        </ScrollableSheetCard>
     );
 };

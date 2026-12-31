@@ -1,22 +1,23 @@
 import { useLingui } from '@lingui/react/macro';
-import { ScrollView, useWindowDimensions } from 'react-native';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { EntityFormSubmitButton } from '../../../@generic/component/entity-form-submit-button/entity-form-submit-button';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
-import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
+import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
+import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetDismiss } from '../../../@generic/context/morphing-sheet.context';
 import { TRANSFER_ACCOUNT_FIELDS } from '../../constant/transfer-account-fields.constant';
 import { TransactionKeypadContext } from '../../context/transaction-keypad.context';
 import { useConvertTransferForm } from '../../hook/use-convert-transfer-form.hook';
 import { ConversionRow } from '../conversion-row/conversion-row';
-import { ConvertToTransferHeader } from '../convert-to-transfer-header/convert-to-transfer-header';
 import { ConvertTransferAccounts } from '../convert-transfer-accounts/convert-transfer-accounts';
 import { ConvertTransferFee } from '../convert-transfer-fee/convert-transfer-fee';
-import { ConvertTransferFooter } from '../convert-transfer-footer/convert-transfer-footer';
 import { ConvertTransferSummary } from '../convert-transfer-summary/convert-transfer-summary';
 import { QuickFormFieldError } from '../quick-form-field-error/quick-form-field-error';
+import { SimpleQuickFormSelector } from '../simple-quick-form/simple-quick-form.selector';
 import { TransactionAmountDisplay } from '../transaction-amount-display/transaction-amount-display';
 import { TransactionKeypad } from '../transaction-keypad/transaction-keypad';
 
@@ -27,10 +28,7 @@ interface Props {
     readonly onFeePress: () => void;
 }
 
-const KEYPAD_CONTENT_HEIGHT_RATIO = 0.4;
-
 export const ConvertTransferForm = ({ isSubmitting, onSubmit, onAccountPress, onFeePress }: Props) => {
-    const { height } = useWindowDimensions();
     const { t } = useLingui();
     const dismiss = useMorphingSheetDismiss();
 
@@ -40,11 +38,8 @@ export const ConvertTransferForm = ({ isSubmitting, onSubmit, onAccountPress, on
 
     const form = useConvertTransferForm(handleSubmit);
     const confirmLabel = form.isEditing ? t`Done` : t`Convert to Transfer`;
-    const isDisabled =
-        isSubmitting ||
-        form.conversion.isPending ||
-        !isDefined(form.originalAccount) ||
-        (form.isEditing ? !isPositiveNumber(form.keypad.numericValue) : !isPositiveNumber(form.conversion.destinationAmount));
+    const isReady = isPositiveNumber(form.isEditing ? form.keypad.numericValue : form.conversion.destinationAmount);
+    const isDisabled = !isReady || form.conversion.isPending || !isDefined(form.originalAccount);
     const displayExchangeRate = isPositiveNumber(form.conversion.exchangeRate) ? 1 / form.conversion.exchangeRate : 0;
     const rate = {
         sourceCode: form.originalAccount?.instrument.code ?? '',
@@ -63,49 +58,47 @@ export const ConvertTransferForm = ({ isSubmitting, onSubmit, onAccountPress, on
         <ConvertTransferSummary />
     );
 
-    const scrollStyle = { maxHeight: height * (form.isEditing ? KEYPAD_CONTENT_HEIGHT_RATIO : 0.6), flexGrow: 0 };
     const keypadContext = { dismiss: form.handleConfirm, isExpanded: form.isEditing };
 
     return (
         <TransactionKeypadContext value={keypadContext}>
-            <SheetSurface
-                className="flex-none"
-                contentClassName="flex-none"
-                header={
-                    <ConvertToTransferHeader
-                        isLoading={isSubmitting}
-                        onCancel={dismiss}
-                        onConfirm={form.handleConfirm}
-                        disabled={isDisabled}
-                    />
-                }
+            <ScrollableSheetCard
+                header={<SheetTitleRow title={t`Convert to Transfer`} closeLabel={t`Cancel`} disabled={isSubmitting} />}
+                ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
+                contentClassName="px-3xl"
                 footer={
-                    <ConvertTransferFooter label={confirmLabel} isDisabled={isDisabled} onConfirm={form.handleConfirm}>
+                    <>
                         {keypad}
-                    </ConvertTransferFooter>
+                        <EntityFormSubmitButton
+                            label={confirmLabel}
+                            isReady={isReady}
+                            isDisabled={isDisabled}
+                            isLoading={isSubmitting}
+                            onPress={form.handleConfirm}
+                            testID={SimpleQuickFormSelector.SubmitButton}
+                        />
+                    </>
                 }
             >
-                <ScrollView style={scrollStyle} contentContainerClassName="px-xl pt-sm pb-[48px]" showsVerticalScrollIndicator={false}>
-                    {amount}
-                    <GroupedListSection footer={<QuickFormFieldError fields={TRANSFER_ACCOUNT_FIELDS} />}>
-                        <ConvertTransferAccounts onPress={onAccountPress} />
-                        {form.conversion.isCrossCurrency ? (
-                            <LoadingContent isLoading={form.conversion.isPending}>
-                                <ConversionRow
-                                    label={form.conversionLabel}
-                                    destinationAmount={form.conversion.destinationAmount}
-                                    destinationSymbol={form.counterAccount?.instrument.symbol ?? ''}
-                                    destinationInstrumentType={form.counterAccount?.instrument.type}
-                                    rate={rate}
-                                    isManualRate={form.conversion.isManualRate}
-                                    onPress={form.handleEdit}
-                                />
-                            </LoadingContent>
-                        ) : null}
-                        <ConvertTransferFee onPress={onFeePress} />
-                    </GroupedListSection>
-                </ScrollView>
-            </SheetSurface>
+                {amount}
+                <GroupedListSection footer={<QuickFormFieldError fields={TRANSFER_ACCOUNT_FIELDS} />}>
+                    <ConvertTransferAccounts onPress={onAccountPress} />
+                    {form.conversion.isCrossCurrency ? (
+                        <LoadingContent isLoading={form.conversion.isPending}>
+                            <ConversionRow
+                                label={form.conversionLabel}
+                                destinationAmount={form.conversion.destinationAmount}
+                                destinationSymbol={form.counterAccount?.instrument.symbol ?? ''}
+                                destinationInstrumentType={form.counterAccount?.instrument.type}
+                                rate={rate}
+                                isManualRate={form.conversion.isManualRate}
+                                onPress={form.handleEdit}
+                            />
+                        </LoadingContent>
+                    ) : null}
+                    <ConvertTransferFee onPress={onFeePress} />
+                </GroupedListSection>
+            </ScrollableSheetCard>
         </TransactionKeypadContext>
     );
 };

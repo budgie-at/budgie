@@ -7,6 +7,7 @@ import { DestinationRow } from '../../../@generic/component/destination-row/dest
 import { DestinationSheetFooter } from '../../../@generic/component/destination-sheet-footer/destination-sheet-footer';
 import { DestinationSheet } from '../../../@generic/component/destination-sheet/destination-sheet';
 import { SelectorCreateButton } from '../../../@generic/component/selector-create-button/selector-create-button';
+import { SelectorSearchRow } from '../../../@generic/component/selector-search-row/selector-search-row';
 import { useDestinationSelection } from '../../../@generic/hook/use-destination-selection.hook';
 import { useFormatEntityUsage } from '../../../@generic/hook/use-format-entity-usage.hook';
 import { TagsSelectorModalSelector } from '../../../app/tags-selector-modal.selector';
@@ -63,15 +64,27 @@ export const TagDestinationSheet = (props: Props) => {
         <DestinationSheet
             title={title}
             description={description}
-            search={search}
-            onSearchChange={onSearchChange}
-            placeholder={t`Search tags…`}
-            searchTestID={TagsSelectorModalSelector.Input}
-            action={
-                <SelectorCreateButton
-                    label={t`Create tag`}
-                    onPress={handleCreateFromSearch}
-                    testID={TagsSelectorModalSelector.CreateButton}
+            searchRow={
+                <SelectorSearchRow
+                    search={search}
+                    onSearchChange={onSearchChange}
+                    placeholder={t`Search tags…`}
+                    testID={TagsSelectorModalSelector.Input}
+                >
+                    <SelectorCreateButton
+                        label={t`Create tag`}
+                        onPress={handleCreateFromSearch}
+                        testID={TagsSelectorModalSelector.CreateButton}
+                    />
+                </SelectorSearchRow>
+            }
+            footer={
+                <DestinationSheetFooter
+                    commitCopy={commitCopy}
+                    commitLabel={commitLabel}
+                    pickLabel={t`Pick a tag to continue`}
+                    onCommit={handleCommit}
+                    testID={TagsSelectorModalSelector.CommitButton}
                 />
             }
         >
@@ -84,13 +97,6 @@ export const TagDestinationSheet = (props: Props) => {
                 renderRow={renderRow}
                 extraData={listExtraData}
                 emptyState={<TagEmptyState search={search} onClearSearch={handleClearSearch} onCreate={onCreate} />}
-            />
-            <DestinationSheetFooter
-                commitCopy={commitCopy}
-                commitLabel={commitLabel}
-                pickLabel={t`Pick a tag to continue`}
-                onCommit={handleCommit}
-                testID={TagsSelectorModalSelector.CommitButton}
             />
         </DestinationSheet>
     );

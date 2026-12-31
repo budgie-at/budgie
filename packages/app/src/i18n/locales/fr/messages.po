@@ -2089,6 +2089,10 @@ msgstr "ID de l'application"
 msgid "Application name"
 msgstr "Nom de l'application"
 
+#: src/transaction/components/transaction-amount-filter-content/transaction-amount-filter-content.tsx
+msgid "Applies to all currencies."
+msgstr "S’applique à toutes les devises."
+
 #: src/account/component/shared-by-other-account-options/shared-by-other-account-options.tsx
 msgid "Applies to everyone in your family."
 msgstr "S’applique à toute votre famille."
@@ -2852,10 +2856,8 @@ msgstr "Vous ne trouvez pas votre banque ?"
 
 #: src/@generic/component/database-restore-screen/database-restore-screen.tsx
 #: src/@generic/component/deletable-row/deletable-row.tsx
-#: src/@generic/component/modal-form-cancel-button/modal-form-cancel-button.tsx
 #: src/account/hooks/use-delete-archived-account.hook.ts
 #: src/ai/component/ai-subsystem-status-card-layout/ai-subsystem-status-card-layout.tsx
-#: src/ai/component/voice-review-footer/voice-review-footer.tsx
 #: src/auth/components/forgot-pin-recovery-options/forgot-pin-recovery-options.tsx
 #: src/budget/hooks/use-budget-event-form.hook.ts
 #: src/budget/hooks/use-budget-form.hook.ts
@@ -2880,8 +2882,8 @@ msgstr "Vous ne trouvez pas votre banque ?"
 #: src/sync/component/enable-banking-disconnect-row/enable-banking-disconnect-row.tsx
 #: src/sync/component/sync-token-section-actions/sync-token-section-actions.tsx
 #: src/tag/hooks/use-delete-tag.hook.ts
-#: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
-#: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
+#: src/transaction/components/convert-to-refund-content/convert-to-refund-content.tsx
+#: src/transaction/components/convert-transfer-form/convert-transfer-form.tsx
 #: src/transaction/components/transaction-fee-remove-button/transaction-fee-remove-button.tsx
 #: src/transaction/components/transaction-form-actions/transaction-form-actions.tsx
 #: src/transaction/hook/use-convert-to-refund-action.hook.ts
@@ -3416,7 +3418,6 @@ msgstr "Le presse-papiers est vide"
 #: src/@generic/component/sheet-title-row/sheet-title-row.tsx
 #: src/@generic/hook/use-morphing-sheet-back.hook.ts
 #: src/ai/component/voice-input-overlay-content/voice-input-overlay-content.tsx
-#: src/budget/components/budget-sheet-state/budget-sheet-state.tsx
 #: src/sync/component/sync-token-page-step/sync-token-page-step.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 msgid "Close"
@@ -3580,6 +3581,7 @@ msgstr "Contact (optionnel)"
 
 #: src/@generic/component/contact-selector-denied/contact-selector-denied.tsx
 #: src/@generic/component/contact-selector-header/contact-selector-header.tsx
+#: src/@generic/component/contact-selector-modal-content/contact-selector-modal-content.tsx
 #: src/@generic/component/contact-selector-state/contact-selector-state.tsx
 msgid "Contacts"
 msgstr "Contacts"
@@ -3645,7 +3647,6 @@ msgstr "Convertir en remboursement"
 msgid "Convert to Refund?"
 msgstr "Convertir en remboursement ?"
 
-#: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
 #: src/transaction/components/convert-transfer-form/convert-transfer-form.tsx
 #: src/transaction/components/transaction-list-convert-to-transfer-menu-item/transaction-list-convert-to-transfer-menu-item.tsx
 #: src/transaction/hook/use-simple-transaction-actions-menu.hook.ts
@@ -4773,15 +4774,10 @@ msgid "Don’t share"
 msgstr "Ne pas partager"
 
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
-#: src/@generic/component/keyboard-done-accessory/keyboard-done-accessory.tsx
-#: src/@generic/component/sheet-title-row/sheet-title-row.tsx
 #: src/categorize-inbox/components/categorize-inbox-done-button/categorize-inbox-done-button.tsx
-#: src/finance-chat/component/finance-chat-model-sheet-header/finance-chat-model-sheet-header.tsx
 #: src/inzhur/component/inzhur-import-summary-footer/inzhur-import-summary-footer.tsx
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 #: src/tag/components/tags-selector-step/tags-selector-step.tsx
-#: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
-#: src/transaction/components/convert-to-transfer-header/convert-to-transfer-header.tsx
 #: src/transaction/components/convert-transfer-form/convert-transfer-form.tsx
 #: src/transaction/components/split-entries-step/split-entries-step.tsx
 #: src/transaction/components/transaction-note-field-icon/transaction-note-field-icon.tsx
@@ -8513,14 +8509,11 @@ msgstr "En pause : connectez-vous à iCloud"
 msgid "Paused. {downloaded} of {total} GB is kept."
 msgstr "En pause. {downloaded} sur {total} Go sont conservés."
 
+#: src/installment-plan/component/convert-to-installment-content/convert-to-installment-content.tsx
 #: src/transaction/components/transaction-list-convert-to-installment-menu-item/transaction-list-convert-to-installment-menu-item.tsx
 #: src/transaction/hook/use-simple-transaction-actions-menu.hook.ts
 msgid "Pay in parts"
 msgstr "Payer en plusieurs fois"
-
-#: src/installment-plan/component/convert-to-installment-header/convert-to-installment-header.tsx
-msgid "Pay in parts · {operatedAtLabel} · {accountTitle}"
-msgstr "Payer en plusieurs fois · {operatedAtLabel} · {accountTitle}"
 
 #: src/recurring/components/recurring-detail-history/recurring-detail-history.tsx
 msgid "Payment history"
@@ -9136,7 +9129,7 @@ msgstr "Rappels de paiements récurrents"
 msgid "Refine"
 msgstr "Affiner"
 
-#: src/transaction/components/convert-to-refund-header/convert-to-refund-header.tsx
+#: src/transaction/components/convert-to-refund-content/convert-to-refund-content.tsx
 msgid "Refund"
 msgstr "Remboursement"
 
@@ -9508,7 +9501,6 @@ msgid "Runway needs 3 complete months of transactions to forecast your balance."
 msgstr "L'autonomie a besoin de 3 mois complets de transactions pour prévoir votre solde."
 
 #: src/app/budget-safe-to-spend.tsx
-#: src/budget/components/budget-safe-to-spend-header/budget-safe-to-spend-header.tsx
 #: src/budget/components/budget-safe-to-spend-sheet/budget-safe-to-spend-sheet.tsx
 msgid "Safe to spend"
 msgstr "Sûr à dépenser"
@@ -9525,9 +9517,9 @@ msgstr "Le jour même"
 msgid "Same trigger as a rule above"
 msgstr "Même déclencheur qu’une règle au-dessus"
 
-#: src/@generic/component/modal-form-save-button/modal-form-save-button.tsx
 #: src/inzhur/component/inzhur-purchase-footer/inzhur-purchase-footer.tsx
 #: src/recurring/components/recurring-series-form-screen/recurring-series-form-screen.tsx
+#: src/sync/component/bank-integration-key-modal-content/bank-integration-key-modal-content.tsx
 #: src/sync/component/sync-token-section-actions/sync-token-section-actions.tsx
 #: src/transaction/components/simple-quick-form/simple-quick-form.tsx
 #: src/transaction/components/transfer-quick-form/transfer-quick-form.tsx
@@ -9556,7 +9548,7 @@ msgstr "Enregistrer et en ajouter un autre"
 msgid "Save changes"
 msgstr "Enregistrer"
 
-#: src/transaction/components/transaction-fee-save-button/transaction-fee-save-button.tsx
+#: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 msgid "Save fee"
 msgstr "Enregistrer les frais"
 
@@ -10078,10 +10070,6 @@ msgstr "Afficher l’autonomie sur l’écran d’accueil"
 #: src/transaction/components/transaction-amount-filter-content/transaction-amount-filter-content.tsx
 msgid "Show selected range"
 msgstr "Afficher la plage sélectionnée"
-
-#: src/transaction/components/transaction-amount-filter-content/transaction-amount-filter-content.tsx
-msgid "Show transactions when any main amount is inside this range, regardless of currency."
-msgstr "Afficher les transactions lorsqu’un montant principal se situe dans cette plage, quelle que soit la devise."
 
 #: src/transaction/components/statistics-share-bar/statistics-share-bar.tsx
 msgid "Shows every category"
@@ -11529,7 +11517,7 @@ msgstr "Essaie un titre, une catégorie ou une étiquette."
 msgid "Try adjusting your filters to see more results"
 msgstr "Essayez d'ajuster vos filtres pour voir plus de résultats"
 
-#: src/@generic/component/contact-selector-state/contact-selector-state.tsx
+#: src/@generic/component/contact-selector-modal-content/contact-selector-modal-content.tsx
 #: src/@generic/component/database-restore-actions/database-restore-actions.tsx
 #: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
@@ -11821,7 +11809,7 @@ msgstr "Les paiements non sélectionnés restent dans votre boîte de réception
 msgid "Untagged"
 msgstr "Sans étiquette"
 
-#: src/budget/components/budget-safe-to-spend-header/budget-safe-to-spend-header.tsx
+#: src/budget/components/budget-safe-to-spend-period/budget-safe-to-spend-period.tsx
 msgid "Until {periodEndLabel}"
 msgstr "Jusqu'au {periodEndLabel}"
 

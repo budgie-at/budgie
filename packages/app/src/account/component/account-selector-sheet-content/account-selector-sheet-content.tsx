@@ -22,11 +22,10 @@ interface Props {
     readonly params: ModalParams<'/account-selector'>;
     readonly onSelect: (accountId: ModalResult<'/account-selector'> | null) => void;
     readonly onBack?: () => void;
-    readonly className?: string;
     readonly isSearchAutoFocused?: boolean;
 }
 
-export const AccountSelectorSheetContent = ({ params, onSelect, onBack, className, isSearchAutoFocused }: Props) => {
+export const AccountSelectorSheetContent = ({ params, onSelect, onBack, isSearchAutoFocused }: Props) => {
     const { t } = useLingui();
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
@@ -66,17 +65,19 @@ export const AccountSelectorSheetContent = ({ params, onSelect, onBack, classNam
         : void 0;
 
     return (
-        <SheetSurface className={className}>
-            <SelectorModalSearchHeader
-                title={t`Account`}
-                placeholder={t`Search accounts…`}
-                search={search}
-                onSearchChange={setSearch}
-                testID={AccountSelectorModalSelector.Input}
-                onBack={onBack}
-                isAutoFocused={isSearchAutoFocused}
-            />
-
+        <SheetSurface
+            header={
+                <SelectorModalSearchHeader
+                    title={t`Account`}
+                    placeholder={t`Search accounts…`}
+                    search={search}
+                    onSearchChange={setSearch}
+                    testID={AccountSelectorModalSelector.Input}
+                    onBack={onBack}
+                    isAutoFocused={isSearchAutoFocused}
+                />
+            }
+        >
             <SurfaceSettledSlot>
                 <AccountSelectContent
                     data={selectableAccounts}

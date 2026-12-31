@@ -1,3 +1,4 @@
+import { useLingui } from '@lingui/react/macro';
 import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 
@@ -10,7 +11,10 @@ import { useMorphingSheetListHeight } from '../../hook/use-morphing-sheet-list-h
 import { ContactSelectorCard } from '../contact-selector-card/contact-selector-card';
 import { ContactSelectorEmpty } from '../contact-selector-empty/contact-selector-empty';
 import { ContactSelectorHeader } from '../contact-selector-header/contact-selector-header';
+import { ContactSelectorSelector } from '../contact-selector/contact-selector.selector';
+import { EntityFormSubmitButton } from '../entity-form-submit-button/entity-form-submit-button';
 import { SearchableSelectorList } from '../searchable-selector-list/searchable-selector-list';
+import { SheetTitleRow } from '../sheet-title-row/sheet-title-row';
 
 const keyExtractor = (item: Contact) => item.id;
 
@@ -29,6 +33,7 @@ interface Props {
 }
 
 export const ContactSelectorModalContent = ({ selectedContactId, onCommit }: Props) => {
+    const { t } = useLingui();
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
     const listStyle = useMorphingSheetListHeight(MORPHING_SHEET_SELECTOR_HEIGHT_RATIO);
@@ -54,20 +59,22 @@ export const ContactSelectorModalContent = ({ selectedContactId, onCommit }: Pro
         );
     };
 
+    const header = isFailure ? (
+        <SheetTitleRow title={t`Contacts`} />
+    ) : (
+        <ContactSelectorHeader search={search} onSearchChange={setSearch} isLimited={hasLimitedContacts} canSearch={hasContacts} />
+    );
+    const retryButton = (
+        <EntityFormSubmitButton label={t`Try again`} isReady isLoading={isLoading} onPress={retry} testID={ContactSelectorSelector.Retry} />
+    );
+
     return (
         <View style={listStyle}>
             <SearchableSelectorList
-                className="pt-lg"
                 query={deferredSearch.trim()}
                 extraData={selectedContactId}
-                header={
-                    <ContactSelectorHeader
-                        search={search}
-                        onSearchChange={setSearch}
-                        isLimited={hasLimitedContacts}
-                        canSearch={hasContacts}
-                    />
-                }
+                header={header}
+                {...(isFailure && { footer: retryButton })}
                 sections={sections}
                 keyExtractor={keyExtractor}
                 renderItem={renderItem}
@@ -79,7 +86,6 @@ export const ContactSelectorModalContent = ({ selectedContactId, onCommit }: Pro
                         isDenied={isDenied}
                         isLimited={isLimited}
                         isSearching={isSearching}
-                        onRetry={retry}
                     />
                 }
             />

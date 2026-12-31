@@ -1,11 +1,26 @@
-import { useKeyboardHandler, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
-import { interpolate, useDerivedValue, useSharedValue } from 'react-native-reanimated';
+import { useKeyboardHandler } from 'react-native-keyboard-controller';
+import { Easing, ReduceMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { MORPHING_SHEET_KEYBOARD_GAP } from '../constant/morphing-sheet-keyboard.constant';
+const CLOSE_EASING = Easing.out(Easing.poly(4));
 
-export const useMorphingSheetKeyboardLift = (baseBottom: number) => {
-    const { height: keyboardHeight, progress: keyboardProgress } = useReanimatedKeyboardAnimation();
+export const useMorphingSheetKeyboardLift = () => {
     const isOwnKeyboard = useSharedValue(false);
+    const lift = useSharedValue(0);
+    const reportedHeight = useSharedValue(0);
+
+    const follow = (height: number, nextLift: number, duration: number) => {
+        'worklet';
+
+        if (isOwnKeyboard.get()) {
+            if (height === 0) {
+                lift.set(withTiming(0, { duration, easing: CLOSE_EASING, reduceMotion: ReduceMotion.Never }));
+            } else {
+                lift.set(nextLift);
+            }
+        }
+
+        reportedHeight.set(height);
+    };
 
     useKeyboardHandler({
         onStart: event => {
@@ -15,8 +30,24 @@ export const useMorphingSheetKeyboardLift = (baseBottom: number) => {
                 isOwnKeyboard.set(true);
             }
         },
+        onMove: event => {
+            'worklet';
+
+            follow(event.height, Math.min(event.height, (reportedHeight.get() + event.height) / 2), event.duration);
+        },
+        onInteractive: event => {
+            'worklet';
+
+            if (isOwnKeyboard.get()) {
+                lift.set(event.height);
+            }
+
+            reportedHeight.set(event.height);
+        },
         onEnd: event => {
             'worklet';
+
+            follow(event.height, event.height, event.duration);
 
             if (event.height === 0) {
                 isOwnKeyboard.set(false);
@@ -24,9 +55,5 @@ export const useMorphingSheetKeyboardLift = (baseBottom: number) => {
         }
     });
 
-    return useDerivedValue(() =>
-        isOwnKeyboard.get()
-            ? Math.abs(keyboardHeight.get()) + interpolate(keyboardProgress.get(), [0, 1], [0, MORPHING_SHEET_KEYBOARD_GAP - baseBottom])
-            : 0
-    );
+    return lift;
 };

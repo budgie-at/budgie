@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button } from '../../../@generic/component/button/button';
+import { EntityFormSubmitButton } from '../../../@generic/component/entity-form-submit-button/entity-form-submit-button';
 import { FormAmountInput } from '../../../@generic/component/form-amount-input/form-amount-input';
 import { FormItem } from '../../../@generic/component/form-item/form-item';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
@@ -61,25 +61,19 @@ export const DepositCloseSheetContent = ({ depositAccountId, destinationAccountI
 
     return (
         <ScrollableSheetCard
-            header={
-                <View className="px-xl">
-                    <SheetTitleRow title={t`Close Deposit`} />
-                </View>
-            }
+            header={<SheetTitleRow title={t`Close Deposit`} />}
             ratio={MORPHING_SHEET_SELECTOR_HEIGHT_RATIO}
-            contentClassName="px-5xl pt-md gap-y-3xl pb-3xl"
+            contentClassName="px-3xl gap-y-3xl"
             testID={DepositCloseSelector.Sheet}
             footer={
-                <View className="px-5xl pb-3xl">
-                    <Button
-                        content={t`Close Deposit`}
-                        size="lg"
-                        isLoading={isLoading}
-                        disabled={isPrefillLoading}
-                        onPress={handleClose}
-                        testID={DepositCloseSelector.ConfirmButton}
-                    />
-                </View>
+                <EntityFormSubmitButton
+                    label={t`Close Deposit`}
+                    isReady
+                    isDisabled={isPrefillLoading}
+                    isLoading={isLoading}
+                    onPress={handleClose}
+                    testID={DepositCloseSelector.ConfirmButton}
+                />
             }
         >
             <GroupedListSection>
@@ -92,13 +86,15 @@ export const DepositCloseSheetContent = ({ depositAccountId, destinationAccountI
             </GroupedListSection>
             <FormItem label={t`Amount received`}>
                 <LoadingContent isLoading={isPrefillLoading}>
-                    <FormAmountInput
-                        testID={DepositCloseSelector.AmountInput}
-                        value={amountReceived}
-                        instrumentSymbol={instrumentSymbol}
-                        minimumDecimalPlaces={2}
-                        onChange={setEnteredAmount}
-                    />
+                    <View className="-mx-4">
+                        <FormAmountInput
+                            testID={DepositCloseSelector.AmountInput}
+                            value={amountReceived}
+                            instrumentSymbol={instrumentSymbol}
+                            minimumDecimalPlaces={2}
+                            onChange={setEnteredAmount}
+                        />
+                    </View>
                 </LoadingContent>
             </FormItem>
             <DepositCloseDeltaLine delta={delta} instrumentSymbol={instrumentSymbol} />

@@ -8,7 +8,6 @@ import { EmptyState } from '../../../@generic/component/empty-state/empty-state'
 import { GroupedListItem } from '../../../@generic/component/grouped-list-item/grouped-list-item';
 import { SelectorList } from '../../../@generic/component/selector-list/selector-list';
 import { SelectorSearchEmptyState } from '../../../@generic/component/selector-search-empty-state/selector-search-empty-state';
-import { useFormsheetListContentStyle } from '../../../@generic/hook/use-formsheet-list-content-style/use-formsheet-list-content-style.hook';
 import { AccountSelectorCard } from '../account-selector-card/account-selector-card';
 import { AccountSelectorCreateActionCard } from '../account-selector-create-action-card/account-selector-create-action-card';
 
@@ -31,7 +30,6 @@ const keyExtractor = (item: AccountWithInstrumentEntityInterface) => item.id.toS
 export const AccountSelectContent = (props: Props) => {
     const { data, initialAccountId, search, onSelect, emptyStateDescription, showDebtTotal, createAction } = props;
     const { t } = useLingui();
-    const contentContainerStyle = useFormsheetListContentStyle();
 
     const renderItem = ({ item, index }: { item: AccountWithInstrumentEntityInterface; index: number }) => (
         <GroupedListItem isFirst={index === 0} isLast={index === data.length - 1}>
@@ -61,7 +59,6 @@ export const AccountSelectContent = (props: Props) => {
         );
 
     const listOptions = {
-        contentContainerStyle,
         extraData: { initialAccountId, showDebtTotal, length: data.length },
         ListHeaderComponent: listHeaderComponent,
         ListEmptyComponent: listEmptyComponent

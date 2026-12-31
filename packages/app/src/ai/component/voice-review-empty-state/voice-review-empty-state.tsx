@@ -1,8 +1,9 @@
-import { Trans } from '@lingui/react/macro';
+import { UserIconNameEnum } from '@budgie/contracts';
+import { useLingui } from '@lingui/react/macro';
 import { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { MAX_CHROME_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/max-chrome-font-size-multiplier.constant';
+import { EmptyState } from '../../../@generic/component/empty-state/empty-state';
 
 interface Props {
     readonly children: ReactNode;
@@ -10,21 +11,15 @@ interface Props {
 
 const CONTENT_CONTAINER_STYLE = { flexGrow: 1 };
 
-export const VoiceReviewEmptyState = ({ children }: Props) => (
-    <>
-        <Text
-            maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER}
-            className="px-xl pt-3xl pb-md text-xl leading-[24px] font-semibold text-primary text-center"
-        >
-            <Trans>No items to save</Trans>
-        </Text>
+export const VoiceReviewEmptyState = ({ children }: Props) => {
+    const { t } = useLingui();
+
+    return (
         <ScrollView className="flex-1" contentContainerStyle={CONTENT_CONTAINER_STYLE}>
             <View className="grow justify-center px-3xl py-xl">
-                <Text maxFontSizeMultiplier={MAX_CHROME_FONT_SIZE_MULTIPLIER} className="text-md text-secondary-foreground text-center">
-                    <Trans>Tap re-record to try again</Trans>
-                </Text>
+                <EmptyState circleIcon={UserIconNameEnum.Mic} title={t`No items to save`} description={t`Tap re-record to try again`} />
                 {children}
             </View>
         </ScrollView>
-    </>
-);
+    );
+};

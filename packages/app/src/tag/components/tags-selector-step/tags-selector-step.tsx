@@ -1,7 +1,7 @@
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { SelectorModalDescription } from '../../../@generic/component/selector-modal-description/selector-modal-description';
 import { SelectorModalSearchHeader } from '../../../@generic/component/selector-modal-search-header/selector-modal-search-header';
@@ -35,9 +35,16 @@ interface Props {
 }
 
 export const TagsSelectorStep = (props: Props) => {
-    const { params, selection, search, dispatch, onSearchChange, onCreate, onCommit } = props;
+    const {
+        params,
+        selection: { selected, primaryTagId },
+        search,
+        dispatch,
+        onSearchChange,
+        onCreate,
+        onCommit
+    } = props;
     const { excludeTagIds = [], title, description, singleSelect = false, enablePrimarySelection = false } = params;
-    const { selected, primaryTagId } = selection;
     const { t } = useLingui();
     const listStyle = useMorphingSheetListHeight(MORPHING_SHEET_SELECTOR_HEIGHT_RATIO);
     const commit = useMorphingSheetCommit(onCommit);
@@ -56,10 +63,17 @@ export const TagsSelectorStep = (props: Props) => {
 
     const handlePrimarySelect = (tagId: number) => void dispatch({ type: TagsSelectorActionTypeEnum.PRIMARY_SELECTED, tagId });
 
+    const visibleTags = (tags ?? []).filter(tag => !excludeTagIds.includes(tag.id));
+
     const handleDone = () => void commit(reorderTagIdsByPrimary(selected, primaryTagId));
 
     const listEmptyComponent = isNotEmptyString(query) ? (
-        <SelectorNoResultsState query={query} hint={t`Check the spelling or create it as a new tag.`} onCreate={onCreate} />
+        <SelectorNoResultsState
+            query={query}
+            hint={t`Check the spelling or create it as a new tag.`}
+            onCreate={onCreate}
+            createTestID={TagsSelectorModalSelector.CreateButton}
+        />
     ) : (
         void 0
     );
@@ -71,29 +85,32 @@ export const TagsSelectorStep = (props: Props) => {
     return (
         <View style={listStyle}>
             <SheetSurface
-                className="pt-lg"
-                footer={
-                    <Text
-                        className="text-center text-[13px] text-secondary-foreground"
-                        maxFontSizeMultiplier={1.6}
-                    >{t`${count} selected`}</Text>
+                {...(isPositiveNumber(count) && {
+                    footer: (
+                        <Text className="text-center text-[13px] text-secondary-foreground" maxFontSizeMultiplier={1.6}>
+                            {t`${count} selected`}
+                        </Text>
+                    )
+                })}
+                header={
+                    <SelectorModalSearchHeader
+                        search={search}
+                        onSearchChange={onSearchChange}
+                        title={t`Tags`}
+                        placeholder={t`Search tags…`}
+                        trailing={doneAction}
+                        testID={TagsSelectorModalSelector.Input}
+                    />
                 }
             >
-                <SelectorModalSearchHeader
-                    search={search}
-                    onSearchChange={onSearchChange}
-                    title={t`Tags`}
-                    placeholder={t`Search tags…`}
-                    trailing={doneAction}
-                    testID={TagsSelectorModalSelector.Input}
-                />
-
                 <SelectorModalDescription title={title} description={description}>
                     <SurfaceSettledSlot>
                         <TagsSelectContent
-                            header={<TagCreateRow onPress={onCreate} />}
+                            {...((isNotEmptyArray(visibleTags) || !isNotEmptyString(query)) && {
+                                header: <TagCreateRow onPress={onCreate} />
+                            })}
                             listEmptyComponent={listEmptyComponent}
-                            data={(tags ?? []).filter(tag => !excludeTagIds.includes(tag.id))}
+                            data={visibleTags}
                             selectedTagIds={selected}
                             primaryTagId={primaryTagId}
                             isLoading={isLoading}

@@ -2,8 +2,8 @@ import { useLingui } from '@lingui/react/macro';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { EntityFormSubmitButton } from '../../../@generic/component/entity-form-submit-button/entity-form-submit-button';
 import { ConvertToRefundModalSelector } from '../../../app/convert-to-refund-modal.selector';
-import { TransactionPickerAction } from '../transaction-picker-action/transaction-picker-action';
 
 import type { TransactionPickerItemInterface } from '../../interface/transaction-picker-item.interface';
 
@@ -19,8 +19,8 @@ export const ConvertToRefundFooter = ({ selectedCandidate, showRevert, onConvert
     const { t } = useLingui();
     const label = showRevert ? t`Undo Refund` : t`Link refund`;
     const onPress = showRevert ? onRevert : onConvert;
-    const disabled = !showRevert && !isDefined(selectedCandidate);
+    const isReady = showRevert || isDefined(selectedCandidate);
     const testID = showRevert ? ConvertToRefundModalSelector.RevertButton : ConvertToRefundModalSelector.ConvertButton;
 
-    return <TransactionPickerAction label={label} onPress={onPress} disabled={disabled} isLoading={isConverting} testID={testID} />;
+    return <EntityFormSubmitButton label={label} isReady={isReady} isLoading={isConverting} onPress={onPress} testID={testID} />;
 };

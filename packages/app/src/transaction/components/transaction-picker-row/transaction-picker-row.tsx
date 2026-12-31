@@ -1,6 +1,5 @@
 import { TransactionTypeEnum, UserIconNameEnum, convertFromMicroUnits } from '@budgie/contracts';
 import { t } from '@lingui/core/macro';
-import { cva } from 'class-variance-authority';
 import { View } from 'react-native';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
@@ -27,10 +26,6 @@ interface Props {
 
 const NORMAL_TEXT_INSET = 52;
 
-const pressableVariants = cva('px-xl py-xl active:opacity-70', {
-    variants: { selected: { true: 'bg-surface-fill' } }
-});
-
 export const TransactionPickerRow = ({ item, position, isSelected = false, onPress, testID }: Props) => {
     const { formatMonthAndDayWithTime } = useFormatDate();
     const protectAmount = useProtectedAmountLabel();
@@ -39,8 +34,12 @@ export const TransactionPickerRow = ({ item, position, isSelected = false, onPre
     const selectionSize = largeText ? 32 : 24;
     const signedAmount = `${item.type === TransactionTypeEnum.INCOME ? '+' : ''}${protectAmount(convertFromMicroUnits(item.amount), item.currencySymbol)}`;
     const title = isNotEmptyString(item.title) ? item.title : t`No title`;
-    const selectionIcon = isSelected ? UserIconNameEnum.CircleCheck : UserIconNameEnum.Circle;
-    const selection = isDefined(onPress) ? <Icon icon={selectionIcon} size={selectionSize} className="text-primary" /> : null;
+    const checkStyle = { width: selectionSize };
+    const selection = isDefined(onPress) ? (
+        <View style={checkStyle}>
+            {isSelected ? <Icon icon={UserIconNameEnum.Check} size={selectionSize} className="text-positive-action" /> : null}
+        </View>
+    ) : null;
     const content = (
         <TransactionPickerRowContent
             item={item}
@@ -48,6 +47,7 @@ export const TransactionPickerRow = ({ item, position, isSelected = false, onPre
             date={formatMonthAndDayWithTime(item.operatedAt)}
             amount={signedAmount}
             selection={selection}
+            isSelected={isSelected}
         />
     );
 
@@ -68,7 +68,7 @@ export const TransactionPickerRow = ({ item, position, isSelected = false, onPre
         <TransactionRowSurface position={position} separatorInset={separatorInset} className="bg-surface-row">
             <HapticPressable
                 pressedScale={1}
-                className={pressableVariants({ selected: isSelected })}
+                className="px-xl py-xl active:opacity-70"
                 onPress={handlePress}
                 pressFeedback={HapticPressFeedbackEnum.SELECTION}
                 testID={testID}

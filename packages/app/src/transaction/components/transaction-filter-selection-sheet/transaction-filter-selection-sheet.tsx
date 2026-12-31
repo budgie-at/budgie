@@ -1,9 +1,8 @@
 import { View } from 'react-native';
 
-import { FilterSheetFooter } from '../../../@generic/component/filter-sheet/filter-sheet-footer/filter-sheet-footer';
-import { FilterSheetHeader } from '../../../@generic/component/filter-sheet/filter-sheet-header/filter-sheet-header';
 import { SelectorSearchRow } from '../../../@generic/component/selector-search-row/selector-search-row';
 import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetListHeight } from '../../../@generic/hook/use-morphing-sheet-list-height.hook';
 
@@ -26,21 +25,24 @@ export const TransactionFilterSelectionSheet = (props: Props) => {
 
     return (
         <View style={listStyle}>
-            <SheetSurface className="pt-lg" header={<FilterSheetHeader title={title} />}>
+            <SheetSurface
+                header={<SheetTitleRow title={title} />}
+                footer={
+                    <>
+                        <SelectorSearchRow
+                            search={searchValue}
+                            onSearchChange={onSearchChange}
+                            placeholder={searchPlaceholder}
+                            testID={searchTestID}
+                        />
+                        <View className="flex-row items-center gap-x-md">
+                            {bulkToggle}
+                            {apply}
+                        </View>
+                    </>
+                }
+            >
                 {children}
-
-                <FilterSheetFooter>
-                    <SelectorSearchRow
-                        search={searchValue}
-                        onSearchChange={onSearchChange}
-                        placeholder={searchPlaceholder}
-                        testID={searchTestID}
-                    />
-                    <View className="flex-row items-center gap-x-md">
-                        {bulkToggle}
-                        {apply}
-                    </View>
-                </FilterSheetFooter>
             </SheetSurface>
         </View>
     );

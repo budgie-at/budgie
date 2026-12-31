@@ -62,7 +62,11 @@ export const TagSelectorRow = ({ tag, isSelected, isPrimary, onSelect, onPrimary
                 onPress={handleSelect}
                 pressableProps={pressableProps}
                 testID={TagsSelectorModalSelector.Card(tag.title)}
-                left={<Icon icon={UserIconNameEnum.Tag} size={22} className="text-secondary-foreground" />}
+                left={
+                    <View className="w-[36px] items-center">
+                        <Icon icon={UserIconNameEnum.Tag} size={22} className="text-secondary-foreground" />
+                    </View>
+                }
             />
             {primaryAction}
         </View>
