@@ -10,13 +10,12 @@ import { IMPORTED_CLOUD_SYNC_STATE } from '../../../cloud-sync/constant/imported
 import { reloadApp } from '../../utils/reload-app.util';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
 import { DB_NAME } from '../constant/db-name.constant';
-import { UnsupportedBackupError } from '../error/unsupported-backup.error';
 
-import { isSupportedMigrationCreatedAt } from './is-supported-migration-created-at.util';
 import { openSqliteClient } from './open-sqlite-client.util';
 import { readDatabaseKey } from './read-database-key.util';
 import { readLastMigrationCreatedAt } from './read-last-migration-created-at.util';
 import { resolveBackupFile } from './resolve-backup-file.util';
+import { verifyBackupVersion } from './verify-backup-version.util';
 
 const probeDatabaseName = 'restore-probe.db';
 
@@ -31,11 +30,8 @@ const moveIfExists = Effect.fnUntraced(function* (sourceName: string, destinatio
 const verifyProbe = Effect.fn('restoreDatabaseFromPickedBackup.verifyProbe')(function* () {
     const databaseKey = yield* readDatabaseKey;
     const probeClient = yield* openSqliteClient(probeDatabaseName, databaseKey);
-    const lastCreatedAt = yield* readLastMigrationCreatedAt(probeClient);
 
-    if (!isSupportedMigrationCreatedAt(lastCreatedAt)) {
-        return yield* UnsupportedBackupError.make();
-    }
+    yield* Effect.flatMap(readLastMigrationCreatedAt(probeClient), verifyBackupVersion);
 }, Effect.scoped);
 
 const replaceDatabaseFromUri = Effect.fn('restoreDatabaseFromPickedBackup.replaceDatabaseFromUri')(function* (sourceUri: string) {

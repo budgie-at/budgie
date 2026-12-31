@@ -4,6 +4,7 @@ import {
     AccountRepository,
     CategoryRepository,
     Db,
+    InstrumentRepository,
     SettingsRepository,
     TransactionRepository
 } from '@budgie/contracts';
@@ -19,6 +20,7 @@ export const TestLayer = Layer.mergeAll(
     AccountBalanceRepository.layer,
     AccountRepository.layer,
     CategoryRepository.layer,
+    InstrumentRepository.layer,
     SettingsRepository.layer,
     TransactionRepository.layer
 ).pipe(

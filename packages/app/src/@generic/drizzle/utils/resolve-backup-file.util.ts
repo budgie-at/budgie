@@ -68,7 +68,7 @@ export const resolveBackupFile = Effect.fn('resolveBackupFile')(function* (sourc
         entries.filter(entry => entry.path === databaseEntry.path || entry.path.startsWith(`${databaseEntry.path}/`)).length > 1;
 
     if (hasAmbiguousEntries) {
-        return yield* UnsupportedBackupError.make();
+        return yield* UnsupportedBackupError.make({ isFromNewerVersion: false });
     }
 
     if (isPositiveNumber(availableDiskSpace) && databaseEntry.size > availableDiskSpace) {

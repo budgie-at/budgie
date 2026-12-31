@@ -3963,6 +3963,10 @@ msgstr "Impossible de restaurer depuis iCloud"
 msgid "Could not restore recurring payment."
 msgstr "Impossible de restaurer le paiement récurrent."
 
+#: src/import/hook/use-restore-backup.hook.ts
+msgid "Could not restore this backup"
+msgstr "Impossible de restaurer cette sauvegarde"
+
 #: src/budget/components/budget-limit-changes-sheet/budget-limit-changes-sheet.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not save budget"
@@ -4007,10 +4011,6 @@ msgstr "Impossible d’enregistrer l’opération"
 #: src/import/components/import-csv/import-csv.tsx
 msgid "Could not select CSV file"
 msgstr "Impossible de sélectionner le fichier CSV"
-
-#: src/import/hook/use-restore-backup.hook.ts
-msgid "Could not select database backup"
-msgstr "Impossible de sélectionner la sauvegarde de la base de données"
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
@@ -10983,12 +10983,11 @@ msgstr "Cette archive de sauvegarde ne contient pas de base de données Budgie."
 msgid "This backup could not be opened with your current PIN."
 msgstr "Cette sauvegarde n'a pas pu être ouverte avec votre code PIN actuel."
 
-#: src/import/component/import-backup-pin/import-backup-pin.tsx
-#: src/import/hook/use-import-error-handlers.hook.ts
-msgid "This backup was made by an older Budgie version and cannot be imported."
-msgstr "Cette sauvegarde a été créée avec une ancienne version de Budgie et ne peut pas être importée."
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
+msgid "This backup was made by a newer Budgie version. Update the app and try again."
+msgstr "Cette sauvegarde a été créée avec une version plus récente de Budgie. Mettez l’application à jour et réessayez."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
 msgid "This backup was made by an older Budgie version and cannot be restored."
 msgstr "Cette sauvegarde a été créée avec une ancienne version de Budgie et ne peut pas être restaurée."
 

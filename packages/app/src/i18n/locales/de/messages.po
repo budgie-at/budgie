@@ -3963,6 +3963,10 @@ msgstr "Wiederherstellen aus iCloud fehlgeschlagen"
 msgid "Could not restore recurring payment."
 msgstr "Wiederkehrende Zahlung konnte nicht wiederhergestellt werden."
 
+#: src/import/hook/use-restore-backup.hook.ts
+msgid "Could not restore this backup"
+msgstr "Diese Sicherung konnte nicht wiederhergestellt werden"
+
 #: src/budget/components/budget-limit-changes-sheet/budget-limit-changes-sheet.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not save budget"
@@ -4007,10 +4011,6 @@ msgstr "Die Transaktion konnte nicht gespeichert werden"
 #: src/import/components/import-csv/import-csv.tsx
 msgid "Could not select CSV file"
 msgstr "CSV-Datei konnte nicht ausgewählt werden"
-
-#: src/import/hook/use-restore-backup.hook.ts
-msgid "Could not select database backup"
-msgstr "Datenbanksicherung konnte nicht ausgewählt werden"
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
@@ -10983,12 +10983,11 @@ msgstr "Dieses Backup-Archiv enthält keine Budgie-Datenbank."
 msgid "This backup could not be opened with your current PIN."
 msgstr "Diese Sicherung konnte mit deiner aktuellen PIN nicht geöffnet werden."
 
-#: src/import/component/import-backup-pin/import-backup-pin.tsx
-#: src/import/hook/use-import-error-handlers.hook.ts
-msgid "This backup was made by an older Budgie version and cannot be imported."
-msgstr "Dieses Backup wurde mit einer älteren Budgie-Version erstellt und kann nicht importiert werden."
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
+msgid "This backup was made by a newer Budgie version. Update the app and try again."
+msgstr "Dieses Backup wurde mit einer neueren Budgie-Version erstellt. Aktualisiere die App und versuche es erneut."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
 msgid "This backup was made by an older Budgie version and cannot be restored."
 msgstr "Dieses Backup wurde mit einer älteren Budgie-Version erstellt und kann nicht wiederhergestellt werden."
 

@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
+import { IS_VIEW_COLLAPSABLE } from '../../../@generic/constant/is-view-collapsable.constant';
 import { useIsLargeText } from '../../../@generic/hook/use-is-large-text.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { YieldScreenContext } from '../../context/yield-screen.context';
@@ -39,7 +40,7 @@ export const YieldHeroLine = ({ summary, bucket }: Props) => {
     );
 
     return (
-        <View className={lineClassName}>
+        <View collapsable={IS_VIEW_COLLAPSABLE} className={lineClassName}>
             <Text
                 testID={PassiveIncomeSelector.YieldLine}
                 maxFontSizeMultiplier={LINE_MAX_FONT_SIZE_MULTIPLIER}

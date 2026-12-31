@@ -62,10 +62,7 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
         const mccCategoryRepository = yield* MccCategoryRepository;
         const settingsRepository = yield* SettingsRepository;
 
-        const getToAccountKey = (normalizedRow: NormalizedRowType): string => `${normalizedRow.toAccount} ${normalizedRow.toCurrency}`;
-
-        const getFromAccountKey = (normalizedRow: NormalizedRowType): string =>
-            `${normalizedRow.fromAccount} ${normalizedRow.fromCurrency}`;
+        const getAccountKey = (name: string, currency: string): string => `${name.toLowerCase()} ${currency}`;
 
         const parseDate = (dateString: string): Date => {
             const primaryFormat = parse(dateString, 'MM/dd/yyyy HH:mm:ss', new Date());
@@ -207,8 +204,8 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
 
             return {
                 externalId: getValue(columnMap.externalId).trim(),
-                toAccount: getValue(columnMap.toAccount).toLowerCase().trim(),
-                fromAccount: getValue(columnMap.fromAccount).toLowerCase().trim(),
+                toAccount: getValue(columnMap.toAccount).trim(),
+                fromAccount: getValue(columnMap.fromAccount).trim(),
                 category: getValue(columnMap.category).toLowerCase().trim(),
                 operatedAt: getValue(columnMap.operatedAt).toLowerCase().trim(),
                 comment: getValue(columnMap.comment).trim(),
@@ -225,12 +222,12 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
             lookup: ImporterLookupInterface,
             decimalSeparators: readonly ('.' | ',' | null)[]
         ): Result.Result<ImporterRowInterface, string> => {
-            const toAccount = lookup.accountsMap[getToAccountKey(normalizedRow)];
+            const toAccount = lookup.accountsMap[getAccountKey(normalizedRow.toAccount, normalizedRow.toCurrency)];
             const toAmount = parseCsvAmount(normalizedRow.toAmount, decimalSeparators[0]);
             const toInstrument = lookup.instrumentsMap[normalizedRow.toCurrency];
             const explicitCategory = lookup.categoriesMap[normalizedRow.category];
             const operatedAt = parseDate(normalizedRow.operatedAt);
-            const fromAccount = lookup.accountsMap[getFromAccountKey(normalizedRow)];
+            const fromAccount = lookup.accountsMap[getAccountKey(normalizedRow.fromAccount, normalizedRow.fromCurrency)];
             const fromInstrument = isDefined(fromAccount) ? lookup.instrumentsMap[normalizedRow.fromCurrency] : null;
             const fromAmount = isDefined(fromAccount) ? parseCsvAmount(normalizedRow.fromAmount, decimalSeparators[1]) : null;
 
@@ -308,19 +305,23 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
             for (let index = 0; index < normalizedRows.length; index += 1) {
                 const normalizedRow = normalizedRows[index];
                 const accounts = [
-                    [getToAccountKey(normalizedRow), normalizedRow.toCurrency],
-                    [getFromAccountKey(normalizedRow), normalizedRow.fromCurrency]
+                    [normalizedRow.toAccount, normalizedRow.toCurrency],
+                    [normalizedRow.fromAccount, normalizedRow.fromCurrency]
                 ] as const;
 
-                for (const [accountKey, currency] of accounts) {
-                    if (!accountInputs.has(accountKey) && isNotEmptyString(currency)) {
+                for (const [name, currency] of accounts) {
+                    if (isNotEmptyString(currency)) {
                         const instrument = instrumentsMap[currency];
 
                         if (!isDefined(instrument)) {
                             return yield* toRowError(`Currency ${currency} not found`, rows[index]);
                         }
 
-                        accountInputs.set(accountKey, createAccountInput(accountKey, instrument.id));
+                        const accountKey = getAccountKey(name, currency);
+
+                        if (!accountInputs.has(accountKey)) {
+                            accountInputs.set(accountKey, createAccountInput(isNotEmptyString(name) ? name : currency, instrument.id));
+                        }
                     }
                 }
 
@@ -354,10 +355,11 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                     { discard: true }
                 );
 
+                const accounts = yield* accountService.bulkCreate([...accountInputs.values()]);
                 const lookup: ImporterLookupInterface = {
                     instrumentsMap,
                     mccCategoryLookupMap: yield* loadMccCategoryLookupMap(mccCategoryRepository, settingsRepository),
-                    accountsMap: yield* accountService.bulkCreate([...accountInputs.values()]),
+                    accountsMap: Object.fromEntries([...accountInputs.keys()].map((accountKey, index) => [accountKey, accounts[index]])),
                     categoriesMap: yield* categoryService.bulkCreate([...categoryInputs.values()])
                 };
                 const decimalSeparators = [

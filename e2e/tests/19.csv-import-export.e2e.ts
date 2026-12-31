@@ -19,7 +19,7 @@ test('19 csv import export', { tags: ['import'], platforms: ['ios'] }, async ({ 
         await b.expectNoId(ctx, 'ImportPresetPickerSelector.Toggle', 60_000);
         await b.tapId(ctx, 'TabBar.Home');
         await b.expectId(ctx, 'HomePage.NetWorthValue.78', 10_000);
-        await a.openAccountDetails(ctx, 'e2e csv wallet USD');
+        await a.openAccountDetails(ctx, 'e2e csv wallet');
     };
 
     await budgie.start({ fixture: '19.db' });

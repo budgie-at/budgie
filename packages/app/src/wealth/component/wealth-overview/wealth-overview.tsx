@@ -2,6 +2,7 @@ import { sampleChartPoints } from '@budgie/market';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { IS_VIEW_COLLAPSABLE } from '../../../@generic/constant/is-view-collapsable.constant';
 import { roundHalfExpand } from '../../../@generic/utils/round-half-expand.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../../i18n/constant/default-decimal-places.constant';
 import { MIN_CHART_POINTS } from '../../../market-data/constant/min-chart-points.constant';
@@ -55,7 +56,7 @@ export const WealthOverview = () => {
             isLoading={isLoading}
         >
             <View className="mt-xl">
-                <View {...rangeProps}>
+                <View collapsable={IS_VIEW_COLLAPSABLE} {...rangeProps}>
                     <WealthRangeControl value={range} onChange={handleRangeChange} />
                 </View>
             </View>

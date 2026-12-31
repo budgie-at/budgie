@@ -33,11 +33,7 @@ vi.mock('../src/cloud-backup/service/cloud-transport.service', async () => {
 
     return { CloudTransport: Context.Service<object>('test/RestoreTransport') };
 });
-vi.mock('../src/@generic/drizzle/utils/read-database-key.util', async () => {
-    const Effect = await import('effect/Effect');
-
-    return { readDatabaseKey: Effect.succeed(null) };
-});
+vi.mock('../src/@generic/drizzle/utils/read-database-key.util', () => import('./fixture/backup-file-fake'));
 vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-app-fake'));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 

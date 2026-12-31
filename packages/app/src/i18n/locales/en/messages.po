@@ -3964,6 +3964,10 @@ msgstr "Could not restore from iCloud"
 msgid "Could not restore recurring payment."
 msgstr "Could not restore recurring payment."
 
+#: src/import/hook/use-restore-backup.hook.ts
+msgid "Could not restore this backup"
+msgstr "Could not restore this backup"
+
 #: src/budget/components/budget-limit-changes-sheet/budget-limit-changes-sheet.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not save budget"
@@ -4008,10 +4012,6 @@ msgstr "Could not save the trade"
 #: src/import/components/import-csv/import-csv.tsx
 msgid "Could not select CSV file"
 msgstr "Could not select CSV file"
-
-#: src/import/hook/use-restore-backup.hook.ts
-msgid "Could not select database backup"
-msgstr "Could not select database backup"
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
@@ -10984,12 +10984,11 @@ msgstr "This backup archive does not contain a Budgie database."
 msgid "This backup could not be opened with your current PIN."
 msgstr "This backup could not be opened with your current PIN."
 
-#: src/import/component/import-backup-pin/import-backup-pin.tsx
-#: src/import/hook/use-import-error-handlers.hook.ts
-msgid "This backup was made by an older Budgie version and cannot be imported."
-msgstr "This backup was made by an older Budgie version and cannot be imported."
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
+msgid "This backup was made by a newer Budgie version. Update the app and try again."
+msgstr "This backup was made by a newer Budgie version. Update the app and try again."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
 msgid "This backup was made by an older Budgie version and cannot be restored."
 msgstr "This backup was made by an older Budgie version and cannot be restored."
 

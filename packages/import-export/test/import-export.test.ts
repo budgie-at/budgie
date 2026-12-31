@@ -3,6 +3,7 @@ import {
     AccountRepository,
     CategoryRepository,
     Db,
+    InstrumentRepository,
     PRECISION,
     TransactionEntityTable,
     TransactionEntryEntityTable,
@@ -74,6 +75,62 @@ describe('import-export', () => {
             );
             expect(yield* snapshotTransactions).toEqual(imported);
             yield* assertStoredBalancesMatchLedger(yield* Db);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.live('keeps an unnamed account apart from one named after its currency', () =>
+        Effect.gen(function* () {
+            const importerService = yield* ImporterService;
+            const accountRepository = yield* AccountRepository;
+            const csv = [budgieCsv.split('\n')[0], 'e-1,,7,USD,,,,,01/15/2026 12:30:00,,', 'e-2,USD,3,USD,,,,,01/16/2026 12:30:00,,'].join(
+                '\n'
+            );
+
+            yield* importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], csv);
+
+            expect((yield* accountRepository.getAll).map(account => account.title)).toEqual(['USD', 'USD']);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.live('keeps account names through repeated export and import', () =>
+        Effect.gen(function* () {
+            const importerService = yield* ImporterService;
+            const exporterService = yield* ExporterService;
+            const accountRepository = yield* AccountRepository;
+            const instrumentRepository = yield* InstrumentRepository;
+            const database = yield* Db;
+            const preset = IMPORT_PRESETS[ImportPresetEnum.Budgie];
+            const csv = [
+                budgieCsv.split('\n')[0],
+                'e-1,Cash,-10,USD,,,,,01/15/2026 12:30:00,,',
+                'e-2,cash,30,USD,,,,,01/16/2026 12:30:00,,',
+                'e-3,Cash,5,EUR,,,,,01/17/2026 12:30:00,,',
+                'e-4,Savings,92,EUR,Cash,100,USD,,01/18/2026 12:30:00,,'
+            ].join('\n');
+            const snapshotAccounts = Effect.gen(function* () {
+                const codes = new Map((yield* instrumentRepository.getAll).map(instrument => [instrument.id, instrument.code]));
+                const accounts = yield* accountRepository.getAll;
+                const balances = yield* database.$client.unsafe<{ readonly accountId: number; readonly amount: number }>(
+                    'SELECT account_id AS accountId, amount FROM account_balances'
+                );
+
+                return accounts
+                    .map(account => {
+                        const balance = balances.find(({ accountId }) => accountId === account.id)?.amount ?? 0;
+
+                        return `${account.title} ${codes.get(account.instrumentId)} ${balance / PRECISION}`;
+                    })
+                    .sort();
+            });
+
+            yield* importerService.replaceAll(preset, csv);
+
+            for (let round = 0; round < 3; round += 1) {
+                expect(yield* snapshotAccounts).toEqual(['Cash EUR 5', 'Cash USD 120', 'Savings EUR -92']);
+                yield* assertStoredBalancesMatchLedger(database);
+                const { rowErrors } = yield* importerService.replaceAll(preset, yield* exporterService.exportToCsv());
+                expect(rowErrors).toEqual([]);
+            }
         }).pipe(Effect.provide(TestLayer))
     );
 

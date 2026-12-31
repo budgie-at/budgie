@@ -26,7 +26,7 @@ const reimport = Effect.gen(function* () {
     expect(rowErrors).toEqual([]);
     expect(transactions.filter(transaction => transaction.type === TransactionTypeEnum.TRANSFER)).toHaveLength(1);
 
-    const [savings] = yield* Db.query(db => db.select().from(AccountEntityTable).where(eq(AccountEntityTable.title, 'savings USD')));
+    const [savings] = yield* Db.query(db => db.select().from(AccountEntityTable).where(eq(AccountEntityTable.title, 'Savings')));
 
     return savings;
 });

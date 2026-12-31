@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { IS_VIEW_COLLAPSABLE } from '../../../@generic/constant/is-view-collapsable.constant';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { HomeReturnSlotStateEnum } from '../../enum/home-return-slot-state.enum';
@@ -27,6 +28,7 @@ export const HomeReturnSlot = ({ isSuppressed, isPending, isEmpty, children }: P
 
     return (
         <View
+            collapsable={IS_VIEW_COLLAPSABLE}
             className={cn(isReserved && 'opacity-0')}
             accessibilityElementsHidden={isReserved}
             importantForAccessibility={importantForAccessibility}

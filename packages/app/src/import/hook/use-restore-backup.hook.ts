@@ -76,7 +76,7 @@ export const useRestoreBackup = () => {
 
     useProcessingHaptic(isRestoring);
 
-    const importErrorHandlers = useImportErrorHandlers(t`Could not select database backup`);
+    const importErrorHandlers = useImportErrorHandlers(t`Could not restore this backup`);
 
     const restoreFromUri = (uri: string, backupPin: string | null) =>
         Effect.sync(() => void setIsRestoring(true)).pipe(
@@ -85,9 +85,7 @@ export const useRestoreBackup = () => {
         );
 
     const importFromUri = (uri: string, backupPin: string | null) =>
-        run(
-            restoreFromUri(uri, backupPin).pipe(Effect.catchTags(importErrorHandlers), toastOnFailure(t`Could not select database backup`))
-        );
+        run(restoreFromUri(uri, backupPin).pipe(Effect.catchTags(importErrorHandlers), toastOnFailure(t`Could not restore this backup`)));
 
     const handleSelectAndConfirm = () =>
         run(
@@ -100,7 +98,7 @@ export const useRestoreBackup = () => {
                             void importFromUri(uri, backupPin);
                         }
                     })
-            ).pipe(Effect.catchTags(importErrorHandlers), toastOnFailure(t`Could not select database backup`))
+            ).pipe(Effect.catchTags(importErrorHandlers), toastOnFailure(t`Could not restore this backup`))
         );
 
     return { selectAndRestore: handleSelectAndConfirm, isLoading };

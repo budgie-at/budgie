@@ -18,12 +18,7 @@ import { processInputWithBatches } from '../../@generic/utils/process-input-with
 import { BalanceAdjustmentService } from './balance-adjustment.service';
 import { DepositInterestService } from './deposit-interest.service';
 
-import type {
-    AccountEntityInterface,
-    DbError,
-    DepositAccountCreateInputInterface,
-    LiabilityAccountCreateInputInterface
-} from '@budgie/contracts';
+import type { DbError, DepositAccountCreateInputInterface, LiabilityAccountCreateInputInterface } from '@budgie/contracts';
 
 export class AccountService extends Context.Service<AccountService>()('@budgie/ledger/AccountService', {
     make: Effect.gen(function* () {
@@ -93,9 +88,10 @@ export class AccountService extends Context.Service<AccountService>()('@budgie/l
         const processBatch = Effect.fn('AccountService.processBatch')(
             function* (batch: LiabilityAccountCreateInputInterface[]) {
                 const [{ count }] = yield* accountRepository.count;
-                const accounts = yield* accountRepository.bulkCreate(
+                const createdAccounts = yield* accountRepository.bulkCreate(
                     batch.map((input, index) => ({ ...input, order: count + index + 1, nature: AccountNatureEnum.LIABILITY }))
                 );
+                const accounts = [...createdAccounts].sort((first, second) => first.order - second.order);
 
                 yield* Effect.forEach(accounts, (account, index) => adjustBalanceTo(account.id, batch[index].currentBalance), {
                     concurrency: 'unbounded'
@@ -158,18 +154,8 @@ export class AccountService extends Context.Service<AccountService>()('@budgie/l
                 },
                 effect => Db.transaction(effect)
             ),
-            bulkCreate: Effect.fn('AccountService.bulkCreate')(function* (
-                inputs: LiabilityAccountCreateInputInterface[],
-                batchSize: number = 100
-            ) {
-                const result = yield* processInputWithBatches(inputs, batchSize, batch => processBatch(batch));
-
-                return result.reduce<Record<string, AccountEntityInterface>>((acc, account) => {
-                    acc[account.title] = account;
-
-                    return acc;
-                }, {});
-            }),
+            bulkCreate: (inputs: LiabilityAccountCreateInputInterface[], batchSize: number = 100) =>
+                processInputWithBatches(inputs, batchSize, batch => processBatch(batch)),
             findByIdOrFail: (id: number) => orFail(id, accountRepository.findById(id)),
             findByIdIncludingArchivedOrFail: (id: number) => orFail(id, accountRepository.findByIdIncludingArchived(id))
         };
