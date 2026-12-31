@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
-import { isNotEmptyArray, emptyFn } from '@rnw-community/shared';
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
@@ -49,13 +49,12 @@ export const TransactionInfoPageContent = ({ transaction, editHref, actionItems,
     const isReadOnly = AsyncResult.getOrElse(useLiveAtomValue(foreignTransferLegAtom(transaction.id)), () => true);
     const isViewOnly = isViewOnlyRow(transaction);
     const editableHref = isReadOnly ? null : editHref;
-    const handleFeePress = isReadOnly ? emptyFn : onFeePress;
     const { minimumHeight, handoff, onAmountLayout, onTitleLayout, onBodyLayout, onContentLayout, scrollRef, handleScrollEnd } =
         useTransactionInfoHandoff();
     const runWhenFocused = useRunWhenFocused();
     const undoRefund = useRevertConsolidation(transaction.id, () => void runWhenFocused(() => void dismissAllOrReplace('/')), true);
     const { enabledRules } = useGetEnabledRulesQuery();
-    const matchingRuleIds = findTransactionMatchingRuleIds(enabledRules, transaction);
+    const matchingRuleIds = isViewOnly ? [] : findTransactionMatchingRuleIds(enabledRules, transaction);
 
     const pageActionItems = isNotEmptyArray(getTransactionFeeEntries(transaction.entries))
         ? actionItems.filter(item => item.testID !== TransactionActionsMenuSelector.FeeButton)
@@ -78,10 +77,10 @@ export const TransactionInfoPageContent = ({ transaction, editHref, actionItems,
                     <View className="gap-y-5xl" onLayout={onBodyLayout}>
                         <TransactionInfoGroup>
                             <TransactionInfoAccountRows transaction={transaction} />
-                            <TransactionInfoMoneyRows transaction={transaction} onFeePress={handleFeePress} />
+                            <TransactionInfoMoneyRows transaction={transaction} {...(!isReadOnly && { onFeePress })} />
                             {isRefundPurchase ? <TransactionInfoRefundSummary transaction={transaction} /> : null}
                             <TransactionInfoCategoryRows transaction={transaction} />
-                            {isViewOnly ? null : <TransactionInfoYieldRow transaction={transaction} />}
+                            <TransactionInfoYieldRow transaction={transaction} />
                             <TransactionInfoTagsSection transaction={transaction} />
                         </TransactionInfoGroup>
 

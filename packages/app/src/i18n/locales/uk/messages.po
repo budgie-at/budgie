@@ -9980,6 +9980,7 @@ msgstr "Спільний, бо ви ділитеся всіма рахункам
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
 #: src/budget/components/budget-details-overview/budget-details-overview.tsx
 #: src/budget/components/budget-share-field/budget-share-field.tsx
+#: src/transaction/components/transaction-info-hero/transaction-info-hero.tsx
 msgid "Shared by a family member"
 msgstr "Поширено членом родини"
 
