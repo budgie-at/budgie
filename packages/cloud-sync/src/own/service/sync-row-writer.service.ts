@@ -4,6 +4,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
+import * as Order from 'effect/Order';
 import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isString } from '@rnw-community/shared';
@@ -355,7 +356,8 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
                 records.filter(({ syncId }) => unreadable.has(syncId))
             );
 
-            const byRecordType = Arr.groupBy(writable, record => record.recordType);
+            const deletedFirst = Order.mapInput(Order.Boolean, ({ fields }: SyncRowRecordInterface) => !isDefined(fields['deletedAt']));
+            const byRecordType = Arr.groupBy(Arr.sort(writable, deletedFirst), record => record.recordType);
 
             yield* stateRepository.withoutTriggers(
                 Effect.gen(function* () {

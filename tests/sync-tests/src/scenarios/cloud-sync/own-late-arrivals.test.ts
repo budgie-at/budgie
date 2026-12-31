@@ -1,6 +1,7 @@
 import { PRECISION } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { openOwnFamily } from '../../harness/cloud/own-devices';
@@ -71,6 +72,29 @@ it.effect('touching a deleted payment does not date its deletion again', () =>
         yield* settle;
         expect(gone?.[0]['isRemoved']).toBe(true);
         expect(readGone()).toEqual(gone);
+    })
+);
+
+it.effect('a debt link made on both phones goes back to the one that was edited last', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+        const link = (syncId: string) =>
+            `INSERT INTO debt_events (debt_account_id, transaction_id, direction, source, amount, sync_id, sync_zone)
+            SELECT account_id, transaction_id, 'OPEN', 'TRANSFER', 1, '${syncId}', 'personal' FROM transaction_entries WHERE transaction_id = ${EXPENSE}`;
+
+        yield* phone.run(link('link-1'));
+        yield* phone.publish();
+        yield* TestClock.adjust(5000);
+        yield* tablet.run(link('link-2'));
+        yield* tablet.sync;
+        yield* tablet.expectCount("debt_events WHERE sync_id = 'link-2' AND deleted_at IS NULL", 1);
+        yield* TestClock.adjust(5000);
+        yield* phone.run("UPDATE debt_events SET amount = 2 WHERE sync_id = 'link-1'");
+        yield* settle;
+
+        for (const { column } of [phone, tablet]) {
+            expect(yield* column('SELECT sync_id AS value FROM debt_events WHERE deleted_at IS NULL')).toEqual(['link-1']);
+        }
     })
 );
 
