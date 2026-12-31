@@ -242,6 +242,28 @@ describe('enable-banking/wise-statement-import', () => {
             expect(yield* fetchWiseExternalIds(eurAccount)).toHaveLength(6);
         }).pipe(Effect.provide(wiseStatementLayer))
     );
+
+    it.effect(
+        'corrects the balance of both accounts when a statement is imported again after another account took over the connection',
+        () =>
+            Effect.gen(function* () {
+                const { eurAccount } = yield* connectWise;
+                const { account: otherAccount } = yield* seedEnableBankingAccount({ hash: EUR_HASH, token: 'second-connection' });
+
+                yield* importStatement(eurAccount, WISE_STATEMENT.EUR);
+                for (const [{ id }, integrationId] of [
+                    [eurAccount, null],
+                    [otherAccount, eurAccount.integrationId]
+                ] as const) {
+                    yield* testDb.update(AccountEntityTable).set({ integrationId }).where(eq(AccountEntityTable.id, id));
+                }
+                yield* importStatement(eurAccount, WISE_STATEMENT.EUR);
+
+                expect(yield* fetchWiseExternalIds(eurAccount)).toEqual([]);
+                expect(yield* fetchWiseExternalIds(otherAccount)).toHaveLength(7);
+            }).pipe(Effect.provide(wiseStatementLayer))
+    );
+
     it.effect('skips the rows of an account archived after the queued import resolved it', () =>
         Effect.gen(function* () {
             const { eurAccount } = yield* connectWise;
