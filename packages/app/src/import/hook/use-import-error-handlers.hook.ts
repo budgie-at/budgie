@@ -11,7 +11,7 @@ export const useImportErrorHandlers = (title: string) => {
 
     return {
         UnsupportedBackupError: (error: UnsupportedBackupError) =>
-            Effect.sync(() => void showErrorToast(title, getUnsupportedBackupMessage(error))),
+            Effect.sync(() => void showErrorToast(title, t(getUnsupportedBackupMessage(error)))),
         BackupArchiveMissingDatabaseError: () =>
             Effect.sync(() => void showErrorToast(title, t`This backup archive does not contain a Budgie database.`)),
         InsufficientStorageError: () => Effect.sync(() => void showErrorToast(title, t`Not enough free storage to extract this backup.`))

@@ -78,6 +78,20 @@ describe('import-export', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.live('keeps an unnamed account apart from one named after its currency', () =>
+        Effect.gen(function* () {
+            const importerService = yield* ImporterService;
+            const accountRepository = yield* AccountRepository;
+            const csv = [budgieCsv.split('\n')[0], 'e-1,,7,USD,,,,,01/15/2026 12:30:00,,', 'e-2,USD,3,USD,,,,,01/16/2026 12:30:00,,'].join(
+                '\n'
+            );
+
+            yield* importerService.replaceAll(IMPORT_PRESETS[ImportPresetEnum.Budgie], csv);
+
+            expect((yield* accountRepository.getAll).map(account => account.title)).toEqual(['USD', 'USD']);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.live('keeps account names through repeated export and import', () =>
         Effect.gen(function* () {
             const importerService = yield* ImporterService;

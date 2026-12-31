@@ -6,7 +6,7 @@ import type {
 } from '@budgie/contracts';
 
 export interface ImporterLookupInterface {
-    readonly instrumentsMap: Record<string, InstrumentEntityInterface | undefined>;
+    readonly instrumentsMap: Record<string, InstrumentEntityInterface>;
     readonly accountsMap: Record<string, AccountEntityInterface>;
     readonly categoriesMap: Record<string, CategoryEntityInterface | undefined>;
     readonly mccCategoryLookupMap: Map<string, MccCategoryLookupInterface>;

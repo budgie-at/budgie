@@ -1,5 +1,5 @@
 import { Trans } from '@lingui/react/macro';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
@@ -12,7 +12,6 @@ import { BudgetWidgetCategoryChip } from '../budget-widget-category-chip/budget-
 import type { BudgetCategorySpentInterface, BudgetEffectiveCategoryLimitInterface } from '@budgie/budget';
 
 const WIDGET_CHIPS_MAX = 2;
-const LARGE_TEXT_FONT_SCALE = 1.3;
 
 interface Props {
     readonly categoryLimits: readonly BudgetEffectiveCategoryLimitInterface[];
@@ -21,10 +20,9 @@ interface Props {
 }
 
 export const BudgetWidgetCategoryList = ({ categoryLimits, spentByCategory, categoryTitlesById }: Props) => {
-    const { fontScale } = useWindowDimensions();
     const isStacked = useIsLargeTextSize();
     const spentByCategoryMap = new Map(spentByCategory.map(entry => [entry.categoryId, entry.spent]));
-    const maxChips = fontScale > LARGE_TEXT_FONT_SCALE ? 1 : WIDGET_CHIPS_MAX;
+    const maxChips = isStacked ? 1 : WIDGET_CHIPS_MAX;
     const { visible: visibleCategoryLimits, hiddenCount: hiddenCategoryCount } = selectBudgetWidgetChips(
         categoryLimits,
         spentByCategoryMap,

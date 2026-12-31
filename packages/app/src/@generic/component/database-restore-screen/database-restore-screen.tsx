@@ -47,7 +47,7 @@ export const DatabaseRestoreScreen = () => {
                 Effect.catchTags({
                     BackupArchiveMissingDatabaseError: () => Effect.succeed(t`This backup archive does not contain a Budgie database.`),
                     InsufficientStorageError: () => Effect.succeed(t`Not enough free storage to extract this backup.`),
-                    UnsupportedBackupError: error => Effect.succeed(getUnsupportedBackupMessage(error))
+                    UnsupportedBackupError: error => Effect.succeed(t(getUnsupportedBackupMessage(error)))
                 }),
                 Effect.orElseSucceed(() => t`This backup could not be opened with your current PIN.`),
                 Effect.tap(nextBackupError => Effect.sync(() => void setBackupError(nextBackupError))),

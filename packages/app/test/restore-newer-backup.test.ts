@@ -1,5 +1,6 @@
 import { beforeEach, vi } from 'bun:test';
 
+import { SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -7,6 +8,7 @@ import * as Reactivity from 'effect/reactivity/Reactivity';
 
 import latestMigration from '../drizzle/latest-migration.json';
 import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/database-lifecycle.service';
+import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { restoreDatabaseFromPickedBackup } from '../src/@generic/drizzle/utils/restore-database-from-picked-backup.util';
 import { cloudSyncStateStoreLayer } from '../src/cloud-sync/layer/cloud-sync-state-store.layer';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
@@ -61,6 +63,10 @@ const importLayer = Layer.effect(DatabaseImportService, DatabaseImportService.ma
     Layer.provide([Layer.mock(DatabaseLifecycleService)({}), importDependenciesLayer])
 );
 
+const rekeyLayer = Layer.effect(DatabaseRekeyService, DatabaseRekeyService.make).pipe(
+    Layer.provide([Layer.mock(DatabaseLifecycleService)({}), Layer.mock(SettingsRepository)({}), importDependenciesLayer])
+);
+
 const newestCreatedAt = latestMigration.createdAt;
 
 describe('restoring a backup from a newer app version', () => {
@@ -79,7 +85,7 @@ describe('restoring a backup from a newer app version', () => {
         }).pipe(Effect.provide([importLayer, Reactivity.layer]))
     );
 
-    it.effect('is refused before a file, iCloud or onboarding restore', () =>
+    it.effect('is refused before a file or onboarding restore', () =>
         Effect.gen(function* () {
             backup.lastCreatedAt = newestCreatedAt + 1000;
             const service = yield* DatabaseImportService;
@@ -88,6 +94,16 @@ describe('restoring a backup from a newer app version', () => {
             expect(error).toMatchObject({ _tag: 'UnsupportedBackupError', isFromNewerVersion: true });
             expect(storage.files.get('documents/SQLite/budgie.db')).toBe('database');
         }).pipe(Effect.provide([importLayer, Reactivity.layer]))
+    );
+
+    it.effect('is refused before an iCloud backup is converted', () =>
+        Effect.gen(function* () {
+            backup.lastCreatedAt = newestCreatedAt + 1000;
+            const service = yield* DatabaseRekeyService;
+            const error = yield* Effect.flip(service.transcodeDatabaseFile('backup', 'key', 'target', { key: null, settings: {} }));
+
+            expect(error).toMatchObject({ _tag: 'UnsupportedBackupError', isFromNewerVersion: true });
+        }).pipe(Effect.provide([rekeyLayer, Reactivity.layer]))
     );
 
     it.effect('is refused by the recovery screen before the current database moves', () =>
