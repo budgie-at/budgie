@@ -41,7 +41,6 @@ import { getDebtLedgerBalance } from '../utils/get-debt-ledger-balance.util';
 import type { DB } from '../../@generic/type/db.type';
 import type { AccountEntityInterface } from '../../account/entity/account-entity.interface';
 import type { AccountBalanceCreateEntityInterface } from '../entity/account-balance-create-entity.interface';
-import type { AccountLedgerBalanceSnapshotInterface } from '../interface/account-ledger-balance-snapshot.interface';
 
 const getSignedEntryAmountSql = () =>
     sql<number>`CASE WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.FEE} THEN -${TransactionEntryEntityTable.amount} WHEN ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.DEBIT} THEN ${TransactionEntryEntityTable.amount} ELSE 0 END`;
@@ -112,16 +111,15 @@ const getDebtProgressSql = (targetAmountSql: SQL | SQLWrapper, accountIdReferenc
     );
 };
 
+const buildLedgerSumSql = (accountId: SQLWrapper, accountType: SQLWrapper) =>
+    sql<number>`CASE WHEN ${inArray(accountType, BANK_AUTHORITATIVE_ACCOUNT_TYPES)} THEN 0 ELSE COALESCE((SELECT ${getTransactionsSumSql()} FROM ${TransactionEntryEntityTable} CROSS JOIN ${TransactionEntityTable} ON ${TransactionEntityTable.id} = ${TransactionEntryEntityTable.transactionId} WHERE ${TransactionEntryEntityTable.accountId} = ${accountId} AND ${TransactionEntryEntityTable.deletedAt} IS NULL AND ${transactionFilters.buildVisibleTransactionCondition()} AND ${transactionFilters.buildRefundAwareLedgerEntryCondition()}), 0) END`;
+
 const getAccountBalanceWithTransactionsSql = (accountIdReference = sql.raw('accounts.id')) => {
-    const latestAccountBalanceSql = sql<number>`SELECT ${AccountBalanceEntityTable.amount} FROM ${AccountBalanceEntityTable} WHERE ${AccountBalanceEntityTable.accountId} = ${accountIdReference} LIMIT 1`;
-    const lastBalanceUpdatedAtSql = sql`SELECT MAX(${AccountBalanceEntityTable.updatedAt}) FROM ${AccountBalanceEntityTable} WHERE ${AccountBalanceEntityTable.accountId} = ${accountIdReference}`;
-    const transactionsSumSinceLastBalanceSql = sql<number>`SELECT ${getTransactionsSumSql()} FROM ${TransactionEntryEntityTable} CROSS JOIN ${TransactionEntityTable} ON ${TransactionEntityTable.id} = ${TransactionEntryEntityTable.transactionId} WHERE ${TransactionEntryEntityTable.accountId} = ${accountIdReference} AND ${TransactionEntryEntityTable.deletedAt} IS NULL AND ${transactionFilters.buildVisibleTransactionCondition()} AND ${transactionFilters.buildRefundAwareLedgerEntryCondition()} AND ${TransactionEntryEntityTable.createdAt} > COALESCE((${lastBalanceUpdatedAtSql}), -1)`;
-
-    const ledgerSumSql = sql<number>`CASE WHEN ${inArray(sql.raw('accounts.type'), BANK_AUTHORITATIVE_ACCOUNT_TYPES)} THEN 0 ELSE COALESCE((${transactionsSumSinceLastBalanceSql}), 0) END`;
-
+    const storedBalanceSql = sql<number>`SELECT ${AccountBalanceEntityTable.amount} FROM ${AccountBalanceEntityTable} WHERE ${AccountBalanceEntityTable.accountId} = ${accountIdReference} LIMIT 1`;
+    const ledgerSumSql = buildLedgerSumSql(accountIdReference, sql.raw('accounts.type'));
     const setupBalanceSql = sql<number>`SELECT ${SyncEntityTable.setupBalance} FROM ${SyncEntityTable} WHERE ${SyncEntityTable.accountId} = ${accountIdReference} AND ${SyncEntityTable.mode} = ${SyncModeEnum.BACKWARD} AND ${SyncEntityTable.deletedAt} IS NULL`;
 
-    return sql<number>`COALESCE((${setupBalanceSql}), COALESCE((${latestAccountBalanceSql}), 0) + ${ledgerSumSql})`;
+    return sql<number>`COALESCE((${setupBalanceSql}), (${storedBalanceSql}), ${ledgerSumSql})`;
 };
 
 const buildInstrumentRatesCte = (
@@ -148,8 +146,7 @@ const buildInstrumentRatesCte = (
 };
 
 const buildResolvedAccountBalancesCte = (db: DB, accountWhereCondition: SQL | undefined = isNull(AccountEntityTable.deletedAt)) => {
-    const deltaEntriesSql = sql<number>`SELECT ${getTransactionsSumSql()} FROM ${TransactionEntryEntityTable} CROSS JOIN ${TransactionEntityTable} ON ${TransactionEntityTable.id} = ${TransactionEntryEntityTable.transactionId} WHERE ${TransactionEntryEntityTable.accountId} = ${AccountEntityTable.id} AND ${TransactionEntryEntityTable.deletedAt} IS NULL AND ${transactionFilters.buildVisibleTransactionCondition()} AND ${transactionFilters.buildRefundAwareLedgerEntryCondition()} AND ${TransactionEntryEntityTable.createdAt} > COALESCE(${AccountBalanceEntityTable.updatedAt}, -1)`;
-    const ledgerSumSql = sql<number>`CASE WHEN ${inArray(AccountEntityTable.type, BANK_AUTHORITATIVE_ACCOUNT_TYPES)} THEN 0 ELSE COALESCE((${deltaEntriesSql}), 0) END`;
+    const ledgerSumSql = buildLedgerSumSql(AccountEntityTable.id, AccountEntityTable.type);
     const setupBalanceSql = sql<
         number | null
     >`CASE WHEN ${SyncEntityTable.mode} = ${SyncModeEnum.BACKWARD} AND ${SyncEntityTable.deletedAt} IS NULL THEN ${SyncEntityTable.setupBalance} ELSE NULL END`;
@@ -158,7 +155,7 @@ const buildResolvedAccountBalancesCte = (db: DB, accountWhereCondition: SQL | un
         db
             .select({
                 accountId: AccountEntityTable.id,
-                balance: sql<number>`COALESCE(${setupBalanceSql}, COALESCE(${AccountBalanceEntityTable.amount}, 0) + ${ledgerSumSql})`.as(
+                balance: sql<number>`COALESCE(${setupBalanceSql}, ${AccountBalanceEntityTable.amount}, ${ledgerSumSql})`.as(
                     'resolved_balance'
                 )
             })
@@ -305,13 +302,12 @@ const queryConvertedBalanceSum = (defaultInstrumentId: number, whereCondition: S
             .where(whereCondition);
     });
 
-const queryLedgerBalanceSnapshots = (accountIds: number[]) =>
+const queryLedgerBalances = (accountIds: number[]) =>
     Db.query(db =>
         db
             .select({
                 accountId: TransactionEntryEntityTable.accountId,
-                balance: getTransactionsSumSql().mapWith(Number),
-                latestEntryCreatedAtSeconds: sql<number | null>`MAX(${TransactionEntryEntityTable.createdAt})`
+                balance: getTransactionsSumSql().mapWith(Number)
             })
             .from(TransactionEntryEntityTable)
             .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
@@ -322,16 +318,9 @@ const queryLedgerBalanceSnapshots = (accountIds: number[]) =>
 export class AccountBalanceRepository extends Context.Service<AccountBalanceRepository>()('@budgie/contracts/AccountBalanceRepository', {
     make: Effect.succeed({
         getLedgerBalances: Effect.fn('AccountBalanceRepository.getLedgerBalances')(function* (accountIds: number[]) {
-            const results = yield* queryLedgerBalanceSnapshots(accountIds);
+            const results = yield* queryLedgerBalances(accountIds);
 
             return new Map(results.map(({ accountId, balance }) => [accountId, balance]));
-        }),
-        getLedgerBalanceSnapshots: Effect.fn('AccountBalanceRepository.getLedgerBalanceSnapshots')(function* (accountIds: number[]) {
-            const results = yield* queryLedgerBalanceSnapshots(accountIds);
-
-            return new Map<number, AccountLedgerBalanceSnapshotInterface>(
-                results.map(({ accountId, balance, latestEntryCreatedAtSeconds }) => [accountId, { balance, latestEntryCreatedAtSeconds }])
-            );
         }),
         getDailyLedgerChanges: (accountIds: readonly number[]) =>
             Db.query(db =>
