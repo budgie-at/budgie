@@ -8,5 +8,6 @@ export class CloudSyncSafetyCopy extends Context.Service<
     CloudSyncSafetyCopy,
     {
         readonly create: Effect.Effect<void, SqlError, Db>;
+        readonly createForSwitch: Effect.Effect<void, SqlError, Db>;
     }
 >()('@budgie/cloud-sync/CloudSyncSafetyCopy') {}

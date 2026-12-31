@@ -1,8 +1,10 @@
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+
 import { TransactionFilterPageHeaderModeEnum } from '../../enum/transaction-filter-page-header-mode.enum';
 import { useGetUncategorizedTransactionsQuery } from '../../query/use-get-uncategorized-transactions.query';
 import { buildUncategorizedFilters } from '../../utils/build-uncategorized-filters.util';
 import { AnalyticsTransactionsPageContent } from '../analytics-transactions-page-content/analytics-transactions-page-content';
-import { TransactionListEmptyState } from '../transaction-list-empty-state/transaction-list-empty-state';
+import { StatisticsDrillDownEmptyState } from '../statistics-drill-down-empty-state/statistics-drill-down-empty-state';
 
 import type { AnalyticsTransactionsRouteParamsInterface } from '../../interface/analytics-transactions-route-params.interface';
 
@@ -11,6 +13,7 @@ export const UncategorizedAnalyticsTransactionsPage = (params: AnalyticsTransact
     const { sections, loadMore, isLoading } = useGetUncategorizedTransactionsQuery(filters);
 
     const selectedType = filters.types?.length === 1 ? filters.types[0] : params.type;
+    const hasFiltersSelected = isNotEmptyArray(filters.accountIds) || isDefined(filters.amount);
     const headerProps = {
         mode: TransactionFilterPageHeaderModeEnum.MISSING_CATEGORIES,
         type: selectedType,
@@ -22,7 +25,7 @@ export const UncategorizedAnalyticsTransactionsPage = (params: AnalyticsTransact
         <AnalyticsTransactionsPageContent
             headerProps={headerProps}
             sections={sections}
-            emptyState={<TransactionListEmptyState isLoading={isLoading} hasFiltersSelected />}
+            emptyState={<StatisticsDrillDownEmptyState isLoading={isLoading} hasFiltersSelected={hasFiltersSelected} type={selectedType} />}
             onLoadMore={loadMore}
             accountIds={filters.accountIds}
         />

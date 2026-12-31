@@ -145,6 +145,7 @@ export class TransactionEmbeddingRepository extends Context.Service<TransactionE
                                 .where(
                                     and(
                                         inArray(TransactionEntityTable.id, chunk),
+                                        isOwnRow(TransactionEntityTable),
                                         eq(TransactionEntityTable.needsEmbedding, false),
                                         isNull(TransactionEntityTable.deletedAt),
                                         notInArray(TransactionEntityTable.type, NON_INDEXABLE_EMBEDDING_TYPES)

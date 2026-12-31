@@ -229,7 +229,7 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                 ),
             getAllInactive: Db.query(db =>
                 db.query.AccountEntityTable.findMany({
-                    where: { parentId: { isNull: true }, deletedAt: { isNull: true }, isActive: false },
+                    where: { RAW: isOwnRow, parentId: { isNull: true }, deletedAt: { isNull: true }, isActive: false },
                     with: { [AccountAssociationEnum.INSTRUMENT]: true }
                 })
             ),

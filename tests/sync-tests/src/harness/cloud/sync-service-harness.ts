@@ -18,6 +18,7 @@ import {
     CloudSyncFetchService,
     CloudSyncHouseholdService,
     CloudSyncSentService,
+    CloudSyncSessionState,
     ICloudErrorCode,
     ICloudSyncScope
 } from '@budgie/cloud-sync';
@@ -41,6 +42,7 @@ import type {
     ICloudOwnedHousehold,
     ICloudRecordId,
     ICloudRecordPayload,
+    ICloudScopedEvent,
     ICloudSentChangesEvent,
     ICloudShareParticipant,
     ICloudZoneInventoryRecord,
@@ -159,7 +161,7 @@ const makeFakeTransport = () => {
                     calls.isRunning = false;
                 }
             }),
-        syncNow: (syncScope: ICloudSyncScope) =>
+        syncNow: ({ scope: syncScope }: ICloudScopedEvent) =>
             Effect.suspend(() => {
                 calls.syncedScopes.push(syncScope);
 
@@ -177,7 +179,8 @@ const makeFakeTransport = () => {
                 calls.deletedZones.push(zoneName);
                 behavior.zoneMeta = null;
             }),
-        fetchRecord: () => Effect.sync(() => behavior.zoneMeta),
+        fetchRecord: (_scope: ICloudSyncScope, zoneName: string) =>
+            Effect.sync(() => (behavior.zoneMeta?.zoneName === zoneName ? behavior.zoneMeta : null)),
         fetchZoneInventory: (inventoryScope: ICloudSyncScope, zoneName: string) =>
             Effect.suspend(() => {
                 calls.inventoryRequests += 1;
@@ -241,7 +244,7 @@ const EMPTY_STATE: CloudSyncStateInterface = {
     householdOwnerDisplayName: null
 };
 
-const makeFakeAutomation = () => {
+export const makeFakeAutomation = () => {
     const holder: { readonly results: SyncApplyResultInterface[]; readonly pendingSyncIds: string[][] } = {
         results: [],
         pendingSyncIds: []
@@ -264,7 +267,7 @@ const makeFakeAutomation = () => {
     return { holder, layer };
 };
 
-const makeFakeStateStore = () => {
+export const makeFakeStateStore = () => {
     const holder: { state: CloudSyncStateInterface } = {
         state: { ...EMPTY_STATE }
     };
@@ -287,13 +290,43 @@ const makeFakeSafetyCopy = () => {
     const layer = Layer.succeed(CloudSyncSafetyCopy, {
         create: Effect.sync(() => {
             holder.created += 1;
+        }),
+        createForSwitch: Effect.sync(() => {
+            holder.created += 1;
         })
     });
 
     return { holder, layer };
 };
 
-const installIdLayer = Layer.succeed(CloudSyncInstallId, Effect.succeed(INSTALL_ID));
+export const makeSyncServiceLayer = (options: {
+    readonly ports: Layer.Layer<CloudSyncTransport | CloudSyncStateStore | CloudSyncSafetyCopy | SyncAutomationService>;
+    readonly host: Layer.Layer<CloudSyncHost>;
+    readonly installId: string;
+}) => {
+    const installIdLayer = Layer.succeed(CloudSyncInstallId, Effect.succeed(options.installId));
+    const dependencies = Layer.mergeAll(
+        options.ports,
+        cloudSyncDomainLayer.pipe(Layer.provide([options.host, options.ports])),
+        SyncRepository.layer,
+        BankIntegrationRepository.layer,
+        SyncIdentityRepository.layer,
+        SyncResetRepository.layer,
+        BankOwnershipService.layer.pipe(Layer.provide(installIdLayer)),
+        SyncDeviceService.layer.pipe(Layer.provide(installIdLayer)),
+        options.host,
+        Layer.succeed(CloudSyncDatabaseChanges, Stream.never)
+    ).pipe(Layer.provide(Reactivity.layer), Layer.provideMerge(installIdLayer));
+
+    return Layer.mergeAll(
+        CloudSyncService.layer,
+        CloudSyncEngineService.layer,
+        CloudSyncFetchService.layer,
+        CloudSyncHouseholdService.layer,
+        CloudSyncSentService.layer,
+        CloudSyncSessionState.layer
+    ).pipe(Layer.provideMerge(dependencies));
+};
 
 export const makeSyncServiceContext = (database: DB = testDb, store = makeFakeStateStore()) => {
     const foregroundHandled = Latch.makeUnsafe();
@@ -309,28 +342,11 @@ export const makeSyncServiceContext = (database: DB = testDb, store = makeFakeSt
     const transport = makeFakeTransport();
     const safetyCopy = makeFakeSafetyCopy();
     const automation = makeFakeAutomation();
-    const dependencies = Layer.mergeAll(
-        transport.layer,
-        store.layer,
-        safetyCopy.layer,
-        automation.layer,
-        cloudSyncDomainLayer.pipe(Layer.provide([foregroundHostLayer, store.layer])),
-        SyncRepository.layer,
-        BankIntegrationRepository.layer,
-        SyncIdentityRepository.layer,
-        SyncResetRepository.layer,
-        BankOwnershipService.layer.pipe(Layer.provide(installIdLayer)),
-        SyncDeviceService.layer.pipe(Layer.provide(installIdLayer)),
-        foregroundHostLayer,
-        Layer.succeed(CloudSyncDatabaseChanges, Stream.never)
-    ).pipe(Layer.provide(Reactivity.layer), Layer.provideMerge(installIdLayer));
-    const layer = Layer.mergeAll(
-        CloudSyncService.layer,
-        CloudSyncEngineService.layer,
-        CloudSyncFetchService.layer,
-        CloudSyncHouseholdService.layer,
-        CloudSyncSentService.layer
-    ).pipe(Layer.provideMerge(dependencies));
+    const layer = makeSyncServiceLayer({
+        ports: Layer.mergeAll(transport.layer, store.layer, safetyCopy.layer, automation.layer),
+        host: foregroundHostLayer,
+        installId: INSTALL_ID
+    });
 
     const run = <A, E>(effect: Effect.Effect<A, E, Layer.Success<typeof layer> | Db>) =>
         Effect.andThen(
@@ -380,9 +396,11 @@ export const syncService = Effect.gen(function* () {
     const sentService = yield* CloudSyncSentService;
     const engineService = yield* CloudSyncEngineService;
     const householdService = yield* CloudSyncHouseholdService;
+    const { stampEvent } = yield* CloudSyncSessionState;
 
     return {
         ...service,
+        stampEvent,
         stopEngine: engineService.stopEngineUnlocked(),
         handleFetchedChanges: fetchService.handleFetchedChanges,
         handleStateSerialization: fetchService.handleStateSerialization,
@@ -391,7 +409,11 @@ export const syncService = Effect.gen(function* () {
         handleSentChanges: sentService.handleSentChanges,
         handleZoneChange: engineService.handleZoneChange,
         handleShareAccepted: householdService.handleShareAccepted,
-        prepareHouseholdOwnerZone: householdService.prepareHouseholdOwnerZone
+        handleShareChanged: householdService.handleShareChanged,
+        handleAccountChange: engineService.handleAccountChange,
+        invite: householdService.invite,
+        stopHouseholdSharing: householdService.stopHouseholdSharing,
+        removeParticipant: householdService.removeParticipant
     };
 });
 

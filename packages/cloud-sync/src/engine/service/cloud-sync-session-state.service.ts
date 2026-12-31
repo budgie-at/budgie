@@ -20,19 +20,27 @@ import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
 import { CloudSyncErrorReasonEnum } from '../enum/cloud-sync-error-reason.enum';
+import { CloudSyncEventKindEnum } from '../enum/cloud-sync-event-kind.enum';
 import { CloudSyncRestorePhaseEnum } from '../enum/cloud-sync-restore-phase.enum';
 import { CloudSyncStageEnum } from '../enum/cloud-sync-stage.enum';
 import { CloudSyncStatusEnum } from '../enum/cloud-sync-status.enum';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
+import { isOwnZoneName } from '../utils/is-own-zone-name.util';
 
 import type { SyncOwnerTransferRetryInterface } from '../../apply/interface/sync-owner-transfer-retry.interface';
 import type { SyncPausedZoneInterface } from '../../apply/interface/sync-paused-zone.interface';
+import type { SyncStoredCopyInterface } from '../../own/interface/sync-stored-copy.interface';
+import type { SyncStoredDocInterface } from '../../own/interface/sync-stored-doc.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
+import type { ICloudScopedEvent } from '../../transport/interface/icloud-scoped-event.interface';
+import type { CloudSyncDownloadInterface } from '../interface/cloud-sync-download.interface';
 import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
+import type { CloudSyncPrivateFetchInterface } from '../interface/cloud-sync-private-fetch.interface';
 import type { CloudSyncPushedItemInterface } from '../interface/cloud-sync-pushed-item.interface';
 import type { CloudSyncSessionInterface } from '../interface/cloud-sync-session.interface';
+import type { CloudSyncEventType } from '../type/cloud-sync-event.type';
 import type { SyncZoneRegistryEntityInterface } from '@budgie/contracts';
 
 export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState>()('@budgie/cloud-sync/CloudSyncSessionState', {
@@ -54,11 +62,13 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             errorReason: CloudSyncErrorReasonEnum.UNKNOWN,
             lastSyncedAt: null,
             fetchedRecordCount: 0,
-            isInitialFetchComplete: false
+            isInitialFetchComplete: false,
+            attemptZoneName: null,
+            isSwitchStopped: false
         });
+        const attemptLabel = 'switch';
         const ownerTransferRetries = new Map<string, Set<string>>();
         const privateOwnerName = yield* Ref.make<string | null>(null);
-        const isBatchFailed = yield* Ref.make(false);
         const zones = new Map<string, Pick<SyncZoneRegistryEntityInterface, 'databaseScope' | 'ownerName' | 'role' | 'zoneName'>>();
         const labelByZone = new Map<string, string>();
         const pushed = new Map<string, CloudSyncPushedItemInterface>();
@@ -68,6 +78,58 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
         const failedKeys = new Set<string>();
         const quotaKeys = new Set<string>();
         const pausedLabels = new Set<string>();
+        const sentDocs = new Map<string, SyncStoredDocInterface>();
+        const sentCopies = new Map<string, SyncStoredCopyInterface>();
+        const lateKeys = new Set<string>();
+        const failedBatches = new Set<ICloudSyncScope>();
+        const reads = new Map<ICloudSyncScope, ICloudScopedEvent>();
+        const finishedReads = new WeakSet<ICloudScopedEvent>();
+        const noFetch: CloudSyncPrivateFetchInterface = { isRunning: false, automation: null, stateSerialization: null };
+        const privateFetch = yield* Ref.make(noFetch);
+        const download = yield* Ref.make<CloudSyncDownloadInterface | null>(null);
+
+        const engineRuns = new Map<ICloudSyncScope, object>();
+        const runByEvent = new WeakMap<ICloudScopedEvent, object>();
+
+        const forgetSent = (label: string, sent: Map<string, unknown>): void => {
+            [...sent.keys()].forEach(name => lateKeys.add(buildCloudSyncKey(label, name)));
+            sent.clear();
+        };
+
+        const isSwitched = (): boolean => isOwnZoneName(zones.get(PERSONAL_SYNC_ZONE)?.zoneName);
+
+        const lockedEvent = <A, E, R>(effect: Effect.Effect<A, E, R>, event: ICloudScopedEvent) =>
+            lock.withPermits(1)(
+                Effect.suspend(() => {
+                    const run = runByEvent.get(event);
+
+                    return isDefined(run) && run !== engineRuns.get(event.scope) ? Effect.void : effect;
+                })
+            );
+
+        const registerPrivateZone = (zoneLabel: string, zoneName: string) =>
+            zoneRegistryRepository.upsert({
+                zoneLabel,
+                zoneName,
+                ownerName: ICLOUD_DEFAULT_OWNER_NAME,
+                databaseScope: SyncDatabaseScopeEnum.PRIVATE,
+                role: SyncZoneRoleEnum.OWNER
+            });
+
+        const loadZones = Effect.fnUntraced(function* () {
+            const rows = yield* zoneRegistryRepository.findAll;
+            const attempt = rows.find(({ zoneLabel }) => zoneLabel === attemptLabel);
+
+            zones.clear();
+            labelByZone.clear();
+
+            for (const zone of rows.filter(row => row !== attempt)) {
+                zones.set(zone.zoneLabel, zone);
+                labelByZone.set(buildCloudSyncKey(zone.ownerName, zone.zoneName), zone.zoneLabel);
+            }
+
+            yield* Ref.update(session, current => ({ ...current, attemptZoneName: attempt?.zoneName ?? null }));
+        });
 
         const publishOwnerNameForRole = Effect.fnUntraced(function* (role: SyncZoneRoleEnum | undefined) {
             const storedOwnerName = role === SyncZoneRoleEnum.PARTICIPANT ? (yield* stateStore.read).householdOwnerDisplayName : null;
@@ -99,7 +161,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 .publishStatus({
                     status:
                         current.blocked ??
-                        (current.isAwaitingMeta || current.isFetching || pushed.size > 0
+                        (current.isAwaitingMeta || current.isFetching || pushed.size + sentDocs.size + sentCopies.size > 0
                             ? CloudSyncStatusEnum.SYNCING
                             : CloudSyncStatusEnum.IDLE),
                     lastSyncedAt: current.lastSyncedAt,
@@ -135,9 +197,21 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                     )
                 ),
             locked: lock.withPermits(1),
-            lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-                lock.withPermits(1)(Effect.tapCause(effect, () => Ref.set(isBatchFailed, true))),
-            isBatchFailed,
+            lockedEvent,
+            lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>, event: ICloudScopedEvent) =>
+                lockedEvent(
+                    Effect.tapCause(effect, () => Effect.sync(() => failedBatches.add(event.scope))),
+                    event
+                ),
+            engineRuns,
+            stampEvent: (item: CloudSyncEventType): CloudSyncEventType => {
+                if ('scope' in item.event && item.kind !== CloudSyncEventKindEnum.ACCOUNT_CHANGE) {
+                    runByEvent.set(item.event, engineRuns.get(item.event.scope) ?? {});
+                }
+
+                return item;
+            },
+            failedBatches,
             session,
             zones,
             pushed,
@@ -147,6 +221,38 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
             failedKeys,
             quotaKeys,
             pausedLabels,
+            sentDocs,
+            sentCopies,
+            lateKeys,
+            forgetSent,
+            startRead: (scope: ICloudSyncScope): ICloudScopedEvent => {
+                const start = { scope };
+
+                reads.set(scope, start);
+
+                return start;
+            },
+            finishRead: (start: ICloudScopedEvent): void => {
+                finishedReads.add(start);
+            },
+            invalidateRead: (scope: ICloudSyncScope): void => {
+                reads.delete(scope);
+            },
+            isReadStarted: (scope: ICloudSyncScope): boolean => reads.has(scope),
+            isFetched: (scope: ICloudSyncScope): boolean => {
+                const start = reads.get(scope);
+
+                return isDefined(start) && finishedReads.has(start) && !failedBatches.has(scope);
+            },
+            privateFetch,
+            patchPrivateFetch: (partial: Partial<CloudSyncPrivateFetchInterface>) =>
+                Ref.update(privateFetch, current => ({ ...current, ...partial })),
+            download,
+            attemptLabel,
+            isSwitched,
+            isOwnZoneReady: (): boolean => isSwitched() && zones.get(PERSONAL_SYNC_ZONE)?.zoneName !== CLOUD_SYNC_RECORDS.lostZoneName,
+            householdZoneName: (): string => (isSwitched() ? CLOUD_SYNC_RECORDS.familyZoneName : CLOUD_SYNC_RECORDS.householdZoneName),
+            registerPrivateZone,
             trackPausedZones: Effect.fnUntraced(function* (pausedZones: readonly SyncPausedZoneInterface[]) {
                 pausedZones.forEach(({ syncZone }) => pausedLabels.add(syncZone));
                 yield* Ref.update(session, current => {
@@ -202,7 +308,8 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 failedKeys.delete(itemKey);
                 pushed.delete(itemKey);
             },
-            clearTracking: (): void => {
+            clearTracking: Effect.suspend(() => {
+                engineRuns.clear();
                 ownerTransferRetries.clear();
                 pushed.clear();
                 itemKeyByRecordKey.clear();
@@ -211,30 +318,27 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                 failedKeys.clear();
                 quotaKeys.clear();
                 pausedLabels.clear();
-            },
-            refreshZones: Effect.fnUntraced(function* () {
-                yield* zoneRegistryRepository.upsert({
-                    zoneLabel: PERSONAL_SYNC_ZONE,
-                    zoneName: CLOUD_SYNC_RECORDS.personalZoneName,
-                    ownerName: ICLOUD_DEFAULT_OWNER_NAME,
-                    databaseScope: SyncDatabaseScopeEnum.PRIVATE,
-                    role: SyncZoneRoleEnum.OWNER
-                });
-                zones.clear();
-                labelByZone.clear();
+                forgetSent(PERSONAL_SYNC_ZONE, sentDocs);
+                forgetSent(HOUSEHOLD_SYNC_ZONE, sentCopies);
+                failedBatches.clear();
+                reads.clear();
 
-                for (const zone of yield* zoneRegistryRepository.findAll) {
-                    zones.set(zone.zoneLabel, zone);
-                    labelByZone.set(buildCloudSyncKey(zone.ownerName, zone.zoneName), zone.zoneLabel);
+                return Effect.andThen(Ref.set(download, null), Ref.set(privateFetch, noFetch));
+            }),
+            refreshZones: Effect.fnUntraced(function* () {
+                yield* loadZones();
+
+                if (!isSwitched()) {
+                    yield* registerPrivateZone(PERSONAL_SYNC_ZONE, CLOUD_SYNC_RECORDS.personalZoneName);
+                    yield* loadZones();
                 }
 
                 yield* publishOwnerNameForRole(zones.get(HOUSEHOLD_SYNC_ZONE)?.role);
                 yield* publish;
             }),
             publishStoredOwnerName: Effect.fnUntraced(function* () {
-                const household = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
-
-                yield* publishOwnerNameForRole(household?.role);
+                yield* loadZones();
+                yield* publishOwnerNameForRole(zones.get(HOUSEHOLD_SYNC_ZONE)?.role);
             })
         };
     })

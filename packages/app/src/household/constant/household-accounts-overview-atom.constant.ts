@@ -4,7 +4,6 @@ import {
     AccountRepository,
     BankIntegrationEntityTable,
     BankIntegrationRepository,
-    HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SettingsEntityTable,
     SyncOutboxEntityTable,
@@ -49,7 +48,7 @@ export const householdAccountsOverviewAtom = databaseQueryAtom(
                     isShared: sharedByMeIds.has(id),
                     integration: isDefined(integrationId) ? (integrationsById.get(integrationId) ?? null) : null
                 })),
-            sharedByOthersCount: accounts.filter(account => account.syncZone === HOUSEHOLD_SYNC_ZONE && !sharedByMeIds.has(account.id))
+            sharedByOthersCount: accounts.filter(account => account.syncZone !== PERSONAL_SYNC_ZONE && !sharedByMeIds.has(account.id))
                 .length
         } satisfies HouseholdAccountsOverviewInterface;
     })

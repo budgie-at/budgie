@@ -139,6 +139,7 @@ export {
     pushSeededExpense
 } from './cloud/apply-shared-harness';
 export { OPERATED_AT, makeShareClouds } from './cloud/cloud-fixtures';
+export { takeZoneWithoutPayments } from './cloud/take-zone-without-payments';
 export {
     encodeAllRecords,
     hydratedSnapshot,

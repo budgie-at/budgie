@@ -211,7 +211,7 @@ it.effect('an account shared again after half of its un-share was uploaded comes
         expect(yield* phone.publish(2)).toBe(2);
         yield* partner.fetch;
         expect(phone.zone.records.get('sharing')?.record.doc[shared]?.[0]).toEqual({});
-        expect(yield* phone.provide(phone.copies.findUploads(10))).toHaveLength(1);
+        expect(yield* phone.provide(phone.copies.findUploads(10, () => true))).toHaveLength(1);
         yield* phone.share(shared);
         yield* settle;
         yield* partner.expectBalances([-AMOUNT]);

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { getTransactionMccLabel } from '../../utils/get-transaction-mcc-label.util';
 import { isUncategorizedTransaction } from '../../utils/is-uncategorized-transaction.util';
 import { TransactionInfoDebtRows } from '../transaction-info-debt-rows/transaction-info-debt-rows';
@@ -44,7 +45,7 @@ export const TransactionInfoCategoryRows = ({ transaction }: Props) => {
                     icon={UserIconNameEnum.CircleDashed}
                     label={t`Category`}
                     value={t`Uncategorized`}
-                    valueClassName="text-attention-foreground"
+                    {...(!isViewOnlyRow(transaction) && { valueClassName: 'text-attention-foreground' })}
                     testID={TransactionInfoPageSelector.Row.Category}
                 />
             ) : null}

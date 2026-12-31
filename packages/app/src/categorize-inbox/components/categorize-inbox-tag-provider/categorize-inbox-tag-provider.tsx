@@ -38,7 +38,7 @@ export const CategorizeInboxTagProvider = ({ params, children }: Props) => {
             ...(filters.types?.length === 1 && { type: filters.types[0] })
         }),
         pageTitle: t`Add tags`,
-        emptyDescription: t`Every transaction has a tag.`,
+        emptyDescription: t`All your payments have a tag.`,
         moreLabels: t`More tags`,
         chooseLabel: t`Choose tags`,
         writeFailed: t`Could not tag transactions`,

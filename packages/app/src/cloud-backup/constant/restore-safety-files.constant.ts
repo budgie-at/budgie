@@ -6,3 +6,5 @@ export const RESTORE_SAFETY_FILES = {
     source: 'cloud-restore-source.db',
     target: 'cloud-restore-target.db'
 } as const;
+
+export const SWITCH_SAFETY_FILE = 'pre-switch.db';

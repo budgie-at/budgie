@@ -46,7 +46,13 @@ export const HouseholdShareSection = () => {
 
     const hasJoinedMember = isNotEmptyArray(joinedMembers);
     const isChoosing = isMember || hasJoinedMember;
-    const { title, footer } = getHouseholdShareLabels(t, { isAvailable, isMember, organizerName, hasJoinedMember });
+    const { title, footer } = getHouseholdShareLabels(t, {
+        isAvailable,
+        isMember,
+        organizerName,
+        hasJoinedMember,
+        includesLaterAccounts: everything.includesLaterAccounts
+    });
 
     return (
         <Animated.View entering={PRESENCE_ENTERING} exiting={PRESENCE_EXITING}>
@@ -54,7 +60,7 @@ export const HouseholdShareSection = () => {
                 <GroupedListSwitchRow
                     left={<SettingsRowIcon icon={UserIconNameEnum.Layers} variant="ghost" />}
                     title={t`Share all your accounts`}
-                    subtitle={t`Family can see and edit them`}
+                    subtitle={t`Family can see them`}
                     value={everything.isEnabled}
                     isLoading={isLoading}
                     testID={HouseholdShareEverythingSectionSelector.Row}

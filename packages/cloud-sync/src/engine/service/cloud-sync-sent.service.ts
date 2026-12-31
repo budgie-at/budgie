@@ -24,7 +24,9 @@ import { toCloudSyncEnvelope } from '../utils/to-cloud-sync-envelope.util';
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
 import { CloudSyncEngineService } from './cloud-sync-engine.service';
 import { CloudSyncHouseholdService } from './cloud-sync-household.service';
+import { CloudSyncOwnService } from './cloud-sync-own.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
+import { CloudSyncSwitchService } from './cloud-sync-switch.service';
 
 import type { ICloudFailedSave } from '../../transport/interface/icloud-failed-save.interface';
 import type { ICloudSentChangesEvent } from '../../transport/interface/icloud-sent-changes-event.interface';
@@ -38,6 +40,8 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
         const automationService = yield* SyncAutomationService;
         const identityRepository = yield* SyncIdentityRepository;
         const state = yield* CloudSyncSessionState;
+        const ownService = yield* CloudSyncOwnService;
+        const switchService = yield* CloudSyncSwitchService;
         const drainService = yield* CloudSyncDrainService;
         const engineService = yield* CloudSyncEngineService;
         const householdService = yield* CloudSyncHouseholdService;
@@ -152,6 +156,10 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 return null;
             }
 
+            if (state.isSwitched() && !isSideRecord) {
+                return null;
+            }
+
             const serverRecord = failure.code === ICloudErrorCode.SERVER_RECORD_CHANGED ? failure.serverRecord : null;
 
             if (isDefined(serverRecord) && isSideRecord) {
@@ -201,6 +209,24 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             }
 
             return conflictResult;
+        });
+
+        const advanceSwitch = Effect.fnUntraced(function* (event: ICloudSentChangesEvent) {
+            const failure = event.failedSaves.find(({ zoneName }) => zoneName === CLOUD_SYNC_RECORDS.switchZoneName);
+
+            if (failure?.isRetried === true) {
+                return;
+            }
+
+            if (isDefined(failure) && failure.code !== ICloudErrorCode.SERVER_RECORD_CHANGED) {
+                yield* patch(
+                    failure.code === ICloudErrorCode.QUOTA_EXCEEDED
+                        ? { isQuotaExceeded: true }
+                        : state.failurePatch(CloudSyncStageEnum.SEND, failure.code)
+                );
+            } else if (isDefined((yield* Ref.get(state.session)).attemptZoneName)) {
+                yield* switchService.advanceUnlocked();
+            }
         });
 
         return {
@@ -265,7 +291,8 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
 
                 const batchRecovery = batchRecoveryByZone(event);
                 const conflictResults = yield* Effect.forEach(failures, failure => handleFailure(failure, batchRecovery));
-                const [firstConflictResult, ...otherConflictResults] = conflictResults.filter(isDefined);
+                const ownResult = state.isSwitched() ? yield* ownService.settle(event) : null;
+                const [firstConflictResult, ...otherConflictResults] = [...conflictResults, ownResult].filter(isDefined);
 
                 const acknowledgement = yield* Effect.exit(Effect.andThen(pendingRemoval, acknowledgeComplete(touched)));
 
@@ -284,6 +311,7 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
                 }
 
                 yield* Effect.ensuring(state.pushed.size <= uploadLowWaterMark ? drainUnlocked() : Effect.void, state.publish);
+                yield* advanceSwitch(event);
             }, lockedBatch)
         };
     })
@@ -295,7 +323,9 @@ export class CloudSyncSentService extends Context.Service<CloudSyncSentService>(
             CloudSyncSessionState.layer,
             CloudSyncDrainService.layer,
             CloudSyncEngineService.layer,
-            CloudSyncHouseholdService.layer
+            CloudSyncHouseholdService.layer,
+            CloudSyncOwnService.layer,
+            CloudSyncSwitchService.layer
         ])
     );
 }

@@ -141,7 +141,13 @@ const openOwnDevice = Effect.fnUntraced(function* (database: DB, name: string, z
                 return uploaded;
             }
 
-            const published = yield* uploadAll(shared, copies.findUploads(100), copies.acknowledge, limit - uploaded, sent.family);
+            const published = yield* uploadAll(
+                shared,
+                copies.findUploads(100, () => true),
+                copies.acknowledge,
+                limit - uploaded,
+                sent.family
+            );
 
             if (shared.host === person) {
                 for (const copyName of [...shared.records.keys()].filter(each => !shared.people.has(each.split('/')[0]))) {

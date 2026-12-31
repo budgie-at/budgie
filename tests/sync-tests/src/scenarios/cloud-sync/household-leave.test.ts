@@ -30,6 +30,7 @@ import {
     acceptShareThen,
     makeSyncServiceContext
 } from '../../harness';
+import { testShareServiceLayer } from '../../harness/cloud/share-harness';
 
 import type { DB } from '@budgie/contracts';
 
@@ -255,7 +256,7 @@ describe('cloud-sync/household leave', () => {
                 });
 
                 yield* Effect.flatMap(HouseholdShareService, service => service.alignZones()).pipe(
-                    Effect.provide(HouseholdShareService.layer),
+                    Effect.provide(testShareServiceLayer),
                     Effect.provideService(Db, testDb)
                 );
                 yield* refreshAllBalances(testDb);

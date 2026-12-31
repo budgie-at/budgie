@@ -13,7 +13,7 @@ export const HouseholdAccountShareList = () => {
     const overview = AsyncResult.getOrElse(useLiveAtomValue(householdAccountsOverviewAtom), () => null);
     const everything = AsyncResult.getOrElse(useLiveAtomValue(householdShareEverythingAtom), () => null);
 
-    if (!isDefined(overview) || (isDefined(everything) && everything.isEnabled)) {
+    if (!isDefined(overview) || (isDefined(everything) && everything.isEnabled && everything.includesLaterAccounts)) {
         return null;
     }
 

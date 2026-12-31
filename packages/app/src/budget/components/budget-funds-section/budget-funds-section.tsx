@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 
 import { isEmptyArray } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { BudgetSelector } from '../../budget.selector';
 import { useGetBudgetFundsQuery } from '../../query/use-get-budget-funds.query';
 import { BudgetFundRow } from '../budget-fund-row/budget-fund-row';
@@ -24,6 +25,12 @@ export const BudgetFundsSection = ({ budget, currencySymbol }: Props) => {
         router.push('/budget/fund');
     };
 
+    const isViewOnly = isViewOnlyRow(budget);
+
+    if (isViewOnly && isEmptyArray(funds)) {
+        return null;
+    }
+
     const footnote = isEmptyArray(funds) ? (
         <Text className="text-sm text-secondary-foreground">
             <Trans>Save up for yearly bills a little each period so they never surprise you</Trans>
@@ -39,7 +46,7 @@ export const BudgetFundsSection = ({ budget, currencySymbol }: Props) => {
             label={t`Set aside`}
             testID={BudgetSelector.DetailsFundsSection}
             addTestID={BudgetSelector.DetailsFundAddButton}
-            onAddPress={handleAddPress}
+            {...(!isViewOnly && { onAddPress: handleAddPress })}
             footnote={footnote}
         >
             {funds.map(fund => (

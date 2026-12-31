@@ -467,15 +467,20 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     })
                 );
             }),
-            acknowledge: (records: readonly SyncStoredDocInterface[]) => Db.transaction(confirm(records)),
-            findUploads: Effect.fn('SyncOwnRecordService.findUploads')(function* (limit: number) {
+            acknowledge: (records: readonly SyncStoredDocInterface[]) =>
+                isNotEmptyArray(records) ? Effect.asVoid(Db.transaction(confirm(records))) : Effect.void,
+            findUploads: Effect.fn('SyncOwnRecordService.findUploads')(function* (limit: number, skippedIds: readonly string[] = []) {
+                if (skippedIds.includes(SYNC_SHARING_ID)) {
+                    return [];
+                }
+
                 const closing = (yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, [SYNC_SHARING_ID]))
                     .map(row => ({
                         ...row,
                         doc: Object.fromEntries(Object.entries(row.doc).filter(([, cell]) => !isDefined(cell?.[0]['member'])))
                     }))
                     .filter(({ doc }) => isNotEmptyArray(Object.keys(doc)));
-                const waiting = isNotEmptyArray(closing) ? closing : yield* docRepository.findWaiting(limit);
+                const waiting = isNotEmptyArray(closing) ? closing : yield* docRepository.findWaiting(limit, skippedIds);
                 const own = new Map(
                     (yield* docRepository.findDocs(
                         SyncDocStoreEnum.OWN,

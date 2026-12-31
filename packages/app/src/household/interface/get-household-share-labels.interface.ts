@@ -3,4 +3,5 @@ export interface HouseholdShareLabelsInterface {
     readonly isMember: boolean;
     readonly organizerName: string | null;
     readonly hasJoinedMember: boolean;
+    readonly includesLaterAccounts: boolean;
 }

@@ -4,19 +4,22 @@ import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Stream from 'effect/Stream';
 
+import { emptyFn } from '@rnw-community/shared';
+
 import { ICloudModule } from '../../../modules/icloud';
 import { callNative } from '../utils/call-native.util';
 
-import type { CloudSyncEventType, ICloudRecordId, ICloudRecordPayload, ICloudSyncScope } from '@budgie/cloud-sync';
+import type { CloudSyncEventType, ICloudRecordId, ICloudRecordPayload, ICloudScopedEvent, ICloudSyncScope } from '@budgie/cloud-sync';
 
 export const cloudSyncTransportLayer = Layer.effect(
     CloudSyncTransport,
     Effect.gen(function* () {
         const icloud = yield* Effect.orDie(Effect.fromNullishOr(ICloudModule));
+        let offer: (event: CloudSyncEventType) => void = emptyFn;
         const events = Stream.callback<CloudSyncEventType>(queue =>
             Effect.acquireRelease(
                 Effect.sync(() => {
-                    const offer = (event: CloudSyncEventType): void => {
+                    offer = event => {
                         Queue.offerUnsafe(queue, event);
                     };
 
@@ -65,7 +68,14 @@ export const cloudSyncTransportLayer = Layer.effect(
             startSync: (scope: ICloudSyncScope, stateSerialization: string | null) =>
                 callNative(() => icloud.startSync(scope, stateSerialization)),
             stopSync: (scope: ICloudSyncScope) => callNative(() => icloud.stopSync(scope)),
-            syncNow: (scope: ICloudSyncScope) => callNative(() => icloud.syncNow(scope)),
+            syncNow: (start: ICloudScopedEvent) =>
+                Effect.tap(
+                    callNative(() => icloud.syncNow(start.scope)),
+                    () =>
+                        Effect.sync(() => {
+                            offer({ kind: CloudSyncEventKindEnum.SYNC_FINISHED, event: start });
+                        })
+                ),
             ensureZone: (scope: ICloudSyncScope, zoneName: string) => callNative(() => icloud.ensureZone(scope, zoneName)),
             deleteZone: (scope: ICloudSyncScope, zoneName: string) => callNative(() => icloud.deleteZone(scope, zoneName)),
             fetchRecord: (scope: ICloudSyncScope, zoneName: string, recordName: string) =>

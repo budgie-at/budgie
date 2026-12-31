@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -29,7 +30,9 @@ export class SyncZoneRegistryRepository extends Context.Service<SyncZoneRegistry
                                 updatedAt: new Date()
                             }
                         })
-                )
+                ),
+            remove: (zoneLabel: string) =>
+                Db.query(db => db.delete(SyncZoneRegistryEntityTable).where(eq(SyncZoneRegistryEntityTable.zoneLabel, zoneLabel)))
         })
     }
 ) {

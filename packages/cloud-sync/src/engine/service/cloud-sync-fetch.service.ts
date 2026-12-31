@@ -26,7 +26,9 @@ import { toCloudSyncEnvelope } from '../utils/to-cloud-sync-envelope.util';
 import { BankOwnershipService } from './bank-ownership.service';
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
 import { CloudSyncHouseholdService } from './cloud-sync-household.service';
+import { CloudSyncOwnService } from './cloud-sync-own.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
+import { CloudSyncSwitchService } from './cloud-sync-switch.service';
 
 import type { SyncApplyResultInterface } from '../../apply/interface/sync-apply-result.interface';
 import type { SyncIncomingDeletionInterface } from '../../apply/interface/sync-incoming-deletion.interface';
@@ -46,27 +48,27 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
         const bankOwnershipService = yield* BankOwnershipService;
         const automationService = yield* SyncAutomationService;
         const state = yield* CloudSyncSessionState;
+        const ownService = yield* CloudSyncOwnService;
+        const switchService = yield* CloudSyncSwitchService;
         const drainService = yield* CloudSyncDrainService;
         const householdService = yield* CloudSyncHouseholdService;
         const scope = ICloudSyncScope.PRIVATE;
-        const { locked, lockedBatch, patch } = state;
+        const { lockedBatch, lockedEvent, patch, patchPrivateFetch, privateFetch } = state;
         const { drainUnlocked, storeSideRecord, triggerSyncNow } = drainService;
-        const isFetchingPrivateRef = yield* Ref.make(false);
-        const pendingAutomationRef = yield* Ref.make<SyncApplyResultInterface | null>(null);
-        const pendingPrivateStateSerializationRef = yield* Ref.make<string | null>(null);
 
         const automate = (result: SyncApplyResultInterface) => automateSyncApplyResult(state, automationService, result);
 
         const flushPendingAutomation = Effect.fnUntraced(function* () {
-            const pending = yield* Ref.getAndSet(pendingAutomationRef, null);
+            const { automation } = yield* Ref.get(privateFetch);
 
-            if (isDefined(pending)) {
-                yield* automate(pending).pipe(
-                    Effect.onError(() => Ref.set(pendingPrivateStateSerializationRef, null)),
-                    Effect.ensuring(Ref.set(isFetchingPrivateRef, false))
+            if (isDefined(automation)) {
+                yield* patchPrivateFetch({ automation: null });
+                yield* automate(automation).pipe(
+                    Effect.onError(() => patchPrivateFetch({ stateSerialization: null })),
+                    Effect.ensuring(patchPrivateFetch({ isRunning: false }))
                 );
             } else {
-                yield* Ref.set(isFetchingPrivateRef, false);
+                yield* patchPrivateFetch({ isRunning: false });
             }
         });
 
@@ -139,6 +141,12 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             state.ownerTransferRetries.clear();
         });
 
+        const countFetched = (event: ICloudFetchedChangesEvent) =>
+            Ref.update(state.session, current => ({
+                ...current,
+                fetchedRecordCount: current.fetchedRecordCount + event.records.length
+            }));
+
         const completeSharedReconciliation = Effect.fnUntraced(function* () {
             const household = state.zones.get(HOUSEHOLD_SYNC_ZONE);
 
@@ -156,9 +164,9 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             handleStateSerialization: Effect.fn('CloudSyncFetchService.handleStateSerialization')(function* (
                 event: ICloudStateSerializationEvent
             ) {
-                const isBatchFailed = yield* Ref.get(state.isBatchFailed);
+                const download = yield* Ref.get(state.download);
 
-                if (isBatchFailed || state.ownerTransferRetries.size > 0) {
+                if (state.failedBatches.has(event.scope) || state.ownerTransferRetries.size > 0 || isDefined(download)) {
                     return;
                 }
 
@@ -168,27 +176,39 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     return;
                 }
 
-                const isFetchingPrivate = yield* Ref.get(isFetchingPrivateRef);
-                const pendingAutomation = yield* Ref.get(pendingAutomationRef);
+                const { isRunning, automation } = yield* Ref.get(privateFetch);
 
-                if (isFetchingPrivate || isDefined(pendingAutomation)) {
-                    yield* Ref.set(pendingPrivateStateSerializationRef, event.stateSerialization);
+                if (isRunning || isDefined(automation)) {
+                    yield* patchPrivateFetch({ stateSerialization: event.stateSerialization });
 
                     return;
                 }
 
                 yield* stateStore.update({ stateSerialization: event.stateSerialization });
-            }, locked),
+            }, lockedEvent),
             handleWillFetch: Effect.fn('CloudSyncFetchService.handleWillFetch')(function* (event: ICloudScopedEvent) {
                 if (event.scope === ICloudSyncScope.SHARED) {
                     return;
                 }
 
-                yield* Ref.set(pendingPrivateStateSerializationRef, null);
-                yield* Ref.set(isFetchingPrivateRef, true);
+                if (state.isFetched(scope)) {
+                    state.invalidateRead(scope);
+                }
+
+                yield* patchPrivateFetch({ isRunning: true, stateSerialization: null });
                 yield* patch({ isFetching: true });
-            }, locked),
+            }, lockedEvent),
             handleFetchedChanges: Effect.fn('CloudSyncFetchService.handleFetchedChanges')(function* (event: ICloudFetchedChangesEvent) {
+                const download = yield* Ref.get(state.download);
+
+                if (isDefined(download)) {
+                    yield* switchService.keepDownloaded(download, event.records);
+                    yield* countFetched(event);
+                    yield* state.publish;
+
+                    return;
+                }
+
                 const records: SyncIncomingRecordInterface[] = [];
                 const deletions: SyncIncomingDeletionInterface[] = [];
 
@@ -197,7 +217,7 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
                     if (isDefined(label) && isCloudSyncSideRecordType(record.recordType)) {
                         yield* storeSideRecord(toCloudSyncEnvelope(record, label), record.systemFields);
-                    } else if (isDefined(label)) {
+                    } else if (isDefined(label) && !state.isSwitched()) {
                         records.push({ record: toCloudSyncEnvelope(record, label), systemFields: record.systemFields });
                     }
                 }
@@ -210,20 +230,19 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     }
                 }
 
-                const result = yield* applyService.apply({ records, deletions }, true);
+                const result = state.isSwitched()
+                    ? yield* ownService.receive(event.records, event.deletions)
+                    : yield* applyService.apply({ records, deletions }, true);
 
                 yield* state.trackPausedZones(result.pausedZones);
 
-                yield* Ref.update(state.session, current => ({
-                    ...current,
-                    fetchedRecordCount: current.fetchedRecordCount + event.records.length
-                }));
+                yield* countFetched(event);
 
-                if (event.scope === ICloudSyncScope.PRIVATE && (yield* Ref.get(isFetchingPrivateRef))) {
+                const { isRunning, automation } = yield* Ref.get(privateFetch);
+
+                if (event.scope === ICloudSyncScope.PRIVATE && isRunning) {
                     yield* state.trackOwnerTransferRetries(result.ownerTransferRetries);
-                    yield* Ref.update(pendingAutomationRef, current =>
-                        isDefined(current) ? mergeSyncApplyResults(current, result) : result
-                    );
+                    yield* patchPrivateFetch({ automation: isDefined(automation) ? mergeSyncApplyResults(automation, result) : result });
                 } else {
                     yield* automate(result);
                 }
@@ -239,10 +258,10 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 yield* state.publish;
             }, lockedBatch),
             handleDidFetch: Effect.fn('CloudSyncFetchService.handleDidFetch')(function* (event: ICloudScopedEvent) {
-                const isBatchFailed = yield* Ref.get(state.isBatchFailed);
+                const isBatchFailed = state.failedBatches.has(event.scope);
 
                 if (event.scope === ICloudSyncScope.SHARED) {
-                    if (!isBatchFailed) {
+                    if (!isBatchFailed && !state.isSwitched()) {
                         yield* applyAwaited(event.scope);
                         yield* flushOwnerTransferRetries();
 
@@ -258,7 +277,9 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
 
                 yield* flushPendingAutomation();
 
-                const deferredSerialization = yield* Ref.getAndSet(pendingPrivateStateSerializationRef, null);
+                const { stateSerialization } = yield* Ref.get(privateFetch);
+
+                yield* patchPrivateFetch({ stateSerialization: null });
 
                 if (isBatchFailed) {
                     yield* patch({ isFetching: false });
@@ -266,11 +287,15 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                     return;
                 }
 
-                yield* applyAwaited(event.scope).pipe(Effect.onError(() => patch({ isFetching: false })));
-                yield* flushOwnerTransferRetries().pipe(Effect.onError(() => patch({ isFetching: false })));
+                const download = yield* Ref.get(state.download);
 
-                if (isDefined(deferredSerialization)) {
-                    yield* stateStore.update({ stateSerialization: deferredSerialization });
+                if (!state.isSwitched() && !isDefined(download)) {
+                    yield* applyAwaited(event.scope).pipe(Effect.onError(() => patch({ isFetching: false })));
+                    yield* flushOwnerTransferRetries().pipe(Effect.onError(() => patch({ isFetching: false })));
+                }
+
+                if (isDefined(stateSerialization)) {
+                    yield* stateStore.update({ stateSerialization });
                 }
 
                 yield* patch({
@@ -292,11 +317,28 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
                 state.quotaKeys.clear();
                 yield* bankOwnershipService.evaluate();
                 yield* drainUnlocked();
-            }, locked)
+                yield* householdService.removeFormerMembersUnlocked();
+                yield* switchService.advanceUnlocked();
+            }, lockedEvent),
+            handleFinishedSync: Effect.fn('CloudSyncFetchService.handleFinishedSync')(function* (start: ICloudScopedEvent) {
+                state.finishRead(start);
+
+                if (state.isFetched(start.scope)) {
+                    yield* drainUnlocked();
+                    yield* switchService.advanceUnlocked();
+                }
+            }, lockedEvent)
         };
     })
 }) {
     static readonly layer = Layer.effect(CloudSyncFetchService, CloudSyncFetchService.make).pipe(
-        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer, CloudSyncDrainService.layer, CloudSyncHouseholdService.layer])
+        Layer.provide([
+            cloudSyncDomainLayer,
+            CloudSyncSessionState.layer,
+            CloudSyncOwnService.layer,
+            CloudSyncDrainService.layer,
+            CloudSyncHouseholdService.layer,
+            CloudSyncSwitchService.layer
+        ])
     );
 }

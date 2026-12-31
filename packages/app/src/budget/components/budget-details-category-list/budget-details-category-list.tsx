@@ -11,6 +11,7 @@ import { GroupedListRow } from '../../../@generic/component/grouped-list-row/gro
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { SectionHeader } from '../../../@generic/component/section-header/section-header';
 import { cn } from '../../../@generic/utils/cn.util';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useGetCategoriesByIdsQuery } from '../../../category/query/use-get-categories-by-ids.query';
 import { useGetBudgetEffectiveLimitsQuery } from '../../query/use-get-budget-effective-limits.query';
 import { BudgetDetailsCategoryRow } from '../budget-details-category-row/budget-details-category-row';
@@ -31,8 +32,7 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
     const { t } = useLingui();
     const effectiveLimits = useGetBudgetEffectiveLimitsQuery(budget);
     const categoryIds = projection.categories.map(category => category.categoryId);
-    const categories = useGetCategoriesByIdsQuery(categoryIds);
-    const categoriesById = new Map(categories.map(category => [category.id, category]));
+    const categoriesById = new Map(useGetCategoriesByIdsQuery(categoryIds).map(category => [category.id, category]));
     const carriedAmountByCategory = new Map(effectiveLimits.categoryLimits.map(limit => [limit.categoryId, limit.carriedAmount]));
     const isOtherRowVisible = budget.kind === BudgetKindEnum.MAIN || isPositiveNumber(projection.other.limit);
     const hasCategoryLimits = isNotEmptyArray(projection.categories) || isPositiveNumber(budget.otherLimit);
@@ -47,6 +47,12 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
             router.push({ pathname: '/budget/edit', params: { id: String(budget.id) } });
         }
     };
+
+    const isViewOnly = isViewOnlyRow(budget);
+
+    if (isViewOnly && !hasCategoryLimits) {
+        return null;
+    }
 
     const rows = hasCategoryLimits ? (
         <>
@@ -98,7 +104,7 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
 
             {rows}
 
-            {isEvent ? (
+            {isEvent && !isViewOnly ? (
                 <Text className={cn('text-secondary-foreground', noteClassName)}>
                     <Trans>Tagged expenses also count in your main budget.</Trans>
                 </Text>

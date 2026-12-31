@@ -23,7 +23,7 @@ export const HouseholdPeopleSection = () => {
     const { otherParticipants, members, identified, pendingInvites, isLoading } = useHouseholdParticipants();
     const organizerName = useHouseholdOrganizerName();
 
-    const footer = isEmptyArray(otherParticipants) ? null : t`Family members can see and edit what you share.`;
+    const footer = isEmptyArray(otherParticipants) ? null : t`Family members can see what you share.`;
     const youIcon = isOwner ? UserIconNameEnum.Crown : UserIconNameEnum.UserRound;
     const youSubtitle = isOwner ? t`Organizer` : t`Member`;
     const organizerSubtitle = isDefined(organizerName) ? t`Organizer` : null;

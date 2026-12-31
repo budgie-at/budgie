@@ -16,4 +16,6 @@ export interface CloudSyncSessionInterface {
     readonly lastSyncedAt: number | null;
     readonly fetchedRecordCount: number;
     readonly isInitialFetchComplete: boolean;
+    readonly attemptZoneName: string | null;
+    readonly isSwitchStopped: boolean;
 }

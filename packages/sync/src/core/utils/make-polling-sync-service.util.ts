@@ -48,10 +48,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         nowMs => definition.isRunDeferred?.() === true || nowMs >= runDeadlineAtMs || rateGate.isBackedOff(nowMs)
     );
 
-    const sleepWithinDeadline = Effect.flatMap(Clock.currentTimeMillis, nowMs =>
-        Effect.sleep(Math.min(definition.rateLimitMs, Math.max(0, runDeadlineAtMs - nowMs)))
-    );
-
     const resolveSyncToken = (sync: SyncEntityInterface) =>
         syncIntegrationTokenService.resolveAccountToken(definition.provider, sync.accountId);
 
@@ -94,15 +90,22 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             return false;
         }
 
+        const stored = yield* syncRepository.getById(pendingSync.id);
+        if (!isDefined(stored)) {
+            failedSyncId = null;
+
+            return true;
+        }
+
         return yield* Effect.onExit(
             Effect.gen(function* () {
-                yield* syncRepository.setStatus(pendingSync.id, SyncStatusEnum.SYNCING);
+                const sync = yield* syncRepository.update(pendingSync.id, { status: SyncStatusEnum.SYNCING });
                 const result = yield* Effect.ensuring(
-                    definition.executeSyncBatch(pendingSync, token),
+                    definition.executeSyncBatch(sync, token),
                     rateGate.recordCompletion(token, definition.rateLimitMs)
                 );
-                yield* applyProgressUpdate(pendingSync, result);
-                if (pendingSync.mode === SyncModeEnum.FORWARD && result.completed) {
+                const isApplied = yield* syncRepository.whileSyncing(sync.id, applyProgressUpdate(sync, result));
+                if (isApplied && sync.mode === SyncModeEnum.FORWARD && result.completed) {
                     processedForwardSyncIds.add(pendingSync.id);
                 }
                 failedSyncId = null;
@@ -151,7 +154,8 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         }
 
         yield* syncRepository.recordError(syncToRetry.id, errorMessage);
-        yield* sleepWithinDeadline;
+        const nowMs = yield* Clock.currentTimeMillis;
+        yield* Effect.sleep(Math.min(definition.rateLimitMs, Math.max(0, runDeadlineAtMs - nowMs)));
 
         return true;
     });

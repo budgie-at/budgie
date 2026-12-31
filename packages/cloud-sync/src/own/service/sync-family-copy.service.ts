@@ -48,6 +48,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         const budgetType: string = SyncRecordTypeEnum.BUDGET;
         const debtType: string = SyncRecordTypeEnum.DEBT_EVENT;
         const personOf = (name: string) => name.slice(0, name.indexOf('/'));
+        const memberNameOf = (person: string) => `${person}${memberSuffix}`;
         const isOfPerson = (name: string) => ![PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].includes(personOf(name));
         const syncIdOf = (name: string) => name.slice(name.indexOf('/') + 1);
 
@@ -86,11 +87,15 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
             };
         };
 
+        const findSharedIds = Effect.fnUntraced(function* (member: string, stores: readonly SyncDocStoreEnum[]) {
+            const sharing = yield* Effect.forEach(stores, store => docRepository.findDocs(store, [SYNC_SHARING_ID]));
+            const cells = Object.fromEntries(sharing.flat().flatMap(({ doc }) => Object.entries(doc)));
+
+            return Object.keys(cells).filter(syncId => cells[syncId]?.[0]['member'] === member);
+        });
+
         const findOpenIds = Effect.fnUntraced(function* (member: string) {
-            const shared = (yield* docRepository.findDocs(SyncDocStoreEnum.OWN, [SYNC_SHARING_ID]))
-                .flatMap(({ doc }) => Object.entries(doc))
-                .filter(([, cell]) => cell?.[0]['member'] === member)
-                .map(([syncId]) => syncId);
+            const shared = yield* findSharedIds(member, [SyncDocStoreEnum.OWN]);
             const items = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, shared);
 
             return new Set<unknown>(items.filter(({ doc }) => !isSyncDocGone(doc)).map(({ syncId }) => syncId));
@@ -184,13 +189,11 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
             return buildSyncCopy;
         };
 
-        const findPerson = Effect.map(settingsRepository.find, settings => settings?.cloudUserRecordName).pipe(
-            Effect.flatMap(Effect.fromNullishOr),
-            Effect.orDie
-        );
+        const findKnownPerson = Effect.map(settingsRepository.find, settings => settings?.cloudUserRecordName);
+        const findPerson = findKnownPerson.pipe(Effect.flatMap(Effect.fromNullishOr), Effect.orDie);
 
         const findMember = Effect.fnUntraced(function* (person: string) {
-            const [membership] = yield* docRepository.findCopies([`${person}${memberSuffix}`]);
+            const [membership] = yield* docRepository.findCopies([memberNameOf(person)]);
 
             return isDefined(membership) ? membership.copy.member : null;
         });
@@ -263,6 +266,21 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         });
 
         return {
+            memberNameOf,
+            findPerson: findKnownPerson,
+            findOtherPeople: Effect.fn('SyncFamilyCopyService.findOtherPeople')(function* () {
+                const me = yield* findKnownPerson;
+                const names = yield* docRepository.findCopyNames;
+
+                return [...new Set(names.map(personOf))].filter(person => person !== me);
+            }),
+            findSharing: Effect.fn('SyncFamilyCopyService.findSharing')(function* () {
+                const me = yield* findKnownPerson;
+                const member = isDefined(me) ? yield* findMember(me) : null;
+                const syncIds = isDefined(member) ? yield* findSharedIds(member, [SyncDocStoreEnum.OWN, SyncDocStoreEnum.WAITING]) : [];
+
+                return { isMember: isDefined(member), syncIds };
+            }),
             share: Effect.fn('SyncFamilyCopyService.share')(function* (accountSyncId: string, isShared: boolean) {
                 const me = yield* findPerson;
 
@@ -320,36 +338,45 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                     })
                 );
             }),
-            findUploads: Effect.fn('SyncFamilyCopyService.findUploads')(function* (limit: number) {
+            findUploads: Effect.fn('SyncFamilyCopyService.findUploads')(function* (
+                limit: number,
+                isSendable: (copy: SyncStoredCopyInterface) => boolean
+            ) {
                 const me = yield* findPerson;
 
                 return yield* Db.transaction(
                     Effect.gen(function* () {
                         const member = yield* findMember(me);
                         let changed: readonly SyncStoredCopyInterface[] = [];
+                        let sendable: readonly SyncStoredCopyInterface[] = [];
                         let batchSize = limit;
                         let marked = isDefined(member) ? yield* markRepository.findMarkedCopies(batchSize) : [];
 
                         while (isDefined(member) && isNotEmptyArray(marked)) {
-                            changed = yield* buildUploads(me, member, marked);
+                            const uploads = yield* buildUploads(me, member, marked);
+
+                            changed = changed.concat(uploads);
+                            sendable = changed.filter(isSendable);
                             yield* markRepository.forgetChanges(SyncDocStoreEnum.FAMILY, marked);
                             batchSize *= 2;
-                            marked = isEmptyArray(changed) ? yield* markRepository.findMarkedCopies(batchSize) : [];
+                            marked = isEmptyArray(sendable) ? yield* markRepository.findMarkedCopies(batchSize) : [];
                         }
 
                         yield* markRepository.markCopies(changed.map(({ name }) => syncIdOf(name)));
 
-                        return changed.slice(0, limit);
+                        return sendable.slice(0, limit);
                     })
                 );
             }),
             acknowledge: Effect.fn('SyncFamilyCopyService.acknowledge')(function* (records: readonly SyncStoredCopyInterface[]) {
-                const me = yield* findPerson;
+                if (isNotEmptyArray(records)) {
+                    const me = yield* findPerson;
 
-                yield* Db.transaction(saveCopies(me, records));
+                    yield* Db.transaction(saveCopies(me, records));
+                }
             }),
             forget: Effect.fn('SyncFamilyCopyService.forget')(function* () {
-                const me = yield* findPerson;
+                const me = yield* findKnownPerson;
 
                 yield* Db.transaction(
                     Effect.gen(function* () {

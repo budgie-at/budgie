@@ -95,6 +95,7 @@ export type { ICloudOwnedHousehold } from './transport/interface/icloud-owned-ho
 export type { ICloudShareChangedEvent } from './transport/interface/icloud-share-changed-event.interface';
 export type { ICloudShareParticipant } from './transport/interface/icloud-share-participant.interface';
 export { CloudSyncService } from './engine/service/cloud-sync.service';
+export { CloudSyncSessionState } from './engine/service/cloud-sync-session-state.service';
 export { CloudSyncHouseholdService } from './engine/service/cloud-sync-household.service';
 export { CloudSyncEngineService } from './engine/service/cloud-sync-engine.service';
 export { CloudSyncFetchService } from './engine/service/cloud-sync-fetch.service';

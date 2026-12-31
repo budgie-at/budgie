@@ -7,6 +7,7 @@ import { EntranceReveal } from '../../../@generic/component/entrance-reveal/entr
 import { GroupedListIcon } from '../../../@generic/component/grouped-list-icon/grouped-list-icon';
 import { GroupedListRow } from '../../../@generic/component/grouped-list-row/grouped-list-row';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { BudgetSelector } from '../../budget.selector';
@@ -17,7 +18,7 @@ import type { BudgetEntityInterface } from '@budgie/contracts';
 
 interface Props {
     readonly projection: BudgetProjectionInterface;
-    readonly budget: Pick<BudgetEntityInterface, 'id' | 'limitSource'>;
+    readonly budget: Pick<BudgetEntityInterface, 'id' | 'limitSource' | 'syncZone'>;
     readonly currencySymbol: string;
 }
 
@@ -57,7 +58,7 @@ export const BudgetAllocationBlock = ({ projection, budget, currencySymbol }: Pr
                         }
                         subtitle={note}
                     />
-                    {allocation.isOverAllocated ? (
+                    {allocation.isOverAllocated && !isViewOnlyRow(budget) ? (
                         <GroupedListRow
                             title={
                                 <Text className="text-default-foreground text-[17px]" numberOfLines={2}>

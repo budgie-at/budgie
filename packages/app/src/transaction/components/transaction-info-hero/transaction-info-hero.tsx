@@ -1,6 +1,6 @@
 import { AmountField, AmountFieldText } from '@budgie/amount-input';
 import { TransactionTypeEnum, UserIconNameEnum } from '@budgie/contracts';
-import { useLingui } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View, useWindowDimensions } from 'react-native';
 
 import { isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
@@ -8,6 +8,7 @@ import { isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
 import { HeaderHandoffFade } from '../../../@generic/component/header-handoff-fade/header-handoff-fade';
 import { cn } from '../../../@generic/utils/cn.util';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { MatchingRulesPill } from '../../../rule/components/matching-rules-pill/matching-rules-pill';
 import { TRANSACTION_INFO_MAX_FONT_SCALE } from '../../constant/transaction-info-max-font-scale.constant';
 import { TRANSACTION_INFO_STACKED_FONT_SCALE } from '../../constant/transaction-info-stacked-font-scale.constant';
@@ -98,6 +99,17 @@ export const TransactionInfoHero = ({ transaction, matchingRuleIds, onAmountLayo
                 </HeaderHandoffFade>
             ) : null}
             <TransactionInfoHeroDate operatedAt={transaction.operatedAt} />
+
+            {isViewOnlyRow(transaction) ? (
+                <HeaderHandoffFade className="mt-xs">
+                    <Text
+                        maxFontSizeMultiplier={TRANSACTION_INFO_MAX_FONT_SCALE}
+                        className="text-sm text-transaction-detail-secondary text-center"
+                    >
+                        <Trans>Shared by a family member</Trans>
+                    </Text>
+                </HeaderHandoffFade>
+            ) : null}
 
             {isNotEmptyArray(matchingRuleIds) ? (
                 <HeaderHandoffFade className="mt-xl flex-row flex-wrap items-center justify-center gap-sm">

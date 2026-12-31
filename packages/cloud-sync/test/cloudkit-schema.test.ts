@@ -58,5 +58,6 @@ it.effect('declares every sync field with the type and encryption used by ICloud
             lastSyncedAt: encryptedTypes.number,
             deviceName: encryptedTypes.string
         });
+        expect(records[CLOUD_SYNC_RECORDS.docRecordType]).toMatchObject({ ...metadata, doc: encryptedTypes.string });
     })
 );

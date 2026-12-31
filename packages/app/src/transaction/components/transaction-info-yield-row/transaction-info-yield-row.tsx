@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { isDefined } from '@rnw-community/shared';
 
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useGetAccountByIdQuery } from '../../../account/query/use-get-account-by-id.query';
 import { YIELD_KIND_LABEL } from '../../../yield/constant/yield-kind-label.constant';
 import { yieldPositionAccountIdFamily } from '../../../yield/constant/yield-position-account-id-family-atom.constant';
@@ -33,6 +34,8 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
         return null;
     }
 
+    const isViewOnly = isViewOnlyRow(transaction);
+    const canPickSource = hasSourceCandidates && !isViewOnly;
     const kindLabel = t(YIELD_KIND_LABEL[kind]);
     const isOwnAccountSource = !isDefined(transaction.yieldSourceAccountId) && positionId === findYieldLandingAccount(transaction)?.id;
     const sourceTitle = isOwnAccountSource ? t`This account` : (source?.title ?? null);
@@ -42,25 +45,29 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
 
     return (
         <>
-            <TransactionInfoRow
-                icon={UserIconNameEnum.Sprout}
-                label={t`Passive income`}
-                value={t`View payouts`}
-                testID={TransactionInfoPageSelector.Row.Yield}
-                onPress={handleOpenScreen}
-            />
+            {isViewOnly ? null : (
+                <TransactionInfoRow
+                    icon={UserIconNameEnum.Sprout}
+                    label={t`Passive income`}
+                    value={t`View payouts`}
+                    testID={TransactionInfoPageSelector.Row.Yield}
+                    onPress={handleOpenScreen}
+                />
+            )}
             <TransactionInfoRow
                 icon={UserIconNameEnum.Tag}
                 label={t`Kind`}
                 value={kindLabel}
                 testID={TransactionInfoPageSelector.Row.YieldKind}
-                onPress={openKindPicker}
+                {...(!isViewOnly && { onPress: openKindPicker })}
             />
-            <TransactionInfoYieldSourceRow
-                sourceTitle={sourceTitle}
-                hasSourceCandidates={hasSourceCandidates}
-                onOpenPicker={openSourcePicker}
-            />
+            {isViewOnly && !isDefined(sourceTitle) ? null : (
+                <TransactionInfoYieldSourceRow
+                    sourceTitle={sourceTitle}
+                    hasSourceCandidates={canPickSource}
+                    onOpenPicker={openSourcePicker}
+                />
+            )}
         </>
     );
 };

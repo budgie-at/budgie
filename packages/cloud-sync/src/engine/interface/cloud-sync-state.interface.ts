@@ -8,4 +8,5 @@ export interface CloudSyncStateInterface {
     readonly restorePhase: CloudSyncRestorePhaseEnum;
     readonly isHouseholdCleanupPending: boolean;
     readonly householdOwnerDisplayName: string | null;
+    readonly isSwitchCopyKept?: boolean;
 }

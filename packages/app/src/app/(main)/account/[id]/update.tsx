@@ -1,11 +1,12 @@
 import { AccountDebtTypeEnum, AccountTypeEnum } from '@budgie/contracts';
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { EmptyScreen } from '../../../../@generic/component/empty-screen/empty-screen';
 import { useCloseMissingRoute } from '../../../../@generic/hook/use-close-missing-route.hook';
 import { IdParamInterface } from '../../../../@generic/interface/id-param.interface';
+import { isViewOnlyRow } from '../../../../@generic/utils/is-view-only-row.util';
 import { UpdateDebtAccount } from '../../../../account/component/update-debt-account/update-debt-account';
 import { UpdateDepositAccount } from '../../../../account/component/update-deposit-account/update-deposit-account';
 import { UpdateInstallmentPlanAccount } from '../../../../account/component/update-installment-plan-account/update-installment-plan-account';
@@ -20,6 +21,12 @@ export default function UpdateAccount() {
 
     if (!isDefined(account)) {
         return <EmptyScreen />;
+    }
+
+    if (isViewOnlyRow(account)) {
+        const detailsHref = { pathname: '/account/[id]/details', params: { id } } as const;
+
+        return <Redirect href={detailsHref} />;
     }
 
     if (account.debtType === AccountDebtTypeEnum.INSTALLMENT) {

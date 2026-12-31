@@ -16,6 +16,7 @@ import {
     monobankStub,
     seed,
     skipRequestedSync,
+    takeZoneWithoutPayments,
     TestLayer
 } from '../../harness';
 
@@ -122,6 +123,39 @@ describe('monobank/setup-balance', () => {
 
             expect(pausedBalance).toBe(1_500_000_000);
             expect(pausedAdjustments).toStrictEqual([]);
+            yield* expectReconciledTo(account.id, 1_500_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps the setup balance when a switch of the sync removes a payment in the middle of an import', () =>
+        Effect.gen(function* () {
+            const monobankSyncService = yield* MonobankSyncService;
+            const runPromise = yield* FiberSet.makeRuntimePromise<Services>();
+            const account = yield* setupMonobankSync(buildMonobank.account({ id: 'mono-switch', balance: 150_000 }));
+
+            yield* importHistory(() => runPromise(monobankSyncService.setAccountSyncEnabled(account.id, false)));
+            yield* takeZoneWithoutPayments;
+            monobankStub.statementsInWindow(HISTORY);
+            yield* skipRequestedSync(monobankSyncService.setAccountSyncEnabled(account.id, true));
+            yield* monobankSyncService.sync();
+            yield* expectReconciledTo(account.id, 1_500_000_000);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('imports a payment again that a switch of the sync removed while a request was on its way', () =>
+        Effect.gen(function* () {
+            const monobankSyncService = yield* MonobankSyncService;
+            const runPromise = yield* FiberSet.makeRuntimePromise<Services>();
+            const account = yield* setupMonobankSync(buildMonobank.account({ id: 'mono-late', balance: 150_000 }));
+            let requests = 0;
+
+            monobankStub.statementsInWindow(HISTORY, () => {
+                requests += 1;
+
+                return requests === 2 ? runPromise(takeZoneWithoutPayments) : void 0;
+            });
+            yield* monobankSyncService.sync();
+            expect(requests).toBeGreaterThan(2);
             yield* expectReconciledTo(account.id, 1_500_000_000);
         }).pipe(Effect.provide(TestLayer))
     );

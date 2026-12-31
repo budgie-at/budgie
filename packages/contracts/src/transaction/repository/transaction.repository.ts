@@ -234,6 +234,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                                 .where(
                                     and(
                                         inArray(TransactionEntityTable.syncId, syncIds.slice(start, start + 500)),
+                                        isOwnRow(TransactionEntityTable),
                                         transactionFilters.buildVisibleTransactionCondition()
                                     )
                                 )
@@ -245,7 +246,7 @@ export class TransactionRepository extends Context.Service<TransactionRepository
             }),
             isForeignTransferLeg: (id: number) =>
                 Db.unsafeRead<{ readonly id: number }>(
-                    `SELECT t.id FROM transactions t INNER JOIN sync_record r ON r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id WHERE t.id = ? AND r.record_type = ? LIMIT 1`,
+                    `SELECT t.id FROM transactions t WHERE t.id = ? AND (NOT (${buildIsOwnRowSql('t')}) OR EXISTS (SELECT 1 FROM sync_record r WHERE r.sync_zone = t.sync_zone AND r.sync_id = t.sync_id AND r.record_type = ?)) LIMIT 1`,
                     [id, SyncRecordTypeEnum.TRANSACTION_LEG]
                 ).pipe(Effect.map(isNotEmptyArray)),
             bulkCreate,

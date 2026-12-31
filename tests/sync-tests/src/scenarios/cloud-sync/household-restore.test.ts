@@ -607,7 +607,11 @@ describe('cloud-sync/household restore', () => {
                         yield* service.handleZoneChange(deletedHousehold(role));
                         expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
 
-                        yield* service.prepareHouseholdOwnerZone();
+                        restore.context.transport.behavior.ownedHousehold = {
+                            zoneName: HOUSEHOLD_CLOUD_ZONE,
+                            shareRecordName: 'cloudkit.zoneshare'
+                        };
+                        yield* service.discoverHousehold;
                         yield* addTag('next-household', HOUSEHOLD_SYNC_ZONE);
                         yield* service.drain;
                         expect(uploadedNames(restore.context.transport.calls)).toContain('next-household');

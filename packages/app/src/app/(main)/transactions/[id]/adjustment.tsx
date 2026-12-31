@@ -6,6 +6,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { IdParamInterface } from '../../../../@generic/interface/id-param.interface';
 import { goBackOrReplace } from '../../../../@generic/utils/go-back-or-replace.util';
+import { isViewOnlyRow } from '../../../../@generic/utils/is-view-only-row.util';
 import { useGetAccountSync } from '../../../../sync/query/use-get-account-sync.query';
 import { TransactionFormScreen } from '../../../../transaction/components/transaction-form-screen/transaction-form-screen';
 import { UpdateAdjustmentTransaction } from '../../../../transaction/components/update-adjustment-transaction/update-adjustment-transaction';
@@ -34,6 +35,10 @@ export default function UpdateAdjustmentTransactionPage() {
 
     if (transaction.type !== TransactionTypeEnum.ADJUSTMENT) {
         return <Redirect href={getTransactionHref(transaction)} />;
+    }
+
+    if (isViewOnlyRow(transaction)) {
+        return <Redirect href="/" />;
     }
 
     const handleGoBack = () => void goBackOrReplace('/');

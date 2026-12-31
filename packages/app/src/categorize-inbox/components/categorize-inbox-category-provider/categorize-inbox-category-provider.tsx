@@ -64,7 +64,7 @@ export const CategorizeInboxCategoryProvider = ({ params, children }: Props) => 
         buildRuleActions: labelIds => ({ categoryId: labelIds.at(0) ?? null, tagIds: [] }),
         buildListRouteParams: filters => buildUncategorizedRouteParams(filters, AnalyticsTransactionsModeEnum.UNCATEGORIZED),
         pageTitle: t`Categorize`,
-        emptyDescription: t`Every transaction has a category.`,
+        emptyDescription: t`All your payments have a category.`,
         moreLabels: t`More categories`,
         chooseLabel: t`Choose category`,
         writeFailed: t`Could not categorize transactions`,

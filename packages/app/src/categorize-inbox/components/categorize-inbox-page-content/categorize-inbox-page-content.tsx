@@ -46,7 +46,7 @@ export const CategorizeInboxPageContent = ({ params }: Props) => {
     ) : (
         <CategorizeInboxList items={items} filterSection={filterSection} onSectionPress={setActiveSection} />
     );
-    const showListButton = isEmpty ? null : <CategorizeInboxShowListButton params={params} />;
+    const showListButton = isLoading ? null : <CategorizeInboxShowListButton params={params} />;
     const content = isLoading ? (
         <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" />

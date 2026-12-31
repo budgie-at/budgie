@@ -9,6 +9,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveN
 import { LanguageEnum } from '../../@generic/enum/language.enum';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
+import { isOwnRow } from '../../cloud-sync/utils/is-own-row.util';
 import { TransactionEntryTypeEnum } from '../../transaction-entry/enum/transaction-entry-type.enum';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { TransactionTypeEnum } from '../enum/transaction-type.enum';
@@ -203,7 +204,7 @@ export class TransactionViewRepository extends Context.Service<TransactionViewRe
                                 )
                         })
                         .from(TransactionEntityTable)
-                        .where(buildUncategorizedWhere(filter))
+                        .where(and(buildUncategorizedWhere(filter), isOwnRow(TransactionEntityTable)))
                 ),
 
             getById: (id: number, language: LanguageEnum) =>

@@ -4,24 +4,27 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { HouseholdEndModeEnum } from '../../household/enum/household-end-mode.enum';
 import { HouseholdJoinStatusEnum } from '../../household/enum/household-join-status.enum';
 import { HouseholdMembershipService } from '../../household/service/household-membership.service';
-import { ICLOUD_DEFAULT_OWNER_NAME } from '../../transport/constant/icloud-default-owner-name.constant';
+import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
 import { ICloudAccountStatusEnum } from '../../transport/enum/icloud-account-status.enum';
 import { ICloudErrorCode } from '../../transport/enum/icloud-error-code.enum';
+import { ICloudParticipantAcceptanceStatus } from '../../transport/enum/icloud-participant-acceptance-status.enum';
 import { ICloudShareChange } from '../../transport/enum/icloud-share-change.enum';
 import { ICloudShareOutcome } from '../../transport/enum/icloud-share-outcome.enum';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
-import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
+import { CloudSyncTransportError } from '../error/cloud-sync-transport.error';
 import { cloudSyncDomainLayer } from '../layer/cloud-sync-domain.layer';
 import { CloudSyncHost } from '../port/cloud-sync-host.port';
 import { CloudSyncStateStore } from '../port/cloud-sync-state-store.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
+import { isZoneGone } from '../utils/is-zone-gone.util';
 
 import { CloudSyncDrainService } from './cloud-sync-drain.service';
+import { CloudSyncOwnService } from './cloud-sync-own.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudShareAcceptedEvent } from '../../transport/interface/icloud-share-accepted-event.interface';
@@ -36,9 +39,19 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             const host = yield* CloudSyncHost;
             const zoneRegistryRepository = yield* SyncZoneRegistryRepository;
             const householdMembershipService = yield* HouseholdMembershipService;
+            const familyCopyService = yield* SyncFamilyCopyService;
             const state = yield* CloudSyncSessionState;
             const drainService = yield* CloudSyncDrainService;
+            const ownService = yield* CloudSyncOwnService;
             const scope = ICloudSyncScope.PRIVATE;
+            const isUserRecordName = (participantId: string) => participantId.startsWith('_');
+            const lostAccessCodes = new Set([
+                ICloudErrorCode.SYNC_NOT_STARTED,
+                ICloudErrorCode.ZONE_NOT_FOUND,
+                ICloudErrorCode.USER_DELETED_ZONE,
+                ICloudErrorCode.PERMISSION_FAILURE,
+                ICloudErrorCode.UNKNOWN_ITEM
+            ]);
             const { locked, patch, refreshZones } = state;
             const { drainUnlocked, triggerSyncNow } = drainService;
 
@@ -66,9 +79,20 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     }
                 }
 
-                yield* mode === HouseholdEndModeEnum.KEEP_PERSONAL_COPY
-                    ? householdMembershipService.keepPersonalCopy()
-                    : householdMembershipService.dropHouseholdData();
+                state.forgetSent(HOUSEHOLD_SYNC_ZONE, state.sentCopies);
+                state.engineRuns.delete(ICloudSyncScope.SHARED);
+                state.failedBatches.delete(ICloudSyncScope.SHARED);
+                state.invalidateRead(ICloudSyncScope.SHARED);
+
+                if (state.isSwitched()) {
+                    yield* familyCopyService.forget();
+                    yield* zoneRegistryRepository.remove(HOUSEHOLD_SYNC_ZONE);
+                } else {
+                    yield* mode === HouseholdEndModeEnum.KEEP_PERSONAL_COPY
+                        ? householdMembershipService.keepPersonalCopy()
+                        : householdMembershipService.dropHouseholdData();
+                }
+
                 yield* stateStore.update({ sharedStateSerialization: null, householdOwnerDisplayName: null });
                 yield* patch({ isSharedEngineRunning: false });
 
@@ -86,14 +110,14 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 }
             });
 
+            const ignoreLostAccess = (error: CloudSyncTransportError) =>
+                lostAccessCodes.has(error.code) ? Effect.void : Effect.fail(error);
+
             const isHouseholdShareActive = (zoneName: string) =>
                 transport.getShareParticipants(zoneName).pipe(
                     Effect.map(isNotEmptyArray),
                     Effect.catchTags({
-                        CloudSyncTransportError: error =>
-                            Effect.succeed(
-                                error.code !== ICloudErrorCode.ZONE_NOT_FOUND && error.code !== ICloudErrorCode.USER_DELETED_ZONE
-                            )
+                        CloudSyncTransportError: error => Effect.succeed(!isZoneGone(error))
                     })
                 );
 
@@ -126,6 +150,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 const sharedStateSerialization = isRestoring ? null : (yield* stateStore.read).sharedStateSerialization;
 
                 yield* stateStore.update({ sharedStateSerialization });
+                state.engineRuns.set(ICloudSyncScope.SHARED, {});
                 yield* transport
                     .startSync(ICloudSyncScope.SHARED, sharedStateSerialization)
                     .pipe(
@@ -142,21 +167,73 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 yield* triggerSyncNow(ICloudSyncScope.SHARED);
             });
 
-            const upsertOwnerHouseholdZone = () =>
-                zoneRegistryRepository.upsert({
-                    zoneLabel: HOUSEHOLD_SYNC_ZONE,
-                    zoneName: CLOUD_SYNC_RECORDS.householdZoneName,
-                    ownerName: ICLOUD_DEFAULT_OWNER_NAME,
-                    databaseScope: SyncDatabaseScopeEnum.PRIVATE,
-                    role: SyncZoneRoleEnum.OWNER
-                });
+            const isBoundAccount = Effect.gen(function* () {
+                const { status, userRecordName } = yield* transport.getAccountStatus;
+                const { boundUserRecordName } = yield* stateStore.read;
+
+                return status === ICloudAccountStatusEnum.AVAILABLE && [null, userRecordName].includes(boundUserRecordName);
+            });
+
+            const notReadyError = CloudSyncTransportError.make({
+                code: ICloudErrorCode.SERVICE_BUSY,
+                message: 'the family zone is not ready'
+            });
+
+            const endOwnedHousehold = Effect.suspend(() =>
+                state.zones.get(HOUSEHOLD_SYNC_ZONE)?.role === SyncZoneRoleEnum.OWNER
+                    ? endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY)
+                    : Effect.void
+            );
+
+            const isOwnShareActive = Effect.suspend(() => Effect.map(transport.findOwnedHousehold(state.householdZoneName()), isDefined));
+
+            const deleteFormerHousehold = Effect.gen(function* () {
+                yield* endOwnedHousehold;
+
+                if (yield* isOwnShareActive) {
+                    return false;
+                }
+
+                yield* transport.deleteZone(scope, state.householdZoneName()).pipe(Effect.catchIf(isZoneGone, () => Effect.void));
+
+                return true;
+            });
+
+            const finishHouseholdCleanupUnlocked = Effect.fnUntraced(
+                function* () {
+                    if (!(yield* stateStore.read).isHouseholdCleanupPending) {
+                        return true;
+                    }
+
+                    if (!(yield* isBoundAccount)) {
+                        return false;
+                    }
+
+                    const isDeleted = !(yield* isOwnShareActive) && (yield* deleteFormerHousehold);
+
+                    if (!isDeleted && !state.zones.has(HOUSEHOLD_SYNC_ZONE)) {
+                        yield* stateStore.update({ stateSerialization: null });
+                        state.failedBatches.add(scope);
+                    }
+
+                    yield* stateStore.update({ isHouseholdCleanupPending: false });
+
+                    return true;
+                },
+                Effect.catchTags({ CloudSyncTransportError: () => Effect.succeed(false) })
+            );
 
             const registerJoinedHouseholdUnlocked = Effect.fnUntraced(function* (
                 zone: Pick<ICloudShareAcceptedEvent, 'zoneName' | 'ownerName' | 'ownerDisplayName'>
             ) {
-                const existing = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
+                if (!(yield* finishHouseholdCleanupUnlocked())) {
+                    return;
+                }
 
-                if (isDefined(existing) && (existing.role === SyncZoneRoleEnum.OWNER || existing.ownerName !== zone.ownerName)) {
+                const existing = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
+                const isTaken = isDefined(existing) && (existing.role === SyncZoneRoleEnum.OWNER || existing.ownerName !== zone.ownerName);
+
+                if (isTaken || zone.zoneName !== state.householdZoneName()) {
                     return;
                 }
 
@@ -192,32 +269,24 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
 
             const discoverHouseholdUnlocked = Effect.fnUntraced(
                 function* () {
-                    const existingHousehold = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
+                    const isCleanedUp = yield* finishHouseholdCleanupUnlocked();
+                    const existing = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
 
-                    if (isDefined(existingHousehold)) {
+                    if (!isCleanedUp || isDefined(existing)) {
                         return;
                     }
 
-                    if ((yield* stateStore.read).isHouseholdCleanupPending) {
-                        return;
-                    }
-
-                    const owned = yield* transport.findOwnedHousehold(CLOUD_SYNC_RECORDS.householdZoneName);
-
-                    if (isDefined(owned)) {
-                        yield* upsertOwnerHouseholdZone();
+                    if (yield* isOwnShareActive) {
+                        yield* state.registerPrivateZone(HOUSEHOLD_SYNC_ZONE, state.householdZoneName());
                         yield* refreshZones();
-
-                        if ((yield* Ref.get(state.session)).isEngineRunning) {
-                            yield* startSharedEngineUnlocked(false);
-                        }
-
+                        yield* refreshPrivateOwnerName();
+                        yield* drainUnlocked();
                         yield* host.bumpHouseholdRefresh;
 
                         return;
                     }
 
-                    const joined = yield* transport.findJoinedHousehold(CLOUD_SYNC_RECORDS.householdZoneName);
+                    const joined = yield* transport.findJoinedHousehold(state.householdZoneName());
 
                     if (isDefined(joined)) {
                         yield* registerJoinedHouseholdUnlocked(joined);
@@ -227,57 +296,57 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                 Effect.catchTags({ CloudSyncTransportError: () => Effect.void })
             );
 
-            const deleteHouseholdZone = transport
-                .stopSharing(CLOUD_SYNC_RECORDS.householdZoneName)
-                .pipe(
-                    Effect.catchTags({ CloudSyncTransportError: () => Effect.void }),
-                    Effect.andThen(transport.deleteZone(scope, CLOUD_SYNC_RECORDS.householdZoneName)),
-                    Effect.as(true),
-                    Effect.catchTags({ CloudSyncTransportError: error => Effect.succeed(error.code === ICloudErrorCode.ZONE_NOT_FOUND) })
-                );
+            const prepareHouseholdZone = Effect.fnUntraced(function* () {
+                if (!(yield* finishHouseholdCleanupUnlocked()) || (state.isSwitched() && !(yield* isBoundAccount))) {
+                    return yield* notReadyError;
+                }
 
-            const finishHouseholdCleanupUnlocked = Effect.fnUntraced(
+                if (state.isSwitched() && !(yield* isOwnShareActive)) {
+                    yield* deleteFormerHousehold;
+                }
+            }, locked);
+
+            const removeFormerMembersUnlocked = Effect.fnUntraced(
                 function* () {
-                    if (!(yield* stateStore.read).isHouseholdCleanupPending) {
+                    const people =
+                        state.isSwitched() && state.zones.get(HOUSEHOLD_SYNC_ZONE)?.role === SyncZoneRoleEnum.OWNER
+                            ? yield* familyCopyService.findOtherPeople()
+                            : [];
+
+                    if (isEmptyArray(people)) {
                         return;
                     }
 
-                    if ((yield* transport.getAccountStatus).status !== ICloudAccountStatusEnum.AVAILABLE) {
-                        return;
-                    }
+                    const accepted = (yield* transport.getShareParticipants(state.householdZoneName()))
+                        .filter(({ acceptanceStatus }) => acceptanceStatus === ICloudParticipantAcceptanceStatus.ACCEPTED)
+                        .map(({ participantId }) => participantId);
 
-                    if (yield* deleteHouseholdZone) {
-                        yield* stateStore.update({ isHouseholdCleanupPending: false });
+                    const former = people.filter(person => !accepted.includes(person));
+
+                    if (isNotEmptyArray(former) && isNotEmptyArray(accepted) && accepted.every(isUserRecordName)) {
+                        yield* ownService.deleteCopiesOf(former);
                     }
                 },
                 Effect.catchTags({ CloudSyncTransportError: () => Effect.void })
             );
 
-            const prepareHouseholdOwnerZone = Effect.fn('CloudSyncHouseholdService.prepareHouseholdOwnerZone')(function* () {
-                const existing = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
-
-                if (existing?.role === SyncZoneRoleEnum.PARTICIPANT) {
-                    return;
-                }
-
-                yield* finishHouseholdCleanupUnlocked();
-                yield* transport.ensureZone(scope, CLOUD_SYNC_RECORDS.householdZoneName);
-                yield* upsertOwnerHouseholdZone();
-                yield* refreshZones();
-            }, locked);
-
             return {
                 endHouseholdUnlocked,
-                prepareHouseholdOwnerZone,
                 isHouseholdShareActive,
                 refreshPrivateOwnerName,
                 startSharedEngineUnlocked,
                 discoverHouseholdUnlocked,
                 finishHouseholdCleanupUnlocked,
                 discoverHousehold: locked(discoverHouseholdUnlocked()),
-                participants: transport.getShareParticipants(CLOUD_SYNC_RECORDS.householdZoneName),
-                removeParticipant: (participantId: string) =>
-                    transport.removeParticipant(CLOUD_SYNC_RECORDS.householdZoneName, participantId),
+                removeFormerMembersUnlocked,
+                participants: Effect.suspend(() => transport.getShareParticipants(state.householdZoneName())),
+                removeParticipant: Effect.fn('CloudSyncHouseholdService.removeParticipant')(function* (participantId: string) {
+                    if (state.isSwitched() && isUserRecordName(participantId)) {
+                        yield* ownService.removePerson(participantId);
+                    }
+
+                    yield* transport.removeParticipant(state.householdZoneName(), participantId);
+                }, locked),
                 handleShareAccepted: Effect.fn('CloudSyncHouseholdService.handleShareAccepted')(function* (
                     event: ICloudShareAcceptedEvent
                 ) {
@@ -298,40 +367,39 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
                     yield* locked(registerJoinedHouseholdUnlocked(event).pipe(Effect.andThen(publishJoinedUnlocked(event))));
                 }),
                 handleShareChanged: Effect.fn('CloudSyncHouseholdService.handleShareChanged')(function* (event: ICloudShareChangedEvent) {
-                    if (
-                        event.change === ICloudShareChange.STOPPED &&
-                        state.zones.get(HOUSEHOLD_SYNC_ZONE)?.role === SyncZoneRoleEnum.OWNER
-                    ) {
-                        yield* transport.deleteZone(scope, CLOUD_SYNC_RECORDS.householdZoneName);
-                        yield* endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
+                    const household = state.zones.get(HOUSEHOLD_SYNC_ZONE);
+                    const isMine = household?.role === SyncZoneRoleEnum.OWNER && household.zoneName === event.zoneName;
+
+                    if (isMine && event.change === ICloudShareChange.STOPPED) {
+                        yield* stateStore.update({ isHouseholdCleanupPending: true });
+                        yield* finishHouseholdCleanupUnlocked();
                     } else {
+                        yield* event.change === ICloudShareChange.SAVED ? discoverHouseholdUnlocked() : Effect.void;
                         yield* host.bumpHouseholdRefresh;
                     }
                 }, locked),
                 invite: Effect.fn('CloudSyncHouseholdService.invite')(function* () {
-                    yield* prepareHouseholdOwnerZone();
-                    yield* transport.createHouseholdShare(CLOUD_SYNC_RECORDS.householdZoneName);
-                    yield* refreshPrivateOwnerName();
+                    yield* prepareHouseholdZone();
+                    yield* transport.createHouseholdShare(state.householdZoneName());
                 }),
                 stopHouseholdSharing: Effect.fn('CloudSyncHouseholdService.stopHouseholdSharing')(function* () {
-                    yield* transport.stopSharing(CLOUD_SYNC_RECORDS.householdZoneName);
-                    yield* transport.deleteZone(scope, CLOUD_SYNC_RECORDS.householdZoneName);
-                    yield* endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
-                }, locked),
-                removeEmptyHousehold: Effect.fn('CloudSyncHouseholdService.removeEmptyHousehold')(function* () {
-                    if (!(yield* deleteHouseholdZone)) {
-                        yield* stateStore.update({ isHouseholdCleanupPending: true });
+                    if (!(yield* isBoundAccount)) {
+                        return yield* notReadyError;
                     }
 
-                    yield* endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
+                    yield* stateStore.update({ isHouseholdCleanupPending: true });
+                    yield* transport.stopSharing(state.householdZoneName());
+                    yield* endOwnedHousehold;
+                    yield* finishHouseholdCleanupUnlocked();
                 }, locked),
                 leaveHousehold: Effect.fn('CloudSyncHouseholdService.leaveHousehold')(function* () {
-                    yield* transport.leaveShare(CLOUD_SYNC_RECORDS.householdZoneName).pipe(
-                        Effect.catchIf(
-                            error => error.code === ICloudErrorCode.ZONE_NOT_FOUND || error.code === ICloudErrorCode.UNKNOWN_ITEM,
-                            () => Effect.void
-                        )
-                    );
+                    if (state.isSwitched()) {
+                        yield* ownService.removeMe.pipe(Effect.catchTag('CloudSyncTransportError', ignoreLostAccess));
+                    }
+
+                    yield* transport
+                        .leaveShare(state.householdZoneName())
+                        .pipe(Effect.catchTag('CloudSyncTransportError', ignoreLostAccess));
                     yield* endHouseholdUnlocked(HouseholdEndModeEnum.KEEP_PERSONAL_COPY);
                 }, locked)
             };
@@ -339,6 +407,6 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
     }
 ) {
     static readonly layer = Layer.effect(CloudSyncHouseholdService, CloudSyncHouseholdService.make).pipe(
-        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer, CloudSyncDrainService.layer])
+        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer, CloudSyncOwnService.layer, CloudSyncDrainService.layer])
     );
 }

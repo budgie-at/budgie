@@ -7,18 +7,22 @@ import type { MessageDescriptor } from '@lingui/core';
 
 export const getHouseholdShareLabels = (
     t: (message: MessageDescriptor) => string,
-    { isAvailable, isMember, organizerName, hasJoinedMember }: HouseholdShareLabelsInterface
+    { isAvailable, isMember, organizerName, hasJoinedMember, includesLaterAccounts }: HouseholdShareLabelsInterface
 ) => {
-    const soloFooter = isAvailable
-        ? t(msg`Includes accounts you add later.`)
-        : t(msg`Includes accounts you add later. Starts when you sign in to iCloud.`);
-    const familyFooter = t(
-        msg`Your family can see and edit shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later.`
-    );
+    const laterFooter = isAvailable
+        ? msg`Includes accounts you add later.`
+        : msg`Includes accounts you add later. Starts when you sign in to iCloud.`;
+    const onceFooter = isAvailable
+        ? msg`Covers only the accounts you have now.`
+        : msg`Covers only the accounts you have now. Starts when you sign in to iCloud.`;
+    const soloFooter = includesLaterAccounts ? laterFooter : onceFooter;
+    const familyFooter = includesLaterAccounts
+        ? msg`Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later.`
+        : msg`Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all covers only the accounts you have now.`;
     const memberTitle = isDefined(organizerName) ? t(msg`Share your accounts with ${organizerName}`) : t(msg`Share your accounts`);
     const ownerTitle = hasJoinedMember ? t(msg`Choose what to share`) : t(msg`Sharing`);
     const title = isMember ? memberTitle : ownerTitle;
-    const footer = isMember || hasJoinedMember ? familyFooter : soloFooter;
+    const footer = isMember || hasJoinedMember ? t(familyFooter) : t(soloFooter);
 
     return { title, footer };
 };

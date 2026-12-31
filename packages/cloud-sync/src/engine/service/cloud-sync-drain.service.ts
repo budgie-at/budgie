@@ -26,6 +26,7 @@ import { CloudSyncInstallId } from '../port/cloud-sync-install-id.port';
 import { CloudSyncTransport } from '../port/cloud-sync-transport.port';
 import { buildCloudSyncKey } from '../utils/build-cloud-sync-key.util';
 
+import { CloudSyncOwnService } from './cloud-sync-own.service';
 import { CloudSyncSessionState } from './cloud-sync-session-state.service';
 
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
@@ -45,9 +46,13 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         const recordRepository = yield* SyncRecordRepository;
         const householdShareService = yield* HouseholdShareService;
         const state = yield* CloudSyncSessionState;
+        const ownService = yield* CloudSyncOwnService;
         const scope = ICloudSyncScope.PRIVATE;
         const uploadBatchSize = 200;
         const heartbeatIntervalMilliseconds = 24 * 60 * 60 * 1000;
+
+        const isTemporary = ({ code }: CloudSyncTransportError) =>
+            code === ICloudErrorCode.NETWORK_UNAVAILABLE || code === ICloudErrorCode.SERVICE_BUSY;
 
         const reportSendFailure = (error: CloudSyncTransportError) => state.patch(state.failurePatch(CloudSyncStageEnum.SEND, error.code));
 
@@ -60,7 +65,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
                 yield* transport.stopSync(ICloudSyncScope.SHARED).pipe(Effect.catchTags({ CloudSyncTransportError: () => Effect.void }));
             }
 
-            state.clearTracking();
+            yield* state.clearTracking;
             yield* state.patch({
                 ...terminalStatus,
                 isEngineRunning: false,
@@ -95,8 +100,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             }
 
             if (
-                error.code === ICloudErrorCode.NETWORK_UNAVAILABLE ||
-                error.code === ICloudErrorCode.SERVICE_BUSY ||
+                isTemporary(error) ||
                 (isDefined(current.blocked) &&
                     (error.code === ICloudErrorCode.UNKNOWN || error.code === ICloudErrorCode.BATCH_REQUEST_FAILED))
             ) {
@@ -111,7 +115,7 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
         }, state.locked);
 
         const triggerSyncNow = Effect.fn('CloudSyncDrainService.triggerSyncNow')(function* (targetScope: ICloudSyncScope) {
-            yield* transport.syncNow(targetScope).pipe(
+            yield* transport.syncNow(state.startRead(targetScope)).pipe(
                 Effect.catchTag('CloudSyncTransportError', error => handleSyncNowFailure(targetScope, error)),
                 logAndContinue,
                 Effect.forkDetach
@@ -200,7 +204,35 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
             }
         });
 
+        const drainOwnUnlocked = Effect.fnUntraced(function* () {
+            const isFetchNeeded = yield* ownService
+                .drain()
+                .pipe(
+                    Effect.catchTag('CloudSyncTransportError', error =>
+                        Effect.as(isTemporary(error) ? Effect.void : reportSendFailure(error), false)
+                    )
+                );
+
+            if (isFetchNeeded) {
+                yield* triggerSyncNow(scope);
+            }
+
+            if (state.isOwnZoneReady() && (yield* Ref.get(state.session)).isEngineRunning) {
+                yield* pushHeartbeat().pipe(Effect.tapErrorTag('CloudSyncTransportError', reportSendFailure));
+            }
+
+            yield* state.publish;
+        });
+
         const drainUnlocked = Effect.fnUntraced(function* () {
+            const download = yield* Ref.get(state.download);
+
+            if (state.isSwitched() || isDefined(download)) {
+                yield* drainOwnUnlocked();
+
+                return;
+            }
+
             const current = yield* Ref.get(state.session);
             const isPrivateReady = current.isEngineRunning && !current.isAwaitingMeta && !current.isReconciling;
 
@@ -367,6 +399,6 @@ export class CloudSyncDrainService extends Context.Service<CloudSyncDrainService
     })
 }) {
     static readonly layer = Layer.effect(CloudSyncDrainService, CloudSyncDrainService.make).pipe(
-        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer])
+        Layer.provide([cloudSyncDomainLayer, CloudSyncSessionState.layer, CloudSyncOwnService.layer])
     );
 }

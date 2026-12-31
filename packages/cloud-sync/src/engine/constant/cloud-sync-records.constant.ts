@@ -6,5 +6,12 @@ export const CLOUD_SYNC_RECORDS = {
     householdZoneName: Str.capitalize(HOUSEHOLD_SYNC_ZONE),
     metaRecordName: 'sync-meta',
     metaRecordType: Str.capitalize('syncMeta'),
-    deviceRecordType: Str.capitalize('syncDevice')
+    deviceRecordType: Str.capitalize('syncDevice'),
+    docRecordType: Str.capitalize('syncDoc'),
+    docSchemaVersion: 3,
+    ownZonePrefix: 'personal-v3-',
+    lostZoneName: 'personal-v3-lost',
+    familyZoneName: 'household-v3',
+    switchZoneName: 'switch-v3',
+    switchRecordName: 'switch'
 };

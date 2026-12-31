@@ -1,5 +1,6 @@
 import { AccountDebtTypeEnum, AccountTypeEnum } from '@budgie/contracts';
-import { View } from 'react-native';
+import { Trans } from '@lingui/react/macro';
+import { Text, View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
@@ -8,6 +9,7 @@ import { CollapsibleChromeScrollFade } from '../../../@generic/component/collaps
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
 import { ScreenHeaderBackdrop } from '../../../@generic/component/screen-header-backdrop/screen-header-backdrop';
 import { ScreenChromeThemeProvider } from '../../../@generic/provider/screen-chrome-theme.provider';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { InstallmentPlanScheduleSummary } from '../../../installment-plan/component/installment-plan-schedule-summary/installment-plan-schedule-summary';
 import { CollapsibleChromeTransactionList } from '../../../transaction/components/collapsible-chrome-transaction-list/collapsible-chrome-transaction-list';
 import { ACCOUNT_DETAILS_SCREEN_CHROME_CONFIG } from '../../constant/account-details-screen-chrome-config.constant';
@@ -38,11 +40,17 @@ export const AccountDetailsContent = ({ account, balance }: Props) => {
     const debtProgressSummary = useDebtAccountProgressSummaryQuery(account.id, isDebt);
     const isStaticHeader = useIsStaticAccountDetailsHeader();
     const instrumentSymbol = account.instrument.symbol;
-    const headerTrailing = isUntrackedOwnAccount(account) ? null : <AccountActionsMenu account={account} />;
+    const isViewOnly = isViewOnlyRow(account);
+    const headerTrailing = isUntrackedOwnAccount(account) || isViewOnly ? null : <AccountActionsMenu account={account} />;
 
     const accountSummary = isDebt ? (
         <CollapsibleChromeScrollFade>
             <View className="gap-y-md">
+                {isViewOnly ? (
+                    <Text className="text-sm text-secondary-foreground text-center">
+                        <Trans>Shared by a family member</Trans>
+                    </Text>
+                ) : null}
                 <DebtAccountBalance
                     accountId={account.id}
                     debtType={account.debtType}

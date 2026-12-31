@@ -16,5 +16,6 @@ export type CloudSyncEventType =
     | { readonly kind: CloudSyncEventKindEnum.ZONE_CHANGE; readonly event: ICloudZoneChangeEvent }
     | { readonly kind: CloudSyncEventKindEnum.WILL_FETCH; readonly event: ICloudScopedEvent }
     | { readonly kind: CloudSyncEventKindEnum.DID_FETCH; readonly event: ICloudScopedEvent }
+    | { readonly kind: CloudSyncEventKindEnum.SYNC_FINISHED; readonly event: ICloudScopedEvent }
     | { readonly kind: CloudSyncEventKindEnum.SHARE_ACCEPTED; readonly event: ICloudShareAcceptedEvent }
     | { readonly kind: CloudSyncEventKindEnum.SHARE_CHANGED; readonly event: ICloudShareChangedEvent };

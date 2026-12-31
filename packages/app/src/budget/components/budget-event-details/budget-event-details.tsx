@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { useBudgetDetailsData } from '../../hooks/use-budget-details-data.hook';
 import { BudgetDetailsEditButton } from '../budget-details-edit-button/budget-details-edit-button';
 import { BudgetDetailsOverview } from '../budget-details-overview/budget-details-overview';
@@ -24,13 +25,10 @@ export const BudgetEventDetails = ({ budget }: Props) => {
         router.push({ pathname: '/budget/event/[id]/edit', params: { id: String(budget.id) } });
     };
 
+    const editButton = isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />;
+
     return (
-        <CollapsibleChromePage
-            title={budget.name}
-            subtitle={dateLabel}
-            leading={<HeaderBackButton />}
-            trailing={<BudgetDetailsEditButton onPress={handleEditPress} />}
-        >
+        <CollapsibleChromePage title={budget.name} subtitle={dateLabel} leading={<HeaderBackButton />} trailing={editButton}>
             <View collapsable={false} className="gap-y-3xl">
                 <BudgetDetailsOverview
                     budget={budget}

@@ -15,7 +15,7 @@ export const HouseholdSharedByOtherAccountSection = ({ isBankSynced }: Props) =>
     const title = isBankSynced ? t`Synced by a family member` : t`Shared by a family member`;
 
     return (
-        <GroupedListSection title={t`Family`} footer={t`Everyone in your family can see and edit it. It isn't counted in your total.`}>
+        <GroupedListSection title={t`Family`} footer={t`Everyone in your family can see it. It isn't counted in your total.`}>
             <GroupedListRow
                 left={<GroupedListIcon icon={UserIconNameEnum.Users} />}
                 title={title}

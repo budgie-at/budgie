@@ -11,6 +11,7 @@ import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon'
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { useProtectedAmountLabel } from '../../../@generic/hook/use-protected-amount-label.hook';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { ACCOUNT_SYNC_STATE_LABEL } from '../../constant/account-sync-state-label.constant';
 import { ACCOUNT_TYPE_SWATCH } from '../../constant/account-type-swatch.constant';
 import { AccountRowLeadingContext } from '../../context/account-row-leading.context';
@@ -27,7 +28,15 @@ import { AccountCardBaseSelector } from './account-card-base.selector';
 interface Props {
     readonly account: Pick<
         AccountWithSyncEntityInterface,
-        'id' | 'title' | 'icon' | 'iban' | 'type' | 'integrationId' | AccountAssociationEnum.SYNC | AccountAssociationEnum.INSTRUMENT
+        | 'id'
+        | 'title'
+        | 'icon'
+        | 'iban'
+        | 'type'
+        | 'integrationId'
+        | 'syncZone'
+        | AccountAssociationEnum.SYNC
+        | AccountAssociationEnum.INSTRUMENT
     >;
     readonly balance: number;
     readonly convertedBalance: number | null;
@@ -65,13 +74,15 @@ export const AccountCardBase = ({ account, balance, convertedBalance, amountLabe
     const accessibilityLabel = [title, amountLabel ?? protectAmount(balance, instrument.symbol), syncStateLabel]
         .filter(isDefined)
         .join(', ');
-    const accessibilityActions = [
-        ...(isDefined(onImport) ? [{ name: 'import', label: t`Import file`, onAction: onImport }] : []),
-        { name: 'edit', label: t`Edit account`, onAction: navigateToEdit }
-    ];
+    const isViewOnly = isViewOnlyRow(account);
+    const accessibilityActions = isViewOnly
+        ? []
+        : [
+              ...(isDefined(onImport) ? [{ name: 'import', label: t`Import file`, onAction: onImport }] : []),
+              { name: 'edit', label: t`Edit account`, onAction: navigateToEdit }
+          ];
     const handleAccessibilityAction = (event: AccessibilityActionEvent) =>
         accessibilityActions.find(action => action.name === event.nativeEvent.actionName)?.onAction();
-    const swatch = ACCOUNT_TYPE_SWATCH[type];
 
     return (
         <View ref={cardRef} collapsable={false}>
@@ -84,7 +95,7 @@ export const AccountCardBase = ({ account, balance, convertedBalance, amountLabe
                 accessibilityActions={accessibilityActions}
                 onAccessibilityAction={handleAccessibilityAction}
                 onPress={onPress ?? navigateToAccount}
-                onLongPress={openMenu}
+                {...(!isViewOnly && { onLongPress: openMenu })}
                 className={rowVariants({ isStacked })}
             >
                 <View className={leadingVariants({ isStacked })}>
@@ -97,8 +108,8 @@ export const AccountCardBase = ({ account, balance, convertedBalance, amountLabe
                                 icon={icon}
                                 variant="ghost"
                                 border={false}
-                                className={swatch.soft}
-                                iconClassName={swatch.text}
+                                className={ACCOUNT_TYPE_SWATCH[type].soft}
+                                iconClassName={ACCOUNT_TYPE_SWATCH[type].text}
                             />
                             {isDefined(syncState) ? <AccountSyncBadge state={syncState} /> : null}
                         </View>
@@ -125,15 +136,17 @@ export const AccountCardBase = ({ account, balance, convertedBalance, amountLabe
                 </View>
             </HapticPressable>
 
-            <AccountCardMenu
-                integrationId={integrationId}
-                anchor={menuAnchor}
-                isOpen={isMenuOpen}
-                onClose={closeMenu}
-                onCloseComplete={handleCloseComplete}
-                onEdit={navigateToEdit}
-                {...(isDefined(onImport) && { onImport })}
-            />
+            {isViewOnly ? null : (
+                <AccountCardMenu
+                    integrationId={integrationId}
+                    anchor={menuAnchor}
+                    isOpen={isMenuOpen}
+                    onClose={closeMenu}
+                    onCloseComplete={handleCloseComplete}
+                    onEdit={navigateToEdit}
+                    {...(isDefined(onImport) && { onImport })}
+                />
+            )}
         </View>
     );
 };

@@ -33,7 +33,7 @@ export const HouseholdShareAccountSection = ({ accountId }: Props) => {
         return null;
     }
 
-    const isSharedByEverything = isDefined(everything) && everything.isEnabled;
+    const isSharedByEverything = isDefined(everything) && everything.isEnabled && everything.includesLaterAccounts;
     const isShared = draft ?? status.state === HouseholdShareStateEnum.SHARED_BY_ME;
     const { footer, sharedByEverythingReason } = getHouseholdAccountFooter(t, {
         isShared,

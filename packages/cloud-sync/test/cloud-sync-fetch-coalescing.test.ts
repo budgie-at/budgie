@@ -18,7 +18,9 @@ import { BankOwnershipService } from '../src/engine/service/bank-ownership.servi
 import { CloudSyncDrainService } from '../src/engine/service/cloud-sync-drain.service';
 import { CloudSyncFetchService } from '../src/engine/service/cloud-sync-fetch.service';
 import { CloudSyncHouseholdService } from '../src/engine/service/cloud-sync-household.service';
+import { CloudSyncOwnService } from '../src/engine/service/cloud-sync-own.service';
 import { CloudSyncSessionState } from '../src/engine/service/cloud-sync-session-state.service';
+import { CloudSyncSwitchService } from '../src/engine/service/cloud-sync-switch.service';
 import { SyncRestoreReconciliationService } from '../src/reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudSyncScope } from '../src/transport/enum/icloud-sync-scope.enum';
 
@@ -149,7 +151,14 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
     });
     const householdLayer = Layer.mock(CloudSyncHouseholdService, {
         isHouseholdShareActive: () => Effect.succeed(false),
-        endHouseholdUnlocked: () => Effect.void
+        endHouseholdUnlocked: () => Effect.void,
+        removeFormerMembersUnlocked: () => Effect.void
+    });
+    const ownLayer = Layer.mock(CloudSyncOwnService, {
+        receive: () => Effect.succeed(makeBatchResult({}))
+    });
+    const switchLayer = Layer.mock(CloudSyncSwitchService, {
+        advanceUnlocked: () => Effect.void
     });
     const fetchLayer = Layer.effect(CloudSyncFetchService, CloudSyncFetchService.make).pipe(
         Layer.provide(
@@ -164,14 +173,17 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
                 automationLayer,
                 sessionStateLayer,
                 drainLayer,
-                householdLayer
+                householdLayer,
+                ownLayer,
+                switchLayer
             )
         ),
-        Layer.provideMerge(dbLayer)
+        Layer.provideMerge(Layer.merge(dbLayer, sessionStateLayer))
     );
 
-    const run = <A, E>(body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db>) =>
-        Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
+    const run = <A, E>(
+        body: (fetchService: Context.Service.Shape<typeof CloudSyncFetchService>) => Effect.Effect<A, E, Db | CloudSyncSessionState>
+    ) => Effect.flatMap(CloudSyncFetchService, body).pipe(Effect.provide(fetchLayer), Effect.as({ afterApplyCalls, drainCalls }));
 
     return { afterApplyCalls, applyModes, callOrder, awaitedZones, ownerTransferCalls, publishedStatuses, stateStoreUpdates, run };
 };
@@ -445,6 +457,28 @@ it.effect('applies awaited records only after the last batch, for the zones of t
             yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
 
             expect(context.awaitedZones).toEqual([[], [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]]);
+        })
+    );
+});
+
+it.effect('keeps nothing of a fetch whose engine stopped', () => {
+    const context = makeTestContext([makeBatchResult({ touchedRows: { transactions: ['tx-stopped'] } })]);
+
+    return context.run(fetchService =>
+        Effect.gen(function* () {
+            const state = yield* CloudSyncSessionState;
+
+            yield* fetchService.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
+            yield* fetchService.handleFetchedChanges(makeFetchedEvent());
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'stopped-token' });
+            yield* state.clearTracking;
+            yield* fetchService.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
+
+            expect(context.afterApplyCalls).toEqual([]);
+            expect(context.stateStoreUpdates).toEqual([]);
+
+            yield* fetchService.handleStateSerialization({ scope: ICloudSyncScope.PRIVATE, stateSerialization: 'next-token' });
+            expect(context.stateStoreUpdates).toEqual([{ stateSerialization: 'next-token' }]);
         })
     );
 });

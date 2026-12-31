@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { isDefined } from '@rnw-community/shared';
 
 import { AnimatedBackdrop } from '../../../@generic/component/animated-backdrop/animated-backdrop';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { isListedSecurityType } from '../../../instrument/utils/is-listed-security-type.util';
 import { isInzhurFundAccount } from '../../../inzhur/utils/is-inzhur-fund-account.util';
 import { CreateTransactionMenu } from '../../../transaction/components/create-transaction-menu/create-transaction-menu';
@@ -17,7 +18,7 @@ import type { ReactNode } from 'react';
 interface Props {
     readonly account: Pick<
         AccountWithInstrumentEntityInterface,
-        'id' | 'type' | 'externalSource' | 'externalId' | 'integrationId' | AccountAssociationEnum.INSTRUMENT
+        'id' | 'type' | 'externalSource' | 'externalId' | 'integrationId' | 'syncZone' | AccountAssociationEnum.INSTRUMENT
     >;
     readonly children: ReactNode;
 }
@@ -43,7 +44,7 @@ export const AccountDetailsMenuControls = ({ account, children }: Props) => {
             }
         });
 
-    if (isInzhurFundAccount(account) || isUntrackedOwnAccount(account)) {
+    if (isInzhurFundAccount(account) || isUntrackedOwnAccount(account) || isViewOnlyRow(account)) {
         return children;
     }
 

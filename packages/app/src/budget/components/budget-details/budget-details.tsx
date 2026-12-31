@@ -5,6 +5,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { CollapsibleChromePage } from '../../../@generic/component/collapsible-chrome-page/collapsible-chrome-page';
 import { HeaderBackButton } from '../../../@generic/component/header-back-button/header-back-button';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { BudgetSelector } from '../../budget.selector';
 import { BudgetHighlightContext } from '../../context/budget-highlight.context';
 import { useBudgetDetailsData } from '../../hooks/use-budget-details-data.hook';
@@ -46,12 +47,14 @@ export const BudgetDetails = ({ budget }: Props) => {
         return <BudgetPageState title={budget.name} isLoading={false} isError />;
     }
 
+    const editButton = isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />;
+
     return (
         <CollapsibleChromePage
             title={budget.name}
             subtitle={dateLabel}
             leading={<HeaderBackButton />}
-            trailing={<BudgetDetailsEditButton onPress={handleEditPress} />}
+            trailing={editButton}
             scrollViewProps={scrollViewProps}
             testID={BudgetSelector.DetailsScreen}
         >

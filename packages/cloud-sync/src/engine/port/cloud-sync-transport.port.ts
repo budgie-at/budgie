@@ -7,6 +7,7 @@ import type { ICloudJoinedHousehold } from '../../transport/interface/icloud-joi
 import type { ICloudOwnedHousehold } from '../../transport/interface/icloud-owned-household.interface';
 import type { ICloudRecordId } from '../../transport/interface/icloud-record-id.interface';
 import type { ICloudRecordPayload } from '../../transport/interface/icloud-record-payload.interface';
+import type { ICloudScopedEvent } from '../../transport/interface/icloud-scoped-event.interface';
 import type { ICloudShareParticipant } from '../../transport/interface/icloud-share-participant.interface';
 import type { ICloudZoneInventoryRecord } from '../../transport/interface/icloud-zone-inventory-record.interface';
 import type { CloudSyncTransportError } from '../error/cloud-sync-transport.error';
@@ -23,7 +24,7 @@ export class CloudSyncTransport extends Context.Service<
         readonly getAccountStatus: TransportEffect<ICloudAccountStatusResult>;
         readonly startSync: (scope: ICloudSyncScope, stateSerialization: string | null) => TransportEffect<void>;
         readonly stopSync: (scope: ICloudSyncScope) => TransportEffect<void>;
-        readonly syncNow: (scope: ICloudSyncScope) => TransportEffect<void>;
+        readonly syncNow: (start: ICloudScopedEvent) => TransportEffect<void>;
         readonly ensureZone: (scope: ICloudSyncScope, zoneName: string) => TransportEffect<void>;
         readonly deleteZone: (scope: ICloudSyncScope, zoneName: string) => TransportEffect<void>;
         readonly fetchRecord: (scope: ICloudSyncScope, zoneName: string, recordName: string) => TransportEffect<ICloudFetchedRecord | null>;

@@ -11,6 +11,9 @@ import { syncAccountBalanceRefresherLayer } from '../../apply/layer/sync-account
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
 import { HouseholdMembershipService } from '../../household/service/household-membership.service';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SyncFamilyCopyService } from '../../own/service/sync-family-copy.service';
+import { SyncOwnRecordService } from '../../own/service/sync-own-record.service';
+import { SyncSwitchService } from '../../own/service/sync-switch.service';
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { HouseholdShareService } from '../../share/service/household-share.service';
 import { SyncUploadService } from '../../upload/service/sync-upload.service';
@@ -25,6 +28,9 @@ export const cloudSyncDomainLayer = Layer.mergeAll(
     SyncRestoreReconciliationService.layer.pipe(Layer.provide(applyLayer)),
     HouseholdMembershipService.layer.pipe(Layer.provide(syncAccountBalanceRefresherLayer)),
     HouseholdShareService.layer,
+    Layer.mergeAll(SyncOwnRecordService.layer, SyncFamilyCopyService.layer, SyncSwitchService.layer).pipe(
+        Layer.provide(syncAccountBalanceRefresherLayer)
+    ),
     SyncOutboxRepository.layer,
     SyncRecordRepository.layer,
     SyncZoneRegistryRepository.layer,

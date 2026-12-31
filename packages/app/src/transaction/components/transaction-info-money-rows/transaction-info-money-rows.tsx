@@ -16,7 +16,7 @@ import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts'
 
 interface Props {
     readonly transaction: TransactionWithRelationsEntityInterface;
-    readonly onFeePress: () => void;
+    readonly onFeePress?: () => void;
 }
 
 export const TransactionInfoMoneyRows = ({ transaction, onFeePress }: Props) => {
@@ -57,7 +57,7 @@ export const TransactionInfoMoneyRows = ({ transaction, onFeePress }: Props) => 
                     icon={UserIconNameEnum.Banknote}
                     label={t`Fee`}
                     value={feeDisplay}
-                    onPress={onFeePress}
+                    {...(isDefined(onFeePress) && { onPress: onFeePress })}
                     testID={TransactionInfoPageSelector.Row.Fee}
                 />
             ) : null}

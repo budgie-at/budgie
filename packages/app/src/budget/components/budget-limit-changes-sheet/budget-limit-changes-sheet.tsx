@@ -11,6 +11,7 @@ import { LoadingContent } from '../../../@generic/component/loading-content/load
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useGetInstrumentByIdQuery } from '../../../instrument/query/use-get-instrument-by-id.query';
 import { BudgetSelector } from '../../budget.selector';
@@ -66,11 +67,13 @@ export const BudgetLimitChangesSheet = ({ budget }: Props) => {
                         ))}
                     </GroupedListSection>
                 )}
-                <BudgetAutoTuneSwitchRow
-                    value={budget.isAutoTuneEnabled}
-                    onValueChange={handleAutoTuneChange}
-                    testID={BudgetSelector.LimitChangesAutoTuneSwitch}
-                />
+                {isViewOnlyRow(budget) ? null : (
+                    <BudgetAutoTuneSwitchRow
+                        value={budget.isAutoTuneEnabled}
+                        onValueChange={handleAutoTuneChange}
+                        testID={BudgetSelector.LimitChangesAutoTuneSwitch}
+                    />
+                )}
             </LoadingContent>
         </ScrollableSheetCard>
     );

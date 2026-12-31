@@ -1830,6 +1830,14 @@ msgstr "Toute la période"
 msgid "All Time"
 msgstr "Tout le temps"
 
+#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
+msgid "All your payments have a category."
+msgstr "Tous vos paiements ont une catégorie."
+
+#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
+msgid "All your payments have a tag."
+msgstr "Tous vos paiements ont une étiquette."
+
 #: src/budget/components/budget-allocation-summary/budget-allocation-summary.tsx
 msgid "Allocated"
 msgstr "Alloué"
@@ -3361,8 +3369,8 @@ msgid "Choose what to track. Balances and history come straight from the bank."
 msgstr "Choisis ce que tu veux suivre. Les soldes et l'historique viennent directement de la banque."
 
 #: src/household/component/household-empty-content/household-empty-content.tsx
-msgid "Choose which accounts and budgets to share. Your family can see and edit what you share. Parent accounts and all their sub-accounts are shared together."
-msgstr "Choisissez les comptes et budgets à partager. Votre famille peut voir et modifier ce que vous partagez. Le compte principal et tous ses sous-comptes sont partagés ensemble."
+msgid "Choose which accounts and budgets to share. Your family can see what you share. Parent accounts and all their sub-accounts are shared together."
+msgstr "Choisissez les comptes et budgets à partager. Votre famille peut voir ce que vous partagez. Le compte principal et tous ses sous-comptes sont partagés ensemble."
 
 #: src/cloud-sync/hook/use-cloud-sync-status-label.hook.ts
 msgid "Choose which data to keep"
@@ -4191,6 +4199,14 @@ msgstr "Impossible de désactiver le verrouillage. Réessaie."
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Covered by your liquid balance."
 msgstr "Couvert par votre solde disponible."
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Covers only the accounts you have now."
+msgstr "Concerne uniquement vos comptes actuels."
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Covers only the accounts you have now. Starts when you sign in to iCloud."
+msgstr "Concerne uniquement vos comptes actuels. Démarre quand vous vous connectez à iCloud."
 
 #: src/@generic/component/searchable-page-empty-state-actions/searchable-page-empty-state-actions.tsx
 #: src/@generic/component/selector-no-results-state/selector-no-results-state.tsx
@@ -5327,14 +5343,6 @@ msgstr "Tous les N mois"
 msgid "Every transaction as a spreadsheet"
 msgstr "Toutes les transactions dans un tableur"
 
-#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
-msgid "Every transaction has a category."
-msgstr "Chaque transaction a une catégorie."
-
-#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
-msgid "Every transaction has a tag."
-msgstr "Chaque transaction a une étiquette."
-
 #: src/budget/constant/budget-period-rate-label.constant.ts
 msgid "every two weeks"
 msgstr "toutes les deux semaines"
@@ -5348,8 +5356,8 @@ msgid "Every year on {monthAndDay}"
 msgstr "Chaque année le {monthAndDay}"
 
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
-msgid "Everyone in your family can see and edit it. It isn't counted in your total."
-msgstr "Tous les membres de votre famille peuvent le voir et le modifier. Il n’est pas compté dans votre total."
+msgid "Everyone in your family can see it. It isn't counted in your total."
+msgstr "Tous les membres de votre famille peuvent le voir. Il n’est pas compté dans votre total."
 
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Everyone in your family sees this budget. It counts spending from shared accounts only."
@@ -5500,12 +5508,12 @@ msgid "Family"
 msgstr "Famille"
 
 #: src/account/component/household-share-account-row/household-share-account-row.tsx
-msgid "Family can edit it"
-msgstr "La famille peut le modifier"
+msgid "Family can see it"
+msgstr "La famille peut le voir"
 
 #: src/household/component/household-share-section/household-share-section.tsx
-msgid "Family can see and edit them"
-msgstr "Votre famille peut les voir et les modifier"
+msgid "Family can see them"
+msgstr "Votre famille peut les voir"
 
 #: src/household/component/household-remove-group-row/household-remove-group-row.tsx
 msgid "Family group removed"
@@ -5518,12 +5526,12 @@ msgid "Family member"
 msgstr "Membre de la famille"
 
 #: src/household/component/household-people-section/household-people-section.tsx
-msgid "Family members can see and edit what you share."
-msgstr "Les membres de la famille peuvent voir et modifier ce que vous partagez."
+msgid "Family members can see what you share."
+msgstr "Les membres de la famille peuvent voir ce que vous partagez."
 
 #: src/account/component/household-share-account-row/household-share-account-row.tsx
-msgid "Family you invite can edit it"
-msgstr "La famille invitée peut le modifier"
+msgid "Family you invite can see it"
+msgstr "La famille invitée peut le voir"
 
 #: src/finance-chat/component/finance-chat-apple-model-card/finance-chat-apple-model-card.tsx
 msgid "Fastest and the most fluent answers"
@@ -7495,6 +7503,7 @@ msgstr "Aucun contact correspondant"
 msgid "No matching expenses"
 msgstr "Aucune dépense correspondante"
 
+#: src/transaction/components/statistics-drill-down-empty-state/statistics-drill-down-empty-state.tsx
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "No matching transactions"
 msgstr "Aucune transaction correspondante"
@@ -7657,6 +7666,10 @@ msgstr "Les factures non mensuelles sont lissées par mois."
 msgid "None"
 msgstr "Aucune"
 
+#: src/settings/components/budget-management-card/budget-management-card.tsx
+msgid "None yet"
+msgstr "Aucun"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Norway"
@@ -7772,7 +7785,6 @@ msgstr "Non récurrent"
 msgid "not set"
 msgstr "non défini"
 
-#: src/settings/components/budget-management-card/budget-management-card.tsx
 #: src/transaction/components/adjustment-balance-preview/adjustment-balance-preview.tsx
 #: src/transaction/components/adjustment-balance-row/adjustment-balance-row.tsx
 #: src/transaction/hook/use-adjustment-balance.hook.ts
@@ -9965,8 +9977,12 @@ msgstr "Les comptes partagés restent synchronisés"
 msgid "Shared because you share all your accounts"
 msgstr "Partagé car vous partagez tous vos comptes"
 
+#: src/account/component/account-details-content/account-details-content.tsx
+#: src/account/component/account-details-hero/account-details-hero.tsx
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
+#: src/budget/components/budget-details-overview/budget-details-overview.tsx
 #: src/budget/components/budget-share-field/budget-share-field.tsx
+#: src/transaction/components/transaction-info-hero/transaction-info-hero.tsx
 msgid "Shared by a family member"
 msgstr "Partagé par un membre de la famille"
 
@@ -12388,6 +12404,10 @@ msgstr "Le consentement de votre banque a expiré. Autorisez à nouveau cette ba
 msgid "Your bank is not answering right now. Sync will retry automatically."
 msgstr "Votre banque ne répond pas pour le moment. La synchronisation reprendra automatiquement."
 
+#: src/settings/components/budget-management-card/budget-management-card.tsx
+msgid "Your budget"
+msgstr "Votre budget"
+
 #: src/budget/service/budget-alert-monitor.service.ts
 msgid "Your budget is ahead of pace"
 msgstr "Ton budget dépasse le rythme prévu"
@@ -12459,12 +12479,16 @@ msgid "Your family"
 msgstr "Ta famille"
 
 #: src/household/utils/get-household-share-labels.util.ts
-msgid "Your family can see and edit shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
-msgstr "Votre famille peut voir et modifier les comptes et transactions partagés. Le compte principal et tous ses sous-comptes sont partagés ensemble. Si vous partagez tous vos comptes, les comptes ajoutés par la suite seront inclus."
+msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all covers only the accounts you have now."
+msgstr "Votre famille peut voir les comptes et transactions partagés. Le compte principal et tous ses sous-comptes sont partagés ensemble. « Partager tous vos comptes » concerne uniquement vos comptes actuels."
+
+#: src/household/utils/get-household-share-labels.util.ts
+msgid "Your family can see shared accounts and transactions. Parent accounts and all their sub-accounts are shared together. Sharing all includes accounts you add later."
+msgstr "Votre famille peut voir les comptes et transactions partagés. Le compte principal et tous ses sous-comptes sont partagés ensemble. Si vous partagez tous vos comptes, les comptes ajoutés par la suite seront inclus."
 
 #: src/household/utils/update-household-account-sharing.util.ts
-msgid "Your family will be able to see and edit every selected account, its parent account, all sub-accounts in each group and their transactions."
-msgstr "Votre famille pourra voir et modifier chaque compte sélectionné, son compte principal, tous les sous-comptes de chaque groupe et leurs transactions."
+msgid "Your family will be able to see every selected account, its parent account, all sub-accounts in each group and their transactions."
+msgstr "Votre famille pourra voir chaque compte sélectionné, son compte principal, tous les sous-comptes de chaque groupe et leurs transactions."
 
 #: src/sync/component/enable-banking-key-step/enable-banking-key-step.tsx
 msgid "Your key stays in this phone's secure storage."

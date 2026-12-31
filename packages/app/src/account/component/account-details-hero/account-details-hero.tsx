@@ -1,11 +1,13 @@
 import { AccountAssociationEnum, AccountTypeEnum, AccountWithInstrumentEntityInterface, ExternalSourceEnum } from '@budgie/contracts';
-import { View } from 'react-native';
+import { Trans } from '@lingui/react/macro';
+import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { CollapsibleChromeScrollFade } from '../../../@generic/component/collapsible-chrome-scroll-fade/collapsible-chrome-scroll-fade';
 import { MOTION_FADE_IN, MOTION_FADE_OUT, MOTION_LAYOUT } from '../../../@generic/constant/motion.constant';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { SecurityPositionGainLine } from '../../../brokerage/component/security-position-gain-line/security-position-gain-line';
 import { SecurityQuantityCaption } from '../../../brokerage/component/security-quantity-caption/security-quantity-caption';
 import { isListedSecurityType } from '../../../instrument/utils/is-listed-security-type.util';
@@ -34,6 +36,7 @@ interface Props {
         | 'instrumentId'
         | 'externalSource'
         | 'integrationId'
+        | 'syncZone'
         | AccountAssociationEnum.INSTRUMENT
     >;
     readonly balance: number;
@@ -43,6 +46,7 @@ const BALANCE_SLOT_STYLE = { height: ACCOUNT_DETAILS_HERO_BALANCE_HEIGHT };
 
 export const AccountDetailsHero = ({ account, balance }: Props) => {
     const isAutomatic = isUntrackedOwnAccount(account);
+    const isViewOnly = isViewOnlyRow(account);
     const isHoldingProviderAccount = account.externalSource === ExternalSourceEnum.MANUAL || account.type === AccountTypeEnum.CRYPTO_SYNC;
 
     return (
@@ -73,9 +77,17 @@ export const AccountDetailsHero = ({ account, balance }: Props) => {
                 <AccountDetailsStatusLine account={account} />
             )}
 
+            {isViewOnly ? (
+                <CollapsibleChromeScrollFade>
+                    <Text className="text-sm text-secondary-foreground text-center">
+                        <Trans>Shared by a family member</Trans>
+                    </Text>
+                </CollapsibleChromeScrollFade>
+            ) : null}
+
             {isAutomatic ? <AccountDetailsAutomaticNotice /> : null}
 
-            {account.isActive || isAutomatic ? null : (
+            {account.isActive || isAutomatic || isViewOnly ? null : (
                 <Animated.View entering={MOTION_FADE_IN} exiting={MOTION_FADE_OUT}>
                     <AccountDetailsHiddenPill account={account} />
                 </Animated.View>

@@ -31,6 +31,9 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
     make: Effect.sync(() => {
         const { select, execute, ...labels } = makeHouseholdLabelQueries();
 
+        const selectIds = (sqlText: string, params: readonly (string | number)[]) =>
+            select<{ readonly id: number }>(sqlText, params).pipe(Effect.map(rows => rows.map(({ id }) => id)));
+
         const selectChunked = <T extends object>(
             ids: readonly number[],
             build: (marks: string) => string,
@@ -50,7 +53,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
         const findFamilyAccountIds = (accountIds: readonly number[], sourceZone?: string) =>
             isEmptyArray(accountIds)
                 ? Effect.succeed<readonly number[]>([])
-                : select<{ readonly id: number }>(
+                : selectIds(
                       `WITH RECURSIVE family(id) AS (
                           SELECT id FROM accounts WHERE id IN (${placeholders(accountIds)})
                           UNION
@@ -59,7 +62,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                           SELECT a.id FROM accounts a INNER JOIN family f ON a.parent_id = f.id
                       ) SELECT id FROM accounts WHERE id IN (SELECT id FROM family)${isDefined(sourceZone) ? ' AND sync_zone = ?' : ''}`,
                       isDefined(sourceZone) ? [...accountIds, sourceZone] : accountIds
-                  ).pipe(Effect.map(rows => rows.map(({ id }) => id)));
+                  );
 
         return {
             ...labels,
@@ -95,9 +98,13 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     marks =>
                         `SELECT id, sync_id AS syncId, sync_zone AS syncZone, integration_id AS integrationId FROM accounts WHERE id IN (${marks})`
                 ),
-            findPersonalAccountIds: select<{ readonly id: number }>(`SELECT id FROM accounts WHERE sync_zone = ? ORDER BY id`, [
-                PERSONAL_SYNC_ZONE
-            ]).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            findPersonalAccountIds: selectIds(`SELECT id FROM accounts WHERE sync_zone = ? ORDER BY id`, [PERSONAL_SYNC_ZONE]),
+            findLiveAccountIds: selectIds(`SELECT id FROM accounts WHERE sync_zone = ? AND deleted_at IS NULL`, [PERSONAL_SYNC_ZONE]),
+            findOwnIds: (tableName: string, syncIds: readonly string[]) =>
+                selectIds(`SELECT id FROM "${tableName}" WHERE sync_zone = ? AND sync_id IN (SELECT value FROM json_each(?))`, [
+                    PERSONAL_SYNC_ZONE,
+                    JSON.stringify(syncIds)
+                ]),
             setZone: (tableName: string, ids: readonly number[], zone: string) =>
                 executeChunked([tableName], ids, marks => `UPDATE "${tableName}" SET sync_zone = ? WHERE id IN (${marks})`, [zone]),
             setChildZone: (childTable: string, parentColumn: string, parentIds: readonly number[], zone: string) =>
@@ -128,7 +135,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = t.yield_source_account_id AND a.deleted_at IS NULL AND a.sync_zone = t.sync_zone)
                     LIMIT 1`
             ).pipe(Effect.map(isNotEmptyArray)),
-            findMisalignedTransactionIds: select<{ readonly id: number }>(
+            findMisalignedTransactionIds: selectIds(
                 `SELECT u.id FROM (SELECT DISTINCT e.transaction_id AS id
                     FROM accounts a INNER JOIN transaction_entries e ON e.account_id = a.id LEFT JOIN categories c ON c.id = e.category_id
                     WHERE a.sync_zone <> ? AND (e.sync_zone <> a.sync_zone OR (c.id IS NOT NULL AND c.sync_zone <> a.sync_zone))
@@ -154,7 +161,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     WHERE rejected_group.sync_zone <> t.sync_zone) u INNER JOIN transactions t ON t.id = u.id
                     WHERE NOT EXISTS (SELECT 1 FROM sync_pending p WHERE p.missing_sync_id = t.sync_id AND p.record_type = 'TransactionLeg')`,
                 [PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PERSONAL_SYNC_ZONE]
-            ).pipe(Effect.map(rows => rows.map(({ id }) => id))),
+            ),
             findAlignmentEntries: (transactionIds: readonly number[]) =>
                 selectChunked<HouseholdAlignmentEntryInterface>(
                     transactionIds,
@@ -190,23 +197,15 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
             setEntryCategory: (entryId: number, categoryId: number) =>
                 execute(['transaction_entries'], `UPDATE transaction_entries SET category_id = ? WHERE id = ?`, [categoryId, entryId]),
             setTransactionChildrenZone: (transactionId: number, zone: string) =>
-                Effect.all(
+                Effect.forEach(
                     [
-                        execute(['transactions'], `UPDATE transactions SET sync_zone = ? WHERE id = ?`, [zone, transactionId]),
-                        execute(['transaction_tags'], `UPDATE transaction_tags SET sync_zone = ? WHERE transaction_id = ?`, [
-                            zone,
-                            transactionId
-                        ]),
-                        execute(['transaction_receipts'], `UPDATE transaction_receipts SET sync_zone = ? WHERE transaction_id = ?`, [
-                            zone,
-                            transactionId
-                        ]),
-                        execute(
-                            ['transaction_rejected_groups'],
-                            `UPDATE transaction_rejected_groups SET sync_zone = ? WHERE transaction_id = ?`,
-                            [zone, transactionId]
-                        )
+                        ['transactions', 'id'],
+                        ['transaction_tags', 'transaction_id'],
+                        ['transaction_receipts', 'transaction_id'],
+                        ['transaction_rejected_groups', 'transaction_id']
                     ],
+                    ([tableName, column]) =>
+                        execute([tableName], `UPDATE ${tableName} SET sync_zone = ? WHERE ${column} = ?`, [zone, transactionId]),
                     { discard: true }
                 ),
             setTransactionTag: (rowId: number, tagId: number, zone: string) =>
