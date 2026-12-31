@@ -1830,6 +1830,14 @@ msgstr "Весь час"
 msgid "All Time"
 msgstr "Весь час"
 
+#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
+msgid "All your payments have a category."
+msgstr "Усі ваші платежі мають категорію."
+
+#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
+msgid "All your payments have a tag."
+msgstr "Усі ваші платежі мають тег."
+
 #: src/budget/components/budget-allocation-summary/budget-allocation-summary.tsx
 msgid "Allocated"
 msgstr "Розподілено"
@@ -5334,14 +5342,6 @@ msgstr "Кожні N місяців"
 #: src/export/components/export-csv/export-csv.tsx
 msgid "Every transaction as a spreadsheet"
 msgstr "Усі транзакції в таблиці"
-
-#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
-msgid "Every transaction has a category."
-msgstr "Кожна транзакція має категорію."
-
-#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
-msgid "Every transaction has a tag."
-msgstr "Кожна транзакція має тег."
 
 #: src/budget/constant/budget-period-rate-label.constant.ts
 msgid "every two weeks"
@@ -9976,6 +9976,7 @@ msgstr "Спільні рахунки лишаються синхронізов�
 msgid "Shared because you share all your accounts"
 msgstr "Спільний, бо ви ділитеся всіма рахунками"
 
+#: src/account/component/account-details-content/account-details-content.tsx
 #: src/account/component/account-details-hero/account-details-hero.tsx
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
 #: src/budget/components/budget-details-overview/budget-details-overview.tsx

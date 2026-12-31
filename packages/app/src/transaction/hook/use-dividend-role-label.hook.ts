@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { isViewOnlyRow } from '../../@generic/utils/is-view-only-row.util';
+
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
 
 export const useDividendRoleLabel = (transaction: TransactionWithRelationsEntityInterface) => {
@@ -18,7 +20,7 @@ export const useDividendRoleLabel = (transaction: TransactionWithRelationsEntity
 
     const bankTitle = transaction.entries.find(entry => entry.account.instrument.type !== InstrumentTypeEnum.FUND)?.account.title;
 
-    if (transaction.yieldKind !== YieldKindEnum.DIVIDEND || !isDefined(bankTitle)) {
+    if (transaction.yieldKind !== YieldKindEnum.DIVIDEND || !isDefined(bankTitle) || isViewOnlyRow(transaction)) {
         return null;
     }
 

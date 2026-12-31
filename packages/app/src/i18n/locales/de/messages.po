@@ -1830,6 +1830,14 @@ msgstr "Gesamter Zeitraum"
 msgid "All Time"
 msgstr "Gesamte Zeit"
 
+#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
+msgid "All your payments have a category."
+msgstr "Alle deine Zahlungen haben eine Kategorie."
+
+#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
+msgid "All your payments have a tag."
+msgstr "Alle deine Zahlungen haben einen Tag."
+
 #: src/budget/components/budget-allocation-summary/budget-allocation-summary.tsx
 msgid "Allocated"
 msgstr "Zugewiesen"
@@ -5334,14 +5342,6 @@ msgstr "Alle N Monate"
 #: src/export/components/export-csv/export-csv.tsx
 msgid "Every transaction as a spreadsheet"
 msgstr "Alle Transaktionen als Tabelle"
-
-#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
-msgid "Every transaction has a category."
-msgstr "Jede Transaktion hat eine Kategorie."
-
-#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
-msgid "Every transaction has a tag."
-msgstr "Jede Transaktion hat einen Tag."
 
 #: src/budget/constant/budget-period-rate-label.constant.ts
 msgid "every two weeks"
@@ -9976,6 +9976,7 @@ msgstr "Geteilte Konten bleiben synchron"
 msgid "Shared because you share all your accounts"
 msgstr "Geteilt, weil du alle deine Konten teilst"
 
+#: src/account/component/account-details-content/account-details-content.tsx
 #: src/account/component/account-details-hero/account-details-hero.tsx
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
 #: src/budget/components/budget-details-overview/budget-details-overview.tsx
