@@ -3963,6 +3963,10 @@ msgstr "Не вдалося відновити з iCloud"
 msgid "Could not restore recurring payment."
 msgstr "Не вдалося відновити регулярний платіж."
 
+#: src/import/hook/use-restore-backup.hook.ts
+msgid "Could not restore this backup"
+msgstr "Не вдалося відновити цю резервну копію"
+
 #: src/budget/components/budget-limit-changes-sheet/budget-limit-changes-sheet.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not save budget"
@@ -4007,10 +4011,6 @@ msgstr "Не вдалося зберегти угоду"
 #: src/import/components/import-csv/import-csv.tsx
 msgid "Could not select CSV file"
 msgstr "Не вдалося вибрати CSV-файл"
-
-#: src/import/hook/use-restore-backup.hook.ts
-msgid "Could not select database backup"
-msgstr "Не вдалося вибрати резервну копію бази даних"
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts

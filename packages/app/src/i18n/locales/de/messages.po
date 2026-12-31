@@ -3963,6 +3963,10 @@ msgstr "Wiederherstellen aus iCloud fehlgeschlagen"
 msgid "Could not restore recurring payment."
 msgstr "Wiederkehrende Zahlung konnte nicht wiederhergestellt werden."
 
+#: src/import/hook/use-restore-backup.hook.ts
+msgid "Could not restore this backup"
+msgstr "Diese Sicherung konnte nicht wiederhergestellt werden"
+
 #: src/budget/components/budget-limit-changes-sheet/budget-limit-changes-sheet.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
 msgid "Could not save budget"
@@ -4007,10 +4011,6 @@ msgstr "Die Transaktion konnte nicht gespeichert werden"
 #: src/import/components/import-csv/import-csv.tsx
 msgid "Could not select CSV file"
 msgstr "CSV-Datei konnte nicht ausgewählt werden"
-
-#: src/import/hook/use-restore-backup.hook.ts
-msgid "Could not select database backup"
-msgstr "Datenbanksicherung konnte nicht ausgewählt werden"
 
 #: src/transaction/hook/use-delete-transaction.hook.ts
 #: src/transaction/hook/use-revert-consolidation.hook.ts
