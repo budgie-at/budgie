@@ -13,7 +13,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SYNC_COPY_SCHEMA, SYNC_DOC_SCHEMA } from '../constant/sync-doc-schema.constant';
@@ -144,9 +144,9 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     wanted.forEach(syncId => seen.add(syncId));
                 }
 
-                const accounts = isPositiveNumber(docs.size) ? yield* mergeStores(stores, isAccount) : docs;
+                const accounts = isNotEmptyArray(syncIds) ? yield* mergeStores(stores, isAccount) : docs;
 
-                return { docs: resolveSyncAccounts(docs, recordTypes, accounts), recordTypes };
+                return { docs: resolveSyncAccounts(docs, recordTypes, accounts), recordTypes, accounts };
             }),
             findClaims: Effect.fn('SyncDocRepository.findClaims')(function* (
                 claims: readonly string[],

@@ -136,11 +136,11 @@ export const editsOf = (database: DB) => {
                     : seed.bankPairExpense(transaction, { accountId: yield* accountId(), amount, mccCategoryId });
                 yield* refresh;
             }),
-        convertExpense: (externalId: string) =>
+        convertExpense: (externalId: string, account = 'mono-to') =>
             Effect.gen(function* () {
                 const input = {
                     id: yield* idOf(`transactions WHERE external_id = '${externalId}'`),
-                    accountId: yield* accountId('mono-to'),
+                    accountId: yield* accountId(account),
                     customExchangeRate: 0,
                     feeEntries: []
                 };

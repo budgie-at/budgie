@@ -43,6 +43,7 @@ const editByUser =
 
 const editAmount = editByUser(device => device.editAmount('spent', convertToMicroUnits(7)));
 const split = editByUser(device => device.split('spent', [4, 6]));
+const transfer = editByUser(device => device.convertExpense('spent', 'savings'));
 const merge: Edit = device => device.insertMerge(`merge-${device.name}`, 'spent', 'received');
 const replace =
     (from: string, to: string): Edit =>
@@ -77,7 +78,9 @@ const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, num
     ['a merge with a split', replaceCard, both(merge, split), { card: -13, savings: 10, 'old-card': -1 }],
     ['a merge on both phones', both(merge, replaceCard), merge, { card: -13, savings: 10, 'old-card': -1 }],
     ['a payment that came later', replaceCard, payLater, { card: -18, savings: 10, 'old-card': -1 }],
+    ['a payment added just before archiving', replaceCard, both(payLater, archive), { card: -18, savings: 10, 'old-card': -1 }],
     ['an archived account', replaceCard, archive, { card: -13, savings: 10, 'old-card': -1 }],
+    ['an archived account with a transfer', replaceCard, both(transfer, archive), { card: -13, savings: 20, 'old-card': -1 }],
     ['an archived account with a split', replaceCard, both(split, archive), { card: -13, savings: 10, 'old-card': -1 }],
     ['a payment deleted before archiving', replaceCard, removeThenArchive, { card: -3, savings: 10, 'old-card': -1 }],
     ['a duplicate that an older version removed', replaceCard, both(payLater, removeDuplicate), { card: -8, savings: 10, 'old-card': -1 }],
@@ -288,9 +291,11 @@ for (const [name, onPhone, onTablet] of [
     );
 }
 
-for (const [name, onTablet] of [
-    ['archived', archive],
-    ['deleted', deleteCard]
+for (const [name, onTablet, amount] of [
+    ['archived', archive, -10],
+    ['deleted', deleteCard, -10],
+    ['archived after a split', both(split, archive), -10],
+    ['archived after a new amount', both(editAmount, archive), -7]
 ] as const) {
     it.effect(`an account that was ${name} offline is whole again when another phone restores it later`, () =>
         Effect.gen(function* () {
@@ -306,7 +311,8 @@ for (const [name, onTablet] of [
             yield* phone.publish(Number.MAX_SAFE_INTEGER, true);
             yield* TestClock.adjust(5000);
             yield* phone.restore('new-card');
-            yield* expectMoney([phone, tablet, partner, later], { card: -3, 'new-card': -10, savings: 10, 'old-card': -1 });
+            yield* phone.publish(Number.MAX_SAFE_INTEGER, true);
+            yield* expectMoney([phone, tablet, partner, later], { card: -3, 'new-card': amount, savings: 10, 'old-card': -1 });
         })
     );
 }

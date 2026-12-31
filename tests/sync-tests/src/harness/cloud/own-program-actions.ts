@@ -247,11 +247,37 @@ const textAction = onPayment(
             program.notes.set(payment.syncId, [...others, `${device.name}-${step}`]);
         }
 
+        const countDeletions = Effect.andThen(
+            device.provide(device.own.absorb()),
+            device.column<number>(`SELECT COUNT(*) AS value FROM sync_record WHERE payload LIKE '%"isRemoved":true%'`)
+        );
+        const [before] = yield* countDeletions;
+
         yield* run(turn, `UPDATE transactions SET comment = ?, updated_by = 'user' WHERE id = ?`, `${device.name}-${step}`, payment.id);
+
+        const [after] = yield* countDeletions;
+
+        if (after > before) {
+            program.flag('a comment deleted a payment', payment.syncId);
+        }
 
         return payment.syncId;
     })
 );
+
+const glimpseAction = Effect.fnUntraced(function* (turn: OwnTurnInterface) {
+    const { program, device } = turn;
+    const other = program.devices.find(({ person, name }) => person === device.person && name !== device.name);
+
+    if (isDefined(other)) {
+        yield* other.match;
+        yield* other.publish();
+    }
+
+    yield* device.fetchOwn(1 + Math.floor(program.random() * 6));
+
+    return yield* textAction(turn);
+});
 
 const receiptAction = onPayment(
     Effect.fnUntraced(function* (turn: OwnTurnInterface, { id, syncId }: OwnPaymentInterface) {
@@ -467,6 +493,7 @@ export const OWN_ACTIONS: Readonly<Record<string, OwnAction>> = {
     refund: refundAction,
     double: doubleAction,
     text: textAction,
+    glimpse: glimpseAction,
     receipt: receiptAction,
     category: categoryAction,
     delete: deleteAction,

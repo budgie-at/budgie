@@ -4,7 +4,7 @@ import * as Effect from 'effect/Effect';
 
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { openOwnFamily } from '../../harness/cloud/own-devices';
-import { expectNeverPublished, foldBothWays } from '../../harness/cloud/own-steps';
+import { deliver, expectNeverPublished, foldBothWays, syncIdOf, unseenBy } from '../../harness/cloud/own-steps';
 
 const EXPENSE = `(SELECT id FROM transactions WHERE external_id = 'tx-expense')`;
 const TAGS = 'SELECT g.title AS value FROM transaction_tags t INNER JOIN tags g ON g.id = t.tag_id ORDER BY 1';
@@ -34,6 +34,43 @@ it.effect('an edit of a payment whose new private account has not arrived publis
         yield* expectNeverPublished(published, settle, 'secret');
         yield* phone.expectBalances([-AMOUNT, AMOUNT]);
         expect(yield* tablet.state).toEqual(yield* phone.state);
+    })
+);
+
+it.effect('a comment on a payment of a transfer that arrived in part keeps the transfer', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+        const income = yield* syncIdOf(phone, 'tx-income');
+
+        yield* phone.insertMerge('transfer', 'tx-expense', 'tx-income');
+        yield* phone.publish();
+        yield* deliver(
+            tablet,
+            unseenBy(phone, tablet).filter(({ syncId }) => syncId !== income)
+        );
+        yield* tablet.edit(`UPDATE transactions SET comment = 'rent', updated_by = 'user' WHERE external_id = 'tx-expense'`);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* settle;
+        yield* phone.expectCount("transactions WHERE sync_id = 'transfer' AND deleted_at IS NULL", 1);
+        expect(yield* tablet.state).toEqual(yield* phone.state);
+    })
+);
+
+it.effect('touching a deleted payment does not date its deletion again', () =>
+    Effect.gen(function* () {
+        const { phone, settle } = yield* openOwnFamily;
+        const expense = yield* syncIdOf(phone, 'tx-expense');
+        const readGone = () => phone.zone.records.get(expense)?.record.doc['GONE'];
+
+        yield* phone.remove('tx-expense');
+        yield* settle;
+
+        const gone = readGone();
+
+        yield* phone.edit(`UPDATE transactions SET comment = 'rent', updated_by = 'user' WHERE external_id = 'tx-expense'`);
+        yield* settle;
+        expect(gone?.[0]['isRemoved']).toBe(true);
+        expect(readGone()).toEqual(gone);
     })
 );
 

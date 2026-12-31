@@ -13,11 +13,11 @@ import { queryRows } from './share-harness';
 import type { OwnAccountInterface, OwnPaymentInterface, OwnProgramInterface, OwnSay } from './own-program-state';
 
 const CALM =
-    'fetch fetch fetch part publish publish publish half late share unshare text receipt category amount amount split move delete create create create transfer convert match match match refund double undo dropAccount replace replace replace replace replace leave remove end join join full full lose archive archive label label tag tag limit limit rule rule debt debt attach attach attach'.split(
+    'fetch fetch fetch part publish publish publish half late share unshare text receipt category amount amount split move delete create create create transfer convert match match match refund double undo dropAccount replace replace replace replace replace leave remove end join join glimpse glimpse full full lose archive archive label label tag tag limit limit rule rule debt debt attach attach attach'.split(
         ' '
     );
 const STRESS =
-    'fetch part part publish half half late share share unshare unshare move text receipt receipt match match match refund double undo undo leave remove join join full lose dropAccount replace replace replace replace replace split archive archive archive label tag limit limit rule debt debt attach attach'.split(
+    'fetch part part publish half half glimpse glimpse late share share unshare unshare move text receipt receipt match match match refund double undo undo leave remove join join full lose dropAccount replace replace replace replace replace split archive archive archive label tag limit limit rule debt debt attach attach'.split(
         ' '
     );
 

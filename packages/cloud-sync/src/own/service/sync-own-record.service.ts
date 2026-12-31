@@ -189,9 +189,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const findNeighbours = Effect.fnUntraced(function* (recordType: SyncAggregateRecordType, syncIds: readonly string[]) {
             const links = recordType === SyncRecordTypeEnum.TRANSACTION ? yield* docRepository.findLinks(syncIds) : [];
             const linked = [...new Set([...syncIds, ...links.flatMap(({ source, parent }) => [source, parent])])];
-            const { docs } = yield* docRepository.findGroup(linked);
+            const { docs, accounts } = yield* docRepository.findGroup(linked);
 
-            return { syncIds: [...new Set([...linked, ...docs.keys()])], links, docs };
+            return { syncIds: [...new Set([...linked, ...docs.keys()])], links, docs, accounts };
         });
 
         const findWholeGroup = Effect.fnUntraced(function* (recordType: SyncAggregateRecordType, start: readonly string[]) {
@@ -249,7 +249,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
             const now = yield* Clock.currentTimeMillis;
             const device = yield* getDevice;
-            const { syncIds, links, docs } = yield* findWholeGroup(
+            const { syncIds, links, docs, accounts } = yield* findWholeGroup(
                 recordType,
                 batch.map(({ syncId }) => syncId)
             );
@@ -270,13 +270,15 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 pending.flatMap(({ syncId }) => Object.values(project(syncId)).flatMap(listSyncReferences))
             );
             const readUnits = (syncId: string, row: SyncRowStateInterface) => {
-                const doc = docs.get(syncId);
+                const doc = docs.get(syncId) ?? {};
                 const expected = project(syncId);
                 const waitingSources = graph.listSources(syncId).filter(source => held.has(source) && !row.sources.includes(source));
-                const isMerge = isDefined(doc?.[SYNC_UNIT.CORE]) ? isNotEmptyArray(listMergeSources(doc)) : !row.isFold;
+                const isMerge = isDefined(doc[SYNC_UNIT.CORE]) ? isNotEmptyArray(listMergeSources(doc)) : !row.isFold;
                 const isRemoved =
                     recordType === SyncRecordTypeEnum.TRANSACTION &&
                     isDefined(row.fields['deletedAt']) &&
+                    isDefined(expected[SYNC_UNIT.GONE]?.['deletedAt']) === isSyncDocGone(doc) &&
+                    doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] !== true &&
                     !readSyncLines(row.fields['entries']).some(line => isDefined(line['deletedAt']));
                 const units = {
                     ...Object.fromEntries(
@@ -304,6 +306,18 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                         return [unit, isSameWaitingParent ? expected[unit] : kept];
                     })
                 );
+            };
+            const isArchivedWithAccount = (line: EncodedSyncFieldsType) =>
+                Number(line['deletedAt']) >= Number(accounts.get(`${line['accountSyncId']}`)?.[SYNC_UNIT.GONE]?.[0]['deletedAt']);
+            const omitArchive = (edit: SyncDocType): SyncDocType => {
+                const { [SYNC_UNIT.CORE]: core, [SYNC_UNIT.GONE]: _gone, ...units } = edit;
+                const lines = readSyncLines(core?.[0]['entries']);
+                const isHidden = lines.some(isArchivedWithAccount) && lines.every(line => isDefined(line['deletedAt']));
+                const entries = lines.map(line => omitSyncFields(line, isArchivedWithAccount(line) ? ['deletedAt'] : []));
+
+                return isDefined(core) && isHidden
+                    ? { ...units, [SYNC_UNIT.CORE]: [{ ...core[0], entries: JSON.stringify(entries) }, core[1]] }
+                    : edit;
             };
             const listChangedUnits = (syncId: string, actual: Readonly<Record<string, EncodedSyncFieldsType>>) => {
                 const marked = docs.has(syncId) ? marks.get(syncId) : [];
@@ -367,7 +381,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const edited = mergeEdits();
             const editedGraph = buildSyncMergeGraph(edited);
 
-            yield* saveWaiting(recordType, edits);
+            yield* saveWaiting(recordType, new Map([...edits].map(([syncId, edit]) => [syncId, omitArchive(edit)])));
             yield* markRepository.forgetChanges(PERSONAL_SYNC_ZONE, readable);
             yield* pendingRepository.removePendingBatch(
                 readable
