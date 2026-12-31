@@ -36,7 +36,7 @@ interface Props {
 
 export const TagsSelectorStep = (props: Props) => {
     const {
-        params,
+        params: { excludeTagIds = [], title, description, singleSelect = false, enablePrimarySelection = false },
         selection: { selected, primaryTagId },
         search,
         dispatch,
@@ -44,7 +44,6 @@ export const TagsSelectorStep = (props: Props) => {
         onCreate,
         onCommit
     } = props;
-    const { excludeTagIds = [], title, description, singleSelect = false, enablePrimarySelection = false } = params;
     const { t } = useLingui();
     const listStyle = useMorphingSheetListHeight(MORPHING_SHEET_SELECTOR_HEIGHT_RATIO);
     const commit = useMorphingSheetCommit(onCommit);
@@ -78,6 +77,8 @@ export const TagsSelectorStep = (props: Props) => {
         void 0
     );
 
+    const isCreateRowVisible = isNotEmptyArray(visibleTags) || !isNotEmptyString(query);
+
     const doneAction = singleSelect ? null : (
         <SheetHeaderAction label={t`Done`} onPress={handleDone} testID={TagsSelectorModalSelector.DoneButton} />
     );
@@ -106,9 +107,7 @@ export const TagsSelectorStep = (props: Props) => {
                 <SelectorModalDescription title={title} description={description}>
                     <SurfaceSettledSlot>
                         <TagsSelectContent
-                            {...((isNotEmptyArray(visibleTags) || !isNotEmptyString(query)) && {
-                                header: <TagCreateRow onPress={onCreate} />
-                            })}
+                            {...(isCreateRowVisible && { header: <TagCreateRow onPress={onCreate} /> })}
                             listEmptyComponent={listEmptyComponent}
                             data={visibleTags}
                             selectedTagIds={selected}
