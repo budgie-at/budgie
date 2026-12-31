@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { IS_VIEW_COLLAPSABLE } from '../../../@generic/constant/is-view-collapsable.constant';
 import { cn } from '../../../@generic/utils/cn.util';
 import { FinanceChatSuggestionChip } from '../finance-chat-suggestion-chip/finance-chat-suggestion-chip';
 
@@ -17,6 +18,7 @@ export const FinanceChatSuggestionList = ({ descriptors, isReady }: Props) => {
 
     return (
         <View
+            collapsable={IS_VIEW_COLLAPSABLE}
             className={cn('flex-row flex-wrap justify-center gap-[8px]', isHidden && 'opacity-0')}
             pointerEvents={pointerEvents}
             accessibilityElementsHidden={isHidden}

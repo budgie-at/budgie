@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { IS_VIEW_COLLAPSABLE } from '../../constant/is-view-collapsable.constant';
 import { cn } from '../../utils/cn.util';
 
 interface Props {
@@ -11,7 +12,6 @@ interface Props {
     readonly loadingIndicator?: ReactNode;
 }
 
-const IS_CONTENT_COLLAPSABLE = Platform.OS !== 'android';
 const DEFAULT_LOADING_INDICATOR = <ActivityIndicator size="small" style={StyleSheet.absoluteFill} />;
 
 export const LoadingContent = ({
@@ -28,7 +28,7 @@ export const LoadingContent = ({
     return (
         <View accessibilityState={accessibilityState} className={containerClassName}>
             <View
-                collapsable={IS_CONTENT_COLLAPSABLE}
+                collapsable={IS_VIEW_COLLAPSABLE}
                 pointerEvents={contentPointerEvents}
                 accessibilityElementsHidden={isLoading}
                 importantForAccessibility={contentImportantForAccessibility}
