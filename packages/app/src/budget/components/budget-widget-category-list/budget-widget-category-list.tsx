@@ -3,6 +3,7 @@ import { Text, View, useWindowDimensions } from 'react-native';
 
 import { isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
+import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
 import { BudgetSelector } from '../../budget.selector';
 import { getBudgetCategorySpent } from '../../utils/get-budget-category-spent.util';
 import { selectBudgetWidgetChips } from '../../utils/select-budget-widget-chips.util';
@@ -21,6 +22,7 @@ interface Props {
 
 export const BudgetWidgetCategoryList = ({ categoryLimits, spentByCategory, categoryTitlesById }: Props) => {
     const { fontScale } = useWindowDimensions();
+    const isStacked = useIsLargeTextSize();
     const spentByCategoryMap = new Map(spentByCategory.map(entry => [entry.categoryId, entry.spent]));
     const maxChips = fontScale > LARGE_TEXT_FONT_SCALE ? 1 : WIDGET_CHIPS_MAX;
     const { visible: visibleCategoryLimits, hiddenCount: hiddenCategoryCount } = selectBudgetWidgetChips(
@@ -33,8 +35,10 @@ export const BudgetWidgetCategoryList = ({ categoryLimits, spentByCategory, cate
         return null;
     }
 
+    const containerClassName = isStacked ? 'gap-y-xxs' : 'flex-row items-center gap-x-lg';
+
     return (
-        <View className="flex-row items-center gap-x-lg">
+        <View className={containerClassName}>
             {visibleCategoryLimits.map(limit => (
                 <BudgetWidgetCategoryChip
                     key={limit.categoryId}
