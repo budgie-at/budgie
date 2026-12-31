@@ -88,9 +88,10 @@ export class AccountService extends Context.Service<AccountService>()('@budgie/l
         const processBatch = Effect.fn('AccountService.processBatch')(
             function* (batch: LiabilityAccountCreateInputInterface[]) {
                 const [{ count }] = yield* accountRepository.count;
-                const accounts = yield* accountRepository.bulkCreate(
+                const createdAccounts = yield* accountRepository.bulkCreate(
                     batch.map((input, index) => ({ ...input, order: count + index + 1, nature: AccountNatureEnum.LIABILITY }))
                 );
+                const accounts = [...createdAccounts].sort((first, second) => first.order - second.order);
 
                 yield* Effect.forEach(accounts, (account, index) => adjustBalanceTo(account.id, batch[index].currentBalance), {
                     concurrency: 'unbounded'

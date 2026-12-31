@@ -165,7 +165,8 @@ export class DatabaseImportService extends Context.Service<DatabaseImportService
                 deleteDatabaseFiles(probePath);
 
                 return yield* resolveBackupFile(sourceUri).pipe(
-                    Effect.flatMap(backupUri => Effect.promise(() => new File(backupUri).copy(new File(probePath)))),
+                    Effect.tap(backupUri => Effect.promise(() => new File(backupUri).copy(new File(probePath)))),
+                    Effect.flatMap(backupUri => copyFileIfExists(`${backupUri}-wal`, `${probePath}-wal`)),
                     Effect.andThen(readProbeDatabase(backupPin)),
                     Effect.scoped,
                     Effect.catchTags({ DatabaseOpenError: () => Effect.succeed(false), SqlError: () => Effect.succeed(false) }),
