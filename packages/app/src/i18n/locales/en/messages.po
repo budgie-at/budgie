@@ -10984,12 +10984,11 @@ msgstr "This backup archive does not contain a Budgie database."
 msgid "This backup could not be opened with your current PIN."
 msgstr "This backup could not be opened with your current PIN."
 
-#: src/import/component/import-backup-pin/import-backup-pin.tsx
-#: src/import/hook/use-import-error-handlers.hook.ts
-msgid "This backup was made by an older Budgie version and cannot be imported."
-msgstr "This backup was made by an older Budgie version and cannot be imported."
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
+msgid "This backup was made by a newer Budgie version. Update the app and try again."
+msgstr "This backup was made by a newer Budgie version. Update the app and try again."
 
-#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/@generic/drizzle/utils/get-unsupported-backup-message.util.ts
 msgid "This backup was made by an older Budgie version and cannot be restored."
 msgstr "This backup was made by an older Budgie version and cannot be restored."
 
