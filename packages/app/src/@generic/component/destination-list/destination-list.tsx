@@ -2,6 +2,7 @@ import { ScrollView, View } from 'react-native';
 
 import { EmptyFn, isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { IS_VIEW_COLLAPSABLE } from '../../constant/is-view-collapsable.constant';
 import { useSheetBottomInset } from '../../hook/use-sheet-bottom-inset.hook';
 import { useStickyDefinedValue } from '../../hook/use-sticky-defined-value.hook';
 import { cn } from '../../utils/cn.util';
@@ -93,7 +94,11 @@ export const DestinationList = <T extends IdInterface>({
     };
 
     return (
-        <View className={cn('flex-1 px-3xl', isPending && 'opacity-50')} accessibilityState={accessibilityState}>
+        <View
+            collapsable={IS_VIEW_COLLAPSABLE}
+            className={cn('flex-1 px-3xl', isPending && 'opacity-50')}
+            accessibilityState={accessibilityState}
+        >
             <SelectorList data={rows} keyExtractor={keyExtractor} renderItem={renderItem} options={listOptions} />
         </View>
     );
