@@ -26,6 +26,10 @@ msgstr "Interrupteur « Inclure dans le patrimoine » pour chaque compte, afin q
 msgid "“Last Month” always means the most-recent COMPLETED month — never the half-finished current one"
 msgstr "« Mois dernier » désigne toujours le mois complet le plus récent — jamais le mois en cours"
 
+#: src/generic/component/donate-link/donate-link.tsx
+msgid "(opens in a new tab)"
+msgstr "(s’ouvre dans un nouvel onglet)"
+
 #: src/generic/component/blog-card/blog-card.tsx
 msgid "{readingTimeMinutes} min read"
 msgstr "{readingTimeMinutes} min de lecture"
@@ -8011,6 +8015,11 @@ msgstr "Tout faire à la main"
 #: src/app/[lang]/features/monobank-sync/page.tsx
 msgid "Don't trust us. Check."
 msgstr "Ne nous croyez pas. Vérifiez."
+
+#: src/generic/component/stand-with-ukraine-link/stand-with-ukraine-link.tsx
+#: src/generic/component/ukraine-section/ukraine-section.tsx
+msgid "Donate to Come Back Alive"
+msgstr "Faire un don à Come Back Alive"
 
 #: src/app/[lang]/features/home-screen-widgets/page.tsx
 msgid "Dots"
@@ -16405,6 +16414,10 @@ msgstr "Autonomie : combien de temps durera mon argent ?"
 msgid "Runway: one verdict instead of a dashboard"
 msgstr "Runway : un verdict plutôt qu'un tableau de bord"
 
+#: src/generic/component/ukraine-section/ukraine-section.tsx
+msgid "russia must lose.<0/>Ukraine must win."
+msgstr "La russie doit perdre.<0/>L’Ukraine doit gagner."
+
 #: src/app/[lang]/features/privatbank-import/page.tsx
 msgid "Safe"
 msgstr "Sûr"
@@ -17755,6 +17768,10 @@ msgstr "Les récompenses de staking, Earn et de distribution sont étiquetées c
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Staking, Earn and distribution rewards that sync from Binance are tagged as passive income. You can see what they earned over time in <0>passive income tracking</0>."
 msgstr "Les récompenses de staking, Earn et de distribution synchronisées depuis Binance sont étiquetées comme revenus passifs. Vous pouvez voir ce qu'elles ont rapporté dans le temps dans <0>le suivi des revenus passifs</0>."
+
+#: src/generic/component/stand-with-ukraine-link/stand-with-ukraine-link.tsx
+msgid "Stand with Ukraine"
+msgstr "Soutenez l’Ukraine"
 
 #: src/app/[lang]/blog/local-first-movement-developers/page.tsx
 msgid "Standard offline mode caches server responses temporarily while keeping a remote server as authority. Local-first software treats your device’s local database as the primary source of truth, allowing full read/write functionality without connectivity and treating sync as peer replication."
@@ -20470,6 +20487,10 @@ msgstr "Comptes UAH et EUR dans une app de budget : guide UE 2026"
 #: src/app/[lang]/features/primary-tag/opengraph-image.tsx
 msgid "ui"
 msgstr "interface"
+
+#: src/generic/component/ukraine-section/ukraine-section.tsx
+msgid "Ukraine is defending its people and its freedom. Every dollar helps its defenders."
+msgstr "L’Ukraine défend son peuple et sa liberté. Chaque euro aide ses défenseurs."
 
 #: src/app/[lang]/blog/uah-eur-budget-ukrainians-in-eu/page.tsx
 msgid "Ukrainian Banks: Live Monobank Sync & Privat24 Excel Imports"

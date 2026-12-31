@@ -420,6 +420,31 @@ const checkUseCaseDiscovery = () => {
     }
 };
 
+const checkUkraineSupport = () => {
+    const readComponent = name => readFileSync(join(SRC_ROOT, 'generic', 'component', name, `${name}.tsx`), 'utf8');
+    const storySource = readFileSync(join(SRC_ROOT, 'stage', 'component', 'home-story', 'home-story.tsx'), 'utf8');
+    const homeSource = readFileSync(join(LANG_APP_ROOT, 'page.tsx'), 'utf8');
+    const donateSource = readComponent('donate-link');
+
+    if (
+        !homeSource.includes('<HomeStory') ||
+        !storySource.includes('<StandWithUkraineLink') ||
+        !readComponent('stand-with-ukraine-link').includes('<DonateLink')
+    ) {
+        fail('The first screen of the home page must link to the donation page');
+    }
+
+    if (!homeSource.includes('<UkraineSection') || !readComponent('ukraine-section').includes('<DonateLink')) {
+        fail('The closing section of the home page must link to the donation page');
+    }
+
+    for (const url of ['https://savelife.in.ua/donate/', 'https://savelife.in.ua/en/donate-en/']) {
+        if (!donateSource.includes(`'${url}'`) || !donateSource.includes('href={href}')) {
+            fail(`DonateLink must open ${url}`);
+        }
+    }
+};
+
 const checkFastlaneAso = () => {
     const limits = {
         ios: {
@@ -485,6 +510,7 @@ checkContentDepthAndUniqueness();
 checkMetadataAndHygiene();
 checkBannedTermsAndLinks();
 checkUseCaseDiscovery();
+checkUkraineSupport();
 checkFastlaneAso();
 
 if (errors.length > 0) {

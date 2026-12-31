@@ -10,6 +10,7 @@ import { FaqSection } from '../../generic/component/faq-section/faq-section';
 import { JsonLd } from '../../generic/component/json-ld/json-ld';
 import { ProofBand } from '../../generic/component/proof-band/proof-band';
 import { TestimonialsSection } from '../../generic/component/testimonials-section/testimonials-section';
+import { UkraineSection } from '../../generic/component/ukraine-section/ukraine-section';
 import { BASE_URL, OG_LOCALE_MAP } from '../../generic/constant/seo.constant';
 import { buildAlternates } from '../../generic/utils/build-alternates.util';
 import { buildLandingJsonLd } from '../../generic/utils/build-landing-json-ld.util';
@@ -171,6 +172,8 @@ export default async function LandingPage(props: PageLangParam) {
                 <BlogSection locale={lang} />
 
                 <CtaSection />
+
+                <UkraineSection />
             </div>
         </main>
     );
