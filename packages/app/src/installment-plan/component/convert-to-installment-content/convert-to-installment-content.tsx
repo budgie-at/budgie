@@ -2,18 +2,19 @@ import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { useLingui } from '@lingui/react/macro';
 import * as Schema from 'effect/Schema';
 import { FormProvider, useForm } from 'react-hook-form';
-import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
+import { View } from 'react-native';
+import Animated, { LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
-import { ENTRANCE_DURATION, ENTRANCE_REDUCED_DURATION } from '../../../@generic/constant/entrance-motion.constant';
+import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
+import { ENTRANCE_DURATION } from '../../../@generic/constant/entrance-motion.constant';
 import { EASE_OUT } from '../../../@generic/constant/motion.constant';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { ConvertToInstallmentFormSchema } from '../../constant/convert-to-installment-form-schema.constant';
 import { useInstallmentAmountLabel } from '../../hook/use-installment-amount-label.hook';
 import { useInstallmentSplit } from '../../hook/use-installment-split.hook';
-import { useSheetScroll } from '../../hook/use-sheet-scroll.hook';
 import { ConvertToInstallmentCreateButton } from '../convert-to-installment-create-button/convert-to-installment-create-button';
 import { ConvertToInstallmentFee } from '../convert-to-installment-fee/convert-to-installment-fee';
 import { ConvertToInstallmentHeader } from '../convert-to-installment-header/convert-to-installment-header';
@@ -31,8 +32,6 @@ interface Props {
 
 const DEFAULT_INSTALLMENT_COUNT = 3;
 const FIRST_PART_TITLE_PREFIX = /^Платіж\s+/u;
-const ENTERING = FadeIn.duration(ENTRANCE_DURATION).easing(EASE_OUT);
-const EXITING = FadeOut.duration(ENTRANCE_REDUCED_DURATION).easing(EASE_OUT);
 const FEE_LAYOUT = LinearTransition.duration(ENTRANCE_DURATION).easing(EASE_OUT);
 
 export const ConvertToInstallmentContent = ({ params, onCommit }: Props) => {
@@ -50,7 +49,6 @@ export const ConvertToInstallmentContent = ({ params, onCommit }: Props) => {
         }
     });
     const split = useInstallmentSplit(form.control, params.amount);
-    const { scrollViewProps, sheetStyle, isKeyboardVisible, isScrolled, isFeeShown, ...scrollHandlers } = useSheetScroll();
     const formatAmount = useInstallmentAmountLabel();
 
     const handleSelectCount = (count: number) => void form.setValue('installmentCount', count, { shouldValidate: true });
@@ -62,56 +60,28 @@ export const ConvertToInstallmentContent = ({ params, onCommit }: Props) => {
     return (
         <FormProvider {...form}>
             <LayoutAnimationConfig skipEntering>
-                <View style={sheetStyle}>
-                    <ConvertToInstallmentHeader params={params} />
-                    {isScrolled ? (
-                        <View
-                            className="z-10 -mb-[40px] h-[40px] bg-linear-to-b from-sheet-surface via-sheet-surface to-sheet-surface/0"
-                            pointerEvents="none"
-                        />
-                    ) : null}
-                    <ScrollView
-                        {...scrollViewProps}
-                        className="shrink"
-                        keyboardShouldPersistTaps="handled"
-                        showsVerticalScrollIndicator={false}
-                        showsHorizontalScrollIndicator={false}
-                        bounces={false}
-                    >
-                        <View className="gap-y-3xl px-3xl pt-3xl pb-7xl">
-                            <ConvertToInstallmentParts params={params} split={split} recoveryNote={recoveryNote} />
-                            <View className="gap-y-lg">
-                                <InstallmentCountPicker selectedCount={split.installmentCount} onSelect={handleSelectCount} />
-                                {split.isSplittable ? (
-                                    <InstallmentTimeline operatedAt={params.operatedAt} installmentCount={split.installmentCount} />
-                                ) : null}
-                            </View>
-                            {isFeeShown ? (
-                                <Animated.View
-                                    className="overflow-hidden rounded-[28px]"
-                                    entering={ENTERING}
-                                    exiting={EXITING}
-                                    layout={FEE_LAYOUT}
-                                    onLayout={scrollHandlers.handleFeeLayout}
-                                >
-                                    <ConvertToInstallmentFee
-                                        instrumentSymbol={params.instrumentSymbol}
-                                        split={split}
-                                        onEditingChange={scrollHandlers.handleFeeEditingChange}
-                                    />
-                                </Animated.View>
-                            ) : null}
-                        </View>
-                    </ScrollView>
-                    {isKeyboardVisible ? (
-                        <View
-                            className="absolute inset-x-0 bottom-0 h-[24px] bg-linear-to-b from-sheet-surface/0 to-sheet-surface"
-                            pointerEvents="none"
-                        />
-                    ) : (
+                <ScrollableSheetCard
+                    header={<SheetTitleRow title={t`Pay in parts`} />}
+                    ratio={1}
+                    contentClassName="gap-y-md px-3xl"
+                    footer={
                         <ConvertToInstallmentCreateButton params={params} split={split} recoveryNote={recoveryNote} onResolve={commit} />
-                    )}
-                </View>
+                    }
+                >
+                    <View className="gap-y-3xl">
+                        <ConvertToInstallmentHeader params={params} />
+                        <ConvertToInstallmentParts params={params} split={split} recoveryNote={recoveryNote} />
+                    </View>
+                    <View className="gap-y-md">
+                        <InstallmentCountPicker selectedCount={split.installmentCount} onSelect={handleSelectCount} />
+                        {split.isSplittable ? (
+                            <InstallmentTimeline operatedAt={params.operatedAt} installmentCount={split.installmentCount} />
+                        ) : null}
+                    </View>
+                    <Animated.View className="overflow-hidden rounded-[28px]" layout={FEE_LAYOUT}>
+                        <ConvertToInstallmentFee instrumentSymbol={params.instrumentSymbol} split={split} />
+                    </Animated.View>
+                </ScrollableSheetCard>
             </LayoutAnimationConfig>
         </FormProvider>
     );

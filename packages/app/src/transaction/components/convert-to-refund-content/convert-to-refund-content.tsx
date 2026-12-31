@@ -1,12 +1,17 @@
 import { TransactionConsolidationTypeEnum, UserIconNameEnum } from '@budgie/contracts';
-import { Trans, useLingui } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react/macro';
 import { useDeferredValue, useState } from 'react';
-import { Text } from 'react-native';
+import { View } from 'react-native';
 
 import { isDefined, isEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
+import { EmptyState } from '../../../@generic/component/empty-state/empty-state';
+import { GroupedListSectionTitle } from '../../../@generic/component/grouped-list-section-title/grouped-list-section-title';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
-import { SearchInput } from '../../../@generic/component/search-input/search-input';
+import { SelectorSearchRow } from '../../../@generic/component/selector-search-row/selector-search-row';
+import { SheetScrollView } from '../../../@generic/component/sheet-scroll-view/sheet-scroll-view';
+import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { useMorphingSheetDismiss } from '../../../@generic/context/morphing-sheet.context';
 import { ConvertToRefundModalSelector } from '../../../app/convert-to-refund-modal.selector';
 import { useConvertToRefundAction } from '../../hook/use-convert-to-refund-action.hook';
@@ -15,12 +20,9 @@ import { useGetTransactionByIdQuery } from '../../query/use-get-transaction-by-i
 import { useRefundableExpenseCandidatesQuery } from '../../query/use-refundable-expense-candidates.query';
 import { getTransactionListRowPosition } from '../../utils/get-transaction-list-row-position.util';
 import { ConvertToRefundFooter } from '../convert-to-refund-footer/convert-to-refund-footer';
-import { ConvertToRefundHeader } from '../convert-to-refund-header/convert-to-refund-header';
 import { TransactionPickerContext } from '../transaction-picker-context/transaction-picker-context';
-import { TransactionPickerEmpty } from '../transaction-picker-empty/transaction-picker-empty';
 import { TransactionPickerFailure } from '../transaction-picker-failure/transaction-picker-failure';
 import { TransactionPickerRow } from '../transaction-picker-row/transaction-picker-row';
-import { TransactionPickerSheet } from '../transaction-picker-sheet/transaction-picker-sheet';
 
 import type { TransactionPickerItemInterface } from '../../interface/transaction-picker-item.interface';
 
@@ -48,15 +50,12 @@ export const ConvertToRefundContent = ({ refundIncomeTransactionId, onCommit }: 
 
     const revertRefund = useRevertConsolidation(transaction?.consolidationParentTransactionId ?? refundIncomeTransactionId, dismiss, true);
     const { convert, isLoading: isConverting } = useConvertToRefundAction(refundIncomeTransactionId, selectedCandidate, onCommit);
-    const handleDone = showRevert ? dismiss : convert;
-    const isDoneDisabled = isConverting || (!showRevert && !isDefined(selectedCandidate));
     const showEmpty = isEmptyArray(candidates) && !isNotEmptyString(errorMessage);
 
     return (
-        <TransactionPickerSheet
-            header={<ConvertToRefundHeader onClose={dismiss} onConfirm={handleDone} disabled={isDoneDisabled} isLoading={isConverting} />}
-            testID={ConvertToRefundModalSelector.Picker}
-            pinnedFooter={
+        <SheetSurface
+            header={<SheetTitleRow title={t`Refund`} closeLabel={t`Cancel`} disabled={isConverting} />}
+            footer={
                 <ConvertToRefundFooter
                     selectedCandidate={selectedCandidate}
                     showRevert={showRevert}
@@ -66,47 +65,38 @@ export const ConvertToRefundContent = ({ refundIncomeTransactionId, onCommit }: 
                 />
             }
         >
-            <TransactionPickerContext
-                transactionId={refundIncomeTransactionId}
-                labelClassName="text-[17px] font-semibold text-positive-strong"
-            />
-            <SearchInput
-                value={search}
-                allowFontScaling
-                maxFontSizeMultiplier={1.3}
-                containerClassName="h-auto min-h-[50px] py-sm"
-                placeholder={t`Search expenses`}
-                onChangeText={handleSearchChange}
-                testID={ConvertToRefundModalSelector.SearchInput}
-            />
-            <Text
-                dynamicTypeRamp="footnote"
-                maxFontSizeMultiplier={1.3}
-                accessibilityRole="header"
-                className="pt-xl text-[13px] font-semibold text-secondary-foreground"
-            >
-                <Trans>Original expense</Trans>
-            </Text>
-            <LoadingContent isLoading={isLoading} containerClassName="grow shrink-0 pt-xl">
-                {isNotEmptyString(errorMessage) ? <TransactionPickerFailure onRetry={retry} /> : null}
-                {showEmpty ? (
-                    <TransactionPickerEmpty
-                        icon={UserIconNameEnum.SearchX}
-                        title={t`No matching expenses`}
-                        description={t`Try a different merchant, amount, or date.`}
-                    />
-                ) : null}
-                {candidates.map((candidate, index) => (
-                    <TransactionPickerRow
-                        key={candidate.id}
-                        position={getTransactionListRowPosition(index, candidates.length)}
-                        item={candidate}
-                        isSelected={selectedCandidate?.id === candidate.id}
-                        onPress={setSelectedCandidate}
-                        testID={ConvertToRefundModalSelector.CandidateRow(candidate.id)}
-                    />
-                ))}
-            </LoadingContent>
-        </TransactionPickerSheet>
+            <SheetScrollView className="flex-1" contentContainerClassName="grow px-3xl" testID={ConvertToRefundModalSelector.Picker}>
+                <TransactionPickerContext transactionId={refundIncomeTransactionId} label={t`Refund`} />
+                <SelectorSearchRow
+                    search={search}
+                    onSearchChange={handleSearchChange}
+                    placeholder={t`Search expenses`}
+                    testID={ConvertToRefundModalSelector.SearchInput}
+                />
+                <View className="-mx-3xl pt-3xl">
+                    <GroupedListSectionTitle title={t`Original expense`} />
+                </View>
+                <LoadingContent isLoading={isLoading} containerClassName="grow shrink-0">
+                    {isNotEmptyString(errorMessage) ? <TransactionPickerFailure onRetry={retry} /> : null}
+                    {showEmpty ? (
+                        <EmptyState
+                            circleIcon={UserIconNameEnum.SearchX}
+                            title={t`No matching expenses`}
+                            description={t`Try a different merchant, amount, or date.`}
+                        />
+                    ) : null}
+                    {candidates.map((candidate, index) => (
+                        <TransactionPickerRow
+                            key={candidate.id}
+                            position={getTransactionListRowPosition(index, candidates.length)}
+                            item={candidate}
+                            isSelected={selectedCandidate?.id === candidate.id}
+                            onPress={setSelectedCandidate}
+                            testID={ConvertToRefundModalSelector.CandidateRow(candidate.id)}
+                        />
+                    ))}
+                </LoadingContent>
+            </SheetScrollView>
+        </SheetSurface>
     );
 };

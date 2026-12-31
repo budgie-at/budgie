@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SelectorRowKindEnum } from '../../enum/selector-row-kind.enum';
-import { useFormsheetListContentStyle } from '../../hook/use-formsheet-list-content-style/use-formsheet-list-content-style.hook';
 import { useSectionIndex } from '../../hook/use-section-index/use-section-index.hook';
 import { cn } from '../../utils/cn.util';
 import { flattenSelectorSections } from '../../utils/flatten-selector-sections.util';
@@ -12,7 +11,6 @@ import { GroupedListItem } from '../grouped-list-item/grouped-list-item';
 import { GroupedListSectionTitle } from '../grouped-list-section-title/grouped-list-section-title';
 import { SectionIndexRail } from '../section-index-rail/section-index-rail';
 import { SelectorList } from '../selector-list/selector-list';
-import { SheetBottomFade } from '../sheet-bottom-fade/sheet-bottom-fade';
 import { SheetSurface } from '../sheet-surface/sheet-surface';
 import { SurfaceSettledSlot } from '../surface-settled-slot/surface-settled-slot';
 
@@ -22,17 +20,17 @@ import type { ReactElement } from 'react';
 
 interface Props<T> {
     readonly header: ReactElement;
+    readonly footer?: ReactElement;
     readonly sections: readonly SelectorSectionInterface<T>[];
     readonly keyExtractor: (item: T) => string;
     readonly renderItem: (item: T) => ReactElement;
     readonly emptyState: ReactElement;
     readonly query: string;
     readonly extraData?: unknown;
-    readonly className?: string;
 }
 
 const ESTIMATED_ROW_HEIGHT = 60;
-const RAIL_GUTTER = 30;
+const RAIL_CONTENT_STYLE = { paddingRight: 30 };
 const RAIL_POSITION_STYLE = { top: 0, right: 4, bottom: 24 };
 
 const rowKeyExtractor = <T,>(row: SelectorListRowInterface<T>) => row.key;
@@ -41,19 +39,17 @@ const getRowType = <T,>(row: SelectorListRowInterface<T>) => (isDefined(row.item
 
 export const SearchableSelectorList = <T,>({
     header,
+    footer,
     sections,
     keyExtractor,
     renderItem,
     emptyState,
     query,
-    extraData,
-    className
+    extraData
 }: Props<T>) => {
-    const contentContainerStyle = useFormsheetListContentStyle();
     const rows = flattenSelectorSections(sections, keyExtractor);
     const { listRef, sectionLetters, visibleLetter, handleSectionLetter, handleViewableItemsChanged } = useSectionIndex(rows);
     const hasRail = isNotEmptyArray(sectionLetters);
-    const listContentStyle = hasRail ? { ...contentContainerStyle, paddingRight: RAIL_GUTTER } : contentContainerStyle;
 
     const renderRow = ({ item: row }: { item: SelectorListRowInterface<T> }) =>
         isDefined(row.item) ? (
@@ -71,7 +67,7 @@ export const SearchableSelectorList = <T,>({
     const listOptions = {
         getItemType: getRowType,
         estimatedItemSize: ESTIMATED_ROW_HEIGHT,
-        contentContainerStyle: listContentStyle,
+        ...(hasRail && { contentContainerStyle: RAIL_CONTENT_STYLE }),
         extraData,
         onViewableItemsChanged: handleViewableItemsChanged,
         ListEmptyComponent: emptyState
@@ -82,9 +78,7 @@ export const SearchableSelectorList = <T,>({
     }, [query, listRef]);
 
     return (
-        <SheetSurface className={className}>
-            {header}
-
+        <SheetSurface header={header} footer={footer}>
             <SurfaceSettledSlot>
                 <SelectorList listRef={listRef} data={rows} keyExtractor={rowKeyExtractor} renderItem={renderRow} options={listOptions}>
                     {hasRail ? (
@@ -94,8 +88,6 @@ export const SearchableSelectorList = <T,>({
                     ) : null}
                 </SelectorList>
             </SurfaceSettledSlot>
-
-            <SheetBottomFade />
         </SheetSurface>
     );
 };

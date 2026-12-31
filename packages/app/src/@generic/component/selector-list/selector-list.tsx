@@ -1,10 +1,11 @@
 import { AnimatedLegendList } from '@legendapp/list/reanimated';
-import { useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { LEGEND_LIST_STYLE } from '../../constant/legend-list.constant';
+import { useSheetBottomInset } from '../../hook/use-sheet-bottom-inset.hook';
 import { LoadingContent } from '../loading-content/loading-content';
 import { SelectorScrollEdge } from '../selector-scroll-edge/selector-scroll-edge';
 
@@ -42,6 +43,7 @@ const MAINTAIN_VISIBLE_CONTENT_POSITION = { data: false, size: true };
 const DEFAULT_ESTIMATED_ITEM_SIZE = 60;
 const MAX_FONT_SCALE = 2;
 const SELECTED_INDEX_SCROLL_LEAD = 2;
+const HORIZONTAL_PADDING = 16;
 
 export const SelectorList = <Item,>({
     data,
@@ -59,7 +61,9 @@ export const SelectorList = <Item,>({
     const initialScrollIndex = Math.max(0, Math.floor(selectedIndex / columns) - SELECTED_INDEX_SCROLL_LEAD) * columns;
     const estimatedItemSize = options.estimatedItemSize ?? DEFAULT_ESTIMATED_ITEM_SIZE * Math.min(fontScale, MAX_FONT_SCALE);
     const sharedValues = { scrollOffset };
-    const { extraData, maintainVisibleContentPosition, recycleItems, showsVerticalScrollIndicator, ...restOptions } = options;
+    const contentStyle = { paddingHorizontal: HORIZONTAL_PADDING, paddingBottom: useSheetBottomInset(), flexGrow: 1 };
+    const { contentContainerStyle, extraData, maintainVisibleContentPosition, recycleItems, showsVerticalScrollIndicator, ...restOptions } =
+        options;
 
     return (
         <LoadingContent isLoading={isLoading} containerClassName="flex-1" className="flex-1">
@@ -67,6 +71,7 @@ export const SelectorList = <Item,>({
                 {...restOptions}
                 {...(isPositiveNumber(initialScrollIndex) && { initialScrollIndex })}
                 estimatedItemSize={estimatedItemSize}
+                contentContainerStyle={StyleSheet.flatten([contentStyle, contentContainerStyle])}
                 ref={listRef}
                 data={data}
                 renderItem={renderItem}

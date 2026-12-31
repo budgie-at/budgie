@@ -4,6 +4,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { MorphingSheetDragContext } from '../../context/morphing-sheet-drag.context';
 import { MorphingSheetDismissContext } from '../../context/morphing-sheet.context';
+import { SheetEdgeOffsetContext } from '../../context/sheet-edge-offset.context';
 import { SurfaceSettledContext } from '../../context/surface-settled.context';
 import { useAccessibilityLayer } from '../../hook/use-accessibility-layer.hook';
 import { useMorphingSheetBack } from '../../hook/use-morphing-sheet-back.hook';
@@ -30,10 +31,10 @@ interface Props {
 
 export const MorphingSheet = ({ steps, activeStep, onDismiss, testID }: Props) => {
     const { cardStep, pageStep, mountedSteps, hasPresented, handlePresented } = useMorphingSheetSteps(steps, activeStep);
-    const motion = useMorphingSheetMotion(cardStep, onDismiss, handlePresented);
+    const keyboardLift = useMorphingSheetKeyboardLift();
+    const motion = useMorphingSheetMotion(cardStep, keyboardLift, onDismiss, handlePresented);
     const { translateY, visibleHeight, pageProgress, isDragging } = motion;
-    const keyboardLift = useMorphingSheetKeyboardLift(motion.frame.baseBottom);
-    const { frameStyle, cardStyle, presence } = useMorphingSheetStyle(motion, keyboardLift);
+    const { frameStyle, cardStyle, presence, edgeOffset } = useMorphingSheetStyle(motion, keyboardLift);
     const page = useMorphingSheetPage(pageStep, pageProgress, keyboardLift);
     const pageRect = useMorphingSheetPageRect(pageProgress, visibleHeight, page.frozenLift, presence);
     const isCovered = useAccessibilityLayer();
@@ -66,19 +67,21 @@ export const MorphingSheet = ({ steps, activeStep, onDismiss, testID }: Props) =
                     {isDefined(page.renderedPageStep) ? <MorphingSheetPageBackdrop rect={pageRect} /> : null}
 
                     <MorphingSheetCard frameStyle={frameStyle} cardStyle={cardStyle} isPageActive={isPageActive} testID={testID}>
-                        <SurfaceSettledContext value={hasPresented}>
-                            {mountedSteps.map(step => (
-                                <MorphingSheetStep
-                                    key={step}
-                                    step={step}
-                                    isActive={step === cardStep}
-                                    morph={motion.morph}
-                                    onStepLayout={motion.handleStepLayout}
-                                >
-                                    {steps[step]?.content}
-                                </MorphingSheetStep>
-                            ))}
-                        </SurfaceSettledContext>
+                        <SheetEdgeOffsetContext value={edgeOffset}>
+                            <SurfaceSettledContext value={hasPresented}>
+                                {mountedSteps.map(step => (
+                                    <MorphingSheetStep
+                                        key={step}
+                                        step={step}
+                                        isActive={step === cardStep}
+                                        morph={motion.morph}
+                                        onStepLayout={motion.handleStepLayout}
+                                    >
+                                        {steps[step]?.content}
+                                    </MorphingSheetStep>
+                                ))}
+                            </SurfaceSettledContext>
+                        </SheetEdgeOffsetContext>
                     </MorphingSheetCard>
 
                     {isDefined(page.renderedPageStep) ? (

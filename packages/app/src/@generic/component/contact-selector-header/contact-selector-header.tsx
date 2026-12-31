@@ -21,9 +21,9 @@ export const ContactSelectorHeader = ({ search, onSearchChange, isLimited, canSe
     const searchAccessibilityState = { disabled: !canSearch };
 
     return (
-        <View>
-            <View collapsable={false} className="px-3xl pb-md pt-safe-or-[24px] bg-sheet-surface">
-                <View className="pb-[14px]">
+        <View className="pb-[6px]">
+            <View collapsable={false} className="bg-surface">
+                <View className="pb-[10px]">
                     <SheetTitleRow title={t`Contacts`} />
                 </View>
                 <View className="flex-row items-center">
@@ -41,7 +41,7 @@ export const ContactSelectorHeader = ({ search, onSearchChange, isLimited, canSe
                 </View>
             </View>
             {isLimited ? (
-                <View className="px-3xl pb-md">
+                <View className="pt-md">
                     <Button
                         accessibilityLabel={t`Limited access · Manage in Settings`}
                         content={

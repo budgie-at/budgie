@@ -52,20 +52,22 @@ export const CategoryPickerPanel = (props: Props) => {
 
     return (
         <View style={listStyle}>
-            <SheetSurface className="pt-lg">
-                <SelectorModalSearchHeader
-                    search={search}
-                    onSearchChange={setSearch}
-                    title={t`Category`}
-                    placeholder={t`Search categories…`}
-                    testID={CategorySelectorModalSelector.Input}
-                    onBack={onBack}
-                />
-
-                <CategoryCreateRow onPress={handleCreatePress} />
+            <SheetSurface
+                header={
+                    <SelectorModalSearchHeader
+                        search={search}
+                        onSearchChange={setSearch}
+                        title={t`Category`}
+                        placeholder={t`Search categories…`}
+                        testID={CategorySelectorModalSelector.Input}
+                        onBack={onBack}
+                    />
+                }
+            >
                 <SelectorModalDescription title={title} description={description}>
                     <SurfaceSettledSlot>
                         <CategorySelectContent
+                            header={<CategoryCreateRow onPress={handleCreatePress} />}
                             listEmptyComponent={listEmptyComponent}
                             data={data}
                             isLoading={isLoading}

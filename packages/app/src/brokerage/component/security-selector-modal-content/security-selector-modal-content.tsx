@@ -1,3 +1,4 @@
+import { UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -43,13 +44,16 @@ export const SecuritySelectorModalContent = ({ selectedSymbol, onCommit }: Props
             <SelectorSearchEmptyState query={query} hint={t`Check the spelling or try a ticker like AAPL.`} />
         </LoadingContent>
     ) : (
-        <EmptyState title={t`Find a stock or ETF`} description={t`Search by ticker, ISIN or company name.`} />
+        <EmptyState
+            circleIcon={UserIconNameEnum.ChartLine}
+            title={t`Find a stock or ETF`}
+            description={t`Search by ticker, ISIN or company name.`}
+        />
     );
 
     return (
         <View style={listStyle}>
             <SearchableSelectorList
-                className="pt-lg"
                 query={query}
                 extraData={extraData}
                 header={
@@ -59,7 +63,6 @@ export const SecuritySelectorModalContent = ({ selectedSymbol, onCommit }: Props
                         onSearchChange={setSearch}
                         placeholder={t`Ticker, ISIN or name`}
                         testID={BrokerageSelector.SearchInput}
-                        trailing={<View />}
                         isAutoFocused
                     />
                 }

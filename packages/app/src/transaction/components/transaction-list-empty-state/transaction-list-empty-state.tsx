@@ -21,9 +21,7 @@ export const TransactionListEmptyState = ({ isLoading, hasFiltersSelected, onCle
     const { t } = useLingui();
     const isAccessibilityTextSize = useIsAccessibilityTextSize();
     const contentClassName = isAccessibilityTextSize ? 'grow items-center py-3xl' : 'grow items-center py-[48px]';
-    const descriptionClassName = isAccessibilityTextSize
-        ? 'text-secondary-foreground text-center'
-        : 'text-secondary-foreground text-center max-w-[250px]';
+    const descriptionClassName = isAccessibilityTextSize ? '' : 'max-w-[250px]';
 
     const emptyStateText = hasFiltersSelected
         ? { title: t`No matching transactions`, description: t`Try adjusting your filters to see more results` }

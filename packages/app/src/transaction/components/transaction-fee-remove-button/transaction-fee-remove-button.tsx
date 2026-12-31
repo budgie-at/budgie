@@ -38,8 +38,9 @@ export const TransactionFeeRemoveButton = ({ onRemove }: Props) => {
             leftIcon={UserIconNameEnum.X}
             variant="destructive"
             size="md"
-            className="aspect-square"
+            className="h-[56px] w-[56px] rounded-full"
             onPress={handleRemove}
+            accessibilityLabel={t`Remove fee`}
             testID={TransactionFeeModalContentSelector.RemoveButton}
         />
     );

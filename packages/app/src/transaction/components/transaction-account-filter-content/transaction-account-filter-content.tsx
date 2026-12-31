@@ -2,7 +2,7 @@ import { AccountTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useDeferredValue } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
@@ -10,6 +10,7 @@ import { FeatureIntro } from '../../../@generic/component/feature-intro/feature-
 import { FilterSheetApply } from '../../../@generic/component/filter-sheet/filter-sheet-apply/filter-sheet-apply';
 import { FilterSheetBulkToggle } from '../../../@generic/component/filter-sheet/filter-sheet-bulk-toggle/filter-sheet-bulk-toggle';
 import { FilterSheetSkeleton } from '../../../@generic/component/filter-sheet/filter-sheet-skeleton/filter-sheet-skeleton';
+import { SheetScrollView } from '../../../@generic/component/sheet-scroll-view/sheet-scroll-view';
 import { SurfaceSettledSlot } from '../../../@generic/component/surface-settled-slot/surface-settled-slot';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { AccountsGroup } from '../../../account/component/accounts-group/accounts-group';
@@ -88,13 +89,8 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
             }
         >
             <SurfaceSettledSlot>
-                <ScrollView
-                    className="flex-1"
-                    contentContainerClassName="grow justify-end gap-y-md px-3xl pt-lg pb-[16px]"
-                    keyboardShouldPersistTaps="handled"
-                    showsVerticalScrollIndicator={false}
-                >
-                    {isLoading ? <FilterSheetSkeleton alignToBottom /> : null}
+                <SheetScrollView className="flex-1" contentContainerClassName="grow gap-y-md px-3xl">
+                    {isLoading ? <FilterSheetSkeleton /> : null}
 
                     {isNotEmptyArray(accountGroups) && !isLoading ? (
                         <View className="gap-y-lg">
@@ -126,7 +122,7 @@ export const TransactionAccountFilterContent = ({ value, onCommit }: Props) => {
                             description={t`Create your first account to start tracking your finances`}
                         />
                     ) : null}
-                </ScrollView>
+                </SheetScrollView>
             </SurfaceSettledSlot>
         </TransactionFilterSelectionSheet>
     );

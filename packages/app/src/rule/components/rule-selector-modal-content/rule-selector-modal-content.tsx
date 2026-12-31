@@ -1,5 +1,3 @@
-import { View } from 'react-native';
-
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
 import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
@@ -22,13 +20,9 @@ export const RuleSelectorModalContent = ({ title, options, selectedValue, onComm
 
     return (
         <ScrollableSheetCard
-            header={
-                <View className="px-xl">
-                    <SheetTitleRow title={title} />
-                </View>
-            }
+            header={<SheetTitleRow title={title} />}
             ratio={MORPHING_SHEET_SELECTOR_HEIGHT_RATIO}
-            contentClassName="px-3xl pt-xl pb-[16px]"
+            contentClassName="px-3xl"
         >
             <GroupedListSection>
                 {options.map(option => (

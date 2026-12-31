@@ -5,12 +5,8 @@ import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import { NotificationFeedbackType } from 'expo-haptics';
 import { useFormContext, useFormState } from 'react-hook-form';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { Button } from '../../../@generic/component/button/button';
-import { ENTRANCE_DURATION, ENTRANCE_REDUCED_DURATION } from '../../../@generic/constant/entrance-motion.constant';
-import { EASE_OUT } from '../../../@generic/constant/motion.constant';
-import { HapticPressFeedbackEnum } from '../../../@generic/enum/haptic-press-feedback.enum';
+import { EntityFormSubmitButton } from '../../../@generic/component/entity-form-submit-button/entity-form-submit-button';
 import { useProcessingHaptic } from '../../../@generic/hook/use-processing-haptic.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { appRuntime } from '../../../@generic/runtime/app.runtime';
@@ -61,28 +57,17 @@ export const ConvertToInstallmentCreateButton = ({ params, split, recoveryNote, 
             )
         )();
 
-    const isCreateDisabled = !isValid || !isSplittable;
-    const createVariant = isCreateDisabled ? 'secondary' : 'cta';
+    const isReady = isValid && isSplittable;
     const createLabel = t({ message: plural(installmentCount, { one: 'Split into # payment', other: 'Split into # payments' }) });
 
     return (
-        <Animated.View
-            className="px-3xl pb-xl"
-            entering={FadeIn.duration(ENTRANCE_DURATION).easing(EASE_OUT)}
-            exiting={FadeOut.duration(ENTRANCE_REDUCED_DURATION).easing(EASE_OUT)}
-        >
-            <Button
-                content={createLabel}
-                variant={createVariant}
-                size="lg"
-                {...(isCreateDisabled && { className: 'border-transparent bg-surface-fill opacity-100' })}
-                isLoading={isSubmitting}
-                disabled={isCreateDisabled}
-                onPress={handleCreate}
-                pressFeedback={HapticPressFeedbackEnum.COMMIT}
-                {...(!isSplittable && { accessibilityHint: recoveryNote })}
-                testID={ConvertToInstallmentModalSelector.CreateButton}
-            />
-        </Animated.View>
+        <EntityFormSubmitButton
+            label={createLabel}
+            isReady={isReady}
+            isLoading={isSubmitting}
+            onPress={handleCreate}
+            {...(!isSplittable && { accessibilityHint: recoveryNote })}
+            testID={ConvertToInstallmentModalSelector.CreateButton}
+        />
     );
 };

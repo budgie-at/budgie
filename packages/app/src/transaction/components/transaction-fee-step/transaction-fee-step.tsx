@@ -4,12 +4,15 @@ import { TextInput, View } from 'react-native';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { EntityFormSubmitButton } from '../../../@generic/component/entity-form-submit-button/entity-form-submit-button';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
+import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
 import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
+import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetDismiss } from '../../../@generic/context/morphing-sheet.context';
 import { SplitEntryRow } from '../split-entry-row/split-entry-row';
+import { TransactionFeeModalContentSelector } from '../transaction-fee-modal-content/transaction-fee-modal-content.selector';
 import { TransactionFeeRemoveButton } from '../transaction-fee-remove-button/transaction-fee-remove-button';
-import { TransactionFeeSaveButton } from '../transaction-fee-save-button/transaction-fee-save-button';
 
 import type { ModalResult } from '../../../@generic/type/modal-result.type';
 import type { TransactionEntryCreateInputInterface } from '@budgie/contracts';
@@ -48,9 +51,25 @@ export const TransactionFeeStep = (props: Props) => {
     };
 
     return (
-        <View className="px-xl gap-lg pb-xl">
-            <SheetTitleRow title={t`Fee`} closeIcon={closeIcon} closeLabel={closeLabel} trailing={<View />} onClose={handleDone} />
+        <ScrollableSheetCard
+            header={<SheetTitleRow title={t`Fee`} closeIcon={closeIcon} closeLabel={closeLabel} onClose={handleDone} />}
+            ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
+            contentClassName="px-3xl"
+            footer={
+                <View className="flex-row items-center gap-x-md">
+                    {isExisting ? <TransactionFeeRemoveButton onRemove={handleRemoveConfirmed} /> : null}
 
+                    <View className="flex-1">
+                        <EntityFormSubmitButton
+                            label={t`Save fee`}
+                            isReady={canSave}
+                            onPress={handleConfirm}
+                            testID={TransactionFeeModalContentSelector.SaveButton}
+                        />
+                    </View>
+                </View>
+            }
+        >
             <GroupedListSection>
                 <SplitEntryRow
                     index={ROW_INDEX}
@@ -61,14 +80,6 @@ export const TransactionFeeStep = (props: Props) => {
                     onCategoryPress={onCategoryPress}
                 />
             </GroupedListSection>
-
-            <View className="flex-row items-center gap-x-md">
-                {isExisting ? <TransactionFeeRemoveButton onRemove={handleRemoveConfirmed} /> : null}
-
-                <View className="flex-1">
-                    <TransactionFeeSaveButton isDisabled={!canSave} onPress={handleConfirm} />
-                </View>
-            </View>
-        </View>
+        </ScrollableSheetCard>
     );
 };

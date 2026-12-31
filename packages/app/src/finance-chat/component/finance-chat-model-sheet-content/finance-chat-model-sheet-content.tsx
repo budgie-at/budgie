@@ -27,7 +27,7 @@ export const FinanceChatModelSheetContent = () => {
         <ScrollableSheetCard
             header={<FinanceChatModelSheetHeader />}
             ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
-            contentClassName="gap-y-lg px-3xl pb-3xl"
+            contentClassName="gap-y-lg px-3xl"
             testID={FinanceChatSelector.ModelSheet}
         >
             {models.map(model => {

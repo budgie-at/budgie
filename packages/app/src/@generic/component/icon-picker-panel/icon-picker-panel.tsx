@@ -62,15 +62,17 @@ export const IconPickerPanel = ({ selectedIcon, keywords = [], excludedIcons, on
         : [];
 
     return (
-        <SheetSurface className="pt-lg">
-            <SelectorModalSearchHeader
-                search={search}
-                onSearchChange={handleSearchChange}
-                title={t`Icon`}
-                placeholder={t`Search icons`}
-                testID={IconSelectorModalSelector.SearchInput}
-            />
-
+        <SheetSurface
+            header={
+                <SelectorModalSearchHeader
+                    search={search}
+                    onSearchChange={handleSearchChange}
+                    title={t`Icon`}
+                    placeholder={t`Search icons`}
+                    testID={IconSelectorModalSelector.SearchInput}
+                />
+            }
+        >
             <SurfaceSettledSlot>
                 <IconSelectorList
                     listRef={listRef}

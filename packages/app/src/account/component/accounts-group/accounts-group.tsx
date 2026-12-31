@@ -49,7 +49,7 @@ export const AccountsGroup = ({ type, accounts, selectedAccountIds, historySyncs
     }
 
     return (
-        <View className="rounded-5xl border border-secondary-corner bg-secondary-background overflow-hidden">
+        <View className="rounded-3xl bg-surface-row overflow-hidden">
             <HapticPressable
                 pressedScale={1}
                 pressFeedback={HapticPressFeedbackEnum.SELECTION}

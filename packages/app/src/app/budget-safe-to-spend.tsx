@@ -4,7 +4,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { isDefined } from '@rnw-community/shared';
 
 import { SingleStepMorphingSheet } from '../@generic/component/single-step-morphing-sheet/single-step-morphing-sheet';
-import { BudgetSafeToSpendHeader } from '../budget/components/budget-safe-to-spend-header/budget-safe-to-spend-header';
 import { BudgetSafeToSpendSheet } from '../budget/components/budget-safe-to-spend-sheet/budget-safe-to-spend-sheet';
 import { BudgetSheetState } from '../budget/components/budget-sheet-state/budget-sheet-state';
 import { useGetActiveBudgetQuery } from '../budget/query/use-get-active-budget.query';
@@ -19,7 +18,7 @@ export default function BudgetSafeToSpendRoute() {
     const content = isDefined(budget) ? (
         <BudgetSafeToSpendSheet budget={budget} />
     ) : (
-        <BudgetSheetState title={t`Safe to spend`} isLoading={isLoading} isError={isError} header={<BudgetSafeToSpendHeader />} />
+        <BudgetSheetState title={t`Safe to spend`} isLoading={isLoading} isError={isError} />
     );
 
     return <SingleStepMorphingSheet>{content}</SingleStepMorphingSheet>;

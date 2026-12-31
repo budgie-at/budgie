@@ -80,21 +80,14 @@ export const ResyncWindowPickerModalContent = ({ accountId }: Props) => {
     };
 
     return (
-        <ScrollableSheetCard
-            header={
-                <View className="px-xl">
-                    <SheetTitleRow title={t`Sync past transactions`} />
-                </View>
-            }
-            ratio={MORPHING_SHEET_SELECTOR_HEIGHT_RATIO}
-        >
-            <View className="gap-y-[4px] px-3xl pt-xl">
+        <ScrollableSheetCard header={<SheetTitleRow title={t`Sync past transactions`} />} ratio={MORPHING_SHEET_SELECTOR_HEIGHT_RATIO}>
+            <View className="gap-y-[4px] px-3xl">
                 {accountHeading}
                 <Text className="text-center text-[13px] text-secondary-foreground">
                     <Trans>Choose a period to re-sync past transactions.</Trans>
                 </Text>
             </View>
-            <View className="gap-y-[24px] px-3xl pt-[24px] pb-[16px]">
+            <View className="gap-y-[24px] px-3xl pt-[24px]">
                 <GroupedListSection>
                     {options
                         .filter(option => isDefined(option.sinceDays))

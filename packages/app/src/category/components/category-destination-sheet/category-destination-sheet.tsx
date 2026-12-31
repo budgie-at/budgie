@@ -6,6 +6,7 @@ import { DestinationList } from '../../../@generic/component/destination-list/de
 import { DestinationSheetFooter } from '../../../@generic/component/destination-sheet-footer/destination-sheet-footer';
 import { DestinationSheet } from '../../../@generic/component/destination-sheet/destination-sheet';
 import { SelectorCreateButton } from '../../../@generic/component/selector-create-button/selector-create-button';
+import { SelectorSearchRow } from '../../../@generic/component/selector-search-row/selector-search-row';
 import { useDestinationSelection } from '../../../@generic/hook/use-destination-selection.hook';
 import { useFormatEntityUsage } from '../../../@generic/hook/use-format-entity-usage.hook';
 import { CategorySelectorModalSelector } from '../../../app/category-selector-modal.selector';
@@ -65,15 +66,27 @@ export const CategoryDestinationSheet = (props: Props) => {
         <DestinationSheet
             title={title}
             description={description}
-            search={search}
-            onSearchChange={onSearchChange}
-            placeholder={t`Search categories…`}
-            searchTestID={CategorySelectorModalSelector.Input}
-            action={
-                <SelectorCreateButton
-                    label={t`Create category`}
-                    onPress={handleCreateFromSearch}
-                    testID={CategorySelectorModalSelector.CreateButton}
+            searchRow={
+                <SelectorSearchRow
+                    search={search}
+                    onSearchChange={onSearchChange}
+                    placeholder={t`Search categories…`}
+                    testID={CategorySelectorModalSelector.Input}
+                >
+                    <SelectorCreateButton
+                        label={t`Create category`}
+                        onPress={handleCreateFromSearch}
+                        testID={CategorySelectorModalSelector.CreateButton}
+                    />
+                </SelectorSearchRow>
+            }
+            footer={
+                <DestinationSheetFooter
+                    commitCopy={commitCopy}
+                    commitLabel={commitLabel}
+                    pickLabel={t`Pick a category to continue`}
+                    onCommit={handleCommit}
+                    testID={CategorySelectorModalSelector.CommitButton}
                 />
             }
         >
@@ -86,13 +99,6 @@ export const CategoryDestinationSheet = (props: Props) => {
                 renderRow={renderRow}
                 extraData={listExtraData}
                 emptyState={<CategoryEmptyState search={search} onClearSearch={handleClearSearch} onCreate={onCreate} />}
-            />
-            <DestinationSheetFooter
-                commitCopy={commitCopy}
-                commitLabel={commitLabel}
-                pickLabel={t`Pick a category to continue`}
-                onCommit={handleCommit}
-                testID={CategorySelectorModalSelector.CommitButton}
             />
         </DestinationSheet>
     );

@@ -11,7 +11,6 @@ import { SelectorModalSearchHeader } from '../../../@generic/component/selector-
 import { SelectorSearchEmptyState } from '../../../@generic/component/selector-search-empty-state/selector-search-empty-state';
 import { SheetSurface } from '../../../@generic/component/sheet-surface/sheet-surface';
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
-import { useFormsheetListContentStyle } from '../../../@generic/hook/use-formsheet-list-content-style/use-formsheet-list-content-style.hook';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
 import { useMorphingSheetListHeight } from '../../../@generic/hook/use-morphing-sheet-list-height.hook';
 import { RuleMccSelectorModalSelector } from '../../../app/rule-mcc-selector-modal.selector';
@@ -30,7 +29,6 @@ export const RuleMccSelectorModalContent = ({ selectedMcc, onCommit }: Props) =>
     const { t } = useLingui();
     const [search, setSearch] = useState('');
     const listStyle = useMorphingSheetListHeight(MORPHING_SHEET_SELECTOR_HEIGHT_RATIO);
-    const contentContainerStyle = useFormsheetListContentStyle();
     const commit = useMorphingSheetCommit(onCommit);
     const { mccCategories } = useGetAllMccCategoriesQuery();
 
@@ -43,7 +41,6 @@ export const RuleMccSelectorModalContent = ({ selectedMcc, onCommit }: Props) =>
     );
 
     const listOptions = {
-        contentContainerStyle,
         extraData: { selectedMcc, query, lastIndex },
         ListEmptyComponent: isNotEmptyString(query) ? (
             <SelectorSearchEmptyState query={query} hint={t`Check the spelling or try a code like 5812.`} />
@@ -58,15 +55,17 @@ export const RuleMccSelectorModalContent = ({ selectedMcc, onCommit }: Props) =>
 
     return (
         <View style={listStyle}>
-            <SheetSurface className="pt-lg">
-                <SelectorModalSearchHeader
-                    title={t`MCC codes`}
-                    search={search}
-                    onSearchChange={setSearch}
-                    placeholder={t`Search by code or description…`}
-                    testID={RuleMccSelectorModalSelector.SearchInput}
-                />
-
+            <SheetSurface
+                header={
+                    <SelectorModalSearchHeader
+                        title={t`MCC codes`}
+                        search={search}
+                        onSearchChange={setSearch}
+                        placeholder={t`Search by code or description…`}
+                        testID={RuleMccSelectorModalSelector.SearchInput}
+                    />
+                }
+            >
                 <SelectorList data={filteredCategories} keyExtractor={keyExtractor} renderItem={renderItem} options={listOptions} />
             </SheetSurface>
         </View>

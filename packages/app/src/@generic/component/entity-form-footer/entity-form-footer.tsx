@@ -1,6 +1,7 @@
 import { View } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PageKeyboardStickyView } from '../page-keyboard-sticky-view/page-keyboard-sticky-view';
 
 import type { ReactNode } from 'react';
 import type { LayoutChangeEvent, ViewStyle } from 'react-native';
@@ -21,7 +22,7 @@ export const EntityFormFooter = ({ children, onLayout }: Props) => {
     const paddingStyle = { paddingBottom: bottomPadding };
 
     return (
-        <KeyboardStickyView style={STICKY_FOOTER_STYLE} offset={keyboardOffset}>
+        <PageKeyboardStickyView style={STICKY_FOOTER_STYLE} offset={keyboardOffset}>
             <View className="bg-sheet-surface px-[16px] pt-md" style={paddingStyle} onLayout={onLayout}>
                 <View
                     pointerEvents="none"
@@ -29,6 +30,6 @@ export const EntityFormFooter = ({ children, onLayout }: Props) => {
                 />
                 {children}
             </View>
-        </KeyboardStickyView>
+        </PageKeyboardStickyView>
     );
 };

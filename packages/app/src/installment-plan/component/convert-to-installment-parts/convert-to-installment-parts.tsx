@@ -60,7 +60,7 @@ export const ConvertToInstallmentParts = ({ params, split, recoveryNote }: Props
 
     const hero = isSplittable ? (
         <View
-            className="w-full flex-row flex-wrap items-baseline justify-center gap-x-xs gap-y-xxs"
+            className="-mb-lg w-full flex-row flex-wrap items-baseline justify-center gap-x-xs gap-y-xxs"
             accessible
             accessibilityLabel={summary}
             testID={ConvertToInstallmentModalSelector.PartsLabel}

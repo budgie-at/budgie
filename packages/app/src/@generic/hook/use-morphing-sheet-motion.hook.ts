@@ -5,6 +5,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { isDefined } from '@rnw-community/shared';
 
+import { MORPHING_SHEET_GAP } from '../constant/morphing-sheet-gap.constant';
 import { EASE_OUT, MOTION_BASE_DURATION, SHEET_PRESENT_SPRING, SHEET_RESIZE_SPRING } from '../constant/motion.constant';
 
 import { useMorphingSheetDismissMotion } from './use-morphing-sheet-dismiss-motion.hook';
@@ -13,20 +14,26 @@ import { useMorphingSheetMorph } from './use-morphing-sheet-morph.hook';
 import { useReducedMotion } from './use-reduced-motion.hook';
 
 import type { LayoutChangeEvent } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 
 const PRESENT_FADE_TIMING = { duration: MOTION_BASE_DURATION, easing: EASE_OUT };
 
-export const useMorphingSheetMotion = (activeStep: string, onDismiss: () => void, onPresented: () => void) => {
+export const useMorphingSheetMotion = (
+    activeStep: string,
+    keyboardLift: SharedValue<number>,
+    onDismiss: () => void,
+    onPresented: () => void
+) => {
     const frame = useMorphingSheetFrame();
-    const { baseBottom, frameHeight } = frame;
+    const { frameHeight } = frame;
     const isReducedMotion = useReducedMotion();
     const tracker = useRef({ latest: activeStep, previous: activeStep, isStepChangePending: false, heights: new Map<string, number>() });
-    const translateY = useSharedValue(frameHeight + baseBottom);
+    const translateY = useSharedValue(frameHeight + MORPHING_SHEET_GAP);
     const visibleHeight = useSharedValue(0);
     const pageProgress = useSharedValue(0);
     const isMeasured = useSharedValue(false);
     const { morph, beginMorph, endMorph } = useMorphingSheetMorph(visibleHeight, pageProgress);
-    const dismissMotion = useMorphingSheetDismissMotion(translateY, visibleHeight, baseBottom, onDismiss);
+    const dismissMotion = useMorphingSheetDismissMotion(translateY, visibleHeight, onDismiss);
 
     const applyHeight = (height: number, isStepChange: boolean) => {
         const nextHeight = Math.min(height, frameHeight);
@@ -39,7 +46,7 @@ export const useMorphingSheetMotion = (activeStep: string, onDismiss: () => void
             }
 
             visibleHeight.set(nextHeight);
-            translateY.set(nextHeight + baseBottom);
+            translateY.set(nextHeight + MORPHING_SHEET_GAP);
 
             const { isDismissing } = dismissMotion;
             const handlePresentFinished = (isFinished?: boolean) => {
@@ -63,7 +70,9 @@ export const useMorphingSheetMotion = (activeStep: string, onDismiss: () => void
             endMorph();
         }
 
-        visibleHeight.set(isReducedMotion ? nextHeight : withSpring(nextHeight, SHEET_RESIZE_SPRING));
+        visibleHeight.set(
+            isReducedMotion || (!isStepChange && keyboardLift.get() > 0) ? nextHeight : withSpring(nextHeight, SHEET_RESIZE_SPRING)
+        );
     };
 
     const handleActiveStepChange = useEffectEvent(() => {

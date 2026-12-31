@@ -64,7 +64,6 @@ export const CurrencySelectorModalContent = ({ instrumentType, selectedInstrumen
 
     return (
         <SearchableSelectorList
-            className="pt-lg"
             query={query}
             extraData={extraData}
             header={

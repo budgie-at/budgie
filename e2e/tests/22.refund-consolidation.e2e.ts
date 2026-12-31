@@ -20,7 +20,7 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
         await t.expectConsolidationSource(ctx, 0, title, amount, 'E2E Refund Card');
     };
     const closeSources = async () => {
-        await b.tapId(ctx, 'ConsolidationSourceModal.DoneButton');
+        await b.tapId(ctx, 'ConsolidationSourceModal.CloseButton');
         await b.expectNoId(ctx, 'ConsolidationSourceModal.Row.0', 5_000);
     };
 
@@ -34,21 +34,21 @@ test('22 refund consolidation', { tags: ['transactions'] }, async ({ budgie }) =
         await b.expectId(ctx, 'ConvertToRefund.CandidateRow.2');
         await expect(b.byText(screen, 'Refund')).toBeVisible();
         await b.tapId(ctx, 'ConvertToRefund.CandidateRow.2');
-        await expect(id('ConvertToRefund.DoneButton')).toBeEnabled();
+        await expect(id('ConvertToRefund.ConvertButton')).toBeEnabled();
         if (!b.isIos(ctx)) {
             await b.expectSettledId(ctx, 'ConvertToRefund.SearchInput');
         }
         await id('ConvertToRefund.SearchInput').fill('E2E Refund Full');
         await b.expectId(ctx, 'ConvertToRefund.CandidateRow.4');
         await b.expectNoId(ctx, 'ConvertToRefund.CandidateRow.2');
-        await expect(id('ConvertToRefund.DoneButton')).toBeDisabled();
+        await expect(id('ConvertToRefund.ConvertButton')).toBeDisabled();
         await id('ConvertToRefund.SearchInput').fill('no matching purchase');
         await b.expectText(ctx, 'No matching expenses');
         await id('ConvertToRefund.SearchInput').clear();
         await id('ConvertToRefund.SearchInput').press('Enter');
         await b.expectSettledId(ctx, 'ConvertToRefund.CandidateRow.2');
         await b.tapId(ctx, 'ConvertToRefund.CandidateRow.2');
-        await b.tapId(ctx, 'ConvertToRefund.DoneButton');
+        await b.tapId(ctx, 'ConvertToRefund.ConvertButton');
         await expect(b.byText(screen, 'Convert to Refund?')).toBeVisible();
         await b.alertButton(screen, 'Convert').tap();
         await b.expectId(ctx, 'TransactionInfo.Row.Consolidation', 10_000);

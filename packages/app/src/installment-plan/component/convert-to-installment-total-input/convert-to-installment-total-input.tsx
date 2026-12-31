@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { KeyboardDoneAccessory } from '../../../@generic/component/keyboard-done-accessory/keyboard-done-accessory';
 import { useAmountFormat } from '../../../@generic/hook/use-amount-format.hook';
 import { ConvertToInstallmentModalSelector } from '../../../app/convert-to-installment-modal.selector';
 
@@ -31,30 +30,24 @@ export const ConvertToInstallmentTotalInput = ({ planTotal, instrumentSymbol, on
     };
 
     return (
-        <>
-            <AmountField fontSize={24} className="min-h-[44px] w-full justify-center">
-                <View className="flex-1" />
-                <AmountFieldPrefix className="font-medium text-secondary-foreground">{instrumentSymbol}</AmountFieldPrefix>
-                <AmountFieldInput
-                    value={typedTotal}
-                    format={amountFormat}
-                    onChangeValue={handleChangeValue}
-                    onEndEditing={onEndEditing}
-                    autoFocus
-                    selectTextOnFocus
-                    textAlign="center"
-                    inputAccessoryViewID={ConvertToInstallmentModalSelector.TotalKeyboardDone}
-                    returnKeyType="done"
-                    submitBehavior="blurAndSubmit"
-                    className="font-medium text-primary"
-                    accessibilityLabel={t`Plan total`}
-                    accessibilityHint={t`The exact amount you will pay, fee included`}
-                    testID={ConvertToInstallmentModalSelector.TotalInput}
-                    style={HUGGING_INPUT_STYLE}
-                />
-                <View className="flex-1" />
-            </AmountField>
-            <KeyboardDoneAccessory nativeID={ConvertToInstallmentModalSelector.TotalKeyboardDone} />
-        </>
+        <AmountField fontSize={24} className="mt-md min-h-[44px] w-full justify-center">
+            <View className="flex-1" />
+            <AmountFieldPrefix className="font-medium text-secondary-foreground">{instrumentSymbol}</AmountFieldPrefix>
+            <AmountFieldInput
+                value={typedTotal}
+                format={amountFormat}
+                onChangeValue={handleChangeValue}
+                onEndEditing={onEndEditing}
+                autoFocus
+                selectTextOnFocus
+                textAlign="center"
+                className="font-medium text-primary"
+                accessibilityLabel={t`Plan total`}
+                accessibilityHint={t`The exact amount you will pay, fee included`}
+                testID={ConvertToInstallmentModalSelector.TotalInput}
+                style={HUGGING_INPUT_STYLE}
+            />
+            <View className="flex-1" />
+        </AmountField>
     );
 };

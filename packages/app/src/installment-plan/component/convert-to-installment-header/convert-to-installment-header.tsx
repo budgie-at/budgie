@@ -7,7 +7,6 @@ import { Pressable, Text, View } from 'react-native';
 import { isNotEmptyString } from '@rnw-community/shared';
 
 import { Input } from '../../../@generic/component/input/input';
-import { MorphingSheetDragZone } from '../../../@generic/component/morphing-sheet-drag-zone/morphing-sheet-drag-zone';
 import { ScaledIcon } from '../../../@generic/component/scaled-icon/scaled-icon';
 import { ConvertToInstallmentModalSelector } from '../../../app/convert-to-installment-modal.selector';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
@@ -55,17 +54,18 @@ export const ConvertToInstallmentHeader = ({ params }: Props) => {
                 returnKeyType="done"
                 placeholder={t`Installment plan`}
                 accessibilityLabel={t`Plan name`}
-                className="h-auto min-h-[44px] px-0 py-xxs android:py-xxs text-(length:--text-xl) font-semibold"
+                className="h-auto min-h-0 px-0 py-0 android:py-0 text-center text-(length:--text-xl) font-semibold"
                 testID={ConvertToInstallmentModalSelector.TitleInput}
             />
         ) : (
             <Pressable
-                className="min-h-[44px] justify-center py-xxs active:opacity-60"
+                className="active:opacity-60"
+                hitSlop={8}
                 onPress={handleStartEditing}
                 accessibilityRole="button"
                 accessibilityLabel={t`Rename plan, ${value}`}
             >
-                <Text className="text-xl font-semibold text-primary">
+                <Text className="text-center text-xl font-semibold text-primary">
                     {value} <ScaledIcon icon={UserIconNameEnum.Pencil} size={14} className="text-secondary-foreground" />
                 </Text>
             </Pressable>
@@ -76,13 +76,11 @@ export const ConvertToInstallmentHeader = ({ params }: Props) => {
     const { accountTitle } = params;
 
     return (
-        <MorphingSheetDragZone>
-            <View className="px-3xl pt-2xl">
-                <Controller control={control} name="title" render={render} />
-                <Text className="text-sm text-secondary-foreground" numberOfLines={2}>
-                    {t`Pay in parts · ${operatedAtLabel} · ${accountTitle}`}
-                </Text>
-            </View>
-        </MorphingSheetDragZone>
+        <View className="items-center">
+            <Controller control={control} name="title" render={render} />
+            <Text className="text-center text-sm text-secondary-foreground" numberOfLines={2}>
+                {`${operatedAtLabel} · ${accountTitle}`}
+            </Text>
+        </View>
     );
 };

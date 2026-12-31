@@ -24,7 +24,7 @@ export const MorphingSheetCard = ({ frameStyle, cardStyle, isPageActive, testID,
             accessibilityElementsHidden={isPageActive}
             importantForAccessibility={importantForAccessibility}
         >
-            <Animated.View className="bg-sheet-surface absolute inset-x-0 top-0" style={cardStyle} testID={testID}>
+            <Animated.View className="bg-sheet-grouped-surface absolute inset-x-0 top-0" style={cardStyle} testID={testID}>
                 {children}
             </Animated.View>
         </Animated.View>

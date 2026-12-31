@@ -12,11 +12,10 @@ interface Props {
     readonly isDenied: boolean;
     readonly isLimited: boolean;
     readonly isSearching: boolean;
-    readonly onRetry: () => void;
 }
 
 export const ContactSelectorEmpty = (props: Props) => {
-    const { isLoading, isInitial, isFailure, isDenied, isLimited, isSearching, onRetry } = props;
+    const { isLoading, isInitial, isFailure, isDenied, isLimited, isSearching } = props;
     const { t } = useLingui();
 
     if (isFailure) {
@@ -26,7 +25,6 @@ export const ContactSelectorEmpty = (props: Props) => {
                 title={t`Could not load contacts`}
                 description={t`Try loading your contacts again.`}
                 icon={UserIconNameEnum.UserX}
-                onRetry={onRetry}
             />
         );
     }

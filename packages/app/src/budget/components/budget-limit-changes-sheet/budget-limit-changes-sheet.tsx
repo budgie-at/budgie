@@ -5,10 +5,10 @@ import { Text } from 'react-native';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
-import { FormsheetHeader } from '../../../@generic/component/formsheet-header/formsheet-header';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
@@ -52,9 +52,9 @@ export const BudgetLimitChangesSheet = ({ budget }: Props) => {
 
     return (
         <ScrollableSheetCard
-            header={<FormsheetHeader size="md" title={t`Limit changes`} />}
+            header={<SheetTitleRow title={t`Limit changes`} />}
             ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
-            contentClassName="px-5xl pt-md gap-y-3xl pb-3xl"
+            contentClassName="px-3xl gap-y-3xl"
             testID={BudgetSelector.LimitChangesSheet}
         >
             <LoadingContent isLoading={isLoading} className="gap-y-3xl">

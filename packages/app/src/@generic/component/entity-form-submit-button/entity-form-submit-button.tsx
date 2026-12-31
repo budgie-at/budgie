@@ -21,10 +21,11 @@ import { LoadingContent } from '../loading-content/loading-content';
 interface Props {
     readonly label: string;
     readonly isReady: boolean;
-    readonly isLoading: boolean;
-    readonly isDisabled: boolean;
+    readonly isLoading?: boolean;
+    readonly isDisabled?: boolean;
     readonly onPress: () => void;
-    readonly testID: string;
+    readonly testID?: string;
+    readonly accessibilityHint?: string;
 }
 
 const LABEL_ENTERING = FadeIn.duration(MOTION_BASE_DURATION).easing(EASE_OUT);
@@ -32,7 +33,8 @@ const LABEL_EXITING = FadeOut.duration(MOTION_FAST_DURATION).easing(EASE_OUT);
 const POP_START_SCALE = 0.97;
 const POP_SPRING = { dampingRatio: 0.6, duration: 350 };
 
-export const EntityFormSubmitButton = ({ label, isReady, isLoading, isDisabled, onPress, testID }: Props) => {
+export const EntityFormSubmitButton = (props: Props) => {
+    const { label, isReady, isLoading = false, isDisabled = !isReady, onPress, testID, accessibilityHint } = props;
     const [, , hapticSelection] = useVibration();
     const isReducedMotion = useReducedMotion();
     const previousReadyRef = useRef(isReady);
@@ -46,7 +48,7 @@ export const EntityFormSubmitButton = ({ label, isReady, isLoading, isDisabled, 
     const accessibilityState = { busy: isLoading, disabled: isInactive };
 
     const readyStyle = useAnimatedStyle(() => ({ opacity: readiness.get() }));
-    const popStyle = useAnimatedStyle(() => ({ borderCurve: 'continuous', transform: [{ scale: scale.get() }] }));
+    const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
     const handleBecameReady = useEffectEvent(() => {
         hapticSelection();
@@ -80,6 +82,7 @@ export const EntityFormSubmitButton = ({ label, isReady, isLoading, isDisabled, 
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={accessibilityState}
+            accessibilityHint={accessibilityHint}
             testID={testID}
         >
             <Animated.View className="h-full w-full overflow-hidden rounded-full bg-cta-disabled-background" style={popStyle}>
@@ -92,7 +95,7 @@ export const EntityFormSubmitButton = ({ label, isReady, isLoading, isDisabled, 
                             exiting={LABEL_EXITING}
                             className="absolute inset-0 items-center justify-center"
                         >
-                            <Text className={labelClassName} numberOfLines={1}>
+                            <Text className={labelClassName} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>
                                 {label}
                             </Text>
                         </Animated.View>

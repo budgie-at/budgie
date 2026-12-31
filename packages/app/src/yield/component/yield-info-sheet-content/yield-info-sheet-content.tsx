@@ -5,8 +5,8 @@ import { Text, View } from 'react-native';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
-import { FormsheetHeader } from '../../../@generic/component/formsheet-header/formsheet-header';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useLiveAtomValue } from '../../../@generic/hook/use-live-atom-value.hook';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
@@ -43,9 +43,9 @@ export const YieldInfoSheetContent = ({ screenKey }: Props) => {
 
     return (
         <ScrollableSheetCard
-            header={<FormsheetHeader size="md" title={t`About these figures`} />}
+            header={<SheetTitleRow title={t`About these figures`} />}
             ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
-            contentClassName="gap-y-lg px-3xl pb-3xl"
+            contentClassName="gap-y-lg px-3xl"
             testID={PassiveIncomeSelector.InfoSheet}
         >
             {isDefined(summary?.runRate) ? <YieldBreakdownRunRate runRate={summary.runRate} /> : null}

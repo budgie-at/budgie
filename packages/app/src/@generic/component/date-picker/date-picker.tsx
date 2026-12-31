@@ -82,6 +82,7 @@ const buildStyles = (
         borderColor: primary
     };
     const transparentView: ViewStyle = { backgroundColor: 'transparent' };
+    const navigationButton: ViewStyle = { alignItems: 'center', justifyContent: 'center', minHeight: 44, minWidth: 44 };
     const rangeFillView: ViewStyle = {
         backgroundColor: rangeFill,
         height: DAY_PILL_SIZE,
@@ -92,8 +93,8 @@ const buildStyles = (
 
     return {
         header,
-        button_prev: { minHeight: 44, minWidth: 44 },
-        button_next: { minHeight: 44, minWidth: 44 },
+        button_prev: navigationButton,
+        button_next: navigationButton,
         today,
         selected: pill,
         range_start: pill,

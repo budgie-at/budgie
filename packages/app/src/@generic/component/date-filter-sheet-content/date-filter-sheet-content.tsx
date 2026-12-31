@@ -15,9 +15,8 @@ import { getPeriodByDateRange } from '../../utils/date/get-period-by-date-range.
 import { DateFilterItem } from '../date-filter/date-filter-item';
 import { RangeDatePicker } from '../date-picker/range-date-picker';
 import { FilterSheetApply } from '../filter-sheet/filter-sheet-apply/filter-sheet-apply';
-import { FilterSheetFooter } from '../filter-sheet/filter-sheet-footer/filter-sheet-footer';
-import { FilterSheetHeader } from '../filter-sheet/filter-sheet-header/filter-sheet-header';
 import { ScrollableSheetCard } from '../scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../sheet-title-row/sheet-title-row';
 
 import type { ModalResult } from '../../type/modal-result.type';
 
@@ -65,12 +64,17 @@ export const DateFilterSheetContent = ({ range, onCommit, datePeriodTestID, appl
 
     return (
         <ScrollableSheetCard
-            header={<FilterSheetHeader title={t`Date`} />}
+            header={<SheetTitleRow title={t`Date`} />}
             ratio={MORPHING_SHEET_SELECTOR_HEIGHT_RATIO}
-            contentClassName="px-md pt-sm pb-[16px]"
+            contentClassName="px-md"
             footer={
-                <FilterSheetFooter>
-                    <ScrollView contentContainerClassName="gap-x-sm" showsHorizontalScrollIndicator={false} horizontal>
+                <>
+                    <ScrollView
+                        className="-mx-3xl mb-md"
+                        contentContainerClassName="gap-x-sm px-3xl"
+                        showsHorizontalScrollIndicator={false}
+                        horizontal
+                    >
                         {DATE_FILTER_PERIODS.map(period => (
                             <DateFilterItem
                                 key={period}
@@ -82,7 +86,7 @@ export const DateFilterSheetContent = ({ range, onCommit, datePeriodTestID, appl
                         ))}
                     </ScrollView>
                     <FilterSheetApply onApply={handleApply} label={applyLabel} testID={applyTestID} />
-                </FilterSheetFooter>
+                </>
             }
         >
             <RangeDatePicker

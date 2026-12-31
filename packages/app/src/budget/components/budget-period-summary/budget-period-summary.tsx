@@ -4,8 +4,8 @@ import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { FormsheetHeader } from '../../../@generic/component/formsheet-header/formsheet-header';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_DESTINATION_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 import { useGetInstrumentByIdQuery } from '../../../instrument/query/use-get-instrument-by-id.query';
@@ -58,14 +58,15 @@ export const BudgetPeriodSummary = ({ snapshotId }: Props) => {
     return (
         <ScrollableSheetCard
             header={
-                <FormsheetHeader
-                    size="md"
-                    title={formatFullPeriod(period, snapshot.periodStart, snapshot.periodEnd)}
-                    description={`${formatMonthAndDay(snapshot.periodStart)} – ${formatMonthAndDay(snapshot.periodEnd)}`}
-                />
+                <>
+                    <SheetTitleRow title={formatFullPeriod(period, snapshot.periodStart, snapshot.periodEnd)} />
+                    <Text className="text-center text-sm text-secondary-foreground">
+                        {`${formatMonthAndDay(snapshot.periodStart)} – ${formatMonthAndDay(snapshot.periodEnd)}`}
+                    </Text>
+                </>
             }
             ratio={MORPHING_SHEET_DESTINATION_HEIGHT_RATIO}
-            contentClassName="px-5xl pt-md gap-y-7xl pb-3xl"
+            contentClassName="px-3xl gap-y-7xl"
         >
             <BudgetPeriodSummaryTotal
                 title={t(BUDGET_PERIOD_TITLE_LABEL[period])}
