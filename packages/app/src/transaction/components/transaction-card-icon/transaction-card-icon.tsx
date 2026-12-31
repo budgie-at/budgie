@@ -2,6 +2,7 @@ import { TransactionTypeEnum, TransactionWithRelationsEntityInterface, UserIconN
 
 import { CircleIcon } from '../../../@generic/component/circle-icon/circle-icon';
 import { cn } from '../../../@generic/utils/cn.util';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { getTransactionIcon } from '../../utils/get-transaction-icon.util';
 import { getTransactionType } from '../../utils/get-transaction-type.util';
 import { isEarnedIncomeTransaction } from '../../utils/is-earned-income-transaction.util';
@@ -18,7 +19,7 @@ export const TransactionCardIcon = ({ transaction }: Props) => {
     const iconClassName = iconVariant === 'secondary' ? 'bg-secondary-foreground/15' : '';
     const icon = isUncategorized ? UserIconNameEnum.CircleDashed : getTransactionIcon(transaction);
     const iconForegroundClassName = cn(
-        isUncategorized && 'text-attention-foreground',
+        isUncategorized && !isViewOnlyRow(transaction) && 'text-attention-foreground',
         iconVariant === 'positive' && 'text-positive-strong'
     );
 

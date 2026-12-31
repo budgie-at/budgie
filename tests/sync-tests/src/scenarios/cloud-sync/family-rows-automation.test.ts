@@ -1,4 +1,12 @@
-import { AccountTypeEnum, ExternalSourceEnum, PRECISION, TransactionEntryRepository, TransactionEntryTypeEnum } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    DEFAULT_TRANSACTION_FILTER,
+    ExternalSourceEnum,
+    PRECISION,
+    TransactionEntryRepository,
+    TransactionEntryTypeEnum,
+    TransactionViewRepository
+} from '@budgie/contracts';
 import { TransferConsolidationService } from '@budgie/ledger';
 import { RecurringService } from '@budgie/recurring';
 import { OwnTransferRepairService, SyncRepairService } from '@budgie/sync';
@@ -108,6 +116,19 @@ describe('cloud-sync/automation and the payments of the family', () => {
             yield* seedArchivedCard;
             yield* giveToFamily('deleted_at IS NULL');
             yield* expectChange(duplicates, false);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect.each([true, false])('only my payments wait for a category: %s', isMine =>
+        Effect.gen(function* () {
+            const account = yield* seed.account();
+
+            yield* seed.manualExpense({ accountId: account.id, amount: PRECISION, operatedAt: NOW });
+            yield* isMine ? Effect.void : giveToFamily();
+
+            const repository = yield* TransactionViewRepository;
+
+            expect(yield* repository.countUncategorized(DEFAULT_TRANSACTION_FILTER)).toEqual([{ income: 0, expense: isMine ? 1 : 0 }]);
         }).pipe(Effect.provide(TestLayer))
     );
 
