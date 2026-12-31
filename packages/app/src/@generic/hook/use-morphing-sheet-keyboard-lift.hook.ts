@@ -1,12 +1,16 @@
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import { Easing, ReduceMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { useReducedMotion } from './use-reduced-motion.hook';
+
 const CLOSE_EASING = Easing.out(Easing.poly(4));
 
 export const useMorphingSheetKeyboardLift = () => {
     const isOwnKeyboard = useSharedValue(false);
     const lift = useSharedValue(0);
     const reportedHeight = useSharedValue(0);
+    const isSnapped = useSharedValue(false);
+    const isReducedMotion = useReducedMotion();
 
     const follow = (height: number, nextLift: number, duration: number) => {
         'worklet';
@@ -26,14 +30,22 @@ export const useMorphingSheetKeyboardLift = () => {
         onStart: event => {
             'worklet';
 
+            isSnapped.set(isReducedMotion && event.height > 0);
+
             if (event.height > 0) {
                 isOwnKeyboard.set(true);
+            }
+
+            if (isSnapped.get()) {
+                follow(event.height, event.height, event.duration);
             }
         },
         onMove: event => {
             'worklet';
 
-            follow(event.height, Math.min(event.height, (reportedHeight.get() + event.height) / 2), event.duration);
+            if (!isSnapped.get()) {
+                follow(event.height, Math.min(event.height, (reportedHeight.get() + event.height) / 2), event.duration);
+            }
         },
         onInteractive: event => {
             'worklet';
