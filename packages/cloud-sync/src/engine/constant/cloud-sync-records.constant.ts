@@ -8,7 +8,7 @@ export const CLOUD_SYNC_RECORDS = {
     metaRecordType: Str.capitalize('syncMeta'),
     deviceRecordType: Str.capitalize('syncDevice'),
     docRecordType: Str.capitalize('syncDoc'),
-    docSchemaVersion: 3,
+    docSchemaVersion: 4,
     ownZonePrefix: 'personal-v3-',
     lostZoneName: 'personal-v3-lost',
     familyZoneName: 'household-v3',

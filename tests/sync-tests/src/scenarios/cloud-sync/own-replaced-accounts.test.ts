@@ -1,0 +1,150 @@
+import { convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
+import { expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import * as TestClock from 'effect/testing/TestClock';
+
+import { makeFamilyZone, openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
+import { queryRows } from '../../harness/cloud/share-harness';
+
+import type { OwnDevice } from '../../harness/cloud/own-devices';
+import type { DB } from '@budgie/contracts';
+
+type Edit = (device: OwnDevice) => Effect.Effect<unknown, unknown>;
+
+const DAY = 86_400;
+const LIVE_LINES = `SELECT a.sync_id AS account, a.deleted_at IS NULL AS isLive, SUM(CASE WHEN e.type = 'DEBIT' THEN e.amount ELSE -e.amount END) AS amount
+    FROM transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id INNER JOIN accounts a ON a.id = e.account_id
+    WHERE e.deleted_at IS NULL AND t.deleted_at IS NULL AND e.original_transaction_id IS NULL AND t.consolidation_parent_transaction_id IS NULL GROUP BY a.id ORDER BY a.sync_id`;
+
+const readMoney = (database: DB) =>
+    Effect.map(queryRows<{ readonly account: string; readonly isLive: number; readonly amount: number }>(database, LIVE_LINES), rows =>
+        Object.fromEntries(
+            rows.map(({ account, isLive, amount }) => [isLive === 1 ? account : `deleted ${account}`, convertFromMicroUnits(amount)])
+        )
+    );
+
+const pay = (device: OwnDevice, account: string, externalId: string, amount: number, seconds: number) =>
+    Effect.gen(function* () {
+        const entry = { accountId: yield* device.accountId(account), amount: convertToMicroUnits(amount) };
+        const payment = { externalId, operatedAt: new Date(Date.UTC(2026, 9, 1) + seconds * 1000) };
+
+        yield* amount > 0
+            ? device.seed.bankPairIncome(payment, entry)
+            : device.seed.bankPairExpense(payment, { ...entry, amount: -entry.amount });
+        yield* device.refresh;
+    });
+
+const editByUser =
+    (edit: Edit): Edit =>
+    device =>
+        Effect.andThen(edit(device), device.run("UPDATE transactions SET updated_by = 'user' WHERE external_id = 'spent'"));
+
+const editAmount = editByUser(device => device.editAmount('spent', convertToMicroUnits(7)));
+const split = editByUser(device => device.split('spent', [4, 6]));
+const merge: Edit = device => device.insertMerge(`merge-${device.name}`, 'spent', 'received');
+const replace =
+    (from: string, to: string): Edit =>
+    device =>
+        Effect.map(device.replaceAccount(from, to), count => void expect(count).toBe(1));
+const replaceCard = replace('new-card', 'card');
+const both =
+    (first: Edit, second: Edit): Edit =>
+    device =>
+        Effect.andThen(first(device), second(device));
+
+const comment: Edit = device =>
+    editByUser(() => device.run("UPDATE transactions SET comment = 'lunch' WHERE external_id = 'spent'"))(device);
+const archive: Edit = device => device.archive('new-card');
+const removeThenArchive: Edit = both(device => device.remove('spent'), archive);
+const replaceNext = replace('card', 'old-card');
+const deleteCard: Edit = device => device.deleteAccount('new-card');
+const payLater: Edit = device => pay(device, 'new-card', 'later', -5, 60);
+const moveToSavings = editByUser(device => device.move('spent', 'savings'));
+
+const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, number>>])[] = [
+    ['a new amount', replaceCard, editAmount, { card: -10, savings: 10, 'old-card': -1 }],
+    ['a split', replaceCard, split, { card: -13, savings: 10, 'old-card': -1 }],
+    ['a comment', replaceCard, comment, { card: -13, savings: 10, 'old-card': -1 }],
+    ['a merge', replaceCard, merge, { card: -13, savings: 10, 'old-card': -1 }],
+    ['a merge with a split', replaceCard, both(merge, split), { card: -13, savings: 10, 'old-card': -1 }],
+    ['a merge on both phones', both(merge, replaceCard), merge, { card: -13, savings: 10, 'old-card': -1 }],
+    ['a payment that came later', replaceCard, payLater, { card: -18, savings: 10, 'old-card': -1 }],
+    ['an archived account', replaceCard, archive, { card: -13, savings: 10, 'old-card': -1 }],
+    ['an archived account with a split', replaceCard, both(split, archive), { card: -13, savings: 10, 'old-card': -1 }],
+    ['a payment deleted before archiving', replaceCard, removeThenArchive, { card: -3, savings: 10, 'old-card': -1 }],
+    ['a second replacement', both(replaceCard, editAmount), replaceNext, { savings: 10, 'old-card': -11 }],
+    ['an account archived after it took over', both(replaceCard, archive), editAmount, { savings: 10, 'old-card': -1 }],
+    ['an archived account without a replacement', archive, editAmount, { card: -3, savings: 10, 'old-card': -1 }],
+    ['a comment on a deleted account', deleteCard, comment, { card: -3, savings: 10, 'old-card': -1 }],
+    ['a payment added to a deleted account', deleteCard, payLater, { card: -3, savings: 10, 'old-card': -1 }],
+    [
+        'a new amount after the account that took over was deleted',
+        both(replaceCard, deleteCard),
+        editAmount,
+        { savings: 10, 'old-card': -1 }
+    ],
+    ['the account that took over deleted elsewhere', replaceCard, device => device.deleteAccount('card'), { savings: 10, 'old-card': -1 }],
+    ['a payment moved off a deleted account', deleteCard, moveToSavings, { card: -3, savings: 0, 'old-card': -1 }]
+];
+
+const openPhones = Effect.gen(function* () {
+    const devices = yield* openOwnDevices(['a1', 'a2', 'a3', 'b1']);
+    const [phone, tablet, later, partner] = devices;
+    const family = makeFamilyZone('a');
+    const accounts = ['old-card', 'card', 'new-card', 'savings'];
+
+    yield* phone.seed.accountPair();
+    yield* Effect.forEach(accounts, account => phone.openAccount(account));
+    yield* phone.run("DELETE FROM accounts WHERE external_id IN ('mono-from', 'mono-to')");
+    yield* pay(phone, 'old-card', 'oldest', -1, -2 * DAY);
+    yield* pay(phone, 'card', 'older', -3, -DAY);
+    yield* pay(phone, 'new-card', 'spent', -10, 0);
+    yield* pay(phone, 'savings', 'received', 10, 5);
+    yield* Effect.forEach(devices, device => device.setFamily(family));
+    yield* phone.join(family);
+    yield* partner.join(family);
+    yield* Effect.forEach(accounts, account => phone.share(account));
+    yield* settleOwnDevices([phone, tablet, partner]);
+
+    return { phone, tablet, later, partner };
+});
+
+const deliverOneByOne = (devices: readonly OwnDevice[]) =>
+    Effect.gen(function* () {
+        for (let step = 0; step < 12; step += 1) {
+            for (const device of devices) {
+                yield* device.fetchOwn(1);
+                yield* device.publish(1, true);
+            }
+        }
+    });
+
+for (const [name, onPhone, onTablet, expected] of cases) {
+    for (const isTabletLast of [true, false]) {
+        for (const isSlow of [false, true]) {
+            it.effect(`${name}, ${isTabletLast ? 'made last' : 'made first'}, ${isSlow ? 'record by record' : 'at once'}`, () =>
+                Effect.gen(function* () {
+                    const { phone, tablet, later, partner } = yield* openPhones;
+                    const edits = [[phone, onPhone] as const, [tablet, onTablet] as const];
+
+                    for (const [device, edit] of isTabletLast ? edits : edits.reverse()) {
+                        yield* edit(device);
+                        yield* device.provide(device.own.absorb());
+                        yield* TestClock.adjust(5000);
+                    }
+
+                    yield* isSlow ? deliverOneByOne([tablet, phone]) : Effect.void;
+                    expect(yield* settleOwnDevices([phone, tablet, partner, later])).toBeLessThan(11);
+
+                    const devices = [phone, tablet, later, partner];
+
+                    expect(yield* Effect.forEach(devices, ({ database }) => readMoney(database))).toEqual(devices.map(() => expected));
+                    expect(
+                        yield* Effect.forEach(devices, ({ state }) => Effect.map(state, ({ pending, hollow }) => pending + hollow))
+                    ).toEqual(devices.map(() => 0));
+                    yield* Effect.forEach(devices, ({ matchesLedger }) => matchesLedger);
+                })
+            );
+        }
+    }
+}

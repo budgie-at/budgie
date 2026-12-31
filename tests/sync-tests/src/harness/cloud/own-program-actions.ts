@@ -28,6 +28,8 @@ type OwnAction = (turn: OwnTurnInterface) => Effect.Effect<unknown, unknown>;
 
 const ARCHIVED = `SELECT id, sync_id AS syncId FROM accounts WHERE sync_zone = 'personal' AND deleted_at IS NOT NULL ORDER BY sync_id`;
 
+const CARDS = `SELECT id, sync_id AS syncId FROM accounts WHERE sync_zone = 'personal' AND deleted_at IS NULL AND title LIKE 'card-%' ORDER BY title DESC`;
+
 const nothing = () => Effect.succeed('');
 
 const onAccount =
@@ -158,6 +160,32 @@ const archiveAction = Effect.fnUntraced(function* ({ program, device, accounts, 
         : Effect.void;
 
     return target?.syncId;
+});
+
+const openCard = Effect.fnUntraced(function* ({ program, device, step }: OwnTurnInterface) {
+    const title = `card-${device.name}-${step}`;
+    const { id, syncId } = yield* device.seed.account({ title, externalId: title });
+
+    yield* device.run('UPDATE accounts SET title_search = lower(title)');
+    yield* createOwnPayment(program, device, id, 5, step * 7200 + 5_000_000, false);
+
+    return syncId;
+});
+
+const replaceAction = Effect.fnUntraced(function* (turn: OwnTurnInterface) {
+    const { program, device, account } = turn;
+    const [card] = yield* queryRows<OwnAccountInterface>(device.database, CARDS);
+
+    if (!isDefined(card) || !isDefined(account) || card.id === account.id) {
+        return yield* openCard(turn);
+    }
+
+    const count = yield* device.replaceAccount(card.syncId, account.syncId);
+    const left = yield* queryRows<OwnAccountInterface>(device.database, ARCHIVED);
+
+    left.filter(({ id }) => id === card.id || id === account.id).forEach(({ syncId }) => program.dropped.add(syncId));
+
+    return [card.syncId, account.syncId, count];
 });
 
 const undoAction = Effect.fnUntraced(function* ({ device, shown }: OwnTurnInterface) {
@@ -434,6 +462,7 @@ export const OWN_ACTIONS: Readonly<Record<string, OwnAction>> = {
     match: matchAction,
     dropAccount: dropAccountAction,
     archive: archiveAction,
+    replace: replaceAction,
     undo: undoAction,
     refund: refundAction,
     double: doubleAction,

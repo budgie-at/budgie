@@ -26,6 +26,13 @@ const isAccountOpen = (program: OwnProgramInterface, zone: FamilyZone, record: S
     );
 };
 
+const findSurvivor = (program: OwnProgramInterface, person: string, accountSyncId: string | null): string | null => {
+    const doc = program.zones.get(person)?.records.get(`${accountSyncId}`)?.record.doc;
+    const parent = doc?.['parentSyncId']?.[0]['parentSyncId'];
+
+    return isDefined(doc?.['GONE']) && isString(parent) ? findSurvivor(program, person, parent) : accountSyncId;
+};
+
 const checkTransaction = (
     program: OwnProgramInterface,
     record: SyncStoredCopyInterface,
@@ -41,11 +48,14 @@ const checkTransaction = (
         program.flag('a private side is published', record.name, value);
     }
 
-    if (all.some(line => !isOpen(line.accountSyncId)) && (value['title'] !== '' || value['comment'] !== '')) {
+    if (
+        all.some(line => !isOpen(findSurvivor(program, person, line.accountSyncId))) &&
+        (value['title'] !== '' || value['comment'] !== '')
+    ) {
         program.flag('private text is published', record.name, value);
     }
 
-    if (!program.isLate && isDefined(doc?.['GONE']?.[0]['deletedAt'])) {
+    if (!program.isLate && doc?.['GONE']?.[0]['isRemoved'] === true) {
         program.flag('something deleted is published', record.name);
     }
 };

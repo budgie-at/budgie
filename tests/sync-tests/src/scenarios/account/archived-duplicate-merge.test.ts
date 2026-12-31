@@ -185,7 +185,11 @@ describe('account/archived-duplicate-merge', () => {
 
             expect(survivingAccount?.deletedAt).toBeNull();
             expect(survivingAccount?.externalSource).toBe(ExternalSourceEnum.MONOBANK);
-            expect(yield* (yield* AccountRepository).findByIdIncludingArchived(liveCard.id)).toBeUndefined();
+
+            const replacedAccount = yield* (yield* AccountRepository).findByIdIncludingArchived(liveCard.id);
+
+            expect(replacedAccount).toMatchObject({ parentId: archivedCard.id, externalId: null });
+            expect(replacedAccount?.deletedAt).toBeInstanceOf(Date);
         }).pipe(Effect.provide(TestLayer))
     );
 

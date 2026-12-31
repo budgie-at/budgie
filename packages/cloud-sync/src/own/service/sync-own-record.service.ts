@@ -329,11 +329,13 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     const isUser =
                         recordType !== SyncRecordTypeEnum.TRANSACTION ||
                         actual['updatedBy']?.['updatedBy'] === TransactionUpdatedByEnum.USER;
-                    const isEmptied = recordType === SyncRecordTypeEnum.TRANSACTION && !isDefined(actual[SYNC_UNIT.CORE]['entries']);
+                    const isArchived =
+                        recordType !== SyncRecordTypeEnum.TRANSACTION ||
+                        readSyncLines(actual[SYNC_UNIT.CORE]['entries']).some(line => isDefined(line['deletedAt']));
                     const signed = Object.fromEntries(
                         listChangedUnits(syncId, actual).map(([unit, value]) => [
                             unit,
-                            unit === SYNC_UNIT.GONE && isEmptied && isDefined(value['deletedAt']) ? { ...value, isRemoved: true } : value
+                            unit === SYNC_UNIT.GONE && !isArchived && isDefined(value['deletedAt']) ? { ...value, isRemoved: true } : value
                         ])
                     );
 
@@ -420,6 +422,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             return [...unreadable];
         });
 
+        const readAccountEnd = (doc: SyncDocType) => ({ isGone: isSyncDocGone(doc), parent: doc['parentSyncId']?.[0] ?? {} });
+
         const confirm = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
             const syncIds = records.map(({ syncId }) => syncId);
             const waiting = yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, syncIds);
@@ -427,9 +431,10 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const previous = [...waiting, ...own];
             const changedIds = [...new Set([...syncIds, ...previous.map(({ doc }) => getMergeParent(doc)).filter(isDefined)])];
             const touched = [...changedIds, ...(yield* docRepository.findDebtEventIds(changedIds))];
-            const wasGone = new Map(own.map(({ syncId, doc }) => [syncId, isSyncDocGone(doc)]));
-            const isForAllCopies = ({ syncId, recordType, doc }: SyncStoredDocInterface) =>
-                recordType === sharingRecordType || (recordType === accountType && wasGone.get(syncId) !== isSyncDocGone(doc));
+            const known = new Map(own.map(({ syncId, doc }) => [syncId, readAccountEnd(doc)]));
+            const ended = records.filter(
+                ({ syncId, recordType, doc }) => recordType === accountType && !Equal.equals(known.get(syncId), readAccountEnd(doc))
+            );
             const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
             const open = waiting.map(row => ({
                 ...row,
@@ -444,14 +449,14 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 SyncDocStoreEnum.WAITING,
                 open.filter(({ doc }) => isNotEmptyArray(Object.keys(doc)))
             );
-            yield* records.some(isForAllCopies)
+            yield* isNotEmptyArray(ended) || records.some(({ recordType }) => recordType === sharingRecordType)
                 ? markRepository.markAllCopies
                 : markRepository.markCopies([
                       ...touched,
                       ...(yield* docRepository.findClaims(claims, [SyncDocStoreEnum.OWN])).map(({ syncId }) => syncId)
                   ]);
 
-            return { touched, claims };
+            return { touched, claims, endedIds: ended.filter(({ doc }) => isDefined(doc[SYNC_UNIT.GONE])).map(({ syncId }) => syncId) };
         });
 
         return {
@@ -460,8 +465,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 yield* Db.transaction(
                     Effect.gen(function* () {
                         const unreadable = yield* absorb();
-                        const { touched, claims } = yield* confirm(records);
-                        const projected = yield* projectClaimants(claims, touched);
+                        const { touched, claims, endedIds } = yield* confirm(records);
+                        const named = yield* docRepository.findNamingAccounts(endedIds);
+                        const projected = yield* projectClaimants(claims, [...touched, ...named]);
 
                         yield* rowWriter.write(PERSONAL_SYNC_ZONE, projected, new Set(unreadable));
                     })

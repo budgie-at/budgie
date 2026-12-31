@@ -73,7 +73,7 @@ export class SyncRepairService extends Context.Service<SyncRepairService>()('@bu
                 yield* Db.query(
                     db =>
                         db.$client.unsafe(
-                            String.raw`UPDATE transaction_entries SET deleted_at = unixepoch(), updated_at = unixepoch() WHERE deleted_at IS NULL AND transaction_id IN (${buildPlaceholders(updatedIds)})`,
+                            String.raw`DELETE FROM transaction_entries WHERE transaction_id IN (${buildPlaceholders(updatedIds)})`,
                             updatedIds
                         ).raw
                 );
