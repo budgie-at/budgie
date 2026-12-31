@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.211.0](https://github.com/budgie-at/budgie/compare/v6.210.2...v6.211.0) (2026-12-31)
+
+
+### Features
+
+* **cloud-sync:** move phones to the new iCloud sync and show family items view-only ([#2625](https://github.com/budgie-at/budgie/issues/2625)) ([ca7a455](https://github.com/budgie-at/budgie/commit/ca7a45569298e64fb710e06829e4ee6894ea4608))
+* **landing:** add the Stand with Ukraine badge ([#2627](https://github.com/budgie-at/budgie/issues/2627)) ([40280ad](https://github.com/budgie-at/budgie/commit/40280ad3879168eaf97ca31ddb2b9726f0540950))
+
 ## [6.210.2](https://github.com/budgie-at/budgie/compare/v6.210.1...v6.210.2) (2026-12-29)
 
 
