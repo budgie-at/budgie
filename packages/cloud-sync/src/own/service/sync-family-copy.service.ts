@@ -161,9 +161,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
                 const fields = projected.get(syncId) ?? {};
 
                 if (recordType === accountType) {
-                    return openIds.has(syncId)
-                        ? omitSyncFields(fields, ['integrationSyncId', ...(openIds.has(fields['parentSyncId']) ? [] : ['parentSyncId'])])
-                        : null;
+                    return openIds.has(syncId) ? omitSyncFields(fields, ['integrationSyncId', 'parentSyncId']) : null;
                 }
 
                 if (labelTypes.has(recordType)) {

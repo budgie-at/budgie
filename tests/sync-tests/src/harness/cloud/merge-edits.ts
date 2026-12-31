@@ -5,6 +5,7 @@ import {
     AccountArchiveService,
     CategoryService,
     LedgerWorkload,
+    TransactionDebtSettlementService,
     TransactionService,
     TransactionTransferService,
     TransferConsolidationService
@@ -44,6 +45,7 @@ const mergeServices = Layer.mergeAll(
         Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))
     ),
     TransactionService.layer,
+    TransactionDebtSettlementService.layer,
     TransactionTransferService.layer,
     TransactionRepository.layer,
     CategoryService.layer,

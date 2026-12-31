@@ -48,6 +48,11 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const findSharedAccountIds = findSharedIds('accounts');
         const findSharedBudgetIds = findSharedIds('budgets');
 
+        const findFamilyIds = (accountIds: readonly number[], sourceZone?: string) =>
+            Effect.flatMap(isSwitched, isCopied =>
+                isCopied ? Effect.succeed(accountIds) : repository.findFamilyAccountIds(accountIds, sourceZone)
+            );
+
         const isEveryAccountShared = Effect.zipWith(
             repository.findLiveAccountIds,
             findSharedAccountIds,
@@ -134,9 +139,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             function* (accountIds: readonly number[], approved: ReadonlySet<number>) {
                 yield* requireHousehold();
                 const sharedIds = yield* findSharedAccountIds;
-                const family = (yield* repository.findFamilyAccountIds(accountIds, PERSONAL_SYNC_ZONE)).filter(
-                    id => !sharedIds.includes(id)
-                );
+                const family = (yield* findFamilyIds(accountIds, PERSONAL_SYNC_ZONE)).filter(id => !sharedIds.includes(id));
 
                 if (family.some(id => !approved.has(id))) {
                     return { pending: family, moved: null };
@@ -167,7 +170,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
         const unshareAccounts = Effect.fn('HouseholdShareService.unshareAccounts')(
             function* (accountIds: readonly number[]) {
                 const sharedIds = yield* findSharedAccountIds;
-                const family = yield* repository.findFamilyAccountIds(accountIds);
+                const family = yield* findFamilyIds(accountIds);
 
                 return yield* moveAccountRows(family, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, new Set(sharedIds));
             },

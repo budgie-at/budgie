@@ -13,7 +13,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SYNC_COPY_SCHEMA, SYNC_DOC_SCHEMA } from '../constant/sync-doc-schema.constant';
@@ -42,6 +42,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
             sql`${SyncRecordEntityTable.syncId} IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))`;
 
         const isLabel = sql`${SyncRecordEntityTable.recordType} IN (${SyncRecordTypeEnum.CATEGORY}, ${SyncRecordTypeEnum.TAG})`;
+        const isAccount = eq(SyncRecordEntityTable.recordType, SyncRecordTypeEnum.ACCOUNT);
         const sharedIds = sql`(SELECT key FROM sync_record sharing, json_each(sharing.payload)
             WHERE sharing.sync_zone = ${SyncDocStoreEnum.OWN} AND sharing.sync_id = ${SYNC_SHARING_ID} AND json_extract(value, '$[0].member') IS NOT NULL)`;
         const isNamedForFamily = sql`EXISTS (SELECT 1 FROM sync_record own WHERE own.sync_zone = ${SyncDocStoreEnum.OWN}
@@ -88,20 +89,11 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
         const findDocs = (store: SyncDocStoreEnum, syncIds: readonly string[]) =>
             isEmptyArray(syncIds) ? Effect.succeed([]) : Effect.flatMap(findRows(store, isListed(syncIds)), readDocs);
 
-        const mergeStores = (stores: readonly SyncDocStoreEnum[], condition: SQL) =>
-            Effect.map(
-                Effect.forEach(stores, store => Effect.flatMap(findRows(store, condition), readDocs)),
-                rows =>
-                    rows
-                        .flat()
-                        .reduce(
-                            (docs, { syncId, doc }) => docs.set(syncId, { ...docs.get(syncId), ...doc }),
-                            new Map<string, SyncDocType>()
-                        )
-            );
+        const mergeStores = Effect.fnUntraced(function* (stores: readonly SyncDocStoreEnum[], condition: SQL) {
+            const rows = (yield* Effect.forEach(stores, store => Effect.flatMap(findRows(store, condition), readDocs))).flat();
 
-        const readSyncIds = (query: string, parameters: readonly string[]) =>
-            Effect.map(Db.unsafeRead<{ readonly syncId: string }>(query, [...parameters]), rows => rows.map(({ syncId }) => syncId));
+            return rows.reduce((all, { syncId, doc }) => all.set(syncId, { ...all.get(syncId), ...doc }), new Map<string, SyncDocType>());
+        });
 
         const findPointerRows = (stores: readonly SyncDocStoreEnum[]) =>
             Db.unsafeRead<{ readonly syncId: string; readonly parent: string }>(
@@ -112,8 +104,9 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
 
         const findPointers = Effect.fnUntraced(function* (stores: readonly SyncDocStoreEnum[]) {
             const pointers = new Map<string, readonly string[]>();
+            const rows = yield* findPointerRows(stores);
 
-            for (const { syncId, parent } of yield* findPointerRows(stores)) {
+            for (const { syncId, parent } of rows) {
                 pointers.set(parent, [...(pointers.get(parent) ?? []), syncId]);
             }
 
@@ -151,7 +144,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     wanted.forEach(syncId => seen.add(syncId));
                 }
 
-                const accounts = yield* mergeStores(stores, eq(SyncRecordEntityTable.recordType, SyncRecordTypeEnum.ACCOUNT));
+                const accounts = isPositiveNumber(docs.size) ? yield* mergeStores(stores, isAccount) : docs;
 
                 return { docs: resolveSyncAccounts(docs, recordTypes, accounts), recordTypes };
             }),
@@ -207,13 +200,13 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                 ),
             findNamedIds: (person: string, member: string, syncIds: readonly string[]) =>
                 Effect.map(
-                    readSyncIds(
+                    Db.unsafeRead<{ readonly syncId: string }>(
                         `SELECT value AS syncId FROM json_each(?1) WHERE EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2
                             AND sync_id >= ?3 || '/' AND sync_id < ?3 || '0' AND instr(payload, value) > 0
                             AND json_extract(payload, '$.member') = ?4)`,
                         [JSON.stringify(syncIds), SyncDocStoreEnum.FAMILY, person, member]
                     ),
-                    found => new Set(found)
+                    rows => new Set(rows.map(({ syncId }) => syncId))
                 ),
             findAccountIds: (syncIds: readonly string[]) =>
                 isEmptyArray(syncIds)
@@ -269,29 +262,34 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
                 ),
             findDebtEventIds: (transactionSyncIds: readonly string[]) =>
-                readSyncIds(
-                    `SELECT sync_id AS syncId FROM sync_record WHERE sync_zone IN (SELECT value FROM json_each(?1)) AND record_type = ?2
-                    AND json_extract(payload, '$.CORE[0].transactionSyncId') IN (SELECT value FROM json_each(?3))`,
-                    [JSON.stringify(ownStores), SyncRecordTypeEnum.DEBT_EVENT, JSON.stringify(transactionSyncIds)]
+                Effect.map(
+                    Db.unsafeRead<{ readonly syncId: string }>(
+                        `SELECT sync_id AS syncId FROM sync_record WHERE sync_zone IN (SELECT value FROM json_each(?1)) AND record_type = ?2
+                        AND json_extract(payload, '$.CORE[0].transactionSyncId') IN (SELECT value FROM json_each(?3))`,
+                        [JSON.stringify(ownStores), SyncRecordTypeEnum.DEBT_EVENT, JSON.stringify(transactionSyncIds)]
+                    ),
+                    rows => rows.map(({ syncId }) => syncId)
                 ),
             findNamingAccounts: (accountSyncIds: readonly string[]) =>
-                readSyncIds(
-                    `WITH RECURSIVE named(id) AS (SELECT value FROM json_each(?3)
-                        UNION SELECT sync_id FROM sync_record INNER JOIN named ON json_extract(payload, '$.parentSyncId[0].parentSyncId') = named.id
-                            WHERE record_type = ?2 AND sync_zone IN (SELECT value FROM json_each(?1)))
-                    SELECT DISTINCT sync_id AS syncId FROM sync_record WHERE sync_zone IN (SELECT value FROM json_each(?1)) AND EXISTS (SELECT 1 FROM named WHERE instr(payload, named.id) > 0)`,
-                    [JSON.stringify(ownStores), SyncRecordTypeEnum.ACCOUNT, JSON.stringify(accountSyncIds)]
+                Effect.map(
+                    Db.unsafeRead<{ readonly syncId: string }>(
+                        `WITH RECURSIVE named(id) AS MATERIALIZED (SELECT value FROM json_each(?3) UNION SELECT sync_id FROM sync_record INNER JOIN named
+                            ON json_extract(payload, '$.parentSyncId[0].parentSyncId') = named.id WHERE record_type = ?2 AND sync_zone IN (SELECT value FROM json_each(?1)))
+                        SELECT DISTINCT sync_id AS syncId FROM sync_record WHERE sync_zone IN (SELECT value FROM json_each(?1)) AND EXISTS (SELECT 1 FROM named WHERE instr(payload, named.id) > 0)`,
+                        [JSON.stringify(ownStores), SyncRecordTypeEnum.ACCOUNT, JSON.stringify(accountSyncIds)]
+                    ),
+                    rows => rows.map(({ syncId }) => syncId)
                 ),
             findMissingIds: (syncIds: readonly string[]) =>
                 Effect.map(
-                    readSyncIds(
+                    Db.unsafeRead<{ readonly syncId: string }>(
                         `SELECT value AS syncId FROM json_each(?2) WHERE ${SYNC_RECORD_ORDER.map(
                             recordType =>
                                 `NOT EXISTS (SELECT 1 FROM ${SYNC_RECORD_DEFINITIONS[recordType].parent.tableName} WHERE sync_zone = ?1 AND sync_id = value)`
                         ).join(' AND ')}`,
                         [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
                     ),
-                    found => new Set(found)
+                    rows => new Set(rows.map(({ syncId }) => syncId))
                 )
         };
     })

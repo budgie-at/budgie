@@ -1,8 +1,10 @@
-import { convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
+import { AccountTypeEnum, convertFromMicroUnits, convertToMicroUnits } from '@budgie/contracts';
+import { TransactionDebtSettlementService } from '@budgie/ledger';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { byExternalId } from '../../harness/cloud/merge-edits';
 import { makeFamilyZone, openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
 import { queryRows } from '../../harness/cloud/share-harness';
 
@@ -52,8 +54,7 @@ const both =
     device =>
         Effect.andThen(first(device), second(device));
 
-const comment: Edit = device =>
-    editByUser(() => device.run("UPDATE transactions SET comment = 'lunch' WHERE external_id = 'spent'"))(device);
+const describePayment: Edit = device => device.save('spent', { comment: 'lunch', category: 'Groceries' }, 60);
 const archive: Edit = device => device.archive('new-card');
 const removeThenArchive: Edit = both(device => device.remove('spent'), archive);
 const replaceNext = replace('card', 'old-card');
@@ -64,7 +65,6 @@ const moveToSavings = editByUser(device => device.move('spent', 'savings'));
 const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, number>>])[] = [
     ['a new amount', replaceCard, editAmount, { card: -10, savings: 10, 'old-card': -1 }],
     ['a split', replaceCard, split, { card: -13, savings: 10, 'old-card': -1 }],
-    ['a comment', replaceCard, comment, { card: -13, savings: 10, 'old-card': -1 }],
     ['a merge', replaceCard, merge, { card: -13, savings: 10, 'old-card': -1 }],
     ['a merge with a split', replaceCard, both(merge, split), { card: -13, savings: 10, 'old-card': -1 }],
     ['a merge on both phones', both(merge, replaceCard), merge, { card: -13, savings: 10, 'old-card': -1 }],
@@ -74,8 +74,14 @@ const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, num
     ['a payment deleted before archiving', replaceCard, removeThenArchive, { card: -3, savings: 10, 'old-card': -1 }],
     ['a second replacement', both(replaceCard, editAmount), replaceNext, { savings: 10, 'old-card': -11 }],
     ['an account archived after it took over', both(replaceCard, archive), editAmount, { savings: 10, 'old-card': -1 }],
+    [
+        'a payment added to an account that took over and was archived',
+        both(replaceCard, archive),
+        payLater,
+        { savings: 10, 'old-card': -1 }
+    ],
     ['an archived account without a replacement', archive, editAmount, { card: -3, savings: 10, 'old-card': -1 }],
-    ['a comment on a deleted account', deleteCard, comment, { card: -3, savings: 10, 'old-card': -1 }],
+    ['a comment on a deleted account', deleteCard, describePayment, { card: -3, savings: 10, 'old-card': -1 }],
     ['a payment added to a deleted account', deleteCard, payLater, { card: -3, savings: 10, 'old-card': -1 }],
     [
         'a new amount after the account that took over was deleted',
@@ -87,14 +93,14 @@ const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, num
     ['a payment moved off a deleted account', deleteCard, moveToSavings, { card: -3, savings: 0, 'old-card': -1 }]
 ];
 
-const openPhones = Effect.gen(function* () {
+const ACCOUNTS = ['old-card', 'card', 'new-card', 'savings'];
+const openPhones = Effect.fnUntraced(function* (shared: readonly string[] = ACCOUNTS, hasPartner = true) {
     const devices = yield* openOwnDevices(['a1', 'a2', 'a3', 'b1']);
     const [phone, tablet, later, partner] = devices;
     const family = makeFamilyZone('a');
-    const accounts = ['old-card', 'card', 'new-card', 'savings'];
 
     yield* phone.seed.accountPair();
-    yield* Effect.forEach(accounts, account => phone.openAccount(account));
+    yield* Effect.forEach(ACCOUNTS, account => phone.openAccount(account));
     yield* phone.run("DELETE FROM accounts WHERE external_id IN ('mono-from', 'mono-to')");
     yield* pay(phone, 'old-card', 'oldest', -1, -2 * DAY);
     yield* pay(phone, 'card', 'older', -3, -DAY);
@@ -102,12 +108,17 @@ const openPhones = Effect.gen(function* () {
     yield* pay(phone, 'savings', 'received', 10, 5);
     yield* Effect.forEach(devices, device => device.setFamily(family));
     yield* phone.join(family);
-    yield* partner.join(family);
-    yield* Effect.forEach(accounts, account => phone.share(account));
+    yield* hasPartner ? partner.join(family) : Effect.void;
+    yield* Effect.forEach(shared, account => phone.share(account));
     yield* settleOwnDevices([phone, tablet, partner]);
 
     return { phone, tablet, later, partner };
 });
+
+const makeEdits = (edits: readonly (readonly [OwnDevice, Edit])[], isInOrder: boolean) =>
+    Effect.forEach(isInOrder ? edits : edits.toReversed(), ([device, edit]) =>
+        Effect.all([edit(device), device.provide(device.own.absorb()), TestClock.adjust(5000)])
+    );
 
 const deliverOneByOne = (devices: readonly OwnDevice[]) =>
     Effect.gen(function* () {
@@ -119,32 +130,212 @@ const deliverOneByOne = (devices: readonly OwnDevice[]) =>
         }
     });
 
+const expectMoney = (devices: readonly OwnDevice[], expected: Readonly<Record<string, number>>) =>
+    Effect.gen(function* () {
+        expect(yield* settleOwnDevices(devices)).toBeLessThan(11);
+        expect(yield* Effect.forEach(devices, ({ database }) => readMoney(database))).toEqual(devices.map(() => expected));
+        expect(yield* Effect.forEach(devices, ({ state }) => Effect.map(state, ({ pending, hollow }) => pending + hollow))).toEqual(
+            devices.map(() => 0)
+        );
+        yield* Effect.forEach(devices, ({ matchesLedger }) => matchesLedger);
+    });
+
 for (const [name, onPhone, onTablet, expected] of cases) {
     for (const isTabletLast of [true, false]) {
         for (const isSlow of [false, true]) {
             it.effect(`${name}, ${isTabletLast ? 'made last' : 'made first'}, ${isSlow ? 'record by record' : 'at once'}`, () =>
                 Effect.gen(function* () {
-                    const { phone, tablet, later, partner } = yield* openPhones;
-                    const edits = [[phone, onPhone] as const, [tablet, onTablet] as const];
+                    const { phone, tablet, later, partner } = yield* openPhones();
 
-                    for (const [device, edit] of isTabletLast ? edits : edits.reverse()) {
-                        yield* edit(device);
-                        yield* device.provide(device.own.absorb());
-                        yield* TestClock.adjust(5000);
-                    }
-
+                    yield* makeEdits(
+                        [
+                            [phone, onPhone],
+                            [tablet, onTablet]
+                        ],
+                        isTabletLast
+                    );
                     yield* isSlow ? deliverOneByOne([tablet, phone]) : Effect.void;
-                    expect(yield* settleOwnDevices([phone, tablet, partner, later])).toBeLessThan(11);
-
-                    const devices = [phone, tablet, later, partner];
-
-                    expect(yield* Effect.forEach(devices, ({ database }) => readMoney(database))).toEqual(devices.map(() => expected));
-                    expect(
-                        yield* Effect.forEach(devices, ({ state }) => Effect.map(state, ({ pending, hollow }) => pending + hollow))
-                    ).toEqual(devices.map(() => 0));
-                    yield* Effect.forEach(devices, ({ matchesLedger }) => matchesLedger);
+                    yield* expectMoney([phone, tablet, partner, later], expected);
                 })
             );
         }
     }
 }
+
+const share =
+    (account: string): Edit =>
+    device =>
+        device.share(account);
+const readWords = ({ categories, column }: OwnDevice) =>
+    Effect.all([categories('spent'), column<string>("SELECT comment AS value FROM transactions WHERE external_id = 'spent'")]);
+
+const sharingCases: readonly (readonly [
+    string,
+    readonly string[],
+    Edit,
+    Edit,
+    Readonly<Record<string, number>>,
+    Readonly<Record<string, number>>
+])[] = [
+    [
+        'a comment and a category',
+        ACCOUNTS,
+        replaceCard,
+        describePayment,
+        { card: -13, savings: 10, 'old-card': -1 },
+        { card: -13, savings: 10, 'old-card': -1 }
+    ],
+    [
+        'a comment and a category while the new account is shared',
+        [],
+        both(replaceCard, share('card')),
+        describePayment,
+        { card: -13, savings: 10, 'old-card': -1 },
+        { card: -13 }
+    ],
+    [
+        'a merge on both phones while its other account is shared',
+        ['savings', 'card'],
+        both(merge, share('new-card')),
+        both(merge, replace('savings', 'card')),
+        { card: 7, 'new-card': -10, 'old-card': -1 },
+        { card: 7, 'new-card': -10 }
+    ],
+    [
+        'a merge on both phones that share the same account',
+        [],
+        both(merge, share('savings')),
+        both(both(merge, replaceCard), share('savings')),
+        { card: -13, savings: 10, 'old-card': -1 },
+        { savings: 10 }
+    ]
+];
+
+for (const [name, shared, onPhone, onTablet, own, seen] of sharingCases) {
+    for (const isTabletLast of [true, false]) {
+        for (const isSlow of [false, true]) {
+            for (const hasPartner of [true, false]) {
+                it.effect(
+                    `${name}, ${isTabletLast ? 'made last' : 'made first'}, ${isSlow ? 'record by record' : 'at once'}, ${hasPartner ? 'with' : 'without'} a member`,
+                    () =>
+                        Effect.gen(function* () {
+                            const { phone, tablet, later, partner } = yield* openPhones(shared, hasPartner);
+
+                            yield* makeEdits(
+                                [
+                                    [phone, onPhone],
+                                    [tablet, onTablet]
+                                ],
+                                isTabletLast
+                            );
+                            yield* isSlow ? deliverOneByOne([tablet, phone]) : Effect.void;
+                            yield* expectMoney([phone, tablet, later], own);
+                            yield* hasPartner ? settleOwnDevices([phone, tablet, partner]) : Effect.void;
+                            expect(yield* readMoney(partner.database)).toEqual(hasPartner ? seen : {});
+
+                            if (onTablet === describePayment) {
+                                expect(yield* Effect.forEach([phone, tablet, later], readWords)).toEqual(
+                                    Array.from({ length: 3 }, () => [['Groceries USER'], ['lunch']])
+                                );
+                            }
+                        })
+                );
+            }
+        }
+    }
+}
+
+it.effect('a payment that arrives on an archived account returns when the account is restored', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, later, partner } = yield* openPhones();
+        const devices = [phone, tablet, later, partner];
+
+        yield* payLater(tablet);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* TestClock.adjust(5000);
+        yield* both(replaceCard, archive)(phone);
+        yield* expectMoney(devices, { savings: 10, 'old-card': -1 });
+        yield* tablet.restore('new-card');
+        yield* expectMoney(devices, { card: -18, savings: 10, 'old-card': -1 });
+    })
+);
+
+it.effect('archiving an account under a shared one keeps its private payments private', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner } = yield* openPhones();
+
+        yield* phone.share('new-card', false);
+        yield* phone.run("UPDATE accounts SET parent_id = (SELECT id FROM accounts WHERE sync_id = 'card') WHERE sync_id = 'new-card'");
+        yield* settleOwnDevices([phone, tablet, partner]);
+        yield* archive(phone);
+        yield* expectMoney([phone, tablet, partner], { card: -3, savings: 10, 'old-card': -1 });
+    })
+);
+
+it.effect('a payment sent to an archived account goes away when the account was deleted meanwhile', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner } = yield* openPhones();
+        const devices = [phone, tablet, partner];
+
+        yield* payLater(tablet);
+        yield* archive(phone);
+        yield* phone.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* tablet.fetchOwn();
+        yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+        yield* deleteCard(phone);
+        yield* expectMoney(devices, { card: -3, savings: 10, 'old-card': -1 });
+    })
+);
+
+it.effect('a debt is open again on every phone when the account of its repayment was deleted', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, later } = yield* openPhones();
+        const devices = [phone, tablet, later];
+        const debt = yield* phone.seed.account({ title: 'debt', type: AccountTypeEnum.DEBT, targetBalance: convertToMicroUnits(50) });
+
+        yield* phone.run('UPDATE accounts SET external_id = title WHERE id = ?', debt.id);
+        yield* phone.run(
+            `INSERT INTO debt_events (debt_account_id, direction, source, amount, sync_id, sync_zone) VALUES (?, 'OPEN', 'OPENING', 50000000, 'opening', 'personal')`,
+            debt.id
+        );
+        yield* phone.refresh;
+        yield* settleOwnDevices(devices);
+        yield* deleteCard(phone);
+        yield* pay(tablet, 'new-card', 'repaid', 5, 60);
+
+        const debtAccountId = yield* tablet.accountId('debt');
+        const [transactionId] = yield* tablet.column<number>("SELECT id AS value FROM transactions WHERE external_id = 'repaid'");
+
+        yield* tablet.onServices(
+            Effect.flatMap(TransactionDebtSettlementService, service => service.attach({ transactionId, debtAccountId }))
+        );
+        expect(yield* settleOwnDevices(devices)).toBeLessThan(11);
+        expect(
+            yield* Effect.forEach(devices, ({ column }) =>
+                column<number>(
+                    "SELECT amount / 1000000 AS value FROM account_balances b INNER JOIN accounts a ON a.id = b.account_id WHERE a.title = 'debt'"
+                )
+            )
+        ).toEqual(devices.map(() => [50]));
+        yield* Effect.forEach(devices, ({ matchesLedger }) => matchesLedger);
+    })
+);
+
+it.effect('a duplicate that an older version removed stays removed when its account is replaced', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, later, partner } = yield* openPhones();
+
+        yield* payLater(phone);
+        for (const table of ['transactions', 'transaction_entries']) {
+            const id = table === 'transactions' ? 'id' : 'transaction_id';
+
+            yield* phone.edit(`UPDATE ${table} SET deleted_at = unixepoch() WHERE ${id} = ${byExternalId('spent')}`);
+        }
+        yield* settleOwnDevices([phone, tablet, partner]);
+        yield* replaceCard(phone);
+        yield* expectMoney([phone, tablet, partner, later], { card: -8, savings: 10, 'old-card': -1 });
+        yield* Effect.forEach([phone, tablet, later], ({ expectCount }) =>
+            expectCount("transactions WHERE external_id = 'spent' AND deleted_at IS NULL", 0)
+        );
+    })
+);

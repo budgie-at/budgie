@@ -157,7 +157,9 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         .returning()
                 ).pipe(Effect.map(([account]) => account)),
             archiveById: (id: number) =>
-                Db.query(db => db.update(AccountEntityTable).set({ deletedAt: new Date() }).where(eq(AccountEntityTable.id, id))),
+                Db.query(db =>
+                    db.update(AccountEntityTable).set({ parentId: null, deletedAt: new Date() }).where(eq(AccountEntityTable.id, id))
+                ),
             restoreById: (id: number) =>
                 Db.query(db =>
                     db

@@ -2,7 +2,7 @@ import { SyncRecordTypeEnum } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Order from 'effect/Order';
 
-import { isDefined, isNotEmptyArray, isString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isString } from '@rnw-community/shared';
 
 import { SYNC_LINE_FIELDS } from '../constant/sync-line-fields.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
@@ -17,6 +17,7 @@ import type { SyncDocType } from '../type/sync-doc.type';
 const ACCOUNT_TYPE: string = SyncRecordTypeEnum.ACCOUNT;
 const TRANSACTION_TYPE: string = SyncRecordTypeEnum.TRANSACTION;
 const PARENT = 'parentSyncId';
+const NO_STAMP = [0, 0, ''] as const;
 
 export const resolveSyncAccounts = (
     docs: ReadonlyMap<string, SyncDocType>,
@@ -69,18 +70,32 @@ export const resolveSyncAccounts = (
     };
 
     const resolvePayment = (doc: SyncDocType): SyncDocType => {
-        const lines = readSyncLines(doc[SYNC_UNIT.CORE]?.[0]['entries']);
-        const removals = lines.map(line => findGone(line['accountSyncId'])).filter(({ isRemoved }) => isRemoved === true);
-        const [value, stamp] = doc[SYNC_UNIT.GONE] ?? [{}, [0, 0, ''] as const];
-        const isShown =
-            !lines.some(line => isDefined(line['deletedAt'])) &&
-            lines.some(line => !isDefined(findGone(line['accountSyncId'])['deletedAt']));
+        const [core, coreStamp] = doc[SYNC_UNIT.CORE] ?? [{}, NO_STAMP];
+        const [gone, goneStamp] = doc[SYNC_UNIT.GONE] ?? [{}, NO_STAMP];
+        const lines = readSyncLines(core['entries']).map(line => ({ line, end: findGone(line['accountSyncId']) }));
+        const kept = lines.filter(({ end }) => end['isRemoved'] !== true);
 
-        if (isNotEmptyArray(lines) && removals.length === lines.length) {
-            return { ...doc, [SYNC_UNIT.GONE]: [removals[0], stamp] };
+        if (isEmptyArray(lines) || gone['isRemoved'] === true) {
+            return doc;
         }
 
-        return isSyncDocGone(doc) && value['isRemoved'] !== true && isShown ? { ...doc, [SYNC_UNIT.GONE]: [{}, stamp] } : doc;
+        if (isEmptyArray(kept)) {
+            return { ...doc, [SYNC_UNIT.GONE]: [lines[0].end, goneStamp] };
+        }
+
+        if (kept.every(({ line, end }) => isDefined(line['deletedAt'] ?? end['deletedAt']))) {
+            const archived = lines.map(({ line, end }) => ({ ...line, deletedAt: line['deletedAt'] ?? end['deletedAt'] }));
+
+            return {
+                ...doc,
+                [SYNC_UNIT.CORE]: [{ ...core, entries: JSON.stringify(archived) }, coreStamp],
+                [SYNC_UNIT.GONE]: [{ deletedAt: Math.max(...archived.map(line => Number(line.deletedAt))) }, goneStamp]
+            };
+        }
+
+        return isSyncDocGone(doc) && !lines.some(({ line }) => isDefined(line['deletedAt']))
+            ? { ...doc, [SYNC_UNIT.GONE]: [{}, goneStamp] }
+            : doc;
     };
 
     return new Map(

@@ -75,7 +75,6 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
 
         const createAccountInput = (title: string, instrumentId: number): LiabilityAccountCreateInputInterface => ({
             title,
-            parentId: null,
             currentBalance: 0,
             includeInNetWorth: true,
             type: AccountTypeEnum.BANK,

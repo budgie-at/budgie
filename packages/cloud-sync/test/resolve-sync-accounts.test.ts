@@ -66,11 +66,11 @@ describe('resolveSyncAccounts', () => {
         expect(resolved.get('later')?.['GONE']).toEqual([{ deletedAt: 900, isRemoved: true }, STAMP]);
     });
 
-    it('leaves a child of a live account alone', () => {
-        const accounts = { child: { parentSyncId: replacedBy('parent')['parentSyncId'] }, parent: LIVE };
-        const payment = makePayment([['child']]);
+    it('ignores a replacement while the account is live', () => {
+        const accounts = { old: replacedBy('card', LIVE), card: LIVE };
+        const payment = makePayment([['old']]);
 
-        expect(resolvePayment(accounts, payment)).toEqual({ from: 'child', lines: [['child', null]], gone: {} });
+        expect(resolvePayment(accounts, payment)).toEqual({ from: 'old', lines: [['old', null]], gone: {} });
         expect(resolveAccounts(accounts)).toEqual(new Map(Object.entries(accounts)));
     });
 
@@ -91,7 +91,23 @@ describe('resolveSyncAccounts', () => {
             lines: [['card', null]],
             gone: {}
         });
-        expect(resolvePayment({ old: replacedBy('card'), card: ARCHIVED }, payment).gone).toEqual({ deletedAt: 900 });
+    });
+
+    it('archives a payment with the account it ends on and leaves one that is also on a live account', () => {
+        const hidden = { from: 'card', lines: [['card', 900]], gone: { deletedAt: 900 } };
+        const accounts = { old: replacedBy('card'), card: ARCHIVED, removed: REMOVED, live: LIVE };
+
+        expect(resolvePayment(accounts, makePayment([['old']]))).toEqual(hidden);
+        expect(resolvePayment(accounts, makePayment([['old', 100]], { GONE: [{ deletedAt: 100 }, STAMP] }))).toEqual(hidden);
+        expect(resolvePayment(accounts, makePayment([['card'], ['removed']])).gone).toEqual({ deletedAt: 900 });
+        expect(resolvePayment(accounts, makePayment([['card'], ['live']]))).toEqual({
+            from: 'card',
+            lines: [
+                ['card', null],
+                ['live', null]
+            ],
+            gone: {}
+        });
     });
 
     it('shows a payment again when it was moved off an archived account', () => {
