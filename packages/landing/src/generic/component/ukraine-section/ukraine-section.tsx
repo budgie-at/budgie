@@ -20,7 +20,7 @@ export const UkraineSection = () => (
             <Trans>Ukraine is defending its people and its freedom. Every dollar helps its defenders.</Trans>
         </p>
 
-        <Button asChild className="h-12 rounded-full" size="lg" variant="outline">
+        <Button asChild className="h-12 rounded-full px-4 sm:px-8" size="lg" variant="outline">
             <DonateLink>
                 <Trans>Donate to Come Back Alive</Trans>
             </DonateLink>
