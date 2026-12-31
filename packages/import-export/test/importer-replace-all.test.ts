@@ -64,7 +64,7 @@ describe('importer replaceAll', () => {
                 [header, 'n-1,Vault,-5,USD,,,,Food,01/15/2026 12:30:00,,'].join('\n')
             );
 
-            expect((yield* snapshotData).accounts.map(([, title]) => title)).toEqual(['vault USD']);
+            expect((yield* snapshotData).accounts.map(([, title]) => title)).toEqual(['Vault']);
             expect((yield* settingsRepository.getSettings()).defaultAccountId).toBeNull();
         }).pipe(Effect.provide(TestLayer))
     );
@@ -103,7 +103,7 @@ describe('importer replaceAll', () => {
             );
 
             expect(result.transactionIds).toHaveLength(1);
-            expect((yield* snapshotData).accounts.map(([, title]) => title)).toStrictEqual(['ca"sh USD']);
+            expect((yield* snapshotData).accounts.map(([, title]) => title)).toStrictEqual(['Ca"sh']);
         }).pipe(Effect.provide(TestLayer))
     );
 

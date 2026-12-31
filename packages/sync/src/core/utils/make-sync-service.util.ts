@@ -108,8 +108,7 @@ export const makeSyncService = Effect.fnUntraced(function* (
                 return yield* Effect.die(new Error(`Instrument not found for currency: ${account.currencyCode}`));
             }
 
-            const createdAccounts = yield* accountService.bulkCreate([mapSyncAccountToCreateInput(definition, account, instrument.id)]);
-            const [createdAccount] = Object.values(createdAccounts);
+            const [createdAccount] = yield* accountService.bulkCreate([mapSyncAccountToCreateInput(definition, account, instrument.id)]);
             if (!isDefined(createdAccount)) {
                 return yield* Effect.die(new Error('Failed to create sync account'));
             }

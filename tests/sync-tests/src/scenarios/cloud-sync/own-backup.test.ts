@@ -83,7 +83,7 @@ it.effect('a CSV file holds only my payments, and importing one replaces only mi
                 Effect.provide(ImporterService.layer)
             )
         );
-        expect(yield* phone.column(MY_ACCOUNTS)).toEqual(['vault USD']);
+        expect(yield* phone.column(MY_ACCOUNTS)).toEqual(['Vault']);
         expect(yield* phone.column(FAMILY_ROWS)).toEqual(theirs);
         expect(yield* phone.column(FAMILY_BALANCES)).toEqual(theirBalances);
     })

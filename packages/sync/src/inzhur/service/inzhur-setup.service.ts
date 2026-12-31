@@ -66,7 +66,7 @@ export class InzhurSetupService extends Context.Service<InzhurSetupService>()('@
                         integrationId: integration.id
                     }
                 ]);
-                const cashAccount = Object.values(cashAccounts).at(0);
+                const cashAccount = cashAccounts.at(0);
 
                 if (!isDefined(cashAccount)) {
                     return yield* Effect.die(new Error('Failed to create Inzhur cash account'));

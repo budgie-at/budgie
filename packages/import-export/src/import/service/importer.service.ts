@@ -62,10 +62,7 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
         const mccCategoryRepository = yield* MccCategoryRepository;
         const settingsRepository = yield* SettingsRepository;
 
-        const getToAccountKey = (normalizedRow: NormalizedRowType): string => `${normalizedRow.toAccount} ${normalizedRow.toCurrency}`;
-
-        const getFromAccountKey = (normalizedRow: NormalizedRowType): string =>
-            `${normalizedRow.fromAccount} ${normalizedRow.fromCurrency}`;
+        const getAccountKey = (title: string, instrumentId: number | undefined): string => `${title.toLowerCase()} ${instrumentId}`;
 
         const parseDate = (dateString: string): Date => {
             const primaryFormat = parse(dateString, 'MM/dd/yyyy HH:mm:ss', new Date());
@@ -204,18 +201,20 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
 
         const normalizeRow = (row: Record<string, string>, columnMap: ImporterColumnMapInterface): NormalizedRowType => {
             const getValue = (key: string): string => row[key] ?? '';
+            const fromCurrency = getValue(columnMap.fromCurrency).toUpperCase().trim();
+            const toCurrency = getValue(columnMap.toCurrency).toUpperCase().trim();
 
             return {
                 externalId: getValue(columnMap.externalId).trim(),
-                toAccount: getValue(columnMap.toAccount).toLowerCase().trim(),
-                fromAccount: getValue(columnMap.fromAccount).toLowerCase().trim(),
+                toAccount: getValue(columnMap.toAccount).trim() || toCurrency,
+                fromAccount: getValue(columnMap.fromAccount).trim() || fromCurrency,
                 category: getValue(columnMap.category).toLowerCase().trim(),
                 operatedAt: getValue(columnMap.operatedAt).toLowerCase().trim(),
                 comment: getValue(columnMap.comment).trim(),
                 toAmount: getValue(columnMap.toAmount).trim(),
-                fromCurrency: getValue(columnMap.fromCurrency).toUpperCase().trim(),
+                fromCurrency,
                 fromAmount: getValue(columnMap.fromAmount).trim(),
-                toCurrency: getValue(columnMap.toCurrency).toUpperCase().trim(),
+                toCurrency,
                 mcc: getValue(columnMap.mcc).trim()
             } satisfies NormalizedRowType;
         };
@@ -225,13 +224,14 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
             lookup: ImporterLookupInterface,
             decimalSeparators: readonly ('.' | ',' | null)[]
         ): Result.Result<ImporterRowInterface, string> => {
-            const toAccount = lookup.accountsMap[getToAccountKey(normalizedRow)];
-            const toAmount = parseCsvAmount(normalizedRow.toAmount, decimalSeparators[0]);
             const toInstrument = lookup.instrumentsMap[normalizedRow.toCurrency];
+            const toAccount = lookup.accountsMap[getAccountKey(normalizedRow.toAccount, toInstrument?.id)];
+            const toAmount = parseCsvAmount(normalizedRow.toAmount, decimalSeparators[0]);
             const explicitCategory = lookup.categoriesMap[normalizedRow.category];
             const operatedAt = parseDate(normalizedRow.operatedAt);
-            const fromAccount = lookup.accountsMap[getFromAccountKey(normalizedRow)];
-            const fromInstrument = isDefined(fromAccount) ? lookup.instrumentsMap[normalizedRow.fromCurrency] : null;
+            const fromCurrencyInstrument = lookup.instrumentsMap[normalizedRow.fromCurrency] ?? null;
+            const fromAccount = lookup.accountsMap[getAccountKey(normalizedRow.fromAccount, fromCurrencyInstrument?.id)];
+            const fromInstrument = isDefined(fromAccount) ? fromCurrencyInstrument : null;
             const fromAmount = isDefined(fromAccount) ? parseCsvAmount(normalizedRow.fromAmount, decimalSeparators[1]) : null;
 
             if (!isDefined(toAccount)) {
@@ -308,19 +308,23 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
             for (let index = 0; index < normalizedRows.length; index += 1) {
                 const normalizedRow = normalizedRows[index];
                 const accounts = [
-                    [getToAccountKey(normalizedRow), normalizedRow.toCurrency],
-                    [getFromAccountKey(normalizedRow), normalizedRow.fromCurrency]
+                    [normalizedRow.toAccount, normalizedRow.toCurrency],
+                    [normalizedRow.fromAccount, normalizedRow.fromCurrency]
                 ] as const;
 
-                for (const [accountKey, currency] of accounts) {
-                    if (!accountInputs.has(accountKey) && isNotEmptyString(currency)) {
+                for (const [name, currency] of accounts) {
+                    if (isNotEmptyString(currency)) {
                         const instrument = instrumentsMap[currency];
 
                         if (!isDefined(instrument)) {
                             return yield* toRowError(`Currency ${currency} not found`, rows[index]);
                         }
 
-                        accountInputs.set(accountKey, createAccountInput(accountKey, instrument.id));
+                        const accountKey = getAccountKey(name, instrument.id);
+
+                        if (!accountInputs.has(accountKey)) {
+                            accountInputs.set(accountKey, createAccountInput(name, instrument.id));
+                        }
                     }
                 }
 
@@ -354,10 +358,11 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
                     { discard: true }
                 );
 
+                const accounts = yield* accountService.bulkCreate([...accountInputs.values()]);
                 const lookup: ImporterLookupInterface = {
                     instrumentsMap,
                     mccCategoryLookupMap: yield* loadMccCategoryLookupMap(mccCategoryRepository, settingsRepository),
-                    accountsMap: yield* accountService.bulkCreate([...accountInputs.values()]),
+                    accountsMap: Object.fromEntries(accounts.map(account => [getAccountKey(account.title, account.instrumentId), account])),
                     categoriesMap: yield* categoryService.bulkCreate([...categoryInputs.values()])
                 };
                 const decimalSeparators = [

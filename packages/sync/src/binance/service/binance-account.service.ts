@@ -104,7 +104,7 @@ export class BinanceAccountService extends Context.Service<BinanceAccountService
                     integrationId
                 }
             ]);
-            const createdAccount = Object.values(createdAccounts).at(0);
+            const createdAccount = createdAccounts.at(0);
             if (!isDefined(createdAccount)) {
                 return yield* Effect.die(new Error('Failed to create Binance account'));
             }

@@ -26,7 +26,7 @@ test('27 mcc default category', { tags: ['import'] }, async ({ budgie }) => {
     });
 
     await b.phase('mcc categories assigned', async () => {
-        await a.openAccountDetails(ctx, 'e2e csv wallet USD');
+        await a.openAccountDetails(ctx, 'e2e csv wallet');
         await b.expectId(ctx, 'UncategorizedTransactionsPill.Button');
         await b.scrollTo(ctx, 'TransactionCard.Label.E2E_MCC_No_Code');
         await b.expectNoId(ctx, 'TransactionCard.Category.Other');
