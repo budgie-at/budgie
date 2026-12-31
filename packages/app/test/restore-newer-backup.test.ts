@@ -18,43 +18,25 @@ import { importDependenciesLayer } from './fixture/import-dependencies-layer';
 
 const backup = vi.hoisted(() => ({ lastCreatedAt: 0 }));
 
-vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
-vi.mock('../src/@generic/drizzle/service/database-lifecycle.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { DatabaseLifecycleService: Context.Service<object>('test/NewerBackupLifecycle') };
-});
-vi.mock('../src/ai/service/ai-storage-replacement.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { AiStorageReplacementService: Context.Service<object>('test/NewerBackupStorage') };
-});
-vi.mock('../src/ai/service/ai-embedding-status.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { AiEmbeddingStatusService: Context.Service<object>('test/NewerBackupEmbedding') };
-});
-vi.mock('../src/auth/service/auth.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { AuthService: Context.Service<object>('test/NewerBackupAuth') };
-});
-vi.mock('../src/@generic/drizzle/utils/resolve-backup-file.util', async () => {
-    const Effect = await import('effect/Effect');
-
-    return { resolveBackupFile: (uri: string) => Effect.succeed(uri) };
-});
+vi.mock('../src/@generic/drizzle/service/database-lifecycle.service', async () =>
+    (await import('./fixture/fake-service')).fakeService('DatabaseLifecycleService')
+);
 vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
     const { makeInertSqlClient } = await import('./fixture/inert-sql-client');
 
     return { openSqliteClient: () => makeInertSqlClient(() => [{ lastCreatedAt: backup.lastCreatedAt }]) };
 });
-vi.mock('../src/@generic/drizzle/utils/read-database-key.util', async () => {
-    const Effect = await import('effect/Effect');
-
-    return { readDatabaseKey: Effect.succeed(null) };
-});
+vi.mock('../src/@generic/drizzle/utils/read-database-key.util', () => import('./fixture/backup-file-fake'));
+vi.mock('../src/@generic/drizzle/utils/resolve-backup-file.util', () => import('./fixture/backup-file-fake'));
 vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-app-fake'));
+vi.mock('../src/ai/service/ai-embedding-status.service', async () =>
+    (await import('./fixture/fake-service')).fakeService('AiEmbeddingStatusService')
+);
+vi.mock('../src/ai/service/ai-storage-replacement.service', async () =>
+    (await import('./fixture/fake-service')).fakeService('AiStorageReplacementService')
+);
+vi.mock('../src/auth/service/auth.service', async () => (await import('./fixture/fake-service')).fakeService('AuthService'));
+vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-document-picker', () => ({ getDocumentAsync: async () => ({ canceled: false, assets: [{ uri: 'backup' }] }) }));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));

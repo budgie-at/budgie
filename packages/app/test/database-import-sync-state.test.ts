@@ -22,31 +22,17 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
-vi.mock('../src/@generic/drizzle/service/database-lifecycle.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { DatabaseLifecycleService: Context.Service<object>('test/ImportLifecycle') };
-});
-vi.mock('../src/ai/service/ai-storage-replacement.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { AiStorageReplacementService: Context.Service<object>('test/ImportStorage') };
-});
-vi.mock('../src/ai/service/ai-embedding-status.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { AiEmbeddingStatusService: Context.Service<object>('test/ImportEmbedding') };
-});
-vi.mock('../src/auth/service/auth.service', async () => {
-    const Context = await import('effect/Context');
-
-    return { AuthService: Context.Service<object>('test/ImportAuth') };
-});
-vi.mock('../src/@generic/drizzle/utils/resolve-backup-file.util', async () => {
-    const Effect = await import('effect/Effect');
-
-    return { resolveBackupFile: (uri: string) => Effect.succeed(uri) };
-});
+vi.mock('../src/@generic/drizzle/service/database-lifecycle.service', async () =>
+    (await import('./fixture/fake-service')).fakeService('DatabaseLifecycleService')
+);
+vi.mock('../src/ai/service/ai-storage-replacement.service', async () =>
+    (await import('./fixture/fake-service')).fakeService('AiStorageReplacementService')
+);
+vi.mock('../src/ai/service/ai-embedding-status.service', async () =>
+    (await import('./fixture/fake-service')).fakeService('AiEmbeddingStatusService')
+);
+vi.mock('../src/auth/service/auth.service', async () => (await import('./fixture/fake-service')).fakeService('AuthService'));
+vi.mock('../src/@generic/drizzle/utils/resolve-backup-file.util', () => import('./fixture/backup-file-fake'));
 vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => ({
     openSqliteClient: vi.fn((await import('./fixture/inert-sql-client')).openSqliteFileClient)
 }));
