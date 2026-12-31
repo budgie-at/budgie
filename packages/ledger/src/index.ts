@@ -28,7 +28,6 @@ export { MoneyDataUpgradeService } from './money-data/service/money-data-upgrade
 
 export { ImportedTransactionEntryUpdateService } from './transaction/service/imported-transaction-entry-update.service';
 export { RefreshedImportedEntriesService } from './transaction/service/refreshed-imported-entries.service';
-export { TransactionBatchCreateService } from './transaction/service/transaction-batch-create.service';
 export { TransactionDebtSettlementService } from './transaction/service/transaction-debt-settlement.service';
 export { InstallmentPlanService } from './installment/service/installment-plan.service';
 export { TransactionImportService } from './transaction/service/transaction-import.service';

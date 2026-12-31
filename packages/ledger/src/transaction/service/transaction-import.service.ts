@@ -20,7 +20,7 @@ import { TRANSACTION_BATCH_SIZE } from '../constant/transaction-batch-size.const
 import { ImportedTransactionRefreshModeEnum } from '../enum/imported-transaction-refresh-mode.enum';
 import { ImportedBatchPartitionInterface } from '../interface/imported-batch-partition.interface';
 import { ImportedUpdateParamInterface } from '../interface/imported-update-param.interface';
-import { getEntryAccountIds } from '../utils/get-entry-account-ids.util';
+import { getInputAccountIds } from '../utils/get-input-account-ids.util';
 import { stampForDeferredEmbedding } from '../utils/stamp-for-deferred-embedding.util';
 
 import { ImportedBatchNormalizerService } from './imported-batch-normalizer.service';
@@ -384,7 +384,7 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                 );
 
                 if (shouldUpdateBalances && isNotEmptyArray(transactions)) {
-                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getEntryAccountIds(stampedInputs));
+                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getInputAccountIds(stampedInputs));
                 }
 
                 return { transactions, refilledTransactions, rematchTransactions } satisfies ImportedUpsertResultInterface;

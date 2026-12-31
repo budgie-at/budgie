@@ -3,7 +3,7 @@ import * as Effect from 'effect/Effect';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
-import { getEntryAccountIds } from './get-entry-account-ids.util';
+import { getInputAccountIds } from './get-input-account-ids.util';
 
 import type { TransactionCreateInputInterface } from '@budgie/contracts';
 
@@ -16,7 +16,7 @@ export const resolveBankTransactionSyncIds = Effect.fnUntraced(function* (
         return inputs.map(() => null);
     }
 
-    const accounts = yield* accountRepository.findByIds(getEntryAccountIds(inputs));
+    const accounts = yield* accountRepository.findByIds(getInputAccountIds(inputs));
     const accountExternalIdById = new Map(accounts.map(account => [account.id, account.externalId]));
     const derivedSyncIds = new Set<string>();
     const resolvedSyncIds = inputs.map(input => {

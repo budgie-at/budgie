@@ -24,7 +24,7 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
 import { assertTransferAccountsAreNotDebt } from '../utils/assert-transfer-accounts-are-not-debt.util';
 import { buildAdditionalTransferEntries } from '../utils/build-additional-transfer-entries.util';
-import { getEntryAccountIds } from '../utils/get-entry-account-ids.util';
+import { getInputAccountIds } from '../utils/get-input-account-ids.util';
 import { resolveBankTransactionSyncIds } from '../utils/resolve-bank-transaction-sync-ids.util';
 import { transactionMapTagIdsToCreateEntities } from '../utils/transaction-map-tag-ids-to-create-entities.util';
 
@@ -229,7 +229,7 @@ export class TransferCreationService extends Context.Service<TransferCreationSer
                         transactions.push(syncedTransfer);
                     }
 
-                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getEntryAccountIds(inputs));
+                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getInputAccountIds(inputs));
 
                     return transactions;
                 },
@@ -259,7 +259,7 @@ export class TransferCreationService extends Context.Service<TransferCreationSer
                     });
 
                     yield* persistPrimaryTransfer(transaction, input, fromEntry, toEntry, fromAmountInMicroUnits, toAmount);
-                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getEntryAccountIds([input]));
+                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getInputAccountIds([input]));
 
                     return transaction;
                 },

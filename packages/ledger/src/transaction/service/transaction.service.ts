@@ -29,7 +29,7 @@ import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/sha
 import { processInputWithBatches } from '../../@generic/utils/process-input-with-batches.util';
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
 import { TRANSACTION_BATCH_SIZE } from '../constant/transaction-batch-size.constant';
-import { getEntryAccountIds } from '../utils/get-entry-account-ids.util';
+import { getInputAccountIds } from '../utils/get-input-account-ids.util';
 import { isSameLedgerEntry } from '../utils/is-same-ledger-entry.util';
 import { stampForDeferredEmbedding } from '../utils/stamp-for-deferred-embedding.util';
 import { transactionMapEntryInputToCreateEntity } from '../utils/transaction-map-entry-input-to-create-entity.util';
@@ -145,7 +145,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 );
 
                 if (isNotEmptyArray(transactions)) {
-                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getEntryAccountIds(inputs));
+                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getInputAccountIds(inputs));
                 }
 
                 return transactions;
@@ -378,7 +378,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
 
                     yield* accountBalanceIncrementalService.updateBalancesByAccountIds([
                         ...(existingTransaction?.entries.map(entry => entry.accountId) ?? []),
-                        ...getEntryAccountIds([input])
+                        ...getInputAccountIds([input])
                     ]);
 
                     return transaction;

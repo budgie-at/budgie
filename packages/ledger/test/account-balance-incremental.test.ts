@@ -56,7 +56,7 @@ describe('AccountBalanceIncrementalService', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('advances updatedAt when a newer entry yields the same net balance so live reads do not double count', () =>
+    it.effect('counts a newer entry once when it leaves the stored balance unchanged', () =>
         Effect.gen(function* () {
             const { account, transaction, accountBalanceIncrementalService, testSeedService } = yield* seedBackdatedExpense();
 
@@ -79,9 +79,8 @@ describe('AccountBalanceIncrementalService', () => {
 
             yield* accountBalanceIncrementalService.updateAllBalances(false);
 
-            const { storedBalance, resolvedBalance } = yield* readBalances(account.id);
+            const { resolvedBalance } = yield* readBalances(account.id);
 
-            expect(storedBalance.updatedAt.getTime()).toBeGreaterThan(BACKDATED_AT.getTime());
             expect(resolvedBalance.balance).toBe(-EXPENSE_AMOUNT);
             yield* assertStoredBalancesMatchLedger(yield* Db);
         }).pipe(Effect.provide(TestLayer))

@@ -11,14 +11,17 @@ import {
     SettingsEntityTable,
     SyncModeEnum,
     InstrumentTypeEnum,
-    TransactionEntryEntityTable
+    TransactionEntryEntityTable,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum
 } from '@budgie/contracts';
-import { AccountBalanceIncrementalService } from '@budgie/ledger';
+import { AccountBalanceIncrementalService, createTransactionInput, TransactionService } from '@budgie/ledger';
 import { ExchangeRateRepository } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
+import { VoiceReviewBatchCreateService } from '../../../../../packages/app/src/ai/service/voice-review-batch-create.service';
 import { fetchAccountBalance, requireInstrument, seed, seedDailyPrice, testDb, TestLayer } from '../../harness';
 
 const OPERATED_AT = new Date('2026-06-02T12:00:00.000Z');
@@ -204,6 +207,51 @@ describe('money-data/account-balance-totals', () => {
             const [row] = yield* balances.getNetWorthAccountBalances(euro.id);
 
             expect([yield* fetchAccountBalance(account.id), row.balance].map(amount => Number(amount) / PRECISION)).toEqual([100, 100]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('stores the new balances after new payments, also of the debt that an income repays', () =>
+        Effect.gen(function* () {
+            const cash = yield* seed.account({ title: 'cash', type: AccountTypeEnum.CASH });
+            const debt = yield* seed.account({ title: 'debt', type: AccountTypeEnum.DEBT, targetBalance: 50 * PRECISION });
+            const readBalances = Effect.forEach([cash, debt], ({ id }) =>
+                Effect.map(fetchAccountBalance(id), amount => Number(amount) / PRECISION)
+            );
+            const income = createTransactionInput({
+                type: TransactionTypeEnum.INCOME,
+                fromAccountId: null,
+                toAccountId: cash.id,
+                exchangeRate: 1,
+                amount: 5,
+                entries: [
+                    {
+                        accountId: cash.id,
+                        amount: 5,
+                        type: TransactionEntryTypeEnum.DEBIT,
+                        categoryId: null,
+                        mccCategoryId: null,
+                        externalId: null
+                    }
+                ]
+            });
+
+            yield* testDb.insert(DebtEventEntityTable).values({
+                debtAccountId: debt.id,
+                direction: DebtEventDirectionEnum.OPEN,
+                source: DebtEventSourceEnum.OPENING,
+                amount: 50 * PRECISION
+            });
+            yield* (yield* AccountBalanceIncrementalService).updateBalancesByAccountIds([debt.id]);
+            yield* (yield* TransactionService).bulkCreate([{ ...income, debtAccountId: debt.id }]);
+            expect(yield* readBalances).toEqual([5, 45]);
+
+            yield* Effect.flatMap(VoiceReviewBatchCreateService, service =>
+                service.create(
+                    [{ id: 'voice', amount: 2, currency: null, description: 'Lunch', accountId: cash.id, categoryId: 1 }],
+                    cash.id
+                )
+            ).pipe(Effect.provide(VoiceReviewBatchCreateService.layer));
+            expect(yield* readBalances).toEqual([3, 45]);
         }).pipe(Effect.provide(TestLayer))
     );
 });
