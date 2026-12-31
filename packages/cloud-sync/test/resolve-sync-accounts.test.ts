@@ -117,17 +117,10 @@ describe('resolveSyncAccounts', () => {
         });
     });
 
-    it('shows a payment again when it was moved off an archived account', () => {
-        const accounts = { old: ARCHIVED, card: LIVE };
+    it('keeps a payment the user deleted deleted, also with live lines', () => {
+        const accounts = { old: replacedBy('card'), card: LIVE };
 
-        expect(resolvePayment(accounts, makePayment([['card']], ARCHIVED)).gone).toEqual({});
-        expect(resolvePayment(accounts, makePayment([['old', 900], ['card']], ARCHIVED)).gone).toEqual({ deletedAt: 900 });
-    });
-
-    it('keeps a payment the user deleted deleted', () => {
-        expect(resolvePayment({ old: replacedBy('card'), card: LIVE }, makePayment([['old']], REMOVED)).gone).toEqual({
-            deletedAt: 900,
-            isRemoved: true
-        });
+        expect(resolvePayment(accounts, makePayment([['old']], REMOVED)).gone).toEqual({ deletedAt: 900, isRemoved: true });
+        expect(resolvePayment(accounts, makePayment([['old']], ARCHIVED)).gone).toEqual({ deletedAt: 900 });
     });
 });

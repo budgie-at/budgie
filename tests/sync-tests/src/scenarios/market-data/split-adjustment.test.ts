@@ -28,6 +28,8 @@ import { eq, gt, gte, lt } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
+import { isDefined } from '@rnw-community/shared';
+
 import {
     Db,
     DEVICE_B,
@@ -53,6 +55,7 @@ import {
     testDb,
     uploadDevice
 } from '../../harness';
+import { openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
 
 import type { DB } from '@budgie/contracts';
 
@@ -1163,4 +1166,35 @@ describe('market-data/split-adjustment', () => {
             })
         );
     });
+
+    it.effect('stays archived for a phone that reads records of an older version', () =>
+        Effect.gen(function* () {
+            const [phone, tablet, later] = yield* openOwnDevices(['a1', 'a2', 'a3']);
+            const accountId = yield* seedHolding(phone.database);
+
+            yield* trade(phone.database, accountId, 10, '2026-01-05', 1000);
+            yield* storeSplit(phone.database);
+            yield* reconcile(phone.database);
+            yield* settleOwnDevices([phone, tablet]);
+            yield* correctByHand(phone.database, accountId, SPLIT_DAY, ExternalSourceEnum.CSV);
+            yield* reconcile(phone.database);
+            yield* phone.publish();
+
+            for (const { record, tag } of phone.zone.records.values()) {
+                const { GONE: gone, ...units } = record.doc;
+
+                if (record.recordType === 'Transaction' && isDefined(gone)) {
+                    phone.zone.save({ ...record, doc: { ...units, GONE: [{ deletedAt: gone[0]['deletedAt'] }, gone[1]] } }, tag);
+                }
+            }
+
+            yield* settleOwnDevices([phone, tablet, later]);
+            yield* Effect.forEach([phone, tablet, later], ({ database }) =>
+                Effect.gen(function* () {
+                    expect((yield* readSplitAdjustments(database)).map(({ isDeleted }) => isDeleted)).toStrictEqual([1]);
+                    expect((yield* readLiveUnits(database, accountId)).balance).toBe(convertToMicroUnits(40));
+                })
+            );
+        })
+    );
 });

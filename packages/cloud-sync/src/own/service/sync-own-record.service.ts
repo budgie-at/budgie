@@ -422,11 +422,6 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             return [...unreadable];
         });
 
-        const readAccountEnd = (doc: SyncDocType) => ({
-            gone: doc[SYNC_UNIT.GONE]?.[0] ?? {},
-            parent: doc['parentSyncId']?.[0] ?? {}
-        });
-
         const confirm = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
             const syncIds = records.map(({ syncId }) => syncId);
             const waiting = yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, syncIds);
@@ -434,10 +429,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const previous = [...waiting, ...own];
             const changedIds = [...new Set([...syncIds, ...previous.map(({ doc }) => getMergeParent(doc)).filter(isDefined)])];
             const touched = [...changedIds, ...(yield* docRepository.findDebtEventIds(changedIds))];
-            const known = new Map(own.map(({ syncId, doc }) => [syncId, readAccountEnd(doc)]));
-            const ended = records.filter(
-                ({ syncId, recordType, doc }) => recordType === accountType && !Equal.equals(known.get(syncId), readAccountEnd(doc))
-            );
+            const endedIds = records
+                .filter(({ recordType, doc }) => recordType === accountType && isDefined(doc[SYNC_UNIT.GONE]))
+                .map(({ syncId }) => syncId);
             const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
             const open = waiting.map(row => ({
                 ...row,
@@ -452,14 +446,14 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 SyncDocStoreEnum.WAITING,
                 open.filter(({ doc }) => isNotEmptyArray(Object.keys(doc)))
             );
-            yield* isNotEmptyArray(ended) || records.some(({ recordType }) => recordType === sharingRecordType)
+            yield* isNotEmptyArray(endedIds) || records.some(({ recordType }) => recordType === sharingRecordType)
                 ? markRepository.markAllCopies
                 : markRepository.markCopies([
                       ...touched,
                       ...(yield* docRepository.findClaims(claims, [SyncDocStoreEnum.OWN])).map(({ syncId }) => syncId)
                   ]);
 
-            return { touched, claims, endedIds: ended.filter(({ doc }) => isDefined(doc[SYNC_UNIT.GONE])).map(({ syncId }) => syncId) };
+            return { touched, claims, endedIds };
         });
 
         return {

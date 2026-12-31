@@ -73,11 +73,11 @@ export const resolveSyncAccounts = (
 
     const resolvePayment = (doc: SyncDocType): SyncDocType => {
         const [core, coreStamp] = doc[SYNC_UNIT.CORE] ?? [{}, NO_STAMP];
-        const [gone, goneStamp] = doc[SYNC_UNIT.GONE] ?? [{}, NO_STAMP];
+        const goneStamp = doc[SYNC_UNIT.GONE]?.[1] ?? NO_STAMP;
         const lines = readSyncLines(core['entries']).map(line => ({ line, end: findGone(line['accountSyncId']) }));
         const kept = lines.filter(({ end }) => end['isRemoved'] !== true);
 
-        if (isEmptyArray(lines) || gone['isRemoved'] === true) {
+        if (isEmptyArray(lines) || isSyncDocGone(doc)) {
             return doc;
         }
 
@@ -95,9 +95,7 @@ export const resolveSyncAccounts = (
             };
         }
 
-        return isSyncDocGone(doc) && !lines.some(({ line }) => isDefined(line['deletedAt']))
-            ? { ...doc, [SYNC_UNIT.GONE]: [{}, goneStamp] }
-            : doc;
+        return doc;
     };
 
     return new Map(

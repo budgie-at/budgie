@@ -288,6 +288,29 @@ for (const [name, onPhone, onTablet] of [
     );
 }
 
+for (const [name, onTablet] of [
+    ['archived', archive],
+    ['deleted', deleteCard]
+] as const) {
+    it.effect(`an account that was ${name} offline is whole again when another phone restores it later`, () =>
+        Effect.gen(function* () {
+            const { phone, tablet, later, partner } = yield* openPhones();
+
+            yield* makeEdits(
+                [
+                    [tablet, onTablet],
+                    [phone, archive]
+                ],
+                true
+            );
+            yield* phone.publish(Number.MAX_SAFE_INTEGER, true);
+            yield* TestClock.adjust(5000);
+            yield* phone.restore('new-card');
+            yield* expectMoney([phone, tablet, partner, later], { card: -3, 'new-card': -10, savings: 10, 'old-card': -1 });
+        })
+    );
+}
+
 it.effect('a payment sent to an archived account goes away when the account was deleted meanwhile', () =>
     Effect.gen(function* () {
         const { phone, tablet, partner } = yield* openPhones();
