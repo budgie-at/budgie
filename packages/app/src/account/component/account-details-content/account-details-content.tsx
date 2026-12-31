@@ -1,5 +1,6 @@
 import { AccountDebtTypeEnum, AccountTypeEnum } from '@budgie/contracts';
-import { View } from 'react-native';
+import { Trans } from '@lingui/react/macro';
+import { Text, View } from 'react-native';
 
 import { ScreenChromeFrame } from '@rnw-community/react-native-screen-chrome';
 
@@ -39,11 +40,17 @@ export const AccountDetailsContent = ({ account, balance }: Props) => {
     const debtProgressSummary = useDebtAccountProgressSummaryQuery(account.id, isDebt);
     const isStaticHeader = useIsStaticAccountDetailsHeader();
     const instrumentSymbol = account.instrument.symbol;
-    const headerTrailing = isUntrackedOwnAccount(account) || isViewOnlyRow(account) ? null : <AccountActionsMenu account={account} />;
+    const isViewOnly = isViewOnlyRow(account);
+    const headerTrailing = isUntrackedOwnAccount(account) || isViewOnly ? null : <AccountActionsMenu account={account} />;
 
     const accountSummary = isDebt ? (
         <CollapsibleChromeScrollFade>
             <View className="gap-y-md">
+                {isViewOnly ? (
+                    <Text className="text-sm text-secondary-foreground text-center">
+                        <Trans>Shared by a family member</Trans>
+                    </Text>
+                ) : null}
                 <DebtAccountBalance
                     accountId={account.id}
                     debtType={account.debtType}
