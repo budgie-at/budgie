@@ -5,6 +5,7 @@ import { Trans } from '@lingui/react/macro';
 import { isDefined } from '@rnw-community/shared';
 
 import { AppShot } from '../../../generic/component/app-shot/app-shot';
+import { StandWithUkraineLink } from '../../../generic/component/stand-with-ukraine-link/stand-with-ukraine-link';
 import { StoreButtons } from '../../../generic/component/store-buttons/store-buttons';
 import { resolveMediaAssetPath } from '../../../generic/utils/resolve-media-asset-path.util';
 import { resolveMediaAsset } from '../../../generic/utils/resolve-media-asset.util';
@@ -42,6 +43,7 @@ export const HomeStory = ({ locale }: Props) => {
             <StoryStage screens={screens} />
 
             <StoryScene rest={`/stage/lamp-rest-${locale}`} scene={StageSceneEnum.LAMP}>
+                <StandWithUkraineLink className="story-badge" />
                 <p className="story-eyebrow">
                     <Trans>Free on iOS and Android · No account</Trans>
                 </p>

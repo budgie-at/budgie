@@ -7,6 +7,7 @@ import { BranchUp } from 'reicon-react';
 import { APP_STORE_URL, GOOGLE_PLAY_URL } from '../../constant/app-store.constant';
 import { getCurrentYear } from '../../utils/get-current-year.util';
 import { Logo } from '../logo/logo';
+import { StandWithUkraineLink } from '../stand-with-ukraine-link/stand-with-ukraine-link';
 
 const linkClassName = 'text-muted-foreground hover:text-foreground transition-colors';
 
@@ -242,7 +243,9 @@ export const Footer = async ({ lang }: Props) => {
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+                        <StandWithUkraineLink className="basis-full justify-center text-xs text-muted-foreground hover:text-foreground transition-colors @min-[40rem]:basis-auto" />
+
                         <Link
                             prefetch={false}
                             className="text-xs text-muted-foreground hover:text-foreground transition-colors"

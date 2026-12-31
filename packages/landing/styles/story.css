@@ -345,6 +345,37 @@ html:has(.story):has(.site-header.dark) {
     margin-left: auto;
 }
 
+.story-scene-lamp .story-copy {
+    position: relative;
+}
+
+.story-badge {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    isolation: isolate;
+    padding-inline: 0.75rem;
+    color: rgb(255 255 255 / 0.9);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.story-badge::before {
+    content: '';
+    position: absolute;
+    inset: 0.4375rem 0;
+    z-index: -1;
+}
+
+.story-badge:focus-visible {
+    outline: none;
+}
+
+.story-badge:focus-visible::before {
+    outline: 2px solid var(--story-gold);
+    outline-offset: 3px;
+}
+
 .story-eyebrow {
     color: var(--story-gold);
     font-size: 0.9375rem;
@@ -509,6 +540,13 @@ html:has(.story):has(.site-header.dark) {
     outline-offset: 3px;
 }
 
+.story-rub,
+.story-badge::before {
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 999px;
+    background: rgb(12 10 16 / 0.6);
+}
+
 .story-rub {
     position: absolute;
     top: calc(100svh - 4rem);
@@ -518,9 +556,6 @@ html:has(.story):has(.site-header.dark) {
     gap: 0.5rem;
     min-height: 2.75rem;
     padding-inline: 1rem;
-    border: 1px solid rgb(255 255 255 / 0.22);
-    border-radius: 999px;
-    background: rgb(12 10 16 / 0.6);
     color: rgb(255 255 255 / 0.9);
     font-size: 0.9375rem;
     font-weight: 500;
@@ -542,6 +577,14 @@ html:has(.story):has(.site-header.dark) {
 }
 
 @media (hover: hover) {
+    .story-badge:hover {
+        color: #fff;
+    }
+
+    .story-badge:hover::before {
+        border-color: var(--story-gold);
+    }
+
     .story-rub:hover {
         border-color: var(--story-gold);
         color: #fff;
@@ -556,7 +599,40 @@ html:has(.story):has(.site-header.dark) {
     background: linear-gradient(transparent 40%, rgb(8 5 9 / 0.72) 62%, rgb(8 5 9 / 0.9));
 }
 
+@media (min-aspect-ratio: 9/10) and (max-height: 860px) {
+    .story-badge {
+        top: calc(100% + 0.5rem);
+        bottom: auto;
+    }
+}
+
+@media (aspect-ratio > 9/10) and (min-height: 541px) and (max-height: 860px) {
+    .story-scene-lamp .story-title:lang(en, es) {
+        font-size: min(1.2rem + 3.9vw, 5rem, 13svh);
+    }
+
+    .story-scene-lamp .story-title:lang(fr, uk) {
+        font-size: min(1.2rem + 3.9vw, 5rem, 8svh);
+    }
+}
+
 @media (min-aspect-ratio: 9/10) and (max-height: 540px) {
+    .story-badge {
+        top: -0.6875rem;
+        left: 100%;
+        left: calc(anchor(--story-eyebrow right) + 1rem);
+    }
+
+    .story-scene-lamp .story-eyebrow {
+        anchor-name: --story-eyebrow;
+    }
+
+    .story-scene-lamp .story-still picture:first-child > img {
+        object-position: 50% 25%;
+        transform-origin: 0 0;
+        scale: 1.06;
+    }
+
     .story-hold,
     .story-scene-home .story-hold {
         align-items: center;
@@ -573,6 +649,7 @@ html:has(.story):has(.site-header.dark) {
     }
 
     .story-title,
+    .story-title:lang(de),
     .story-scene-home .story-title {
         font-size: 1.875rem;
     }
@@ -629,6 +706,16 @@ html:has(.story):has(.site-header.dark) {
 }
 
 @media (max-aspect-ratio: 9/10) {
+    .story-badge {
+        position: relative;
+        inset: auto;
+        margin-block: -1.0625rem -0.625rem;
+    }
+
+    .story-scene-lamp .story-still picture:first-child > img {
+        object-position: 50% 25%;
+    }
+
     .story-hold {
         align-items: flex-end;
         padding: 4.5rem 1.25rem 4.25rem;
@@ -709,8 +796,18 @@ html:has(.story):has(.site-header.dark) {
 }
 
 @media (max-width: 380px) {
+    .story-scene-lamp .story-still picture:first-child > img {
+        object-position: 50% 75%;
+    }
+
     .story-actions a {
         height: 2.5rem;
+    }
+}
+
+@media (max-width: 340px), (max-width: 740px) and (max-height: 540px) and (min-aspect-ratio: 9/10) {
+    .story-badge {
+        display: none;
     }
 }
 

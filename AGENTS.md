@@ -286,6 +286,8 @@ Before changing `packages/landing` SEO pages, blog articles, feature pages, pill
 66. **Automatic by default; ask the user only when it is critical and undecidable.** Every feature decides and acts on its own using heuristics or AI: sync, reconciliation, repairs, categorization, imports and corrections apply automatically, with no approval prompts, review cards, "apply" buttons or confirmation steps. A user prompt is allowed only when the decision is critical (irreversible or money-moving beyond what the app can verify) and cannot be made by heuristics or AI; the PR that adds it states why. Existing prompts that break this rule are candidates for removal.
 67. **Loading states never shift layout.** Wrap loading content in `LoadingContent` (`packages/app/src/@generic/component/loading-content`): the content stays mounted but invisible so the control keeps its measured size, and the spinner overlays it. Never swap content for a spinner or guess fixed label sizes; keep the accessible name stable and expose the busy state.
 
+**"russia" and "russian" are always lowercase**, also at the start of a sentence, in every text, commit and PR, and in every translation whose script has letter case (German: "russland").
+
 Rule 3 ("No comments") applies to every language in this repo, not just TypeScript — shell, SQL, YAML, and config included. At most one single-line header comment per file; explanations belong in the README or the PR description, not inline. Treat these as over-engineering red flags to refactor before shipping, not to ship: a config map that a naming convention would replace, parallel scripts that could share one implementation, a test larger than the code it covers, and single-consumer abstractions.
 
 ### React performance red flags
