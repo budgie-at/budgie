@@ -75,14 +75,14 @@ export const AccountCardBase = ({ account, balance, convertedBalance, amountLabe
         .filter(isDefined)
         .join(', ');
     const isViewOnly = isViewOnlyRow(account);
-    const editActions = [
-        ...(isDefined(onImport) ? [{ name: 'import', label: t`Import file`, onAction: onImport }] : []),
-        { name: 'edit', label: t`Edit account`, onAction: navigateToEdit }
-    ];
-    const accessibilityActions = isViewOnly ? [] : editActions;
+    const accessibilityActions = isViewOnly
+        ? []
+        : [
+              ...(isDefined(onImport) ? [{ name: 'import', label: t`Import file`, onAction: onImport }] : []),
+              { name: 'edit', label: t`Edit account`, onAction: navigateToEdit }
+          ];
     const handleAccessibilityAction = (event: AccessibilityActionEvent) =>
         accessibilityActions.find(action => action.name === event.nativeEvent.actionName)?.onAction();
-    const swatch = ACCOUNT_TYPE_SWATCH[type];
 
     return (
         <View ref={cardRef} collapsable={false}>
@@ -108,8 +108,8 @@ export const AccountCardBase = ({ account, balance, convertedBalance, amountLabe
                                 icon={icon}
                                 variant="ghost"
                                 border={false}
-                                className={swatch.soft}
-                                iconClassName={swatch.text}
+                                className={ACCOUNT_TYPE_SWATCH[type].soft}
+                                iconClassName={ACCOUNT_TYPE_SWATCH[type].text}
                             />
                             {isDefined(syncState) ? <AccountSyncBadge state={syncState} /> : null}
                         </View>

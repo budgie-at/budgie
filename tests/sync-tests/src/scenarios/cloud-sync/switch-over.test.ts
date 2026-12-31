@@ -10,7 +10,7 @@ import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 
 import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
-import { BALANCES, docZones, expectSwitched, openOldPhones, settlePhones } from '../../harness/cloud/cloud-phones';
+import { BALANCES, docZones, expectSwitched, openOldPhones, openWithOfflineTablet, settlePhones } from '../../harness/cloud/cloud-phones';
 import { LIVE } from '../../harness/cloud/own-program-checks';
 
 import type { CloudPhone } from '../../harness/cloud/cloud-phones';
@@ -34,6 +34,65 @@ const reopenSwitch = Effect.fnUntraced(function* (cloud: FakeICloud, phone: Clou
         `INSERT INTO sync_zone_registry (zone_label, zone_name, owner_name, database_scope, role)
         SELECT 'switch', zone_name, owner_name, database_scope, role FROM sync_zone_registry WHERE zone_label = 'personal'`
     );
+});
+
+const openWithExtraPayment = Effect.gen(function* () {
+    const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+    const [phone, tablet] = phones;
+    const before = yield* tablet.column(LIVE);
+    const [syncId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-extra'`);
+
+    return { cloud, phones, phone, tablet, before, syncId };
+});
+
+const openFirstSwitched = Effect.gen(function* () {
+    const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+    const [phone, tablet] = phones;
+
+    yield* settlePhones(cloud, [phone]);
+
+    return { cloud, phones, phone, tablet };
+});
+
+const expectUntouched = Effect.fnUntraced(function* (phone: CloudPhone, before: readonly unknown[]) {
+    expect(yield* phone.zoneLabel).toBe('Personal');
+    expect(yield* phone.column(LIVE)).toEqual(before);
+});
+
+const shortenRefusedChange = Effect.fnUntraced(function* (cloud: FakeICloud, phones: readonly CloudPhone[]) {
+    const [phone] = phones;
+
+    expect(phone.statuses.at(-1)).toMatchObject({
+        status: CloudSyncStatusEnum.ERROR,
+        errorReason: CloudSyncErrorReasonEnum.CHANGES_REJECTED
+    });
+    yield* phone.edit(`UPDATE transactions SET comment = 'Short' WHERE external_id = 'a1-expense'`);
+    yield* settlePhones(cloud, phones);
+    yield* expectSwitched(cloud, phones);
+});
+
+const switchWithChangedRecord = Effect.fnUntraced(function* (
+    cloud: FakeICloud,
+    phone: CloudPhone,
+    syncId: string,
+    change: (doc: string) => { readonly schemaVersion?: number; readonly fields?: { readonly doc: string } }
+) {
+    yield* settlePhones(cloud, [phone]);
+
+    const records = cloud.find('_a', yield* phone.zoneLabel)?.records;
+    const record = records?.get(syncId);
+
+    expect(record).toBeDefined();
+
+    if (record !== undefined) {
+        records?.set(syncId, { ...record, ...change(`${record.fields['doc']}`) });
+    }
+
+    return () => {
+        if (record !== undefined) {
+            records?.set(syncId, record);
+        }
+    };
 });
 
 it.effect('one phone moves its data and the other takes the new zone', () =>
@@ -80,10 +139,7 @@ it.effect('a phone that lost the claim changes nothing and takes the zone of the
 
 it.effect('a zone that did not arrive completely never replaces the data', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
-        const before = yield* tablet.column(LIVE);
-        const [syncId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-extra'`);
+        const { cloud, phones, phone, tablet, before, syncId } = yield* openWithExtraPayment;
 
         yield* phone.sync;
         yield* phone.sync;
@@ -91,8 +147,7 @@ it.effect('a zone that did not arrive completely never replaces the data', () =>
 
         for (let round = 0; round < 3; round += 1) {
             yield* tablet.sync;
-            expect(yield* tablet.zoneLabel).toBe('Personal');
-            expect(yield* tablet.column(LIVE)).toEqual(before);
+            yield* expectUntouched(tablet, before);
         }
 
         yield* tablet.reopen;
@@ -253,10 +308,8 @@ it.effect.each(['a1', 'a2'])(
 
 it.effect('a phone that takes the zone imports again what only it had imported', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
+        const { cloud, phones, phone, tablet } = yield* openWithOfflineTablet;
 
-        yield* tablet.setOffline(true);
         yield* tablet.bank('a1-expense-late', { seconds: 600 });
         yield* tablet.bank('a1-income-late', { seconds: 700 });
         yield* tablet.run(`INSERT INTO bank_syncs (account_id, provider, mode, setup_balance, forward_sync_from_at, forward_synced_at, backward_sync_from_at)
@@ -277,10 +330,8 @@ it.effect('a phone that takes the zone imports again what only it had imported',
 
 it.effect('a phone that takes the zone asks its bank again at once, whatever the pause between two requests is', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
+        const { cloud, phones, phone, tablet } = yield* openWithOfflineTablet;
 
-        yield* tablet.setOffline(true);
         yield* tablet.bank('a1-expense-late', { seconds: 600 });
         yield* tablet.run(`INSERT INTO bank_syncs (account_id, provider, mode, forward_sync_from_at, forward_synced_at)
             SELECT id, IIF(external_id = 'mono-from', 'ENABLE_BANKING', 'INZHUR'), 'FORWARD', 1890000000, 1000 FROM accounts`);
@@ -297,10 +348,7 @@ it.effect('a phone that takes the zone asks its bank again at once, whatever the
 
 it.effect('a phone that takes the zone reads the whole Binance history of the key again', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
-
-        yield* tablet.setOffline(true);
+        const { cloud, phones, phone, tablet } = yield* openWithOfflineTablet;
 
         for (const each of phones) {
             yield* each.run(`INSERT INTO bank_integrations (id, provider, token, history_progress, sync_id)
@@ -368,22 +416,13 @@ it.effect('a change that iCloud can never take is shown, and the phone claims no
         yield* phone.edit(TOO_LONG);
         yield* settlePhones(cloud, [phone]);
         expect(cloud.find('_a', 'switch-v3')).toBeUndefined();
-        expect(phone.statuses.at(-1)).toMatchObject({
-            status: CloudSyncStatusEnum.ERROR,
-            errorReason: CloudSyncErrorReasonEnum.CHANGES_REJECTED
-        });
-        yield* phone.edit(`UPDATE transactions SET comment = 'Short' WHERE external_id = 'a1-expense'`);
-        yield* settlePhones(cloud, phones);
-        yield* expectSwitched(cloud, phones);
+        yield* shortenRefusedChange(cloud, phones);
     })
 );
 
 it.effect('a switch is not done while one change cannot be sent', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone] = phones;
-
-        yield* settlePhones(cloud, [phone]);
+        const { cloud, phones, phone } = yield* openFirstSwitched;
         yield* phone.setOffline(true);
         yield* reopenSwitch(cloud, phone);
         yield* phone.edit(TOO_LONG);
@@ -392,13 +431,7 @@ it.effect('a switch is not done while one change cannot be sent', () =>
         yield* settlePhones(cloud, [phone]);
         expect(readSwitchRecord(cloud)).toContain('"isDone":false');
         yield* phone.expectCount(`sync_zone_registry WHERE zone_label = 'switch'`, 1);
-        expect(phone.statuses.at(-1)).toMatchObject({
-            status: CloudSyncStatusEnum.ERROR,
-            errorReason: CloudSyncErrorReasonEnum.CHANGES_REJECTED
-        });
-        yield* phone.edit(`UPDATE transactions SET comment = 'Short' WHERE external_id = 'a1-expense'`);
-        yield* settlePhones(cloud, phones);
-        yield* expectSwitched(cloud, phones);
+        yield* shortenRefusedChange(cloud, phones);
     })
 );
 
@@ -424,33 +457,17 @@ it.effect.each([
     { change: { fields: { doc: 'broken' } }, status: CloudSyncStatusEnum.ERROR }
 ])('a zone with a record this app cannot read never replaces the data: $status', ({ change, status }) =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
-        const before = yield* tablet.column(LIVE);
-        const [syncId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-extra'`);
+        const { cloud, phones, phone, tablet, before, syncId } = yield* openWithExtraPayment;
 
-        yield* settlePhones(cloud, [phone]);
-
-        const records = cloud.find('_a', yield* phone.zoneLabel)?.records;
-        const record = records?.get(syncId);
-
-        expect(record).toBeDefined();
-
-        if (record !== undefined) {
-            records?.set(syncId, { ...record, ...change });
-        }
+        const restoreRecord = yield* switchWithChangedRecord(cloud, phone, syncId, () => change);
 
         for (let round = 0; round < 3; round += 1) {
             yield* tablet.sync;
-            expect(yield* tablet.zoneLabel).toBe('Personal');
-            expect(yield* tablet.column(LIVE)).toEqual(before);
+            yield* expectUntouched(tablet, before);
             expect(tablet.statuses.at(-1)?.status).toBe(status);
         }
 
-        if (record !== undefined) {
-            records?.set(syncId, record);
-        }
-
+        restoreRecord();
         yield* tablet.reopen;
         yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
@@ -459,11 +476,7 @@ it.effect.each([
 
 it.effect('a phone claims nothing while old records wait, also when the finished zone is gone', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
-
-        yield* settlePhones(cloud, [phone]);
-
+        const { cloud, phone, tablet } = yield* openFirstSwitched;
         const before = readSwitchRecord(cloud);
 
         cloud.purge('_a', yield* phone.zoneLabel);
@@ -541,10 +554,7 @@ it.effect('a claim is not carried out while old records wait', () =>
 
 it.effect('a phone with a change that iCloud refuses still notices that another one took over', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
-
-        yield* settlePhones(cloud, [phone]);
+        const { cloud, phones, phone, tablet } = yield* openFirstSwitched;
         yield* phone.setOffline(true);
         yield* reopenSwitch(cloud, phone);
         yield* phone.edit(TOO_LONG);
@@ -620,35 +630,24 @@ it.effect('a switch waits until the former family is deleted', () =>
 
 it.effect('a zone with a payment that cannot be written never replaces the data', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
-        const before = yield* tablet.column(LIVE);
-        const [syncId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-extra'`);
+        const { cloud, phones, phone, tablet, before, syncId } = yield* openWithExtraPayment;
 
-        yield* settlePhones(cloud, [phone]);
+        const restoreRecord = yield* switchWithChangedRecord(cloud, phone, syncId, doc => {
+            const broken = doc.replace(/"operatedAt":\d+/u, '"operatedAt":"broken"');
 
-        const records = cloud.find('_a', yield* phone.zoneLabel)?.records;
-        const record = records?.get(syncId);
-        const broken = `${record?.fields['doc']}`.replace(/"operatedAt":\d+/u, '"operatedAt":"broken"');
+            expect(broken).toContain('broken');
 
-        expect(broken).toContain('broken');
-
-        if (record !== undefined) {
-            records?.set(syncId, { ...record, fields: { doc: broken } });
-        }
+            return { fields: { doc: broken } };
+        });
 
         for (let round = 0; round < 3 && tablet.statuses.at(-1)?.status !== CloudSyncStatusEnum.ERROR; round += 1) {
             yield* tablet.sync;
         }
 
-        expect(yield* tablet.zoneLabel).toBe('Personal');
-        expect(yield* tablet.column(LIVE)).toEqual(before);
+        yield* expectUntouched(tablet, before);
         expect(tablet.statuses.at(-1)?.status).toBe(CloudSyncStatusEnum.ERROR);
 
-        if (record !== undefined) {
-            records?.set(syncId, record);
-        }
-
+        restoreRecord();
         yield* tablet.reopen;
         yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);

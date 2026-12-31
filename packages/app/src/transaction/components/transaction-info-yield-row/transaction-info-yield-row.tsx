@@ -35,6 +35,7 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
     }
 
     const isViewOnly = isViewOnlyRow(transaction);
+    const canPickSource = hasSourceCandidates && !isViewOnly;
     const kindLabel = t(YIELD_KIND_LABEL[kind]);
     const isOwnAccountSource = !isDefined(transaction.yieldSourceAccountId) && positionId === findYieldLandingAccount(transaction)?.id;
     const sourceTitle = isOwnAccountSource ? t`This account` : (source?.title ?? null);
@@ -63,7 +64,7 @@ export const TransactionInfoYieldRow = ({ transaction }: Props) => {
             {isViewOnly && !isDefined(sourceTitle) ? null : (
                 <TransactionInfoYieldSourceRow
                     sourceTitle={sourceTitle}
-                    hasSourceCandidates={hasSourceCandidates && !isViewOnly}
+                    hasSourceCandidates={canPickSource}
                     onOpenPicker={openSourcePicker}
                 />
             )}

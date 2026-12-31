@@ -32,8 +32,7 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
     const { t } = useLingui();
     const effectiveLimits = useGetBudgetEffectiveLimitsQuery(budget);
     const categoryIds = projection.categories.map(category => category.categoryId);
-    const categories = useGetCategoriesByIdsQuery(categoryIds);
-    const categoriesById = new Map(categories.map(category => [category.id, category]));
+    const categoriesById = new Map(useGetCategoriesByIdsQuery(categoryIds).map(category => [category.id, category]));
     const carriedAmountByCategory = new Map(effectiveLimits.categoryLimits.map(limit => [limit.categoryId, limit.carriedAmount]));
     const isOtherRowVisible = budget.kind === BudgetKindEnum.MAIN || isPositiveNumber(projection.other.limit);
     const hasCategoryLimits = isNotEmptyArray(projection.categories) || isPositiveNumber(budget.otherLimit);

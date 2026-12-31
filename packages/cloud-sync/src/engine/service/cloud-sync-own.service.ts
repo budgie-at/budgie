@@ -331,7 +331,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
         const isMembershipKnown = Effect.fnUntraced(function* () {
             const person = (yield* familyCopyService.findPerson) ?? '';
             const name = familyCopyService.memberNameOf(person);
-            const [stored] = yield* docRepository.findCopies([name]);
+            const stored = (yield* docRepository.findCopies([name])).at(0);
             const record = yield* findMember(person);
             const records = listDocRecords([record].filter(isDefined), HOUSEHOLD_SYNC_ZONE);
 
@@ -361,8 +361,8 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 return false;
             }
 
-            const [current] = yield* decodeDocs(records);
-            const [stored] = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, [SYNC_SHARING_ID]);
+            const current = (yield* decodeDocs(records)).at(0);
+            const stored = (yield* docRepository.findDocs(SyncDocStoreEnum.OWN, [SYNC_SHARING_ID])).at(0);
             const isKnown = isDefined(record) === isDefined(current) && Equal.equals(current?.doc, stored?.doc);
 
             if (isDefined(current) && !isKnown) {

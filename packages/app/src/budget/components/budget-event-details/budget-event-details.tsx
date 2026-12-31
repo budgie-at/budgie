@@ -25,13 +25,10 @@ export const BudgetEventDetails = ({ budget }: Props) => {
         router.push({ pathname: '/budget/event/[id]/edit', params: { id: String(budget.id) } });
     };
 
+    const editButton = isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />;
+
     return (
-        <CollapsibleChromePage
-            title={budget.name}
-            subtitle={dateLabel}
-            leading={<HeaderBackButton />}
-            trailing={isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />}
-        >
+        <CollapsibleChromePage title={budget.name} subtitle={dateLabel} leading={<HeaderBackButton />} trailing={editButton}>
             <View collapsable={false} className="gap-y-3xl">
                 <BudgetDetailsOverview
                     budget={budget}

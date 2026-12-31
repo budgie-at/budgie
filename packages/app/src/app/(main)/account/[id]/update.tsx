@@ -24,7 +24,9 @@ export default function UpdateAccount() {
     }
 
     if (isViewOnlyRow(account)) {
-        return <Redirect href={{ pathname: '/account/[id]/details', params: { id } }} />;
+        const detailsHref = { pathname: '/account/[id]/details', params: { id } } as const;
+
+        return <Redirect href={detailsHref} />;
     }
 
     if (account.debtType === AccountDebtTypeEnum.INSTALLMENT) {

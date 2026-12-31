@@ -278,6 +278,8 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 : isFiat || newHistorySources.has(source) || sync.mode === SyncModeEnum.BACKWARD || !isDefined(sync.forwardSyncedAt);
 
             const client = getRunSignedClient(token);
+            const saveHistory = (headAt: number, tailAt: number) =>
+                saveProgress(sync, binanceHistoryProgressService.save(integration.id, source, { headAt, tailAt }));
 
             if (!isBackfillPending) {
                 const isHeadResumable = sync.mode === SyncModeEnum.BACKWARD && isDefined(progress);
@@ -294,10 +296,7 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
                 if (isRunDeferred() || client.isSourceSkipped(source)) {
                     return committedCount;
                 }
-                yield* saveProgress(
-                    sync,
-                    binanceHistoryProgressService.save(integration.id, source, { ...progress, headAt: run.startedAtMs })
-                );
+                yield* saveHistory(run.startedAtMs, progress.tailAt);
             }
 
             const tailAt = progress?.tailAt ?? Number.POSITIVE_INFINITY;
@@ -305,13 +304,7 @@ export class BinanceSyncService extends Context.Service<BinanceSyncService>()('@
             const nextTailAt = client.isSourceSkipped(source)
                 ? run.startedAtMs
                 : (client.getDeferredFrontierMs(source) ?? lookbackSeconds * 1000);
-            yield* saveProgress(
-                sync,
-                binanceHistoryProgressService.save(integration.id, source, {
-                    headAt: run.startedAtMs,
-                    tailAt: Math.min(tailAt, nextTailAt)
-                })
-            );
+            yield* saveHistory(run.startedAtMs, Math.min(tailAt, nextTailAt));
 
             return committedCount;
         });

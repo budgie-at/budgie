@@ -1,14 +1,17 @@
-import {
-    CloudSyncEventKindEnum,
-    CloudSyncLineageChoiceEnum,
-    CloudSyncStatusEnum,
-    ICloudSyncScope,
-    ICloudZoneChangeReason
-} from '@budgie/cloud-sync';
+import { CloudSyncLineageChoiceEnum, CloudSyncStatusEnum } from '@budgie/cloud-sync';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { docZones, expectSwitched, openCloudPhones, openOldPhones, seedPhone, settlePhones } from '../../harness/cloud/cloud-phones';
+import {
+    docZones,
+    expectSwitched,
+    loseOwnZones,
+    openCloudPhones,
+    openOldPhones,
+    openWithOfflineTablet,
+    seedPhone,
+    settlePhones
+} from '../../harness/cloud/cloud-phones';
 import { LIVE } from '../../harness/cloud/own-program-checks';
 
 import type { CloudPhone } from '../../harness/cloud/cloud-phones';
@@ -55,10 +58,8 @@ it.effect('a backup restored with sync on takes what iCloud has and adds what on
 
 it.effect('a backup from before the switch keeps what only it has', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
-        const [phone, tablet] = phones;
+        const { cloud, phones, phone, tablet } = yield* openWithOfflineTablet;
 
-        yield* tablet.setOffline(true);
         yield* tablet.bank('a1-expense-only', { seconds: 700 });
         yield* settlePhones(cloud, [phone]);
         yield* tablet.setOffline(false);
@@ -113,21 +114,7 @@ it.effect('a reset of the encryption key writes everything to a new zone without
         const { cloud, phones, phone, zoneName } = yield* openSwitched;
         const before = yield* phone.column(LIVE);
 
-        for (const lost of [zoneName, 'switch-v3', 'Personal']) {
-            cloud.purge('_a', lost);
-        }
-
-        for (const each of phones) {
-            yield* each.push({
-                kind: CloudSyncEventKindEnum.ZONE_CHANGE,
-                event: {
-                    scope: ICloudSyncScope.PRIVATE,
-                    modified: [],
-                    deleted: [{ zoneName, ownerName: '__defaultOwner__', reason: ICloudZoneChangeReason.ENCRYPTED_DATA_RESET }]
-                }
-            });
-        }
-
+        yield* loseOwnZones(cloud, phones, zoneName);
         yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
         expect(yield* phone.zoneLabel).not.toBe(zoneName);

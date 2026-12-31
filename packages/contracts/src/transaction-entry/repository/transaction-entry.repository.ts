@@ -25,6 +25,7 @@ import type { AccountDebtTypeEnum } from '../../account/enum/account-debt-type.e
 import type { TransactionEntryCreateEntityInterface } from '../entity/transaction-entry-create-entity.interface';
 import type { TransactionEntryUpdateInputInterface } from '../input/transaction-entry-update-input.interface';
 import type { SQL } from 'drizzle-orm';
+import type { SQLiteUpdateSetSource } from 'drizzle-orm/sqlite-core';
 
 export class TransactionEntryRepository extends Context.Service<TransactionEntryRepository>()(
     '@budgie/contracts/TransactionEntryRepository',
@@ -52,37 +53,30 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                 }
             });
 
-            const deleteLiveEntries = (...conditions: SQL[]) =>
-                Db.query(db =>
-                    db
-                        .delete(TransactionEntryEntityTable)
-                        .where(and(isNull(TransactionEntryEntityTable.originalTransactionId), ...conditions))
-                );
+            const deleteEntries = (...conditions: (SQL | undefined)[]) =>
+                Db.query(db => db.delete(TransactionEntryEntityTable).where(and(...conditions)));
 
-            const setEntriesArchived = (isArchived: boolean, ...conditions: SQL[]) =>
+            const deleteLiveEntries = (...conditions: SQL[]) =>
+                deleteEntries(isNull(TransactionEntryEntityTable.originalTransactionId), ...conditions);
+
+            const updateEntries = (values: SQLiteUpdateSetSource<typeof TransactionEntryEntityTable>, ...conditions: (SQL | undefined)[]) =>
                 Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
-                        .set({ deletedAt: isArchived ? new Date() : null })
+                        .set(values)
                         .where(and(...conditions))
                 );
+
+            const setEntriesArchived = (isArchived: boolean, ...conditions: SQL[]) =>
+                updateEntries({ deletedAt: isArchived ? new Date() : null }, ...conditions);
 
             return {
                 moveToConsolidatedTransaction: (sourceTransactionIds: number[], canonicalTransactionId: number) =>
                     isNotEmptyArray(sourceTransactionIds)
-                        ? Db.query(db =>
-                              db
-                                  .update(TransactionEntryEntityTable)
-                                  .set({
-                                      originalTransactionId: TransactionEntryEntityTable.transactionId,
-                                      transactionId: canonicalTransactionId
-                                  })
-                                  .where(
-                                      and(
-                                          inArray(TransactionEntryEntityTable.transactionId, sourceTransactionIds),
-                                          transactionFilters.buildLedgerEntryCondition()
-                                      )
-                                  )
+                        ? updateEntries(
+                              { originalTransactionId: TransactionEntryEntityTable.transactionId, transactionId: canonicalTransactionId },
+                              inArray(TransactionEntryEntityTable.transactionId, sourceTransactionIds),
+                              transactionFilters.buildLedgerEntryCondition()
                           ).pipe(Effect.asVoid)
                         : Effect.void,
                 hasMovedSourceEntries: Effect.fn('TransactionEntryRepository.hasMovedSourceEntries')(function* (transactionIds: number[]) {
@@ -131,18 +125,15 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
 
                     return new Set(entries.flatMap(entry => [entry.transactionId, entry.originalTransactionId]).filter(isDefined));
                 }),
-                bulkCreate: Effect.fn('TransactionEntryRepository.bulkCreate')((inputs: TransactionEntryCreateEntityInterface[]) =>
-                    isNotEmptyArray(inputs)
-                        ? requireOwnAccounts(inputs).pipe(
-                              Effect.andThen(
-                                  Effect.forEach(Arr.chunksOf(inputs, 50), chunk =>
-                                      Db.query(db => db.insert(TransactionEntryEntityTable).values(chunk).returning())
-                                  )
-                              ),
-                              Effect.map(Arr.flatten)
-                          )
-                        : Effect.succeed([])
-                ),
+                bulkCreate: Effect.fn('TransactionEntryRepository.bulkCreate')(function* (inputs: TransactionEntryCreateEntityInterface[]) {
+                    yield* requireOwnAccounts(inputs);
+
+                    const chunks = yield* Effect.forEach(Arr.chunksOf(inputs, 50), chunk =>
+                        Db.query(db => db.insert(TransactionEntryEntityTable).values(chunk).returning())
+                    );
+
+                    return chunks.flat();
+                }),
                 updateById: Effect.fn('TransactionEntryRepository.updateById')(function* (
                     id: number,
                     input: TransactionEntryUpdateInputInterface
@@ -182,27 +173,15 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     return [...rows].sort((left, right) => left.id - right.id);
                 }),
                 deleteLedgerByTransactionIds: (transactionIds: number[]) =>
-                    Db.query(db =>
-                        db
-                            .delete(TransactionEntryEntityTable)
-                            .where(
-                                and(
-                                    inArray(TransactionEntryEntityTable.transactionId, transactionIds),
-                                    transactionFilters.buildLedgerEntryCondition()
-                                )
-                            )
+                    deleteEntries(
+                        inArray(TransactionEntryEntityTable.transactionId, transactionIds),
+                        transactionFilters.buildLedgerEntryCondition()
                     ),
                 moveBackToOriginalTransactions: (canonicalTransactionId: number) =>
-                    Db.query(db =>
-                        db
-                            .update(TransactionEntryEntityTable)
-                            .set({ transactionId: TransactionEntryEntityTable.originalTransactionId, originalTransactionId: null })
-                            .where(
-                                and(
-                                    eq(TransactionEntryEntityTable.transactionId, canonicalTransactionId),
-                                    isNotNull(TransactionEntryEntityTable.originalTransactionId)
-                                )
-                            )
+                    updateEntries(
+                        { transactionId: TransactionEntryEntityTable.originalTransactionId, originalTransactionId: null },
+                        eq(TransactionEntryEntityTable.transactionId, canonicalTransactionId),
+                        isNotNull(TransactionEntryEntityTable.originalTransactionId)
                     ),
                 create: (input: TransactionEntryCreateEntityInterface) =>
                     requireOwnAccounts([input]).pipe(
@@ -285,15 +264,9 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                     );
                 },
                 deleteByTransactionId: (transactionId: number, keptIds: readonly number[] = []) =>
-                    Db.query(db =>
-                        db
-                            .delete(TransactionEntryEntityTable)
-                            .where(
-                                and(
-                                    eq(TransactionEntryEntityTable.transactionId, transactionId),
-                                    notInArray(TransactionEntryEntityTable.id, [...keptIds])
-                                )
-                            )
+                    deleteEntries(
+                        eq(TransactionEntryEntityTable.transactionId, transactionId),
+                        notInArray(TransactionEntryEntityTable.id, [...keptIds])
                     ),
                 deleteLedgerByTransactionIdAndAccountId: (transactionId: number, accountId: number) =>
                     deleteLiveEntries(
@@ -312,14 +285,13 @@ export class TransactionEntryRepository extends Context.Service<TransactionEntry
                         chunk => deleteLiveEntries(inArray(TransactionEntryEntityTable.transactionId, chunk)),
                         { discard: true }
                     ),
-                truncateOwn: Db.query(db => db.delete(TransactionEntryEntityTable).where(isOwnRow(TransactionEntryEntityTable))),
+                truncateOwn: deleteEntries(isOwnRow(TransactionEntryEntityTable)),
                 archiveByIds: (ids: readonly number[]) => setEntriesArchived(true, inArray(TransactionEntryEntityTable.id, [...ids])),
                 restoreByIds: (ids: readonly number[]) => setEntriesArchived(false, inArray(TransactionEntryEntityTable.id, [...ids])),
                 archiveByAccountIds: (accountIds: number[]) => setEntriesArchived(true, buildArchivableEntryCondition(accountIds)),
                 restoreByAccountIds: (accountIds: number[], archivedAt: Date) =>
                     setEntriesArchived(false, buildRestorableEntryCondition(accountIds, archivedAt)),
-                deleteByAccountId: (accountId: number) =>
-                    Db.query(db => db.delete(TransactionEntryEntityTable).where(eq(TransactionEntryEntityTable.accountId, accountId)))
+                deleteByAccountId: (accountId: number) => deleteEntries(eq(TransactionEntryEntityTable.accountId, accountId))
             };
         })
     }

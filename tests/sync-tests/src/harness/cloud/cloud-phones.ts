@@ -1,6 +1,13 @@
 import { PORTABLE_COPY_STATEMENTS } from '@app/@generic/drizzle/constant/portable-copy-statements.constant';
 import { IMPORTED_CLOUD_SYNC_STATE } from '@app/cloud-sync/constant/imported-cloud-sync-state.constant';
-import { CloudSyncHost, CloudSyncSafetyCopy, CloudSyncStateStore } from '@budgie/cloud-sync';
+import {
+    CloudSyncEventKindEnum,
+    CloudSyncHost,
+    CloudSyncSafetyCopy,
+    CloudSyncStateStore,
+    ICloudSyncScope,
+    ICloudZoneChangeReason
+} from '@budgie/cloud-sync';
 import { Db } from '@budgie/contracts';
 import { expect } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
@@ -41,7 +48,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
 
     const beforeCall = Effect.suspend(() => {
         calls.count += 1;
-        calls.isDead = calls.isDead || calls.count >= calls.crashAt;
+        calls.isDead ||= calls.count >= calls.crashAt;
 
         return calls.isDead ? Effect.die('crash') : Effect.void;
     });
@@ -99,12 +106,13 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
 
     const attempt = <A, E>(effect: (service: SyncServiceType) => Effect.Effect<A, E, Db>) =>
         Effect.suspend(() => session.provide(effect(session.service))).pipe(
-            Effect.exit,
-            Effect.map(exit => {
-                if (Exit.isFailure(exit) && !calls.isDead) {
-                    failures.push(Cause.pretty(exit.cause));
-                }
-            })
+            Effect.catchCause(cause =>
+                Effect.sync(() => {
+                    if (!calls.isDead) {
+                        failures.push(Cause.pretty(cause));
+                    }
+                })
+            )
         );
     const pause = Effect.forEach(Array.from({ length: YIELDS }), () => Effect.yieldNow, { discard: true });
     const settle = Effect.gen(function* () {
@@ -121,10 +129,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
             if (isDefined(event)) {
                 yield* attempt(service => service.dispatchEvent(event));
                 events.shift();
-                continue;
-            }
-
-            if (!(yield* session.client.sendPending)) {
+            } else if (!(yield* session.client.sendPending)) {
                 return;
             }
         }
@@ -256,6 +261,32 @@ export const openOldPhones = Effect.fnUntraced(function* (names: readonly string
     cloud.isSwitchHeld = false;
 
     return { cloud, phones };
+});
+
+export const openWithOfflineTablet = Effect.gen(function* () {
+    const { cloud, phones } = yield* openOldPhones(['a1', 'a2']);
+    const [phone, tablet] = phones;
+
+    yield* tablet.setOffline(true);
+
+    return { cloud, phones, phone, tablet };
+});
+
+export const loseOwnZones = Effect.fnUntraced(function* (cloud: FakeICloud, phones: readonly CloudPhone[], zoneName: string) {
+    for (const lost of [zoneName, 'switch-v3', 'Personal']) {
+        cloud.purge('_a', lost);
+    }
+
+    for (const phone of phones) {
+        yield* phone.push({
+            kind: CloudSyncEventKindEnum.ZONE_CHANGE,
+            event: {
+                scope: ICloudSyncScope.PRIVATE,
+                modified: [],
+                deleted: [{ zoneName, ownerName: '__defaultOwner__', reason: ICloudZoneChangeReason.ENCRYPTED_DATA_RESET }]
+            }
+        });
+    }
 });
 
 export const settlePhones = Effect.fnUntraced(function* (cloud: FakeICloud, phones: readonly CloudPhone[]) {

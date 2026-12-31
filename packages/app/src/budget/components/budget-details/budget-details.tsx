@@ -47,12 +47,14 @@ export const BudgetDetails = ({ budget }: Props) => {
         return <BudgetPageState title={budget.name} isLoading={false} isError />;
     }
 
+    const editButton = isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />;
+
     return (
         <CollapsibleChromePage
             title={budget.name}
             subtitle={dateLabel}
             leading={<HeaderBackButton />}
-            trailing={isViewOnlyRow(budget) ? null : <BudgetDetailsEditButton onPress={handleEditPress} />}
+            trailing={editButton}
             scrollViewProps={scrollViewProps}
             testID={BudgetSelector.DetailsScreen}
         >

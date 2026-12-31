@@ -14,7 +14,9 @@ export default function BudgetEventEditScreen() {
     const { budget } = useGetEventBudgetQuery(Number(id));
 
     if (isDefined(budget) && isViewOnlyRow(budget)) {
-        return <Redirect href={{ pathname: '/budget/event/[id]', params: { id } }} />;
+        const detailsHref = { pathname: '/budget/event/[id]', params: { id } } as const;
+
+        return <Redirect href={detailsHref} />;
     }
 
     if (!isPositiveNumber(defaultInstrumentId)) {

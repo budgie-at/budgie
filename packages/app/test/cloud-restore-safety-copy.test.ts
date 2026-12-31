@@ -51,6 +51,7 @@ const safetyCopyDependencies = Layer.mergeAll(
     Layer.mock(TransferConsolidationBankFlow)({}),
     Layer.succeed(P2pTransferTitleResolver, () => 'unused')
 );
+const safetyCopyLayer = cloudSyncSafetyCopyLayer.pipe(Layer.provideMerge(safetyCopyDependencies));
 const safetyPath = `documents/SQLite/${RESTORE_SAFETY_FILES.copy}`;
 
 describe('restore safety copy expiry', () => {
@@ -63,7 +64,7 @@ describe('restore safety copy expiry', () => {
             expect(Exit.isFailure(yield* Effect.exit(safety.create))).toBe(true);
             expect(storage.files.get(safetyPath)).toBe('previous-copy');
             expect(storage.modified.get(safetyPath)).toBe(123);
-        }).pipe(Effect.provide(cloudSyncSafetyCopyLayer), Effect.provide(safetyCopyDependencies))
+        }).pipe(Effect.provide(safetyCopyLayer))
     );
     it.effect('keeps the previous safety copy when exporting fails', () =>
         Effect.gen(function* () {
@@ -104,7 +105,7 @@ describe('restore safety copy expiry', () => {
             storage.files.set(`documents/SQLite/${SWITCH_SAFETY_FILE}`, 'first-attempt');
             expect(Exit.isFailure(yield* Effect.exit(safety.createForSwitch))).toBe(true);
             expect(storage.files.get(`documents/SQLite/${SWITCH_SAFETY_FILE}`)).toBe('first-attempt');
-        }).pipe(Effect.provide(cloudSyncSafetyCopyLayer), Effect.provide(safetyCopyDependencies))
+        }).pipe(Effect.provide(safetyCopyLayer))
     );
     it.effect.each(['copy', 'move'])('retries interrupted recovery after a failed %s', failure =>
         Effect.gen(function* () {

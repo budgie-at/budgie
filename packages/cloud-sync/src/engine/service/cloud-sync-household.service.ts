@@ -45,13 +45,13 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             const ownService = yield* CloudSyncOwnService;
             const scope = ICloudSyncScope.PRIVATE;
             const isUserRecordName = (participantId: string) => participantId.startsWith('_');
-            const lostAccessCodes = [
+            const lostAccessCodes = new Set([
                 ICloudErrorCode.SYNC_NOT_STARTED,
                 ICloudErrorCode.ZONE_NOT_FOUND,
                 ICloudErrorCode.USER_DELETED_ZONE,
                 ICloudErrorCode.PERMISSION_FAILURE,
                 ICloudErrorCode.UNKNOWN_ITEM
-            ];
+            ]);
             const { locked, patch, refreshZones } = state;
             const { drainUnlocked, triggerSyncNow } = drainService;
 
@@ -111,7 +111,7 @@ export class CloudSyncHouseholdService extends Context.Service<CloudSyncHousehol
             });
 
             const ignoreLostAccess = (error: CloudSyncTransportError) =>
-                lostAccessCodes.includes(error.code) ? Effect.void : Effect.fail(error);
+                lostAccessCodes.has(error.code) ? Effect.void : Effect.fail(error);
 
             const isHouseholdShareActive = (zoneName: string) =>
                 transport.getShareParticipants(zoneName).pipe(

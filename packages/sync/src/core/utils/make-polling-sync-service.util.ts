@@ -48,10 +48,6 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         nowMs => definition.isRunDeferred?.() === true || nowMs >= runDeadlineAtMs || rateGate.isBackedOff(nowMs)
     );
 
-    const sleepWithinDeadline = Effect.flatMap(Clock.currentTimeMillis, nowMs =>
-        Effect.sleep(Math.min(definition.rateLimitMs, Math.max(0, runDeadlineAtMs - nowMs)))
-    );
-
     const resolveSyncToken = (sync: SyncEntityInterface) =>
         syncIntegrationTokenService.resolveAccountToken(definition.provider, sync.accountId);
 
@@ -158,7 +154,8 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
         }
 
         yield* syncRepository.recordError(syncToRetry.id, errorMessage);
-        yield* sleepWithinDeadline;
+        const nowMs = yield* Clock.currentTimeMillis;
+        yield* Effect.sleep(Math.min(definition.rateLimitMs, Math.max(0, runDeadlineAtMs - nowMs)));
 
         return true;
     });

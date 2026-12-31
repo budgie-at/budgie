@@ -11,7 +11,7 @@ import {
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { expectSwitched, openOldPhones, settlePhones } from '../../harness/cloud/cloud-phones';
+import { expectSwitched, loseOwnZones, openOldPhones, settlePhones } from '../../harness/cloud/cloud-phones';
 import { LIVE } from '../../harness/cloud/own-program-checks';
 import { onShareDevice } from '../../harness/cloud/share-harness';
 
@@ -21,6 +21,7 @@ import type { Db } from '@budgie/contracts';
 import type * as Context from 'effect/Context';
 
 const FAMILY_ZONE = 'household-v3';
+const OTHER_MEMBER_DOC = JSON.stringify({ recordType: 'Member', copy: { value: null, member: 'other' } });
 
 const accept = Effect.fnUntraced(function* (cloud: FakeICloud, partner: CloudPhone) {
     cloud.find('_a', FAMILY_ZONE)?.members?.add(partner.person);
@@ -101,7 +102,16 @@ const openFamily = Effect.map(openFamilyOf(['a1', 'a2', 'b1']), ({ cloud, phones
     return { cloud, phones, phone, tablet, partner };
 });
 
-const addHiddenAccount = Effect.fnUntraced(function* (cloud: FakeICloud, phones: readonly CloudPhone[], phone: CloudPhone) {
+const openPartners = Effect.map(openFamilyOf(['a1', 'b1', 'b2']), ({ cloud, phones }) => {
+    const [owner, phone, tablet] = phones;
+
+    return { cloud, phones, owner, phone, tablet };
+});
+
+const addHiddenAccount = Effect.fnUntraced(function* <
+    Family extends { readonly cloud: FakeICloud; readonly phones: readonly CloudPhone[]; readonly phone: CloudPhone }
+>(family: Family) {
+    const { cloud, phones, phone } = family;
     const { id } = yield* phone.seed.account({ title: 'Hidden' });
     const [accountId] = yield* phone.column<string>(
         `SELECT sync_id AS value FROM accounts WHERE sync_zone = 'personal' AND external_id = 'mono-to'`
@@ -115,6 +125,7 @@ const addHiddenAccount = Effect.fnUntraced(function* (cloud: FakeICloud, phones:
     yield* settlePhones(cloud, phones);
 
     return {
+        ...family,
         accountId,
         paymentId,
         sharedPaymentId,
@@ -127,6 +138,24 @@ const addHiddenAccount = Effect.fnUntraced(function* (cloud: FakeICloud, phones:
                     WHERE transaction_id = (SELECT id FROM transactions WHERE sync_id = '${syncId}')`)
             )
     };
+});
+
+const openWithHidden = openFamily.pipe(Effect.flatMap(addHiddenAccount));
+const openPartnersWithHidden = openPartners.pipe(Effect.flatMap(addHiddenAccount));
+
+const settleSwitched = Effect.fnUntraced(function* (cloud: FakeICloud, phones: readonly CloudPhone[], own: readonly CloudPhone[]) {
+    yield* settlePhones(cloud, phones);
+    yield* expectSwitched(cloud, own);
+});
+
+const bankUnsentPayment = Effect.fnUntraced(function* (cloud: FakeICloud, phone: CloudPhone) {
+    cloud.fullAccounts.add('_a');
+    yield* phone.bank('b1-expense-new', { seconds: 900 });
+    yield* phone.sync;
+
+    const [paymentId] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'b1-expense-new'`);
+
+    return paymentId;
 });
 
 const expectApart = Effect.fnUntraced(function* (cloud: FakeICloud, phones: readonly CloudPhone[]) {
@@ -339,7 +368,7 @@ it.effect('a share switch tells the sync that an account changed', () =>
         const changed: string[] = [];
         const onMutate: typeof phone.database.$onMutate = ({ tables }) => Effect.sync(() => void changed.push(...tables.map(String)));
         const database = new Proxy(phone.database, {
-            get: (target, key) => (key === '$onMutate' ? onMutate : Reflect.get(target, key))
+            get: (target, key): unknown => (key === '$onMutate' ? onMutate : Reflect.get(target, key))
         });
 
         yield* sharing({ database }, service => service.setShareEverything(true));
@@ -352,19 +381,7 @@ it.effect('copies in the family zone are emptied when the own zone is lost, unti
         const { cloud, phones, phone, tablet, partner } = yield* openFamily;
         const zoneName = yield* phone.zoneLabel;
 
-        [zoneName, 'switch-v3', 'Personal'].forEach(lost => cloud.purge('_a', lost));
-
-        for (const each of [phone, tablet]) {
-            yield* each.push({
-                kind: CloudSyncEventKindEnum.ZONE_CHANGE,
-                event: {
-                    scope: ICloudSyncScope.PRIVATE,
-                    modified: [],
-                    deleted: [{ zoneName, ownerName: '__defaultOwner__', reason: ICloudZoneChangeReason.ENCRYPTED_DATA_RESET }]
-                }
-            });
-        }
-
+        yield* loseOwnZones(cloud, [phone, tablet], zoneName);
         yield* settlePhones(cloud, phones);
         yield* expectSeen(partner, '_a', 0, 0);
         yield* expectSeen(phone, '_b', 1, 2);
@@ -377,8 +394,7 @@ it.effect('copies in the family zone are emptied when the own zone is lost, unti
 
 it.effect('a payment that moved to a private account is not published by a phone that does not know it yet', () =>
     Effect.gen(function* () {
-        const { cloud, phones, phone, tablet } = yield* openFamily;
-        const { accountId, paymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, phone, tablet, accountId, paymentId, hide, listSaves } = yield* openWithHidden;
 
         yield* hide(paymentId);
         yield* phone.share(accountId);
@@ -516,9 +532,7 @@ it.effect('sharing no accounts any more covers archived ones', () =>
 
 it.effect('a phone that comes back publishes only after it read its own zone again', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
-        const [owner, phone, tablet] = phones;
-        const { accountId, paymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, owner, phone, tablet, accountId, paymentId, hide, listSaves } = yield* openPartnersWithHidden;
 
         cloud.fullAccounts.add('_a');
         yield* tablet.share(accountId);
@@ -536,8 +550,7 @@ it.effect('a phone that comes back publishes only after it read its own zone aga
 
 it.effect('an account is shared only after this phone read its own zone again', () =>
     Effect.gen(function* () {
-        const { cloud, phones, phone, tablet } = yield* openFamily;
-        const { accountId, paymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, phone, tablet, accountId, paymentId, hide, listSaves } = yield* openWithHidden;
 
         yield* hide(paymentId);
         yield* phone.sync;
@@ -556,7 +569,7 @@ it.effect.each([{ names: ['a1', 'a2', 'b1'] }, { names: ['a1', 'b1', 'b2'] }])(
         Effect.gen(function* () {
             const { cloud, phones } = yield* openFamilyOf(names);
             const [phone, tablet] = phones.filter(({ person }) => person === phones[1].person);
-            const { sharedPaymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+            const { sharedPaymentId, hide, listSaves } = yield* addHiddenAccount({ cloud, phones, phone });
 
             yield* hide(sharedPaymentId);
             yield* phone.sync;
@@ -575,8 +588,7 @@ it.effect.each([{ names: ['a1', 'a2', 'b1'] }, { names: ['a1', 'b1', 'b2'] }])(
 
 it.effect('nothing new is shared while iCloud refuses a change of the own data', () =>
     Effect.gen(function* () {
-        const { cloud, phones, phone, tablet, partner } = yield* openFamily;
-        const { accountId, paymentId, sharedPaymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, phone, tablet, partner, accountId, paymentId, sharedPaymentId, hide, listSaves } = yield* openWithHidden;
 
         yield* phone.run(`UPDATE transactions SET comment = hex(zeroblob(475000)) WHERE sync_id = '${paymentId}'`);
         yield* hide(paymentId);
@@ -617,9 +629,7 @@ it.effect.each([{ isMemberThere: false }, { isMemberThere: true }])(
                 cloud.zones.set(`_a|${FAMILY_ZONE}`, family);
 
                 if (isMemberThere) {
-                    const doc = JSON.stringify({ recordType: 'Member', copy: { value: null, member: 'other' } });
-
-                    other.records.set('copy/_b/member', { ...membership, fields: { doc }, version: 0 });
+                    other.records.set('copy/_b/member', { ...membership, fields: { doc: OTHER_MEMBER_DOC }, version: 0 });
                 }
             }
 
@@ -677,18 +687,11 @@ it.effect.each([{ isAnsweredLate: false }, { isAnsweredLate: true }])(
     'a fetch that failed does not count as read, and publishing goes on once the network is back: answered late $isAnsweredLate',
     ({ isAnsweredLate }) =>
         Effect.gen(function* () {
-            const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
-            const [owner, phone, tablet] = phones;
-            const { hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+            const { cloud, phones, owner, phone, tablet, hide, listSaves } = yield* openPartnersWithHidden;
 
             yield* tablet.setNetwork({ isAnsweredLate });
-            cloud.fullAccounts.add('_a');
-            yield* tablet.bank('b1-expense-new', { seconds: 900 });
-            yield* tablet.sync;
 
-            const [paymentId] = yield* tablet.column<string>(
-                `SELECT sync_id AS value FROM transactions WHERE external_id = 'b1-expense-new'`
-            );
+            const paymentId = yield* bankUnsentPayment(cloud, tablet);
 
             yield* phone.sync;
             yield* hide(paymentId);
@@ -704,8 +707,7 @@ it.effect.each([{ isAnsweredLate: false }, { isAnsweredLate: true }])(
             yield* owner.sync;
             yield* owner.expectCount(`transactions WHERE sync_zone = '_b' AND comment = 'Lunch'`, 1);
             expect(listSaves(paymentId)).toEqual([]);
-            yield* settlePhones(cloud, phones);
-            yield* expectSwitched(cloud, [phone, tablet]);
+            yield* settleSwitched(cloud, phones, [phone, tablet]);
         })
 );
 
@@ -713,8 +715,7 @@ it.effect.each([{ isAnsweredLate: false }, { isAnsweredLate: true }])(
     'copies are published as soon as the own zone was read, without another sync: answered late $isAnsweredLate',
     ({ isAnsweredLate }) =>
         Effect.gen(function* () {
-            const { cloud, phones, phone } = yield* openFamily;
-            const { accountId, paymentId, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+            const { phone, accountId, paymentId, listSaves } = yield* openWithHidden;
 
             yield* phone.setNetwork({ isAnsweredLate });
             yield* phone.share(accountId);
@@ -815,8 +816,7 @@ it.effect('a sharing record that cannot be read takes nothing away, and a readab
 
 it.effect('many copies that have to wait do not hold back a removal', () =>
     Effect.gen(function* () {
-        const { cloud, phones, phone, partner } = yield* openFamily;
-        const { paymentId, hide } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, phone, partner, paymentId, hide } = yield* openWithHidden;
 
         yield* Effect.forEach(Array.from({ length: 220 }), (_item, index) => phone.bank(`a1-expense-${index}`, { seconds: 1000 + index }));
         yield* settlePhones(cloud, phones);
@@ -973,26 +973,19 @@ it.effect('a membership that is gone from iCloud is written again, and publishin
     })
 );
 
-const addWaitingCopy = Effect.fnUntraced(function* (names: readonly string[]) {
-    const { cloud, phones } = yield* openFamilyOf(names);
-    const [owner, phone, tablet] = phones;
-    const family = yield* addHiddenAccount(cloud, phones, phone);
+const openWithWaitingCopy = Effect.gen(function* () {
+    const partners = yield* openPartnersWithHidden;
+    const paymentId = yield* bankUnsentPayment(partners.cloud, partners.tablet);
 
-    cloud.fullAccounts.add('_a');
-    yield* tablet.bank('b1-expense-new', { seconds: 900 });
-    yield* tablet.sync;
+    yield* partners.phone.sync;
+    partners.cloud.fullAccounts.clear();
 
-    const [paymentId] = yield* tablet.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'b1-expense-new'`);
-
-    yield* phone.sync;
-    cloud.fullAccounts.clear();
-
-    return { ...family, cloud, phones, owner, phone, tablet, paymentId };
+    return { ...partners, paymentId };
 });
 
 it.effect('the end of an older sync does not count for a newer one', () =>
     Effect.gen(function* () {
-        const { cloud, phones, phone, tablet, paymentId, hide, listSaves } = yield* addWaitingCopy(['a1', 'b1', 'b2']);
+        const { cloud, phones, phone, tablet, paymentId, hide, listSaves } = yield* openWithWaitingCopy;
 
         yield* tablet.startFetch;
         yield* hide(paymentId);
@@ -1000,16 +993,13 @@ it.effect('the end of an older sync does not count for a newer one', () =>
         yield* tablet.startFetch;
         yield* tablet.settle;
         expect(listSaves(paymentId)).toEqual([]);
-        yield* settlePhones(cloud, phones);
-        yield* expectSwitched(cloud, [phone, tablet]);
+        yield* settleSwitched(cloud, phones, [phone, tablet]);
     })
 );
 
 it.effect('a phone reads its own zone again before it sends the next copies', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
-        const [, phone, tablet] = phones;
-        const { hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, phone, tablet, hide, listSaves } = yield* openPartnersWithHidden;
 
         cloud.fullAccounts.add('_a');
         yield* Effect.forEach(Array.from({ length: 220 }), (_item, index) => tablet.bank(`b1-expense-${index}`, { seconds: 1000 + index }));
@@ -1030,16 +1020,13 @@ it.effect('a phone reads its own zone again before it sends the next copies', ()
         yield* tablet.settle;
         expect(copiesOf(cloud, '_b').length).toBeGreaterThan(210);
         expect(listSaves(lastId)).toEqual([]);
-        yield* settlePhones(cloud, phones);
-        yield* expectSwitched(cloud, [phone, tablet]);
+        yield* settleSwitched(cloud, phones, [phone, tablet]);
     })
 );
 
 it.effect('an automatic fetch that brings a shared account before its payments publishes nothing old', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
-        const [, phone, tablet] = phones;
-        const { accountId, paymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, phone, tablet, accountId, paymentId, hide, listSaves } = yield* openPartnersWithHidden;
 
         yield* hide(paymentId);
         yield* phone.sync;
@@ -1051,15 +1038,13 @@ it.effect('an automatic fetch that brings a shared account before its payments p
         cloud.reveal();
         yield* tablet.settle;
         expect(listSaves(paymentId)).toEqual([]);
-        yield* settlePhones(cloud, phones);
-        yield* expectSwitched(cloud, [phone, tablet]);
+        yield* settleSwitched(cloud, phones, [phone, tablet]);
     })
 );
 
 it.effect('a family record that cannot be read does not hold back the own zone', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
-        const [, phone, tablet] = phones;
+        const { cloud, phone, tablet } = yield* openPartners;
         const family = cloud.find('_a', FAMILY_ZONE);
 
         cloud.version += 1;
@@ -1086,13 +1071,12 @@ const runOnce = (phone: CloudPhone, effect: Effect.Effect<unknown, unknown>) =>
 
 it.effect('copies stay here when the phone goes to the background while they are checked', () =>
     Effect.gen(function* () {
-        const { cloud, phones, phone, tablet, paymentId, hide, listSaves } = yield* addWaitingCopy(['a1', 'b1', 'b2']);
+        const { cloud, phones, phone, tablet, paymentId, hide, listSaves } = yield* openWithWaitingCopy;
 
         yield* runOnce(tablet, Effect.all([tablet.goToBackground, hide(paymentId), phone.sync]));
         yield* tablet.sync;
         expect(listSaves(paymentId)).toEqual([]);
-        yield* settlePhones(cloud, phones);
-        yield* expectSwitched(cloud, [phone, tablet]);
+        yield* settleSwitched(cloud, phones, [phone, tablet]);
     })
 );
 
@@ -1100,7 +1084,7 @@ it.effect.each([{ isMoved: true }, { isMoved: false }])(
     'an automatic fetch is followed by a complete read before copies leave: payment moved $isMoved',
     ({ isMoved }) =>
         Effect.gen(function* () {
-            const { cloud, phones, phone, tablet, paymentId, hide, listSaves } = yield* addWaitingCopy(['a1', 'b1', 'b2']);
+            const { cloud, phones, phone, tablet, paymentId, hide, listSaves } = yield* openWithWaitingCopy;
 
             yield* isMoved ? hide(paymentId) : Effect.void;
             cloud.fullAccounts.add('_a');
@@ -1211,8 +1195,7 @@ it.effect.each([{ recordName: 'sharing' }, { recordName: 'copy/_a/member' }])(
     'copies stay here while a newer app version wrote $recordName',
     ({ recordName }) =>
         Effect.gen(function* () {
-            const { cloud, phones, phone } = yield* openFamily;
-            const { sharedPaymentId, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+            const { cloud, phone, sharedPaymentId, listSaves } = yield* openWithHidden;
             const zoneName = recordName === 'sharing' ? yield* phone.zoneLabel : FAMILY_ZONE;
             const records = cloud.find('_a', zoneName)?.records;
             const record = records?.get(recordName);
@@ -1235,9 +1218,7 @@ it.effect.each([{ recordName: 'sharing' }, { recordName: 'copy/_a/member' }])(
 
 it.effect('an account that another phone shared is published only after the own zone was read again', () =>
     Effect.gen(function* () {
-        const { cloud, phones } = yield* openFamilyOf(['a1', 'b1', 'b2']);
-        const [, phone, tablet] = phones;
-        const { accountId, paymentId, hide, listSaves } = yield* addHiddenAccount(cloud, phones, phone);
+        const { cloud, phones, phone, tablet, accountId, paymentId, hide, listSaves } = yield* openPartnersWithHidden;
 
         yield* tablet.setNetwork({ isReadFailing: true });
         yield* tablet.edit(`UPDATE transactions SET comment = 'Lunch' WHERE external_id = 'b1-expense'`);
@@ -1251,7 +1232,6 @@ it.effect('an account that another phone shared is published only after the own 
         yield* tablet.act(service => service.drain);
         yield* tablet.act(service => service.drain);
         expect(listSaves(paymentId)).toEqual([]);
-        yield* settlePhones(cloud, phones);
-        yield* expectSwitched(cloud, [phone, tablet]);
+        yield* settleSwitched(cloud, phones, [phone, tablet]);
     })
 );
