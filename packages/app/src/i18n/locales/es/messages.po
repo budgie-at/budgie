@@ -7503,6 +7503,7 @@ msgstr "No hay contactos coincidentes"
 msgid "No matching expenses"
 msgstr "No hay gastos coincidentes"
 
+#: src/transaction/components/statistics-drill-down-empty-state/statistics-drill-down-empty-state.tsx
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "No matching transactions"
 msgstr "No hay transacciones coincidentes"

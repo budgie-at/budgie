@@ -7503,6 +7503,7 @@ msgstr "Keine passenden Kontakte"
 msgid "No matching expenses"
 msgstr "Keine passenden Ausgaben"
 
+#: src/transaction/components/statistics-drill-down-empty-state/statistics-drill-down-empty-state.tsx
 #: src/transaction/components/transaction-list-empty-state/transaction-list-empty-state.tsx
 msgid "No matching transactions"
 msgstr "Keine passenden Transaktionen"

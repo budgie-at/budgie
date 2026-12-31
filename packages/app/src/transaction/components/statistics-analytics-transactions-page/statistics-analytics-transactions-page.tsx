@@ -119,7 +119,7 @@ export const StatisticsAnalyticsTransactionsPage = (params: AnalyticsTransaction
                 summary={summary}
                 sections={sections}
                 emptyState={
-                    <StatisticsDrillDownEmptyState isLoading={isLoading} hasFiltersSelected={hasFiltersSelected} type={summaryType} />
+                    <StatisticsDrillDownEmptyState isLoading={isLoading} hasFiltersSelected={hasFiltersSelected} type={filters.type} />
                 }
                 onLoadMore={loadMore}
                 accountIds={filters.accountIds}
