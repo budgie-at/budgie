@@ -6,6 +6,7 @@ import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { CSV_MIME_TYPES } from '../../../@generic/constant/csv-mime-types.constant';
 import { createLazyServiceLoader } from '../../../@generic/utils/create-lazy-service-loader.util';
 import { BankIntegrationSelector } from '../../../app/(main)/bank-integration/bank-integration.selector';
 import { SettingsRow } from '../../../settings/components/settings-row/settings-row';
@@ -23,7 +24,7 @@ export const WiseStatementImportRow = () => {
     const { integration } = useBankIntegration();
     const syncs = useBankIntegrationSyncsQuery(integration.id);
     const { isLoading, handleQuickImport } = useQuickImport({
-        mimeType: 'text/csv',
+        mimeType: CSV_MIME_TYPES,
         source: ExternalSourceEnum.WISE,
         importHandler: uri => withWiseStatementImportService(service => service.importForIntegration(uri, integration.id))
     });

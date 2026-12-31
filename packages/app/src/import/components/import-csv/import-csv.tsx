@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
+import { CSV_MIME_TYPES } from '../../../@generic/constant/csv-mime-types.constant';
 import { useSingleFlight } from '../../../@generic/hook/use-single-flight.hook';
 import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { SettingsRowAccessory } from '../../../settings/components/settings-row-accessory/settings-row-accessory';
@@ -14,7 +15,7 @@ import { SettingsRow } from '../../../settings/components/settings-row/settings-
 import { ImportCsvSelector } from './import-csv.selector';
 
 const selectAndOpenCsvImport = Effect.gen(function* () {
-    const result = yield* Effect.promise(() => DocumentPicker.getDocumentAsync({ type: 'text/csv', copyToCacheDirectory: true }));
+    const result = yield* Effect.promise(() => DocumentPicker.getDocumentAsync({ type: CSV_MIME_TYPES, copyToCacheDirectory: true }));
     const { uri } = result.assets?.at(0) ?? {};
 
     if (result.canceled || !isNotEmptyString(uri)) {

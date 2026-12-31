@@ -5,7 +5,7 @@ import type * as Cause from 'effect/Cause';
 import type * as Effect from 'effect/Effect';
 
 export interface QuickImportConfigInterface {
-    readonly mimeType: string;
+    readonly mimeType: string | string[];
     readonly source: ExternalSourceEnum;
     readonly importHandler: (uri: string) => Effect.Effect<FileBankSyncImportResultInterface, Cause.YieldableError, AppServices>;
 }
