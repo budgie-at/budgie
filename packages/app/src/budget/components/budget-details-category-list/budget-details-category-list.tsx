@@ -39,6 +39,7 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
     const hasCategoryLimits = isNotEmptyArray(projection.categories) || isPositiveNumber(budget.otherLimit);
 
     const isEvent = budget.kind === BudgetKindEnum.EVENT;
+    const noteClassName = hasCategoryLimits ? 'text-xs' : 'px-3xl text-[13px] leading-[18px]';
 
     const handleAddLimitsPress = () => {
         if (isEvent) {
@@ -48,26 +49,11 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
         }
     };
 
-    const isEmptyViewOnly = !hasCategoryLimits && isViewOnlyRow(budget);
-    const noteClassName = hasCategoryLimits || isEmptyViewOnly ? 'text-xs' : 'px-3xl text-[13px] leading-[18px]';
+    const isViewOnly = isViewOnlyRow(budget);
 
-    if (isEmptyViewOnly && !isEvent) {
+    if (isViewOnly && !hasCategoryLimits) {
         return null;
     }
-
-    const addLimitsSection = isEmptyViewOnly ? null : (
-        <GroupedListSection footer={t`Optional. The overall limit applies without them.`}>
-            <GroupedListRow
-                left={<GroupedListIcon icon={UserIconNameEnum.ListPlus} />}
-                title={
-                    <Text className="text-default-foreground text-[17px]" numberOfLines={2}>
-                        {t`Add category limits`}
-                    </Text>
-                }
-                onPress={handleAddLimitsPress}
-            />
-        </GroupedListSection>
-    );
 
     const rows = hasCategoryLimits ? (
         <>
@@ -100,16 +86,26 @@ export const BudgetDetailsCategoryList = ({ budget, projection, periodStart, per
             </Text>
         </>
     ) : (
-        addLimitsSection
+        <GroupedListSection footer={t`Optional. The overall limit applies without them.`}>
+            <GroupedListRow
+                left={<GroupedListIcon icon={UserIconNameEnum.ListPlus} />}
+                title={
+                    <Text className="text-default-foreground text-[17px]" numberOfLines={2}>
+                        {t`Add category limits`}
+                    </Text>
+                }
+                onPress={handleAddLimitsPress}
+            />
+        </GroupedListSection>
     );
 
     return (
         <EntranceReveal step={4} className="gap-y-lg">
-            {isEmptyViewOnly ? null : <SectionHeader label={t`Categories`} />}
+            <SectionHeader label={t`Categories`} />
 
             {rows}
 
-            {isEvent ? (
+            {isEvent && !isViewOnly ? (
                 <Text className={cn('text-secondary-foreground', noteClassName)}>
                     <Trans>Tagged expenses also count in your main budget.</Trans>
                 </Text>

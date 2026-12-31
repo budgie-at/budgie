@@ -26,7 +26,7 @@ export const BudgetManagementCard = () => {
         void router.push('/budget/create');
     };
 
-    const budgetValue = isDefined(ownBudget) ? ownBudget.name : t`Not set`;
+    const budgetValue = isDefined(ownBudget) ? ownBudget.name : t`None yet`;
     const title = isDefined(budget) && !isDefined(ownBudget) ? t`Your budget` : t`Active budget`;
 
     return (

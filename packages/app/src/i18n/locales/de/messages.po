@@ -7665,6 +7665,10 @@ msgstr "Nicht monatliche Rechnungen werden auf den Monat umgerechnet."
 msgid "None"
 msgstr "Keine"
 
+#: src/settings/components/budget-management-card/budget-management-card.tsx
+msgid "None yet"
+msgstr "Noch keins"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Norway"
@@ -7780,7 +7784,6 @@ msgstr "Nicht wiederkehrend"
 msgid "not set"
 msgstr "nicht gesetzt"
 
-#: src/settings/components/budget-management-card/budget-management-card.tsx
 #: src/transaction/components/adjustment-balance-preview/adjustment-balance-preview.tsx
 #: src/transaction/components/adjustment-balance-row/adjustment-balance-row.tsx
 #: src/transaction/hook/use-adjustment-balance.hook.ts
@@ -9975,6 +9978,7 @@ msgstr "Geteilt, weil du alle deine Konten teilst"
 
 #: src/account/component/account-details-hero/account-details-hero.tsx
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
+#: src/budget/components/budget-details-overview/budget-details-overview.tsx
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Shared by a family member"
 msgstr "Von einem Familienmitglied geteilt"

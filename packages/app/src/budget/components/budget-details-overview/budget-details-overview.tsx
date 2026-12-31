@@ -1,6 +1,9 @@
 import { BudgetLimitSourceEnum } from '@budgie/contracts';
+import { Trans } from '@lingui/react/macro';
+import { Text } from 'react-native';
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
+import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { resolveBudgetDisplayStatus } from '../../utils/resolve-budget-display-status.util';
 import { BudgetAllocationBlock } from '../budget-allocation-block/budget-allocation-block';
 import { BudgetDayStrip } from '../budget-day-strip/budget-day-strip';
@@ -34,6 +37,12 @@ export const BudgetDetailsOverview = (props: Props) => {
 
     return (
         <>
+            {isViewOnlyRow(budget) ? (
+                <Text className="text-sm text-secondary-foreground">
+                    <Trans>Shared by a family member</Trans>
+                </Text>
+            ) : null}
+
             <LoadingContent isLoading={isLoading}>
                 <BudgetVerdict
                     projection={projection}

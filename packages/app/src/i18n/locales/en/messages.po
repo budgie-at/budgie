@@ -7666,6 +7666,10 @@ msgstr "Non-monthly bills are averaged per month."
 msgid "None"
 msgstr "None"
 
+#: src/settings/components/budget-management-card/budget-management-card.tsx
+msgid "None yet"
+msgstr "None yet"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Norway"
@@ -7781,7 +7785,6 @@ msgstr "Not recurring"
 msgid "not set"
 msgstr "not set"
 
-#: src/settings/components/budget-management-card/budget-management-card.tsx
 #: src/transaction/components/adjustment-balance-preview/adjustment-balance-preview.tsx
 #: src/transaction/components/adjustment-balance-row/adjustment-balance-row.tsx
 #: src/transaction/hook/use-adjustment-balance.hook.ts
@@ -9976,6 +9979,7 @@ msgstr "Shared because you share all your accounts"
 
 #: src/account/component/account-details-hero/account-details-hero.tsx
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
+#: src/budget/components/budget-details-overview/budget-details-overview.tsx
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Shared by a family member"
 msgstr "Shared by a family member"

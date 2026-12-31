@@ -7665,6 +7665,10 @@ msgstr "Les factures non mensuelles sont lissées par mois."
 msgid "None"
 msgstr "Aucune"
 
+#: src/settings/components/budget-management-card/budget-management-card.tsx
+msgid "None yet"
+msgstr "Aucun"
+
 #: src/sync/constant/enable-banking-country-name.constant.ts
 msgctxt "Country"
 msgid "Norway"
@@ -7780,7 +7784,6 @@ msgstr "Non récurrent"
 msgid "not set"
 msgstr "non défini"
 
-#: src/settings/components/budget-management-card/budget-management-card.tsx
 #: src/transaction/components/adjustment-balance-preview/adjustment-balance-preview.tsx
 #: src/transaction/components/adjustment-balance-row/adjustment-balance-row.tsx
 #: src/transaction/hook/use-adjustment-balance.hook.ts
@@ -9975,6 +9978,7 @@ msgstr "Partagé car vous partagez tous vos comptes"
 
 #: src/account/component/account-details-hero/account-details-hero.tsx
 #: src/account/component/household-shared-by-other-account-section/household-shared-by-other-account-section.tsx
+#: src/budget/components/budget-details-overview/budget-details-overview.tsx
 #: src/budget/components/budget-share-field/budget-share-field.tsx
 msgid "Shared by a family member"
 msgstr "Partagé par un membre de la famille"
