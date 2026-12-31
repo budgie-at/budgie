@@ -96,9 +96,9 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
 
         const findOpenIds = Effect.fnUntraced(function* (member: string) {
             const shared = yield* findSharedIds(member, [SyncDocStoreEnum.OWN]);
-            const items = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, shared);
+            const { docs } = yield* docRepository.findGroup(shared, [SyncDocStoreEnum.OWN]);
 
-            return new Set<unknown>(items.filter(({ doc }) => !isSyncDocGone(doc)).map(({ syncId }) => syncId));
+            return new Set<unknown>([...docs].filter(([, doc]) => !isSyncDocGone(doc)).map(([syncId]) => syncId));
         });
 
         const makeCopyBuilder = (

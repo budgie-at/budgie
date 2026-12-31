@@ -339,10 +339,12 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
                     edits.set(syncId, pickLaterSyncUnits(stampSyncUnits(changed, doc, { isUser, now, device }), doc));
                 } else if (marks.has(syncId) && docs.has(syncId) && doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] !== true) {
-                    edits.set(
-                        syncId,
-                        stampSyncUnits({ [SYNC_UNIT.GONE]: { deletedAt: now, isRemoved: true } }, doc, { isUser: true, now, device })
-                    );
+                    const removed = {
+                        [SYNC_UNIT.GONE]: { deletedAt: now, isRemoved: true },
+                        ...(!isSyncDocGone(doc) && isDefined(doc['parentSyncId']) && { parentSyncId: {} })
+                    };
+
+                    edits.set(syncId, stampSyncUnits(removed, doc, { isUser: true, now, device }));
                 }
             }
 
@@ -421,8 +423,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         });
 
         const readAccountEnd = (doc: SyncDocType) => ({
-            isGone: isSyncDocGone(doc),
-            isRemoved: doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] === true,
+            gone: doc[SYNC_UNIT.GONE]?.[0] ?? {},
             parent: doc['parentSyncId']?.[0] ?? {}
         });
 

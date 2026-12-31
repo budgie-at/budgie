@@ -46,15 +46,17 @@ export const resolveSyncAccounts = (
     const findGone = (syncId: unknown): EncodedSyncFieldsType =>
         isString(syncId) && !isDefined(findReplacement(syncId)) ? (accounts.get(syncId)?.[SYNC_UNIT.GONE]?.[0] ?? {}) : {};
 
-    const resolveFields = (fields: EncodedSyncFieldsType): EncodedSyncFieldsType =>
+    const resolveFields = (fields: EncodedSyncFieldsType, isGone: boolean): EncodedSyncFieldsType =>
         Object.fromEntries(
-            Object.entries(omitSyncFields(fields, isReplaced(fields['accountSyncId']) ? ['deletedAt'] : [])).map(([field, value]) => {
-                if (SYNC_LINE_FIELDS.includes(field)) {
-                    return [field, JSON.stringify(readSyncLines(value).map(resolveFields))];
-                }
+            Object.entries(omitSyncFields(fields, isReplaced(fields['accountSyncId']) && !isGone ? ['deletedAt'] : [])).map(
+                ([field, value]) => {
+                    if (SYNC_LINE_FIELDS.includes(field)) {
+                        return [field, JSON.stringify(readSyncLines(value).map(line => resolveFields(line, isGone)))];
+                    }
 
-                return [field, field.endsWith('SyncId') && isString(value) ? (survivors.get(value) ?? value) : value];
-            })
+                    return [field, field.endsWith('SyncId') && isString(value) ? (survivors.get(value) ?? value) : value];
+                }
+            )
         );
 
     const resolveAccount = (syncId: string, doc: SyncDocType): SyncDocType => {
@@ -101,7 +103,10 @@ export const resolveSyncAccounts = (
     return new Map(
         [...docs].map(([syncId, doc]) => {
             const resolved: SyncDocType = Object.fromEntries(
-                Object.entries(doc).map(([unit, cell]) => [unit, isDefined(cell) ? [resolveFields(cell[0]), cell[1]] : cell])
+                Object.entries(doc).map(([unit, cell]) => [
+                    unit,
+                    isDefined(cell) ? [resolveFields(cell[0], isSyncDocGone(doc)), cell[1]] : cell
+                ])
             );
             const recordType = recordTypes.get(syncId);
 

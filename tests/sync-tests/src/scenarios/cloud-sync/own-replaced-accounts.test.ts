@@ -60,6 +60,14 @@ const removeThenArchive: Edit = both(device => device.remove('spent'), archive);
 const replaceNext = replace('card', 'old-card');
 const deleteCard: Edit = device => device.deleteAccount('new-card');
 const payLater: Edit = device => pay(device, 'new-card', 'later', -5, 60);
+const replaceBack = both(
+    device => device.edit(`UPDATE transactions SET operated_at = operated_at + ${2 * DAY} WHERE external_id = 'older'`),
+    replace('card', 'new-card')
+);
+const removeDuplicate: Edit = device =>
+    Effect.forEach(['transactions WHERE id', 'transaction_entries WHERE transaction_id'], rows =>
+        device.edit(`UPDATE ${rows.replace(' ', ' SET deleted_at = unixepoch() ')} = ${byExternalId('spent')}`)
+    );
 const moveToSavings = editByUser(device => device.move('spent', 'savings'));
 
 const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, number>>])[] = [
@@ -72,6 +80,8 @@ const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, num
     ['an archived account', replaceCard, archive, { card: -13, savings: 10, 'old-card': -1 }],
     ['an archived account with a split', replaceCard, both(split, archive), { card: -13, savings: 10, 'old-card': -1 }],
     ['a payment deleted before archiving', replaceCard, removeThenArchive, { card: -3, savings: 10, 'old-card': -1 }],
+    ['a duplicate that an older version removed', replaceCard, both(payLater, removeDuplicate), { card: -8, savings: 10, 'old-card': -1 }],
+    ['a replacement the other way round', replaceCard, replaceBack, { card: -13, savings: 10, 'old-card': -1 }],
     ['a second replacement', both(replaceCard, editAmount), replaceNext, { savings: 10, 'old-card': -11 }],
     ['an account archived after it took over', both(replaceCard, archive), editAmount, { savings: 10, 'old-card': -1 }],
     [
@@ -260,17 +270,23 @@ it.effect('a payment that arrives on an archived account returns when the accoun
     })
 );
 
-it.effect('archiving an account under a shared one keeps its private payments private', () =>
-    Effect.gen(function* () {
-        const { phone, tablet, partner } = yield* openPhones();
+for (const [name, onPhone, onTablet] of [
+    ['archiving an account under a shared one keeps its private payments private', archive, () => Effect.void],
+    ['a payment added to a deleted account under a shared one goes away', deleteCard, payLater]
+] as const) {
+    it.effect(name, () =>
+        Effect.gen(function* () {
+            const { phone, tablet, partner } = yield* openPhones();
 
-        yield* phone.share('new-card', false);
-        yield* phone.run("UPDATE accounts SET parent_id = (SELECT id FROM accounts WHERE sync_id = 'card') WHERE sync_id = 'new-card'");
-        yield* settleOwnDevices([phone, tablet, partner]);
-        yield* archive(phone);
-        yield* expectMoney([phone, tablet, partner], { card: -3, savings: 10, 'old-card': -1 });
-    })
-);
+            yield* phone.share('new-card', false);
+            yield* phone.run("UPDATE accounts SET parent_id = (SELECT id FROM accounts WHERE sync_id = 'card') WHERE sync_id = 'new-card'");
+            yield* settleOwnDevices([phone, tablet, partner]);
+            yield* onPhone(phone);
+            yield* onTablet(tablet);
+            yield* expectMoney([phone, tablet, partner], { card: -3, savings: 10, 'old-card': -1 });
+        })
+    );
+}
 
 it.effect('a payment sent to an archived account goes away when the account was deleted meanwhile', () =>
     Effect.gen(function* () {
@@ -326,11 +342,7 @@ it.effect('a duplicate that an older version removed stays removed when its acco
         const { phone, tablet, later, partner } = yield* openPhones();
 
         yield* payLater(phone);
-        for (const table of ['transactions', 'transaction_entries']) {
-            const id = table === 'transactions' ? 'id' : 'transaction_id';
-
-            yield* phone.edit(`UPDATE ${table} SET deleted_at = unixepoch() WHERE ${id} = ${byExternalId('spent')}`);
-        }
+        yield* removeDuplicate(phone);
         yield* settleOwnDevices([phone, tablet, partner]);
         yield* replaceCard(phone);
         yield* expectMoney([phone, tablet, partner, later], { card: -8, savings: 10, 'old-card': -1 });

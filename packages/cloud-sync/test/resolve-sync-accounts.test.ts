@@ -83,7 +83,7 @@ describe('resolveSyncAccounts', () => {
     });
 
     it('shows the payments of an archived account again only when a live account replaced it', () => {
-        const payment = makePayment([['old', 900]], ARCHIVED);
+        const payment = makePayment([['old', 900]]);
 
         expect(resolvePayment({ old: ARCHIVED }, payment)).toEqual({ from: 'old', lines: [['old', 900]], gone: { deletedAt: 900 } });
         expect(resolvePayment({ old: replacedBy('card'), card: LIVE }, payment)).toEqual({
@@ -93,12 +93,19 @@ describe('resolveSyncAccounts', () => {
         });
     });
 
+    it('keeps a payment that was deleted on its own hidden when its account is replaced', () => {
+        const payment = makePayment([['old', 100]], { GONE: [{ deletedAt: 100 }, STAMP] });
+        const hidden = { from: 'card', lines: [['card', 100]], gone: { deletedAt: 100 } };
+
+        expect(resolvePayment({ old: replacedBy('card'), card: LIVE }, payment)).toEqual(hidden);
+        expect(resolvePayment({ old: replacedBy('card'), card: ARCHIVED }, payment)).toEqual(hidden);
+    });
+
     it('archives a payment with the account it ends on and leaves one that is also on a live account', () => {
         const hidden = { from: 'card', lines: [['card', 900]], gone: { deletedAt: 900 } };
         const accounts = { old: replacedBy('card'), card: ARCHIVED, removed: REMOVED, live: LIVE };
 
         expect(resolvePayment(accounts, makePayment([['old']]))).toEqual(hidden);
-        expect(resolvePayment(accounts, makePayment([['old', 100]], { GONE: [{ deletedAt: 100 }, STAMP] }))).toEqual(hidden);
         expect(resolvePayment(accounts, makePayment([['card'], ['removed']])).gone).toEqual({ deletedAt: 900 });
         expect(resolvePayment(accounts, makePayment([['card'], ['live']]))).toEqual({
             from: 'card',
