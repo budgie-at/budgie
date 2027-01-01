@@ -5,7 +5,8 @@ import {
     AiModelUnavailableReasonEnum,
     DEFAULT_SETTINGS,
     InstrumentRepository,
-    SettingsRepository
+    SettingsRepository,
+    SpendingKindEnum
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Duration from 'effect/Duration';
@@ -35,6 +36,7 @@ import { ChatModelUnavailableError } from '../src/engine/error/chat-model-unavai
 import { ChatTimeoutError } from '../src/engine/error/chat-timeout.error';
 import { UnsupportedLanguageError } from '../src/engine/error/unsupported-language.error';
 import { FinanceChatService } from '../src/engine/service/finance-chat.service';
+import { FinanceGroupByEnum } from '../src/tool/enum/finance-group-by.enum';
 import { FinanceChatHostConfig } from '../src/tool/service/finance-chat-host-config.service';
 import { FinanceToolContextService } from '../src/tool/service/finance-tool-context.service';
 
@@ -147,6 +149,54 @@ describe('FinanceChatConversationService', () => {
             expect(registry.get(financeChatLiveTextAtom)).toBe('');
         }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([SNAPSHOT, TOOL, DONE]))))
     );
+
+    it.effect('keeps only the immediately preceding verified scope for a follow-up', () => {
+        const spendingScope = {
+            kind: SpendingKindEnum.EXPENSE,
+            groupBy: FinanceGroupByEnum.CATEGORY,
+            filter: 'Food',
+            categoryId: 7,
+            accountId: null,
+            tagId: null,
+            monthStart: '2026-05-01'
+        };
+        const histories: unknown[] = [];
+        const ask = (input: FinanceChatAskInterface) => {
+            histories.push(input.history);
+
+            return Stream.succeed<FinanceChatEvent>({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'May total',
+                sources: [
+                    {
+                        tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+                        periods: [],
+                        resolvedPeriod: null,
+                        resolvedNames: ['Food'],
+                        visual: null,
+                        spendingScope
+                    }
+                ]
+            });
+        };
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('Food');
+            yield* settle;
+            yield* service.ask('And the month before?');
+            yield* settle;
+            yield* service.ask('Again');
+            yield* settle;
+
+            expect(histories[1]).toEqual([{ question: 'Food', answer: 'May total', spendingScope }]);
+            expect(histories[2]).toEqual([
+                { question: 'Food', answer: 'May total' },
+                { question: 'And the month before?', answer: 'May total', spendingScope }
+            ]);
+        }).pipe(Effect.provide(testLayer(ask)));
+    });
 
     it.effect('answers without writing any settings', () => {
         const updates: unknown[] = [];

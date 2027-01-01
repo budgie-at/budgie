@@ -88,7 +88,9 @@ describe('statistics refund netting allocation', () => {
             const { account } = yield* seedSplitRefundedPurchase([60 * PRECISION, 40 * PRECISION], 60 * PRECISION);
             const filters = { ...DEFAULT_TRANSACTION_FILTER, date: SEPTEMBER };
             const [complete] = yield* statisticsRepository.getFinanceTotalsQuery(filters, account.instrumentId);
+            const [purchase] = yield* statisticsRepository.getLargestPurchaseQuery(filters, account.instrumentId);
 
+            expect(purchase).toMatchObject({ amount: 40 * PRECISION, isValued: true });
             expect(complete).toMatchObject({ expense: 40 * PRECISION, expenseComplete: true, incomeComplete: true });
 
             yield* testDb
@@ -97,7 +99,9 @@ describe('statistics refund netting allocation', () => {
                 .where(eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT));
 
             const [incomplete] = yield* statisticsRepository.getFinanceTotalsQuery(filters, account.instrumentId);
+            const [unvaluedPurchase] = yield* statisticsRepository.getLargestPurchaseQuery(filters, account.instrumentId);
 
+            expect(unvaluedPurchase.isValued).toBe(false);
             expect(incomplete).toMatchObject({ expenseComplete: false, incomeComplete: true });
         }).pipe(Effect.provide(TestLayer))
     );

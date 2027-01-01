@@ -20,8 +20,8 @@ interface GoldenQuestionInterface {
 }
 
 const GOLDEN_QUESTIONS: readonly GoldenQuestionInterface[] = [
-    { question: 'How much did I spend this month?', expectedTools: [FinanceChatToolEnum.SPENDING_SUMMARY] },
-    { question: 'What did I spend on food last month?', expectedTools: [FinanceChatToolEnum.SPENDING_SUMMARY] },
+    { question: 'What is my spending total for the current month?', expectedTools: [FinanceChatToolEnum.SPENDING_SUMMARY] },
+    { question: 'Show my food spending for the previous month.', expectedTools: [FinanceChatToolEnum.SPENDING_SUMMARY] },
     { question: 'Where does my money go?', expectedTools: [FinanceChatToolEnum.SPENDING_SUMMARY] },
     { question: 'How much did I earn this year?', expectedTools: [FinanceChatToolEnum.SPENDING_SUMMARY] },
     { question: 'Compare this month with last month.', expectedTools: [FinanceChatToolEnum.COMPARE_PERIODS] },

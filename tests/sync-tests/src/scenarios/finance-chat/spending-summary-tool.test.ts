@@ -1,4 +1,4 @@
-import { LanguageEnum, SettingsEntityTable } from '@budgie/contracts';
+import { LanguageEnum, SettingsEntityTable, convertToMicroUnits } from '@budgie/contracts';
 import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -9,6 +9,8 @@ import {
     financeToolTestLayer,
     freezeDateClock,
     juneAt,
+    refreshAllBalances,
+    runRefundScenario,
     seed,
     seedFinanceSnapshotFixture,
     spend,
@@ -127,13 +129,13 @@ describe('SPENDING_SUMMARY tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
-    it.effect('requires rates only for matched merchants, including a fallback from an empty category', () =>
+    it.effect('requires rates only for matched merchants, including case variants in the fallback', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
             const wallet = yield* seedMerchantSnapshotWithMissingRate();
 
+            yield* seed.category('Silpo Rewards');
             yield* spend(wallet.id, 200, 'Unknown quote', juneAt(8));
-            yield* seed.category('Silpo');
 
             const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT' };
             const selected = yield* tool.run({ ...query, filter: 'Silpo' });
@@ -173,6 +175,70 @@ describe('SPENDING_SUMMARY tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
+    it.effect('sums the entire year for the exact merchant before considering partial matches', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+
+            for (let day = 1; day <= 11; day += 1) {
+                yield* spend(euroAccount.id, 5, day % 2 === 0 ? ' STARBUCKS ' : 'Starbucks', new Date(2026, 0, day, 12));
+            }
+            yield* seed.category('Starbucks Rewards');
+            yield* seed.category('Starbucks cards');
+            yield* spend(euroAccount.id, 900, 'Starbucks Express', juneAt(9));
+            yield* spend(euroAccount.id, 800, 'Starbuck', juneAt(10));
+
+            const result = yield* tool.run({ period: 'THIS_YEAR', groupBy: 'MERCHANT', filter: ' starbucks ' });
+
+            expect(yield* tool.run({ period: 'THIS_YEAR', filter: 'Starbucks' })).toEqual(result);
+            expect(result.resolvedNames).toEqual(['Starbucks']);
+            expect(toFieldRecord(result.summary)['total']).toBe('€55.00');
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Starbucks', amount: '€55.00' }]);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('keeps a fully refunded exact merchant instead of substituting a similar name', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { account } = yield* runRefundScenario({
+                expenseAmount: convertToMicroUnits(40),
+                refundAmounts: [convertToMicroUnits(40)],
+                expenseOperatedAt: juneAt(10),
+                title: 'Starbucks'
+            });
+
+            yield* spend(account.id, 90, 'Starbucks Express', juneAt(12));
+            yield* refreshAllBalances(testDb);
+
+            const args = { period: 'THIS_MONTH', filter: 'STARBUCKS' };
+            const selected = yield* tool.run({ ...args, groupBy: 'MERCHANT' });
+
+            expect(selected.resolvedNames).toEqual(['Starbucks']);
+            expect(toFieldRecord(selected.summary)['total']).toBe('$0.00');
+            expect(yield* tool.run(args)).toEqual(selected);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('preserves an empty category even when a merchant has the same name', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount, transport } = yield* seedFinanceSnapshotFixture();
+            const category = yield* seed.category('Cafes');
+            yield* spend(euroAccount.id, 999, 'Cafes', juneAt(12), { categoryId: transport.id });
+
+            const categoryResult = yield* tool.run({ period: 'THIS_MONTH', filter: 'Cafes' });
+            const merchant = yield* tool.run({ period: 'THIS_MONTH', groupBy: 'MERCHANT', filter: 'Cafes' });
+
+            expect(categoryResult).toMatchObject({
+                resolvedNames: ['Cafes'],
+                note: 'NO_MATCHING_TRANSACTIONS',
+                spendingScope: { categoryId: category.id, groupBy: 'CATEGORY' },
+                rows: []
+            });
+            expect(toFieldRecord(merchant.summary)['total']).toBe('€999.00');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
     it.effect('reports the sum of multiple matching merchants without repeating their names in the source', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
@@ -180,7 +246,7 @@ describe('SPENDING_SUMMARY tool', () => {
 
             yield* spend(euroAccount.id, 30, 'Silpo Express', juneAt(14));
 
-            const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'silpo' });
+            const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'silp' });
 
             expect(result.resolvedNames).toEqual([]);
             expect(toFieldRecord(result.summary)).toMatchObject({ group_by: 'MERCHANT', total: '€150.00' });

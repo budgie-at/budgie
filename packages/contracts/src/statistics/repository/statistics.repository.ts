@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- File owns the single multi-stage statistics SQL aggregation pipeline that must stay together */
-import { SQL, and, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import { SQL, and, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -487,6 +487,27 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     db.select(financeFields).from(buildFinanceEntries(db, defaultInstrumentId, buildStatisticsLedgerWhere(filters)))
                 ),
 
+            getLargestPurchaseQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => {
+                    const where = buildExpenseBreakdownWhere(filters, eq(TransactionEntityTable.type, TransactionTypeEnum.EXPENSE));
+                    const entries = buildFinanceEntries(db, defaultInstrumentId, where, {
+                        title: merchantTitleSql.as('merchant_title'),
+                        transactionId: TransactionEntryEntityTable.transactionId,
+                        operatedAt: TransactionEntityTable.operatedAt
+                    });
+                    const transactionId = sql<number>`transaction_id`;
+                    const operatedAt = sql`operated_at`.mapWith(TransactionEntityTable.operatedAt);
+                    const { expense: amount, expenseComplete: isValued } = financeFields;
+
+                    return db
+                        .select({ title: sql<string>`merchant_title`, operatedAt, amount, isValued })
+                        .from(entries)
+                        .groupBy(transactionId)
+                        .having(or(gt(amount, 0), sql`NOT (${isValued})`))
+                        .orderBy(isValued, desc(amount), desc(operatedAt), desc(transactionId))
+                        .limit(1);
+                }),
+
             getFinanceMerchantsQuery: (kind: SpendingKindEnum, filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => {
                     const isExpense = kind === SpendingKindEnum.EXPENSE;
@@ -503,7 +524,6 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         .select({ title, amount, isValued, transactionCount: sql<number>`COUNT(DISTINCT transaction_id)` })
                         .from(entries)
                         .groupBy(title)
-                        .having(or(ne(amount, 0), sql`NOT (${isValued})`))
                         .orderBy(desc(amount));
                 }),
 

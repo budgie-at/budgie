@@ -8,7 +8,7 @@ export const FINANCE_TOOL_DESCRIPTION = {
         'Total and breakdown of spending or income for a period. Use it for how much was spent or earned, where the money goes, on what, at which shop, with which account or tag.',
     [FinanceChatToolEnum.COMPARE_PERIODS]: 'Compare spending between two periods and show the categories that changed the most.',
     [FinanceChatToolEnum.FIND_TRANSACTIONS]:
-        'Search payments and transactions by a shop or merchant name, such as Netflix or Starbucks. Use it to find or list the payments to one named shop and to see when one was last paid. Amounts are per transaction and refunds appear as their own rows.',
+        'Find the largest single purchase after refunds, or list recent payments by title. For a merchant total use SPENDING_SUMMARY.',
     [FinanceChatToolEnum.BUDGET_STATUS]:
         'The budget and each of its category limits: limit, spent, left and a verdict, plus how much can be spent per day. Use it for every question about a budget, being on track, or how much is left to spend in total or in a category.',
     [FinanceChatToolEnum.RECURRING_CHARGES]:
@@ -29,7 +29,8 @@ export const FINANCE_TOOL_ARGUMENT = {
     SPENDING_FILTER:
         'Optional name of one category, tag, account or shop the user named. Leave it out for all spending, top or biggest expenses and where the money goes.',
     COMPARE_FILTER: 'Optional name of one category, tag or account the user named. Leave it out to compare all spending.',
-    QUERY: 'A word from the transaction title, such as a shop name.',
+    QUERY: 'For a list, a word from the transaction title, such as a shop name.',
+    LARGEST: 'Set true only for the largest individual purchase in the period. Omit query and limit.',
     LIMIT: 'How many transactions to return, 1 to 8. Default 5.',
     BUDGET: 'Optional name of a budget or a category the user named. Leave it out for the whole main budget; monthly or this month is not a name.',
     PRICE: 'Price of the thing the user wants to buy. Leave it out unless the user wrote a price.',

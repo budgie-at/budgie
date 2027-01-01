@@ -20,8 +20,6 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isEmptyArray } from '@rnw-community/shared';
-
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceSpendingQuery } from '../src/query/service/finance-spending-query.service';
 import { FINANCE_TOOL_NOTE } from '../src/tool/constant/finance-tool-text.constant';
@@ -185,6 +183,7 @@ describe('FinanceNameResolverService', () => {
             expect(queriedTerms).toEqual(expectedTerms);
             expect(outcome).toMatchObject({
                 isResolved: true,
+                isExact: false,
                 name: category.title,
                 unmatchedName: null,
                 filters: { categoryIds: [category.id] }
@@ -215,6 +214,7 @@ describe('FinanceNameResolverService', () => {
 
             expect(outcome).toMatchObject({
                 isResolved: true,
+                isExact: true,
                 name: 'Дружина',
                 filters: { tagIds: [2] }
             });
@@ -257,41 +257,83 @@ describe('SpendingSummaryTool merchant fallback', () => {
             Layer.provideMerge(TestDbLayer)
         );
 
-    it.effect('falls back to unrestricted merchant rows when a resolved category has no transactions', () => {
-        const byCategoryFilters: (readonly number[] | null)[] = [];
-        const layer = makeToolLayer({
-            categories: [makeCategory(7, 'Дружина')],
-            byCategory: (_kind, filters) => {
-                byCategoryFilters.push(filters.categoryIds);
+    it.effect('uses a stemmed merchant match only when no category resolved', () => {
+        const byMerchant = () =>
+            Effect.succeed([{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2, isValued: true }]);
+        const lookup = Effect.flatMap(SpendingSummaryTool, tool => tool.run({ period: 'THIS_MONTH', filter: 'дружину' }));
 
-                return Effect.succeed([]);
-            },
-            byMerchant: (_kind, filters) =>
-                Effect.succeed(
-                    isEmptyArray(filters.categoryIds ?? [])
-                        ? [{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2, isValued: true }]
-                        : []
-                )
+        return Effect.gen(function* () {
+            const category = yield* lookup.pipe(Effect.provide(makeToolLayer({ categories: [makeCategory(7, 'Дружина')], byMerchant })));
+            const merchant = yield* lookup.pipe(Effect.provide(makeToolLayer({ byMerchant })));
+
+            expect(category.note).toBe(FINANCE_TOOL_NOTE.NO_DATA);
+            expect(category.resolvedNames).toEqual(['Дружина']);
+            expect(category.rows).toEqual([]);
+            expect(merchant.note).toBeNull();
+            expect(merchant.resolvedNames).toEqual(['Переказ дружині']);
+            expect(merchant.summary).toContainEqual({ key: 'total', value: '₴250.00' });
+        });
+    });
+
+    it.effect('prefers an exact merchant over partial names but preserves exact localized and ambiguous identities', () => {
+        const lookups: number[] = [];
+        const byMerchant = () =>
+            Effect.sync(() => {
+                lookups.push(1);
+
+                return [{ id: null, title: 'Starbucks', amount: 55_000_000, transactionCount: 11, isValued: true }];
+            });
+        const lookup = Effect.flatMap(SpendingSummaryTool, tool => tool.run({ period: 'THIS_MONTH', filter: 'Starbucks' }));
+
+        return Effect.gen(function* () {
+            for (const names of [
+                { categories: [makeCategory(7, 'Starbucks Rewards')] },
+                { accounts: [makeAccount(4, 'Starbucks Rewards')] },
+                { tags: [makeTag(9, 'Starbucks Rewards')] },
+                { tags: [makeTag(9, 'Starbucks Rewards'), makeTag(10, 'Starbucks points')] }
+            ]) {
+                const merchant = yield* lookup.pipe(Effect.provide(makeToolLayer({ ...names, byMerchant })));
+
+                expect(merchant.resolvedNames).toEqual(['Starbucks']);
+                expect(merchant.summary).toContainEqual({ key: 'total', value: '₴55.00' });
+            }
+
+            const categories = [makeCategory(7, 'Старбакс', 'Starbucks')];
+            const localized = yield* lookup.pipe(Effect.provide(makeToolLayer({ categories, byMerchant })));
+            const ambiguous = yield* lookup.pipe(
+                Effect.provide(makeToolLayer({ categories, tags: [makeTag(9, 'Starbucks')], byMerchant }))
+            );
+
+            expect(localized.resolvedNames).toEqual(['Старбакс']);
+            expect(localized.note).toBe(FINANCE_TOOL_NOTE.NO_DATA);
+            expect(ambiguous.note).toBe(FINANCE_TOOL_NOTE.AMBIGUOUS_NAME);
+            expect(lookups).toHaveLength(4);
+        });
+    });
+
+    it.effect('reuses partial merchant matches without substituting an account or tag', () => {
+        const lookups: number[] = [];
+        const layer = makeToolLayer({
+            accounts: [makeAccount(4, 'Travel card')],
+            tags: [makeTag(9, 'Weekend')],
+            byMerchant: (_kind, _filters, instrumentId) =>
+                Effect.sync(() => {
+                    lookups.push(instrumentId);
+
+                    return [{ id: null, title: 'Travel card shop', amount: 10_000_000, transactionCount: 1, isValued: true }];
+                })
         });
 
         return Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
-            const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'дружину' });
+            const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT' };
+            const partial = yield* tool.run({ ...query, filter: 'Travel card' });
+            const unmatched = yield* tool.run({ ...query, filter: 'Weekend' });
 
-            expect(byCategoryFilters).toEqual([[7]]);
-            expect(result.note).toBeNull();
-            expect(result.summary).toEqual([
-                { key: 'kind', value: 'expense' },
-                { key: 'group_by', value: 'MERCHANT' },
-                { key: 'total', value: '₴250.00' }
-            ]);
-            expect(result.rows).toEqual([
-                [
-                    { key: 'name', value: 'Переказ дружині' },
-                    { key: 'amount', value: '₴250.00' }
-                ]
-            ]);
-            expect(result.resolvedNames).toEqual(['Переказ дружині']);
+            expect(partial.resolvedNames).toEqual(['Travel card shop']);
+            expect(unmatched.note).toBe(FINANCE_TOOL_NOTE.UNMATCHED_FILTER);
+            expect(unmatched.resolvedNames).toEqual([]);
+            expect(lookups).toHaveLength(2);
         }).pipe(Effect.provide(layer));
     });
 

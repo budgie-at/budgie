@@ -40,6 +40,7 @@ export type { FinanceChatVisual } from './engine/interface/finance-chat-visual.t
 export type { FinanceChatToolSpecInterface } from './engine/interface/finance-chat-tool-spec.interface';
 export type { FinanceToolExecutor } from './engine/interface/finance-tool-executor.type';
 export type { FinanceToolFieldInterface } from './engine/interface/finance-tool-field.interface';
+export type { FinanceSpendingScopeInterface } from './engine/interface/finance-spending-scope.interface';
 export type { FinanceToolResultInterface } from './engine/interface/finance-tool-result.interface';
 
 export { FinanceChatModel } from './engine/service/finance-chat-model.service';

@@ -29,8 +29,7 @@ const context = (result: FinanceToolResultInterface, tool: FinanceChatToolEnum, 
     return { ...data, ...data.labels(), note: result.note, period: periods.join(' · '), periods, starter };
 };
 
-const compare = ({ get, periods, rows, income, spent }: ReturnType<typeof context>) => {
-    const [current, previous] = periods;
+const compare = ({ get, periods: [current, previous], rows, income, spent, changes }: ReturnType<typeof context>) => {
     const percent = get('change_percent');
 
     return (
@@ -40,16 +39,14 @@ const compare = ({ get, periods, rows, income, spent }: ReturnType<typeof contex
             line(get('kind') === 'income' ? income : spent, get('change'), percent !== FINANCE_TOOL_VALUE.NO_PERCENT && percent),
             line(current, get('current')),
             line(previous, get('previous')),
+            isNotEmptyArray(rows) && changes,
             ...rows.map(row => `${row('category')} ${row('change')}`)
         )
     );
 };
 
-const summary = (
-    { get, text, rows, period, starter, income, spent, result }: ReturnType<typeof context>,
-    input: unknown,
-    filtered: boolean
-) => {
+const summary = (data: ReturnType<typeof context>, input: unknown, filtered: boolean) => {
+    const { get, text, rows, period, starter, income, spent, result } = data;
     const requestedGroupBy = isPlainRecord(input) ? input['groupBy'] : null;
     const group = get('group_by') || requestedGroupBy;
     const groups = new Map<unknown, string>([
@@ -59,7 +56,9 @@ const summary = (
     ]);
     const category = text('By category', 'За категоріями', 'Nach Kategorie', 'Par catégorie', 'Por categoría');
     const heading = filtered ? groups.get(group) : (groups.get(group) ?? category);
-    const showGroups = isNotEmptyArray(rows) && (!filtered || rows.length > 1 || groups.has(requestedGroupBy));
+    const showGroups =
+        isNotEmptyArray(rows) &&
+        (!filtered || rows.length > 1 || (groups.has(requestedGroupBy) && rows[0]('name') !== result.resolvedNames[0]));
 
     if (!isDefined(group) && !filtered && isDefined(result.topCategoryShare)) {
         return starter();
@@ -122,11 +121,12 @@ const recurring = ({ text, get, rows, starter, note, rateWarning }: ReturnType<t
     );
 };
 
-const transactions = ({ rows, text, note, period, income, spent }: ReturnType<typeof context>) => {
+const transactions = ({ rows, text, note, period, income, spent, largest }: ReturnType<typeof context>, input: unknown) => {
+    const heading = isPlainRecord(input) && input['largest'] === true && largest;
     const extra = text('More matches…', 'Є ще збіги…', 'Weitere Treffer…', 'Autres résultats…', 'Más resultados…');
     const items = rows.map(row => line(row('date'), row('title'), row('type') === 'income' ? income : spent, row('amount'), row('inBase')));
 
-    return isNotEmptyArray(rows) ? lines(period, ...items, note === FINANCE_TOOL_NOTE.MORE_MATCHES && extra) : null;
+    return isNotEmptyArray(rows) ? lines(line(heading, period), ...items, note === FINANCE_TOOL_NOTE.MORE_MATCHES && extra) : null;
 };
 
 const assets = ({ text, get, bank, saved, active }: ReturnType<typeof context>) => {
@@ -289,7 +289,7 @@ export const formatFinanceResult = (
         [FinanceChatToolEnum.SPENDING_TREND]: () => trend(data),
         [FinanceChatToolEnum.BUDGET_STATUS]: () => budget(data),
         [FinanceChatToolEnum.RECURRING_CHARGES]: () => recurring(data),
-        [FinanceChatToolEnum.FIND_TRANSACTIONS]: () => transactions(data),
+        [FinanceChatToolEnum.FIND_TRANSACTIONS]: () => transactions(data, input),
         [FinanceChatToolEnum.ACCOUNT_BALANCES]: () => accounts(data),
         [FinanceChatToolEnum.MONEY_CHECK]: () => (isNotEmptyString(data.get('price')) ? coverage(data) : health(data)),
         [FinanceChatToolEnum.SAVINGS_PLAN]: () => plan(data)

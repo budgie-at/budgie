@@ -45,6 +45,7 @@ const QUERY_BUILDERS: Record<
         repository.getFinanceMerchantsQuery(SpendingKindEnum.INCOME, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
     'expense account breakdown': repository => repository.getExpenseByAccountQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
     'income account breakdown': repository => repository.getIncomeByAccountQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
+    'largest purchase': repository => repository.getLargestPurchaseQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
     'title search': repository => repository.findTransactionsByTitleQuery(buildTitleSearchQuery('silpo')),
     'drill-down category summary': (repository, categoryId) =>
         repository.getDrillDownSummaryQuery({

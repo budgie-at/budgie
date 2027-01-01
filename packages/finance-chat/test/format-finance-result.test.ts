@@ -67,6 +67,18 @@ describe('finance tool answers', () => {
         expect(answer).not.toMatch(/category|purchase|spending/iu);
     });
 
+    it('states the verified merchant and total once for a single exact match', () => {
+        const result = makeResult({
+            summary: fields({ total: '€100', group_by: FinanceGroupByEnum.MERCHANT }),
+            rows: [fields({ name: 'Cafe East', amount: '€100' })],
+            resolvedNames: ['Cafe East']
+        });
+
+        expect(
+            formatFinanceResult(result, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, { groupBy: FinanceGroupByEnum.MERCHANT })
+        ).toBe('Cafe East\nSpending · €100');
+    });
+
     it('labels multiple merchant matches by the actual grouping even when the request asked for categories', () => {
         const result = makeResult({
             summary: fields({ total: '€100', group_by: FinanceGroupByEnum.MERCHANT }),
@@ -100,8 +112,28 @@ describe('finance tool answers', () => {
         expect(answer).toContain('Dépenses · +€100 · +50%');
         expect(answer).toContain('1 juin 2026 – 15 juin 2026 · €300');
         expect(answer).toContain('1 mai 2026 – 15 mai 2026 · €200');
+        expect(answer).toContain('Principales variations');
         expect(answer).toContain('Route 66 −€20');
         expect(answer).not.toContain('previous');
+    });
+
+    it.each([
+        [LanguageEnum.EN, 'Largest purchase after refunds'],
+        [LanguageEnum.DE, 'Größter Einkauf nach Abzug von Erstattungen'],
+        [LanguageEnum.UK, 'Найбільша покупка після вирахування повернень'],
+        [LanguageEnum.FR, 'Plus gros achat, remboursements déduits'],
+        [LanguageEnum.ES, 'Mayor compra tras descontar los reembolsos']
+    ] as const)('labels a largest purchase only when requested in %s', (language, heading) => {
+        const result = makeResult({
+            summary: [],
+            rows: [fields({ title: 'Market', date: '2026-03-16', type: 'expense', amount: '€40' })]
+        });
+        const answer = formatFinanceResult(result, FinanceChatToolEnum.FIND_TRANSACTIONS, language, { largest: true });
+
+        expect(answer).toContain(heading);
+        expect(answer).toContain('Market');
+        expect(answer).toContain('€40');
+        expect(formatFinanceResult(result, FinanceChatToolEnum.FIND_TRANSACTIONS, language, { query: 'Market' })).not.toContain(heading);
     });
 
     it('preserves transaction dates, currencies and income rows without treating a partial page as a total', () => {

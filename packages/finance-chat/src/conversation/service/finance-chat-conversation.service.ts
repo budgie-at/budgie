@@ -131,12 +131,18 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 messages.flatMap((message, index) => {
                     const previous = messages[index - 1];
 
-                    return message.kind === FinanceChatMessageKindEnum.ASSISTANT &&
-                        !message.isPartial &&
-                        isDefined(previous) &&
-                        previous.kind === FinanceChatMessageKindEnum.USER
-                        ? [{ question: previous.text, answer: message.text }]
-                        : [];
+                    if (
+                        message.kind !== FinanceChatMessageKindEnum.ASSISTANT ||
+                        message.isPartial ||
+                        index === 0 ||
+                        previous.kind !== FinanceChatMessageKindEnum.USER
+                    ) {
+                        return [];
+                    }
+
+                    const spendingScope = index === messages.length - 1 ? message.sources.at(0)?.spendingScope : null;
+
+                    return [{ question: previous.text, answer: message.text, ...(isDefined(spendingScope) && { spendingScope }) }];
                 });
 
             const markModelSwitch = Effect.fnUntraced(function* (model: AiLanguageModelEnum) {
