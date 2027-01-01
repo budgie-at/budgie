@@ -149,6 +149,40 @@ describe('hasSupportedFinanceScenario', () => {
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200, months: 6 }, ask)).toBe(false);
     });
 
+    it.each([
+        'How long until I have €10,000 in savings?',
+        'Wie lange dauert es, bis ich 10.000 € gespart habe?',
+        'Скільки місяців потрібно, щоб накопичити 10000 €?',
+        'Combien de mois pour épargner 10 000 € ?',
+        '¿Cuántos meses necesito para ahorrar 10000 €?'
+    ])('accepts a request to compute the duration without inventing months for %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, ask)).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, months: 6 }, ask)).toBe(false);
+    });
+
+    it.each([
+        'How many months will it take to save €10,000 at €250 a month?',
+        'How long until I have €10,000 by saving €250 per month?'
+    ])('keeps the monthly contribution when computing the arrival date for %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, monthly: 250 }, ask)).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, ask)).toBe(false);
+    });
+
+    it.each([
+        'How many months do I need to save €10,000 by August?',
+        'How long until I have €10,000 if I need it in six months?',
+        'When will I have €10,000 if I need it by August?',
+        'Wie viele Monate brauche ich, um bis August 10.000 € zu sparen?',
+        'Kann ich 10.000 € sparen, bis ich umziehe?',
+        '¿Cuántos meses necesito para ahorrar 10000 € para agosto?'
+    ])('still checks an explicit deadline within an arrival question for %s', question => {
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, { question, baseCurrency: 'EUR' })).toBe(false);
+    });
+
     it('distinguishes the monthly deposit and the target even when the deposit comes first', () => {
         const ask = { question: 'If I save €300 a month, when will I have €10,000 in savings?', baseCurrency: 'EUR' };
 

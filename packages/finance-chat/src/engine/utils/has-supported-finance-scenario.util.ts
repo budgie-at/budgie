@@ -17,6 +17,7 @@ const TERMS = {
         dollars: ['dollar', 'dollars', 'buck', 'bucks'],
         scale: 'thousands?|millions?|billions?|trillions?|grand',
         deadline: 'by|before|until|next month',
+        arrival: 'how many months|until (?:i|we) (?:have|reach|save)|by saving',
         unsupportedPeriod: 'years?|weeks?|days?|daily|weekly|yearly|annual(?:ly)?|per annum|/yr|/wk'
     },
     [LanguageEnum.DE]: {
@@ -26,6 +27,7 @@ const TERMS = {
         dollars: ['dollar', 'dollars'],
         scale: 'tsd|mio|mrd|tausend|million(?:en)?|milliarden?',
         deadline: 'bis',
+        arrival: 'wie viele monate|bis (?:ich|wir)(?= (?:\\p{Sc}|\\d))',
         unsupportedPeriod: 'jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich|täglich'
     },
     [LanguageEnum.UK]: {
@@ -35,6 +37,7 @@ const TERMS = {
         dollars: ['долар', 'долари', 'доларів'],
         scale: 'к|тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?',
         deadline: 'до',
+        arrival: 'скільки місяців',
         unsupportedPeriod: 'рік|роки|років|тиждень|тижні|тижнів|день|дні|днів|щодня|щотижня|щороку|щорічно'
     },
     [LanguageEnum.FR]: {
@@ -44,6 +47,7 @@ const TERMS = {
         dollars: ['dollar', 'dollars'],
         scale: 'mds?|mille|millions?|milliards?',
         deadline: "avant|d’ici|d'ici|jusqu’à|jusqu'à|jusqu’en|jusqu'en",
+        arrival: 'combien de mois',
         unsupportedPeriod: 'par an|chaque an|un an|ans|années?|semaines?|jours?|hebdomadaires?|annuellement|quotidiennement'
     },
     [LanguageEnum.ES]: {
@@ -53,6 +57,7 @@ const TERMS = {
         dollars: ['dólar', 'dólares', 'dolar', 'dolares'],
         scale: 'mil|millón|millones|billón|billones',
         deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
+        arrival: 'cuántos meses|para ahorrar',
         unsupportedPeriod: 'años?|semanas?|días?|diari[oa]s?|diariamente|semanal(?:mente)?|anual(?:mente)?'
     }
 } satisfies Record<LanguageEnum, Record<string, string | readonly string[]>>;
@@ -68,6 +73,7 @@ const MONEY_CONTEXT = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('money')})$`,
 const SCALE = new RegExp(`^(?:\\p{Pd}\\s*)?(?:k|m|b|bn|mn|mm|mln|mill|${alternatives('scale')})(?!\\p{L})`, 'iu');
 const UNSUPPORTED_PERIOD = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('unsupportedPeriod')})(?!\\p{L})`, 'iu');
 const MONTHLY_PHRASE = new RegExp(`(?<!\\p{L})(?:${alternatives('monthly')})(?!\\p{L})`, 'giu');
+const ARRIVAL_PHRASE = new RegExp(`(?<!\\p{L})(?:${alternatives('arrival')})(?!\\p{L})`, 'giu');
 const DEADLINE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('deadline')}|${alternatives('months')})(?!\\p{L})`, 'iu');
 const SHORT_UNITS = new Map<string, string>([
     ['€', CurrencyEnum.EUR],
@@ -208,6 +214,6 @@ export const hasSupportedFinanceScenario = (
         input['target'] === values.get('amount') &&
         input['monthly'] === values.get('monthly') &&
         input['months'] === values.get('months') &&
-        (values.has('months') || !DEADLINE.test(ask.question.replaceAll(MONTHLY_PHRASE, ' ')))
+        (values.has('months') || !DEADLINE.test(ask.question.replaceAll(MONTHLY_PHRASE, ' ').replaceAll(ARRIVAL_PHRASE, ' ')))
     );
 };
