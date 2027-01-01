@@ -69,7 +69,8 @@ const TERMS = {
         arrival: 'combien de mois',
         period: 'un an|ans|années?|semaines?|jours?|trimestres?',
         rate: 'par',
-        recurring: 'par an|chaque an|/an|hebdomadaires?|(?:annuel|trimestriel)(?:les?|s|lement)?|quotidien(?:nes?|s|nement)?|un mois sur deux'
+        recurring:
+            'par an|chaque an|/an|hebdomadaires?|(?:annuel|trimestriel)(?:les?|s|lement)?|quotidien(?:nes?|s|nement)?|un mois sur deux'
     },
     [LanguageEnum.ES]: {
         months: 'mes(?:es)?',
@@ -98,8 +99,9 @@ const MONTHLY_BEFORE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('monthly')})
 const MONEY_CONTEXT = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('money')})$`, 'iu');
 const SCALE = new RegExp(`^(?:\\p{Pd}\\s*)?(?:k|m|b|bn|mn|mm|mln|mill|${alternatives('scale')})(?!\\p{L})`, 'iu');
 const RECURRING_PERIODS = Object.values(TERMS)
-    .map(({ interval, rate, period, months, recurring }) =>
-        String.raw`${recurring}|(?:/|(?:${rate}|${interval})\s+)(?:${period})|(?:${interval})\s+[\p{L}\d]+\.?\s+(?:${months}|${period})`
+    .map(
+        ({ interval, rate, period, months, recurring }) =>
+            String.raw`${recurring}|(?:/|(?:${rate}|${interval})\s+)(?:${period})|(?:${interval})\s+[\p{L}\d]+\.?\s+(?:${months}|${period})`
     )
     .join('|');
 const RECURRING = new RegExp(String.raw`(?<!\p{L})(?:${RECURRING_PERIODS})(?!\p{L})`, 'iu');
@@ -182,9 +184,7 @@ const acceptsBareValue = (key: string, before: string, after: string) =>
     key === 'months' || (MONEY_CONTEXT.test(before.trimEnd()) && (MONTHLY.test(after) || /^[?.!]*$/u.test(after)));
 
 const hasAmountSign = (before: string) =>
-    /\p{L}\s+-\s+$/u.test(before)
-        ? MONEY_CONTEXT.test(before.slice(0, before.lastIndexOf('-')).trimEnd())
-        : /[−+-]\s*$/u.test(before);
+    /\p{L}\s+-\s+$/u.test(before) ? MONEY_CONTEXT.test(before.slice(0, before.lastIndexOf('-')).trimEnd()) : /[−+-]\s*$/u.test(before);
 
 const scenarioValues = (
     question: string,
