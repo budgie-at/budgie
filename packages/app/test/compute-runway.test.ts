@@ -236,7 +236,13 @@ describe('computeRunway', () => {
             expense: 2000,
             isAllIn: true
         },
-        { name: 'a one-off becomes recurring', incomes: [1, 1, 1, 1, 1001, 1001, 1001], expense: 400, isAllIn: false }
+        { name: 'a one-off becomes recurring', incomes: [1, 1, 1, 1, 1001, 1001, 1001], expense: 400, isAllIn: false },
+        {
+            name: 'a payment that stopped long ago leaves a full window',
+            incomes: [10_000, 10_000, 10_000, ...Array.from({ length: 22 }, () => 0)],
+            expense: 400,
+            isAllIn: false
+        }
     ].forEach(({ name, incomes, expense, isAllIn }) => {
         it(`does not jump on the first of a month when ${name}`, () => {
             const series = incomes.map((income, index) => ({ month: String(index), income, expense }));
