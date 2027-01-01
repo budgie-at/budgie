@@ -229,7 +229,7 @@ describe('computeRunway', () => {
     });
 
     [
-        { name: 'an unusual month just ended', nets: [...Array.from({ length: 5 }, () => -1000), 8000], isAllIn: true },
+        { name: 'an unusual month just ended', nets: [-1000, 1200, -1600, -400, -1000, 8000], isAllIn: true },
         { name: 'an unusual month leaves a full window', nets: [30_000, ...Array.from({ length: 24 }, () => -500)], isAllIn: true },
         { name: 'a one-off becomes recurring', nets: [1, 1, 1, 1, 1001, 1001, 1001].map(income => income - 400), isAllIn: false }
     ].forEach(({ name, nets, isAllIn }) => {
