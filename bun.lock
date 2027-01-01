@@ -69,7 +69,7 @@
     },
     "packages/app": {
       "name": "@budgie-at/app",
-      "version": "6.211.0",
+      "version": "6.211.1",
       "dependencies": {
         "@budgie/ai": "workspace:*",
         "@budgie/amount-input": "workspace:*",
@@ -303,7 +303,7 @@
     },
     "packages/landing": {
       "name": "@budgie-at/landing",
-      "version": "6.211.0",
+      "version": "6.211.1",
       "dependencies": {
         "@lingui/core": "6.13.0",
         "@lingui/react": "6.13.0",
