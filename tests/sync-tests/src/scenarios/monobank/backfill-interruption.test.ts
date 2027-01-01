@@ -3,6 +3,7 @@ import { MONOBANK_RATE_LIMIT_MS } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as FiberSet from 'effect/FiberSet';
 import * as TestClock from 'effect/testing/TestClock';
 import { HttpResponse, http } from 'msw';
@@ -193,12 +194,16 @@ describe('monobank/backfill-interruption', () => {
                 )
             );
 
-            yield* monobankSyncService
+            const syncExit = yield* monobankSyncService
                 .sync()
                 .pipe(Effect.provideService(Db.TransactionBoundary, interruptAfterPaymentCommit), inWorkload, Effect.exit);
             expect(isInterrupted).toBe(true);
+            expect(Exit.hasInterrupts(syncExit)).toBe(true);
 
-            for (let attempt = 0; attempt < 20; attempt += 1) {
+            const isConverted = Effect.map(fetchPersistedMonobankTransactions, transactions =>
+                transactions.every(({ type }) => type === TransactionTypeEnum.TRANSFER)
+            );
+            for (let attempt = 0; attempt < 100 && !(yield* isConverted); attempt += 1) {
                 yield* TestClock.adjust(250);
                 yield* TestClock.withLive(Effect.sleep(10));
             }

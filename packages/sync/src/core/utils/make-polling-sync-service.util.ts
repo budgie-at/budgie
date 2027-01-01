@@ -112,7 +112,10 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
 
                 return true;
             }),
-            exit => (Exit.isSuccess(exit) && exit.value ? Effect.void : syncRepository.setStatus(pendingSync.id, pendingSync.status))
+            exit =>
+                Exit.isSuccess(exit) && exit.value
+                    ? Effect.void
+                    : syncRepository.whileSyncing(pendingSync.id, syncRepository.setStatus(pendingSync.id, pendingSync.status))
         );
     });
 

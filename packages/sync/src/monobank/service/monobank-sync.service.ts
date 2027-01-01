@@ -198,28 +198,25 @@ export class MonobankSyncService extends Context.Service<MonobankSyncService>()(
             );
         });
 
-        const createNewTransactions = Effect.fnUntraced(
-            function* (newTransactions: SyncTransactionInterface[], accountId: number) {
-                if (!isNotEmptyArray(newTransactions)) {
-                    return [];
-                }
+        const createNewTransactions = Effect.fnUntraced(function* (newTransactions: SyncTransactionInterface[], accountId: number) {
+            if (!isNotEmptyArray(newTransactions)) {
+                return [];
+            }
 
-                const mappedTransactions = yield* mapBankTransactions(newTransactions, accountId);
-                const prepared = yield* ruleEngineService.prepareCreateInputsForRules(mappedTransactions);
-                const createdTransactions = yield* transactionService.bulkCreate(prepared.transactionInputs);
-                const postCreateTransactionIds = prepared.postCreateIndexes.map(index => createdTransactions[index]?.id).filter(isDefined);
-                const postCreateTransactionInputs = prepared.postCreateIndexes
-                    .map(index => prepared.transactionInputs[index])
-                    .filter(isDefined);
+            const mappedTransactions = yield* mapBankTransactions(newTransactions, accountId);
+            const prepared = yield* ruleEngineService.prepareCreateInputsForRules(mappedTransactions);
 
-                if (isNotEmptyArray(postCreateTransactionIds)) {
-                    yield* syncWorkload.enqueueRuleApplication(postCreateTransactionIds, postCreateTransactionInputs);
-                }
-
-                return createdTransactions;
-            },
-            Effect.uninterruptible
-        );
+            return yield* Db.transaction(
+                Effect.tap(transactionService.bulkCreate(prepared.transactionInputs), createdTransactions =>
+                    Db.afterCommit(
+                        syncWorkload.enqueueRuleApplication(
+                            prepared.postCreateIndexes.map(index => createdTransactions[index]?.id).filter(isDefined),
+                            prepared.postCreateIndexes.map(index => prepared.transactionInputs[index]).filter(isDefined)
+                        )
+                    )
+                )
+            );
+        });
 
         const processFetchedTransactions = Effect.fnUntraced(function* (transactions: SyncTransactionInterface[], accountId: number) {
             if (!isNotEmptyArray(transactions)) {
