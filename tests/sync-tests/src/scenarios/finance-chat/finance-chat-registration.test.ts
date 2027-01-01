@@ -1,26 +1,70 @@
-import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
+import { messages as german } from '@app/i18n/locales/de/messages';
+import { messages as english } from '@app/i18n/locales/en/messages';
+import { messages as spanish } from '@app/i18n/locales/es/messages';
+import { messages as french } from '@app/i18n/locales/fr/messages';
+import { messages as ukrainian } from '@app/i18n/locales/uk/messages';
+import { AiModelUnavailableReasonEnum, LanguageEnum } from '@budgie/contracts';
 import { FinanceChatEventEnum, FinanceChatService, FinanceChatToolEnum } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Stream from 'effect/Stream';
 
+import { isDefined, isString } from '@rnw-community/shared';
+
 import { FINANCE_NOW, freezeDateClock, seedFinanceSnapshotFixture, TestLayer } from '../../harness';
+
+import type { Messages } from '@lingui/core';
+
+const catalogs = {
+    [LanguageEnum.DE]: german,
+    [LanguageEnum.EN]: english,
+    [LanguageEnum.ES]: spanish,
+    [LanguageEnum.FR]: french,
+    [LanguageEnum.UK]: ukrainian
+} satisfies Record<LanguageEnum, Messages>;
+
+const translatedQuestions = (prompt: string) => {
+    const id = Object.keys(english).find(key => english[key][0] === prompt);
+
+    return isDefined(id) ? Object.values(catalogs).map(catalog => catalog[id]?.[0]).filter(isString) : [];
+};
 
 describe('finance chat runtime registration', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect('answers the budget starter with live tool data when the model is unavailable', () =>
+    it.effect.each([
+        { prompt: 'What did I spend the most on this month?', tool: FinanceChatToolEnum.SPENDING_SUMMARY, facts: ['Food', '€130.00'] },
+        { prompt: 'Am I on budget?', tool: FinanceChatToolEnum.BUDGET_STATUS, facts: ['€170.00', '€1,000.00', '€818.00'] },
+        { prompt: 'Which bills are coming up?', tool: FinanceChatToolEnum.RECURRING_CHARGES, facts: ['NETFLIX', '€12.00'] },
+        { prompt: 'Show my spending by month.', tool: FinanceChatToolEnum.SPENDING_TREND, facts: ['€170.00', '€260.00'] }
+    ])('answers every translation of a starter with live data when the model is unavailable: %s', ({ prompt, tool, facts }) =>
         Effect.gen(function* () {
             yield* seedFinanceSnapshotFixture();
             const service = yield* FinanceChatService;
-            const events = yield* service.ask({ history: [], question: 'Am I on budget?', today: '2026-06-15', baseCurrency: 'EUR' }).pipe(Stream.runCollect);
-            const text = 'You’re within budget so far, but it’s too early for a forecast. You’ve spent €170.00 of €1,000.00. After upcoming bills and reserves, the balance is €818.00.';
+            const answers = new Set<string>();
 
-            expect(events).toMatchObject([
-                { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.BUDGET_STATUS },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text },
-                { type: FinanceChatEventEnum.ANSWER_DONE, text, sources: [{ resolvedNames: ['Test budget'], tool: FinanceChatToolEnum.BUDGET_STATUS }] }
-            ]);
+            for (const question of translatedQuestions(prompt)) {
+                const events = yield* service.ask({ history: [], question, today: '2026-06-15', baseCurrency: 'EUR' }).pipe(Stream.runCollect);
+                const final = events.at(-1);
+
+                expect(events).toMatchObject([
+                    { type: FinanceChatEventEnum.TOOL_STARTED, tool },
+                    { type: FinanceChatEventEnum.TEXT_SNAPSHOT },
+                    { type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ tool }] }
+                ]);
+
+                if (final?.type === FinanceChatEventEnum.ANSWER_DONE) {
+                    expect(events[1]).toMatchObject({ text: final.text });
+
+                    for (const fact of facts) {
+                        expect(final.text).toContain(fact);
+                    }
+
+                    answers.add(final.text);
+                }
+            }
+
+            expect(answers.size).toBe(Object.keys(catalogs).length);
         }).pipe(Effect.provide(TestLayer))
     );
 

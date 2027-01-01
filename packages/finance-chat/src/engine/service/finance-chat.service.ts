@@ -1,5 +1,4 @@
-import { BudgetPaceStatusEnum } from '@budgie/budget';
-import { LanguageEnum } from '@budgie/contracts';
+import { LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
@@ -13,11 +12,13 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString, isNumber, isPositiveNumber } from '@rnw-community/shared';
 
-import { FINANCE_TOOL_NOTE } from '../../tool/constant/finance-tool-text.constant';
+import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
+import { formatFinanceStarterAnswer } from '../../tool/utils/format-finance-starter-answer.util';
 import { FINANCE_CHAT_LANGUAGE_NAME } from '../constant/finance-chat-language-name.constant';
 import { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
+import { FinancePeriodEnum } from '../enum/finance-period.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
@@ -55,18 +56,44 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const noDataMessage = 'No data.';
         const maxDecodeFailures = 2;
         const budgetExhaustedMessage = 'Tool budget exhausted. Answer with what you have.';
-        const budgetQuestions: Record<LanguageEnum, readonly string[]> = {
-            [LanguageEnum.EN]: ['Am I on budget', 'Am I over budget', 'How is my budget doing'],
-            [LanguageEnum.UK]: ['Чи вкладаюся я в бюджет', 'Чи вкладаюсь я в бюджет'],
-            [LanguageEnum.DE]: ['Liege ich im Budget'],
-            [LanguageEnum.FR]: ['Suis-je dans mon budget'],
-            [LanguageEnum.ES]: ['Estoy dentro del presupuesto']
+        const starterPrompts = new Map<string, readonly [FinanceChatToolEnum, LanguageEnum]>();
+        const registerStarter = (tool: FinanceChatToolEnum, questions: Record<LanguageEnum, readonly string[]>): void => {
+            for (const language of Object.values(LanguageEnum)) {
+                for (const question of questions[language]) {
+                    starterPrompts.set(normalizeFinanceToolName(question), [tool, language]);
+                }
+            }
         };
-        const budgetPrompts = new Map(
-            Object.values(LanguageEnum).flatMap(language =>
-                budgetQuestions[language].map(prompt => [normalizeFinanceToolName(prompt), language] as const)
-            )
-        );
+
+        registerStarter(FinanceChatToolEnum.SPENDING_SUMMARY, {
+            [LanguageEnum.EN]: ['What did I spend the most on this month?'],
+            [LanguageEnum.UK]: ['На що пішло найбільше цього місяця?'],
+            [LanguageEnum.DE]: ['Wofür habe ich diesen Monat am meisten ausgegeben?'],
+            [LanguageEnum.FR]: ['Pour quoi ai-je le plus dépensé ce mois-ci ?'],
+            [LanguageEnum.ES]: ['¿En qué gasté más este mes?']
+        });
+        registerStarter(FinanceChatToolEnum.BUDGET_STATUS, {
+            [LanguageEnum.EN]: ['Am I on budget?', 'Am I over budget?', 'How is my budget doing?'],
+            [LanguageEnum.UK]: ['Чи вкладаюся я в бюджет?', 'Чи вкладаюсь я в бюджет?'],
+            [LanguageEnum.DE]: ['Liege ich im Budget?'],
+            [LanguageEnum.FR]: ['Suis-je dans mon budget ?'],
+            [LanguageEnum.ES]: ['¿Estoy dentro del presupuesto?']
+        });
+        registerStarter(FinanceChatToolEnum.RECURRING_CHARGES, {
+            [LanguageEnum.EN]: ['Which bills are coming up?'],
+            [LanguageEnum.UK]: ['Які рахунки скоро треба сплатити?'],
+            [LanguageEnum.DE]: ['Welche Rechnungen sind bald fällig?'],
+            [LanguageEnum.FR]: ['Quelles factures arrivent à échéance ?'],
+            [LanguageEnum.ES]: ['¿Qué facturas vencen pronto?']
+        });
+        registerStarter(FinanceChatToolEnum.SPENDING_TREND, {
+            [LanguageEnum.EN]: ['Show my spending by month.'],
+            [LanguageEnum.UK]: ['Покажи мої витрати за місяцями.'],
+            [LanguageEnum.DE]: ['Zeig mir meine Ausgaben nach Monat.'],
+            [LanguageEnum.FR]: ['Montre-moi mes dépenses par mois.'],
+            [LanguageEnum.ES]: ['Muéstrame mis gastos por mes.']
+        });
+
         const availableToolNames = definitions.map(definition => definition.name).join(', ');
         const sanitizedMaxLength = 60;
         const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
@@ -435,68 +462,18 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return yield* ChatTimeoutError.make();
         });
 
-        const budgetEvents = (result: FinanceToolResultInterface, language: LanguageEnum): readonly FinanceChatEvent[] => {
-            const values = new Map(result.summary.map(field => [field.key, field.value]));
-            const spent = values.get('spent') ?? '';
-            const limit = values.get('limit') ?? '';
-            const left = values.get('left') ?? '';
-            const projectedOver = values.get('projected_over') ?? '';
-            const status = result.budgetPace;
-            const missing = result.note === FINANCE_TOOL_NOTE.NO_BUDGET;
+        const starterEvents = (
+            tool: FinanceChatToolEnum,
+            result: FinanceToolResultInterface,
+            language: LanguageEnum
+        ): readonly FinanceChatEvent[] => {
+            const text = formatFinanceStarterAnswer(tool, result, language);
 
-            if (!missing && (!isDefined(status) || !isNotEmptyString(spent) || !isNotEmptyString(limit) || !isNotEmptyString(left))) {
+            if (!isNotEmptyString(text)) {
                 return [fallbackEvent];
             }
 
-            if (status === BudgetPaceStatusEnum.AHEAD && !isNotEmptyString(projectedOver)) {
-                return [fallbackEvent];
-            }
-
-            const messages = {
-                [LanguageEnum.EN]: {
-                    missing: 'There’s no active main budget to check.',
-                    details: `You’ve spent ${spent} of ${limit}. After upcoming bills and reserves, the balance is ${left}.`,
-                    [BudgetPaceStatusEnum.ON_TRACK]: 'You’re on track to stay within budget.',
-                    [BudgetPaceStatusEnum.AHEAD]: `At this pace, you’re projected to go ${projectedOver} over budget.`,
-                    [BudgetPaceStatusEnum.OVER]: 'You’re already over budget.',
-                    [BudgetPaceStatusEnum.TOO_EARLY]: 'You’re within budget so far, but it’s too early for a forecast.'
-                },
-                [LanguageEnum.UK]: {
-                    missing: 'Немає активного основного бюджету для перевірки.',
-                    details: `Ви витратили ${spent} із ${limit}. З урахуванням майбутніх платежів і резервів залишок становить ${left}.`,
-                    [BudgetPaceStatusEnum.ON_TRACK]: 'За прогнозом ви вкладетеся в бюджет.',
-                    [BudgetPaceStatusEnum.AHEAD]: `За такого темпу ви можете перевищити бюджет на ${projectedOver}.`,
-                    [BudgetPaceStatusEnum.OVER]: 'Ви вже перевищили бюджет.',
-                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Поки що ви вкладаєтеся в бюджет, але для прогнозу ще зарано.'
-                },
-                [LanguageEnum.DE]: {
-                    missing: 'Es gibt kein aktives Hauptbudget.',
-                    details: `Du hast ${spent} von ${limit} ausgegeben. Nach anstehenden Zahlungen und Rücklagen beträgt der Saldo ${left}.`,
-                    [BudgetPaceStatusEnum.ON_TRACK]: 'Du bleibst voraussichtlich im Budget.',
-                    [BudgetPaceStatusEnum.AHEAD]: `Bei diesem Tempo überschreitest du dein Budget voraussichtlich um ${projectedOver}.`,
-                    [BudgetPaceStatusEnum.OVER]: 'Du hast dein Budget bereits überschritten.',
-                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Du liegst bisher im Budget, aber für eine Prognose ist es noch zu früh.'
-                },
-                [LanguageEnum.FR]: {
-                    missing: 'Aucun budget principal n’est actif.',
-                    details: `Tu as dépensé ${spent} sur ${limit}. Après les paiements à venir et les réserves, le solde est de ${left}.`,
-                    [BudgetPaceStatusEnum.ON_TRACK]: 'Tu restes dans ton budget selon les prévisions.',
-                    [BudgetPaceStatusEnum.AHEAD]: `À ce rythme, tu risques de dépasser ton budget de ${projectedOver}.`,
-                    [BudgetPaceStatusEnum.OVER]: 'Tu as déjà dépassé ton budget.',
-                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Tu respectes ton budget pour le moment, mais il est trop tôt pour une prévision.'
-                },
-                [LanguageEnum.ES]: {
-                    missing: 'No hay un presupuesto principal activo.',
-                    details: `Has gastado ${spent} de ${limit}. Tras los próximos pagos y las reservas, el saldo es de ${left}.`,
-                    [BudgetPaceStatusEnum.ON_TRACK]: 'Según la previsión, te mantendrás dentro del presupuesto.',
-                    [BudgetPaceStatusEnum.AHEAD]: `A este ritmo, se prevé que superes el presupuesto en ${projectedOver}.`,
-                    [BudgetPaceStatusEnum.OVER]: 'Ya has superado el presupuesto.',
-                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Por ahora estás dentro del presupuesto, pero es pronto para hacer una previsión.'
-                }
-            } satisfies Record<LanguageEnum, Record<BudgetPaceStatusEnum | 'missing' | 'details', string>>;
-            const message = messages[language];
-            const text = missing || !isDefined(status) ? message.missing : `${message[status]} ${message.details}`;
-            const sources = missing ? [] : [toSource(FinanceChatToolEnum.BUDGET_STATUS, result)];
+            const sources = hasReadData(result) ? [toSource(tool, result)] : [];
 
             return [
                 { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text },
@@ -504,18 +481,22 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             ];
         };
 
-        const answerBudget = (language: LanguageEnum) => {
-            const tool = definitionsByName.get(FinanceChatToolEnum.BUDGET_STATUS);
+        const answerStarter = (name: FinanceChatToolEnum, language: LanguageEnum) => {
+            const tool = definitionsByName.get(name);
 
             if (!isDefined(tool)) {
                 return Stream.succeed(fallbackEvent);
             }
 
+            const parameters = name === FinanceChatToolEnum.SPENDING_SUMMARY
+                ? { period: FinancePeriodEnum.THIS_MONTH, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE }
+                : {};
+
             return Stream.succeed<FinanceChatEvent>({ type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name }).pipe(
                 Stream.concat(
                     Stream.fromArrayEffect(
-                        tool.run({}).pipe(
-                            Effect.map(result => budgetEvents(result, language)),
+                        tool.run(parameters).pipe(
+                            Effect.map(result => starterEvents(name, result, language)),
                             Effect.catchTag('SchemaError', () => Effect.succeed([fallbackEvent]))
                         )
                     )
@@ -524,10 +505,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         };
 
         const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {
-            const language = budgetPrompts.get(normalizeFinanceToolName(input.question));
+            const starter = starterPrompts.get(normalizeFinanceToolName(input.question));
 
-            if (isDefined(language)) {
-                return answerBudget(language);
+            if (isDefined(starter)) {
+                return answerStarter(...starter);
             }
 
             const profile = yield* model.profile;

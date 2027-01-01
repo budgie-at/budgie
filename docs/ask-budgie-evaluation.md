@@ -4,7 +4,11 @@ The evaluation uses synthetic data and local or on-device models only. The basel
 
 ## How a question is answered
 
-1. `FinanceChatService` (`packages/finance-chat/src/engine/service`) builds the system prompt, trims history to the model profile and offers the tool specs. A localized budget quick question offers only `BUDGET_STATUS`.
+The four suggested questions go straight to a local tool. Top spending uses `SPENDING_SUMMARY`, budget status uses `BUDGET_STATUS`, upcoming bills use `RECURRING_CHARGES` and monthly spending uses `SPENDING_TREND`. The app fills a localized answer from the returned fields and attaches the source and any chart or table. These shortcuts work in all five app languages and skip model generation.
+
+Other questions use the selected on-device model.
+
+1. `FinanceChatService` (`packages/finance-chat/src/engine/service`) builds the system prompt, trims history to the model profile and offers the tool specs.
 2. `FinanceChatModelRouter` (`packages/app/src/finance-chat/service`) picks the adapter from the saved setting: Apple on-device Foundation Models, or Budgie Lite (`llama.rn`, Qwen3.5 2B Q4_K_M, 1.28 GB; the setting key is still `QWEN_1_7B`).
 3. The model calls a tool. Tools run **in process** as Effect services. There is no MCP server, HTTP endpoint or other process. MCP would add a protocol boundary without giving the on-device model anything, and an external MCP client would take the data off the phone.
 4. A tool reads the local SQLite database through four query ports, formats every figure itself and may return a chart or table (`visual`). No tool writes.
@@ -34,7 +38,7 @@ Both: at most 3 tool calls, 30 s without progress or 90 s per question, temperat
 
 ### Number check
 
-Evidence is collected **only from structured tool results**: the resolved period and the non-label fields of the summary and the rows the model was given. Names, titles, categories and other labels are not evidence. Neither the question nor the date in the prompt is evidence. Numbers from the user's questions only decide whether a scenario argument (price, target, monthly amount, months) is accepted. The answer drops every sentence that contains a number without evidence.
+For model-generated answers, evidence comes **only from structured tool results** including the resolved period and the non-label fields of the summary and the rows the model was given. Names, titles, categories and other labels are not evidence. Neither the question nor the date in the prompt is evidence. Numbers from the user's questions only decide whether a scenario argument (price, target, monthly amount, months) is accepted. The answer drops every sentence that contains a number without evidence.
 
 The check does not prove that an answer is right:
 
@@ -105,7 +109,7 @@ One-off purchases: Smile Dental €320 (Health, 17 March), Booking.com €640 (T
 
 Grade only the text the user gets. A raw model output behind `ANSWER_FALLBACK` counts as a fallback. Marks are tool / numbers / useful, each Y (yes), P (partly) or N (no):
 
-- Tool: Y when the model called the tool listed here or, in the baseline, its predecessor (`NET_WORTH_AND_RUNWAY` for `MONEY_CHECK`). P when the tool could give only part of the facts.
+- The tool grade is Y when the app or model called the tool listed here or, in the baseline, its predecessor (`NET_WORTH_AND_RUNWAY` for `MONEY_CHECK`). P when the tool could give only part of the facts.
 - Numbers: Y when the shown figures and claims are correct and answer the question, P when correct but incomplete.
 - Useful: whether the shown text alone answers the question.
 
@@ -157,7 +161,7 @@ Useful = Y: Lite 6 of 32 (1, 2, 3, 13, 20, 26), Apple 7 of 32 (the same and 29).
 1. Seed a test database with the fixture above through the sync-tests harness (`tests/sync-tests/src/harness`): `seedEuroHryvniaAccounts`, `seed`, `earn`, `spend`, `createFinanceBudget`, `RecurringService.createManual` and `AccountDebtOpeningService`. Freeze the clock with `freezeDateClock(FINANCE_NOW)`.
 2. Build `FinanceChatService` with `financeToolsetLayer` under `financeToolTestLayer`, and provide a `FinanceChatModel` for the model under test.
 3. Seed a fresh database for each question and call `ask` with `today: '2026-06-15'`, `baseCurrency: 'EUR'` and the history above where listed.
-4. Record every tool call with its arguments and result, and the final event. Grade only the text of the final event; raw model output behind `ANSWER_FALLBACK` counts as a fallback.
+4. Record every tool call with its arguments and result, and the final event. Count direct starter calls from `TOOL_STARTED` and the final source, since the model trace will be empty. Grade only the text of the final event. Raw model output behind `ANSWER_FALLBACK` counts as a fallback.
 5. Lite: serve the file pinned in `CHAT_MODEL_URL` (`packages/app/src/ai/utils/ai-constants.util.ts`) with `llama-server --jinja -c 4096` on loopback, and mirror `LlamaFinanceChatAdapter`: `FINANCE_CHAT_SAMPLING`, `STOP_TOKENS`, at most `FINANCE_CHAT_MAX_TOOL_CALLS` tool calls, the profile's answer tokens, thinking off.
 6. Apple: drive the Swift runner in `packages/app/modules/apple-foundation-models/ios` from a small host on a machine with Apple Intelligence, forwarding tool calls to the service as `AppleFinanceChatAdapter` does.
 
