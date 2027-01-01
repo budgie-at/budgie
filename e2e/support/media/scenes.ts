@@ -637,6 +637,26 @@ export const SCENES: Readonly<Record<string, Scene>> = {
     'finance-chat-categories-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 0, 'Amounts.SPENDING_SUMMARY') },
     'finance-chat-answer-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 1, 'Amounts.BUDGET_STATUS') },
     'finance-chat-bills-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 2, 'Amounts.RECURRING_CHARGES') },
+    'finance-chat-bills-expanded-1': {
+        smoke: false,
+        run: async (ctx, { cell, media }) => {
+            await openFinanceChat(ctx, 600_000);
+            await media.record(cell, async () => {
+                await b.tapId(ctx, 'FinanceChat.Suggestion.2');
+                await b.expectId(ctx, 'FinanceChat.Amounts.RECURRING_CHARGES', 10_000);
+                await b.sleep(1_000);
+                await b.tapId(ctx, 'FinanceChat.ShowMore');
+                await b.expectId(ctx, 'FinanceChat.ShowLess', 10_000);
+                await b.sleep(1_000);
+                await b.tapId(ctx, 'FinanceChat.ShowLess');
+                await b.expectId(ctx, 'FinanceChat.ShowMore', 10_000);
+                await b.sleep(1_000);
+                await b.tapId(ctx, 'FinanceChat.ShowMore');
+                await b.expectId(ctx, 'FinanceChat.ShowLess', 10_000);
+                await b.sleep(1_000);
+            });
+        }
+    },
     'finance-chat-months-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 3, 'Months') },
     'finance-chat-model-1': {
         smoke: false,

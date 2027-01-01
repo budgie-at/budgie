@@ -697,6 +697,7 @@ msgid "{heldQuantity, plural, one {Only # share held} other {Only # shares held}
 msgstr "{heldQuantity, plural, one {Only # share held} other {Only # shares held}}"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 msgstr "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 
@@ -1998,10 +1999,6 @@ msgstr "Analytics will appear once we can confirm your history is ready."
 msgid "and"
 msgstr "and"
 
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
-msgid "and {hiddenCount} more"
-msgstr "and {hiddenCount} more"
-
 #: src/rule/hooks/use-rule-row-summary.hook.ts
 msgid "and +{extraCount}"
 msgstr "and +{extraCount}"
@@ -3022,6 +3019,10 @@ msgstr "Categories break your spending down automatically. Add a transaction, or
 #: src/ai/component/ai-unavailable-section/ai-unavailable-section.tsx
 msgid "Categories still use on-device rules."
 msgstr "Categories still use on-device rules."
+
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Categories with limits"
+msgstr "Categories with limits"
 
 #: src/ai/component/ai-download-idle-card/ai-download-idle-card.tsx
 msgid "Categories, tags and voice notes are handled on this phone."
@@ -10113,6 +10114,7 @@ msgid "Show cents"
 msgstr "Show cents"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "Show less"
 msgstr "Show less"
 
@@ -11392,6 +11394,7 @@ msgstr "Top-ups"
 #: src/account/component/debt-account-card/debt-account-card.tsx
 #: src/account/component/debt-account-paid-off/debt-account-paid-off.tsx
 #: src/ai/component/voice-review-footer/voice-review-footer.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 #: src/installment-plan/component/installment-plan-total-field/installment-plan-total-field.tsx
 #: src/transaction/components/transaction-info-similar-card/transaction-info-similar-card.tsx
 msgid "Total"

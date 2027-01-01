@@ -1,1 +1,1 @@
-.read spending-analytics.sql
+.read shared/finance-chat.sql

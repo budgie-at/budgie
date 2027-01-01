@@ -1,9 +1,12 @@
 import { FinanceChatToolEnum } from '@budgie/finance-chat';
-import { Trans } from '@lingui/react/macro';
+import { plural } from '@lingui/core/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { StatsSectionToggleRow } from '../../../@generic/component/stats-section-toggle-row/stats-section-toggle-row';
 import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatAmountRow } from '../finance-chat-amount-row/finance-chat-amount-row';
@@ -19,7 +22,15 @@ interface Props {
 const MAX_ROWS = 6;
 
 export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
-    const hiddenCount = rows.length - MAX_ROWS;
+    const { t } = useLingui();
+    const [isExpanded, setIsExpanded] = useState(false);
+    const total = tool === FinanceChatToolEnum.BUDGET_STATUS && rows.length > 1 ? { ...rows[0], title: t`Total` } : null;
+    const items = isDefined(total) ? rows.slice(1) : rows;
+    const hiddenCount = items.length - MAX_ROWS;
+    const visibleItems = isExpanded ? items : items.slice(0, MAX_ROWS);
+    const toggleLabel = isExpanded ? t`Show less` : t({ message: plural(hiddenCount, { one: 'Show # more', other: 'Show # more' }) });
+    const toggleTestID = isExpanded ? FinanceChatSelector.ShowLess : FinanceChatSelector.ShowMore;
+    const handleToggle = () => void setIsExpanded(current => !current);
 
     return (
         <View className="mt-[12px] gap-y-md" testID={FinanceChatSelector.Amounts(tool)}>
@@ -28,13 +39,19 @@ export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
                     <Trans>Expected in the next 14 days</Trans>
                 </Text>
             ) : null}
-            {rows.slice(0, MAX_ROWS).map((row, index) => (
+            {isDefined(total) ? (
+                <>
+                    <FinanceChatAmountRow row={total} symbol={symbol} />
+                    <Text className="text-secondary-foreground text-[13px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
+                        <Trans>Categories with limits</Trans>
+                    </Text>
+                </>
+            ) : null}
+            {visibleItems.map((row, index) => (
                 <FinanceChatAmountRow key={`${index}-${row.title}`} row={row} symbol={symbol} />
             ))}
             {isPositiveNumber(hiddenCount) ? (
-                <Text className="text-secondary-foreground text-[13px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
-                    <Trans>and {hiddenCount} more</Trans>
-                </Text>
+                <StatsSectionToggleRow label={toggleLabel} testID={toggleTestID} onPress={handleToggle} />
             ) : null}
         </View>
     );
