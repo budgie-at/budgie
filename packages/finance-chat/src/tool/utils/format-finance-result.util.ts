@@ -237,6 +237,7 @@ const plan = ({ get, text, note, months, history }: ReturnType<typeof context>) 
     );
     const monthly = get('saved_per_month', text('Per month', 'На місяць', 'Pro Monat', 'Par mois', 'Al mes'));
     const required = get('required_per_month', text('Required monthly', 'На місяць треба', 'Monatssoll', 'Requis/mois', 'Cuota al mes'));
+    const meetsDeadline = get('meets_deadline');
     const onTime = text('On time', 'Вчасно', 'Fristgerecht', 'À temps', 'A tiempo');
     const late = text('Late', 'Із запізненням', 'Zu spät', 'En retard', 'Tarde');
     const duration =
@@ -254,7 +255,7 @@ const plan = ({ get, text, note, months, history }: ReturnType<typeof context>) 
             note === FINANCE_TOOL_NOTE.ASSUMES_SAVING_SURPLUS && surplus,
             monthly && line(monthly, duration, get('reached_in')),
             get('deadline_months') &&
-                line(months(get('deadline_months')), required, get('meets_deadline') === FINANCE_TOOL_VALUE.YES ? onTime : late)
+                line(months(get('deadline_months')), required, meetsDeadline && (meetsDeadline === FINANCE_TOOL_VALUE.YES ? onTime : late))
         )
     );
 };

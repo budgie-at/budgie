@@ -130,8 +130,8 @@ describe('finance starter answers', () => {
 
     it.each([
         { spent: '€90.00', status: BudgetPaceStatusEnum.TOO_EARLY, left: '€10.00', text: 'You have €10.00 left through June 30.' },
-        { spent: '€108.00', status: BudgetPaceStatusEnum.OVER, left: '-€8.00', text: 'You’re €8.00 over budget through June 30.' }
-    ])('explains a budget remainder of $left through the inclusive end date', ({ spent, status, left, text }) => {
+        { spent: '€108.00', status: BudgetPaceStatusEnum.OVER, left: '-€8.00', text: 'You’re €8.00 over budget.' }
+    ])('dates remaining funds but omits the horizon for an actual overspend ($left)', ({ spent, status, left, text }) => {
         const result = makeResult({
             budgetPace: status,
             summary: [

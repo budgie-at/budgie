@@ -28,7 +28,6 @@ describe('COMPARE_PERIODS tool', () => {
                 { category: 'Transport', change: '€40.00 more than previous' }
             ]);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15');
-            expect(result.note).toBe('PREVIOUS_PERIOD_TRUNCATED_TO_MATCH_CURRENT');
         }).pipe(Effect.provide(toolLayer))
     );
 

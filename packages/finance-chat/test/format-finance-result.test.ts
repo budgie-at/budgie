@@ -24,8 +24,7 @@ describe('finance tool answers', () => {
         { language: LanguageEnum.ES, priceLabel: 'Precio', before: 'Antes de pagar facturas', spending: 'Gastos' }
     ])('localizes coverage and filtered spending in $language without translating names', ({ language, priceLabel, before, spending }) => {
         const price = makeResult({
-            summary: fields({ price: '€800.00', in_bank_and_cash: '€2,500.00', in_savings: '€6,500.00', bank_and_cash_after: '€1,700.00' }),
-            note: FINANCE_TOOL_NOTE.BALANCES_ONLY
+            summary: fields({ price: '€800.00', in_bank_and_cash: '€2,500.00', in_savings: '€6,500.00', bank_and_cash_after: '€1,700.00' })
         });
         const coverage = formatFinanceResult(price, FinanceChatToolEnum.MONEY_CHECK, language, { price: 999 });
         const amounts = new Intl.NumberFormat(language, { minimumFractionDigits: 2 });
@@ -94,8 +93,7 @@ describe('finance tool answers', () => {
             periods: [
                 { from: new Date(2026, 5, 1), to: new Date(2026, 5, 15) },
                 { from: new Date(2026, 4, 1), to: new Date(2026, 4, 15) }
-            ],
-            note: FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED
+            ]
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.COMPARE_PERIODS, LanguageEnum.FR);
 
@@ -200,8 +198,7 @@ describe('finance tool answers', () => {
         { detail: fields({ still_missing: '€50.00' }), expected: 'Shortfall €50.00' }
     ])('distinguishes a savings drawdown from a shortfall ($expected)', ({ detail, expected }) => {
         const result = makeResult({
-            summary: [...fields({ price: '€500.00', short_in_bank_and_cash: '€200.00' }), ...detail],
-            note: FINANCE_TOOL_NOTE.BALANCES_ONLY
+            summary: [...fields({ price: '€500.00', short_in_bank_and_cash: '€200.00' }), ...detail]
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.MONEY_CHECK, LanguageEnum.EN);
 
@@ -277,6 +274,24 @@ describe('finance tool answers', () => {
 
         expect(answer).toContain('Car 2020 (cuenta)');
         expect(answer).toContain('Car 2020 (etiqueta)');
+    });
+
+    it('shows only the required monthly amount for a deadline without a stated contribution', () => {
+        const result = makeResult({ summary: fields({ ...goal, deadline_months: '7', required_per_month: '€500.00' }) });
+
+        expect(formatFinanceResult(result, FinanceChatToolEnum.SAVINGS_PLAN, LanguageEnum.EN)).toBe(
+            'Target €10,000.00 · Saved €6,500.00 · Still needed €3,500.00\n7 months · Required monthly €500.00'
+        );
+    });
+
+    it('confirms the deadline when the stated monthly contribution is enough', () => {
+        const result = makeResult({
+            summary: fields({ ...goal, ...timing, deadline_months: '12', required_per_month: '€291.67', meets_deadline: 'yes' })
+        });
+
+        expect(formatFinanceResult(result, FinanceChatToolEnum.SAVINGS_PLAN, LanguageEnum.EN)).toContain(
+            '12 months · Required monthly €291.67 · On time'
+        );
     });
 
     it('separates the savings rate and arrival date from the required rate for an earlier deadline', () => {

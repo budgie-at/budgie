@@ -71,8 +71,9 @@ const budgetRemainder = (left: string, data: ReturnType<typeof localizeFinanceRe
     } satisfies Record<LanguageEnum, readonly [string, string, string, string]>;
     const [remaining, shortfall, exceeded, horizon] = messages[data.language];
     const deficit = hasDeductions ? shortfall : exceeded;
+    const showHorizon = isNotEmptyString(date) && (!short || hasDeductions);
 
-    return { impact: `${short ? deficit : remaining}${isNotEmptyString(date) ? horizon : ''}.`, hasDeductions };
+    return { impact: `${short ? deficit : remaining}${showHorizon ? horizon : ''}.`, hasDeductions };
 };
 
 const budgetMessages = (language: LanguageEnum, spent: string, limit: string, projectedOver: string) => {

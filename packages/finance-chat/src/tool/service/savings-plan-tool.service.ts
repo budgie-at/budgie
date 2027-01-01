@@ -53,8 +53,18 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
                 return { fields: [], note: null };
             }
 
-            const required = isDefined(args.months) ? requiredMonthly(missing, args.months) : null;
-            const specified = isDefined(args.monthly) ? convertToMicroUnits(args.monthly) : required;
+            const deadline = isDefined(args.months)
+                ? [
+                      { key: 'deadline_months', value: String(args.months) },
+                      { key: 'required_per_month', value: context.formatPlanAmount(requiredMonthly(missing, args.months)) }
+                  ]
+                : [];
+
+            if (isDefined(args.months) && !isDefined(args.monthly)) {
+                return { fields: deadline, note: null };
+            }
+
+            const specified = isDefined(args.monthly) ? convertToMicroUnits(args.monthly) : null;
             const runway = isDefined(specified) ? null : yield* balanceQuery.runway(context.instrumentId, context.isRunwayCryptoIncluded);
 
             if (isDefined(runway) && !runway.isValued) {
@@ -76,12 +86,9 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
             return {
                 fields: [
                     { key: 'saved_per_month', value: context.formatPlanAmount(monthly) },
-                    ...(isDefined(required) && isDefined(args.months)
-                        ? [
-                              { key: 'deadline_months', value: String(args.months) },
-                              { key: 'required_per_month', value: context.formatPlanAmount(required) },
-                              { key: 'meets_deadline', value: months <= args.months ? FINANCE_TOOL_VALUE.YES : 'no' }
-                          ]
+                    ...deadline,
+                    ...(isDefined(args.months)
+                        ? [{ key: 'meets_deadline', value: months <= args.months ? FINANCE_TOOL_VALUE.YES : 'no' }]
                         : []),
                     ...(months > maxMonths
                         ? [{ key: 'months_needed', value: FINANCE_TOOL_VALUE.OVER_CENTURY }]

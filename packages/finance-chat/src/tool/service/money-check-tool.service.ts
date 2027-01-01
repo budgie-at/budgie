@@ -82,7 +82,6 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                 { key: 'monthly_income', value: context.formatAmount(income) },
                 { key: 'monthly_spending', value: context.formatAmount(burn) },
                 { key: 'monthly_left_over', value: context.formatAmount(net) },
-                ...(isPositiveNumber(income) ? [{ key: 'left_over_share', value: `${Math.round((net / income) * 100)}% of income` }] : []),
                 ...(isNumber(runwayMonths)
                     ? [
                           {
@@ -196,7 +195,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                         resolvedPeriod: null,
                         periods: [],
                         resolvedNames: [],
-                        note: FINANCE_TOOL_NOTE.BALANCES_ONLY,
+                        note: null,
                         visual: null
                     };
                 }

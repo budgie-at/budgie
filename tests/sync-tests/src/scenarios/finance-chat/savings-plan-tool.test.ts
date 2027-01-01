@@ -71,11 +71,14 @@ describe('SAVINGS_PLAN tool', () => {
 
             const result = yield* tool.run({ target: 10_000, months: 7 });
 
-            expect(toFieldRecord(result.summary)).toMatchObject({
-                saved_per_month: '€500.00',
-                months_needed: '7',
-                reached_in: '2027-01'
+            expect(toFieldRecord(result.summary)).toEqual({
+                target: '€10,000.00',
+                saved_now: '€6,500.00',
+                missing: '€3,500.00',
+                deadline_months: '7',
+                required_per_month: '€500.00'
             });
+            expect(result.note).toBeNull();
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -85,7 +88,9 @@ describe('SAVINGS_PLAN tool', () => {
             yield* seedSavings;
 
             const result = yield* tool.run({ target: 6600, months: 3, monthly: 33.33 });
+            const enough = yield* tool.run({ target: 6600, months: 3, monthly: 33.34 });
 
+            expect(toFieldRecord(enough.summary)).toMatchObject({ meets_deadline: 'yes', months_needed: '3' });
             expect(toFieldRecord(result.summary)).toMatchObject({
                 saved_per_month: '€33.33',
                 required_per_month: '€33.34',

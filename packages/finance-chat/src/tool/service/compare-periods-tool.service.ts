@@ -2,7 +2,6 @@ import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts'
 import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { endOfDay } from 'date-fns/endOfDay';
-import { isBefore } from 'date-fns/isBefore';
 import { min } from 'date-fns/min';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -18,7 +17,6 @@ import { FinanceSpendingQuery } from '../../query/service/finance-spending-query
 import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
-    FINANCE_TOOL_NOTE,
     FINANCE_TOOL_PERIOD_VERSUS,
     FINANCE_TOOL_UNTITLED,
     FINANCE_TOOL_VALUE
@@ -96,8 +94,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 const current = resolveToDate(args.period, context.now);
                 const previousFull = resolveToDate(args.previousPeriod, context.now);
                 const matchedEnd = endOfDay(addDays(previousFull.from, differenceInCalendarDays(current.to, current.from)));
-                const isTruncated = current.isToDate && !previousFull.isToDate && isBefore(matchedEnd, previousFull.to);
-                const previousTo = isTruncated ? matchedEnd : previousFull.to;
+                const previousTo = current.isToDate && !previousFull.isToDate ? min([matchedEnd, previousFull.to]) : previousFull.to;
                 const baseFilters = { ...DEFAULT_TRANSACTION_FILTER };
                 const currentOutcome = yield* nameResolverService.resolveFilters(
                     args.filter ?? null,
@@ -164,7 +161,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                         { from: previousFull.from, to: previousTo }
                     ],
                     resolvedNames: [currentOutcome.name].filter(isDefined),
-                    note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : null,
+                    note: null,
                     visual: null
                 };
 
