@@ -104,6 +104,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                   });
 
             return {
+                isResolved: true as const,
                 groups,
                 kind,
                 isExact: isDefined(exact),
@@ -140,7 +141,10 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             if (!outcome.isResolved) {
-                return { result: { ...outcome.result, resolvedPeriod: period.label, periods: [periodFilters.date] } };
+                return {
+                    isResolved: false as const,
+                    result: { ...outcome.result, resolvedPeriod: period.label, periods: [periodFilters.date] }
+                };
             }
 
             if (isDefined(merchants) && !isNotEmptyArray(outcome.filters.categoryIds)) {
@@ -153,16 +157,20 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 [loadGroups[groupBy](kind, outcome.filters, context), spendingQuery.checkedTotals(outcome.filters, context.instrumentId)],
                 { concurrency: 'unbounded' }
             );
-            const total =
+            const { amount, isComplete } =
                 kind === SpendingKindEnum.EXPENSE
-                    ? totals.expenseComplete
-                        ? totals.expense
-                        : null
-                    : totals.incomeComplete
-                      ? totals.income
-                      : null;
+                    ? { amount: totals.expense, isComplete: totals.expenseComplete }
+                    : { amount: totals.income, isComplete: totals.incomeComplete };
 
-            return { groups, kind, groupBy, name: outcome.name, filters: outcome.filters, total };
+            return {
+                isResolved: true as const,
+                groups,
+                kind,
+                groupBy,
+                name: outcome.name,
+                filters: outcome.filters,
+                total: isComplete ? amount : null
+            };
         });
 
         return makeFinanceToolDefinition(
@@ -174,7 +182,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 const period = resolveFinancePeriod(args.period, context.now);
                 const breakdown = yield* loadBreakdown(args, context, period);
 
-                if ('result' in breakdown) {
+                if (!breakdown.isResolved) {
                     return breakdown.result;
                 }
 
