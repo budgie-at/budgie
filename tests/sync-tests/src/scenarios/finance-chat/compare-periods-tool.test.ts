@@ -2,7 +2,15 @@ import { ComparePeriodsTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend, toFieldRecord } from '../../harness';
+import {
+    FINANCE_NOW,
+    financeToolTestLayer,
+    freezeDateClock,
+    seedEuroHryvniaAccounts,
+    seedFinanceSnapshotFixture,
+    spend,
+    toFieldRecord
+} from '../../harness';
 
 const toolLayer = financeToolTestLayer(ComparePeriodsTool.layer);
 

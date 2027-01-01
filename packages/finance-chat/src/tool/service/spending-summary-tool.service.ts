@@ -91,15 +91,17 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             const needle = args.filter?.trim().toLocaleLowerCase();
             const allowStems = args.groupBy !== FinanceGroupByEnum.MERCHANT || /\p{Script=Cyrillic}/u.test(needle ?? '');
             const exact = isNotEmptyString(needle) ? merchants.find(group => group.title?.toLocaleLowerCase() === needle) : null;
-            const groups = isDefined(exact) ? [exact] : merchants.filter(group => {
-                if (!isNotEmptyString(needle)) {
-                    return group.amount !== 0 || !group.isValued;
-                }
+            const groups = isDefined(exact)
+                ? [exact]
+                : merchants.filter(group => {
+                      if (!isNotEmptyString(needle)) {
+                          return group.amount !== 0 || !group.isValued;
+                      }
 
-                return allowStems
-                    ? isDefined(group.title) && matchesFinanceName(group.title, needle)
-                    : group.title?.toLocaleLowerCase().includes(needle);
-            });
+                      return allowStems
+                          ? isDefined(group.title) && matchesFinanceName(group.title, needle)
+                          : group.title?.toLocaleLowerCase().includes(needle);
+                  });
 
             return {
                 groups,
@@ -145,14 +147,20 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 return merchants;
             }
 
-            const groupBy = args.groupBy === FinanceGroupByEnum.MERCHANT ? FinanceGroupByEnum.CATEGORY : (args.groupBy ?? FinanceGroupByEnum.CATEGORY);
+            const groupBy =
+                args.groupBy === FinanceGroupByEnum.MERCHANT ? FinanceGroupByEnum.CATEGORY : (args.groupBy ?? FinanceGroupByEnum.CATEGORY);
             const [groups, totals] = yield* Effect.all(
                 [loadGroups[groupBy](kind, outcome.filters, context), spendingQuery.checkedTotals(outcome.filters, context.instrumentId)],
                 { concurrency: 'unbounded' }
             );
-            const total = kind === SpendingKindEnum.EXPENSE
-                ? (totals.expenseComplete ? totals.expense : null)
-                : (totals.incomeComplete ? totals.income : null);
+            const total =
+                kind === SpendingKindEnum.EXPENSE
+                    ? totals.expenseComplete
+                        ? totals.expense
+                        : null
+                    : totals.incomeComplete
+                      ? totals.income
+                      : null;
 
             return { groups, kind, groupBy, name: outcome.name, filters: outcome.filters, total };
         });
@@ -192,17 +200,18 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 const share = topCategoryShare(args, sortedGroups, total);
                 const singleMonth = period.from.getDate() === 1 && isSameDay(period.to, endOfMonth(period.from));
                 const result: FinanceToolResultInterface = {
-                    ...(singleMonth && (!isNotEmptyString(args.filter?.trim()) || isNotEmptyString(filter)) && {
-                        spendingScope: {
-                            monthStart: formatFinanceDay(period.from),
-                            kind,
-                            groupBy,
-                            filter,
-                            categoryId: filters.categoryIds?.at(0) ?? null,
-                            accountId: filters.accountIds?.at(0) ?? null,
-                            tagId: filters.tagIds?.at(0) ?? null
-                        }
-                    }),
+                    ...(singleMonth &&
+                        (!isNotEmptyString(args.filter?.trim()) || isNotEmptyString(filter)) && {
+                            spendingScope: {
+                                monthStart: formatFinanceDay(period.from),
+                                kind,
+                                groupBy,
+                                filter,
+                                categoryId: filters.categoryIds?.at(0) ?? null,
+                                accountId: filters.accountIds?.at(0) ?? null,
+                                tagId: filters.tagIds?.at(0) ?? null
+                            }
+                        }),
                     ...(isDefined(share) && { topCategoryShare: share }),
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },

@@ -135,7 +135,13 @@ const questions = [
         'Restaurants +€80.00',
         'Groceries +€40.00'
     ],
-    ['What was my biggest purchase this year?', FinanceChatToolEnum.FIND_TRANSACTIONS, 'Largest purchase after refunds', 'Apple Store', '€1,299.00'],
+    [
+        'What was my biggest purchase this year?',
+        FinanceChatToolEnum.FIND_TRANSACTIONS,
+        'Largest purchase after refunds',
+        'Apple Store',
+        '€1,299.00'
+    ],
     ['How much did I spend at Starbucks this year?', FinanceChatToolEnum.SPENDING_SUMMARY, 'Starbucks', '€55.00'],
     ['How much did I spend on Starbucks this year?', FinanceChatToolEnum.SPENDING_SUMMARY, 'Starbucks', '€55.00'],
     ['¿Cuánto gasté en Starbucks este año?', FinanceChatToolEnum.SPENDING_SUMMARY, 'Starbucks', '€55,00'],

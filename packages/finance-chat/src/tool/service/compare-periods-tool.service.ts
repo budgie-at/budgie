@@ -92,11 +92,14 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             const resolved = resolveFinancePeriod(period, now);
             const to = resolved.isToDate ? min([resolved.to, endOfDay(now)]) : resolved.to;
             const requestedEnd = !isString(period) && 'to' in period ? endOfDay(parseISO(period.to)) : resolved.to;
-            const unit = !isString(period) && 'days' in period ? null : calendarUnits.find(preset => {
-                const range = resolveFinancePeriod(preset, resolved.from);
+            const unit =
+                !isString(period) && 'days' in period
+                    ? null
+                    : calendarUnits.find(preset => {
+                          const range = resolveFinancePeriod(preset, resolved.from);
 
-                return range.from.getTime() === resolved.from.getTime() && range.to.getTime() === requestedEnd.getTime();
-            });
+                          return range.from.getTime() === resolved.from.getTime() && range.to.getTime() === requestedEnd.getTime();
+                      });
 
             return { from: resolved.from, to, unit, incomplete: isAfter(requestedEnd, to) };
         };

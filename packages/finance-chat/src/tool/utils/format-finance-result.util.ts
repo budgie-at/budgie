@@ -56,7 +56,8 @@ const summary = (data: ReturnType<typeof context>, input: unknown, filtered: boo
     ]);
     const category = text('By category', 'За категоріями', 'Nach Kategorie', 'Par catégorie', 'Por categoría');
     const heading = filtered ? groups.get(group) : (groups.get(group) ?? category);
-    const showGroups = isNotEmptyArray(rows) &&
+    const showGroups =
+        isNotEmptyArray(rows) &&
         (!filtered || rows.length > 1 || (groups.has(requestedGroupBy) && rows[0]('name') !== result.resolvedNames[0]));
 
     if (!isDefined(group) && !filtered && isDefined(result.topCategoryShare)) {

@@ -74,8 +74,9 @@ describe('finance tool answers', () => {
             resolvedNames: ['Cafe East']
         });
 
-        expect(formatFinanceResult(result, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, { groupBy: FinanceGroupByEnum.MERCHANT }))
-            .toBe('Cafe East\nSpending · €100');
+        expect(
+            formatFinanceResult(result, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, { groupBy: FinanceGroupByEnum.MERCHANT })
+        ).toBe('Cafe East\nSpending · €100');
     });
 
     it('labels multiple merchant matches by the actual grouping even when the request asked for categories', () => {

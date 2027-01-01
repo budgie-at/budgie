@@ -47,7 +47,7 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
             )
         }).check(
             Schema.makeFilter(
-                args => args.largest === true ? !isDefined(args.query) && !isDefined(args.limit) : isNotEmptyString(args.query?.trim()),
+                args => (args.largest === true ? !isDefined(args.query) && !isDefined(args.limit) : isNotEmptyString(args.query?.trim())),
                 { expected: 'a title query or largest=true without a query or limit' }
             )
         );
@@ -83,7 +83,10 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                             [
                                 { key: 'date', value: formatFinanceDay(purchase.operatedAt) },
                                 { key: 'type', value: 'expense' },
-                                { key: 'title', value: purchase.title.trim() || FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.MERCHANT][context.language] },
+                                {
+                                    key: 'title',
+                                    value: purchase.title.trim() || FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.MERCHANT][context.language]
+                                },
                                 { key: 'amount', value: context.formatAmount(purchase.amount) }
                             ]
                         ],

@@ -335,22 +335,25 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             const { previous, tool, parameters, language } = lookup;
             const scope = result.spendingScope;
 
-            if (isDefined(previous) && result.note !== UNVALUED_ACCOUNTS_RESULT.note && (
-                scope?.kind !== previous.kind ||
-                !isPlainRecord(parameters.period) ||
-                scope.monthStart !== parameters.period['from'] ||
-                scope.groupBy !== previous.groupBy ||
-                scope.categoryId !== previous.categoryId ||
-                scope.accountId !== previous.accountId ||
-                scope.tagId !== previous.tagId ||
-                scope.filter?.toLowerCase() !== previous.filter?.toLowerCase()
-            )) {
+            if (
+                isDefined(previous) &&
+                result.note !== UNVALUED_ACCOUNTS_RESULT.note &&
+                (scope?.kind !== previous.kind ||
+                    !isPlainRecord(parameters.period) ||
+                    scope.monthStart !== parameters.period['from'] ||
+                    scope.groupBy !== previous.groupBy ||
+                    scope.categoryId !== previous.categoryId ||
+                    scope.accountId !== previous.accountId ||
+                    scope.tagId !== previous.tagId ||
+                    scope.filter?.toLowerCase() !== previous.filter?.toLowerCase())
+            ) {
                 return [clarifyPeriod(FINANCE_PERIOD_CLARIFICATION[language])];
             }
 
-            const answer = lookup.starter === true
-                ? formatFinanceStarterAnswer(tool, result, language)
-                : formatFinanceResult(result, tool, language, parameters);
+            const answer =
+                lookup.starter === true
+                    ? formatFinanceStarterAnswer(tool, result, language)
+                    : formatFinanceResult(result, tool, language, parameters);
 
             return answerEvents(tool, result, answer);
         };
@@ -380,9 +383,14 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
             if (isDefined(starter)) {
                 const [tool, language] = starter;
-                const parameters = tool === FinanceChatToolEnum.SPENDING_SUMMARY
-                    ? { period: FinancePeriodEnum.THIS_MONTH, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE } as const
-                    : {};
+                const parameters =
+                    tool === FinanceChatToolEnum.SPENDING_SUMMARY
+                        ? ({
+                              period: FinancePeriodEnum.THIS_MONTH,
+                              groupBy: FinanceGroupByEnum.CATEGORY,
+                              kind: SpendingKindEnum.EXPENSE
+                          } as const)
+                        : {};
 
                 return answerDirect({ tool, language, parameters, starter: true });
             }

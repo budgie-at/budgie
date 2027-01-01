@@ -80,7 +80,12 @@ describe('financeToolsetLayer', () => {
             const service = yield* FinanceChatService;
 
             const events = yield* Stream.runCollect(
-                service.ask({ history: [], question: 'What is my spending total for the current month?', today: '2026-06-15', baseCurrency: 'EUR' })
+                service.ask({
+                    history: [],
+                    question: 'What is my spending total for the current month?',
+                    today: '2026-06-15',
+                    baseCurrency: 'EUR'
+                })
             );
             const [request] = requests;
 

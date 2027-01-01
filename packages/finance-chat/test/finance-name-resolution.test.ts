@@ -263,9 +263,7 @@ describe('SpendingSummaryTool merchant fallback', () => {
         const lookup = Effect.flatMap(SpendingSummaryTool, tool => tool.run({ period: 'THIS_MONTH', filter: 'дружину' }));
 
         return Effect.gen(function* () {
-            const category = yield* lookup.pipe(
-                Effect.provide(makeToolLayer({ categories: [makeCategory(7, 'Дружина')], byMerchant }))
-            );
+            const category = yield* lookup.pipe(Effect.provide(makeToolLayer({ categories: [makeCategory(7, 'Дружина')], byMerchant })));
             const merchant = yield* lookup.pipe(Effect.provide(makeToolLayer({ byMerchant })));
 
             expect(category.note).toBe(FINANCE_TOOL_NOTE.NO_DATA);
@@ -279,11 +277,12 @@ describe('SpendingSummaryTool merchant fallback', () => {
 
     it.effect('prefers an exact merchant over partial names but preserves exact localized and ambiguous identities', () => {
         const lookups: number[] = [];
-        const byMerchant = () => Effect.sync(() => {
-            lookups.push(1);
+        const byMerchant = () =>
+            Effect.sync(() => {
+                lookups.push(1);
 
-            return [{ id: null, title: 'Starbucks', amount: 55_000_000, transactionCount: 11, isValued: true }];
-        });
+                return [{ id: null, title: 'Starbucks', amount: 55_000_000, transactionCount: 11, isValued: true }];
+            });
         const lookup = Effect.flatMap(SpendingSummaryTool, tool => tool.run({ period: 'THIS_MONTH', filter: 'Starbucks' }));
 
         return Effect.gen(function* () {
@@ -317,11 +316,12 @@ describe('SpendingSummaryTool merchant fallback', () => {
         const layer = makeToolLayer({
             accounts: [makeAccount(4, 'Travel card')],
             tags: [makeTag(9, 'Weekend')],
-            byMerchant: (_kind, _filters, instrumentId) => Effect.sync(() => {
-                lookups.push(instrumentId);
+            byMerchant: (_kind, _filters, instrumentId) =>
+                Effect.sync(() => {
+                    lookups.push(instrumentId);
 
-                return [{ id: null, title: 'Travel card shop', amount: 10_000_000, transactionCount: 1, isValued: true }];
-            })
+                    return [{ id: null, title: 'Travel card shop', amount: 10_000_000, transactionCount: 1, isValued: true }];
+                })
         });
 
         return Effect.gen(function* () {

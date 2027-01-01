@@ -167,7 +167,16 @@ describe('FinanceChatConversationService', () => {
             return Stream.succeed<FinanceChatEvent>({
                 type: FinanceChatEventEnum.ANSWER_DONE,
                 text: 'May total',
-                sources: [{ tool: FinanceChatToolEnum.SPENDING_SUMMARY, periods: [], resolvedPeriod: null, resolvedNames: ['Food'], visual: null, spendingScope }]
+                sources: [
+                    {
+                        tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+                        periods: [],
+                        resolvedPeriod: null,
+                        resolvedNames: ['Food'],
+                        visual: null,
+                        spendingScope
+                    }
+                ]
             });
         };
 

@@ -131,7 +131,11 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 messages.flatMap((message, index) => {
                     const previous = messages[index - 1];
 
-                    if (message.kind !== FinanceChatMessageKindEnum.ASSISTANT || message.isPartial || previous?.kind !== FinanceChatMessageKindEnum.USER) {
+                    if (
+                        message.kind !== FinanceChatMessageKindEnum.ASSISTANT ||
+                        message.isPartial ||
+                        previous?.kind !== FinanceChatMessageKindEnum.USER
+                    ) {
                         return [];
                     }
 

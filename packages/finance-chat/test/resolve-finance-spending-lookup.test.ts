@@ -49,7 +49,12 @@ describe('direct spending lookups', () => {
     ] as const)('preserves the user filter for %s', (question, filter) => {
         expect(lookup(question)).toMatchObject({
             tool: FinanceChatToolEnum.SPENDING_SUMMARY,
-            parameters: { period: FinancePeriodEnum.LAST_MONTH, kind: SpendingKindEnum.EXPENSE, groupBy: FinanceGroupByEnum.CATEGORY, filter }
+            parameters: {
+                period: FinancePeriodEnum.LAST_MONTH,
+                kind: SpendingKindEnum.EXPENSE,
+                groupBy: FinanceGroupByEnum.CATEGORY,
+                filter
+            }
         });
     });
 
@@ -122,24 +127,23 @@ describe('direct spending lookups', () => {
         expect(lookup(question)).toBe('Which two months should I compare? Include the year for each.');
     });
 
-    it.each([
-        'And the month before?',
-        'А місяцем раніше?',
-        'Und im Monat davor?',
-        'Et le mois précédent ?',
-        '¿Y el mes anterior?'
-    ])('moves back from the verified month across a year boundary for %s', question => {
-        expect(lookup(question, january)).toMatchObject({
-            previous: january,
-            parameters: { filter: 'Food', period: { from: '2025-12-01', to: '2025-12-31' } }
-        });
-    });
+    it.each(['And the month before?', 'А місяцем раніше?', 'Und im Monat davor?', 'Et le mois précédent ?', '¿Y el mes anterior?'])(
+        'moves back from the verified month across a year boundary for %s',
+        question => {
+            expect(lookup(question, january)).toMatchObject({
+                previous: january,
+                parameters: { filter: 'Food', period: { from: '2025-12-01', to: '2025-12-31' } }
+            });
+        }
+    );
 
     it('does not trust prose or skip over a later turn without a verified monthly scope', () => {
         const first = { question: 'What did I spend on food last month?', answer: '€500', spendingScope: january };
         const last = { question: 'What is my balance?', answer: '€999' };
 
-        expect(resolveFinanceSpendingLookup({ question: 'And the month before?', today: '2026-06-15', history: [first, last] })).toBe('Which month and spending should I look up?');
+        expect(resolveFinanceSpendingLookup({ question: 'And the month before?', today: '2026-06-15', history: [first, last] })).toBe(
+            'Which month and spending should I look up?'
+        );
     });
 
     it.each([
