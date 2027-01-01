@@ -1,5 +1,4 @@
-import { FinanceChatToolEnum, FinanceChatVisualKindEnum } from '@budgie/finance-chat';
-import { useLingui } from '@lingui/react/macro';
+import { FinanceChatVisualKindEnum } from '@budgie/finance-chat';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -13,7 +12,6 @@ interface Props {
 }
 
 export const FinanceChatVisual = ({ source }: Props) => {
-    const { t } = useLingui();
     const { visual } = source;
 
     if (!isDefined(visual)) {
@@ -24,7 +22,5 @@ export const FinanceChatVisual = ({ source }: Props) => {
         return <FinanceChatMonths months={visual.months} average={visual.average} symbol={visual.symbol} />;
     }
 
-    const heading = source.tool === FinanceChatToolEnum.RECURRING_CHARGES ? t`Monthly equivalents` : null;
-
-    return <FinanceChatAmounts rows={visual.rows} symbol={visual.symbol} heading={heading} />;
+    return <FinanceChatAmounts rows={visual.rows} symbol={visual.symbol} tool={source.tool} />;
 };

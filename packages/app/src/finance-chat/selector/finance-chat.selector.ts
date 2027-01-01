@@ -11,7 +11,7 @@ export const FinanceChatSelector = {
     AssistantRow: 'FinanceChat.Row.Assistant',
     Sources: 'FinanceChat.Sources',
     Months: 'FinanceChat.Months',
-    Amounts: 'FinanceChat.Amounts',
+    Amounts: (tool: string) => `FinanceChat.Amounts.${tool}`,
     ToolProgress: 'FinanceChat.ToolProgress',
     StreamingRow: 'FinanceChat.Row.Streaming',
     FallbackRow: 'FinanceChat.Row.Fallback',

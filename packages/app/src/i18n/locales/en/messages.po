@@ -1998,6 +1998,10 @@ msgstr "Analytics will appear once we can confirm your history is ready."
 msgid "and"
 msgstr "and"
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "and {hiddenCount} more"
+msgstr "and {hiddenCount} more"
+
 #: src/rule/hooks/use-rule-row-summary.hook.ts
 msgid "and +{extraCount}"
 msgstr "and +{extraCount}"
@@ -2344,6 +2348,7 @@ msgstr "Average payment"
 msgid "Average per month"
 msgstr "Average per month"
 
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Average spend"
 msgstr "Average spend"
@@ -2853,8 +2858,8 @@ msgid "bytes"
 msgstr "bytes"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Calculating your net worth…"
-msgstr "Calculating your net worth…"
+msgid "Calculating your savings plan…"
+msgstr "Calculating your savings plan…"
 
 #: src/recurring/components/recurring-pane-toolbar/recurring-pane-toolbar.tsx
 msgid "Calendar"
@@ -3181,6 +3186,10 @@ msgid "Checking your budgets…"
 msgstr "Checking your budgets…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your finances…"
+msgstr "Checking your finances…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
 msgstr "Checking your spending…"
 
@@ -3493,6 +3502,10 @@ msgstr "Comment"
 #: src/@generic/component/currency-selector-modal-content/currency-selector-modal-content.tsx
 msgid "Common"
 msgstr "Common"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Comparing monthly spending…"
+msgstr "Comparing monthly spending…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Comparing periods…"
@@ -5478,6 +5491,7 @@ msgstr "Expense"
 msgid "Expense, income or transfer"
 msgstr "Expense, income or transfer"
 
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
 #: src/runway/component/runway-history-legend/runway-history-legend.tsx
 #: src/transaction/hook/use-transaction-filter-page-title.hook.ts
@@ -5656,6 +5670,10 @@ msgstr "Filters"
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 msgid "Filters · {activeCount}"
 msgstr "Filters · {activeCount}"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Financial overview"
+msgstr "Financial overview"
 
 #: src/brokerage/component/security-selector-modal-content/security-selector-modal-content.tsx
 msgid "Find a stock or ETF"
@@ -6313,6 +6331,7 @@ msgstr "Includes estimated values."
 
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 #: src/category/components/stats-by-categories-panel/stats-by-categories-panel.tsx
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/recurring/components/recurring-form-kind-field/recurring-form-kind-field.tsx
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
@@ -7112,6 +7131,10 @@ msgstr "Monthly average"
 msgid "Monthly budget"
 msgstr "Monthly budget"
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Monthly equivalents"
+msgstr "Monthly equivalents"
+
 #: src/runway/component/runway-history-chart/runway-history-chart.tsx
 msgid "Monthly history"
 msgstr "Monthly history"
@@ -7257,10 +7280,6 @@ msgstr "Net"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Net worth"
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Net worth and runway"
-msgstr "Net worth and runway"
 
 #: src/market-data/hook/use-market-chart-accessibility.hook.ts
 msgid "Net worth chart, {rangeLabel}"
@@ -8268,6 +8287,7 @@ msgstr "Original transaction"
 #: src/budget/components/budget-period-recap-rollover/budget-period-recap-rollover.tsx
 #: src/budget/components/budget-period-summary/budget-period-summary.tsx
 #: src/budget/service/budget-alert-monitor.service.ts
+#: src/finance-chat/component/finance-chat-amount-row/finance-chat-amount-row.tsx
 #: src/transaction/hook/use-transaction-filter-page-title.hook.ts
 msgid "Other"
 msgstr "Other"
@@ -9646,6 +9666,7 @@ msgstr "Saved when you tap Save changes"
 
 #: src/account/constant/account-kind-title.constant.ts
 #: src/account/constant/account-type.constant.ts
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/onboarding/constant/onboarding-account-options.constant.ts
 msgid "Savings"
 msgstr "Savings"
@@ -10099,6 +10120,10 @@ msgstr "Show less"
 msgid "Show list"
 msgstr "Show list"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Show my spending by month."
+msgstr "Show my spending by month."
+
 #: src/account/component/account-switch-field/account-switch-field.tsx
 msgid "Show on Home"
 msgstr "Show on Home"
@@ -10312,6 +10337,10 @@ msgstr "Speak an expense and Budgie fills in the transaction."
 #: src/tag/components/stats-by-tags-panel/stats-by-tags-panel.tsx
 msgid "Spending"
 msgstr "Spending"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Spending by month"
+msgstr "Spending by month"
 
 #: src/settings/components/budget-widget-toggle/budget-widget-toggle.tsx
 msgid "Spending left below your balance"
@@ -12210,14 +12239,6 @@ msgstr "What do you want to track?"
 msgid "What is it?"
 msgstr "What is it?"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "What is my net worth?"
-msgstr "What is my net worth?"
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "What subscriptions do I pay for?"
-msgstr "What subscriptions do I pay for?"
-
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "What's driving it"
@@ -12254,6 +12275,10 @@ msgstr "Where the payment happened"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Which bank is the statement from?"
 msgstr "Which bank is the statement from?"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Which bills are coming up?"
+msgstr "Which bills are coming up?"
 
 #: src/account/component/debt-account-contact-field/debt-account-contact-field.tsx
 msgid "Who do you owe?"

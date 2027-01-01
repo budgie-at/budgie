@@ -20,7 +20,7 @@ export const FinanceChatAmountRow = ({ row, symbol }: Props) => {
     const { t } = useLingui();
     const formatDigits = useDisplayFormatDigits();
 
-    const title = row.title ?? t`Uncategorized`;
+    const title = row.title ?? t`Other`;
 
     if (isDefined(row.limit)) {
         const tone = row.amount > row.limit ? 'destructive' : 'positive';

@@ -203,6 +203,14 @@ async function awaitFinanceChatAnswer(ctx: Ctx): Promise<void> {
     await expect(sources).toBeVisible({ timeout: 120_000 });
 }
 
+async function showFinanceChatAnswer(ctx: Ctx, suggestion: number, visual: string): Promise<void> {
+    await openFinanceChat(ctx, 600_000);
+    await b.tapId(ctx, `FinanceChat.Suggestion.${suggestion}`);
+    await awaitFinanceChatAnswer(ctx);
+    await b.expectId(ctx, 'FinanceChat.Row.Assistant', 10_000);
+    await b.expectId(ctx, `FinanceChat.${visual}`, 10_000);
+}
+
 async function typeMerchant(ctx: Ctx, title: string): Promise<void> {
     await open(ctx, 'budgie://create-transaction/expense', 'TransactionForm.MerchantInput');
     await b.byId(ctx.screen, 'TransactionForm.MerchantInput').pressSequentially(title);
@@ -626,15 +634,9 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await b.expectId(ctx, 'FinanceChat.Suggestion.0', 10_000);
         }
     },
-    'finance-chat-answer-1': {
-        smoke: false,
-        run: async ctx => {
-            await openFinanceChat(ctx, 600_000);
-            await b.tapId(ctx, 'FinanceChat.Suggestion.1');
-            await awaitFinanceChatAnswer(ctx);
-            await b.expectId(ctx, 'FinanceChat.Row.Assistant', 10_000);
-        }
-    },
+    'finance-chat-answer-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 1, 'Amounts.BUDGET_STATUS') },
+    'finance-chat-bills-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 2, 'Amounts.RECURRING_CHARGES') },
+    'finance-chat-months-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 3, 'Months') },
     'finance-chat-model-1': {
         smoke: false,
         run: async ctx => {
