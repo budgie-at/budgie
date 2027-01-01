@@ -222,6 +222,15 @@ export class HouseholdZoneMoveService extends Context.Service<HouseholdZoneMoveS
 
                     if (oldHome !== newHome) {
                         yield* enqueueMove(SyncRecordTypeEnum.TRANSACTION, first.transactionSyncId, oldHome, newHome);
+
+                        if (
+                            first.isEntriesPending === 1 &&
+                            newHome === HOUSEHOLD_SYNC_ZONE &&
+                            transactionEntries.some(entry => entry.entryZone === newHome)
+                        ) {
+                            yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, newHome, first.transactionSyncId, ['transaction_entries']);
+                        }
+
                         yield* outboxRepository.enqueueSourcesOf(transactionId);
                     } else if (isEntryChanged || isRejectedGroupMisaligned) {
                         yield* enqueueSave(SyncRecordTypeEnum.TRANSACTION, newHome, first.transactionSyncId, [

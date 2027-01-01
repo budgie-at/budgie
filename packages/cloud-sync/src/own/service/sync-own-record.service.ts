@@ -23,17 +23,18 @@ import { SYNC_RECORD_ORDER } from '../constant/sync-record-order.constant';
 import { SYNC_REQUIRED_TABLES } from '../constant/sync-required-tables.constant';
 import { SYNC_UNIT_COLUMNS } from '../constant/sync-unit-columns.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
+import { SYNC_VALUATION_FIELDS } from '../constant/sync-valuation-fields.constant';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
 import { SyncMarkRepository } from '../repository/sync-mark.repository';
 import { buildSyncMergeGraph } from '../utils/build-sync-merge-graph.util';
 import { getMergeParent } from '../utils/get-merge-parent.util';
-import { isLaterSyncStamp } from '../utils/is-later-sync-stamp.util';
 import { isSyncDocGone } from '../utils/is-sync-doc-gone.util';
 import { keepMissingReferences } from '../utils/keep-missing-references.util';
 import { listMergeSources } from '../utils/list-merge-sources.util';
 import { listSyncClaims } from '../utils/list-sync-claims.util';
 import { listSyncReferences } from '../utils/list-sync-references.util';
 import { omitSyncFields } from '../utils/omit-sync-fields.util';
+import { pickLaterSyncUnits } from '../utils/pick-later-sync-units.util';
 import { projectSyncFields } from '../utils/project-sync-fields.util';
 import { readSyncLines } from '../utils/read-sync-lines.util';
 import { resolveSyncAccounts } from '../utils/resolve-sync-accounts.util';
@@ -41,6 +42,7 @@ import { splitSyncUnits } from '../utils/split-sync-units.util';
 
 import { SyncRowReader } from './sync-row-reader.service';
 import { SyncRowWriter } from './sync-row-writer.service';
+import { SyncTransferMoveService } from './sync-transfer-move.service';
 
 import type { EncodedSyncFieldsType } from '../../mapping/type/encoded-sync-fields.type';
 import type { SyncAggregateRecordType } from '../../mapping/type/sync-aggregate-record-type.type';
@@ -57,6 +59,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const pendingRepository = yield* SyncPendingRepository;
         const rowReader = yield* SyncRowReader;
         const rowWriter = yield* SyncRowWriter;
+        const transferMoves = yield* SyncTransferMoveService;
         const getInstallId = yield* CloudSyncInstallId;
         const batchSize = 200;
         const sharingRecordType = 'Sharing';
@@ -64,19 +67,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const linkedUnits = new Set<string>([SYNC_UNIT.CORE, SYNC_UNIT.CATEGORY, SYNC_UNIT.INTO, SYNC_UNIT.GONE]);
         const userUnits = new Set<string>([SYNC_UNIT.GONE, SYNC_UNIT.INTO, ...Object.keys(SYNC_CLAIM_NAMES)]);
 
-        const pickLaterSyncUnits = (doc: SyncDocType, other: SyncDocType): SyncDocType =>
-            Object.fromEntries(
-                Object.entries(doc).filter(([unit, cell]) => {
-                    const otherCell = other[unit];
-
-                    return isDefined(cell) && (!isDefined(otherCell) || isLaterSyncStamp(cell[1], otherCell[1]));
-                })
-            );
-
-        const valuationFields = ['baseInstrumentCode', 'baseInstrumentCodeDefinition', 'baseExchangeRate', 'baseAmount'];
-
         const toComparableLines = (unit: EncodedSyncFieldsType) =>
-            readSyncLines(unit['entries']).map(line => omitSyncFields(line, valuationFields));
+            readSyncLines(unit['entries']).map(line => omitSyncFields(line, SYNC_VALUATION_FIELDS));
 
         const isSameSyncUnit = (unit: string, value: EncodedSyncFieldsType = {}, other: EncodedSyncFieldsType = {}): boolean =>
             unit === SYNC_UNIT.GONE
@@ -374,11 +366,16 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             yield* saveWaiting(recordType, new Map([...edits].map(([syncId, edit]) => [syncId, omitArchive(edit)])));
             yield* markRepository.forgetChanges(PERSONAL_SYNC_ZONE, readable);
             yield* isNotEmptyArray(unreadable) ? markRepository.markUnreadable(recordType, unreadable) : Effect.void;
-            yield* pendingRepository.removePendingBatch(
-                readable
+            yield* pendingRepository.removePendingBatch([
+                ...readable
                     .filter(syncId => marks.has(syncId) && !actualUnits.has(syncId))
-                    .map(syncId => ({ syncZone: PERSONAL_SYNC_ZONE, syncId }))
-            );
+                    .map(syncId => ({ syncZone: PERSONAL_SYNC_ZONE, syncId })),
+                ...[...edits]
+                    .filter(
+                        ([, edit]) => isDefined(edit[SYNC_UNIT.CORE]) || isDefined(edit[SYNC_UNIT.GONE]) || isDefined(edit[SYNC_UNIT.INTO])
+                    )
+                    .map(([syncId]) => ({ syncZone: SyncDocStoreEnum.OWN, syncId }))
+            ]);
             const released = [...edits].map(([syncId, edit]) =>
                 Object.fromEntries(Object.entries(docs.get(syncId) ?? {}).filter(([unit]) => isDefined(edit[unit])))
             );
@@ -435,17 +432,21 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             return [...unreadable];
         });
 
-        const confirm = Effect.fnUntraced(function* (records: readonly SyncStoredDocInterface[]) {
-            const syncIds = records.map(({ syncId }) => syncId);
-            const waiting = yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, syncIds);
-            const own = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, syncIds);
-            const previous = [...waiting, ...own];
+        const confirm = Effect.fnUntraced(function* (incoming: readonly SyncStoredDocInterface[], isReceived: boolean = false) {
+            const ids = incoming.map(({ syncId }) => syncId);
+            const local = yield* docRepository.findDocs(SyncDocStoreEnum.WAITING, ids);
+            const own = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, ids);
+            const { records, waiting } = isReceived
+                ? yield* transferMoves.merge(incoming, local, own)
+                : { records: incoming, waiting: local };
+            const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
+            const syncIds = [...confirmed.keys()];
+            const previous = [...waiting, ...own.filter(row => confirmed.has(row.syncId))];
             const changedIds = [...new Set([...syncIds, ...previous.map(({ doc }) => getMergeParent(doc)).filter(isDefined)])];
             const touched = [...changedIds, ...(yield* docRepository.findDebtEventIds(changedIds))];
             const endedIds = records
                 .filter(({ recordType, doc }) => recordType === accountType && isDefined(doc[SYNC_UNIT.GONE]))
                 .map(({ syncId }) => syncId);
-            const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
             const open = waiting.map(row => ({
                 ...row,
                 doc: pickLaterSyncUnits(row.doc, confirmed.get(row.syncId) ?? {})
@@ -463,6 +464,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 ? markRepository.markAllCopies
                 : markRepository.markCopies([
                       ...touched,
+                      ...ids.filter(id => !confirmed.has(id)),
                       ...(yield* docRepository.findClaims(claims, [SyncDocStoreEnum.OWN])).map(({ syncId }) => syncId)
                   ]);
 
@@ -477,7 +479,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 yield* Db.transaction(
                     Effect.gen(function* () {
                         const unreadable = yield* absorb();
-                        const { touched, claims, endedIds } = yield* confirm(records);
+                        const resumedRecords = yield* transferMoves.resume(records);
+                        const { touched, claims, endedIds } = yield* confirm(resumedRecords, true);
                         const named = isNotEmptyArray(endedIds) ? yield* docRepository.findNamingAccounts(endedIds) : [];
                         const debtEventIds = yield* docRepository.findDebtEventIds(named);
                         const projected = yield* projectClaimants(claims, [...touched, ...named, ...debtEventIds]);
@@ -558,7 +561,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             SyncMarkRepository.layer,
             SyncPendingRepository.layer,
             SyncRowReader.layer,
-            SyncRowWriter.layer
+            SyncRowWriter.layer,
+            SyncTransferMoveService.layer
         ])
     );
 }

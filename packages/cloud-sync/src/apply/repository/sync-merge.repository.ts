@@ -1,4 +1,4 @@
-import { Db, PERSONAL_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE } from '@budgie/contracts';
+import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -45,6 +45,12 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
             );
 
         return {
+            canMoveSharedEntry: (previousId: number, accountId: number) =>
+                Db.unsafeRead<{ readonly id: number }>(
+                    `SELECT a.id FROM accounts a INNER JOIN accounts previous ON previous.id = ? AND previous.instrument_id = a.instrument_id
+                        WHERE a.id = ? AND a.sync_zone = ? AND a.deleted_at IS NULL AND a.is_active = 1 AND a.is_external = 0`,
+                    [previousId, accountId, HOUSEHOLD_SYNC_ZONE]
+                ).pipe(Effect.map(isNotEmptyArray)),
             hasSameInstrument: (accountLocalIds: readonly number[]) =>
                 Db.unsafeRead<{ readonly total: number }>(
                     `SELECT COUNT(DISTINCT instrument_id) AS total FROM accounts WHERE id ${IN_IDS}`,

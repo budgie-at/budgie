@@ -5,6 +5,7 @@ import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
+    SyncOutboxOperationEnum,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
 import { and, eq } from 'drizzle-orm';
@@ -84,6 +85,18 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
                             AND a.sync_id NOT IN (SELECT value FROM json_each(?))`,
                     [ruleId, JSON.stringify(sharedAccountIds)]
                 ).pipe(Effect.map(isNotEmptyArray)),
+            findQueuedPersonalAccount: (transactionId: number) =>
+                Db.unsafeRead<{ readonly syncId: string }>(
+                    `SELECT a.sync_id AS syncId FROM transactions t
+                        INNER JOIN sync_outbox o ON o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
+                        INNER JOIN accounts a ON a.id IN (t.from_account_id, t.to_account_id)
+                        WHERE t.id = ? AND o.operation = '${SyncOutboxOperationEnum.SAVE}' AND o.changed_columns LIKE '%"transaction_entries"%'
+                            AND a.sync_zone = '${PERSONAL_SYNC_ZONE}' AND a.deleted_at IS NULL
+                            AND ((a.id = t.from_account_id AND o.changed_columns LIKE '%"from_account_id"%')
+                                OR (a.id = t.to_account_id AND o.changed_columns LIKE '%"to_account_id"%'))
+                        LIMIT 1`,
+                    [transactionId]
+                ).pipe(Effect.map(rows => rows.at(0)?.syncId ?? null)),
             findUnseenShare: (accountSyncIds: readonly string[]) =>
                 Db.unsafeRead<{ readonly syncId: string; readonly isUnshared: number }>(
                     `WITH named(sync_id) AS (SELECT value FROM json_each(?1))

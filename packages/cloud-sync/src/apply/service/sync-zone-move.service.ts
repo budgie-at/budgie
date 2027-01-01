@@ -27,6 +27,8 @@ import { readStoredMovedTo } from '../utils/read-stored-moved-to.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
+import { SyncEntryApplyService } from './sync-entry-apply.service';
+
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
 import type { SyncApplyUnitInterface } from '../interface/sync-apply-unit.interface';
 
@@ -35,6 +37,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
         const repository = yield* SyncApplyRepository;
         const recordRepository = yield* SyncRecordRepository;
         const outboxRepository = yield* SyncOutboxRepository;
+        const entryApplyService = yield* SyncEntryApplyService;
         const ownershipRepository = yield* SyncAccountOwnershipRepository;
         const jsonRecord = Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.fromJsonString);
 
@@ -83,6 +86,12 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const isMergedElsewhere = after.has(mergeParentProperty) && isReferenceChanged(mergeParentProperty);
             const isAccountEdited = accountColumns.some(column => editedColumns.includes(column));
             const isMoneyOvertaken = ['fromAccountId', 'toAccountId'].some(isReferenceChanged) || (isMergedElsewhere && isAccountEdited);
+            const isSeparateMove =
+                isMoneyOvertaken &&
+                !isMergedElsewhere &&
+                recordType === SyncRecordTypeEnum.TRANSACTION &&
+                editedColumns.includes('transaction_entries') &&
+                (yield* entryApplyService.canKeepAccountMove(unit.decoded, sourceLocalId));
             const isKeptPrivate =
                 recordType === SyncRecordTypeEnum.RULE &&
                 syncZone === HOUSEHOLD_SYNC_ZONE &&
@@ -99,7 +108,9 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                             !column.startsWith(SYNC_MOVED_FROM_MARKER_PREFIX) &&
                             !(isMergedElsewhere && column === mergeParentColumn) &&
                             !(isKeptPrivate && column === 'rule_actions') &&
-                            (!isMoneyOvertaken || ['title', 'comment'].includes(column))
+                            (!isMoneyOvertaken ||
+                                ['title', 'comment'].includes(column) ||
+                                (isSeparateMove && column === 'transaction_entries'))
                     )
                 )
             });
@@ -263,10 +274,15 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const personal = yield* repository.findRow('transactions', PERSONAL_SYNC_ZONE, recordName);
 
             const unseen = yield* ownershipRepository.findUnseenShare(findAccounts(decoded));
-            const isAwaited = !isDefined(personal) || unseen?.isUnshared === 1;
+            const queuedAccount =
+                !isDefined(unseen) && isFetching && isDefined(personal) && entryApplyService.isSharedTransfer(decoded)
+                    ? yield* ownershipRepository.findQueuedPersonalAccount(personal.localRowId)
+                    : null;
+            const key = unseen?.syncId ?? queuedAccount;
+            const isAwaited = !isDefined(personal) || unseen?.isUnshared === 1 || isDefined(queuedAccount);
 
-            return isDefined(unseen) && (isFetching || !isAwaited)
-                ? { column: '', tableName: 'accounts', kind: SyncReferenceKindEnum.SYNC_ID, key: unseen.syncId, isAwaited }
+            return isDefined(key) && (isFetching || !isAwaited)
+                ? { column: '', tableName: 'accounts', kind: SyncReferenceKindEnum.SYNC_ID, key, isAwaited }
                 : null;
         });
 
@@ -276,6 +292,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
     static readonly layer = Layer.effect(SyncZoneMoveService, SyncZoneMoveService.make).pipe(
         Layer.provide([
             SyncApplyRepository.layer,
+            SyncEntryApplyService.layer,
             SyncAccountOwnershipRepository.layer,
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer

@@ -1,18 +1,21 @@
 import { UnconsolidationService } from '@budgie/consolidation';
 import {
     CategoryRepository,
+    CategorySourceEnum,
     HOUSEHOLD_SYNC_ZONE,
     isPreExistingCanonical,
     PERSONAL_SYNC_ZONE,
     SyncApplyStateRepository,
     SyncRecordTypeEnum,
-    TransactionConsolidationTypeEnum
+    TransactionConsolidationTypeEnum,
+    TransactionEntryKindEnum,
+    TransactionEntryTypeEnum
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isNumber } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isEmptyString, isNotEmptyArray, isNotEmptyString, isNumber } from '@rnw-community/shared';
 
 import { deriveTransactionLinkId } from '../../mapping/utils/derive-transaction-link-id.util';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
@@ -23,9 +26,11 @@ import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { decideMergeParent } from '../utils/decide-merge-parent.util';
+import { isSameEntryContent } from '../utils/is-same-entry-content.util';
 
 import type { DecodedSyncRecordInterface } from '../../mapping/interface/decoded-sync-record.interface';
 import type { SyncRowReferenceInterface } from '../../mapping/interface/sync-row-reference.interface';
+import type { SyncEntrySetInputInterface } from '../interface/sync-entry-set-input.interface';
 import type { SyncMergeParentContextInterface } from '../interface/sync-merge-parent-context.interface';
 import type { SyncCellType } from '../type/sync-cell.type';
 import type { SyncResolutionsType } from '../type/sync-resolutions.type';
@@ -193,8 +198,112 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
             return yield* Effect.forEach(accounts, ({ id, syncId }) => releaseAccount(id, syncId, families));
         });
 
+        const bankFields = ['externalId', 'operationInstrumentId', 'operationAmount', 'toIban', 'mccCategoryId', 'providerBalance'];
+        const isMovedEntry = (
+            original: SyncEntrySetInputInterface['local'][number],
+            moved: SyncEntrySetInputInterface['local'][number],
+            externalId: unknown
+        ) => {
+            const isPrincipal = original['type'] !== TransactionEntryTypeEnum.FEE;
+            const isBlankIdCleared = isPrincipal && isEmptyString(original['externalId']) && !isDefined(moved['externalId']);
+            const isChosen = isPrincipal && moved['categorySource'] === CategorySourceEnum.USER && isNumber(moved['categoryId']);
+            const isCleared =
+                isPrincipal &&
+                isNotEmptyString(externalId) &&
+                original['externalId'] === externalId &&
+                isDefined(original['operationInstrumentId']) === isDefined(original['operationAmount']) &&
+                bankFields.every(field => !isDefined(moved[field])) &&
+                moved['exchangeRate'] === 1;
+
+            return isSameEntryContent(
+                [moved],
+                [original],
+                property =>
+                    property !== 'accountId' &&
+                    !(isBlankIdCleared && property === 'externalId') &&
+                    !(isChosen && ['categoryId', 'categorySource'].includes(property)) &&
+                    !(isCleared && (property === 'exchangeRate' || bankFields.includes(property)))
+            );
+        };
+
+        const findMove = (
+            base: SyncEntrySetInputInterface['local'],
+            edited: SyncEntrySetInputInterface['local'],
+            other: SyncEntrySetInputInterface['local'],
+            externalId: unknown
+        ) => {
+            const byId = new Map(edited.map(row => [row['syncId'], row]));
+            const principal = base.find(
+                ({ type, syncId, accountId }) => type !== TransactionEntryTypeEnum.FEE && byId.get(syncId)?.['accountId'] !== accountId
+            );
+
+            if (!isDefined(principal)) {
+                return null;
+            }
+
+            const previousId = principal['accountId'];
+            const accountId = byId.get(principal['syncId'])?.['accountId'];
+            const rows = [];
+
+            for (const original of base.filter(row => row['accountId'] === previousId)) {
+                const moved = byId.get(original['syncId']);
+                const unchanged = other.find(row => row['syncId'] === original['syncId']);
+
+                if (
+                    !isDefined(moved) ||
+                    moved['accountId'] !== accountId ||
+                    !isDefined(unchanged) ||
+                    !isSameEntryContent([unchanged], [original]) ||
+                    !isMovedEntry(original, moved, externalId)
+                ) {
+                    return null;
+                }
+
+                rows.push(moved);
+            }
+
+            return { previousId, accountId, rows };
+        };
+
         return {
             releaseAccounts,
+            findOppositeMove: Effect.fn('SyncMergeService.findOppositeMove')(function* (
+                base: SyncEntrySetInputInterface['local'],
+                local: SyncEntrySetInputInterface['local'],
+                server: SyncEntrySetInputInterface['server'],
+                externalId: unknown
+            ) {
+                if (
+                    base.length !== (base.some(row => row['type'] === TransactionEntryTypeEnum.FEE) ? 3 : 2) ||
+                    local.length !== base.length ||
+                    server.length !== base.length ||
+                    new Set(base.map(row => row['syncId'])).size !== base.length ||
+                    ![TransactionEntryTypeEnum.CREDIT, TransactionEntryTypeEnum.DEBIT].every(type =>
+                        base.some(row => row['type'] === type)
+                    ) ||
+                    base.some(
+                        ({ syncId, kind, deletedAt }) =>
+                            !isNotEmptyString(syncId) || kind !== TransactionEntryKindEnum.PRIMARY || isDefined(deletedAt)
+                    )
+                ) {
+                    return null;
+                }
+
+                const here = findMove(base, local, server, externalId);
+                const there = findMove(base, server, local, externalId);
+
+                return isNumber(here?.previousId) &&
+                    isNumber(here.accountId) &&
+                    isNumber(there?.previousId) &&
+                    isNumber(there.accountId) &&
+                    here.previousId !== there.previousId &&
+                    here.rows.length + there.rows.length === base.length &&
+                    here.accountId !== there.accountId &&
+                    (yield* repository.canMoveSharedEntry(here.previousId, here.accountId)) &&
+                    (yield* repository.canMoveSharedEntry(there.previousId, there.accountId))
+                    ? there.rows
+                    : null;
+            }),
             releaseCascades: Effect.fn('SyncMergeService.releaseCascades')(function* (tableName: string, localId: number, syncId: string) {
                 const isReturning = tableName === 'accounts' && (yield* ownershipRepository.isOwnShared(localId));
 

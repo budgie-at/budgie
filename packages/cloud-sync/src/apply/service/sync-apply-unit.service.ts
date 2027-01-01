@@ -334,7 +334,10 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                 };
                 const childResult =
                     tableName === entriesTable
-                        ? yield* entryApplyService.sync(unit, parentLocalId, false, context)
+                        ? yield* entryApplyService.sync(unit, parentLocalId, false, {
+                              ...context,
+                              isFromPersonal: changedColumns.includes(`${SYNC_MOVED_FROM_MARKER_PREFIX}${PERSONAL_SYNC_ZONE}`)
+                          })
                         : {
                               ...(yield* childApplyService.syncChildTable(unit, tableName, parentLocalId, context)),
                               leftMergeIds: [],
@@ -391,6 +394,7 @@ export class SyncApplyUnitService extends Context.Service<SyncApplyUnitService>(
                     baseRows: new Map(),
                     baseEntries: null,
                     isUploaded: false,
+                    isFromPersonal: false,
                     isHalfReturning: false,
                     isGated: false,
                     isMoved: true,
