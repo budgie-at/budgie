@@ -13,6 +13,7 @@ import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
+import * as Logger from 'effect/Logger';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 import * as Stream from 'effect/Stream';
 import * as TestClock from 'effect/testing/TestClock';
@@ -446,8 +447,14 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(ask)));
     });
 
-    it.effect('maps a defect to an unknown error row', () =>
-        Effect.gen(function* () {
+    it.effect('maps a defect to an unknown error row and logs its cause once', () => {
+        const defect = new Error('boom');
+        const logged: unknown[] = [];
+        const logger = Logger.make(({ logLevel, message }) => {
+            logged.push({ logLevel, message });
+        });
+
+        return Effect.gen(function* () {
             const service = yield* FinanceChatConversationService;
 
             yield* service.ask('Boom');
@@ -457,8 +464,16 @@ describe('FinanceChatConversationService', () => {
                 { kind: FinanceChatMessageKindEnum.USER },
                 { kind: FinanceChatMessageKindEnum.ERROR, failure: FinanceChatFailureEnum.UNKNOWN, question: 'Boom' }
             ]);
-        }).pipe(Effect.provide(testLayer(() => Stream.die(new Error('boom')))))
-    );
+            expect(logged).toEqual([{ logLevel: 'Error', message: [defect] }]);
+        }).pipe(
+            Effect.provide(
+                Layer.merge(
+                    testLayer(() => Stream.die(defect)),
+                    Logger.layer([logger])
+                )
+            )
+        );
+    });
 
     it.effect('notes a model switch once, before the question whose answer it changes', () =>
         Effect.gen(function* () {
