@@ -28,6 +28,8 @@ interface Props {
 }
 
 const CONDITION_ENTERING = skipOnAndroid(MOTION_FADE_IN);
+const CONDITION_LAYOUT = skipOnAndroid(MOTION_LAYOUT);
+const CONDITION_EXITING = skipOnAndroid(MOTION_FADE_OUT);
 const CONTINUOUS_CORNERS = { borderCurve: 'continuous' } as const;
 
 export const RuleConditionRow = ({ index, isExpanded, canRemove, onExpand, onRemove }: Props) => {
@@ -61,7 +63,7 @@ export const RuleConditionRow = ({ index, isExpanded, canRemove, onExpand, onRem
     ) : null;
 
     return (
-        <Animated.View testID={RuleConditionRowSelector.Row(index)} layout={MOTION_LAYOUT} exiting={MOTION_FADE_OUT}>
+        <Animated.View testID={RuleConditionRowSelector.Row(index)} layout={CONDITION_LAYOUT} exiting={CONDITION_EXITING}>
             <View className="absolute top-0 right-0 left-[16px] h-hairline bg-surface-separator" pointerEvents="none" />
             {hasConnector ? (
                 <View
