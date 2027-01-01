@@ -1,4 +1,4 @@
-import { logAndContinue, SettingsRepository } from '@budgie/contracts';
+import { SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -121,7 +121,7 @@ export class AiCoordinatorService extends Context.Service<AiCoordinatorService>(
                         yield* FiberHandle.clear(releaseTimer);
                         const { isSuspended } = appAtomRegistry.get(aiCoordinatorSnapshotAtom);
                         if (isSuspended) {
-                            yield* logAndContinue(stopSubsystems());
+                            yield* stopSubsystems();
                             patchAtom(aiCoordinatorSnapshotAtom, { isSuspended: false });
                         }
                         yield* Effect.forEach(drainers, drainer => drainer.schedule(), { discard: true });
@@ -189,7 +189,7 @@ export class AiCoordinatorService extends Context.Service<AiCoordinatorService>(
         return {
             start: Effect.fn('AiCoordinatorService.start')(() => lifecycle.withPermit(Effect.uninterruptible(start()))),
             restart: Effect.fn('AiCoordinatorService.restart')(() =>
-                lifecycle.withPermit(Effect.uninterruptible(Effect.andThen(logAndContinue(stop()), start())))
+                lifecycle.withPermit(Effect.uninterruptible(Effect.andThen(stop(), start())))
             ),
             stop: Effect.fn('AiCoordinatorService.stop')(() => lifecycle.withPermit(Effect.uninterruptible(stop())))
         };

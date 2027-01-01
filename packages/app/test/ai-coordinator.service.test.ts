@@ -8,7 +8,6 @@ import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as Layer from 'effect/Layer';
 import * as Atom from 'effect/reactivity/Atom';
 import * as Semaphore from 'effect/Semaphore';
-import { AppState } from 'react-native';
 
 import { emptyFn } from '@rnw-community/shared';
 
@@ -117,37 +116,6 @@ describe('AiCoordinatorService lifecycle', () => {
 
             expect(Exit.isFailure(stopExit)).toBe(true);
             expect(counters.downloadStarts).toBe(2);
-        }).pipe(Effect.provide(testLayer))
-    );
-
-    it.live('starts again when the stop inside a restart fails', () =>
-        Effect.gen(function* () {
-            appAtomRegistry.set(aiCoordinatorSnapshotAtom, { isAvailable: true, isSuspended: false });
-            counters.residencySuspends = 0;
-            const coordinator = yield* AiCoordinatorService;
-            yield* coordinator.start();
-            const downloadStartsBefore = counters.downloadStarts;
-            yield* Effect.exit(coordinator.restart());
-
-            expect(counters.residencySuspends).toBe(1);
-            expect(counters.downloadStarts).toBe(downloadStartsBefore + 1);
-        }).pipe(Effect.provide(testLayer))
-    );
-
-    it.live('resumes when the stop on the return to the app fails', () =>
-        Effect.gen(function* () {
-            appAtomRegistry.set(aiCoordinatorSnapshotAtom, { isAvailable: true, isSuspended: false });
-            counters.residencySuspends = 0;
-            const addEventListener = vi.spyOn(AppState, 'addEventListener');
-            const coordinator = yield* AiCoordinatorService;
-            yield* coordinator.start();
-            appAtomRegistry.update(aiCoordinatorSnapshotAtom, snapshot => ({ ...snapshot, isSuspended: true }));
-            addEventListener.mock.lastCall?.[1]('active');
-            yield* Effect.sleep(20);
-
-            expect(counters.residencySuspends).toBe(1);
-            expect(appAtomRegistry.get(aiCoordinatorSnapshotAtom).isSuspended).toBe(false);
-            addEventListener.mockRestore();
         }).pipe(Effect.provide(testLayer))
     );
 
