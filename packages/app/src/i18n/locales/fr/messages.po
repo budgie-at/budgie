@@ -7600,6 +7600,10 @@ msgstr "Aucun résultat pour « {query} »"
 msgid "No rules match “{search}”"
 msgstr "Aucune règle ne correspond à « {search} »"
 
+#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
+msgid "No run-out expected within five years."
+msgstr "Pas d’épuisement prévu d’ici cinq ans."
+
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "No shared contacts"
 msgstr "Aucun contact partagé"
@@ -8309,7 +8313,7 @@ msgstr "Plus de"
 
 #: src/runway/component/runway-pill/runway-pill.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
-msgid "Over {duration} yr"
+msgid "Over {duration} yr left"
 msgstr "{duration, plural, one {Plus de # an} other {Plus de # ans}}"
 
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx

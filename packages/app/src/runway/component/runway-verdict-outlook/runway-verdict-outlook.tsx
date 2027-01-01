@@ -31,17 +31,15 @@ export const RunwayVerdictOutlook = ({ computation }: Props) => {
               })
           })
         : t`Covered by your liquid balance.`;
-    const runOutLine = isNotEmptyString(runOutDate) ? t`Runs out around ${runOutDate}.` : '';
+    const runOutLine = isNotEmptyString(runOutDate) ? t`Runs out around ${runOutDate}.` : t`No run-out expected within five years.`;
     const burningLine = isPositiveNumber(runwayMonths) ? runOutLine : t`Your balance is already below zero.`;
     const outlookLine = isPositive ? coverLine : burningLine;
 
     return (
         <View className="gap-y-xs">
-            {isNotEmptyString(outlookLine) ? (
-                <Text maxFontSizeMultiplier={RUNWAY_MAX_FONT_SIZE_MULTIPLIER} className="text-[15px] text-primary">
-                    {outlookLine}
-                </Text>
-            ) : null}
+            <Text maxFontSizeMultiplier={RUNWAY_MAX_FONT_SIZE_MULTIPLIER} className="text-[15px] text-primary">
+                {outlookLine}
+            </Text>
 
             {isRunwayCryptoIncluded ? (
                 <Text testID={RunwaySelector.VerdictCryptoNote} className="text-xs text-secondary-foreground">
