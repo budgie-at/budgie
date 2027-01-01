@@ -1885,8 +1885,8 @@ msgid "A single exact amount match wins first. Next, identical charges are balan
 msgstr "Спершу перемагає єдиний збіг за точною сумою. Далі однакові списання врівноважуються однаковими поверненнями. Наостанок решта повернення може піти до найкращої попередньої покупки, що ще може його вмістити, спершу за відповідністю та впевненістю, а вже потім за датою. Покупка ніколи не повертає більше, ніж коштувала, і має бути датована не пізніше повернення."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
-msgstr "Один місяць мало що каже про ваші звички. Запас враховує лише завершені календарні місяці, щонайбільше за два роки, і з'являється, щойно хоча б у трьох із них є транзакції. Доти індикатор прихований, а вкладка «Запас» показує, скільки повних місяців уже є."
+msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. A break of six months or more starts the history over. Until you have three, the pill stays hidden and the Runway tab tells you how many complete months it has so far."
+msgstr "Один місяць мало що каже про ваші звички. Запас враховує лише завершені календарні місяці, щонайбільше за два роки, і з'являється, щойно хоча б у трьох із них є транзакції. Після перерви в шість місяців або довшої історія починається заново. Поки трьох місяців немає, індикатор прихований, а вкладка «Запас» показує, скільки повних місяців уже є."
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "A small monthly charge for cloud storage can be easy to overlook. An annual renewal might be the first time in months you think about an app you tried last winter."
@@ -16391,8 +16391,8 @@ msgid "Runway"
 msgstr "Запас"
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so the answer never jumps when a new month starts."
-msgstr "Запас усереднює до двох років повних календарних місяців і не враховує поточний. Недавні місяці важать більше за давні, а щойно завершений місяць додається поступово протягом наступних тижнів, тож результат не стрибає з початком нового місяця."
+msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so a new month moves the answer only a little."
+msgstr "Запас усереднює до двох років повних календарних місяців і не враховує поточний. Недавні місяці важать більше за давні, а щойно завершений місяць додається поступово протягом наступних тижнів, тож новий місяць змінює результат лише трохи."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet."

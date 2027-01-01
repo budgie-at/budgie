@@ -170,8 +170,8 @@ export default async function RunwayFeaturePage(props: PageLangParam) {
                     <p>
                         <Trans>
                             Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent
-                            months count more than old ones, and a month that just ended is blended in over the next few weeks, so the
-                            answer never jumps when a new month starts.
+                            months count more than old ones, and a month that just ended is blended in over the next few weeks, so a new
+                            month moves the answer only a little.
                         </Trans>
                     </p>
                     <p>
@@ -211,8 +211,9 @@ export default async function RunwayFeaturePage(props: PageLangParam) {
                     answer={
                         <Trans>
                             A single month says little about your habits. Runway only counts finished calendar months, up to two years of
-                            them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway
-                            tab tells you how many complete months it has so far.
+                            them, and appears once at least three of them have transactions. A break of six months or more starts the
+                            history over. Until you have three, the pill stays hidden and the Runway tab tells you how many complete months
+                            it has so far.
                         </Trans>
                     }
                 />

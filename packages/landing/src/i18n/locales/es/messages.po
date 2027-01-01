@@ -1885,8 +1885,8 @@ msgid "A single exact amount match wins first. Next, identical charges are balan
 msgstr "Primero gana una única coincidencia exacta de importe. Después, los cargos idénticos se compensan con reembolsos idénticos. Por último, un reembolso restante puede ir a la compra anterior que mejor encaje y aún pueda absorberlo, primero según ajuste y confianza y después según la fecha. Una compra nunca recupera más de lo que costó y debe ser de la fecha del reembolso o anterior."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
-msgstr "Un solo mes dice poco de sus hábitos. La autonomía solo cuenta meses naturales terminados, hasta dos años, y aparece cuando al menos tres de ellos tienen movimientos. Hasta entonces la etiqueta permanece oculta y la pestaña Autonomía le indica cuántos meses completos tiene por ahora."
+msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. A break of six months or more starts the history over. Until you have three, the pill stays hidden and the Runway tab tells you how many complete months it has so far."
+msgstr "Un solo mes dice poco de sus hábitos. La autonomía solo cuenta meses naturales terminados, hasta dos años, y aparece cuando al menos tres de ellos tienen movimientos. Tras una pausa de seis meses o más, el historial vuelve a empezar. Hasta reunir tres meses, la etiqueta permanece oculta y la pestaña Autonomía le indica cuántos meses completos tiene por ahora."
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "A small monthly charge for cloud storage can be easy to overlook. An annual renewal might be the first time in months you think about an app you tried last winter."
@@ -16391,8 +16391,8 @@ msgid "Runway"
 msgstr "Autonomía"
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so the answer never jumps when a new month starts."
-msgstr "La autonomía promedia hasta dos años de meses naturales completos y deja fuera el mes en curso. Los meses recientes pesan más que los antiguos, y el mes que acaba de terminar se incorpora poco a poco durante las semanas siguientes, para que el resultado no dé saltos al empezar un mes nuevo."
+msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so a new month moves the answer only a little."
+msgstr "La autonomía promedia hasta dos años de meses naturales completos y deja fuera el mes en curso. Los meses recientes pesan más que los antiguos, y el mes que acaba de terminar se incorpora poco a poco durante las semanas siguientes, para que un mes nuevo apenas cambie el resultado."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet."

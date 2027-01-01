@@ -1884,8 +1884,8 @@ msgid "A single exact amount match wins first. Next, identical charges are balan
 msgstr "A single exact amount match wins first. Next, identical charges are balanced against identical refunds. Last, a remaining refund can go to the best-fitting earlier purchase that can still take it, judged by fit and confidence before date. A purchase never takes back more than it cost, and it must be dated on or before the refund."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
-msgstr "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
+msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. A break of six months or more starts the history over. Until you have three, the pill stays hidden and the Runway tab tells you how many complete months it has so far."
+msgstr "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. A break of six months or more starts the history over. Until you have three, the pill stays hidden and the Runway tab tells you how many complete months it has so far."
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "A small monthly charge for cloud storage can be easy to overlook. An annual renewal might be the first time in months you think about an app you tried last winter."
@@ -16390,8 +16390,8 @@ msgid "Runway"
 msgstr "Runway"
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so the answer never jumps when a new month starts."
-msgstr "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so the answer never jumps when a new month starts."
+msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so a new month moves the answer only a little."
+msgstr "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so a new month moves the answer only a little."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet."

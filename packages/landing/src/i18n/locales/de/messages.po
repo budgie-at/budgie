@@ -1885,8 +1885,8 @@ msgid "A single exact amount match wins first. Next, identical charges are balan
 msgstr "Zuerst gewinnt ein einzelner exakter Betragstreffer. Dann werden gleiche Abbuchungen mit gleichen Rückerstattungen verrechnet. Zuletzt kann eine übrige Rückerstattung zum am besten passenden früheren Kauf gehen, der sie noch aufnehmen kann, zuerst nach Passung und Sicherheit, erst dann nach Datum. Ein Kauf nimmt nie mehr zurück, als er gekostet hat, und muss am Tag der Rückerstattung oder früher liegen."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
-msgstr "Ein einzelner Monat sagt wenig über Ihre Gewohnheiten aus. Die Reichweite zählt nur abgeschlossene Kalendermonate, höchstens die der letzten zwei Jahre, und erscheint, sobald mindestens drei davon Buchungen enthalten. Bis dahin bleibt der Chip ausgeblendet, und der Tab Reichweite zeigt Ihnen, wie viele vollständige Monate bereits vorliegen."
+msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. A break of six months or more starts the history over. Until you have three, the pill stays hidden and the Runway tab tells you how many complete months it has so far."
+msgstr "Ein einzelner Monat sagt wenig über Ihre Gewohnheiten aus. Die Reichweite zählt nur abgeschlossene Kalendermonate, höchstens die der letzten zwei Jahre, und erscheint, sobald mindestens drei davon Buchungen enthalten. Nach einer Pause von sechs Monaten oder mehr beginnt die Zählung neu. Bis drei Monate vorliegen, bleibt der Chip ausgeblendet, und der Tab Reichweite zeigt Ihnen, wie viele vollständige Monate bereits vorliegen."
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "A small monthly charge for cloud storage can be easy to overlook. An annual renewal might be the first time in months you think about an app you tried last winter."
@@ -16391,8 +16391,8 @@ msgid "Runway"
 msgstr "Reichweite"
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so the answer never jumps when a new month starts."
-msgstr "Die Reichweite mittelt bis zu zwei Jahre vollständiger Kalendermonate und lässt den laufenden Monat weg. Neuere Monate zählen mehr als ältere, und ein gerade beendeter Monat fließt über die nächsten Wochen nach und nach ein, damit das Ergebnis zum Monatswechsel nicht springt."
+msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so a new month moves the answer only a little."
+msgstr "Die Reichweite mittelt bis zu zwei Jahre vollständiger Kalendermonate und lässt den laufenden Monat weg. Neuere Monate zählen mehr als ältere, und ein gerade beendeter Monat fließt über die nächsten Wochen nach und nach ein, damit ein neuer Monat das Ergebnis nur wenig verschiebt."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet."
