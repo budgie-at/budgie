@@ -1826,6 +1826,14 @@ msgstr "Tout est rapproché"
 msgid "All past amounts are converted"
 msgstr "Tous les montants passés sont convertis"
 
+#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
+msgid "All payments in this period have a category."
+msgstr "Tous les paiements de cette période ont une catégorie."
+
+#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
+msgid "All payments in this period have a tag."
+msgstr "Tous les paiements de cette période ont une étiquette."
+
 #: src/import/utils/get-import-required-footer.util.ts
 msgid "All required fields matched. Tap a field to change it."
 msgstr "Tous les champs obligatoires sont associés. Touchez un champ pour le modifier."

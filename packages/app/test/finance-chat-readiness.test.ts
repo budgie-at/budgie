@@ -26,6 +26,7 @@ const READY_QWEN: FinanceChatReadinessInputInterface = {
     chatStatus: AiSubsystemStatusEnum.READY,
     downloadStatus: AiModelDownloadStatusEnum.READY,
     isChatModelDownloaded: true,
+    isChatModelStartOverdue: false,
     appleAvailability: UNAVAILABLE
 };
 const QWEN_MISSING: FinanceChatReadinessInputInterface = {
@@ -44,6 +45,16 @@ describe('getFinanceChatReadiness', () => {
         ],
         ['Qwen is loaded', READY_QWEN, FinanceChatReadinessEnum.READY],
         ['Qwen failed to start', { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.ERROR }, FinanceChatReadinessEnum.MODEL_ERROR],
+        [
+            'Qwen is suspended and will be resumed',
+            { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.SUSPENDED },
+            FinanceChatReadinessEnum.MODEL_LOADING
+        ],
+        [
+            'Qwen is suspended and nothing started it in time',
+            { ...READY_QWEN, chatStatus: AiSubsystemStatusEnum.SUSPENDED, isChatModelStartOverdue: true },
+            FinanceChatReadinessEnum.MODEL_ERROR
+        ],
         [
             'Qwen is not downloaded',
             { ...QWEN_MISSING, downloadStatus: AiModelDownloadStatusEnum.NOT_STARTED },

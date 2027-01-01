@@ -3,6 +3,8 @@ import { UserIconNameEnum } from '@budgie/contracts';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { useOpenModal } from '../../../@generic/hook/use-open-modal/use-open-modal.hook';
 import { useSearchTagsQuery } from '../../../tag/query/use-search-tags.query';
 import { UNTAGGED_TAG_ID_PARAM } from '../../../transaction/constant/untagged-tag-id-param.constant';
@@ -25,6 +27,9 @@ export const CategorizeInboxTagProvider = ({ params, children }: Props) => {
     const { tags } = useSearchTagsQuery();
     const labelsById = useCategorizeInboxLabels((tags ?? []).map(tag => ({ id: tag.id, title: tag.title, icon: UserIconNameEnum.Tag })));
 
+    const hasPeriod = isDefined(params.startDate) || isDefined(params.endDate);
+    const emptyDescription = hasPeriod ? t`All payments in this period have a tag.` : t`All your payments have a tag.`;
+
     const strategy: CategorizeInboxStrategyInterface = {
         labelKind: CategorizeInboxLabelKindEnum.TAG,
         labelsById,
@@ -38,7 +43,7 @@ export const CategorizeInboxTagProvider = ({ params, children }: Props) => {
             ...(filters.types?.length === 1 && { type: filters.types[0] })
         }),
         pageTitle: t`Add tags`,
-        emptyDescription: t`All your payments have a tag.`,
+        emptyDescription,
         moreLabels: t`More tags`,
         chooseLabel: t`Choose tags`,
         writeFailed: t`Could not tag transactions`,

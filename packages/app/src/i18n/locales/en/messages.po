@@ -1827,6 +1827,14 @@ msgstr "All matched"
 msgid "All past amounts are converted"
 msgstr "All past amounts are converted"
 
+#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
+msgid "All payments in this period have a category."
+msgstr "All payments in this period have a category."
+
+#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
+msgid "All payments in this period have a tag."
+msgstr "All payments in this period have a tag."
+
 #: src/import/utils/get-import-required-footer.util.ts
 msgid "All required fields matched. Tap a field to change it."
 msgstr "All required fields matched. Tap a field to change it."

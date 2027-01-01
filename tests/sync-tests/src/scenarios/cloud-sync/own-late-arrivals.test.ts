@@ -3,12 +3,29 @@ import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { isString } from '@rnw-community/shared';
+
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { openOwnFamily } from '../../harness/cloud/own-devices';
 import { deliver, expectNeverPublished, foldBothWays, syncIdOf, unseenBy } from '../../harness/cloud/own-steps';
 
+import type { OwnDevice } from '../../harness/cloud/own-devices';
+
 const EXPENSE = `(SELECT id FROM transactions WHERE external_id = 'tx-expense')`;
 const TAGS = 'SELECT g.title AS value FROM transaction_tags t INNER JOIN tags g ON g.id = t.tag_id ORDER BY 1';
+const COMMENT = `SELECT comment AS value FROM transactions WHERE title = 'EXPENSE tx-expense'`;
+const storedRecords = (store: 'OWN' | 'FAMILY') =>
+    `SELECT json_array(sync_id, payload, system_fields) AS value FROM sync_record WHERE sync_zone = '${store}' ORDER BY sync_id`;
+const comment = (text: string) => `UPDATE transactions SET comment = '${text}', updated_by = 'user' WHERE external_id = 'tx-expense'`;
+const uploadUnconfirmed = Effect.fnUntraced(function* (device: OwnDevice) {
+    yield* device.provide(device.own.absorb());
+
+    return (yield* device.provide(device.own.findUploads(100))).flatMap(upload => {
+        const stored = device.zone.save(upload, upload.tag);
+
+        return isString(stored) ? [] : [{ ...stored.record, tag: stored.tag }];
+    });
+});
 const addCategory = (syncId: string) =>
     `INSERT INTO categories (title, icon, sync_id, sync_zone) SELECT '${syncId}', icon, '${syncId}', 'personal' FROM categories LIMIT 1`;
 const setCategory = (syncId: string, condition = 'true') =>
@@ -222,5 +239,90 @@ it.effect('undoing a double that two phones folded the other way round does not 
         yield* phone.expectState({ merges: [], links: [] });
         yield* phone.expectBalances([-2 * AMOUNT, AMOUNT]);
         expect(yield* tablet.state).toEqual(yield* phone.state);
+    })
+);
+
+it.effect('a late confirmation of an upload keeps the newer version of the other phone', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, shared, settle } = yield* openOwnFamily;
+
+        yield* phone.share(shared);
+        yield* settle;
+        yield* phone.edit(comment('phone'));
+
+        const uploaded = yield* uploadUnconfirmed(phone);
+
+        expect(uploaded).toHaveLength(1);
+        yield* tablet.fetch;
+        yield* TestClock.adjust(5000);
+        yield* tablet.editAmount('tx-expense');
+        yield* tablet.edit(`UPDATE transaction_entries SET category_id = 3, category_source = 'USER' WHERE transaction_id = ${EXPENSE}`);
+        yield* tablet.edit(comment('tablet'));
+        yield* tablet.publish();
+        yield* phone.fetch;
+        yield* phone.provide(phone.own.acknowledge(uploaded));
+        expect(yield* settle).toBeLessThan(4);
+
+        for (const device of [phone, tablet]) {
+            yield* device.expectAmounts('tx-expense', [EDITED_AMOUNT]);
+            expect(yield* device.column(COMMENT)).toEqual(['tablet']);
+        }
+
+        expect(yield* partner.column(COMMENT)).toEqual(['tablet']);
+
+        expect(yield* phone.column(storedRecords('OWN'))).toEqual(yield* tablet.column(storedRecords('OWN')));
+        expect(yield* tablet.state).toEqual(yield* phone.state);
+    })
+);
+
+it.effect('a late confirmation of an upload replaces an older version received before it', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+
+        yield* tablet.edit(comment('tablet'));
+        yield* tablet.publish();
+
+        const older = unseenBy(tablet, phone);
+
+        yield* phone.fetch;
+        yield* TestClock.adjust(5000);
+        yield* phone.edit(comment('phone'));
+
+        const uploaded = yield* uploadUnconfirmed(phone);
+
+        yield* deliver(phone, older);
+        yield* phone.provide(phone.own.acknowledge(uploaded));
+        yield* phone.expectCount("sync_record WHERE sync_zone = 'WAITING'", 0);
+        yield* settle;
+        expect(yield* tablet.column(COMMENT)).toEqual(['phone']);
+        expect(yield* phone.column(storedRecords('OWN'))).toEqual(yield* tablet.column(storedRecords('OWN')));
+    })
+);
+
+it.effect('a late confirmation of a family copy ends with the newer copy of the other phone', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, family, shared, settle } = yield* openOwnFamily;
+
+        yield* phone.share(shared);
+        yield* settle;
+        yield* phone.edit(comment('phone'));
+        yield* phone.provide(phone.own.acknowledge(yield* uploadUnconfirmed(phone)));
+
+        const uploaded = (yield* phone.provide(phone.copies.findUploads(100, () => true))).flatMap(upload => {
+            const stored = family.save(upload, upload.tag);
+
+            return isString(stored) ? [] : [{ ...stored.record, tag: stored.tag }];
+        });
+
+        expect(uploaded).toHaveLength(1);
+        yield* tablet.fetch;
+        yield* TestClock.adjust(5000);
+        yield* tablet.edit(comment('tablet'));
+        yield* tablet.publish();
+        yield* phone.fetch;
+        yield* phone.provide(phone.copies.acknowledge(uploaded));
+        yield* settle;
+        expect(yield* partner.column(COMMENT)).toEqual(['tablet']);
+        expect(yield* phone.column(storedRecords('FAMILY'))).toEqual(yield* tablet.column(storedRecords('FAMILY')));
     })
 );

@@ -1,11 +1,9 @@
 import {
-    AccountDebtTypeEnum,
     AccountEntityTable,
     transactionFilters,
     CategoryEntityTable,
     CategorySourceEnum,
     Db,
-    DebtEventEntityTable,
     InstrumentEntityTable,
     MccCategoryEntityTable,
     TagSourceEnum,
@@ -15,8 +13,7 @@ import {
     insertTransactionTag,
     isOwnRow
 } from '@budgie/contracts';
-import { and, desc, eq, inArray, isNotNull, isNull, ne, notExists, notInArray, sql } from 'drizzle-orm';
-import { QueryBuilder } from 'drizzle-orm/sqlite-core';
+import { and, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -31,7 +28,6 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
     {
         make: Effect.sync(() => {
             const writeChunkSize = 500;
-            const queryBuilder = new QueryBuilder();
 
             const categorySourcePolicy: Record<CategorySourceEnum, { readonly isCategorized: boolean; readonly isEvidence: boolean }> = {
                 [CategorySourceEnum.USER]: { isCategorized: true, isEvidence: true },
@@ -46,21 +42,6 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
             const categorySources = Object.values(CategorySourceEnum);
             const uncategorizedSources = categorySources.filter(source => !categorySourcePolicy[source].isCategorized);
             const evidenceSources = categorySources.filter(source => categorySourcePolicy[source].isEvidence);
-
-            const buildNonInstallmentDebtPaymentCondition = () =>
-                notExists(
-                    queryBuilder
-                        .select({ id: DebtEventEntityTable.id })
-                        .from(DebtEventEntityTable)
-                        .innerJoin(AccountEntityTable, eq(AccountEntityTable.id, DebtEventEntityTable.debtAccountId))
-                        .where(
-                            and(
-                                eq(DebtEventEntityTable.transactionId, TransactionEntityTable.id),
-                                isNull(DebtEventEntityTable.deletedAt),
-                                ne(AccountEntityTable.debtType, AccountDebtTypeEnum.INSTALLMENT)
-                            )
-                        )
-                );
 
             const writeInChunks = Effect.fnUntraced(function* (
                 transactionIds: number[],
@@ -230,7 +211,10 @@ export class TransactionCategorizeInboxRepository extends Context.Service<Transa
                     selectInboxRows(
                         buildInboxRowsWhere(
                             { ...filters, categoryIds: null },
-                            and(transactionFilters.buildUncategorizedEntryCondition(), buildNonInstallmentDebtPaymentCondition())
+                            and(
+                                transactionFilters.buildUncategorizedEntryCondition(),
+                                transactionFilters.buildNonInstallmentDebtPaymentCondition()
+                            )
                         ),
                         true
                     ),

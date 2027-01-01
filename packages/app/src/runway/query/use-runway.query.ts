@@ -8,6 +8,7 @@ import {
     TagEntityTable
 } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { startOfMonth } from 'date-fns/startOfMonth';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 import * as Atom from 'effect/reactivity/Atom';
 
@@ -32,8 +33,10 @@ const idleRunwayDriverSeriesAtom = Atom.make(AsyncResult.initial<RunwayDriverSer
 export const runwaySeriesAtom = databaseQueryFamily(
     STATISTICS_TABLES,
     StatisticsRepository,
-    (statisticsRepository, [defaultInstrumentId, isCryptoIncluded]: readonly [number, boolean]) =>
-        statisticsRepository.getRunwaySeriesQuery(DEFAULT_TRANSACTION_FILTER, defaultInstrumentId, RUNWAY_WINDOW_MONTHS, isCryptoIncluded),
+    (
+        statisticsRepository,
+        [defaultInstrumentId, isCryptoIncluded]: readonly [instrumentId: number, isCryptoIncluded: boolean, monthStart: number]
+    ) => statisticsRepository.getRunwaySeriesQuery(DEFAULT_TRANSACTION_FILTER, defaultInstrumentId, RUNWAY_WINDOW_MONTHS, isCryptoIncluded),
     bootAtomRuntime
 );
 
@@ -42,7 +45,13 @@ export const runwayDriverSeriesAtom = databaseQueryFamily(
     StatisticsRepository,
     (
         statisticsRepository,
-        [defaultInstrumentId, dimension, language, isCryptoIncluded]: readonly [number, RunwayDriverDimensionEnum, LanguageEnum, boolean]
+        [defaultInstrumentId, dimension, language, isCryptoIncluded]: readonly [
+            instrumentId: number,
+            dimension: RunwayDriverDimensionEnum,
+            language: LanguageEnum,
+            isCryptoIncluded: boolean,
+            monthStart: number
+        ]
     ) =>
         statisticsRepository.getRunwayDriverSeriesQuery(
             DEFAULT_TRANSACTION_FILTER,
@@ -59,15 +68,16 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
     const language = useSetting('language');
     const isCryptoIncluded = useSetting('isRunwayCryptoIncluded');
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
+    const today = useToday();
+    const monthStart = startOfMonth(today).getTime();
     const needsCategoryDrivers = !isAllIn && dimension !== RunwayDriverDimensionEnum.CATEGORY;
-    const seriesResult = useLiveAtomValue(runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded]));
-    const driverResult = useLiveAtomValue(runwayDriverSeriesAtom([defaultInstrumentId, dimension, language, isCryptoIncluded]));
+    const seriesResult = useLiveAtomValue(runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded, monthStart]));
+    const driverResult = useLiveAtomValue(runwayDriverSeriesAtom([defaultInstrumentId, dimension, language, isCryptoIncluded, monthStart]));
     const categoryDriverResult = useLiveAtomValue(
         !isAllIn || dimension === RunwayDriverDimensionEnum.CATEGORY
-            ? runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded])
+            ? runwayDriverSeriesAtom([defaultInstrumentId, RunwayDriverDimensionEnum.CATEGORY, language, isCryptoIncluded, monthStart])
             : idleRunwayDriverSeriesAtom
     );
-    const today = useToday();
     const seriesRows = fillRunwaySeriesMonths(
         AsyncResult.getOrElse(seriesResult, () => []),
         today
@@ -104,8 +114,11 @@ export const useRunwaySummaryQuery = (
 ): RunwayComputationInterface => {
     const isCryptoIncluded = useSetting('isRunwayCryptoIncluded');
     const defaultInstrumentId = useAtomValue(defaultInstrumentIdAtom);
-    const seriesResult = useLiveAtomValue(isEnabled ? runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded]) : emptyRunwaySeriesAtom);
-    const today = useToday(isEnabled);
+    const today = useToday();
+    const monthStart = startOfMonth(today).getTime();
+    const seriesResult = useLiveAtomValue(
+        isEnabled ? runwaySeriesAtom([defaultInstrumentId, isCryptoIncluded, monthStart]) : emptyRunwaySeriesAtom
+    );
     const liquid = isCryptoIncluded ? liquidBalanceMicroUnits + cryptoLiquidBalanceMicroUnits : liquidBalanceMicroUnits;
     const seriesRows = fillRunwaySeriesMonths(
         AsyncResult.getOrElse(seriesResult, () => []),

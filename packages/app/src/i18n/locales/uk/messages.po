@@ -1826,6 +1826,14 @@ msgstr "Усе зіставлено"
 msgid "All past amounts are converted"
 msgstr "Усі минулі суми конвертовано"
 
+#: src/categorize-inbox/components/categorize-inbox-category-provider/categorize-inbox-category-provider.tsx
+msgid "All payments in this period have a category."
+msgstr "Усі платежі за цей період мають категорію."
+
+#: src/categorize-inbox/components/categorize-inbox-tag-provider/categorize-inbox-tag-provider.tsx
+msgid "All payments in this period have a tag."
+msgstr "Усі платежі за цей період мають тег."
+
 #: src/import/utils/get-import-required-footer.util.ts
 msgid "All required fields matched. Tap a field to change it."
 msgstr "Усі обов’язкові поля зіставлено. Торкніться поля, щоб змінити його."

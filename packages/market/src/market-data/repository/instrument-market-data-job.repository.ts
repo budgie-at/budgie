@@ -8,6 +8,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { MARKET_DATA_JOB_MAX_ATTEMPTS, MARKET_DATA_JOB_STALE_LOCK_MS } from '../constant/market-data-job-retry.constant';
+import { buildUnrecoveredCondition } from '../utils/build-unrecovered-condition.util';
 
 import type { InstrumentMarketDataJobCreateEntityInterface, InstrumentMarketDataJobEntityInterface } from '@budgie/contracts';
 
@@ -15,12 +16,22 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
     '@budgie/market/InstrumentMarketDataJobRepository',
     {
         make: Effect.sync(() => {
+            const refetchAttemptLimit = 10;
+            const secondsPerDay = 86_400;
+
             const buildInstrumentQuoteFilter = (instrumentId: number, quoteInstrumentId: number) =>
                 ({
                     instrumentId,
                     quoteInstrumentId,
                     deletedAt: { isNull: true }
                 }) as const;
+
+            const buildStaleLockCondition = (staleLockedBefore: Date) =>
+                and(
+                    eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.RUNNING),
+                    isNotNull(InstrumentMarketDataJobEntityTable.lockedAt),
+                    lte(InstrumentMarketDataJobEntityTable.lockedAt, staleLockedBefore)
+                );
 
             const buildClaimableCondition = (maxAttempts: number, staleLockedBefore: Date) =>
                 and(
@@ -29,14 +40,24 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                             InstrumentMarketDataJobStatusEnum.PENDING,
                             InstrumentMarketDataJobStatusEnum.FAILED
                         ]),
-                        and(
-                            eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.RUNNING),
-                            isNotNull(InstrumentMarketDataJobEntityTable.lockedAt),
-                            lte(InstrumentMarketDataJobEntityTable.lockedAt, staleLockedBefore)
-                        )
+                        buildStaleLockCondition(staleLockedBefore)
                     ),
                     sql`${InstrumentMarketDataJobEntityTable.attempts} < ${maxAttempts}`,
                     isNull(InstrumentMarketDataJobEntityTable.deletedAt)
+                );
+
+            const buildRetryableRefetchCondition = (maxAttempts: number, staleLockedBefore: Date, now: Date) =>
+                and(
+                    eq(InstrumentMarketDataJobEntityTable.isRefetch, true),
+                    isNull(InstrumentMarketDataJobEntityTable.deletedAt),
+                    gte(InstrumentMarketDataJobEntityTable.attempts, maxAttempts),
+                    lt(InstrumentMarketDataJobEntityTable.attempts, refetchAttemptLimit),
+                    sql`${InstrumentMarketDataJobEntityTable.updatedAt} + ${secondsPerDay} * (1 << (${InstrumentMarketDataJobEntityTable.attempts} - ${maxAttempts})) <= ${Math.floor(now.getTime() / 1000)}`,
+                    or(
+                        eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.FAILED),
+                        buildStaleLockCondition(staleLockedBefore)
+                    ),
+                    buildUnrecoveredCondition()
                 );
 
             const buildOpenCondition = (maxAttempts: number, staleLockedBefore: Date) =>
@@ -150,7 +171,12 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                         const nextJobQuery = db
                             .select({ id: InstrumentMarketDataJobEntityTable.id })
                             .from(InstrumentMarketDataJobEntityTable)
-                            .where(buildClaimableCondition(maxAttempts, staleLockedBefore))
+                            .where(
+                                or(
+                                    buildClaimableCondition(maxAttempts, staleLockedBefore),
+                                    buildRetryableRefetchCondition(maxAttempts, staleLockedBefore, now)
+                                )
+                            )
                             .orderBy(desc(InstrumentMarketDataJobEntityTable.priority), asc(InstrumentMarketDataJobEntityTable.updatedAt))
                             .limit(1);
 

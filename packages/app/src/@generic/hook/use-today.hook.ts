@@ -1,15 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useAtomValue } from '@effect/atom-react/Hooks';
 
-export const useToday = (isActive = true): Date => {
-    const [today, setToday] = useState(() => new Date());
-    const wasActiveRef = useRef(isActive);
+import { todayAtom } from '../constant/today-atom.constant';
 
-    useEffect(() => {
-        if (isActive && !wasActiveRef.current) {
-            setToday(new Date());
-        }
-        wasActiveRef.current = isActive;
-    }, [isActive]);
-
-    return today;
-};
+export const useToday = (): Date => useAtomValue(todayAtom).date;
