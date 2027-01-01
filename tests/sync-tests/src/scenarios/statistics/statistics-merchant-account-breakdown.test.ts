@@ -1,4 +1,11 @@
-import { AccountTypeEnum, HOUSEHOLD_SYNC_ZONE, LanguageEnum, SpendingKindEnum, StatisticsRepository, convertToMicroUnits } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    HOUSEHOLD_SYNC_ZONE,
+    LanguageEnum,
+    SpendingKindEnum,
+    StatisticsRepository,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -27,7 +34,11 @@ describe('statistics merchant and account breakdowns', () => {
             yield* spend(account.id, 20, 'Silpo', juneAt(4));
             yield* spend(account.id, 10, 'ATB', juneAt(5));
 
-            const rows = yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
+            const rows = yield* statisticsRepository.getFinanceMerchantsQuery(
+                SpendingKindEnum.EXPENSE,
+                JUNE_FILTERS,
+                DEFAULT_INSTRUMENT_ID
+            );
 
             expect(rows).toEqual([
                 { title: 'Silpo', amount: convertToMicroUnits(50), transactionCount: 2, isValued: true },
@@ -76,7 +87,9 @@ describe('statistics merchant and account breakdowns', () => {
 
             yield* seedDirectTransfer(source.id, target.id, 80, 'Move savings');
 
-            expect(yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)).toEqual([]);
+            expect(
+                yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)
+            ).toEqual([]);
             expect(yield* statisticsRepository.getExpenseByAccountQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -87,7 +100,11 @@ describe('statistics merchant and account breakdowns', () => {
 
             yield* seedStarbucksRefund;
 
-            const rows = yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
+            const rows = yield* statisticsRepository.getFinanceMerchantsQuery(
+                SpendingKindEnum.EXPENSE,
+                JUNE_FILTERS,
+                DEFAULT_INSTRUMENT_ID
+            );
 
             expect(rows.map(({ title, amount }) => ({ title, amount }))).toEqual([{ title: 'STARBUCKS', amount: convertToMicroUnits(60) }]);
         }).pipe(Effect.provide(TestLayer))
@@ -103,9 +120,7 @@ describe('statistics merchant and account breakdowns', () => {
 
             const rows = yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, euro.id);
 
-            expect(rows).toEqual([
-                { title: 'Silpo', amount: convertToMicroUnits(25), transactionCount: 2, isValued: true }
-            ]);
+            expect(rows).toEqual([{ title: 'Silpo', amount: convertToMicroUnits(25), transactionCount: 2, isValued: true }]);
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -119,7 +134,11 @@ describe('statistics merchant and account breakdowns', () => {
             yield* spend(account.id, 10, 'before', new Date(JUNE_PERIOD.from.getTime() - 1000));
             yield* spend(account.id, 10, 'after', new Date(JUNE_PERIOD.to.getTime() + 1000));
 
-            const rows = yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
+            const rows = yield* statisticsRepository.getFinanceMerchantsQuery(
+                SpendingKindEnum.EXPENSE,
+                JUNE_FILTERS,
+                DEFAULT_INSTRUMENT_ID
+            );
 
             expect(rows.map(({ title }) => title).sort()).toEqual(['on-end', 'on-start']);
         }).pipe(Effect.provide(TestLayer))
@@ -129,7 +148,9 @@ describe('statistics merchant and account breakdowns', () => {
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;
 
-            expect(yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)).toEqual([]);
+            expect(
+                yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)
+            ).toEqual([]);
             expect(yield* statisticsRepository.getIncomeByAccountQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -153,7 +174,9 @@ describe('statistics merchant and account breakdowns', () => {
             ]);
 
             const sum = (rows: readonly { readonly amount: number }[]) => rows.reduce((total, row) => total + row.amount, 0);
-            const merchantTotal = sum(yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, euro.id));
+            const merchantTotal = sum(
+                yield* statisticsRepository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, euro.id)
+            );
             const accountTotal = sum(yield* statisticsRepository.getExpenseByAccountQuery(JUNE_FILTERS, euro.id));
             const categoryTotal = sum(yield* statisticsRepository.getExpenseByCategoryQuery(JUNE_FILTERS, euro.id, LanguageEnum.EN));
 

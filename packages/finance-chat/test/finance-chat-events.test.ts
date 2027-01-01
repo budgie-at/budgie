@@ -265,11 +265,8 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
     it.effect('asks to omit the model number when the price is ambiguous', () =>
         Effect.gen(function* () {
-            const tool = makeFinanceToolDefinition(
-                FinanceChatToolEnum.MONEY_CHECK,
-                'Price',
-                Schema.Struct({ price: Schema.Finite }),
-                () => Effect.die(new Error('An ambiguous price must not reach the balance query'))
+            const tool = makeFinanceToolDefinition(FinanceChatToolEnum.MONEY_CHECK, 'Price', Schema.Struct({ price: Schema.Finite }), () =>
+                Effect.die(new Error('An ambiguous price must not reach the balance query'))
             );
             const call = { name: tool.name, argumentsJson: '{"price":900}' };
             const scripted = makeScriptedModel(makeToolCallingRespond([call], 'Covered.', []));
