@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.211.3](https://github.com/budgie-at/budgie/compare/v6.211.2...v6.211.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* correct transfers, splits and rules, and free blocked screens ([#2650](https://github.com/budgie-at/budgie/issues/2650)) ([7a0064d](https://github.com/budgie-at/budgie/commit/7a0064da84d44ca0e335bba7c01dbb2b6b10a5de))
+
 ## [6.211.2](https://github.com/budgie-at/budgie/compare/v6.211.1...v6.211.2) (2027-01-01)
 
 
