@@ -99,7 +99,7 @@ export class SyncRepairService extends Context.Service<SyncRepairService>()('@bu
 
         const repairConsolidationDuplicates = Effect.fnUntraced(function* () {
             const reissueMergeCount = yield* accountReissueMergeService.mergeReissuedAccounts();
-            const incomeDuplicateRepairCount = yield* consolidationCoordinatorService.repairExistingTransferIncomeDuplicates();
+            const incomeDuplicateRepairCount = yield* consolidationCoordinatorService.repairExistingTransferIncomeDuplicates;
             const bridgeClaimRepairCount = yield* consolidationCoordinatorService.repairBridgeClaimedTransferPairs();
             const missingTransferFeeRepairCount = yield* consolidationCoordinatorService.repairMissingTransferFees();
             const externalAccountRepairCount = yield* externalAccountService.repair();

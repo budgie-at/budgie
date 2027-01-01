@@ -1,8 +1,9 @@
-import { ConsolidationCandidateRepository, ConsolidationRepairExecutorService } from '@budgie/consolidation';
+import { ConsolidationCoordinatorService } from '@budgie/consolidation';
 import { TransactionEntryEntityTable, TransactionTypeEnum } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
+import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
@@ -10,6 +11,14 @@ import { seedNestedChainReclaimFixture } from '../harness/chain-reclaim-fixture'
 import { fetchLedgerBalances } from '../harness/consolidation-revert-audit';
 import { AMOUNT, OPERATED_AT, seedOwnTransferAccounts } from '../harness/own-transfer-fixture';
 import { rebuildStoredBalances, testDb, TestLayer, testQueryService, testSeedService } from '../harness/test-context';
+
+const mergeWithChangeAfterMatch = Effect.fnUntraced(function* <E, R>(change: Effect.Effect<unknown, E, R>) {
+    const coordinator = yield* ConsolidationCoordinatorService;
+    const clock = yield* Clock.Clock;
+    const changeOnce = yield* Effect.cached(Effect.orDie(Effect.provideContext(change, yield* Effect.context<R>())));
+
+    return yield* coordinator.consolidate().pipe(Effect.provideService(Clock.Clock, { ...clock, sleep: () => changeOnce }));
+});
 
 const convertByHand = Effect.fnUntraced(function* (id: number, accountId: number) {
     const transactionTransferService = yield* TransactionTransferService;
@@ -22,10 +31,13 @@ const convertByHand = Effect.fnUntraced(function* (id: number, accountId: number
         : transactionTransferService.convertExpenseToTransfer(params);
 });
 
-const changeAmount = (transactionId: number) =>
+const changeEntry = (
+    transactionId: number,
+    values: Partial<Pick<typeof TransactionEntryEntityTable.$inferInsert, 'accountId' | 'amount'>>
+) =>
     testDb
         .update(TransactionEntryEntityTable)
-        .set({ amount: 2 * AMOUNT })
+        .set(values)
         .where(eq(TransactionEntryEntityTable.transactionId, transactionId))
         .pipe(Effect.andThen(rebuildStoredBalances));
 
@@ -39,20 +51,18 @@ const seedAccounts = Effect.gen(function* () {
     return { ...seeded, allBalances, cash };
 });
 
-const seedMatchedIncome = Effect.gen(function* () {
+const seedTransferWithIncome = Effect.gen(function* () {
     const seeded = yield* seedAccounts;
     const transfer = yield* seeded.expense();
     yield* convertByHand(transfer.id, seeded.toAccount.id);
     const income = yield* seeded.income();
-    const [candidate] = yield* (yield* ConsolidationCandidateRepository).findExistingTransferIncomeDuplicateCandidates(null);
-    expect(candidate).toMatchObject({ existingTransferId: transfer.id, duplicateTransactionId: income.id });
 
-    return { ...seeded, candidate, income, transfer };
+    return { ...seeded, income, transfer };
 });
 
-const seedMatchedExpense = Effect.gen(function* () {
+const seedTransferWithExpense = Effect.gen(function* () {
     const seeded = yield* seedAccounts;
-    const transfer = yield* testSeedService.directTransfer({
+    yield* testSeedService.directTransfer({
         exchangeRate: 1,
         operatedAt: OPERATED_AT,
         sourceAccountId: seeded.fromAccount.id,
@@ -62,21 +72,20 @@ const seedMatchedExpense = Effect.gen(function* () {
         targetAmount: AMOUNT,
         toIban: null
     });
-    const expense = yield* seeded.expense();
-    const [candidate] = yield* (yield* ConsolidationCandidateRepository).findManualTransferDuplicateCandidates(null);
-    expect(candidate).toMatchObject({ existingTransferId: transfer.id, duplicateTransactionId: expense.id });
 
-    return { ...seeded, candidate, expense };
+    return { ...seeded, expense: yield* seeded.expense() };
 });
 
 const ScenarioLayer = TransactionTransferService.layer.pipe(Layer.provideMerge(TestLayer));
 
 layer(ScenarioLayer)('consolidation/source-changed-after-match', it => {
-    it.effect('merges an unchanged income into an expense converted by hand', () =>
+    it.effect('merges an unchanged income although something else was written after the match', () =>
         Effect.gen(function* () {
-            const { balances, candidate } = yield* seedMatchedIncome;
+            const { balances } = yield* seedTransferWithIncome;
 
-            expect(yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferIncomeDuplicate(candidate)).toBe(true);
+            expect(yield* mergeWithChangeAfterMatch(testSeedService.account({ title: 'Wallet' }))).toMatchObject({
+                consolidated: 1
+            });
             yield* rebuildStoredBalances;
             expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
         })
@@ -87,23 +96,27 @@ layer(ScenarioLayer)('consolidation/source-changed-after-match', it => {
         { name: 'manual', isManual: true }
     ])('keeps a $name income that became a transfer', ({ isManual }) =>
         Effect.gen(function* () {
-            const { allBalances, candidate, cash, income } = yield* seedMatchedIncome;
+            const { allBalances, cash, income } = yield* seedTransferWithIncome;
             if (isManual) {
                 yield* testSeedService.updateTransaction(income.id, { externalId: null, externalSource: null });
             }
-            yield* convertByHand(income.id, cash.id);
 
-            expect(yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
+            expect(yield* mergeWithChangeAfterMatch(convertByHand(income.id, cash.id))).toMatchObject({ consolidated: 0 });
             expect(yield* allBalances).toEqual([-AMOUNT, 2 * AMOUNT, -AMOUNT]);
         })
     );
 
-    it.effect('keeps an income that became a transfer from the same card', () =>
+    it.effect.each([
+        { name: 'bank', isManual: false },
+        { name: 'manual', isManual: true }
+    ])('keeps a $name income that became a transfer from the same card', ({ isManual }) =>
         Effect.gen(function* () {
-            const { balances, candidate, fromAccount, income } = yield* seedMatchedIncome;
-            yield* convertByHand(income.id, fromAccount.id);
+            const { balances, fromAccount, income } = yield* seedTransferWithIncome;
+            if (isManual) {
+                yield* testSeedService.updateTransaction(income.id, { externalId: null, externalSource: null });
+            }
 
-            expect(yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
+            expect(yield* mergeWithChangeAfterMatch(convertByHand(income.id, fromAccount.id))).toMatchObject({ consolidated: 0 });
             expect(yield* balances).toEqual([-2 * AMOUNT, 2 * AMOUNT]);
         })
     );
@@ -113,54 +126,40 @@ layer(ScenarioLayer)('consolidation/source-changed-after-match', it => {
         { name: 'transfer', changed: 'transfer', expected: [-2 * AMOUNT, 3 * AMOUNT] }
     ] as const)('does not merge with the old amount when the $name changed', ({ changed, expected }) =>
         Effect.gen(function* () {
-            const seeded = yield* seedMatchedIncome;
-            yield* changeAmount(seeded[changed].id);
+            const seeded = yield* seedTransferWithIncome;
 
-            expect(
-                yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferIncomeDuplicate(seeded.candidate)
-            ).toBe(false);
+            expect(yield* mergeWithChangeAfterMatch(changeEntry(seeded[changed].id, { amount: 2 * AMOUNT }))).toMatchObject({
+                consolidated: 0
+            });
             expect(yield* seeded.balances).toEqual(expected);
-        })
-    );
-
-    it.effect('merges an unchanged bank expense into a manual transfer', () =>
-        Effect.gen(function* () {
-            const { balances, candidate } = yield* seedMatchedExpense;
-
-            expect(yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferIncomeDuplicate(candidate)).toBe(true);
-            expect(yield* balances).toEqual([-AMOUNT, AMOUNT]);
         })
     );
 
     it.effect('keeps a bank expense that became a transfer to another account', () =>
         Effect.gen(function* () {
-            const { allBalances, candidate, cash, expense } = yield* seedMatchedExpense;
-            yield* convertByHand(expense.id, cash.id);
+            const { allBalances, cash, expense } = yield* seedTransferWithExpense;
 
-            expect(yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
+            expect(yield* mergeWithChangeAfterMatch(convertByHand(expense.id, cash.id))).toMatchObject({ consolidated: 0 });
             expect(yield* allBalances).toEqual([-2 * AMOUNT, AMOUNT, AMOUNT]);
         })
     );
 
-    it.effect('keeps a bank expense whose amount changed', () =>
+    it.effect('keeps an income whose expense became a transfer to another account', () =>
         Effect.gen(function* () {
-            const { balances, candidate, expense } = yield* seedMatchedExpense;
-            yield* changeAmount(expense.id);
+            const { allBalances, cash, expense, income } = yield* seedAccounts;
+            const { id } = yield* expense();
+            yield* income();
 
-            expect(yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferIncomeDuplicate(candidate)).toBe(false);
-            expect(yield* balances).toEqual([-3 * AMOUNT, AMOUNT]);
+            expect(yield* mergeWithChangeAfterMatch(convertByHand(id, cash.id))).toMatchObject({ consolidated: 0 });
+            expect(yield* allBalances).toEqual([-AMOUNT, AMOUNT, AMOUNT]);
         })
     );
 
-    it.effect('keeps a bridge income that became a transfer after a chain matched it', () =>
+    it.effect('keeps a bridge income whose amount changed after a chain matched it', () =>
         Effect.gen(function* () {
-            const { bridgeIncome, directTransfer } = yield* seedNestedChainReclaimFixture();
-            const cash = yield* testSeedService.account({ title: 'Cash' });
-            const [candidate] = yield* (yield* ConsolidationCandidateRepository).findExistingTransferChainReclaimCandidates(null);
-            expect(candidate).toMatchObject({ existingTransferId: directTransfer.id, bridgeIncomeTransactionId: bridgeIncome.id });
-            yield* convertByHand(bridgeIncome.id, cash.id);
+            const { bridgeIncome } = yield* seedNestedChainReclaimFixture();
 
-            expect(yield* (yield* ConsolidationRepairExecutorService).consolidateExistingTransferChainReclaim(candidate)).toBe(false);
+            yield* mergeWithChangeAfterMatch(changeEntry(bridgeIncome.id, { amount: 2 * AMOUNT }));
             expect((yield* testQueryService.fetchTransactionById(bridgeIncome.id)).consolidationParentTransactionId).toBeNull();
         })
     );

@@ -499,30 +499,19 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                         return candidates.map(candidate => candidate.transactionId);
                     }
                 ),
-                moveAtmCashWithdrawalsToCash: Effect.fn('ConsolidationCoordinatorService.moveAtmCashWithdrawalsToCash')(function* (
-                    transactionIds: readonly number[]
-                ) {
-                    const candidates = yield* findAtmCashWithdrawalCandidates(transactionIds);
-
-                    return yield* atmCashWithdrawalFamily.processCandidateList(candidates);
-                }),
+                moveAtmCashWithdrawalsToCash: (transactionIds: readonly number[]) =>
+                    atmCashWithdrawalFamily.processMatches(findAtmCashWithdrawalCandidates(transactionIds)),
                 countExistingTransferIncomeDuplicateRepairCandidates: Effect.fn(
                     'ConsolidationCoordinatorService.countExistingTransferIncomeDuplicateRepairCandidates'
                 )(function* () {
                     return (yield* findExistingTransferIncomeDuplicateRepairCandidates()).length;
                 }),
-                repairExistingTransferIncomeDuplicates: Effect.fn('ConsolidationCoordinatorService.repairExistingTransferIncomeDuplicates')(
-                    function* () {
-                        const candidates = yield* findExistingTransferIncomeDuplicateRepairCandidates();
-
-                        return yield* existingTransferDuplicateFamily.processCandidateList(candidates);
-                    }
+                repairExistingTransferIncomeDuplicates: existingTransferDuplicateFamily.processMatches(
+                    findExistingTransferIncomeDuplicateRepairCandidates()
                 ),
-                mergeLeftoverIncomes: Effect.fn('ConsolidationCoordinatorService.mergeLeftoverIncomes')(function* () {
-                    const pairs = yield* consolidationCandidateRepository.findLeftoverIncomePairs;
-
-                    return yield* existingTransferDuplicateFamily.processCandidateList(pairs);
-                }),
+                mergeLeftoverIncomes: existingTransferDuplicateFamily.processMatches(
+                    consolidationCandidateRepository.findLeftoverIncomePairs
+                ),
                 countBridgeClaimRepairCandidates: Effect.fn('ConsolidationCoordinatorService.countBridgeClaimRepairCandidates')(
                     function* () {
                         return (yield* findBridgeClaimedRepairCandidates()).length;
@@ -536,8 +525,7 @@ export class ConsolidationCoordinatorService extends Context.Service<Consolidati
                 repairMissingTransferFees,
                 repairBridgeClaimedTransferPairs: Effect.fn('ConsolidationCoordinatorService.repairBridgeClaimedTransferPairs')(
                     function* () {
-                        const candidates = yield* findBridgeClaimedRepairCandidates();
-                        const repairedCount = yield* bridgeClaimRepairFamily.processCandidateList(candidates);
+                        const repairedCount = yield* bridgeClaimRepairFamily.processMatches(findBridgeClaimedRepairCandidates());
 
                         if (repairedCount > 0) {
                             yield* consolidate(null);

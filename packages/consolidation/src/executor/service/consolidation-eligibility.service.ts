@@ -127,7 +127,6 @@ export class ConsolidationEligibilityService extends Context.Service<Consolidati
                             ))) ||
                     !isEligibleLiveSource(existingTransfer) ||
                     !sourceTransactions.every(isEligibleLiveSource) ||
-                    sourceTransactions.some(source => source.type === TransactionTypeEnum.TRANSFER && !isHandEntered(source)) ||
                     (yield* transactionRejectedGroupRepository.hasRejectedGroup(uniqueIds))
                 ) {
                     return null;

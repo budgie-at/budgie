@@ -1,13 +1,14 @@
 import { Db, YIELD_TO_UI } from '@budgie/contracts';
+import * as Arr from 'effect/Array';
 import * as Effect from 'effect/Effect';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import type { ConsolidationFamilyDefinitionInterface } from '../interface/consolidation-family-definition.interface';
 import type { ConsolidationFamilyPrepareResultInterface } from '../interface/consolidation-family-prepare-result.interface';
 import type { ConsolidationFamilyRunContextInterface } from '../interface/consolidation-family-run-context.interface';
 import type { ConsolidationFamilyRunResultInterface } from '../interface/consolidation-family-run-result.interface';
-import type { ConsolidationScanScopeInterface } from '@budgie/contracts';
+import type { ConsolidationScanScopeInterface, DbError } from '@budgie/contracts';
 
 const TRANSACTION_BATCH_SIZE = 25;
 const EMPTY_PREPARE_RESULT: ConsolidationFamilyPrepareResultInterface = {
@@ -62,49 +63,47 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
     });
 
     const processChunk = Effect.fnUntraced(
-        function* (chunk: readonly Candidate[], succeededCandidates: Candidate[], failedCandidates: Candidate[]) {
-            let consolidated = 0;
+        function* (
+            chunk: readonly Candidate[],
+            findCandidates: Effect.Effect<readonly Candidate[], DbError, Db>,
+            matchedAtChanges: number
+        ) {
+            const isStale = (yield* Db.totalChanges) !== matchedAtChanges;
+            const currentCandidates = isStale ? yield* Effect.map(findCandidates, Arr.intersection(chunk)) : chunk;
+            const succeededCandidates: Candidate[] = [];
+            const failedCandidates: Candidate[] = [];
 
-            for (const candidate of chunk) {
-                if (yield* definition.consolidateCandidate(candidate)) {
-                    consolidated += 1;
-                    succeededCandidates.push(candidate);
-                } else {
-                    failedCandidates.push(candidate);
-                }
+            for (const candidate of currentCandidates) {
+                const isConsolidated = yield* definition.consolidateCandidate(candidate);
+
+                (isConsolidated ? succeededCandidates : failedCandidates).push(candidate);
             }
 
-            return consolidated;
+            return { succeededCandidates, failedCandidates, totalChanges: yield* Db.totalChanges };
         },
         effect => Db.transaction(effect)
     );
 
-    const processCandidateBatch = Effect.fnUntraced(function* (candidates: readonly Candidate[]) {
-        let consolidated = 0;
+    const findAndProcess = Effect.fnUntraced(function* (findCandidates: Effect.Effect<readonly Candidate[], DbError, Db>) {
+        let matchedAtChanges = yield* Db.totalChanges;
+        const candidates = yield* findCandidates;
         const succeededCandidates: Candidate[] = [];
         const failedCandidates: Candidate[] = [];
 
         for (let chunkStart = 0; chunkStart < candidates.length; chunkStart += TRANSACTION_BATCH_SIZE) {
-            consolidated += yield* processChunk(
-                candidates.slice(chunkStart, chunkStart + TRANSACTION_BATCH_SIZE),
-                succeededCandidates,
-                failedCandidates
-            );
+            const chunk = candidates.slice(chunkStart, chunkStart + TRANSACTION_BATCH_SIZE);
+            const result = yield* processChunk(chunk, findCandidates, matchedAtChanges);
+
+            succeededCandidates.push(...result.succeededCandidates);
+            failedCandidates.push(...result.failedCandidates);
+            matchedAtChanges = result.totalChanges;
 
             if (chunkStart + TRANSACTION_BATCH_SIZE < candidates.length) {
                 yield* YIELD_TO_UI;
             }
         }
 
-        return { consolidated, succeededCandidates, failedCandidates };
-    });
-
-    const processCandidateList = Effect.fn('ConsolidationFamilyStrategyService.processCandidateList')(function* (
-        candidates: readonly Candidate[]
-    ) {
-        const { consolidated } = yield* processCandidateBatch(candidates);
-
-        return consolidated;
+        return { found: candidates.length, succeededCandidates, failedCandidates };
     });
 
     return {
@@ -134,18 +133,17 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
             let shouldContinue = true;
 
             const processPass = Effect.fnUntraced(function* (foundBefore: number) {
-                const candidates = yield* buildRunnableCandidates(familyScope, localBlockedSourceTransactionIds, failedCandidateKeys);
+                const {
+                    found: foundNow,
+                    succeededCandidates,
+                    failedCandidates
+                } = yield* findAndProcess(buildRunnableCandidates(familyScope, localBlockedSourceTransactionIds, failedCandidateKeys));
 
-                if (!isNotEmptyArray(candidates)) {
+                if (!isPositiveNumber(foundNow)) {
                     return { consolidated: 0, found: foundBefore };
                 }
 
-                const foundInPass = foundBefore + candidates.length;
-                const {
-                    consolidated: consolidatedInPass,
-                    succeededCandidates,
-                    failedCandidates
-                } = yield* processCandidateBatch(candidates);
+                const foundInPass = foundBefore + foundNow;
 
                 for (const sourceTransactionId of buildBlockedSourceTransactionIds(succeededCandidates)) {
                     succeededBlockedSourceTransactionIds.add(sourceTransactionId);
@@ -159,7 +157,7 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
                 context.onProgress?.(foundInPass);
                 yield* YIELD_TO_UI;
 
-                return { consolidated: consolidatedInPass, found: foundInPass };
+                return { consolidated: succeededCandidates.length, found: foundInPass };
             });
 
             while (shouldContinue) {
@@ -178,6 +176,12 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
                 found: Math.max(found, prepareResult.repairedCount)
             } satisfies ConsolidationFamilyRunResultInterface;
         }),
-        processCandidateList
+        processMatches: Effect.fn('ConsolidationFamilyStrategyService.processMatches')(function* (
+            findCandidates: Effect.Effect<readonly Candidate[], DbError, Db>
+        ) {
+            const { succeededCandidates } = yield* findAndProcess(findCandidates);
+
+            return succeededCandidates.length;
+        })
     };
 };
