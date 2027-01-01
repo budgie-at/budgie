@@ -3,7 +3,7 @@ import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, juneAt, seed, seedFinanceSnapshotFixture, spend, testDb, toFieldRecord } from '../../harness';
+import { FINANCE_NOW, earn, financeToolTestLayer, freezeDateClock, juneAt, seed, seedFinanceSnapshotFixture, spend, testDb, toFieldRecord } from '../../harness';
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 
@@ -18,10 +18,11 @@ describe('SPENDING_SUMMARY tool', () => {
             const result = yield* tool.run({ period: 'THIS_MONTH' });
             const unmatched = yield* tool.run({ period: 'THIS_MONTH', filter: 'biggest expenses' });
 
-            expect(toFieldRecord(result.summary)).toEqual({ kind: 'expense', total: '€170.00', top_category_share: '76%' });
+            expect(toFieldRecord(result.summary)).toEqual({ kind: 'expense', total: '€170.00' });
+            expect(result.topCategoryShare).toBeCloseTo(130 / 170);
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { name: 'Food', amount: '€130.00', count: '2' },
-                { name: 'Transport', amount: '€40.00', count: '1' }
+                { name: 'Food', amount: '€130.00' },
+                { name: 'Transport', amount: '€40.00' }
             ]);
             expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-30', resolvedNames: [], note: null });
             expect(unmatched).toMatchObject({ rows: [], resolvedNames: [], resolvedPeriod: '2026-06-01..2026-06-30' });
@@ -41,7 +42,6 @@ describe('SPENDING_SUMMARY tool', () => {
             const result = yield* tool.run({ period: 'THIS_MONTH' });
 
             expect(result.topCategoryShare).toBeCloseTo(1000000 / 1000170, 7);
-            expect(toFieldRecord(result.summary)['top_category_share']).toBe('>99.9%');
             expect(toFieldRecord(result.rows[0])['name']).toBe('Ohne Kategorie');
             expect(result.visual).toMatchObject({
                 rows: [{ title: 'Ohne Kategorie' }, { title: 'Food' }, { title: 'Transport' }]
@@ -60,7 +60,7 @@ describe('SPENDING_SUMMARY tool', () => {
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'income', total: '€3,000.00' });
             expect(unmatched.summary).toEqual([]);
             expect(unmatched.rows).toEqual([]);
-            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00', count: '1' }]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00' }]);
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -72,7 +72,7 @@ describe('SPENDING_SUMMARY tool', () => {
             const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'food' });
 
             expect(toFieldRecord(result.summary)['total']).toBe('€130.00');
-            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Food', amount: '€130.00', count: '2' }]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Food', amount: '€130.00' }]);
             expect(result.resolvedNames).toEqual(['Food']);
         }).pipe(Effect.provide(toolLayer))
     );
@@ -103,9 +103,59 @@ describe('SPENDING_SUMMARY tool', () => {
             const byCategory = yield* tool.run({ period: 'THIS_MONTH', filter: 'silpo' });
 
             expect(toFieldRecord(result.summary)['total']).toBe('€120.00');
-            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Silpo', amount: '€120.00', count: '1' }]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Silpo', amount: '€120.00' }]);
             expect(result.resolvedNames).toEqual(['Silpo']);
             expect(byCategory).toEqual(result);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('requires rates only for matched merchants, including a fallback from an empty category', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            yield* seedFinanceSnapshotFixture();
+            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ instrumentId: instrument.id });
+
+            yield* spend(wallet.id, 200, 'Unknown quote', juneAt(8));
+            yield* seed.category('Silpo');
+
+            const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT' };
+            const selected = yield* tool.run({ ...query, filter: 'Silpo' });
+            const fallback = yield* tool.run({ period: 'THIS_MONTH', filter: 'Silpo' });
+            const absent = yield* tool.run({ ...query, filter: 'Other merchant' });
+
+            expect(toFieldRecord(selected.summary)['total']).toBe('€120.00');
+            expect(fallback).toEqual(selected);
+            expect(absent.note).toBe('FILTER_NOT_FOUND');
+
+            yield* spend(wallet.id, 30, 'SILPO ', juneAt(12));
+
+            for (const result of [
+                yield* tool.run(query),
+                yield* tool.run({ ...query, filter: 'Unknown quote' }),
+                yield* tool.run({ ...query, filter: 'Silpo' }),
+                yield* tool.run({ period: 'THIS_MONTH', filter: 'Silpo' })
+            ]) {
+                expect(result).toMatchObject({ summary: [], rows: [], visual: null, note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES' });
+            }
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('keeps separately valued income merchants available when another income rate is missing', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            yield* seedFinanceSnapshotFixture();
+            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ instrumentId: instrument.id });
+
+            yield* earn(wallet.id, 100, 'Bonus', juneAt(9));
+
+            const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT', kind: 'INCOME' };
+            const selected = yield* tool.run({ ...query, filter: 'ACME' });
+            const missing = yield* tool.run({ ...query, filter: 'Bonus' });
+
+            expect(toFieldRecord(selected.summary)['total']).toBe('€3,000.00');
+            expect(missing.note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
         }).pipe(Effect.provide(toolLayer))
     );
 

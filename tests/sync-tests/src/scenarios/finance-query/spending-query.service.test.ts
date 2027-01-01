@@ -142,8 +142,8 @@ describe('SpendingQueryService', () => {
             const groups = yield* spendingQueryService.byMerchant(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
 
             expect(groups).toEqual([
-                { id: null, title: 'Silpo', amount: convertToMicroUnits(20), transactionCount: 1 },
-                { id: null, title: 'Albert Heijn', amount: convertToMicroUnits(15), transactionCount: 3 }
+                { id: null, title: 'Silpo', amount: convertToMicroUnits(20), transactionCount: 1, isValued: true },
+                { id: null, title: 'Albert Heijn', amount: convertToMicroUnits(15), transactionCount: 3, isValued: true }
             ]);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -169,7 +169,7 @@ describe('SpendingQueryService', () => {
             yield* spend(account.id, 5, '', juneAt(2));
 
             expect(yield* spendingQueryService.byMerchant(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)).toEqual([
-                { id: null, title: null, amount: convertToMicroUnits(5), transactionCount: 1 }
+                { id: null, title: null, amount: convertToMicroUnits(5), transactionCount: 1, isValued: true }
             ]);
         }).pipe(Effect.provide(TestLayer))
     );

@@ -267,7 +267,7 @@ describe('SpendingSummaryTool merchant fallback', () => {
             byMerchant: (_kind, filters) =>
                 Effect.succeed(
                     isEmptyArray(filters.categoryIds ?? [])
-                        ? [{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2 }]
+                        ? [{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2, isValued: true }]
                         : []
                 )
         });
@@ -286,8 +286,7 @@ describe('SpendingSummaryTool merchant fallback', () => {
             expect(result.rows).toEqual([
                 [
                     { key: 'name', value: 'Переказ дружині' },
-                    { key: 'amount', value: '₴250.00' },
-                    { key: 'count', value: '2' }
+                    { key: 'amount', value: '₴250.00' }
                 ]
             ]);
             expect(result.resolvedNames).toEqual(['Переказ дружині']);
@@ -312,7 +311,7 @@ describe('SpendingSummaryTool merchant fallback', () => {
 
     it.effect('does not leak unrestricted merchants when a resolved account or tag has no transactions', () =>
         Effect.gen(function* () {
-            const merchantRow = () => Effect.succeed([{ id: null, title: 'Travel card', amount: 500_000_000, transactionCount: 3 }]);
+            const merchantRow = () => Effect.succeed([{ id: null, title: 'Travel card', amount: 500_000_000, transactionCount: 3, isValued: true }]);
             const accountResult = yield* Effect.flatMap(SpendingSummaryTool, tool =>
                 tool.run({ period: 'THIS_MONTH', filter: 'Travel card' })
             ).pipe(Effect.provide(makeToolLayer({ accounts: [makeAccount(4, 'Travel card')], byMerchant: merchantRow })));

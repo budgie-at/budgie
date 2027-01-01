@@ -4,6 +4,7 @@ import type {
     LanguageEnum,
     SpendingGroupInterface,
     SpendingKindEnum,
+    SpendingMerchantGroupInterface,
     SpendingTotalsInterface,
     SpendingTransactionInterface,
     TransactionFilterInterface,
@@ -36,7 +37,7 @@ export interface FinanceSpendingQueryInterface {
         kind: SpendingKindEnum,
         filters: TransactionFilterInterface,
         defaultInstrumentId: number
-    ) => Effect.Effect<readonly SpendingGroupInterface[], DbError, Db>;
+    ) => Effect.Effect<readonly SpendingMerchantGroupInterface[], DbError, Db>;
     readonly findTransactions: (
         query: TransactionTitleSearchQueryInterface
     ) => Effect.Effect<readonly SpendingTransactionInterface[], DbError, Db>;

@@ -10,6 +10,7 @@ import { getTransactionDisplayTitle } from '../../transaction/utils/get-transact
 import type {
     LanguageEnum,
     SpendingGroupInterface,
+    SpendingMerchantGroupInterface,
     SpendingTotalsInterface,
     SpendingTransactionInterface,
     TransactionFilterInterface,
@@ -76,15 +77,11 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
 
             byMerchant: (kind: SpendingKindEnum, filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Effect.map(
-                    pickByKind(
-                        kind,
-                        statisticsRepository.getExpenseByMerchantQuery(filters, defaultInstrumentId),
-                        statisticsRepository.getIncomeByMerchantQuery(filters, defaultInstrumentId)
-                    ),
-                    (rows): readonly SpendingGroupInterface[] => {
-                        const merchantByKey = new Map<string, SpendingGroupInterface>();
+                    statisticsRepository.getFinanceMerchantsQuery(kind, filters, defaultInstrumentId),
+                    (rows): readonly SpendingMerchantGroupInterface[] => {
+                        const merchantByKey = new Map<string, SpendingMerchantGroupInterface>();
 
-                        rows.forEach(({ title, amount, transactionCount }) => {
+                        rows.forEach(({ title, amount, transactionCount, isValued }) => {
                             const displayTitle = title.trim();
                             const merchantKey = displayTitle.toLocaleLowerCase();
                             const existing = merchantByKey.get(merchantKey);
@@ -94,10 +91,11 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                                 isDefined(existing)
                                     ? {
                                           ...existing,
+                                          isValued: existing.isValued && isValued,
                                           amount: existing.amount + amount,
                                           transactionCount: existing.transactionCount + transactionCount
                                       }
-                                    : { id: null, title: isNotEmptyString(displayTitle) ? displayTitle : null, amount, transactionCount }
+                                    : { id: null, title: isNotEmptyString(displayTitle) ? displayTitle : null, amount, transactionCount, isValued }
                             );
                         });
 

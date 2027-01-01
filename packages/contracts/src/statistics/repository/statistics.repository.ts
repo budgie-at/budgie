@@ -19,6 +19,7 @@ import { LIQUID_ACCOUNT_TYPES } from '../../account/constant/liquid-account-type
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { DefaultCategoryTranslationEntityTable } from '../../category-translation/table/default-category-translation-entity.table';
 import { CategoryEntityTable } from '../../category/table/category-entity.table';
+import { SpendingKindEnum } from '../../finance-query/enum/spending-kind.enum';
 import { InstrumentEntityTable } from '../../instrument/table/instrument-entity.table';
 import { RunwayDriverDimensionEnum } from '../../runway/enum/runway-driver-dimension.enum';
 import { TagEntityTable } from '../../tag/table/tag-entity.table';
@@ -191,13 +192,14 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .orderBy(desc(amountSql));
         };
 
+        const merchantTitleSql = sql<string>`COALESCE(NULLIF(${TransactionEntityTable.title}, ''), ${TransactionEntityTable.comment})`;
+
         const buildMerchantBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
             const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
-            const titleSql = sql<string>`COALESCE(NULLIF(${TransactionEntityTable.title}, ''), ${TransactionEntityTable.comment})`;
 
-            return buildBreakdownQuery(db, { title: titleSql.as('merchant_title') }, amountSql)
+            return buildBreakdownQuery(db, { title: merchantTitleSql.as('merchant_title') }, amountSql)
                 .where(where)
-                .groupBy(titleSql)
+                .groupBy(merchantTitleSql)
                 .having(ne(amountSql, 0))
                 .orderBy(desc(amountSql));
         };
@@ -391,7 +393,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             );
         };
 
-        const buildFinanceEntries = (db: DB, defaultInstrumentId: number, where: SQL | undefined, month: SQL<string> | null) => {
+        const buildFinanceEntries = (db: DB, defaultInstrumentId: number, where: SQL | undefined, dimensions: SelectedFields = {}) => {
             const missingRefundRate = sql<number>`CASE
                 WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
                     AND ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT}
@@ -406,7 +408,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                       AND ${buildCorrelatedEntryBaseValueSql(defaultInstrumentId, 'related', 'related_account')} IS NULL
                 ) ELSE 0 END`;
             const entries = buildLedgerEntriesQuery(db, {
-                ...(isDefined(month) && { month: month.as('month') }),
+                ...dimensions,
                 income: buildIncomeEntryValueSql(defaultInstrumentId).as('income'),
                 expense: buildExpenseEntryValueSql(defaultInstrumentId).as('expense'),
                 missingRefundRate: missingRefundRate.as('missing_refund_rate')
@@ -492,8 +494,27 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
             getFinanceTotalsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db =>
-                    db.select(financeFields).from(buildFinanceEntries(db, defaultInstrumentId, buildStatisticsLedgerWhere(filters), null))
+                    db.select(financeFields).from(buildFinanceEntries(db, defaultInstrumentId, buildStatisticsLedgerWhere(filters)))
                 ),
+
+            getFinanceMerchantsQuery: (kind: SpendingKindEnum, filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db => {
+                    const isExpense = kind === SpendingKindEnum.EXPENSE;
+                    const where = isExpense ? buildExpenseBreakdownWhere(filters) : buildIncomeBreakdownWhere(filters);
+                    const entries = buildFinanceEntries(db, defaultInstrumentId, where, {
+                        title: merchantTitleSql.as('merchant_title'),
+                        transactionId: TransactionEntryEntityTable.transactionId
+                    });
+                    const title = sql<string>`merchant_title`;
+                    const amount = isExpense ? financeFields.expense : financeFields.income;
+                    const isValued = isExpense ? financeFields.expenseComplete : financeFields.incomeComplete;
+
+                    return db.select({ title, amount, isValued, transactionCount: sql<number>`COUNT(DISTINCT transaction_id)` })
+                        .from(entries)
+                        .groupBy(title)
+                        .having(or(ne(amount, 0), sql`NOT (${isValued})`))
+                        .orderBy(desc(amount));
+                }),
 
             getFinanceRunwaySeriesQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, months: number, isCryptoIncluded: boolean) =>
                 Db.query(db => {
@@ -501,7 +522,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     const month = sql<string>`month`;
 
                     return db.select({ month, ...financeFields })
-                        .from(buildFinanceEntries(db, defaultInstrumentId, where, buildRunwayMonthSql()))
+                        .from(buildFinanceEntries(db, defaultInstrumentId, where, { month: buildRunwayMonthSql().as('month') }))
                         .groupBy(month)
                         .orderBy(month);
                 }),
