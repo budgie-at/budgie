@@ -16,7 +16,7 @@ const TERMS = {
         monthlyRequest: 'how much(?:(?: should i| must i| do i need to| do i have to| would i need to)? (?:save|set aside))?',
         money: 'afford|costs?|price|save|saving|target',
         currencyWords: { USD: ['dollar', 'dollars', 'buck', 'bucks'], GBP: ['pound', 'pounds'], JPY: ['yen'] },
-        currencyContext: 'for|in|to|at|by|on',
+        foreignQualifier: 'canadian|australian|new zealand|hong kong|singapore|taiwanese|egyptian|lebanese|syrian|sudanese|cfa',
         scale: 'thousands?|millions?|billions?|trillions?|grand',
         deadline: 'by|before|until|next month',
         arrival: 'how many months|until (?:i|we) (?:have|reach|save)|by saving',
@@ -24,20 +24,20 @@ const TERMS = {
     },
     [LanguageEnum.DE]: {
         months: 'monat(?:e|en)?',
-        monthly: 'im monat|pro monat|jeden monat|monatlich|/monat',
+        monthly: 'im monat|pro monat|jeden monat|monatlich(?:e[mnrs]?)?|/monat',
         monthlyRequest: 'wie viel(?:(?: muss| sollte| müsste) ich)?(?: sparen| zurücklegen)?',
         money: 'leisten|kostet|preis|sparen|sparziel',
         currencyWords: { USD: ['dollar', 'dollars'], CHF: ['franken'], GBP: ['pfund'] },
-        currencyContext: 'für|in|bis|zu',
+        foreignQualifier: 'kanadisch|australisch|neuseeländisch|hongkong|singapur|ägyptisch|libanesisch|syrisch|sudanesisch',
         scale: 'tsd|mio|mrd|tausend|million(?:en)?|milliarden?',
         deadline: 'bis',
         arrival: 'wie viele monate|bis (?:ich|wir)(?= (?:\\p{Sc}|\\d))',
         unsupportedPeriod:
-            'jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich|täglich|quartal(?:e|en|s)?|quartalsweise|vierteljährlich'
+            'jahr(?:e|en)?|wochen?|tag(?:e|en)?|(?:(?:viertel)?jährlich|wöchentlich|täglich)(?:e[mnrs]?)?|quartal(?:e|en|s)?|quartalsweise'
     },
     [LanguageEnum.UK]: {
         months: 'місяц(?:ь|і|ів)',
-        monthly: 'на місяць|щомісяця|кожного місяця|/місяць|/міс',
+        monthly: 'на місяць|щомісяця|щомісячн\\p{L}+|кожного місяця|/місяць|/міс',
         monthlyRequest: 'скільки(?: мені)?(?: потрібно| треба| слід)?(?: відкладати| заощаджувати)?',
         money: 'дозволити|коштує|ціна|заощадити|накопичити',
         currencyWords: {
@@ -46,38 +46,38 @@ const TERMS = {
             GBP: ['фунт', 'фунти', 'фунтів'],
             JPY: ['єна', 'єни', 'єн']
         },
-        currencyContext: 'за|на|для|до',
+        foreignQualifier: 'канад|австралі|новозеланд|нової зеландії|гонконг|сінгапур|тайван|єгип|ліван|сирій|сирії|судан',
         scale: 'к|тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?',
         deadline: 'до',
         arrival: 'скільки місяців',
         unsupportedPeriod:
-            'рік|роки|років|тиждень|тижні|тижнів|день|дні|днів|щодня|щотижня|щороку|щорічно|квартал(?:и|ів)?|щокварталу|щоквартально'
+            'рік|роки|років|тиждень|тижні|тижнів|день|дні|днів|щодня|щотижня|щороку|щорічно|квартал(?:и|ів)?|щокварталу|(?:щоденн|щотижнев|щорічн|(?:що)?квартальн)\\p{L}+'
     },
     [LanguageEnum.FR]: {
         months: 'mois',
-        monthly: 'par mois|chaque mois|mensuellement|/mois',
+        monthly: 'par mois|chaque mois|mensuel(?:les?|s|lement)?|/mois',
         monthlyRequest: 'combien(?: dois-je| faut-il| devrais-je)?(?: épargner| économiser| mettre de côté)?',
         money: 'payer|permettre|prix|épargner|économiser',
         currencyWords: { USD: ['dollar', 'dollars'], JPY: ['yen', 'yens'] },
-        currencyContext: 'pour|en|dans|à',
+        foreignQualifier: 'canadien|australien|néo-zélandais|de hong kong|de singapour|taïwanais|égyptien|libanais|syrien|soudanais',
         scale: 'mds?|mille|millions?|milliards?',
         deadline: "avant|d’ici|d'ici|jusqu’à|jusqu'à|jusqu’en|jusqu'en",
         arrival: 'combien de mois',
         unsupportedPeriod:
-            'par an|chaque an|un an|ans|années?|semaines?|jours?|hebdomadaires?|annuellement|quotidiennement|trimestres?|trimestriel(?:le)?s?|trimestriellement'
+            'par an|chaque an|un an|ans|années?|semaines?|jours?|hebdomadaires?|(?:annuel|trimestriel)(?:les?|s|lement)?|quotidien(?:nes?|s|nement)?|trimestres?'
     },
     [LanguageEnum.ES]: {
         months: 'mes(?:es)?',
-        monthly: 'al mes|por mes|cada mes|mensualmente|/mes',
+        monthly: 'al mes|por mes|cada mes|mensual(?:es|mente)?|/mes',
         monthlyRequest: 'cuánto(?: debo| necesito| tengo que| debería)?(?: ahorrar| guardar)?',
         money: 'permitir|permitirme|cuesta|precio|ahorrar',
         currencyWords: { USD: ['dólar', 'dólares', 'dolar', 'dolares'], GBP: ['libra', 'libras'], JPY: ['yen', 'yenes'] },
-        currencyContext: 'para|en|por',
+        foreignQualifier: 'canadiense|australian|neozeland|de hong kong|de singapur|taiwanés|egipci|libanés|siri|sudanes',
         scale: 'mil|millón|millones|billón|billones',
         deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
         arrival: 'cuántos meses|para ahorrar',
         unsupportedPeriod:
-            'años?|semanas?|días?|diari[oa]s?|diariamente|semanal(?:mente)?|anual(?:mente)?|trimestres?|trimestral(?:es|mente)?'
+            'años?|semanas?|días?|diari[oa]s?|diariamente|(?:semanal|anual|trimestral)(?:es|mente)?|trimestres?'
     }
 } satisfies Record<LanguageEnum, Record<string, string | Partial<Record<CurrencyEnum, readonly string[]>>>>;
 
@@ -110,8 +110,9 @@ const CURRENCY_WORDS = new Map(
         Object.entries<readonly string[]>(currencyWords).flatMap(([code, names]) => names.map(name => [name.toUpperCase(), code] as const))
     )
 );
-const CURRENCY_CONTEXT = new RegExp(`^(?:[.!?]*$|(?:${alternatives('currencyContext')}|${alternatives('money')})(?!\\p{L}))`, 'iu');
+const FOREIGN_QUALIFIER = new RegExp(`^(?:${alternatives('foreignQualifier')})`, 'iu');
 const CURRENCY_CODES = Object.values(CurrencyEnum).join('|');
+const QUALIFYING_CODE = new RegExp(`^\\(?(${CURRENCY_CODES})(?!\\p{L})`, 'u');
 const PRODUCT_PREFIX = /(?:^|[^\p{L}\d])\p{Lu}{2,}$/u;
 
 const localizedUnits = (currency: string, language: LanguageEnum, currencyDisplay: 'symbol' | 'name') => {
@@ -151,8 +152,17 @@ const numberPattern = (units: ReadonlyMap<string, string>) => {
     return new RegExp(String.raw`(?:(?<!\p{L})(${currency})\s*)?(\d+(?:(?:[.,'’]|\p{Zs}(?=\d{3}(?!\d)))\d+)*)(?:\s*(${currency}))?`, 'giu');
 };
 
-const acceptsCurrencyWord = (unit: string, suffix: string | undefined, after: string) =>
-    !CURRENCY_WORDS.has(unit) || (isDefined(suffix) && (CURRENCY_CONTEXT.test(after) || MONTHLY.test(after)));
+const acceptsCurrencyWord = (unit: string, suffix: string | undefined, after: string) => {
+    const currency = CURRENCY_WORDS.get(unit);
+
+    if (!isDefined(currency)) {
+        return true;
+    }
+
+    const qualifier = QUALIFYING_CODE.exec(after)?.at(1);
+
+    return isDefined(suffix) && !FOREIGN_QUALIFIER.test(after) && (!isDefined(qualifier) || qualifier === currency);
+};
 
 const acceptsBareValue = (key: string, before: string, after: string) =>
     key === 'months' || (MONEY_CONTEXT.test(before.trimEnd()) && (MONTHLY.test(after) || /^[?.!]*$/u.test(after)));
