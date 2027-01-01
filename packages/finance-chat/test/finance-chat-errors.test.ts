@@ -86,7 +86,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
 
             const events = yield* runAsk(scripted, [], { ...ASK_INPUT, history: [1, 2, 3, 4].map(index => makeTurn(index)) });
 
-            expect(events.map(event => ('text' in event ? event.text : null))).toEqual(['Draft from the first attempt', '', 'ok']);
+            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_FALLBACK }]);
             expect(scripted.requests.map(request => request.question.match(/q\d/gu))).toEqual([
                 ['q1', 'q2', 'q3', 'q4'],
                 ['q3', 'q4']
@@ -139,7 +139,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
 
             expect(runCount.value).toBe(4);
             expect(outputs).not.toContain('Tool budget exhausted. Answer with what you have.');
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'ok' });
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('234.50') });
         })
     );
 });

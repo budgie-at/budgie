@@ -49,7 +49,7 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
 
             expect(outputs[0]).toBe(INVALID_ARGUMENTS_TEXT);
             expect(outputs[1]).toContain('total: 1,234.50 €');
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'done' });
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('234.50') });
         })
     );
 
@@ -77,7 +77,7 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
             const { events, outputs } = yield* runCalls([{ name: 'DROP_TABLE', argumentsJson: '{}' }]);
 
             expect(outputs[0]).toBe('Unknown tool. Use one of: SPENDING_SUMMARY, RECURRING_CHARGES.');
-            expect(events.map(event => event.type)).toEqual([FinanceChatEventEnum.TEXT_SNAPSHOT, FinanceChatEventEnum.ANSWER_DONE]);
+            expect(events).toEqual([FALLBACK_EVENT]);
         })
     );
 
@@ -108,7 +108,7 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
         })
     );
 
-    it.effect('records one source per distinct tool read, only for calls that ran a tool', () =>
+    it.effect('attaches just the final successful result to its answer', () =>
         Effect.gen(function* () {
             const { events } = yield* runCalls([INVALID_CALL, VALID_CALL, VALID_CALL, VALID_CALL, VALID_CALL]);
 

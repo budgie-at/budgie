@@ -32,8 +32,8 @@ describe('normalizeFinanceToolArguments', () => {
         expect(normalizeFinanceToolArguments(FinanceChatToolEnum.SAVINGS_PLAN, invalid)).toEqual(invalid);
     });
 
-    it('treats a filter for everything as no filter', () => {
-        expect(normalizeFinanceToolArguments(FinanceChatToolEnum.SPENDING_TREND, { category: 'all' })).toEqual({});
+    it.each(['Total', 'all', 'All Spending', 'All Categories'])('preserves a possible merchant named %s', merchant => {
+        expect(normalizeFinanceToolArguments(FinanceChatToolEnum.SPENDING_TREND, { merchant })).toEqual({ filter: merchant });
     });
 
     it('returns non-plain-record inputs unchanged for parameterized tools', () => {

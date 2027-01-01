@@ -6,12 +6,12 @@ const SPACE_GROUPS = /^[+-]?[1-9]\d{0,2}(?:['’\p{Zs}]\d{3})+(?:[.,]\d+)?$/u;
 const PLAIN_DECIMAL = /^[+-]?\d+(?:[.,]\d+)?$/u;
 const SPACE_SEPARATOR = /['’\p{Zs}]/gu;
 
-const normalize = (token: string, fromTool: boolean): string | null => {
+const normalize = (token: string): string | null => {
     if (COMMA_GROUPS.test(token)) {
         return token.replaceAll(',', '');
     }
 
-    if (!fromTool && DOT_GROUPS.test(token)) {
+    if (DOT_GROUPS.test(token)) {
         return token.replaceAll('.', '').replaceAll(',', '.');
     }
 
@@ -22,8 +22,8 @@ const normalize = (token: string, fromTool: boolean): string | null => {
     return PLAIN_DECIMAL.test(token) ? token.replaceAll(',', '.') : null;
 };
 
-export const parseFinanceNumber = (token: string, fromTool = false): number | null => {
-    const normalized = normalize(token.replaceAll('−', '-'), fromTool);
+export const parseFinanceNumber = (token: string): number | null => {
+    const normalized = normalize(token.replaceAll('−', '-'));
 
     if (!isDefined(normalized)) {
         return null;

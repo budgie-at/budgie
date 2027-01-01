@@ -5,6 +5,7 @@ import type { DateRangeInterface } from '@budgie/contracts';
 
 export interface FinanceToolResultInterface {
     readonly budgetPace?: BudgetPaceStatusEnum;
+    readonly topCategoryShare?: number;
     readonly summary: readonly FinanceToolFieldInterface[];
     readonly rows: readonly (readonly FinanceToolFieldInterface[])[];
     readonly resolvedPeriod: string | null;

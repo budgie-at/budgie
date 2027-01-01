@@ -28,7 +28,7 @@ layer(TestDbLayer)('FinanceChatModel port with Db', it => {
             const service = yield* FinanceChatService;
             const events = yield* Stream.runCollect(service.ask({ ...ASK_INPUT, history: [makeTurn(1)] }));
 
-            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, text: 'ok', sources: [] }]);
+            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_FALLBACK }]);
         }).pipe(Effect.provide(serviceLayer))
     );
 

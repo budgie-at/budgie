@@ -35,7 +35,6 @@ const PERIOD_SYNONYMS: Readonly<Record<string, FinancePeriodEnum>> = {
     PREVIOUS_YEAR: FinancePeriodEnum.LAST_YEAR,
     PREV_YEAR: FinancePeriodEnum.LAST_YEAR
 };
-const WHOLE_FILTER_TOKENS = new Set(['ALL', 'ALL_CATEGORIES', 'ALL_SPENDING', 'TOTAL']);
 const GROUP_BY_SYNONYMS: Readonly<Record<string, FinanceGroupByEnum>> = {
     CATEGORIES: FinanceGroupByEnum.CATEGORY,
     MERCHANTS: FinanceGroupByEnum.MERCHANT,
@@ -180,12 +179,6 @@ const normalizeKnownFields = (entries: Map<string, unknown>, toolName: FinanceCh
         if (entries.has(periodKey)) {
             entries.set(periodKey, normalizePeriodValue(entries.get(periodKey)));
         }
-    }
-
-    const filter = entries.get('filter');
-
-    if (isString(filter) && WHOLE_FILTER_TOKENS.has(normalizeToken(filter))) {
-        entries.delete('filter');
     }
 
     normalizeEnumField(entries, 'groupBy', GROUP_BY_SYNONYMS);

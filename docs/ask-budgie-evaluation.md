@@ -11,10 +11,10 @@ Other questions use the selected on-device model.
 1. `FinanceChatService` (`packages/finance-chat/src/engine/service`) builds the system prompt, trims history to the model profile and offers the tool specs.
 2. `FinanceChatModelRouter` (`packages/app/src/finance-chat/service`) picks the adapter from the saved setting: Apple on-device Foundation Models, or Budgie Lite (`llama.rn`, Qwen3.5 2B Q4_K_M, 1.28 GB; the setting key is still `QWEN_1_7B`).
 3. The model calls a tool. Tools run **in process** as Effect services. There is no MCP server, HTTP endpoint or other process. MCP would add a protocol boundary without giving the on-device model anything, and an external MCP client would take the data off the phone.
-4. A tool reads the local SQLite database through four query ports, formats every figure itself and may return a chart or table (`visual`). No tool writes.
-5. The service checks the numbers in the answer before showing it.
+4. Tools read local SQLite data through the spending, budget, balance and recurring query ports. `FinanceToolContextService` also reads settings and the default instrument directly through `SettingsRepository` and `InstrumentRepository`. The budget tool uses `CategoryRepository` for localized category names. These are read-only lookups.
+5. The app builds the answer in the app language from the latest successful tool result. It emits one complete text snapshot and the final text with that result’s source and optional chart or table. The on-device model can choose a tool and supply arguments. Its own prose never appears in either event.
 
-| Tool                                                                         | Reads (through `packages/app/src/finance-query`)                                            |
+| Tool                                                                         | Local data sources                                            |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `SPENDING_SUMMARY`, `COMPARE_PERIODS`, `FIND_TRANSACTIONS`, `SPENDING_TREND` | `StatisticsRepository`; names are resolved against categories, tags, accounts and merchants |
 | `BUDGET_STATUS`                                                              | `BudgetRepository`, `BudgetProjectionService`, `InstrumentRepository`, `CategoryRepository` |
@@ -36,22 +36,24 @@ Both: at most 3 tool calls, 30 s without progress or 90 s per question, temperat
 
 `MONEY_CHECK` with a price returns only current balances: the price, bank and cash, savings and what the price would leave. It does not subtract upcoming bills.
 
-### Number check
+### What is verified
 
-For model-generated answers, evidence comes **only from structured tool results** including the resolved period and the non-label fields of the summary and the rows the model was given. Names, titles, categories and other labels are not evidence. Neither the question nor the date in the prompt is evidence. Numbers from the user's questions only decide whether a scenario argument (price, target, monthly amount, months) is accepted. The answer drops every sentence that contains a number without evidence.
+The app formats the fields returned by a successful lookup. This keeps dates, named merchants such as 7-Eleven and the 14-day bills window in their intended roles. It also prevents an unsupported sentence or advice from surviving when a model mixes true and false statements. If the model requests more than one breakdown, the text and visual both use the last successful lookup. The app does not combine unrelated results.
 
-The check does not prove that an answer is right:
+Prices, savings targets, monthly deposits and durations must match the **current question**. Earlier chat can help the model identify the topic but cannot supply a missing scenario amount. Use an explicit base currency and a whole number of months for a deadline. For example, “How long to save €10,000 at €250 per month?” distinguishes a goal from a monthly contribution. A price comparison always uses current cash and bank balances before bills, even for a future purchase.
 
-- A supported number with the wrong label, period, category or direction passes.
-- A sentence without digits passes, including a false yes or no, invented advice, a recommendation the prompt forbids and amounts written as words.
-- Dropping a sentence can remove the qualification of the sentences that stay.
+Remaining limitations include these cases.
+
+- The model may still choose the wrong tool, filter or period. Check the displayed labels against the question.
+- Conservative input parsing can reject valid shorthand, bare numbers, ambiguous currency symbols and dates such as “by August”. It does not convert foreign currencies or infer a number of months from a date. A follow-up may need to repeat the amount.
+- Free-form answers follow the app language. The four exact suggestions use the language of the matched wording. A question outside the available lookups can lead to a generic fallback.
 
 ### Fallbacks
 
 - Apple does not support the language: Lite answers, only if it is already downloaded.
 - Apple is unavailable (old OS, ineligible device, Apple Intelligence off, model not ready): the screen says so. There is no silent switch.
 - Context exceeded: retried with half of the history, then an error.
-- Unusable tool arguments or output, or no sentence that passes the number check: the fallback answer.
+- If the model finishes without a usable lookup or the result cannot be formatted, the app shows its localized fallback. Three invalid calls also end the attempt.
 
 ## Alternatives
 
