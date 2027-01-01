@@ -56,6 +56,22 @@ describe('COMPARE_PERIODS tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
+    it.effect('keeps the full requested month and seven-day window in either order', () =>
+        Effect.gen(function* () {
+            const tool = yield* ComparePeriodsTool;
+            yield* seedFinanceSnapshotFixture();
+
+            const rolling = { period: 'LAST_N_DAYS', days: 7 } as const;
+            const first = yield* tool.run({ period: 'LAST_MONTH', previousPeriod: rolling });
+            const second = yield* tool.run({ period: rolling, previousPeriod: 'LAST_MONTH' });
+
+            expect(first.resolvedPeriod).toBe('2026-05-01..2026-05-31 vs 2026-06-09..2026-06-15');
+            expect(second.resolvedPeriod).toBe('2026-06-09..2026-06-15 vs 2026-05-01..2026-05-31');
+            expect(toFieldRecord(first.summary)).toMatchObject({ current: '€260.00' });
+            expect(toFieldRecord(second.summary)).toMatchObject({ previous: '€260.00' });
+        }).pipe(Effect.provide(toolLayer))
+    );
+
     it.effect('compares two complete periods and reports n/a when the previous one is empty', () =>
         Effect.gen(function* () {
             const tool = yield* ComparePeriodsTool;

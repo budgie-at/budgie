@@ -2,16 +2,18 @@ import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts'
 import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { endOfDay } from 'date-fns/endOfDay';
+import { endOfMonth } from 'date-fns/endOfMonth';
 import { min } from 'date-fns/min';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber, isString } from '@rnw-community/shared';
 
 import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { FinancePeriodEnum } from '../../engine/enum/finance-period.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
@@ -25,6 +27,7 @@ import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-s
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
+import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -82,7 +85,11 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             const resolved = resolveFinancePeriod(period, now);
             const to = resolved.isToDate ? min([resolved.to, endOfDay(now)]) : resolved.to;
 
-            return { ...resolved, to, label: formatFinancePeriodLabel(resolved.from, to) };
+            const calendarMonth = isString(period)
+                ? period === FinancePeriodEnum.THIS_MONTH || period === FinancePeriodEnum.LAST_MONTH
+                : 'from' in period && resolved.from.getDate() === 1 && period.to === formatFinanceDay(endOfMonth(resolved.from));
+
+            return { ...resolved, to, calendarMonth, label: formatFinancePeriodLabel(resolved.from, to) };
         };
 
         const alignPeriod = (period: ReturnType<typeof resolveToDate>, other: ReturnType<typeof resolveToDate>) => {
@@ -105,8 +112,13 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 const kind = args.kind ?? SpendingKindEnum.EXPENSE;
                 const first = resolveToDate(args.period, context.now);
                 const second = resolveToDate(args.previousPeriod, context.now);
-                const current = alignPeriod(first, second);
-                const previous = alignPeriod(second, first);
+                const matchingMonths = first.calendarMonth && second.calendarMonth;
+                const matchingPresets =
+                    (args.period === FinancePeriodEnum.THIS_WEEK && args.previousPeriod === FinancePeriodEnum.LAST_WEEK) ||
+                    (args.period === FinancePeriodEnum.THIS_QUARTER && args.previousPeriod === FinancePeriodEnum.LAST_QUARTER) ||
+                    (args.period === FinancePeriodEnum.THIS_YEAR && args.previousPeriod === FinancePeriodEnum.LAST_YEAR);
+                const current = matchingMonths ? alignPeriod(first, second) : first;
+                const previous = matchingMonths || matchingPresets ? alignPeriod(second, first) : second;
                 const baseFilters = { ...DEFAULT_TRANSACTION_FILTER };
                 const currentOutcome = yield* nameResolverService.resolveFilters(
                     args.filter ?? null,

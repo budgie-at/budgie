@@ -26,7 +26,7 @@ const PATTERNS = {
         previous: /^(?:and |what about )?(?:the )?(?:month before|previous month)$/iu,
         compare: /^(?:(?:why )?(?:did i spend|have i spent) (?:more|less) in @ than (?:in )?@|compare (?:my )?spending (?:in )?@ (?:with|to|and|vs) (?:in )?@)$/iu,
         months: 'january february march april may june july august september october november december',
-        compound: /(?:^| )(?:and|or|except|excluding|versus|vs|compared|than|by|not|with|without|including|plus|minus|average|per|each|every|daily|weekly|monthly|yearly|a day|a week|a month|a year|in the|so far|using|on|at|for)(?: |$)/iu,
+        compound: /(?:^| )(?:and|or|except|excluding|versus|vs|compared|than|by|not|with|without|including|plus|minus|average|per|each|every|daily|weekly|monthly|yearly|a|an|the|my|our|in|so far|using|on|at|for|most)(?: |$)/iu,
         clarify: 'Which two months should I compare? Include the year for each.'
     },
     [LanguageEnum.UK]: {
@@ -39,7 +39,7 @@ const PATTERNS = {
         previous: /^(?:а |і )?(?:місяцем раніше|місяць до того|за попередній місяць|попереднього місяця)$/iu,
         compare: /^(?:чому (?:я )?витрати(?:в|ла) (?:у |в )?@ більше,? ніж (?:у |в )?@|чому (?:я )?витрати(?:в|ла) більше (?:у |в )?@,? ніж (?:у |в )?@|порівняй (?:мої )?витрати (?:за |у |в )?@ (?:і|та|з) (?:за |у |в )?@)$/iu,
         months: 'січень|січні|січня лютий|лютому|лютого березень|березні|березня квітень|квітні|квітня травень|травні|травня червень|червні|червня липень|липні|липня серпень|серпні|серпня вересень|вересні|вересня жовтень|жовтні|жовтня листопад|листопаді|листопада грудень|грудні|грудня',
-        compound: /(?:^| )(?:і|й|та|або|крім|без|ніж|порівняно|не|з|із|зі|включно|включаючи|плюс|мінус|середньому|щодня|щотижня|щомісяця|кожного|кожен|кожну|карткою|за|на|станом)(?: |$)/iu,
+        compound: /(?:^| )(?:і|й|та|або|крім|без|ніж|порівняно|не|з|із|зі|включно|включаючи|плюс|мінус|середньому|щодня|щотижня|щомісяця|кожного|кожен|кожну|карткою|готівкою|за|на|станом|мо[їює]|мій|сво[їює]|свій|загалом|усього|всього)(?: |$)/iu,
         clarify: 'Які два місяці порівняти? Вкажіть рік для кожного.'
     },
     [LanguageEnum.DE]: {
@@ -52,7 +52,7 @@ const PATTERNS = {
         previous: /^(?:und )?(?:im |der |den )?(?:monat davor|vormonat|vorigen monat)$/iu,
         compare: /^(?:warum habe ich im @ (?:mehr|weniger) (?:ausgegeben als im @|als im @ ausgegeben)|vergleiche (?:meine )?ausgaben im @ (?:mit|und) (?:im )?@)$/iu,
         months: 'januar februar märz april mai juni juli august september oktober november dezember',
-        compound: /(?:^| )(?:und|oder|außer|ohne|als|statt|nicht|mit|inklusive|einschließlich|plus|minus|durchschnitt|durchschnittlich|pro|je|jede[nsm]?|im monat|täglich|wöchentlich|monatlich|bisher|für|bei)(?: |$)/iu,
+        compound: /(?:^| )(?:und|oder|außer|ohne|als|statt|nicht|mit|inklusive|einschließlich|plus|minus|durchschnitt|durchschnittlich|pro|je|jede[nsm]?|im|täglich|wöchentlich|monatlich|bisher|für|bei|de[rnms]|die|das|mein(?:e[nrms]?)?|insgesamt|bar)(?: |$)/iu,
         clarify: 'Welche zwei Monate soll ich vergleichen? Bitte gib jeweils das Jahr an.'
     },
     [LanguageEnum.FR]: {
@@ -65,7 +65,7 @@ const PATTERNS = {
         previous: /^(?:et )?(?:le )?mois (?:précédent|d['’]avant)$/iu,
         compare: /^(?:pourquoi (?:ai-je|j['’]ai) dépensé (?:plus|moins) en @ qu['’]en @|compare (?:mes |les )?dépenses (?:en |de )?@ (?:et|avec) (?:en |de |d['’])?@)$/iu,
         months: 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre',
-        compound: /(?:^| )(?:et|ou|hors|sans|sauf|contre|pas|avec|y compris|dont|plus|moins|moyenne|par|chaque|tous les|toutes les|quotidiennement|mensuellement|pour|chez|à ce jour)(?: |$)/iu,
+        compound: /^l['’]|(?:^| )(?:et|ou|hors|sans|sauf|contre|pas|avec|y compris|dont|plus|moins|moyenne|par|chaque|quotidiennement|mensuellement|pour|chez|à|le|la|les|des|du|mon|ma|mes|en|au)(?: |$)/iu,
         clarify: 'Quels mois souhaitez-vous comparer ? Précisez l’année pour chacun.'
     },
     [LanguageEnum.ES]: {
@@ -78,7 +78,7 @@ const PATTERNS = {
         previous: /^(?:y )?(?:el )?mes (?:anterior|de antes)$/iu,
         compare: /^(?:por qué (?:gasté|he gastado) (?:más|menos) en @ que en @|compara (?:mis |los )?gastos (?:en |de )?@ (?:y|con) (?:en |de )?@)$/iu,
         months: 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre',
-        compound: /(?:^| )(?:y|o|sin|excepto|que|frente|no|con|incluyendo|incluido|más|menos|promedio|media|por|cada|al mes|al día|a la semana|diariamente|mensualmente|para|hasta ahora)(?: |$)/iu,
+        compound: /(?:^| )(?:y|o|sin|excepto|que|frente|no|con|incluyendo|incluido|más|menos|promedio|media|por|cada|al|diariamente|mensualmente|para|hasta|el|los|las?|mis?|en)(?: |$)/iu,
         clarify: '¿Qué dos meses quieres comparar? Indica el año de cada uno.'
     }
 } satisfies Record<LanguageEnum, Record<string, string | RegExp>>;
@@ -137,6 +137,13 @@ const comparison = (question: string, locale: (typeof LOCALES)[number], today: s
     return { tool: FinanceChatToolEnum.COMPARE_PERIODS, language, parameters: { period, previousPeriod, kind: SpendingKindEnum.EXPENSE } };
 };
 
+const isSimpleName = (filter: string) => {
+    const words = filter.split(' ');
+
+    return /^[\p{L}\d][\p{L}\p{M}\d '&’.-]*$/u.test(filter) &&
+        (words.length === 1 || (words.length <= 3 && words.every(word => /^[\p{Lu}\d]/u.test(word) || word === '&')));
+};
+
 const spending = (question: string, locale: (typeof LOCALES)[number]): FinanceDirectLookupInterface | null => {
     const { language, patterns, periods, range, otherDate } = locale;
     const [match, extra] = question.matchAll(range);
@@ -159,7 +166,7 @@ const spending = (question: string, locale: (typeof LOCALES)[number]): FinanceDi
     const summary = patterns.spending.exec(rest);
     const filter = summary?.at(2);
 
-    if (!isDefined(summary) || (isDefined(filter) && (patterns.compound.test(filter) || !/^[\p{L}\p{M}\d '&’.-]+$/u.test(filter)))) {
+    if (!isDefined(summary) || (isDefined(filter) && (patterns.compound.test(filter) || !isSimpleName(filter)))) {
         return null;
     }
 

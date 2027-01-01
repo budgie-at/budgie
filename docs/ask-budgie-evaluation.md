@@ -8,9 +8,9 @@ The four suggested questions go straight to a local tool. Top spending uses `SPE
 
 The app also recognizes specific spending questions about a period, a category, a merchant, a comparison or the largest purchase. For “And the month before?” it uses the period and filter from the previous verified spending lookup. If that scope is missing or the named filter has changed, it asks which month and spending to look up.
 
-The largest purchase is the largest individual expense after deducting linked refunds. “Largest transaction” can also mean income or transfers, so it goes to the model. Questions with extra conditions such as averages, exclusions, payment methods or “so far” also go to the model instead of treating those words as part of a name.
+The largest purchase is the largest individual expense after deducting linked refunds. “Largest transaction” can also mean income or transfers, so it goes to the model. Direct filters accept single words and short capitalized names such as Apple Store or Studio 54. More descriptive phrases and recognized qualifiers such as “my subscriptions”, “in cash” and “so far” go to the on-device model. This routing is a heuristic. The model may still choose the wrong tool or filter, and a valid lookup with no matching data does not trigger a retry.
 
-Comparisons use each named month’s most recent occurrence up to today. A single explicit year applies to both months except for January paired with December, when the app asks for both years. If either month is in progress, both periods stop at the same day of the month or the end of the shorter month. The answer lists up to four categories with the largest absolute changes and omits unchanged categories.
+Comparisons use each named month’s most recent occurrence up to today. A single explicit year applies to both months except for January paired with December, when the app asks for both years. If either month is in progress, both periods stop at the same day of the month or the end of the shorter month. A rolling window or partial date range does not shorten the other period. The answer lists up to four categories with the largest absolute changes and omits unchanged categories.
 
 Questions outside these direct routes use the selected on-device model.
 
@@ -175,7 +175,7 @@ The text columns use the baseline rule. Both answers to #8 listed all six monthl
 
 ## In-process spending replay
 
-`tests/sync-tests/src/scenarios/finance-chat/finance-chat-spending-replay.test.ts` freezes June 15 and runs the same questions with the Apple and Budgie Lite profiles. It calls `FinanceChatService.ask` with the app query services and an in-memory SQLite database. Any attempt to generate a response fails the case. Each answer must identify the expected tool and source, match the displayed snapshot and contain the expected facts.
+`tests/sync-tests/src/scenarios/finance-chat/finance-chat-spending-replay.test.ts` freezes June 15 and runs the same questions with the Apple and Budgie Lite profiles. It calls `FinanceChatService.ask` with the app query services and an in-memory SQLite database. Any attempt to generate a response fails the case. Each answer must identify the expected tool and source and contain the expected facts. The replay compares the emitted `TEXT_SNAPSHOT` text with the final answer from the same run. It does not use a stored golden snapshot.
 
 - The replay covers #1, #2, #3, #4, #7, #21, #25, #27, #29 and #31, plus the exact bills and monthly chart suggestions. It seeds the spending, income, budget and scheduled bills above. Savings, debt and opening balances are outside this subset.
 - For #7, four changes explain the €779 increase. For #21, the €1,299 Apple Store purchase is older than a full page of recent expenses. For #25, eleven Starbucks purchases contribute to the €55 total.
