@@ -383,6 +383,13 @@ describe('fillRunwaySeriesMonths', () => {
         ]);
     });
 
+    it('restarts the history after half a year without transactions', () => {
+        const rows = ['2025-08', '2026-03', '2026-04', '2026-05'].map(month => ({ month, income: 0, expense: 100 }));
+
+        expect(fillRunwaySeriesMonths(rows, referenceDate)).toStrictEqual(rows.slice(1));
+        expect(fillRunwaySeriesMonths([{ month: '2025-09', income: 0, expense: 100 }, ...rows.slice(1)], referenceDate)).toHaveLength(9);
+    });
+
     it('crosses year boundaries and never fills months before the first tracked month', () => {
         expect(
             fillRunwaySeriesMonths([{ month: '2025-12', income: 1, expense: 1 }], new Date(2026, 1, 10)).map(row => row.month)
