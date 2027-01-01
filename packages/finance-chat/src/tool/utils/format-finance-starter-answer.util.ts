@@ -4,7 +4,6 @@ import { LanguageEnum } from '@budgie/contracts';
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
-import { FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 
 import { localizeFinanceResult } from './localize-finance-result.util';
 
@@ -284,6 +283,7 @@ export const formatFinanceStarterAnswer = (
         case FinanceChatToolEnum.ACCOUNT_BALANCES:
         case FinanceChatToolEnum.MONEY_CHECK:
         case FinanceChatToolEnum.SAVINGS_PLAN:
+        default:
             return null;
     }
 };
