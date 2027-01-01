@@ -38,7 +38,7 @@ const UNTAGGED_AMOUNT = 40 * PRECISION;
 const SEEDED_MONTHS = 4;
 const REFERENCE_DATE = new Date(2026, 6, 16);
 
-const average = (values: readonly number[]) => weightedMean(values, runwayMonthWeights(SEEDED_MONTHS, REFERENCE_DATE));
+const average = (values: readonly number[]) => Math.round(weightedMean(values, runwayMonthWeights(SEEDED_MONTHS, REFERENCE_DATE)));
 
 const seedCategory = (title: string) =>
     insertOne(CategoryEntityTable, {
@@ -119,7 +119,10 @@ const aggregate = Effect.fnUntraced(function* (dimension: RunwayDriverDimensionE
     );
 
     return {
-        drivers: aggregateRunwayDrivers(driverRows, seriesRows, isAllIn, REFERENCE_DATE).drivers,
+        drivers: aggregateRunwayDrivers(driverRows, seriesRows, isAllIn, REFERENCE_DATE).drivers.map(driver => ({
+            ...driver,
+            monthlyAmount: Math.round(driver.monthlyAmount)
+        })),
         irregularMonthlyAmounts: aggregateRunwayDrivers(categoryRows, seriesRows, isAllIn, REFERENCE_DATE).irregularMonthlyAmounts
     } satisfies RunwayDriverBreakdownInterface;
 });
@@ -148,21 +151,21 @@ describe('runway drivers', () => {
                 {
                     id: regular.id,
                     title: regular.title,
-                    monthlyAmount: expect.closeTo(REGULAR_MONTHLY_AMOUNT),
+                    monthlyAmount: REGULAR_MONTHLY_AMOUNT,
                     isIrregular: false,
                     foldedDriverCount: 0
                 },
                 {
                     id: oneOff.id,
                     title: oneOff.title,
-                    monthlyAmount: expect.closeTo(average([0, 0, ONE_OFF_AMOUNT, 0])),
+                    monthlyAmount: average([0, 0, ONE_OFF_AMOUNT, 0]),
                     isIrregular: true,
                     foldedDriverCount: 0
                 },
                 {
                     id: null,
                     title: '',
-                    monthlyAmount: expect.closeTo(average([0, FIRST_TAIL_AMOUNT, 0, SECOND_TAIL_AMOUNT])),
+                    monthlyAmount: average([0, FIRST_TAIL_AMOUNT, 0, SECOND_TAIL_AMOUNT]),
                     isIrregular: false,
                     foldedDriverCount: 2
                 }
@@ -174,7 +177,7 @@ describe('runway drivers', () => {
                 {
                     id: regular.id,
                     title: regular.title,
-                    monthlyAmount: expect.closeTo(REGULAR_MONTHLY_AMOUNT),
+                    monthlyAmount: REGULAR_MONTHLY_AMOUNT,
                     isIrregular: false,
                     foldedDriverCount: 0
                 }
@@ -212,21 +215,21 @@ describe('runway drivers', () => {
                 {
                     id: tag.id,
                     title: 'Trip',
-                    monthlyAmount: expect.closeTo(REGULAR_MONTHLY_AMOUNT + average([0, 0, ONE_OFF_AMOUNT, 0])),
+                    monthlyAmount: REGULAR_MONTHLY_AMOUNT + average([0, 0, ONE_OFF_AMOUNT, 0]),
                     isIrregular: false,
                     foldedDriverCount: 0
                 },
                 {
                     id: secondTag.id,
                     title: 'Health',
-                    monthlyAmount: expect.closeTo(average([0, 0, ONE_OFF_AMOUNT, 0])),
+                    monthlyAmount: average([0, 0, ONE_OFF_AMOUNT, 0]),
                     isIrregular: true,
                     foldedDriverCount: 0
                 },
                 {
                     id: null,
                     title: '',
-                    monthlyAmount: expect.closeTo(average([0, 0, 0, UNTAGGED_AMOUNT])),
+                    monthlyAmount: average([0, 0, 0, UNTAGGED_AMOUNT]),
                     isIrregular: true,
                     foldedDriverCount: 0
                 }

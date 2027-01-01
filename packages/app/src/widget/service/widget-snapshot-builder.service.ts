@@ -197,7 +197,7 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
                     return context.i18n._(msg`+${formattedNet} / mo`);
                 }
 
-                const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths);
+                const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths ?? 0);
 
                 return context.i18n._(isInYears ? msg`Over ${duration} yr` : msg`≈ ${duration} mo`);
             };

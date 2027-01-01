@@ -44,7 +44,7 @@ export const RunwayPill = ({ computation, currencySymbol, isAmountProtected }: P
 
     const handlePress = () => void router.push('/analytics?tab=runway');
     const formattedNet = formatDigits(convertFromMicroUnits(computation.net), currencySymbol);
-    const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths);
+    const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths ?? 0);
     const durationLabel = isInYears ? t`Over ${duration} yr` : t`≈ ${duration} mo`;
     const label = computation.isPositive ? t`+${formattedNet} / mo` : durationLabel;
     const displayLabel = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : label;
