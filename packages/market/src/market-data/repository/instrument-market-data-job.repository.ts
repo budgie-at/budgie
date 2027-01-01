@@ -8,7 +8,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { MARKET_DATA_JOB_MAX_ATTEMPTS, MARKET_DATA_JOB_STALE_LOCK_MS } from '../constant/market-data-job-retry.constant';
-import { buildUnrecoveredFailureCondition } from '../utils/build-unrecovered-failure-condition.util';
+import { buildUnrecoveredCondition } from '../utils/build-unrecovered-condition.util';
 
 import type { InstrumentMarketDataJobCreateEntityInterface, InstrumentMarketDataJobEntityInterface } from '@budgie/contracts';
 
@@ -53,7 +53,11 @@ export class InstrumentMarketDataJobRepository extends Context.Service<Instrumen
                     gte(InstrumentMarketDataJobEntityTable.attempts, maxAttempts),
                     lt(InstrumentMarketDataJobEntityTable.attempts, refetchAttemptLimit),
                     sql`${InstrumentMarketDataJobEntityTable.updatedAt} + ${secondsPerDay} * (1 << (${InstrumentMarketDataJobEntityTable.attempts} - ${maxAttempts})) <= ${Math.floor(now.getTime() / 1000)}`,
-                    or(buildUnrecoveredFailureCondition(), buildStaleLockCondition(staleLockedBefore))
+                    or(
+                        eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.FAILED),
+                        buildStaleLockCondition(staleLockedBefore)
+                    ),
+                    buildUnrecoveredCondition()
                 );
 
             const buildOpenCondition = (maxAttempts: number, staleLockedBefore: Date) =>

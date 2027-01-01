@@ -13,6 +13,7 @@ import * as TestClock from 'effect/testing/TestClock';
 import { isDefined } from '@rnw-community/shared';
 
 import { InstrumentMarketDataJobRepository } from '../src/market-data/repository/instrument-market-data-job.repository';
+import { MarketDataCoverageRepository } from '../src/market-data/repository/market-data-coverage.repository';
 
 import { TestLayer, testDb } from './test-context';
 
@@ -20,7 +21,7 @@ const maxAttempts = 3;
 const staleLockMs = 5 * 60 * 1000;
 const startTime = Date.parse('2026-06-03T12:00:00.000Z');
 
-const JobQueueLayer = Layer.mergeAll(TestLayer, InstrumentMarketDataJobRepository.layer);
+const JobQueueLayer = Layer.mergeAll(TestLayer, InstrumentMarketDataJobRepository.layer, MarketDataCoverageRepository.layer);
 
 const enqueueDollarJob = Effect.fnUntraced(function* () {
     const instrumentRepository = yield* InstrumentRepository;
@@ -216,6 +217,32 @@ describe('market data job queue', () => {
             yield* jobRepository.markCompleted(yield* claim(startTime + 1000));
 
             expect(yield* canClaimAt(startTime + 10 * dayMs)).toBe(false);
+        }).pipe(Effect.provide(JobQueueLayer))
+    );
+
+    it.effect('releases a refetch interrupted in its last attempt once a wider refetch covers it', () =>
+        Effect.gen(function* () {
+            const coverageRepository = yield* MarketDataCoverageRepository;
+            const { dollar, euro } = yield* enqueueDollarJob();
+            const refetch = { instrumentId: dollar.id, quoteInstrumentId: euro.id, isRefetch: true, toDate: '2026-06-03' };
+
+            yield* testDb.insert(InstrumentMarketDataJobEntityTable).values({
+                ...refetch,
+                fromDate: '2026-05-31',
+                status: InstrumentMarketDataJobStatusEnum.RUNNING,
+                attempts: 10,
+                updatedAt: new Date(startTime)
+            });
+            expect(yield* coverageRepository.findUncompletedRefetches([dollar.id])).toHaveLength(1);
+
+            yield* testDb.insert(InstrumentMarketDataJobEntityTable).values({
+                ...refetch,
+                fromDate: '2026-05-01',
+                status: InstrumentMarketDataJobStatusEnum.COMPLETED,
+                attempts: 1,
+                completedAt: new Date(startTime + dayMs)
+            });
+            expect(yield* coverageRepository.findUncompletedRefetches([dollar.id])).toEqual([]);
         }).pipe(Effect.provide(JobQueueLayer))
     );
 });
