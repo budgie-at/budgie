@@ -36,7 +36,7 @@ export const getFinanceChatReadiness = (input: FinanceChatReadinessInputInterfac
         return FinanceChatReadinessEnum.READY;
     }
 
-    if (input.chatStatus === AiSubsystemStatusEnum.ERROR) {
+    if (input.chatStatus === AiSubsystemStatusEnum.ERROR || input.isChatModelStartOverdue) {
         return FinanceChatReadinessEnum.MODEL_ERROR;
     }
 

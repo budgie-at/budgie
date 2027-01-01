@@ -119,6 +119,20 @@ describe('AiCoordinatorService lifecycle', () => {
         }).pipe(Effect.provide(testLayer))
     );
 
+    it.live('starts again when the stop inside a restart fails', () =>
+        Effect.gen(function* () {
+            appAtomRegistry.set(aiCoordinatorSnapshotAtom, { isAvailable: true, isSuspended: false });
+            counters.residencySuspends = 0;
+            const coordinator = yield* AiCoordinatorService;
+            yield* coordinator.start();
+            const downloadStartsBefore = counters.downloadStarts;
+            yield* Effect.exit(coordinator.restart());
+
+            expect(counters.residencySuspends).toBe(1);
+            expect(counters.downloadStarts).toBe(downloadStartsBefore + 1);
+        }).pipe(Effect.provide(testLayer))
+    );
+
     it.live('still suspends model residency when the download suspend fails', () =>
         Effect.gen(function* () {
             appAtomRegistry.set(aiCoordinatorSnapshotAtom, { isAvailable: true, isSuspended: false });

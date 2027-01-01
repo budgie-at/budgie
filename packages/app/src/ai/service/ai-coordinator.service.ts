@@ -1,4 +1,4 @@
-import { SettingsRepository } from '@budgie/contracts';
+import { logAndContinue, SettingsRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -189,7 +189,7 @@ export class AiCoordinatorService extends Context.Service<AiCoordinatorService>(
         return {
             start: Effect.fn('AiCoordinatorService.start')(() => lifecycle.withPermit(Effect.uninterruptible(start()))),
             restart: Effect.fn('AiCoordinatorService.restart')(() =>
-                lifecycle.withPermit(Effect.uninterruptible(Effect.andThen(stop(), start())))
+                lifecycle.withPermit(Effect.uninterruptible(Effect.andThen(logAndContinue(stop()), start())))
             ),
             stop: Effect.fn('AiCoordinatorService.stop')(() => lifecycle.withPermit(Effect.uninterruptible(stop())))
         };
