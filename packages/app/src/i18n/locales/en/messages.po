@@ -10360,6 +10360,7 @@ msgid "Spent <0>{formattedExpense}</0> · Income <1>{formattedIncome}</1>"
 msgstr "Spent <0>{formattedExpense}</0> · Income <1>{formattedIncome}</1>"
 
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "Spent so far"
 msgstr "Spent so far"
 
@@ -11394,7 +11395,6 @@ msgstr "Top-ups"
 #: src/account/component/debt-account-card/debt-account-card.tsx
 #: src/account/component/debt-account-paid-off/debt-account-paid-off.tsx
 #: src/ai/component/voice-review-footer/voice-review-footer.tsx
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 #: src/installment-plan/component/installment-plan-total-field/installment-plan-total-field.tsx
 #: src/transaction/components/transaction-info-similar-card/transaction-info-similar-card.tsx
 msgid "Total"
