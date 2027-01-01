@@ -20,7 +20,7 @@ export const RunwayVerdictOutlook = ({ computation }: Props) => {
     const isRunwayCryptoIncluded = useSetting('isRunwayCryptoIncluded');
     const { formatMonthAndYear } = useFormatDate();
 
-    const { burn, liquid, runsOutAt, runwayMonths } = computation;
+    const { burn, isPositive, liquid, runsOutAt, runwayMonths } = computation;
     const coverMonths = isPositiveNumber(burn) && isPositiveNumber(liquid) ? Math.round(liquid / burn) : null;
     const runOutDate = isDefined(runsOutAt) ? formatMonthAndYear(runsOutAt) : '';
     const coverLine = isPositiveNumber(coverMonths)
@@ -33,7 +33,7 @@ export const RunwayVerdictOutlook = ({ computation }: Props) => {
         : t`Covered by your liquid balance.`;
     const runOutLine = isNotEmptyString(runOutDate) ? t`Runs out around ${runOutDate}.` : '';
     const burningLine = isPositiveNumber(runwayMonths) ? runOutLine : t`Your balance is already below zero.`;
-    const outlookLine = isDefined(runwayMonths) ? burningLine : coverLine;
+    const outlookLine = isPositive ? coverLine : burningLine;
 
     return (
         <View className="gap-y-xs">

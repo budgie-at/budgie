@@ -501,6 +501,14 @@ msgstr "{downloaded} of {total} GB is kept. It carries on when you're back onlin
 msgid "{duplicateTransactionCount, plural, one {# skipped} other {# skipped}}"
 msgstr "{duplicateTransactionCount, plural, one {# skipped} other {# skipped}}"
 
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgid "{duration, plural, one {month left} other {months left}}"
+msgstr "{duration, plural, one {month left} other {months left}}"
+
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgid "{duration, plural, one {year left} other {years left}}"
+msgstr "{duration, plural, one {year left} other {years left}}"
+
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "{earned} past year · {yieldText}"
 msgstr "{earned} past year · {yieldText}"
@@ -621,11 +629,6 @@ msgstr "{formattedDifference} over limit"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{formattedDifference} under limit"
 msgstr "{formattedDifference} under limit"
-
-#: src/runway/component/runway-pill/runway-pill.tsx
-#: src/widget/service/widget-snapshot-builder.service.ts
-msgid "{formattedNet} / mo"
-msgstr "{formattedNet} / mo"
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 #: src/yield/hook/use-yield-rate-text.hook.ts
@@ -1238,6 +1241,11 @@ msgstr "+{incomeAmount} / month"
 msgid "<0>Paused</0> · not in your total"
 msgstr "<0>Paused</0> · not in your total"
 
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "> {duration} yr"
+msgstr "> {duration} yr"
+
 #: src/budget/components/budget-limit-row/budget-limit-row.tsx
 msgid "−{carriedLabel} carried"
 msgstr "−{carriedLabel} carried"
@@ -1257,8 +1265,8 @@ msgstr "≈ {amount} a year"
 
 #: src/runway/component/runway-pill/runway-pill.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
-msgid "≈ {formattedMonths} mo"
-msgstr "≈ {formattedMonths} mo"
+msgid "≈ {duration} mo"
+msgstr "≈ {duration} mo"
 
 #: src/yield/hook/use-yield-rate-text.hook.ts
 msgid "≈ {formattedRate} a year"
@@ -7099,10 +7107,6 @@ msgstr "Monthly history"
 msgid "Months"
 msgstr "Months"
 
-#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
-msgid "months left"
-msgstr "months left"
-
 #: src/runway/component/runway-settings-rows/runway-settings-rows.tsx
 msgid "Months left beside your balance"
 msgstr "Months left beside your balance"
@@ -8295,10 +8299,6 @@ msgstr "over"
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 msgid "Over"
 msgstr "Over"
-
-#: src/runway/component/runway-verdict/runway-verdict.tsx
-msgid "Over 5 years left"
-msgstr "Over 5 years left"
 
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx
 #: src/budget/constant/budget-pace-status-label.constant.ts

@@ -32,6 +32,7 @@ import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-plac
 import { formatSymbolAmount } from '../../i18n/utils/format-symbol-amount.util';
 import { i18nLoadLanguageMessages } from '../../i18n/utils/i18n.util';
 import { languageToLocale } from '../../i18n/utils/language-to-locale.util';
+import { splitRunwayDuration } from '../../runway/utils/split-runway-duration.util';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 
 import type { RunwayComputationInterface } from '../../runway/interface/runway-computation.interface';
@@ -71,7 +72,6 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
                     maximumFractionDigits: decimalPlaces
                 }),
                 compactFormatter: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }),
-                plainNumberFormatter: new Intl.NumberFormat(locale),
                 periodDateFormatter: new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
             });
             const formatterCache = new Map<string, ReturnType<typeof createFormatters>>();
@@ -191,17 +191,15 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
                     return maskedAmount;
                 }
 
-                if (!isDefined(computation.runwayMonths)) {
+                if (computation.isPositive) {
                     const formattedNet = formatWithSymbol(convertFromMicroUnits(computation.net), symbol, { ...context, decimalPlaces: 0 });
 
-                    return context.i18n._(computation.isPositive ? msg`+${formattedNet} / mo` : msg`${formattedNet} / mo`);
+                    return context.i18n._(msg`+${formattedNet} / mo`);
                 }
 
-                const formattedMonths = getFormatters(context.locale, context.decimalPlaces).plainNumberFormatter.format(
-                    Math.round(computation.runwayMonths)
-                );
+                const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths);
 
-                return context.i18n._(msg`≈ ${formattedMonths} mo`);
+                return context.i18n._(isInYears ? msg`> ${duration} yr` : msg`≈ ${duration} mo`);
             };
 
             const buildBudgetCategories = Effect.fn('WidgetSnapshotBuilderService.buildBudgetCategories')(function* (

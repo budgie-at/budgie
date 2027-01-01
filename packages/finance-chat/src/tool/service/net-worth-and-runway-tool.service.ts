@@ -22,16 +22,12 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
         const toolContextService = yield* FinanceToolContextService;
         const monthsPrecision = 10;
 
-        const buildNote = (hasEnoughHistory: boolean, runwayMonths: number | null, net: number): string | null => {
+        const buildNote = (hasEnoughHistory: boolean, runwayMonths: number | null): string | null => {
             if (!hasEnoughHistory) {
                 return FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY;
             }
 
-            if (isNumber(runwayMonths)) {
-                return null;
-            }
-
-            return net < 0 ? FINANCE_TOOL_NOTE.RUNWAY_BEYOND_FORECAST : FINANCE_TOOL_NOTE.RUNWAY_NOT_FINITE;
+            return isNumber(runwayMonths) ? null : FINANCE_TOOL_NOTE.RUNWAY_NOT_FINITE;
         };
 
         return makeFinanceToolDefinition(
@@ -57,7 +53,7 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                         ? [
                               {
                                   key: 'runway_months',
-                                  value: String(Math.round(computation.runwayMonths * monthsPrecision) / monthsPrecision)
+                                  value: `${isDefined(computation.runsOutAt) ? '' : 'more than '}${Math.round(computation.runwayMonths * monthsPrecision) / monthsPrecision}`
                               }
                           ]
                         : []),
@@ -76,7 +72,7 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                     resolvedPeriod: null,
                     periods: [],
                     resolvedNames: [],
-                    note: buildNote(hasEnoughHistory, computation.runwayMonths, computation.net)
+                    note: buildNote(hasEnoughHistory, computation.runwayMonths)
                 };
 
                 return result;

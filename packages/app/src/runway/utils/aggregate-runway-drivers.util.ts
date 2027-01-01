@@ -2,8 +2,9 @@ import { RUNWAY_DRIVER_MIN_BURN_SHARE, RunwayDriverSeriesRowInterface } from '@b
 
 import { isEmptyArray, isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
-import { mean } from './mean.util';
+import { runwayMonthWeights } from './runway-month-weights.util';
 import { spikeExcess } from './spike-excess.util';
+import { weightedMean } from './weighted-mean.util';
 
 import type { RunwayDriverBreakdownInterface } from '../interface/runway-driver-breakdown.interface';
 import type { RunwaySeriesRowInterface } from '@budgie/contracts';
@@ -14,9 +15,11 @@ const ONE_OFF_DRIVER_SHARE = 0.5;
 export const aggregateRunwayDrivers = (
     rows: readonly RunwayDriverSeriesRowInterface[],
     series: readonly RunwaySeriesRowInterface[],
-    isAllIn: boolean
+    isAllIn: boolean,
+    referenceDate: Date
 ): RunwayDriverBreakdownInterface => {
     const monthKeys = series.map(row => row.month);
+    const weights = runwayMonthWeights(series.length, referenceDate);
     const monthIndexByKey = new Map(monthKeys.map((month, index) => [month, index]));
     const rowsByDriverKey = new Map<number, RunwayDriverSeriesRowInterface[]>();
 
@@ -45,8 +48,8 @@ export const aggregateRunwayDrivers = (
         });
 
         const oneOffAmounts = spikeExcess(monthlyAmounts);
-        const averageAmount = mean(monthlyAmounts);
-        const averageOneOffAmount = mean(oneOffAmounts);
+        const averageAmount = weightedMean(monthlyAmounts, weights);
+        const averageOneOffAmount = weightedMean(oneOffAmounts, weights);
 
         return {
             oneOffAmounts,
@@ -66,7 +69,11 @@ export const aggregateRunwayDrivers = (
     const irregularMonthlyAmounts = monthKeys.map((_, monthIndex) =>
         driverEntries.reduce((total, entry) => total + entry.oneOffAmounts[monthIndex], 0)
     );
-    const minimumMonthlyAmount = mean(series.map(row => row.expense)) * RUNWAY_DRIVER_MIN_BURN_SHARE;
+    const minimumMonthlyAmount =
+        weightedMean(
+            series.map(row => row.expense),
+            weights
+        ) * RUNWAY_DRIVER_MIN_BURN_SHARE;
     const foldedDrivers = drivers.filter(driver => driver.monthlyAmount < minimumMonthlyAmount);
 
     if (isEmptyArray(foldedDrivers)) {

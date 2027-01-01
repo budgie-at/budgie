@@ -3,8 +3,6 @@ import { cva } from 'class-variance-authority';
 import { Fragment } from 'react';
 import { View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
-
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { useRunwayAmountLabel } from '../../hook/use-runway-amount-label.hook';
 import { RunwaySelector } from '../../runway.selector';
@@ -25,15 +23,17 @@ const separatorVariants = cva('bg-surface-separator', {
     variants: { isStacked: { true: 'ml-3xl h-hairline', false: 'my-xl w-hairline' } }
 });
 
+const NEUTRAL_NET_THRESHOLD = 1_000_000;
+
 export const RunwayFlowRow = ({ computation }: Props) => {
     const { t } = useLingui();
     const formatAmount = useRunwayAmountLabel();
     const isStacked = useIsAccessibilityTextSize();
 
-    const { burn, income, isPositive, net, runwayMonths } = computation;
-    const decliningVariant = isDefined(runwayMonths) ? 'destructive' : 'warning';
-    const netVariant = isPositive ? 'positive' : decliningVariant;
-    const netSign = isPositive ? '+' : '';
+    const { burn, income, net } = computation;
+    const negativeOrNeutralVariant = Math.abs(net) <= NEUTRAL_NET_THRESHOLD ? 'warning' : 'destructive';
+    const netVariant = net > NEUTRAL_NET_THRESHOLD ? 'positive' : negativeOrNeutralVariant;
+    const netSign = net > NEUTRAL_NET_THRESHOLD ? '+' : '';
 
     const stats = [
         { label: t`Expenses`, value: formatAmount(burn), variant: 'primary' },

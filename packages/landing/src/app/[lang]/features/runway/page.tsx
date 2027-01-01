@@ -124,8 +124,8 @@ export default async function RunwayFeaturePage(props: PageLangParam) {
             </FeatureStory>
 
             <FeatureSpecTiles heading={<Trans>The numbers behind the verdict</Trans>}>
-                <FeatureSpecTiles.Tile title={<Trans>complete months of history</Trans>} value="6">
-                    <Trans>Runway reads your last six finished months, never the one in progress.</Trans>
+                <FeatureSpecTiles.Tile title={<Trans>complete months of history</Trans>} value="24">
+                    <Trans>Runway reads up to two years of finished months, and recent ones count the most.</Trans>
                 </FeatureSpecTiles.Tile>
                 <FeatureSpecTiles.Tile title={<Trans>complete months before it appears</Trans>} value="3">
                     <Trans>Until then the pill stays hidden and the tab tells you how many it has.</Trans>
@@ -169,9 +169,9 @@ export default async function RunwayFeaturePage(props: PageLangParam) {
                 <FeatureDetails.Item title={<Trans>Built on a typical month, not a lucky one</Trans>}>
                     <p>
                         <Trans>
-                            Runway looks at your last six complete calendar months and leaves out the month still in progress. It takes the
-                            middle value of your monthly spending and of your monthly income, so one expensive holiday or one unusually
-                            large payment does not swing the answer.
+                            Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent
+                            months count more than old ones, and a month that just ended is blended in over the next few weeks, so the
+                            answer never jumps when a new month starts.
                         </Trans>
                     </p>
                     <p>
@@ -210,9 +210,9 @@ export default async function RunwayFeaturePage(props: PageLangParam) {
                     question={<Trans>Why does Runway need three complete months?</Trans>}
                     answer={
                         <Trans>
-                            A single month says little about your habits. Runway only counts finished calendar months, up to the last six,
-                            and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab
-                            tells you how many complete months it has so far.
+                            A single month says little about your habits. Runway only counts finished calendar months, up to two years of
+                            them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway
+                            tab tells you how many complete months it has so far.
                         </Trans>
                     }
                 />

@@ -3,17 +3,15 @@ import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
-
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { PROTECTED_AMOUNT_PLACEHOLDER } from '../../../@generic/constant/protected-amount-placeholder.constant';
 import { cn } from '../../../@generic/utils/cn.util';
-import { toTrueMinus } from '../../../@generic/utils/to-true-minus.util';
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { RUNWAY_MINIMUM_MONTHS } from '../../constant/runway-minimum-months.constant';
 import { RunwaySelector } from '../../runway.selector';
+import { splitRunwayDuration } from '../../utils/split-runway-duration.util';
 
 import type { RunwayComputationInterface } from '../../interface/runway-computation.interface';
 
@@ -45,10 +43,10 @@ export const RunwayPill = ({ computation, currencySymbol, isAmountProtected }: P
     }
 
     const handlePress = () => void router.push('/analytics?tab=runway');
-    const formattedNet = toTrueMinus(formatDigits(convertFromMicroUnits(computation.net), currencySymbol));
-    const formattedMonths = formatDigits(Math.round(computation.runwayMonths ?? 0));
-    const netLabel = computation.isPositive ? t`+${formattedNet} / mo` : t`${formattedNet} / mo`;
-    const label = isDefined(computation.runwayMonths) ? t`≈ ${formattedMonths} mo` : netLabel;
+    const formattedNet = formatDigits(convertFromMicroUnits(computation.net), currencySymbol);
+    const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths);
+    const durationLabel = isInYears ? t`> ${duration} yr` : t`≈ ${duration} mo`;
+    const label = computation.isPositive ? t`+${formattedNet} / mo` : durationLabel;
     const displayLabel = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : label;
     const { pillClassName, labelClassName, icon } = computation.isPositive ? GROWING_VARIANT : BURNING_VARIANT;
     const accessibilityLabel = isAmountProtected ? t`Runway` : label;

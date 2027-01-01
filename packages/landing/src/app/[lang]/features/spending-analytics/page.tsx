@@ -52,7 +52,7 @@ export default async function SpendingAnalyticsFeaturePage(props: PageLangParam)
                     <Trans>
                         Statistics opens on This Month. The date chip swaps in Today, This or Last Week, Last Month, This Year and All Time,
                         or any range you draw on the calendar. Amount, Category, Tag and Account chips narrow it further, and the Categories
-                        and Tags tabs both read the same filter — Runway keeps its own six-month window instead.
+                        and Tags tabs both read the same filter — Runway keeps its own two-year window instead.
                     </Trans>
                 </FeatureStory.Step>
                 <FeatureStory.Shot alt={firstShotAlt} locale={lang} scene="spending-analytics-1" slug="spending-analytics">

@@ -1,7 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
 
-import { isDefined } from '@rnw-community/shared';
-
 import { StatusLabel } from '../../../@generic/component/status-label/status-label';
 import { RunwayCard } from '../runway-card/runway-card';
 import { RunwayVerdictFigure } from '../runway-verdict-figure/runway-verdict-figure';
@@ -16,16 +14,14 @@ interface Props {
 export const RunwayVerdict = ({ computation }: Props) => {
     const { t } = useLingui();
 
-    const { isPositive, monthsUsed, runwayMonths } = computation;
-    const decliningStatus = isDefined(runwayMonths)
-        ? ({ tone: 'destructive', label: t`Burning` } as const)
-        : ({ tone: 'warning', label: t`Over 5 years left` } as const);
-    const { tone, label } = isPositive ? ({ tone: 'positive', label: t`Growing` } as const) : decliningStatus;
+    const { isPositive, monthsUsed } = computation;
+    const tone = isPositive ? 'positive' : 'destructive';
+    const statusLabel = isPositive ? t`Growing` : t`Burning`;
     const basisLabel = t`Based on ${monthsUsed} months`;
 
     return (
         <RunwayCard className="gap-y-md p-3xl">
-            <StatusLabel label={label} tone={tone} trailing={basisLabel} />
+            <StatusLabel label={statusLabel} tone={tone} trailing={basisLabel} />
 
             <RunwayVerdictFigure computation={computation} />
 

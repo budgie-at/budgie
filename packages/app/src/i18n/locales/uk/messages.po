@@ -500,6 +500,14 @@ msgstr "{downloaded} з {total} ГБ збережено. Завантаженн�
 msgid "{duplicateTransactionCount, plural, one {# skipped} other {# skipped}}"
 msgstr "{duplicateTransactionCount, plural, one {# пропущено} few {# пропущено} many {# пропущено} other {# пропущено}}"
 
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgid "{duration, plural, one {month left} other {months left}}"
+msgstr "{duration, plural, one {місяць залишився} few {місяці залишилось} many {місяців залишилось} other {місяця залишилось}}"
+
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgid "{duration, plural, one {year left} other {years left}}"
+msgstr "{duration, plural, one {рік залишився} few {роки залишилось} many {років залишилось} other {року залишилось}}"
+
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "{earned} past year · {yieldText}"
 msgstr "{earned} за останній рік · {yieldText}"
@@ -620,11 +628,6 @@ msgstr "{formattedDifference} понад ліміт"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{formattedDifference} under limit"
 msgstr "{formattedDifference} у межах ліміту"
-
-#: src/runway/component/runway-pill/runway-pill.tsx
-#: src/widget/service/widget-snapshot-builder.service.ts
-msgid "{formattedNet} / mo"
-msgstr "{formattedNet} / міс."
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 #: src/yield/hook/use-yield-rate-text.hook.ts
@@ -1237,6 +1240,11 @@ msgstr "+{incomeAmount} / міс."
 msgid "<0>Paused</0> · not in your total"
 msgstr "<0>Призупинено</0> · не враховується у підсумку"
 
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "> {duration} yr"
+msgstr "{duration, plural, one {> # рік} few {> # роки} many {> # років} other {> # року}}"
+
 #: src/budget/components/budget-limit-row/budget-limit-row.tsx
 msgid "−{carriedLabel} carried"
 msgstr "−{carriedLabel} перенесено"
@@ -1256,8 +1264,8 @@ msgstr "≈ {amount} на рік"
 
 #: src/runway/component/runway-pill/runway-pill.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
-msgid "≈ {formattedMonths} mo"
-msgstr "≈ {formattedMonths} міс."
+msgid "≈ {duration} mo"
+msgstr "≈ {duration} міс."
 
 #: src/yield/hook/use-yield-rate-text.hook.ts
 msgid "≈ {formattedRate} a year"
@@ -7098,10 +7106,6 @@ msgstr "Місячна історія"
 msgid "Months"
 msgstr "Місяці"
 
-#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
-msgid "months left"
-msgstr "місяців залишилось"
-
 #: src/runway/component/runway-settings-rows/runway-settings-rows.tsx
 msgid "Months left beside your balance"
 msgstr "Залишок місяців поруч із балансом"
@@ -8294,10 +8298,6 @@ msgstr "перевитрата"
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 msgid "Over"
 msgstr "Перевищено"
-
-#: src/runway/component/runway-verdict/runway-verdict.tsx
-msgid "Over 5 years left"
-msgstr "Вистачить на понад 5 років"
 
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx
 #: src/budget/constant/budget-pace-status-label.constant.ts

@@ -1885,8 +1885,8 @@ msgid "A single exact amount match wins first. Next, identical charges are balan
 msgstr "Primero gana una única coincidencia exacta de importe. Después, los cargos idénticos se compensan con reembolsos idénticos. Por último, un reembolso restante puede ir a la compra anterior que mejor encaje y aún pueda absorberlo, primero según ajuste y confianza y después según la fecha. Una compra nunca recupera más de lo que costó y debe ser de la fecha del reembolso o anterior."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "A single month says little about your habits. Runway only counts finished calendar months, up to the last six, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
-msgstr "Un solo mes dice poco de sus hábitos. La autonomía solo cuenta meses naturales terminados, hasta los últimos seis, y aparece cuando al menos tres de ellos tienen movimientos. Hasta entonces la etiqueta permanece oculta y la pestaña Autonomía le indica cuántos meses completos tiene por ahora."
+msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
+msgstr "Un solo mes dice poco de sus hábitos. La autonomía solo cuenta meses naturales terminados, hasta dos años, y aparece cuando al menos tres de ellos tienen movimientos. Hasta entonces la etiqueta permanece oculta y la pestaña Autonomía le indica cuántos meses completos tiene por ahora."
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "A small monthly charge for cloud storage can be easy to overlook. An annual renewal might be the first time in months you think about an app you tried last winter."
@@ -16391,16 +16391,16 @@ msgid "Runway"
 msgstr "Autonomía"
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway looks at your last six complete calendar months and leaves out the month still in progress. It takes the middle value of your monthly spending and of your monthly income, so one expensive holiday or one unusually large payment does not swing the answer."
-msgstr "La autonomía analiza sus últimos seis meses naturales completos y deja fuera el mes en curso. Toma el valor intermedio de sus gastos y de sus ingresos mensuales, para que unas vacaciones caras o un pago inusualmente grande no alteren el resultado."
+msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so the answer never jumps when a new month starts."
+msgstr "La autonomía promedia hasta dos años de meses naturales completos y deja fuera el mes en curso. Los meses recientes pesan más que los antiguos, y el mes que acaba de terminar se incorpora poco a poco durante las semanas siguientes, para que el resultado no dé saltos al empezar un mes nuevo."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet."
 msgstr "La autonomía necesita al menos tres meses completos de historial de ingresos y gastos. No incluye las cuentas de Ahorros ni de Depósito, y no puede prever que un contrato termine antes de tiempo ni tener en cuenta una factura que aún no hayas registrado."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway reads your last six finished months, never the one in progress."
-msgstr "La autonomía usa tus últimos seis meses completos, nunca el que está en curso."
+msgid "Runway reads up to two years of finished months, and recent ones count the most."
+msgstr "La autonomía usa hasta dos años de meses completos, y los más recientes son los que más cuentan."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway shows your typical monthly shortfall and estimates how long your money will last."
@@ -17886,8 +17886,8 @@ msgid "Statistics are off with every purchase"
 msgstr "Las estadísticas se desajustan con cada compra"
 
 #: src/app/[lang]/features/spending-analytics/page.tsx
-msgid "Statistics opens on This Month. The date chip swaps in Today, This or Last Week, Last Month, This Year and All Time, or any range you draw on the calendar. Amount, Category, Tag and Account chips narrow it further, and the Categories and Tags tabs both read the same filter — Runway keeps its own six-month window instead."
-msgstr "Estadísticas se abre en Este mes. El chip de fecha cambia a Hoy, esta o la última semana, el último mes, este año y todo el tiempo, o cualquier rango que elijas en el calendario. Los chips de importe, categoría, etiqueta y cuenta acotan aún más, y las pestañas Categorías y Etiquetas comparten ese mismo filtro — Runway mantiene su propia ventana de seis meses."
+msgid "Statistics opens on This Month. The date chip swaps in Today, This or Last Week, Last Month, This Year and All Time, or any range you draw on the calendar. Amount, Category, Tag and Account chips narrow it further, and the Categories and Tags tabs both read the same filter — Runway keeps its own two-year window instead."
+msgstr "Estadísticas se abre en Este mes. El chip de fecha cambia a Hoy, esta o la última semana, el último mes, este año y todo el tiempo, o cualquier rango que elijas en el calendario. Los chips de importe, categoría, etiqueta y cuenta acotan aún más, y las pestañas Categorías y Etiquetas comparten ese mismo filtro — Runway mantiene su propia ventana de dos años."
 
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Statistics stay clean"

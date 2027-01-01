@@ -1885,8 +1885,8 @@ msgid "A single exact amount match wins first. Next, identical charges are balan
 msgstr "Спершу перемагає єдиний збіг за точною сумою. Далі однакові списання врівноважуються однаковими поверненнями. Наостанок решта повернення може піти до найкращої попередньої покупки, що ще може його вмістити, спершу за відповідністю та впевненістю, а вже потім за датою. Покупка ніколи не повертає більше, ніж коштувала, і має бути датована не пізніше повернення."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "A single month says little about your habits. Runway only counts finished calendar months, up to the last six, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
-msgstr "Один місяць мало що каже про ваші звички. Запас враховує лише завершені календарні місяці, до останніх шести, і з'являється, щойно хоча б у трьох із них є транзакції. Доти індикатор прихований, а вкладка «Запас» показує, скільки повних місяців уже є."
+msgid "A single month says little about your habits. Runway only counts finished calendar months, up to two years of them, and appears once at least three of them have transactions. Until then the pill stays hidden and the Runway tab tells you how many complete months it has so far."
+msgstr "Один місяць мало що каже про ваші звички. Запас враховує лише завершені календарні місяці, щонайбільше за два роки, і з'являється, щойно хоча б у трьох із них є транзакції. Доти індикатор прихований, а вкладка «Запас» показує, скільки повних місяців уже є."
 
 #: src/app/[lang]/use-cases/subscriptions/page.tsx
 msgid "A small monthly charge for cloud storage can be easy to overlook. An annual renewal might be the first time in months you think about an app you tried last winter."
@@ -16391,16 +16391,16 @@ msgid "Runway"
 msgstr "Запас"
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway looks at your last six complete calendar months and leaves out the month still in progress. It takes the middle value of your monthly spending and of your monthly income, so one expensive holiday or one unusually large payment does not swing the answer."
-msgstr "Запас бере ваші останні шість повних календарних місяців і не враховує поточний. Він використовує серединне значення місячних витрат і місячного доходу, тож одна дорога відпустка чи незвично великий платіж не перекошують результат."
+msgid "Runway averages up to two years of complete calendar months and leaves out the month still in progress. Recent months count more than old ones, and a month that just ended is blended in over the next few weeks, so the answer never jumps when a new month starts."
+msgstr "Запас усереднює до двох років повних календарних місяців і не враховує поточний. Недавні місяці важать більше за давні, а щойно завершений місяць додається поступово протягом наступних тижнів, тож результат не стрибає з початком нового місяця."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway needs at least three complete months of income and expense history. It does not count Savings or Deposit accounts, and it cannot know about a contract that ends early or a bill you have not recorded yet."
 msgstr "Для розрахунку запасу потрібна історія доходів і витрат щонайменше за три повні місяці. Рахунки типів «Заощадження» та «Депозит» не враховуються. Оцінка не може передбачити дострокового завершення контракту чи врахувати ще не внесений рахунок."
 
 #: src/app/[lang]/features/runway/page.tsx
-msgid "Runway reads your last six finished months, never the one in progress."
-msgstr "Запас рахується за останні шість завершених місяців, а не за поточний."
+msgid "Runway reads up to two years of finished months, and recent ones count the most."
+msgstr "Запас рахується щонайбільше за два роки завершених місяців, і найновіші важать найбільше."
 
 #: src/app/[lang]/use-cases/freelancers/page.tsx
 msgid "Runway shows your typical monthly shortfall and estimates how long your money will last."
@@ -17886,8 +17886,8 @@ msgid "Statistics are off with every purchase"
 msgstr "Статистика збивається з кожною покупкою"
 
 #: src/app/[lang]/features/spending-analytics/page.tsx
-msgid "Statistics opens on This Month. The date chip swaps in Today, This or Last Week, Last Month, This Year and All Time, or any range you draw on the calendar. Amount, Category, Tag and Account chips narrow it further, and the Categories and Tags tabs both read the same filter — Runway keeps its own six-month window instead."
-msgstr "Статистика відкривається на Цьому місяці. Чіп дати перемикається на Сьогодні, цей або минулий тиждень, минулий місяць, цей рік і весь час, або будь-який діапазон, який ви обираєте в календарі. Чіпи суми, категорії, тегу й рахунку звужують вибірку далі, а вкладки Категорії та Теги обидві читають той самий фільтр — Runway має власне шестимісячне вікно."
+msgid "Statistics opens on This Month. The date chip swaps in Today, This or Last Week, Last Month, This Year and All Time, or any range you draw on the calendar. Amount, Category, Tag and Account chips narrow it further, and the Categories and Tags tabs both read the same filter — Runway keeps its own two-year window instead."
+msgstr "Статистика відкривається на Цьому місяці. Чіп дати перемикається на Сьогодні, цей або минулий тиждень, минулий місяць, цей рік і весь час, або будь-який діапазон, який ви обираєте в календарі. Чіпи суми, категорії, тегу й рахунку звужують вибірку далі, а вкладки Категорії та Теги обидві читають той самий фільтр — Runway має власне дворічне вікно."
 
 #: src/app/[lang]/features/binance-sync/page.tsx
 msgid "Statistics stay clean"

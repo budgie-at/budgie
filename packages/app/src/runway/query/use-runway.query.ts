@@ -75,13 +75,15 @@ export const useRunwayQuery = (params: UseRunwayQueryParams) => {
     const breakdown = aggregateRunwayDrivers(
         AsyncResult.getOrElse(driverResult, () => []),
         seriesRows,
-        isAllIn
+        isAllIn,
+        today
     );
     const categoryBreakdown = needsCategoryDrivers
         ? aggregateRunwayDrivers(
               AsyncResult.getOrElse(categoryDriverResult, () => []),
               seriesRows,
-              isAllIn
+              isAllIn,
+              today
           )
         : breakdown;
     const computation = computeRunway({

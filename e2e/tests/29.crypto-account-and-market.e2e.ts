@@ -153,7 +153,7 @@ test('29 crypto account and market', { tags: ['crypto'] }, async ({ budgie }) =>
         await runwaySwitch('Crypto').tap();
         await b.expectSwitch(ctx, runwaySwitch('Crypto'), true, 3_000);
         await b.openLink(ctx, 'budgie://analytics?tab=runway');
-        await b.expectId(ctx, 'RunwayVerdict.Figure._15', 10_000);
+        await b.expectId(ctx, 'RunwayVerdict.Figure._1', 10_000);
         await b.expectId(ctx, 'RunwayVerdict.CryptoNote');
     });
 

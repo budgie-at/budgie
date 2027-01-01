@@ -1,4 +1,6 @@
 import { aggregateRunwayDrivers } from '@app/runway/utils/aggregate-runway-drivers.util';
+import { runwayMonthWeights } from '@app/runway/utils/runway-month-weights.util';
+import { weightedMean } from '@app/runway/utils/weighted-mean.util';
 import {
     AccountEntityTable,
     AccountTypeEnum,
@@ -34,6 +36,9 @@ const FIRST_TAIL_AMOUNT = PRECISION;
 const SECOND_TAIL_AMOUNT = PRECISION / 2;
 const UNTAGGED_AMOUNT = 40 * PRECISION;
 const SEEDED_MONTHS = 4;
+const REFERENCE_DATE = new Date(2026, 6, 16);
+
+const average = (values: readonly number[]) => weightedMean(values, runwayMonthWeights(SEEDED_MONTHS, REFERENCE_DATE));
 
 const seedCategory = (title: string) =>
     insertOne(CategoryEntityTable, {
@@ -114,8 +119,8 @@ const aggregate = Effect.fnUntraced(function* (dimension: RunwayDriverDimensionE
     );
 
     return {
-        drivers: aggregateRunwayDrivers(driverRows, seriesRows, isAllIn).drivers,
-        irregularMonthlyAmounts: aggregateRunwayDrivers(categoryRows, seriesRows, isAllIn).irregularMonthlyAmounts
+        drivers: aggregateRunwayDrivers(driverRows, seriesRows, isAllIn, REFERENCE_DATE).drivers,
+        irregularMonthlyAmounts: aggregateRunwayDrivers(categoryRows, seriesRows, isAllIn, REFERENCE_DATE).irregularMonthlyAmounts
     } satisfies RunwayDriverBreakdownInterface;
 });
 
@@ -140,18 +145,24 @@ describe('runway drivers', () => {
             const { drivers, irregularMonthlyAmounts } = yield* aggregate(RunwayDriverDimensionEnum.CATEGORY, instrumentId, true);
 
             expect(drivers).toStrictEqual([
-                { id: regular.id, title: regular.title, monthlyAmount: REGULAR_MONTHLY_AMOUNT, isIrregular: false, foldedDriverCount: 0 },
+                {
+                    id: regular.id,
+                    title: regular.title,
+                    monthlyAmount: expect.closeTo(REGULAR_MONTHLY_AMOUNT),
+                    isIrregular: false,
+                    foldedDriverCount: 0
+                },
                 {
                     id: oneOff.id,
                     title: oneOff.title,
-                    monthlyAmount: ONE_OFF_AMOUNT / SEEDED_MONTHS,
+                    monthlyAmount: expect.closeTo(average([0, 0, ONE_OFF_AMOUNT, 0])),
                     isIrregular: true,
                     foldedDriverCount: 0
                 },
                 {
                     id: null,
                     title: '',
-                    monthlyAmount: (FIRST_TAIL_AMOUNT + SECOND_TAIL_AMOUNT) / SEEDED_MONTHS,
+                    monthlyAmount: expect.closeTo(average([0, FIRST_TAIL_AMOUNT, 0, SECOND_TAIL_AMOUNT])),
                     isIrregular: false,
                     foldedDriverCount: 2
                 }
@@ -160,7 +171,13 @@ describe('runway drivers', () => {
                 ONE_OFF_AMOUNT + FIRST_TAIL_AMOUNT + SECOND_TAIL_AMOUNT
             );
             expect((yield* aggregate(RunwayDriverDimensionEnum.CATEGORY, instrumentId, false)).drivers).toStrictEqual([
-                { id: regular.id, title: regular.title, monthlyAmount: REGULAR_MONTHLY_AMOUNT, isIrregular: false, foldedDriverCount: 0 }
+                {
+                    id: regular.id,
+                    title: regular.title,
+                    monthlyAmount: expect.closeTo(REGULAR_MONTHLY_AMOUNT),
+                    isIrregular: false,
+                    foldedDriverCount: 0
+                }
             ]);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -195,18 +212,24 @@ describe('runway drivers', () => {
                 {
                     id: tag.id,
                     title: 'Trip',
-                    monthlyAmount: (REGULAR_MONTHLY_AMOUNT * SEEDED_MONTHS + ONE_OFF_AMOUNT) / SEEDED_MONTHS,
+                    monthlyAmount: expect.closeTo(REGULAR_MONTHLY_AMOUNT + average([0, 0, ONE_OFF_AMOUNT, 0])),
                     isIrregular: false,
                     foldedDriverCount: 0
                 },
                 {
                     id: secondTag.id,
                     title: 'Health',
-                    monthlyAmount: ONE_OFF_AMOUNT / SEEDED_MONTHS,
+                    monthlyAmount: expect.closeTo(average([0, 0, ONE_OFF_AMOUNT, 0])),
                     isIrregular: true,
                     foldedDriverCount: 0
                 },
-                { id: null, title: '', monthlyAmount: UNTAGGED_AMOUNT / SEEDED_MONTHS, isIrregular: true, foldedDriverCount: 0 }
+                {
+                    id: null,
+                    title: '',
+                    monthlyAmount: expect.closeTo(average([0, 0, 0, UNTAGGED_AMOUNT])),
+                    isIrregular: true,
+                    foldedDriverCount: 0
+                }
             ]);
             expect(tagBreakdown.irregularMonthlyAmounts.reduce((total, amount) => total + amount, 0)).toBe(ONE_OFF_AMOUNT);
         }).pipe(Effect.provide(TestLayer))

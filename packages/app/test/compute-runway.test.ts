@@ -5,13 +5,16 @@ import { aggregateRunwayDrivers } from '../src/runway/utils/aggregate-runway-dri
 import { buildRunwayForecastPath } from '../src/runway/utils/build-forecast-path.util';
 import { computeRunway } from '../src/runway/utils/compute-runway.util';
 import { fillRunwaySeriesMonths } from '../src/runway/utils/fill-runway-series-months.util';
+import { runwayMonthWeights } from '../src/runway/utils/runway-month-weights.util';
 import { spikeExcess } from '../src/runway/utils/spike-excess.util';
+import { splitRunwayDuration } from '../src/runway/utils/split-runway-duration.util';
+import { weightedMean } from '../src/runway/utils/weighted-mean.util';
 
 import type { RunwayComputationInterface } from '../src/runway/interface/runway-computation.interface';
 import type { RunwayDriverSeriesRowInterface, RunwaySeriesRowInterface } from '@budgie/contracts';
 
 const LIQUID = 6000;
-const REFERENCE_DATE = new Date('2026-07-15T00:00:00.000Z');
+const REFERENCE_DATE = new Date(2026, 6, 15);
 
 const buildSeries = (months: readonly { readonly income: number; readonly expense: number }[]): RunwaySeriesRowInterface[] =>
     months.map((month, index) => ({ month: `2026-0${index + 1}`, ...month }));
@@ -26,6 +29,8 @@ const sumByMonth = (rows: readonly RunwayDriverSeriesRowInterface[], monthCount:
 
 const compute = (series: RunwaySeriesRowInterface[], irregularMonthlyAmounts: readonly number[], isAllIn: boolean) =>
     computeRunway({ series, liquid: LIQUID, irregularMonthlyAmounts, isAllIn, referenceDate: REFERENCE_DATE });
+
+const average = (values: readonly number[]) => weightedMean(values, runwayMonthWeights(values.length, REFERENCE_DATE));
 
 const lumpySeries = buildSeries([
     { income: 1000, expense: 2000 },
@@ -70,6 +75,12 @@ describe('spikeExcess', () => {
         expect(excess[4]).toBeCloseTo(600);
     });
 
+    it('keeps a bill that started recently as regular spending in a long history', () => {
+        const values = [...Array.from({ length: 20 }, () => 0), 1000, 1000, 1000, 1000];
+
+        expect(spikeExcess(values)).toStrictEqual(values.map(() => 0));
+    });
+
     it('returns no excess for an empty series', () => {
         expect(spikeExcess([])).toStrictEqual([]);
     });
@@ -77,7 +88,7 @@ describe('spikeExcess', () => {
 
 describe('aggregateRunwayDrivers', () => {
     it('keeps volatile recurring categories in the typical burn and only drops real one-offs', () => {
-        const breakdown = aggregateRunwayDrivers(householdDriverRows, householdSeries, false);
+        const breakdown = aggregateRunwayDrivers(householdDriverRows, householdSeries, false, REFERENCE_DATE);
         const oneOffTotal = breakdown.irregularMonthlyAmounts.reduce((total, amount) => total + amount, 0);
         const titles = breakdown.drivers.map(driver => driver.title);
 
@@ -88,21 +99,26 @@ describe('aggregateRunwayDrivers', () => {
     });
 
     it('lists every driver at its averaged amount and flags mostly one-off drivers in all-in mode', () => {
-        const breakdown = aggregateRunwayDrivers(householdDriverRows, householdSeries, true);
+        const breakdown = aggregateRunwayDrivers(householdDriverRows, householdSeries, true, REFERENCE_DATE);
         const kitchen = breakdown.drivers.find(driver => driver.title === 'Kitchen');
         const rent = breakdown.drivers.find(driver => driver.title === 'Rent');
 
-        expect(kitchen?.monthlyAmount).toBeCloseTo((62 + 1637) / 6);
+        expect(kitchen?.monthlyAmount).toBeCloseTo(average([0, 0, 0, 62, 1637, 0]));
         expect(kitchen?.isIrregular).toBe(true);
         expect(rent?.isIrregular).toBe(false);
     });
 
     it('subtracts only the spike from a driver that also has a regular baseline', () => {
         const series = buildSeries(Array.from({ length: 6 }, () => ({ income: 2000, expense: 1000 })));
-        const breakdown = aggregateRunwayDrivers(buildDriverRows(1, 'Groceries', [100, 100, 100, 100, 1000, 100]), series, false);
+        const breakdown = aggregateRunwayDrivers(
+            buildDriverRows(1, 'Groceries', [100, 100, 100, 100, 1000, 100]),
+            series,
+            false,
+            REFERENCE_DATE
+        );
 
         expect(breakdown.irregularMonthlyAmounts[4]).toBeCloseTo(600);
-        expect(breakdown.drivers[0]?.monthlyAmount).toBeCloseTo(150);
+        expect(breakdown.drivers[0]?.monthlyAmount).toBeCloseTo(average([100, 100, 100, 100, 400, 100]));
     });
 
     it('folds drivers below the minimum burn share into one row', () => {
@@ -110,11 +126,13 @@ describe('aggregateRunwayDrivers', () => {
         const breakdown = aggregateRunwayDrivers(
             [...buildDriverRows(1, 'Rent', [1000, 1000, 1000]), ...buildDriverRows(2, 'Gum', [10, 10, 10])],
             series,
-            true
+            true,
+            REFERENCE_DATE
         );
 
         expect(breakdown.drivers).toHaveLength(2);
-        expect(breakdown.drivers[1]).toMatchObject({ id: null, monthlyAmount: 10, foldedDriverCount: 1 });
+        expect(breakdown.drivers[1]).toMatchObject({ id: null, foldedDriverCount: 1 });
+        expect(breakdown.drivers[1]?.monthlyAmount).toBeCloseTo(10);
     });
 });
 
@@ -122,8 +140,8 @@ describe('computeRunway', () => {
     it('averages every month in all-in mode so income minus burn equals net', () => {
         const computation = compute(lumpySeries, [], true);
 
-        expect(computation.income).toBeCloseTo(1500);
-        expect(computation.burn).toBeCloseTo(2166.67, 1);
+        expect(computation.income).toBeCloseTo(average([1000, 1000, 1000, 4000, 1000, 1000]));
+        expect(computation.burn).toBeCloseTo(average([2000, 2000, 2000, 2000, 3000, 2000]));
         expect(computation.net).toBeCloseTo(computation.income - computation.burn);
         expect(computation.runwayMonths).toBeCloseTo(LIQUID / Math.abs(computation.net));
     });
@@ -131,12 +149,12 @@ describe('computeRunway', () => {
     it('reports a deficit when volatile recurring spending exceeds income', () => {
         const typical = compute(
             householdSeries,
-            aggregateRunwayDrivers(householdDriverRows, householdSeries, false).irregularMonthlyAmounts,
+            aggregateRunwayDrivers(householdDriverRows, householdSeries, false, REFERENCE_DATE).irregularMonthlyAmounts,
             false
         );
         const allIn = compute(householdSeries, [], true);
 
-        expect(typical.burn).toBeCloseTo(allIn.burn - (900 + 1637 + 62) / 6);
+        expect(typical.burn).toBeCloseTo(allIn.burn - average([0, 0, 0, 62, 900 + 1637, 0]));
         expect(typical.isPositive).toBe(false);
         expect(allIn.isPositive).toBe(false);
         expect(allIn.runwayMonths).toBeLessThan(typical.runwayMonths ?? 0);
@@ -154,19 +172,19 @@ describe('computeRunway', () => {
 
     it('caps a one-off income windfall at the robust fence like it caps one-off costs', () => {
         const series = buildSeries([
-            { income: 1000, expense: 1600 },
-            { income: 1000, expense: 1600 },
-            { income: 1000, expense: 1600 },
-            { income: 1000, expense: 1600 },
-            { income: 9000, expense: 1600 },
-            { income: 1000, expense: 1600 }
+            { income: 1000, expense: 1700 },
+            { income: 1000, expense: 1700 },
+            { income: 1000, expense: 1700 },
+            { income: 1000, expense: 1700 },
+            { income: 9000, expense: 1700 },
+            { income: 1000, expense: 1700 }
         ]);
         const typical = compute(series, [], false);
         const allIn = compute(series, [], true);
 
-        expect(typical.income).toBeCloseTo((5000 + 4000) / 6);
+        expect(typical.income).toBeCloseTo(average([1000, 1000, 1000, 1000, 4000, 1000]));
         expect(typical.isPositive).toBe(false);
-        expect(allIn.income).toBeCloseTo(2333.33, 1);
+        expect(allIn.income).toBeCloseTo(average([1000, 1000, 1000, 1000, 9000, 1000]));
         expect(allIn.isPositive).toBe(true);
     });
 
@@ -182,7 +200,8 @@ describe('computeRunway', () => {
         const breakdown = aggregateRunwayDrivers(
             [...buildDriverRows(1, 'Rent', [1000, 1000, 1000, 1000, 1000, 1000]), ...buildDriverRows(2, 'Repair', [600, 0, 0, 0, 0, 0])],
             series,
-            false
+            false,
+            REFERENCE_DATE
         );
         const typical = compute(series, breakdown.irregularMonthlyAmounts, false);
 
@@ -202,8 +221,45 @@ describe('computeRunway', () => {
             true
         );
 
-        expect(computation.net).toBeCloseTo(0);
-        expect(computation.netStandardDeviation).toBeCloseTo(Math.sqrt(40_000 / 3));
+        const net = average([100, -100, 100, -100]);
+
+        expect(computation.net).toBeCloseTo(net);
+        expect(computation.netStandardDeviation).toBeCloseTo(Math.sqrt((2 * (100 - net) ** 2 + 2 * (-100 - net) ** 2) / 3));
+    });
+
+    it('does not jump when a new month starts, even when the finished month was unusual', () => {
+        const history = buildSeries(Array.from({ length: 6 }, () => ({ income: 1000, expense: 2000 })));
+        const before = computeRunway({
+            series: history.slice(0, 5),
+            liquid: LIQUID,
+            irregularMonthlyAmounts: [],
+            isAllIn: true,
+            referenceDate: new Date(2026, 5, 30)
+        });
+        const after = computeRunway({
+            series: [...history.slice(0, 5), { month: '2026-06', income: 9000, expense: 2000 }],
+            liquid: LIQUID,
+            irregularMonthlyAmounts: [],
+            isAllIn: true,
+            referenceDate: new Date(2026, 6, 1)
+        });
+
+        expect(after.runwayMonths).toBeCloseTo(before.runwayMonths ?? 0);
+    });
+
+    it('follows recent months more than old ones', () => {
+        const improving = compute(buildSeries([1000, 1000, 1000, 1500, 1500, 1500].map(income => ({ income, expense: 2000 }))), [], true);
+        const worsening = compute(buildSeries([1500, 1500, 1500, 1000, 1000, 1000].map(income => ({ income, expense: 2000 }))), [], true);
+
+        expect(improving.runwayMonths).toBeGreaterThan(worsening.runwayMonths ?? 0);
+    });
+
+    it('stops at five years without a run-out date when income almost covers spending', () => {
+        const computation = compute(buildSeries(Array.from({ length: 6 }, () => ({ income: 1999, expense: 2000 }))), [], true);
+
+        expect(computation.runwayMonths).toBe(60);
+        expect(computation.runsOutAt).toBeNull();
+        expect(computation.isPositive).toBe(false);
     });
 
     it('has no runway left when the liquid balance is already below zero', () => {
@@ -219,14 +275,6 @@ describe('computeRunway', () => {
         expect(computation.runsOutAt).toStrictEqual(REFERENCE_DATE);
     });
 
-    it('gives no run-out date when the loss is too small to run out within five years', () => {
-        const buildLoss = (loss: number) =>
-            compute(buildSeries(Array.from({ length: 6 }, () => ({ income: 1000, expense: 1000 + loss }))), [], true);
-
-        expect(buildLoss(LIQUID / 60).runwayMonths).toBeCloseTo(60);
-        expect(buildLoss(LIQUID / 384)).toMatchObject({ runwayMonths: null, runsOutAt: null, isPositive: false });
-    });
-
     it('returns an empty computation with fewer than the minimum months', () => {
         const computation = compute(lumpySeries.slice(0, RUNWAY_MINIMUM_MONTHS - 1), [500, 500], false);
 
@@ -237,6 +285,16 @@ describe('computeRunway', () => {
             netStandardDeviation: 0,
             isPositive: true
         });
+    });
+});
+
+describe('splitRunwayDuration', () => {
+    it('counts months below a year and full years from there', () => {
+        expect(splitRunwayDuration(8.8)).toStrictEqual({ isInYears: false, value: 9 });
+        expect(splitRunwayDuration(11.9)).toStrictEqual({ isInYears: false, value: 12 });
+        expect(splitRunwayDuration(12)).toStrictEqual({ isInYears: true, value: 1 });
+        expect(splitRunwayDuration(33)).toStrictEqual({ isInYears: true, value: 2 });
+        expect(splitRunwayDuration(60)).toStrictEqual({ isInYears: true, value: 5 });
     });
 });
 
