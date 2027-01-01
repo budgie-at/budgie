@@ -8,9 +8,6 @@ import { RECURRING_READ_TABLES } from '../constant/recurring-read-tables.constan
 
 import { useRecurringNow } from './use-recurring-now.hook';
 
-import type { RecurringCalendarDataInterface } from '@budgie/recurring';
-import type { EmptyFn } from '@rnw-community/shared';
-
 export const recurringCalendarAtom = databaseQueryFamily(
     RECURRING_READ_TABLES,
     RecurringService,
@@ -18,10 +15,7 @@ export const recurringCalendarAtom = databaseQueryFamily(
         recurringService.calendar(year, month, new Date(nowTime))
 );
 
-export const useRecurringCalendar = (
-    displayYear: number,
-    displayMonth: number
-): { readonly data: RecurringCalendarDataInterface | undefined; readonly isFailed: boolean; readonly retry: EmptyFn } => {
+export const useRecurringCalendar = (displayYear: number, displayMonth: number) => {
     const now = useRecurringNow();
     const atom = recurringCalendarAtom([displayYear, displayMonth, now.getTime()]);
     const result = useLiveAtomValue(atom);

@@ -151,8 +151,8 @@ layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
             yield* runConsolidation();
 
             expect(isDefined(yield* fetchParentId(duplicate.id))).toBe(true);
-            expect(yield* fetchParentId(second.id)).toBeNull();
             expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+            expect(yield* fetchParentId(second.id)).toBeNull();
         })
     );
 

@@ -5,10 +5,6 @@ import * as Effect from 'effect/Effect';
 
 const readState = vi.hoisted(() => ({ isBroken: true }));
 
-vi.mock('../src/@generic/hook/use-today.hook', () => ({
-    useToday: () => new Date(2026, 5, 15)
-}));
-
 vi.mock('../src/@generic/runtime/app.runtime', async () => {
     const { createTestAtomRuntime } = await import('./fixture/create-test-atom-runtime');
     const Recurring = await import('@budgie/recurring');
@@ -46,6 +42,10 @@ vi.mock('@effect/atom-react/Hooks', () => ({
     useAtomRefresh: (atom: Parameters<typeof appAtomRegistry.refresh>[0]) => () => {
         appAtomRegistry.refresh(atom);
     }
+}));
+
+vi.mock('../src/@generic/hook/use-today.hook', () => ({
+    useToday: () => new Date(2026, 5, 15)
 }));
 
 vi.mock('../src/@generic/hook/use-live-atom-value.hook', () => ({ useLiveAtomValue: readTestAtom }));
