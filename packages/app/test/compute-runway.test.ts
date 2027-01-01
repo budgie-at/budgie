@@ -396,6 +396,11 @@ describe('fillRunwaySeriesMonths', () => {
         expect(fillRunwaySeriesMonths([{ month: '2025-09', income: 0, expense: 100 }, ...rows.slice(1)], referenceDate)).toHaveLength(9);
     });
 
+    it('has no history once nothing was recorded for the last six finished months', () => {
+        expect(fillRunwaySeriesMonths([{ month: '2025-12', income: 0, expense: 100 }], referenceDate)).toHaveLength(6);
+        expect(fillRunwaySeriesMonths([{ month: '2025-11', income: 0, expense: 100 }], referenceDate)).toStrictEqual([]);
+    });
+
     it('crosses year boundaries and never fills months before the first tracked month', () => {
         expect(
             fillRunwaySeriesMonths([{ month: '2025-12', income: 1, expense: 1 }], new Date(2026, 1, 10)).map(row => row.month)

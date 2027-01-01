@@ -11,12 +11,17 @@ const MAX_MONTHS_BETWEEN_ROWS = 6;
 const toDate = (month: string): Date => new Date(`${month}-01T00:00:00`);
 
 export const fillRunwaySeriesMonths = (series: readonly RunwaySeriesRowInterface[], referenceDate: Date): RunwaySeriesRowInterface[] => {
+    const lastRow = series.at(-1);
     const firstRow = series.findLast(
         (row, index) =>
             index === 0 || differenceInCalendarMonths(toDate(row.month), toDate(series[index - 1].month)) > MAX_MONTHS_BETWEEN_ROWS
     );
 
-    if (!isDefined(firstRow)) {
+    if (
+        !isDefined(firstRow) ||
+        !isDefined(lastRow) ||
+        differenceInCalendarMonths(referenceDate, toDate(lastRow.month)) > MAX_MONTHS_BETWEEN_ROWS
+    ) {
         return [];
     }
 
