@@ -31,6 +31,7 @@ import { useRunWhenFocused } from '../../@generic/hook/use-run-when-focused.hook
 import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
 import { ScreenChromeThemeProvider } from '../../@generic/provider/screen-chrome-theme.provider';
+import { Workload } from '../../@generic/service/workload.service';
 import { createLazyServiceLoader } from '../../@generic/utils/create-lazy-service-loader.util';
 import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error-toast';
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
@@ -76,7 +77,9 @@ const runImportCsv = (columnMap: ImporterColumnMapInterface, csvText: string) =>
             const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
 
             yield* YIELD_TO_UI;
-            const { transactionIds, transactions, rowErrors } = yield* importerService.replaceAll(columnMap, csvText);
+            const { transactionIds, transactions, rowErrors } = yield* (yield* Workload).runForeground(
+                importerService.replaceAll(columnMap, csvText)
+            );
             yield* ruleApplicationDrainerService.enqueueTransactions(transactionIds, transactions);
             yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.FULL);
 

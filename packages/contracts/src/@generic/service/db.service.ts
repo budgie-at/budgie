@@ -62,6 +62,10 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
         });
     }
 
+    static afterCommit<R>(effect: Effect.Effect<void, never, R>): Effect.Effect<void, never, R | Db> {
+        return Db.use(db => db.$client.afterCommit(effect));
+    }
+
     private static pickReplica(replicas: readonly DB['$primary'][]): DB['$primary'] {
         const index = Db.replicaCursor % replicas.length;
         Db.replicaCursor = (index + 1) % replicas.length;

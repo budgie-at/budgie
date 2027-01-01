@@ -3,7 +3,6 @@ import * as Cause from 'effect/Cause';
 import * as Clock from 'effect/Clock';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
-import * as Exit from 'effect/Exit';
 import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
 import * as Semaphore from 'effect/Semaphore';
@@ -97,7 +96,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
             return true;
         }
 
-        return yield* Effect.onExit(
+        return yield* Effect.onError(
             Effect.gen(function* () {
                 const sync = yield* syncRepository.update(pendingSync.id, { status: SyncStatusEnum.SYNCING });
                 const result = yield* Effect.ensuring(
@@ -112,7 +111,7 @@ export const makePollingSyncService = Effect.fnUntraced(function* (definition: P
 
                 return true;
             }),
-            exit => (Exit.isSuccess(exit) && exit.value ? Effect.void : syncRepository.setStatus(pendingSync.id, pendingSync.status))
+            () => Effect.orDie(syncRepository.whileSyncing(pendingSync.id, syncRepository.setStatus(pendingSync.id, pendingSync.status)))
         );
     });
 

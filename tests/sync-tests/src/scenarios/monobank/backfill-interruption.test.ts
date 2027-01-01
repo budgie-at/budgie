@@ -1,23 +1,31 @@
+import { AccountTypeEnum, Db, RuleActionTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
 import { MONOBANK_RATE_LIMIT_MS } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as FiberSet from 'effect/FiberSet';
 import * as TestClock from 'effect/testing/TestClock';
 import { HttpResponse, http } from 'msw';
 
+import { isNotEmptyArray } from '@rnw-community/shared';
+
 import {
+    buildMonobank,
     Clock,
     Fiber,
+    fetchPersistedMonobankTransactions,
     fetchSyncById,
     inWorkload,
     MonobankSyncService,
+    seed,
     setupBackwardSweepFixture,
     TestClockLayer,
     Workload
 } from '../../harness';
 import { mockServer } from '../../harness/scenario/mock-server';
 import { testRuntime } from '../../harness/scenario/test-runtime';
+import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 const statementEndpoint = 'https://api.monobank.ua/personal/statement/:account/:from/:to';
 
@@ -144,6 +152,63 @@ describe('monobank/backfill-interruption', () => {
             expect((yield* fetchSyncById(sync.id)).backwardSyncFromAt?.getTime()).toBeLessThan(
                 savedSync.backwardSyncFromAt?.getTime() ?? Number.POSITIVE_INFINITY
             );
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect('still applies rules to new payments when the sync is interrupted while they are committed', () =>
+        Effect.gen(function* () {
+            const monobankSyncService = yield* MonobankSyncService;
+            const transferAccount = yield* seed.account({ type: AccountTypeEnum.CASH });
+            let isInterrupted = false;
+
+            yield* setupBackwardSweepFixture(new Date(), 4);
+            yield* seedTitleRule('SPAR', {
+                type: RuleActionTypeEnum.CONVERT_TO_TRANSFER,
+                categoryId: null,
+                accountId: transferAccount.id
+            });
+            mockServer.use(
+                http.get(statementEndpoint, ({ params }) =>
+                    HttpResponse.json([
+                        buildMonobank.transaction({
+                            id: 'committed-while-interrupted',
+                            amount: -100,
+                            description: 'SPAR MARKET',
+                            hold: false,
+                            time: Number(params['from']) + 10
+                        })
+                    ])
+                )
+            );
+
+            const interruptAfterPaymentCommit = Db.TransactionBoundary.of(effect =>
+                Effect.tap(effect, () =>
+                    Effect.withFiber(fiber =>
+                        Effect.map(Effect.orDie(fetchPersistedMonobankTransactions), transactions => {
+                            if (!isInterrupted && isNotEmptyArray(transactions)) {
+                                isInterrupted = true;
+                                fiber.interruptUnsafe();
+                            }
+                        })
+                    )
+                )
+            );
+
+            const syncExit = yield* monobankSyncService
+                .sync()
+                .pipe(Effect.provideService(Db.TransactionBoundary, interruptAfterPaymentCommit), inWorkload, Effect.exit);
+            expect(isInterrupted).toBe(true);
+            expect(Exit.hasInterrupts(syncExit)).toBe(true);
+
+            const isConverted = Effect.map(fetchPersistedMonobankTransactions, transactions =>
+                transactions.every(({ type }) => type === TransactionTypeEnum.TRANSFER)
+            );
+            for (let attempt = 0; attempt < 100 && !(yield* isConverted); attempt += 1) {
+                yield* TestClock.adjust(250);
+                yield* TestClock.withLive(Effect.sleep(10));
+            }
+
+            expect((yield* fetchPersistedMonobankTransactions).map(({ type }) => type)).toEqual([TransactionTypeEnum.TRANSFER]);
         }).pipe(Effect.provide(TestClockLayer))
     );
 });

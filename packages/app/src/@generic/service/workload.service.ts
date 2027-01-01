@@ -1,3 +1,4 @@
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import * as Context from 'effect/Context';
 import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
@@ -85,7 +86,7 @@ export class Workload extends Context.Service<
             const runForeground = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
                 Effect.acquireUseRelease(
                     SubscriptionRef.update(foregroundCount, count => count + 1),
-                    () => effect,
+                    () => SqliteClient.withAsyncQuery(effect),
                     () => SubscriptionRef.update(foregroundCount, count => count - 1)
                 );
             const runInLane = <A, E, R>(effect: Effect.Effect<A, E, R>, onPermit: Effect.Effect<void>) =>

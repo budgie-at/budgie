@@ -1,6 +1,7 @@
 import { buildConsolidationScopeFromTransactions } from '@budgie/consolidation';
 import {
     AccountRepository,
+    Db,
     InstrumentRepository,
     MccCategoryRepository,
     SettingsRepository,
@@ -142,19 +143,21 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
                     )
                 )
             );
-            const created = yield* transactionService.bulkCreate(prepared.transactionInputs);
-            const ruleTransactionIds = prepared.postCreateIndexes.map(index => created[index]?.id).filter(isDefined);
-            if (isNotEmptyArray(ruleTransactionIds)) {
-                yield* syncWorkload.enqueueRuleApplication(
-                    ruleTransactionIds,
-                    prepared.postCreateIndexes.map(index => prepared.transactionInputs[index]).filter(isDefined)
-                );
-            }
+            const created = yield* Db.transaction(
+                Effect.tap(transactionService.bulkCreate(prepared.transactionInputs), createdTransactions => {
+                    const consolidationScope = buildConsolidationScopeFromTransactions(createdTransactions);
 
-            const consolidationScope = buildConsolidationScopeFromTransactions(created);
-            if (isDefined(consolidationScope)) {
-                yield* syncWorkload.enqueueTransferConsolidation(consolidationScope);
-            }
+                    return Db.afterCommit(
+                        Effect.andThen(
+                            syncWorkload.enqueueRuleApplication(
+                                prepared.postCreateIndexes.map(index => createdTransactions[index]?.id).filter(isDefined),
+                                prepared.postCreateIndexes.map(index => prepared.transactionInputs[index]).filter(isDefined)
+                            ),
+                            isDefined(consolidationScope) ? syncWorkload.enqueueTransferConsolidation(consolidationScope) : Effect.void
+                        )
+                    );
+                })
+            );
 
             return created.length;
         });
