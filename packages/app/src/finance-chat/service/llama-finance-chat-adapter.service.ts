@@ -84,11 +84,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             }));
         };
 
-        const completeRound = (
-            context: LlamaChatContext,
-            params: Parameters<LlamaChatContext['completion']>[0],
-            onPartial: () => void
-        ) =>
+        const completeRound = (context: LlamaChatContext, params: Parameters<LlamaChatContext['completion']>[0], onPartial: () => void) =>
             Effect.callback<Awaited<ReturnType<LlamaChatContext['completion']>>, ChatContextExceededError>(resume => {
                 const completion = context.completion(params, onPartial);
                 const settled = completion.then(
@@ -103,10 +99,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 );
             });
 
-        const runRound = Effect.fnUntraced(function* (
-            conversation: LlamaConversationInterface,
-            messages: readonly LlamaFinanceMessage[]
-        ) {
+        const runRound = Effect.fnUntraced(function* (conversation: LlamaConversationInterface, messages: readonly LlamaFinanceMessage[]) {
             const { request, queue } = conversation;
             const { answerReserveTokens, contextTokens } = request.profile;
             const nativeOptions = buildNativeOptions(request);

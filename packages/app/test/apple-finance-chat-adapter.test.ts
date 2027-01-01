@@ -347,9 +347,7 @@ describe('AppleFinanceChatAdapter', () => {
 
             const exit = yield* runWithClock(collect());
 
-            expect(exit).toEqual(
-                Exit.succeed([ACTIVITY, ACTIVITY])
-            );
+            expect(exit).toEqual(Exit.succeed([ACTIVITY, ACTIVITY]));
             expect(fakeApple.calls.starts).toHaveLength(2);
         })
     );

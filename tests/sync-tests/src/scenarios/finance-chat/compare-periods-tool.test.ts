@@ -98,9 +98,7 @@ describe('COMPARE_PERIODS tool', () => {
                 change: 'same as previous',
                 change_percent: '0%'
             });
-            expect(result.rows.map(toFieldRecord)).toEqual([
-                { category: 'Uncategorized', change: 'same as previous' }
-            ]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ category: 'Uncategorized', change: 'same as previous' }]);
         }).pipe(Effect.provide(toolLayer))
     );
 });

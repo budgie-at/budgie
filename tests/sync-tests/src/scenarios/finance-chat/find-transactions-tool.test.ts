@@ -26,9 +26,7 @@ describe('FIND_TRANSACTIONS tool', () => {
             const result = yield* tool.run({ query: 'silpo', period: 'THIS_MONTH' });
 
             expect(result.note).toBeNull();
-            expect(result.rows.map(toFieldRecord)).toEqual([
-                { date: '2026-06-05', type: 'expense', title: 'Silpo', amount: '€120.00' }
-            ]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ date: '2026-06-05', type: 'expense', title: 'Silpo', amount: '€120.00' }]);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-30');
         }).pipe(Effect.provide(toolLayer))
     );
