@@ -7,10 +7,12 @@ import {
     BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     financeToolsetLayer
 } from '@budgie/finance-chat';
-import { assert, describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seedFinanceSnapshotFixture } from '../../harness';
 
@@ -52,7 +54,9 @@ describe('financeToolsetLayer', () => {
             const toolset = yield* FinanceToolset;
             const transactions = toolset.find(tool => tool.name === FinanceChatToolEnum.FIND_TRANSACTIONS);
 
-            assert.isDefined(transactions);
+            if (!isDefined(transactions)) {
+                return yield* Effect.die('Expected FIND_TRANSACTIONS in the finance toolset');
+            }
 
             yield* seedFinanceSnapshotFixture();
             const period = 'THIS_MONTH';
