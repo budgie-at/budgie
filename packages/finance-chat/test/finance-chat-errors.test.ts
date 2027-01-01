@@ -1,5 +1,6 @@
 import { AiModelUnavailableReasonEnum, DbError } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
+import * as Deferred from 'effect/Deferred';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
@@ -22,8 +23,12 @@ import {
     textSnapshot,
     VALID_CALL
 } from './harness/finance-chat-harness';
-import { makeResult, makeSpendingTool } from './harness/finance-tool-fixture';
+import { makeSpendingTool, SPENDING_TOOL } from './harness/finance-tool-fixture';
 import { TestDbLayer } from './test-context';
+
+import type { FinanceChatModelError } from '../src/engine/interface/finance-chat-model-error.type';
+import type { FinanceChatModelEvent } from '../src/engine/interface/finance-chat-model-event.type';
+import type { Db } from '@budgie/contracts';
 
 const passedThroughErrors = [
     ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.APPLE_INTELLIGENCE_DISABLED }),
@@ -116,30 +121,78 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
         })
     );
 
-    it.effect('gives the context retry a fresh tool call budget', () =>
+    it.effect('gives a context retry a fresh argument retry budget', () =>
         Effect.gen(function* () {
+            const invalid = { ...VALID_CALL, argumentsJson: '{' };
             const outputs: string[] = [];
-            const runCount = { value: 0 };
-            const tool = makeSpendingTool(() =>
-                Effect.sync(() => {
-                    runCount.value += 1;
-
-                    return makeResult();
-                })
-            );
             const scripted = makeScriptedModel((_request, executeTool, attempt) =>
                 attempt === 1
-                    ? runToolCalls([VALID_CALL, VALID_CALL, VALID_CALL], executeTool, outputs).pipe(
-                          Stream.concat(Stream.fail(ChatContextExceededError.make()))
-                      )
-                    : runToolCalls([VALID_CALL], executeTool, outputs).pipe(Stream.concat(Stream.make(answerDone('ok'))))
+                    ? runToolCalls([invalid, invalid], executeTool, outputs).pipe(Stream.concat(Stream.fail(ChatContextExceededError.make())))
+                    : runToolCalls([invalid, VALID_CALL], executeTool, outputs)
             );
 
-            const events = yield* runAsk(scripted, [tool], { ...ASK_INPUT, history: [1, 2].map(index => makeTurn(index)) });
+            const events = yield* runAsk(scripted, [SPENDING_TOOL], { ...ASK_INPUT, history: [makeTurn(1)] });
 
-            expect(runCount.value).toBe(4);
-            expect(outputs).not.toContain('Tool budget exhausted. Answer with what you have.');
+            expect(outputs).toHaveLength(3);
             expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('234.50') });
+        })
+    );
+
+    it.effect.each([
+        { name: 'empty', tail: Stream.make(answerDone('')) },
+        { name: 'blocked', tail: Stream.never },
+        { name: 'failed', tail: Stream.fail(ChatGuardrailError.make()) }
+    ])('ends the turn before the adapter tail can run: %s', ({ tail }) =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel((_request, executeTool) =>
+                Stream.fromEffectDrain(executeTool(VALID_CALL.name, VALID_CALL.argumentsJson)).pipe(Stream.concat(tail))
+            );
+
+            const events = yield* runAsk(scripted, [SPENDING_TOOL]);
+
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('234.50') });
+        })
+    );
+
+    it.effect('releases the native-style callback scope after a successful tool call without resuming generation', () =>
+        Effect.gen(function* () {
+            const actions: string[] = [];
+            const scripted = makeScriptedModel((_request, executeTool) =>
+                Stream.callback<FinanceChatModelEvent, FinanceChatModelError, Db>(() =>
+                    Effect.gen(function* () {
+                        yield* Effect.addFinalizer(() => Effect.sync(() => actions.push('released')));
+                        yield* executeTool(VALID_CALL.name, VALID_CALL.argumentsJson);
+                        actions.push('generated');
+                    })
+                )
+            );
+
+            const events = yield* runAsk(scripted, [SPENDING_TOOL]);
+
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE });
+            expect(actions).toEqual(['released']);
+        })
+    );
+
+    it.effect('cancels a pending lookup when the caller stops collecting', () =>
+        Effect.gen(function* () {
+            const started = yield* Deferred.make<void>();
+            const released = yield* Deferred.make<void>();
+            const tool = makeSpendingTool(() =>
+                Deferred.succeed(started, undefined).pipe(
+                    Effect.andThen(Effect.never),
+                    Effect.ensuring(Deferred.succeed(released, undefined))
+                )
+            );
+            const scripted = makeScriptedModel((_request, executeTool) =>
+                Stream.fromEffectDrain(executeTool(VALID_CALL.name, VALID_CALL.argumentsJson))
+            );
+            const fiber = yield* Effect.forkChild(runAsk(scripted, [tool]));
+
+            yield* Deferred.await(started);
+            yield* Fiber.interrupt(fiber);
+
+            expect(yield* Deferred.isDone(released)).toBe(true);
         })
     );
 });

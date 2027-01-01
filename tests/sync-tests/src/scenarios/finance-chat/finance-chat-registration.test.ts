@@ -52,6 +52,10 @@ describe('finance chat runtime registration', () => {
             const answers = new Set<string>();
 
             for (const { language, question } of translatedQuestions(prompt)) {
+                if (language === LanguageEnum.FR && tool === FinanceChatToolEnum.SPENDING_TREND) {
+                    expect(question).toBe('Montrez-moi mes dépenses par mois.');
+                }
+
                 const events = yield* service.ask({ history: [], question, today: '2026-06-15', baseCurrency: 'EUR' }).pipe(Stream.runCollect);
                 const final = events.at(-1);
 

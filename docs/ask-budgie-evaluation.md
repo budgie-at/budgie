@@ -12,16 +12,16 @@ Other questions use the selected on-device model.
 2. `FinanceChatModelRouter` (`packages/app/src/finance-chat/service`) picks the adapter from the saved setting: Apple on-device Foundation Models, or Budgie Lite (`llama.rn`, Qwen3.5 2B Q4_K_M, 1.28 GB; the setting key is still `QWEN_1_7B`).
 3. The model calls a tool. Tools run **in process** as Effect services. There is no MCP server, HTTP endpoint or other process. MCP would add a protocol boundary without giving the on-device model anything, and an external MCP client would take the data off the phone.
 4. Tools read local SQLite data through the spending, budget, balance and recurring query ports. `FinanceToolContextService` also reads settings and the default instrument directly through `SettingsRepository` and `InstrumentRepository`. The budget tool uses `CategoryRepository` for localized category names. These are read-only lookups.
-5. The app builds the answer in the app language from the latest successful tool result. It emits one complete text snapshot and the final text with that result’s source and optional chart or table. The on-device model can choose a tool and supply arguments. Its own prose never appears in either event.
+5. The first successful lookup ends model generation immediately. The app uses that lookup to write the answer in the selected language. It emits one complete text snapshot and the final text with that result’s source and optional chart or table. The on-device model can choose a tool and supply arguments. Its own prose never appears in either event.
 
 | Tool                                                                         | Local data sources                                            |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `SPENDING_SUMMARY`, `COMPARE_PERIODS`, `FIND_TRANSACTIONS`, `SPENDING_TREND` | `StatisticsRepository`; names are resolved against categories, tags, accounts and merchants |
 | `BUDGET_STATUS`                                                              | `BudgetRepository`, `BudgetProjectionService`, `InstrumentRepository`, `CategoryRepository` |
 | `RECURRING_CHARGES`                                                          | `RecurringService`                                                                          |
-| `ACCOUNT_BALANCES`                                                           | `AccountBalanceRepository`, `StatisticsRepository`                                          |
+| `ACCOUNT_BALANCES`                                                           | `AccountBalanceRepository`                                                                   |
 | `MONEY_CHECK`                                                                | balances, net worth, runway and category spending                                           |
-| `SAVINGS_PLAN`                                                               | account balances, and runway when no monthly amount or deadline is given                    |
+| `SAVINGS_PLAN`                                                               | account balances, plus runway only if neither a monthly amount nor a deadline is given                    |
 
 ### Limits
 
@@ -29,16 +29,15 @@ Other questions use the selected on-device model.
 | -------------- | ------------------- | -------------------- |
 | Context tokens | 4096                | 4096                 |
 | History        | 900 tokens, 3 turns | 1100 tokens, 4 turns |
-| Tool result    | 300 tokens, 6 rows  | 300 tokens, 6 rows   |
-| Answer tokens  | 400                 | 400                  |
+| Model output   | 400                 | 400                  |
 
-Both: at most 3 tool calls, 30 s without progress or 90 s per question, temperature 0.3 / top-k 20 / top-p 0.8 for Lite.
+Each model attempt allows up to three tool calls. The model can retry a rejected tool name or invalid arguments. The first valid lookup ends the attempt. The model receives validation feedback on rejected calls, and the successful result goes directly to the app. A 30-second inactivity timeout and a 90-second overall question deadline apply. Lite uses temperature 0.3, top-k 20 and top-p 0.8.
 
 `MONEY_CHECK` with a price returns only current balances: the price, bank and cash, savings and what the price would leave. It does not subtract upcoming bills.
 
 ### What is verified
 
-The app formats the fields returned by a successful lookup. This keeps dates, named merchants such as 7-Eleven and the 14-day bills window in their intended roles. It also prevents an unsupported sentence or advice from surviving when a model mixes true and false statements. If the model requests more than one breakdown, the text and visual both use the last successful lookup. The app does not combine unrelated results.
+The app formats the fields returned by a successful lookup. This keeps dates, named merchants such as 7-Eleven and the 14-day bills window in their intended roles. It also prevents an unsupported sentence or advice from surviving when a model mixes true and false statements. The app presents a single lookup per question. If the model requests several breakdowns, the text and visual use the first successful result.
 
 Prices, savings targets, monthly deposits and durations must match the **current question**. Earlier chat can help the model identify the topic but cannot supply a missing scenario amount. Use an explicit base currency and a whole number of months for a deadline. For example, “How long to save €10,000 at €250 per month?” distinguishes a goal from a monthly contribution. A price comparison always uses current cash and bank balances before bills, even for a future purchase.
 
@@ -53,7 +52,7 @@ Remaining limitations include these cases.
 - Apple does not support the language: Lite answers, only if it is already downloaded.
 - Apple is unavailable (old OS, ineligible device, Apple Intelligence off, model not ready): the screen says so. There is no silent switch.
 - Context exceeded: retried with half of the history, then an error.
-- If the model finishes without a usable lookup or the result cannot be formatted, the app shows its localized fallback. Three invalid calls also end the attempt.
+- If the model finishes without a usable lookup or the result cannot be formatted, the app shows its localized fallback. Three invalid calls also end the attempt. If a proposed scenario fails input verification and no lookup succeeds, the app asks for the amount in the base currency and any deadline in months.
 
 ## Alternatives
 
@@ -162,15 +161,15 @@ Useful = Y: Lite 6 of 32 (1, 2, 3, 13, 20, 26), Apple 7 of 32 (the same and 29).
 
 1. Seed a test database with the fixture above through the sync-tests harness (`tests/sync-tests/src/harness`): `seedEuroHryvniaAccounts`, `seed`, `earn`, `spend`, `createFinanceBudget`, `RecurringService.createManual` and `AccountDebtOpeningService`. Freeze the clock with `freezeDateClock(FINANCE_NOW)`.
 2. Build `FinanceChatService` with `financeToolsetLayer` under `financeToolTestLayer`, and provide a `FinanceChatModel` for the model under test.
-3. Seed a fresh database for each question and call `ask` with `today: '2026-06-15'`, `baseCurrency: 'EUR'` and the history above where listed.
-4. Record every tool call with its arguments and result, and the final event. Count direct starter calls from `TOOL_STARTED` and the final source, since the model trace will be empty. Grade only the text of the final event. Raw model output behind `ANSWER_FALLBACK` counts as a fallback.
+3. Seed a fresh database for each question and call `ask` with `today: '2026-06-15'`, `baseCurrency: 'EUR'`, the matching app language and the history above where listed.
+4. Record attempted tool calls and arguments, any validation feedback, and the displayed snapshot and final event. A successful lookup ends the model request without sending the result back to the adapter. Count direct starter calls from `TOOL_STARTED` and the final source, since the model trace will be empty. Grade only the text of the final event. Raw model output behind `ANSWER_FALLBACK` counts as a fallback.
 5. Lite: serve the file pinned in `CHAT_MODEL_URL` (`packages/app/src/ai/utils/ai-constants.util.ts`) with `llama-server --jinja -c 4096` on loopback, and mirror `LlamaFinanceChatAdapter`: `FINANCE_CHAT_SAMPLING`, `STOP_TOKENS`, at most `FINANCE_CHAT_MAX_TOOL_CALLS` tool calls, the profile's answer tokens, thinking off.
 6. Apple: drive the Swift runner in `packages/app/modules/apple-foundation-models/ios` from a small host on a machine with Apple Intelligence, forwarding tool calls to the service as `AppleFinanceChatAdapter` does.
 
 ### What the repository harness does not cover
 
 - The 32-question set, its fixture seeding and a trace recorder are not committed.
-- `finance-chat-qwen-eval.test.ts` (set `FINANCE_CHAT_EVAL_URL`) checks only the first tool for a smaller question set on a different fixture, not the answers.
+- `finance-chat-qwen-eval.test.ts` (set `FINANCE_CHAT_EVAL_URL`) checks the first tool selected by the model for a smaller set of paraphrased questions on a different fixture. The starter routes have separate registration tests across all five languages.
 - `makeLlamaServerFinanceChatModel` allows five rounds instead of three tool calls, sends no stop tokens, estimates token counts and has no truncation, context or argument-error handling.
 - There is no Apple host.
 - `it.effect` runs on a test clock, so the 30 s and 90 s timeouts are not exercised.
