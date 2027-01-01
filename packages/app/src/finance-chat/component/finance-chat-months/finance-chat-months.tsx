@@ -9,15 +9,14 @@ import { RunwayHistoryPlot } from '../../../runway/component/runway-history-plot
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 
-import type { RunwaySeriesRowInterface } from '@budgie/contracts';
+import type { FinanceChatVisual, FinanceChatVisualKindEnum } from '@budgie/finance-chat';
 
 interface Props {
-    readonly months: readonly RunwaySeriesRowInterface[];
-    readonly average: number;
-    readonly symbol: string;
+    readonly visual: Extract<FinanceChatVisual, { readonly kind: FinanceChatVisualKindEnum.MONTHS }>;
 }
 
-export const FinanceChatMonths = ({ months, average, symbol }: Props) => {
+export const FinanceChatMonths = ({ visual }: Props) => {
+    const { months, average, symbol, showIncome } = visual;
     const { t } = useLingui();
     const defaultInstrument = useAtomValue(defaultInstrumentAtom);
 
@@ -25,7 +24,8 @@ export const FinanceChatMonths = ({ months, average, symbol }: Props) => {
         return null;
     }
 
-    const hasIncome = months.some(month => isPositiveNumber(month.income));
+    const series = showIncome ? months : months.map(({ month, expense }) => ({ month, expense, income: null }));
+    const hasIncome = showIncome && months.some(month => isPositiveNumber(month.income));
     const legendItems = [
         { label: t`Expenses`, swatchClassName: 'h-2 w-2 rounded-xxs bg-primary' },
         ...(hasIncome ? [{ label: t`Income`, swatchClassName: 'h-2 w-2 rounded-xxs bg-primary/45' }] : []),
@@ -34,7 +34,7 @@ export const FinanceChatMonths = ({ months, average, symbol }: Props) => {
 
     return (
         <View className="mt-[12px] gap-y-md" testID={FinanceChatSelector.Months}>
-            <RunwayHistoryPlot series={months} burn={average} />
+            <RunwayHistoryPlot series={series} burn={average} />
             <ChartLegend items={legendItems} />
         </View>
     );

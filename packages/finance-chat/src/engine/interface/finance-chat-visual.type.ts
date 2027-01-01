@@ -8,6 +8,7 @@ export type FinanceChatVisual =
           readonly symbol: string;
           readonly months: readonly RunwaySeriesRowInterface[];
           readonly average: number;
+          readonly showIncome: boolean;
       }
     | {
           readonly kind: FinanceChatVisualKindEnum.AMOUNTS;

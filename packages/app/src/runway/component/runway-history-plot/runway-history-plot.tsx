@@ -20,10 +20,10 @@ import { RunwayHistoryMedianLine } from '../runway-history-median-line/runway-hi
 import { RunwayHistoryMonthLabel } from '../runway-history-month-label/runway-history-month-label';
 import { RunwayHistorySpikeLabel } from '../runway-history-spike-label/runway-history-spike-label';
 
-import type { RunwaySeriesRowInterface } from '@budgie/contracts';
+import type { RunwayHistoryPointInterface } from '../../interface/runway-history-point.interface';
 
 interface Props {
-    readonly series: readonly RunwaySeriesRowInterface[];
+    readonly series: readonly RunwayHistoryPointInterface[];
     readonly burn: number;
 }
 
@@ -41,7 +41,7 @@ export const RunwayHistoryPlot = ({ series, burn }: Props) => {
     const { intl } = useI18nContext();
 
     const spike = findRunwaySpike(series, burn);
-    const maxValue = series.reduce((maximum, row) => Math.max(maximum, row.expense, row.income), burn);
+    const maxValue = series.reduce((maximum, row) => Math.max(maximum, row.expense, row.income ?? 0), burn);
     const slotWidth = RUNWAY_HISTORY_PLOT_WIDTH / Math.max(series.length, 1);
     const barWidth = Math.min(MAX_BAR_WIDTH, Math.max((slotWidth * (1 - SLOT_GUTTER_RATIO) - RUNWAY_HISTORY_BAR_GAP) / 2, MIN_BAR_WIDTH));
     const months = series.map((row, index) => ({

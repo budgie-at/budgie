@@ -789,6 +789,10 @@ msgid "{modelName} is ready."
 msgstr "Модель {modelName} готова."
 
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
+msgid "{month}, out {expenseAmount}"
+msgstr "{month}, витрати {expenseAmount}"
+
+#: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
 msgstr "{month}, витрати {expenseAmount}, доходи {incomeAmount}"
 

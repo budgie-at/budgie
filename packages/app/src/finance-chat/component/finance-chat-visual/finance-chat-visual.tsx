@@ -19,7 +19,7 @@ export const FinanceChatVisual = ({ source }: Props) => {
     }
 
     if (visual.kind === FinanceChatVisualKindEnum.MONTHS) {
-        return <FinanceChatMonths months={visual.months} average={visual.average} symbol={visual.symbol} />;
+        return <FinanceChatMonths visual={visual} />;
     }
 
     return <FinanceChatAmounts rows={visual.rows} symbol={visual.symbol} tool={source.tool} />;
