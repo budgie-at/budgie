@@ -76,8 +76,7 @@ const TERMS = {
         scale: 'mil|millón|millones|billón|billones',
         deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
         arrival: 'cuántos meses|para ahorrar',
-        unsupportedPeriod:
-            'años?|semanas?|días?|diari[oa]s?|diariamente|(?:semanal|anual|trimestral)(?:es|mente)?|trimestres?'
+        unsupportedPeriod: 'años?|semanas?|días?|diari[oa]s?|diariamente|(?:semanal|anual|trimestral)(?:es|mente)?|trimestres?'
     }
 } satisfies Record<LanguageEnum, Record<string, string | Partial<Record<CurrencyEnum, readonly string[]>>>>;
 

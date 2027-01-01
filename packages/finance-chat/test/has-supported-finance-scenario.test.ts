@@ -70,6 +70,8 @@ describe('hasSupportedFinanceScenario', () => {
     });
 
     it.each([
+        ['Can I afford 500 dollars (USD)?', 'Can I afford 500 dollars (CAD)?', 'USD'],
+        ['Can I afford 500 pounds GBP?', 'Can I afford 500 pounds EGP?', 'GBP'],
         ['Can I afford a 500 dollar phone?', 'Can I afford a 500 Canadian dollar phone?', 'USD'],
         ['Can I afford 500 dollars this month?', 'Can I afford 500 Canadian dollars this month?', 'USD'],
         ['Kann ich mir ein Handy für 500 Franken kaufen?', 'Kann ich mir ein Handy für 500 CFA-Franken kaufen?', 'CHF'],
