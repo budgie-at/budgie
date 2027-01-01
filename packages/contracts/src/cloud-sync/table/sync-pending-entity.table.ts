@@ -1,6 +1,7 @@
 import { index, int, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 import { CURRENT_TIMESTAMP } from '../../@generic/constant/current-timestamp.constant';
+import { syncLinkIdIndex } from '../utils/sync-link-id-index.util';
 import { systemFieldsColumn } from '../utils/system-fields-column.util';
 
 export const SyncPendingEntityTable = sqliteTable(
@@ -20,6 +21,7 @@ export const SyncPendingEntityTable = sqliteTable(
         uniqueIndex('sync_pending_record_unq').on(table.syncZone, table.syncId),
         index('sync_pending_missing_idx').on(table.syncZone, table.missingSyncId),
         index('sync_pending_missing_sync_id_idx').on(table.missingSyncId, table.missingRecordType),
-        index('sync_pending_missing_record_type_idx').on(table.missingRecordType)
+        index('sync_pending_missing_record_type_idx').on(table.missingRecordType),
+        syncLinkIdIndex('sync_pending')
     ]
 );

@@ -13,6 +13,7 @@ import { SYNC_DELETED_HALF_FIELD } from '../constant/sync-deleted-half-field.con
 import { SYNC_DELETED_RECORD_TYPE } from '../constant/sync-deleted-record-type.constant';
 import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
 import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
+import { buildSyncLinkIdSql } from '../utils/build-sync-link-id-sql.util';
 import { packSystemFields } from '../utils/pack-system-fields.util';
 
 import type { SyncRecordCreateEntityInterface } from '../entity/sync-record-create-entity.interface';
@@ -187,7 +188,7 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                         `UPDATE sync_record AS home SET payload = json_set(home.payload, '$.encryptedFields.${SYNC_DELETED_HALF_FIELD}', half.payload)
                     FROM sync_record half
                     WHERE half.sync_zone = ?1 AND half.sync_id = ?2 AND half.record_type = '${SyncRecordTypeEnum.TRANSACTION_LEG}'
-                        AND home.record_type = '${SyncRecordTypeEnum.TRANSACTION}' AND home.payload LIKE '%"linkId":"' || ?2 || '"%'`,
+                        AND home.record_type = '${SyncRecordTypeEnum.TRANSACTION}' AND ${buildSyncLinkIdSql('home.payload')} = ?2`,
                         [syncZone, linkId]
                     )
                 )

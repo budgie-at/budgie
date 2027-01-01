@@ -1,0 +1,2 @@
+CREATE INDEX `sync_pending_link_id_idx` ON `sync_pending` (CASE WHEN json_valid(payload) THEN json_extract(payload, '$.encryptedFields.linkId') END) WHERE CASE WHEN json_valid(payload) THEN json_extract(payload, '$.encryptedFields.linkId') END IS NOT NULL;--> statement-breakpoint
+CREATE INDEX `sync_record_link_id_idx` ON `sync_record` (CASE WHEN json_valid(payload) THEN json_extract(payload, '$.encryptedFields.linkId') END) WHERE CASE WHEN json_valid(payload) THEN json_extract(payload, '$.encryptedFields.linkId') END IS NOT NULL;
