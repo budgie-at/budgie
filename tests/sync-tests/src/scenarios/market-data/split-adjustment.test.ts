@@ -57,6 +57,7 @@ import {
 } from '../../harness';
 import { openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
 
+import type { OwnDevice } from '../../harness/cloud/own-devices';
 import type { DB } from '@budgie/contracts';
 
 const SPLIT_DAY = '2026-02-02';
@@ -382,6 +383,20 @@ const expectOneLiveAdjustment = (deviceB: DB, amount: number) =>
         expect(yield* readSplitAdjustments(deviceB)).toEqual(adjustments);
         yield* expectBalancesConverged(deviceB);
     });
+
+const seedOwnSplit = Effect.fnUntraced(function* (devices: readonly OwnDevice[]) {
+    const [{ database }] = devices;
+    const accountId = yield* seedHolding(database);
+
+    yield* trade(database, accountId, 10, '2026-01-05', 1000);
+    yield* storeSplit(database);
+    yield* reconcile(database);
+    yield* settleOwnDevices(devices);
+    yield* correctByHand(database, accountId, SPLIT_DAY, ExternalSourceEnum.CSV);
+    yield* reconcile(database);
+
+    return accountId;
+});
 
 const correctByHandThenTradeLate = (units: number, cost: number) =>
     Effect.gen(function* () {
@@ -1170,14 +1185,8 @@ describe('market-data/split-adjustment', () => {
     it.effect('stays archived for a phone that reads records of an older version', () =>
         Effect.gen(function* () {
             const [phone, tablet, later] = yield* openOwnDevices(['a1', 'a2', 'a3']);
-            const accountId = yield* seedHolding(phone.database);
+            const accountId = yield* seedOwnSplit([phone, tablet]);
 
-            yield* trade(phone.database, accountId, 10, '2026-01-05', 1000);
-            yield* storeSplit(phone.database);
-            yield* reconcile(phone.database);
-            yield* settleOwnDevices([phone, tablet]);
-            yield* correctByHand(phone.database, accountId, SPLIT_DAY, ExternalSourceEnum.CSV);
-            yield* reconcile(phone.database);
             yield* phone.publish();
 
             for (const { record, tag } of phone.zone.records.values()) {
@@ -1192,6 +1201,25 @@ describe('market-data/split-adjustment', () => {
             yield* Effect.forEach([phone, tablet, later], ({ database }) =>
                 Effect.gen(function* () {
                     expect((yield* readSplitAdjustments(database)).map(({ isDeleted }) => isDeleted)).toStrictEqual([1]);
+                    expect((yield* readLiveUnits(database, accountId)).balance).toBe(convertToMicroUnits(40));
+                })
+            );
+        })
+    );
+
+    it.effect('stays removed when its account is archived later and restored on another phone', () =>
+        Effect.gen(function* () {
+            const [phone, tablet] = yield* openOwnDevices(['a1', 'a2']);
+            const accountId = yield* seedOwnSplit([phone, tablet]);
+
+            yield* phone.run(`UPDATE accounts SET external_id = 'stock'`);
+            yield* phone.run(`UPDATE transactions SET deleted_at = deleted_at - 100`);
+            yield* phone.archive('stock');
+            yield* settleOwnDevices([phone, tablet]);
+            yield* tablet.restore('stock');
+            yield* settleOwnDevices([phone, tablet]);
+            yield* Effect.forEach([phone, tablet], ({ database }) =>
+                Effect.gen(function* () {
                     expect((yield* readLiveUnits(database, accountId)).balance).toBe(convertToMicroUnits(40));
                 })
             );

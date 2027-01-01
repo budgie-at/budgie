@@ -269,6 +269,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const missing = yield* docRepository.findMissingIds(
                 pending.flatMap(({ syncId }) => Object.values(project(syncId)).flatMap(listSyncReferences))
             );
+            const readArchiveDate = (line: EncodedSyncFieldsType) =>
+                Number(accounts.get(`${line['accountSyncId']}`)?.[SYNC_UNIT.GONE]?.[0]['deletedAt']);
             const readUnits = (syncId: string, row: SyncRowStateInterface) => {
                 const doc = docs.get(syncId) ?? {};
                 const expected = project(syncId);
@@ -279,7 +281,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     isDefined(row.fields['deletedAt']) &&
                     isDefined(expected[SYNC_UNIT.GONE]?.['deletedAt']) === isSyncDocGone(doc) &&
                     doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] !== true &&
-                    !readSyncLines(row.fields['entries']).some(line => isDefined(line['deletedAt']));
+                    !readSyncLines(row.fields['entries']).some(
+                        line => isDefined(line['deletedAt']) && !(Number(row.fields['deletedAt']) < readArchiveDate(line))
+                    );
                 const units = {
                     ...Object.fromEntries(
                         Object.entries(expected)
@@ -307,16 +311,19 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     })
                 );
             };
-            const isArchivedWithAccount = (line: EncodedSyncFieldsType) =>
-                Number(line['deletedAt']) >= Number(accounts.get(`${line['accountSyncId']}`)?.[SYNC_UNIT.GONE]?.[0]['deletedAt']);
+            const isArchivedWithAccount = (line: EncodedSyncFieldsType) => Number(line['deletedAt']) >= readArchiveDate(line);
             const omitArchive = (edit: SyncDocType): SyncDocType => {
-                const { [SYNC_UNIT.CORE]: core, [SYNC_UNIT.GONE]: _gone, ...units } = edit;
+                const { [SYNC_UNIT.CORE]: core, [SYNC_UNIT.GONE]: gone, ...units } = edit;
                 const lines = readSyncLines(core?.[0]['entries']);
                 const isHidden = lines.some(isArchivedWithAccount) && lines.every(line => isDefined(line['deletedAt']));
                 const entries = lines.map(line => omitSyncFields(line, isArchivedWithAccount(line) ? ['deletedAt'] : []));
 
                 return isDefined(core) && isHidden
-                    ? { ...units, [SYNC_UNIT.CORE]: [{ ...core[0], entries: JSON.stringify(entries) }, core[1]] }
+                    ? {
+                          ...units,
+                          [SYNC_UNIT.CORE]: [{ ...core[0], entries: JSON.stringify(entries) }, core[1]],
+                          ...(gone?.[0]['isRemoved'] === true && { [SYNC_UNIT.GONE]: gone })
+                      }
                     : edit;
             };
             const listChangedUnits = (syncId: string, actual: Readonly<Record<string, EncodedSyncFieldsType>>) => {

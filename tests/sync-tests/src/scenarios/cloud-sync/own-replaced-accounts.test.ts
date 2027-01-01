@@ -67,7 +67,7 @@ const replaceBack = both(
 );
 const removeDuplicate: Edit = device =>
     Effect.forEach(['transactions WHERE id', 'transaction_entries WHERE transaction_id'], rows =>
-        device.edit(`UPDATE ${rows.replace(' ', ' SET deleted_at = unixepoch() ')} = ${byExternalId('spent')}`)
+        device.edit(`UPDATE ${rows.replace(' ', ' SET deleted_at = unixepoch() - 100 ')} = ${byExternalId('spent')}`)
     );
 const moveToSavings = editByUser(device => device.move('spent', 'savings'));
 
@@ -84,6 +84,7 @@ const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, num
     ['an archived account with a split', replaceCard, both(split, archive), { card: -13, savings: 10, 'old-card': -1 }],
     ['a payment deleted before archiving', replaceCard, removeThenArchive, { card: -3, savings: 10, 'old-card': -1 }],
     ['a duplicate that an older version removed', replaceCard, both(payLater, removeDuplicate), { card: -8, savings: 10, 'old-card': -1 }],
+    ['a duplicate removed before archiving', replaceCard, both(removeDuplicate, archive), { card: -3, savings: 10, 'old-card': -1 }],
     ['a replacement the other way round', replaceCard, replaceBack, { card: -13, savings: 10, 'old-card': -1 }],
     ['a second replacement', both(replaceCard, editAmount), replaceNext, { savings: 10, 'old-card': -11 }],
     ['an account archived after it took over', both(replaceCard, archive), editAmount, { savings: 10, 'old-card': -1 }],
