@@ -240,7 +240,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const tool = makeFinanceToolDefinition(
                 FinanceChatToolEnum.MONEY_CHECK,
                 'Price',
-                Schema.Struct({ price: Schema.Number }),
+                Schema.Struct({ price: Schema.Finite }),
                 args =>
                     Effect.sync(() => {
                         prices.push(args.price);
@@ -269,7 +269,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const tool = makeFinanceToolDefinition(
                 FinanceChatToolEnum.SAVINGS_PLAN,
                 'Savings',
-                Schema.Struct({ target: Schema.Number, months: Schema.Number }),
+                Schema.Struct({ target: Schema.Finite, months: Schema.Finite }),
                 () => Effect.succeed(makeResult({ summary: [{ key: 'saved_per_month', value: '€100' }] }))
             );
             const call = { name: FinanceChatToolEnum.SAVINGS_PLAN, argumentsJson: '{"target":1200,"months":12}' };
