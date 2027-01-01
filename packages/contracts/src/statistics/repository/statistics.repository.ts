@@ -524,7 +524,6 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         .select({ title, amount, isValued, transactionCount: sql<number>`COUNT(DISTINCT transaction_id)` })
                         .from(entries)
                         .groupBy(title)
-                        .having(or(ne(amount, 0), sql`NOT (${isValued})`))
                         .orderBy(desc(amount));
                 }),
 

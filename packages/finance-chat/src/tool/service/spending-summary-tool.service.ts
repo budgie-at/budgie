@@ -24,8 +24,8 @@ import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-s
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
-import { matchesFinanceName } from '../utils/matches-finance-name.util';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
+import { matchesFinanceName } from '../utils/matches-finance-name.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
 import { FinanceNameResolverService } from './finance-name-resolver.service';
@@ -33,7 +33,7 @@ import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
-import type { FinanceFilterOutcome } from '../type/finance-filter-outcome.type';
+import type { ResolvedFinancePeriodInterface } from '../interface/resolved-finance-period.interface';
 import type { Db, DbError, SpendingGroupInterface, TransactionFilterInterface } from '@budgie/contracts';
 
 export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()('@budgie/finance-chat/SpendingSummaryTool', {
@@ -70,11 +70,10 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
         const loadGroups = {
             [FinanceGroupByEnum.CATEGORY]: (kind, filters, context) =>
                 spendingQuery.byCategory(kind, filters, context.instrumentId, context.language),
-            [FinanceGroupByEnum.MERCHANT]: (kind, filters, context) => spendingQuery.byMerchant(kind, filters, context.instrumentId),
             [FinanceGroupByEnum.ACCOUNT]: (kind, filters, context) => spendingQuery.byAccount(kind, filters, context.instrumentId),
             [FinanceGroupByEnum.TAG]: (kind, filters, context) => spendingQuery.byTag(kind, filters, context.instrumentId)
         } satisfies Record<
-            FinanceGroupByEnum,
+            Exclude<FinanceGroupByEnum, FinanceGroupByEnum.MERCHANT>,
             (
                 kind: SpendingKindEnum,
                 filters: TransactionFilterInterface,
@@ -82,79 +81,76 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             ) => Effect.Effect<readonly SpendingGroupInterface[], DbError, Db>
         >;
 
+        const loadMerchants = Effect.fnUntraced(function* (
+            args: typeof argumentsSchema.Type,
+            periodFilters: TransactionFilterInterface,
+            context: FinanceToolContextInterface
+        ) {
+            const kind = args.kind ?? SpendingKindEnum.EXPENSE;
+            const merchants = yield* spendingQuery.byMerchant(kind, periodFilters, context.instrumentId);
+            const needle = args.filter?.trim().toLocaleLowerCase();
+            const exact = isNotEmptyString(needle) ? merchants.find(group => group.title?.toLocaleLowerCase() === needle) : null;
+            const groups = isDefined(exact) ? [exact] : merchants.filter(group => {
+                if (!isNotEmptyString(needle)) {
+                    return group.amount !== 0 || !group.isValued;
+                }
+
+                return args.groupBy === FinanceGroupByEnum.MERCHANT
+                    ? group.title?.toLocaleLowerCase().includes(needle)
+                    : isDefined(group.title) && matchesFinanceName(group.title, needle);
+            });
+
+            return {
+                groups,
+                kind,
+                groupBy: FinanceGroupByEnum.MERCHANT,
+                name: groups.length === 1 && isNotEmptyString(needle) ? groups[0].title : null,
+                filters: periodFilters,
+                total: groups.every(group => group.isValued) ? groups.reduce((sum, group) => sum + group.amount, 0) : null
+            };
+        });
+
         const loadBreakdown = Effect.fnUntraced(function* (
             args: typeof argumentsSchema.Type,
             context: FinanceToolContextInterface,
-            outcome: Extract<FinanceFilterOutcome, { readonly isResolved: true }>,
-            periodFilters: TransactionFilterInterface
+            period: ResolvedFinancePeriodInterface
         ) {
             const kind = args.kind ?? SpendingKindEnum.EXPENSE;
-            const groupBy = args.groupBy ?? FinanceGroupByEnum.CATEGORY;
-            const filterText = args.filter?.trim();
-            const merchantText = groupBy === FinanceGroupByEnum.MERCHANT ? filterText : outcome.unmatchedName;
-            const isMerchantFilter = isNotEmptyString(merchantText);
-            const loadFilteredMerchants = (filters: TransactionFilterInterface, searchText: string | null | undefined) =>
-                loadGroups[FinanceGroupByEnum.MERCHANT](kind, filters, context).pipe(
-                    Effect.map(merchants => {
-                        const needle = searchText?.toLocaleLowerCase();
+            const filter = args.filter?.trim();
+            const periodFilters = { ...DEFAULT_TRANSACTION_FILTER, date: { from: period.from, to: period.to } };
 
-                        if (groupBy === FinanceGroupByEnum.MERCHANT && isNotEmptyString(needle)) {
-                            const exact = merchants.find(group => group.title?.toLocaleLowerCase() === needle);
+            if (args.groupBy === FinanceGroupByEnum.MERCHANT) {
+                const merchants = yield* loadMerchants(args, periodFilters, context);
 
-                            if (isDefined(exact)) {
-                                return exact.isValued ? [exact] : null;
-                            }
-                        }
-
-                        const matches = merchants.filter(group => {
-                            if (!isNotEmptyString(needle)) {
-                                return true;
-                            }
-
-                            return groupBy === FinanceGroupByEnum.MERCHANT
-                                ? group.title?.toLocaleLowerCase().includes(needle)
-                                : isDefined(group.title) && matchesFinanceName(group.title, needle);
-                        });
-
-                        return matches.every(group => group.isValued) ? matches : null;
-                    })
-                );
-            const merchantBreakdown = (groups: readonly SpendingGroupInterface[]) => ({
-                groups,
-                kind,
-                useMerchantGroups: isNotEmptyString(filterText),
-                total: groups.reduce((sum, group) => sum + group.amount, 0)
-            });
-
-            if (groupBy === FinanceGroupByEnum.MERCHANT || isMerchantFilter) {
-                const merchants = yield* loadFilteredMerchants(outcome.filters, merchantText);
-
-                return isDefined(merchants) ? merchantBreakdown(merchants) : null;
+                if (isNotEmptyArray(merchants.groups) || !isNotEmptyString(filter)) {
+                    return merchants;
+                }
             }
 
+            const outcome = yield* nameResolverService.resolveFilters(filter ?? null, periodFilters, context.language);
+
+            if (!outcome.isResolved) {
+                return { result: { ...outcome.result, resolvedPeriod: period.label, periods: [periodFilters.date] } };
+            }
+
+            if (args.groupBy === FinanceGroupByEnum.MERCHANT && !isNotEmptyArray(outcome.filters.categoryIds)) {
+                return { result: buildUnmatchedFilterResult(period) };
+            }
+
+            if (isNotEmptyString(outcome.unmatchedName)) {
+                return yield* loadMerchants(args, periodFilters, context);
+            }
+
+            const groupBy = args.groupBy === FinanceGroupByEnum.MERCHANT ? FinanceGroupByEnum.CATEGORY : (args.groupBy ?? FinanceGroupByEnum.CATEGORY);
             const [groups, totals] = yield* Effect.all(
                 [loadGroups[groupBy](kind, outcome.filters, context), spendingQuery.checkedTotals(outcome.filters, context.instrumentId)],
                 { concurrency: 'unbounded' }
             );
-            const isExpense = kind === SpendingKindEnum.EXPENSE;
+            const total = kind === SpendingKindEnum.EXPENSE
+                ? (totals.expenseComplete ? totals.expense : null)
+                : (totals.incomeComplete ? totals.income : null);
 
-            if (!(isExpense ? totals.expenseComplete : totals.incomeComplete)) {
-                return null;
-            }
-
-            if (isNotEmptyArray(outcome.filters.categoryIds) && isEmptyArray(groups)) {
-                const merchants = yield* loadFilteredMerchants(periodFilters, filterText);
-
-                if (!isDefined(merchants)) {
-                    return null;
-                }
-
-                if (isNotEmptyArray(merchants)) {
-                    return merchantBreakdown(merchants);
-                }
-            }
-
-            return { groups, kind, useMerchantGroups: false, total: isExpense ? totals.expense : totals.income };
+            return { groups, kind, groupBy, name: outcome.name, filters: outcome.filters, total };
         });
 
         return makeFinanceToolDefinition(
@@ -164,57 +160,43 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             Effect.fn('SpendingSummaryTool.run')(function* (args: typeof argumentsSchema.Type) {
                 const context = yield* toolContextService.load();
                 const period = resolveFinancePeriod(args.period, context.now);
-                const groupBy = args.groupBy ?? FinanceGroupByEnum.CATEGORY;
-                const filterText = args.filter?.trim();
-                const isMerchantGrouping = groupBy === FinanceGroupByEnum.MERCHANT;
-                const periodFilters: TransactionFilterInterface = {
-                    ...DEFAULT_TRANSACTION_FILTER,
-                    date: { from: period.from, to: period.to }
-                };
-                const outcome = yield* nameResolverService.resolveFilters(
-                    isMerchantGrouping ? null : (filterText ?? null),
-                    periodFilters,
-                    context.language
-                );
+                const breakdown = yield* loadBreakdown(args, context, period);
 
-                if (!outcome.isResolved) {
-                    return { ...outcome.result, resolvedPeriod: period.label, periods: [{ from: period.from, to: period.to }] };
+                if ('result' in breakdown) {
+                    return breakdown.result;
                 }
 
-                const breakdown = yield* loadBreakdown(args, context, outcome, periodFilters);
+                const { groups, kind, groupBy, name: filter, filters, total } = breakdown;
 
-                if (!isDefined(breakdown)) {
+                if (!isDefined(total)) {
                     return UNVALUED_ACCOUNTS_RESULT;
                 }
 
-                const { groups, kind, useMerchantGroups, total } = breakdown;
+                const useMerchantGroups = groupBy === FinanceGroupByEnum.MERCHANT && isNotEmptyString(args.filter?.trim());
 
                 if (useMerchantGroups && isEmptyArray(groups)) {
                     return buildUnmatchedFilterResult(period);
                 }
 
-                const shownGroupBy = useMerchantGroups ? FinanceGroupByEnum.MERCHANT : groupBy;
                 const sortedGroups = [...groups]
                     .sort((first, second) => second.amount - first.amount)
                     .map(group => {
                         const title = group.title?.trim();
 
-                        return { ...group, title: isNotEmptyString(title) ? title : FINANCE_TOOL_UNTITLED[shownGroupBy][context.language] };
+                        return { ...group, title: isNotEmptyString(title) ? title : FINANCE_TOOL_UNTITLED[groupBy][context.language] };
                     });
                 const share = topCategoryShare(args, sortedGroups, total);
-                const matchedMerchant = sortedGroups.length === 1 ? sortedGroups[0].title : null;
-                const filter = useMerchantGroups ? matchedMerchant : outcome.name;
                 const singleMonth = period.from.getDate() === 1 && isSameDay(period.to, endOfMonth(period.from));
                 const result: FinanceToolResultInterface = {
-                    ...(singleMonth && (!isNotEmptyString(filterText) || isNotEmptyString(filter)) && {
+                    ...(singleMonth && (!isNotEmptyString(args.filter?.trim()) || isNotEmptyString(filter)) && {
                         spendingScope: {
                             monthStart: formatFinanceDay(period.from),
                             kind,
-                            groupBy: shownGroupBy,
+                            groupBy,
                             filter,
-                            categoryId: useMerchantGroups ? null : (outcome.filters.categoryIds?.at(0) ?? null),
-                            accountId: outcome.filters.accountIds?.at(0) ?? null,
-                            tagId: outcome.filters.tagIds?.at(0) ?? null
+                            categoryId: filters.categoryIds?.at(0) ?? null,
+                            accountId: filters.accountIds?.at(0) ?? null,
+                            tagId: filters.tagIds?.at(0) ?? null
                         }
                     }),
                     ...(isDefined(share) && { topCategoryShare: share }),

@@ -20,8 +20,6 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isEmptyArray } from '@rnw-community/shared';
-
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceSpendingQuery } from '../src/query/service/finance-spending-query.service';
 import { FINANCE_TOOL_NOTE } from '../src/tool/constant/finance-tool-text.constant';
@@ -257,42 +255,24 @@ describe('SpendingSummaryTool merchant fallback', () => {
             Layer.provideMerge(TestDbLayer)
         );
 
-    it.effect('falls back to unrestricted merchant rows when a resolved category has no transactions', () => {
-        const byCategoryFilters: (readonly number[] | null)[] = [];
-        const layer = makeToolLayer({
-            categories: [makeCategory(7, 'Дружина')],
-            byCategory: (_kind, filters) => {
-                byCategoryFilters.push(filters.categoryIds);
-
-                return Effect.succeed([]);
-            },
-            byMerchant: (_kind, filters) =>
-                Effect.succeed(
-                    isEmptyArray(filters.categoryIds ?? [])
-                        ? [{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2, isValued: true }]
-                        : []
-                )
-        });
+    it.effect('uses a stemmed merchant match only when no category resolved', () => {
+        const byMerchant = () =>
+            Effect.succeed([{ id: null, title: 'Переказ дружині', amount: 250_000_000, transactionCount: 2, isValued: true }]);
+        const lookup = Effect.flatMap(SpendingSummaryTool, tool => tool.run({ period: 'THIS_MONTH', filter: 'дружину' }));
 
         return Effect.gen(function* () {
-            const tool = yield* SpendingSummaryTool;
-            const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'дружину' });
+            const category = yield* lookup.pipe(
+                Effect.provide(makeToolLayer({ categories: [makeCategory(7, 'Дружина')], byMerchant }))
+            );
+            const merchant = yield* lookup.pipe(Effect.provide(makeToolLayer({ byMerchant })));
 
-            expect(byCategoryFilters).toEqual([[7]]);
-            expect(result.note).toBeNull();
-            expect(result.summary).toEqual([
-                { key: 'kind', value: 'expense' },
-                { key: 'group_by', value: 'MERCHANT' },
-                { key: 'total', value: '₴250.00' }
-            ]);
-            expect(result.rows).toEqual([
-                [
-                    { key: 'name', value: 'Переказ дружині' },
-                    { key: 'amount', value: '₴250.00' }
-                ]
-            ]);
-            expect(result.resolvedNames).toEqual(['Переказ дружині']);
-        }).pipe(Effect.provide(layer));
+            expect(category.note).toBe(FINANCE_TOOL_NOTE.NO_DATA);
+            expect(category.resolvedNames).toEqual(['Дружина']);
+            expect(category.rows).toEqual([]);
+            expect(merchant.note).toBeNull();
+            expect(merchant.resolvedNames).toEqual(['Переказ дружині']);
+            expect(merchant.summary).toContainEqual({ key: 'total', value: '₴250.00' });
+        });
     });
 
     it.effect('never copies an unmatched model-supplied merchant name into the result', () =>

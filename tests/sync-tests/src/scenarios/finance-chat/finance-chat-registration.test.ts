@@ -3,7 +3,7 @@ import { messages as english } from '@app/i18n/locales/en/messages';
 import { messages as spanish } from '@app/i18n/locales/es/messages';
 import { messages as french } from '@app/i18n/locales/fr/messages';
 import { messages as ukrainian } from '@app/i18n/locales/uk/messages';
-import { AiModelUnavailableReasonEnum, LanguageEnum } from '@budgie/contracts';
+import { AiModelUnavailableReasonEnum, LanguageEnum, SettingsEntityTable } from '@budgie/contracts';
 import { FinanceChatEventEnum, FinanceChatService, FinanceChatToolEnum } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -11,7 +11,7 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isString } from '@rnw-community/shared';
 
-import { FINANCE_NOW, freezeDateClock, seedFinanceSnapshotFixture, spend, TestLayer } from '../../harness';
+import { FINANCE_NOW, freezeDateClock, juneAt, seed, seedFinanceSnapshotFixture, spend, testDb, TestLayer } from '../../harness';
 
 import type { Messages } from '@lingui/core';
 
@@ -117,8 +117,33 @@ describe('finance chat runtime registration', () => {
             expect(april.answer).toContain('€95.00');
             expect(march.answer).toContain('€55.00');
             expect(march.spendingScope).toMatchObject({ monthStart: '2026-03-01', filter: 'Food', categoryId: food.id });
-            expect(february.answer).toBe('Which month and spending should I look up?');
-            expect(february.sources).toEqual([]);
+            expect(february.spendingScope).toMatchObject({ monthStart: '2026-02-01', filter: 'Food', categoryId: food.id });
+            expect(february.answer).toContain('No matching transactions.');
+            expect(february.answer).not.toContain('999');
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('resolves an inflected Ukrainian category after a merchant preposition when no merchant matches', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+            const restaurants = yield* seed.category('Ресторани');
+            yield* testDb.update(SettingsEntityTable).set({ language: LanguageEnum.UK });
+            yield* spend(euroAccount.id, 43, 'Bistro', juneAt(8), { categoryId: restaurants.id });
+
+            const service = yield* FinanceChatService;
+            const events = yield* Stream.runCollect(service.ask({
+                history: [],
+                question: 'Скільки я витратив у ресторанах цього місяця?',
+                today: '2026-06-15',
+                baseCurrency: 'EUR',
+                language: LanguageEnum.UK
+            }));
+
+            expect(events.at(-1)).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: expect.stringContaining('€43,00'),
+                sources: [{ resolvedNames: ['Ресторани'], spendingScope: { categoryId: restaurants.id, groupBy: 'CATEGORY' } }]
+            });
         }).pipe(Effect.provide(TestLayer))
     );
 
