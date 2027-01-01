@@ -1,5 +1,6 @@
 import { RecurringCadenceUnitEnum, RecurringSeriesKindEnum } from '@budgie/contracts';
 import { addYears } from 'date-fns/addYears';
+import { max } from 'date-fns/max';
 import { startOfDay } from 'date-fns/startOfDay';
 
 import { RecurringEndModeEnum } from '../enum/recurring-end-mode.enum';
@@ -10,8 +11,8 @@ import type { RecurringSeriesFormValues } from '../constant/recurring-series-for
 
 const DEFAULT_END_COUNT = 12;
 
-export const buildDefaultRecurringFormValues = (instrumentId: number, today: Date): RecurringSeriesFormValues => {
-    const anchorDate = startOfDay(today);
+export const buildDefaultRecurringFormValues = (instrumentId: number, today: Date, firstPaymentDate = today): RecurringSeriesFormValues => {
+    const anchorDate = startOfDay(firstPaymentDate);
 
     return {
         kind: RecurringSeriesKindEnum.EXPENSE,
@@ -25,7 +26,7 @@ export const buildDefaultRecurringFormValues = (instrumentId: number, today: Dat
         customUnit: RecurringCadenceUnitEnum.MONTH,
         anchorDate,
         endMode: RecurringEndModeEnum.NEVER,
-        endsOn: addYears(anchorDate, 1),
+        endsOn: addYears(max([anchorDate, startOfDay(today)]), 1),
         endsAfterCount: DEFAULT_END_COUNT,
         reminder: RecurringReminderChoiceEnum.OFF
     };
