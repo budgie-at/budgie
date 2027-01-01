@@ -25,17 +25,15 @@ const separatorVariants = cva('bg-surface-separator', {
     variants: { isStacked: { true: 'ml-3xl h-hairline', false: 'my-xl w-hairline' } }
 });
 
-const NEUTRAL_NET_THRESHOLD = 1_000_000;
-
 export const RunwayFlowRow = ({ computation }: Props) => {
     const { t } = useLingui();
     const formatAmount = useRunwayAmountLabel();
     const isStacked = useIsAccessibilityTextSize();
 
-    const { burn, income, net, runwayMonths } = computation;
-    const negativeOrNeutralVariant = isDefined(runwayMonths) ? 'destructive' : 'warning';
-    const netVariant = net > NEUTRAL_NET_THRESHOLD ? 'positive' : negativeOrNeutralVariant;
-    const netSign = net > NEUTRAL_NET_THRESHOLD ? '+' : '';
+    const { burn, income, isPositive, net, runwayMonths } = computation;
+    const decliningVariant = isDefined(runwayMonths) ? 'destructive' : 'warning';
+    const netVariant = isPositive ? 'positive' : decliningVariant;
+    const netSign = isPositive ? '+' : '';
 
     const stats = [
         { label: t`Expenses`, value: formatAmount(burn), variant: 'primary' },

@@ -23,7 +23,7 @@ export const RunwayVerdictOutlook = ({ computation }: Props) => {
     const { burn, liquid, runsOutAt, runwayMonths } = computation;
     const coverMonths = isPositiveNumber(burn) && isPositiveNumber(liquid) ? Math.round(liquid / burn) : null;
     const runOutDate = isDefined(runsOutAt) ? formatMonthAndYear(runsOutAt) : '';
-    const coverLine = isDefined(coverMonths)
+    const coverLine = isPositiveNumber(coverMonths)
         ? t({
               message: plural(coverMonths, {
                   one: 'Your balance covers # month of spending.',
