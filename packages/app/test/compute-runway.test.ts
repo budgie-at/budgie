@@ -219,6 +219,14 @@ describe('computeRunway', () => {
         expect(computation.runsOutAt).toStrictEqual(REFERENCE_DATE);
     });
 
+    it('gives no run-out date when the loss is too small to run out within five years', () => {
+        const buildLoss = (loss: number) =>
+            compute(buildSeries(Array.from({ length: 6 }, () => ({ income: 1000, expense: 1000 + loss }))), [], true);
+
+        expect(buildLoss(LIQUID / 60).runwayMonths).toBeCloseTo(60);
+        expect(buildLoss(LIQUID / 384)).toMatchObject({ runwayMonths: null, runsOutAt: null, isPositive: false });
+    });
+
     it('returns an empty computation with fewer than the minimum months', () => {
         const computation = compute(lumpySeries.slice(0, RUNWAY_MINIMUM_MONTHS - 1), [500, 500], false);
 

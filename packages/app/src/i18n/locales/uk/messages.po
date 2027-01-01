@@ -432,6 +432,10 @@ msgstr "{countLabel} · Наступний: {nextTitle} {nextAmount} · {nextDue
 msgid "{country} · Beta"
 msgstr "{country} · Бета"
 
+#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
+msgid "{coverMonths, plural, one {Your balance covers # month of spending.} other {Your balance covers # months of spending.}}"
+msgstr "{coverMonths, plural, one {Вашого балансу вистачить на # місяць витрат.} few {Вашого балансу вистачить на # місяці витрат.} many {Вашого балансу вистачить на # місяців витрат.} other {Вашого балансу вистачить на # місяця витрат.}}"
+
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
 msgid "{currency} · from your region"
 msgstr "{currency} · з вашого регіону"
@@ -616,6 +620,11 @@ msgstr "{formattedDifference} понад ліміт"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{formattedDifference} under limit"
 msgstr "{formattedDifference} у межах ліміту"
+
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "{formattedNet} / mo"
+msgstr "{formattedNet} / міс."
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 #: src/yield/hook/use-yield-rate-text.hook.ts
@@ -9484,7 +9493,7 @@ msgstr "Закінчиться приблизно {runOutDate}"
 
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Runs out around {runOutDate}."
-msgstr "Закінчиться приблизно {runOutDate}."
+msgstr "Закінчиться приблизно {runOutDate}"
 
 #: src/finance-chat/component/finance-chat-empty-state/finance-chat-empty-state.tsx
 msgid "Runs privately on your phone."
@@ -10304,6 +10313,10 @@ msgstr "Ділить вашу суму на покупку та комісію"
 msgid "Spreads irregular costs across the months."
 msgstr "Розподіляє нерегулярні витрати на місяці."
 
+#: src/runway/component/runway-verdict/runway-verdict.tsx
+msgid "Stable"
+msgstr "Стабільно"
+
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Staking"
 msgstr "Стейкінг"
@@ -10367,7 +10380,7 @@ msgstr "Починається з {startLabel}. Закінчується на {e
 
 #: src/runway/component/runway-forecast-chart/runway-forecast-chart.tsx
 msgid "Starts at {startLabel}. Ends at {endLabel}. Runs out around {runOutLabel}."
-msgstr "Починається з {startLabel}. Закінчується на {endLabel}. Закінчиться приблизно {runOutLabel}."
+msgstr "Починається з {startLabel}. Закінчується на {endLabel}. Закінчиться приблизно {runOutLabel}"
 
 #: src/budget/components/budget-starts-on-row/budget-starts-on-row.tsx
 #: src/budget/components/budget-weekday-start-field/budget-weekday-start-field.tsx
@@ -12374,10 +12387,6 @@ msgstr "Ваші рахунки й надалі синхронізуються �
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
 msgid "Your analytics are taking shape"
 msgstr "Ваша аналітика набуває форми"
-
-#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
-msgid "Your balance covers {coverMonths} months of spending."
-msgstr "Вашого балансу вистачить на {coverMonths} міс. витрат."
 
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Your balance is already below zero."

@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro';
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { HapticPressable } from '../../../@generic/component/haptic-pressable/haptic-pressable';
 import { Icon } from '../../../@generic/component/icon/icon';
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
@@ -44,7 +46,8 @@ export const RunwayPill = ({ computation, currencySymbol, isAmountProtected }: P
     const handlePress = () => void router.push('/analytics?tab=runway');
     const formattedNet = formatDigits(convertFromMicroUnits(computation.net), currencySymbol);
     const formattedMonths = formatDigits(Math.round(computation.runwayMonths ?? 0));
-    const label = computation.isPositive ? t`+${formattedNet} / mo` : t`≈ ${formattedMonths} mo`;
+    const netLabel = computation.isPositive ? t`+${formattedNet} / mo` : t`${formattedNet} / mo`;
+    const label = isDefined(computation.runwayMonths) ? t`≈ ${formattedMonths} mo` : netLabel;
     const displayLabel = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : label;
     const { pillClassName, labelClassName, icon } = computation.isPositive ? GROWING_VARIANT : BURNING_VARIANT;
     const accessibilityLabel = isAmountProtected ? t`Runway` : label;

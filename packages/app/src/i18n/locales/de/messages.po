@@ -432,6 +432,10 @@ msgstr "{countLabel} · Nächste: {nextTitle} {nextAmount} · {nextDue}"
 msgid "{country} · Beta"
 msgstr "{country} · Beta"
 
+#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
+msgid "{coverMonths, plural, one {Your balance covers # month of spending.} other {Your balance covers # months of spending.}}"
+msgstr "{coverMonths, plural, one {Dein Guthaben deckt # Monat an Ausgaben.} other {Dein Guthaben deckt # Monate an Ausgaben.}}"
+
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
 msgid "{currency} · from your region"
 msgstr "{currency} · aus deiner Region"
@@ -616,6 +620,11 @@ msgstr "{formattedDifference} über dem Limit"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{formattedDifference} under limit"
 msgstr "{formattedDifference} unter dem Limit"
+
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "{formattedNet} / mo"
+msgstr "{formattedNet} / Mon."
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 #: src/yield/hook/use-yield-rate-text.hook.ts
@@ -10304,6 +10313,10 @@ msgstr "Teilt deine Summe in Kauf und Gebühr auf"
 msgid "Spreads irregular costs across the months."
 msgstr "Verteilt unregelmäßige Kosten auf die Monate."
 
+#: src/runway/component/runway-verdict/runway-verdict.tsx
+msgid "Stable"
+msgstr "Stabil"
+
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Staking"
 msgstr "Staking"
@@ -12374,10 +12387,6 @@ msgstr "Deine Konten synchronisieren weiter mit dem neuen Schlüssel."
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
 msgid "Your analytics are taking shape"
 msgstr "Deine Auswertungen nehmen Gestalt an"
-
-#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
-msgid "Your balance covers {coverMonths} months of spending."
-msgstr "Dein Guthaben deckt {coverMonths} Monate an Ausgaben."
 
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Your balance is already below zero."

@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
@@ -19,15 +20,20 @@ export const RunwayVerdictOutlook = ({ computation }: Props) => {
     const isRunwayCryptoIncluded = useSetting('isRunwayCryptoIncluded');
     const { formatMonthAndYear } = useFormatDate();
 
-    const { burn, isPositive, liquid, runsOutAt, runwayMonths } = computation;
+    const { burn, liquid, runsOutAt, runwayMonths } = computation;
     const coverMonths = isPositiveNumber(burn) && isPositiveNumber(liquid) ? Math.round(liquid / burn) : null;
     const runOutDate = isDefined(runsOutAt) ? formatMonthAndYear(runsOutAt) : '';
     const coverLine = isDefined(coverMonths)
-        ? t`Your balance covers ${coverMonths} months of spending.`
+        ? t({
+              message: plural(coverMonths, {
+                  one: 'Your balance covers # month of spending.',
+                  other: 'Your balance covers # months of spending.'
+              })
+          })
         : t`Covered by your liquid balance.`;
     const runOutLine = isNotEmptyString(runOutDate) ? t`Runs out around ${runOutDate}.` : '';
     const burningLine = isPositiveNumber(runwayMonths) ? runOutLine : t`Your balance is already below zero.`;
-    const outlookLine = isPositive ? coverLine : burningLine;
+    const outlookLine = isDefined(runwayMonths) ? burningLine : coverLine;
 
     return (
         <View className="gap-y-xs">

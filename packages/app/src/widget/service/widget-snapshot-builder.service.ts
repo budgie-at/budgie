@@ -191,14 +191,14 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
                     return maskedAmount;
                 }
 
-                if (computation.isPositive) {
+                if (!isDefined(computation.runwayMonths)) {
                     const formattedNet = formatWithSymbol(convertFromMicroUnits(computation.net), symbol, { ...context, decimalPlaces: 0 });
 
-                    return context.i18n._(msg`+${formattedNet} / mo`);
+                    return context.i18n._(computation.isPositive ? msg`+${formattedNet} / mo` : msg`${formattedNet} / mo`);
                 }
 
                 const formattedMonths = getFormatters(context.locale, context.decimalPlaces).plainNumberFormatter.format(
-                    Math.round(computation.runwayMonths ?? 0)
+                    Math.round(computation.runwayMonths)
                 );
 
                 return context.i18n._(msg`≈ ${formattedMonths} mo`);

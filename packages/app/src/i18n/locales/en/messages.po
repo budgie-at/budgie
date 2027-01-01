@@ -433,6 +433,10 @@ msgstr "{countLabel} · Next: {nextTitle} {nextAmount} · {nextDue}"
 msgid "{country} · Beta"
 msgstr "{country} · Beta"
 
+#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
+msgid "{coverMonths, plural, one {Your balance covers # month of spending.} other {Your balance covers # months of spending.}}"
+msgstr "{coverMonths, plural, one {Your balance covers # month of spending.} other {Your balance covers # months of spending.}}"
+
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
 msgid "{currency} · from your region"
 msgstr "{currency} · from your region"
@@ -617,6 +621,11 @@ msgstr "{formattedDifference} over limit"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{formattedDifference} under limit"
 msgstr "{formattedDifference} under limit"
+
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "{formattedNet} / mo"
+msgstr "{formattedNet} / mo"
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 #: src/yield/hook/use-yield-rate-text.hook.ts
@@ -10305,6 +10314,10 @@ msgstr "Splits your total into the purchase and a fee"
 msgid "Spreads irregular costs across the months."
 msgstr "Spreads irregular costs across the months."
 
+#: src/runway/component/runway-verdict/runway-verdict.tsx
+msgid "Stable"
+msgstr "Stable"
+
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Staking"
 msgstr "Staking"
@@ -12375,10 +12388,6 @@ msgstr "Your accounts keep syncing with the new key."
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
 msgid "Your analytics are taking shape"
 msgstr "Your analytics are taking shape"
-
-#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
-msgid "Your balance covers {coverMonths} months of spending."
-msgstr "Your balance covers {coverMonths} months of spending."
 
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Your balance is already below zero."

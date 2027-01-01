@@ -79,6 +79,13 @@ describe('NET_WORTH_AND_RUNWAY tool', () => {
 
             expect(toFieldRecord(result.summary)['runway_months']).toMatch(/^\d+(\.\d)?$/u);
             expect(result.note).toBeNull();
+
+            yield* seedLedgerBalance(euroAccount.id, convertToMicroUnits(900_000));
+
+            const lasting = yield* tool.run({});
+
+            expect(toFieldRecord(lasting.summary)).not.toHaveProperty('runway_months');
+            expect(lasting.note).toBe('SPENDING_SLIGHTLY_ABOVE_INCOME_MONEY_LASTS_OVER_5_YEARS');
         }).pipe(Effect.provide(toolLayer))
     );
 });
