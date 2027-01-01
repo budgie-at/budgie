@@ -248,11 +248,7 @@ const scenarioValues = (
             return null;
         }
 
-        if (isDefined(unit) && !acceptsUnit(unit, suffix, after)) {
-            return null;
-        }
-
-        if (!isDefined(unit) && !acceptsBareValue(key, before, after)) {
+        if (isDefined(unit) ? !acceptsUnit(unit, suffix, after) : !acceptsBareValue(key, before, after)) {
             return null;
         }
 
@@ -287,11 +283,7 @@ export const hasSupportedFinanceScenario = (
             return false;
         }
 
-        if (values.has('monthly')) {
-            return values.size === 1 && !isDefined(input['price']);
-        }
-
-        return input['price'] === values.get('amount');
+        return values.has('monthly') ? values.size === 1 && !isDefined(input['price']) : input['price'] === values.get('amount');
     }
 
     return (
