@@ -492,8 +492,25 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     })
                 );
             }),
-            acknowledge: (records: readonly SyncStoredDocInterface[]) =>
-                isNotEmptyArray(records) ? Effect.asVoid(Db.transaction(confirm(records))) : Effect.void,
+            acknowledge: Effect.fn('SyncOwnRecordService.acknowledge')(function* (records: readonly SyncStoredDocInterface[]) {
+                if (isNotEmptyArray(records)) {
+                    yield* Db.transaction(
+                        Effect.gen(function* () {
+                            const own = yield* docRepository.findDocs(
+                                SyncDocStoreEnum.OWN,
+                                records.map(({ syncId }) => syncId)
+                            );
+                            const stored = new Map(own.map(({ syncId, doc }) => [syncId, doc]));
+
+                            yield* confirm(
+                                records.filter(({ syncId, doc }) =>
+                                    isEmptyArray(Object.keys(pickLaterSyncUnits(stored.get(syncId) ?? {}, doc)))
+                                )
+                            );
+                        })
+                    );
+                }
+            }),
             findUploads: Effect.fn('SyncOwnRecordService.findUploads')(function* (limit: number, skippedIds: readonly string[] = []) {
                 if (skippedIds.includes(SYNC_SHARING_ID)) {
                     return [];

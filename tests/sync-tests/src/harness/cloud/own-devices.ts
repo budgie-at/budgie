@@ -104,6 +104,7 @@ const openOwnDevice = Effect.fnUntraced(function* (database: DB, name: string, z
         target: OwnCloudZone<T>,
         findUploads: Effect.Effect<readonly (T & { readonly tag: string | null })[], unknown, Db>,
         acknowledge: (records: readonly (T & { readonly tag: string })[]) => Effect.Effect<unknown, unknown, Db>,
+        receive: (records: readonly (T & { readonly tag: string })[]) => Effect.Effect<unknown, unknown, Db>,
         limit: number,
         tags: Set<string>
     ) {
@@ -111,17 +112,20 @@ const openOwnDevice = Effect.fnUntraced(function* (database: DB, name: string, z
 
         while (total < limit) {
             const uploads = (yield* provide(findUploads)).slice(0, limit - total);
-            const saved = uploads.flatMap(upload => {
-                const stored = target.save(upload, upload.tag);
+            const answers = uploads.map(upload => ({ upload, stored: target.save(upload, upload.tag) }));
+            const saved = answers.flatMap(({ stored }) => (isString(stored) ? [] : [{ ...stored.record, tag: stored.tag }]));
+            const newer = answers.flatMap(({ upload, stored }) => {
+                const server = stored === 'conflict' ? target.records.get(target.nameOf(upload)) : null;
 
-                return isString(stored) ? [] : [{ ...stored.record, tag: stored.tag }];
+                return isDefined(server) ? [{ ...server.record, tag: server.tag }] : [];
             });
 
             saved.forEach(({ tag }) => tags.add(tag));
             yield* provide(acknowledge(saved));
+            yield* isNotEmptyArray(newer) ? provide(receive(newer)) : Effect.void;
             total += saved.length;
 
-            if (isEmptyArray(saved) || saved.length < uploads.length) {
+            if (isEmptyArray(uploads) || saved.length + newer.length < uploads.length) {
                 break;
             }
         }
@@ -134,7 +138,7 @@ const openOwnDevice = Effect.fnUntraced(function* (database: DB, name: string, z
             yield* isLate ? Effect.void : fetch;
             expect(yield* provide(own.absorb())).toEqual([]);
 
-            const uploaded = yield* uploadAll(zone, own.findUploads(100), own.acknowledge, limit, sent.own);
+            const uploaded = yield* uploadAll(zone, own.findUploads(100), own.acknowledge, own.receive, limit, sent.own);
             const shared = family;
 
             if (!isDefined(shared) || !shared.people.has(person)) {
@@ -145,6 +149,7 @@ const openOwnDevice = Effect.fnUntraced(function* (database: DB, name: string, z
                 shared,
                 copies.findUploads(100, () => true),
                 copies.acknowledge,
+                records => copies.receive(records, []),
                 limit - uploaded,
                 sent.family
             );
