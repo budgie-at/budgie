@@ -19,10 +19,11 @@ const TERMS = {
         foreignQualifier: 'canadian|australian|new zealand|hong kong|singapore|taiwanese|egyptian|lebanese|syrian|sudanese|cfa',
         scale: 'thousands?|millions?|billions?|trillions?|grand',
         deadline: 'by|before|until|next month',
-        arrival: 'how many months|what month|until (?:i|we) (?:have|reach|save)|by (?:saving|putting away)',
+        arrival: "how many months|what month|(?:until|before) (?:i|we)(?:['’]ve saved| (?:have|reach|save|can save))|by (?:saving|putting away)",
         period: 'years?|weeks?|days?|quarters?|yr|wk',
-        rate: 'a|per',
-        recurring: 'daily|weekly|yearly|annual(?:ly)?|per annum|quarterly'
+        term: 'for|over',
+        rate: 'per',
+        recurring: 'daily|(?:bi-?)?weekly|fortnightly|yearly|annual(?:ly)?|per annum|quarterly'
     },
     [LanguageEnum.DE]: {
         months: 'monat(?:e|en)?',
@@ -35,6 +36,7 @@ const TERMS = {
         deadline: 'bis',
         arrival: 'wie viele monate|wie vielen monaten|bis (?:ich|wir)(?= (?:\\p{Sc}|\\d))',
         period: 'jahr(?:e|en)?|wochen?|tag(?:e|en)?|quartal(?:e|en|s)?',
+        term: 'für|über',
         rate: 'pro|je|im|am|in der',
         recurring: '(?:(?:viertel)?jährlich|wöchentlich|täglich)(?:e[mnrs]?)?|quartalsweise'
     },
@@ -54,6 +56,7 @@ const TERMS = {
         deadline: 'до',
         arrival: 'скільки місяців',
         period: 'рік|роки|років|року|тиждень|тижні|тижнів|тижня|день|дні|днів|дня|квартал(?:и|ів|у)?',
+        term: 'на|протягом|упродовж|впродовж',
         rate: 'на|за',
         recurring: 'щодня|щотижня|щороку|щорічно|щокварталу|(?:щоденн|щотижнев|щорічн|(?:що)?квартальн)\\p{L}+'
     },
@@ -68,6 +71,7 @@ const TERMS = {
         deadline: "avant|d’ici|d'ici|jusqu’à|jusqu'à|jusqu’en|jusqu'en",
         arrival: 'combien de mois',
         period: 'un an|ans|années?|semaines?|jours?|trimestres?',
+        term: 'pour|sur|pendant',
         rate: 'par',
         recurring:
             'par an|chaque an|/an|hebdomadaires?|(?:annuel|trimestriel)(?:les?|s|lement)?|quotidien(?:nes?|s|nement)?|un mois sur deux'
@@ -84,6 +88,7 @@ const TERMS = {
             'hasta|antes de|para(?= (?:el |la )?(?:\\d|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|fin(?:al)? de|finales de|mañana|hoy|lunes|martes|miércoles|jueves|viernes|sábado|domingo))',
         arrival: 'cuántos meses',
         period: 'años?|semanas?|días?|trimestres?',
+        term: 'a|para|por|durante|a lo largo de',
         rate: 'al|a la|por',
         recurring: 'diari[oa]s?|diariamente|(?:semanal|anual|trimestral)(?:es|mente)?|mes por medio|un mes sí y otro no'
     }
@@ -105,6 +110,8 @@ const RECURRING_PERIODS = Object.values(TERMS)
     )
     .join('|');
 const RECURRING = new RegExp(String.raw`(?<!\p{L})(?:${RECURRING_PERIODS})(?!\p{L})`, 'iu');
+const PAYMENT_TERM = new RegExp(String.raw`(?<!\p{L})(?:${alternatives('term')})\s+\d+\s+(?:${alternatives('months')})(?!\p{L})`, 'iu');
+const RATE_AFTER_AMOUNT = new RegExp(String.raw`\d\D*?(?<!\p{L})a\s+(?:${TERMS[LanguageEnum.EN].period})(?!\p{L})`, 'iu');
 const UNSUPPORTED_DEADLINE = new RegExp(String.raw`(?<!\p{L})(?:${alternatives('period')})(?!\p{L})`, 'iu');
 const MONTHLY_PHRASE = new RegExp(`(?<!\\p{L})(?:${alternatives('monthly')})(?!\\p{L})`, 'giu');
 const ARRIVAL_PHRASE = new RegExp(`(?<!\\p{L})(?:${alternatives('arrival')})(?!\\p{L})`, 'giu');
@@ -275,6 +282,10 @@ export const hasSupportedFinanceScenario = (
     }
 
     if (tool === FinanceChatToolEnum.MONEY_CHECK) {
+        if (PAYMENT_TERM.test(question) || RATE_AFTER_AMOUNT.test(question)) {
+            return false;
+        }
+
         if (values.has('monthly')) {
             return values.size === 1 && !isDefined(input['price']);
         }
