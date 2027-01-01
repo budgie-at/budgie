@@ -432,6 +432,10 @@ msgstr "{countLabel} · Próximo: {nextTitle} {nextAmount} · {nextDue}"
 msgid "{country} · Beta"
 msgstr "{country} · Beta"
 
+#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
+msgid "{coverMonths, plural, one {Your balance covers # month of spending.} other {Your balance covers # months of spending.}}"
+msgstr "{coverMonths, plural, one {Tu saldo cubre # mes de gastos.} other {Tu saldo cubre # meses de gastos.}}"
+
 #: src/onboarding/component/onboarding-currency-row/onboarding-currency-row.tsx
 msgid "{currency} · from your region"
 msgstr "{currency} · de tu región"
@@ -495,6 +499,14 @@ msgstr "Se conservan {downloaded} de {total} GB. Continuará cuando vuelvas a te
 #: src/sync/component/file-import-review-step/file-import-review-step.tsx
 msgid "{duplicateTransactionCount, plural, one {# skipped} other {# skipped}}"
 msgstr "{duplicateTransactionCount, plural, one {# omitida} other {# omitidas}}"
+
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgid "{duration, plural, one {month left} other {months left}}"
+msgstr "{duration, plural, one {mes restante} other {meses restantes}}"
+
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgid "{duration, plural, one {year left} other {years left}}"
+msgstr "{duration, plural, one {año} other {años}}"
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "{earned} past year · {yieldText}"
@@ -1247,8 +1259,8 @@ msgstr "≈ {amount} al año"
 
 #: src/runway/component/runway-pill/runway-pill.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
-msgid "≈ {formattedMonths} mo"
-msgstr "≈ {formattedMonths} m."
+msgid "≈ {duration} mo"
+msgstr "≈ {duration} m."
 
 #: src/yield/hook/use-yield-rate-text.hook.ts
 msgid "≈ {formattedRate} a year"
@@ -7102,10 +7114,6 @@ msgstr "Historial mensual"
 msgid "Months"
 msgstr "Meses"
 
-#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
-msgid "months left"
-msgstr "meses restantes"
-
 #: src/runway/component/runway-settings-rows/runway-settings-rows.tsx
 msgid "Months left beside your balance"
 msgstr "Meses restantes junto a tu saldo"
@@ -7596,6 +7604,10 @@ msgstr "Sin resultados para «{query}»"
 #: src/rule/components/rule-empty-state/rule-empty-state.tsx
 msgid "No rules match “{search}”"
 msgstr "Ninguna regla coincide con «{search}»"
+
+#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
+msgid "No run-out expected within five years."
+msgstr "No se agotará en los próximos cinco años."
 
 #: src/@generic/component/contact-selector-empty/contact-selector-empty.tsx
 msgid "No shared contacts"
@@ -8298,6 +8310,16 @@ msgstr "de más"
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 msgid "Over"
 msgstr "Excedido"
+
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgctxt "runway duration"
+msgid "Over"
+msgstr "Más de"
+
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "Over {duration} yr left"
+msgstr "{duration, plural, one {Queda más de # año} other {Quedan más de # años}}"
 
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx
 #: src/budget/constant/budget-pace-status-label.constant.ts
@@ -12393,10 +12415,6 @@ msgstr "Tus cuentas siguen sincronizándose con la nueva clave."
 #: src/sync/component/analytics-history-boundary/analytics-history-boundary.tsx
 msgid "Your analytics are taking shape"
 msgstr "Tus análisis van tomando forma"
-
-#: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
-msgid "Your balance covers {coverMonths} months of spending."
-msgstr "Tu saldo cubre {coverMonths} meses de gastos."
 
 #: src/runway/component/runway-verdict-outlook/runway-verdict-outlook.tsx
 msgid "Your balance is already below zero."

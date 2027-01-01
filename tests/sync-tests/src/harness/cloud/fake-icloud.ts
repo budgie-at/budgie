@@ -514,6 +514,7 @@ export const makeFakeICloudClient = (cloud: FakeICloud, person: string, beforeCa
                 event: { scope: ICloudSyncScope.PRIVATE, savedRecords, failedSaves: [], deletedRecords: [], failedDeletes: [] }
             });
         }),
+        listPendingSaves: () => [...engines[ICloudSyncScope.PRIVATE].saves.values()].map(({ recordName }) => recordName),
         sendPending: Effect.sync(() => {
             for (const scope of [ICloudSyncScope.PRIVATE, ICloudSyncScope.SHARED]) {
                 if (engines[scope].isRunning && !network.isOffline) {

@@ -25,11 +25,14 @@ import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.en
 import type { SyncRowInputType } from '../../mapping/type/sync-row-input.type';
 import type { SyncReferenceIdentityRowInterface } from '../interface/sync-reference-identity-row.interface';
 import type { DbError } from '@budgie/contracts';
-import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
+import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 export class SyncUploadRepository extends Context.Service<SyncUploadRepository>()('@budgie/cloud-sync/SyncUploadRepository', {
     make: Effect.sync(() => {
         const chunkSize = 500;
+
+        const isIn = (column: SQLiteColumn, values: readonly (number | string)[]) =>
+            sql`${column} IN (SELECT value FROM json_each(${JSON.stringify(values)}))`;
 
         const queryChunks = Effect.fnUntraced(function* <TItem, TRow>(
             items: readonly TItem[],
@@ -65,7 +68,7 @@ export class SyncUploadRepository extends Context.Service<SyncUploadRepository>(
                         db
                             .select()
                             .from(table)
-                            .where(and(inArray(columns['syncZone'], uniqueZones), inArray(columns['syncId'], chunk)))
+                            .where(and(inArray(columns['syncZone'], uniqueZones), isIn(columns['syncId'], chunk)))
                     )
                 );
 
@@ -78,7 +81,7 @@ export class SyncUploadRepository extends Context.Service<SyncUploadRepository>(
             ) {
                 const linkColumn = getTableColumns(table)[linkProperty];
                 const rows: readonly SyncRowInputType[] = yield* queryChunks(parentIds, chunk =>
-                    Db.query(db => db.select().from(table).where(inArray(linkColumn, chunk)))
+                    Db.query(db => db.select().from(table).where(isIn(linkColumn, chunk)))
                 );
 
                 return rows;

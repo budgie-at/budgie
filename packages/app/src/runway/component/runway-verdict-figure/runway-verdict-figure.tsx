@@ -1,11 +1,13 @@
 import { convertFromMicroUnits } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
+import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 
 import { HeroFigure } from '../../../@generic/component/hero-figure/hero-figure';
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { RunwaySelector } from '../../runway.selector';
+import { splitRunwayDuration } from '../../utils/split-runway-duration.util';
 
 import type { RunwayComputationInterface } from '../../interface/runway-computation.interface';
 
@@ -20,7 +22,11 @@ export const RunwayVerdictFigure = ({ computation }: Props) => {
 
     const { isPositive, net, runwayMonths } = computation;
     const netAmount = convertFromMicroUnits(net);
-    const monthsLeft = Math.round(runwayMonths ?? 0);
+    const { isInYears, value: duration } = splitRunwayDuration(runwayMonths ?? 0);
+    const durationPrefix = isInYears ? t({ message: 'Over', context: 'runway duration' }) : '≈';
+    const durationUnit = isInYears
+        ? t({ message: plural(duration, { one: 'year left', other: 'years left' }) })
+        : t({ message: plural(duration, { one: 'month left', other: 'months left' }) });
     const figureProps = isPositive
         ? {
               amount: netAmount,
@@ -31,12 +37,12 @@ export const RunwayVerdictFigure = ({ computation }: Props) => {
               testID: RunwaySelector.VerdictFigure(`+${formatWholeDigits(netAmount, defaultInstrument.symbol)}`)
           }
         : {
-              amount: monthsLeft,
+              amount: duration,
               currencySymbol: '',
-              prefix: '≈',
+              prefix: durationPrefix,
               decimalPlaces: 0,
-              unit: t`months left`,
-              testID: RunwaySelector.VerdictFigure(`≈ ${formatWholeDigits(monthsLeft)}`)
+              unit: durationUnit,
+              testID: RunwaySelector.VerdictFigure(`${durationPrefix} ${formatWholeDigits(duration)}`)
           };
 
     return <HeroFigure variant="primary" {...figureProps} />;

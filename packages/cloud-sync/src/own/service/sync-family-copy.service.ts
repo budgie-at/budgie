@@ -216,7 +216,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
         });
 
         const buildUploads = Effect.fnUntraced(function* (me: string, member: string, marked: readonly string[]) {
-            const own = [SyncDocStoreEnum.OWN];
+            const own = [SyncDocStoreEnum.OWN] as const;
             const shared = yield* findSharedIds(member, own);
             const markedDocs = yield* docRepository.findDocs(SyncDocStoreEnum.OWN, marked);
             const payments = markedDocs.map(({ doc }) => doc[SYNC_UNIT.CORE]?.[0]['transactionSyncId']).filter(isString);

@@ -40,7 +40,8 @@ import type { SyncRowInterface } from '../../mapping/interface/sync-row.interfac
 import type { SyncAggregateRecordType } from '../../mapping/type/sync-aggregate-record-type.type';
 import type { SyncWireValueType } from '../../mapping/type/sync-wire-value.type';
 import type { SyncRowRecordInterface } from '../interface/sync-row-record.interface';
-import type { Db, DbError, SyncDocStoreEnum } from '@budgie/contracts';
+import type { SyncOwnStoreType } from '../type/sync-own-store.type';
+import type { Db, DbError } from '@budgie/contracts';
 
 export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/cloud-sync/SyncRowWriter', {
     make: Effect.gen(function* () {
@@ -289,7 +290,7 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
 
         const keepOwnClaims = Effect.fn('SyncRowWriter.keepOwnClaims')(function* (
             records: readonly SyncRowRecordInterface[],
-            stores?: readonly SyncDocStoreEnum[]
+            stores?: readonly SyncOwnStoreType[]
         ) {
             const claims = yield* docRepository.findClaims(
                 records.flatMap(({ fields }) => listSyncClaims(fields)),

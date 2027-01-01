@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, int, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import { CURRENT_TIMESTAMP } from '../../@generic/constant/current-timestamp.constant';
@@ -18,6 +19,9 @@ export const SyncRecordEntityTable = sqliteTable(
         primaryKey({ columns: [table.syncZone, table.syncId] }),
         index('sync_record_sync_id_idx').on(table.syncId),
         index('sync_record_record_type_idx').on(table.recordType),
-        index('sync_record_updated_at_idx').on(table.updatedAt)
+        index('sync_record_updated_at_idx').on(table.updatedAt),
+        index('sync_record_merge_parent_idx')
+            .on(sql`json_extract(payload, '$.INTO[0].consolidationParentTransactionSyncId')`)
+            .where(sql`sync_zone IN ('OWN', 'WAITING')`)
     ]
 );

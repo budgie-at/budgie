@@ -17,6 +17,8 @@ import { RunwayForecastChart } from '../runway-forecast-chart/runway-forecast-ch
 import { RunwayHistoryChart } from '../runway-history-chart/runway-history-chart';
 import { RunwayVerdict } from '../runway-verdict/runway-verdict';
 
+const HISTORY_MONTHS = 6;
+
 export const RunwayContent = () => {
     const { t } = useLingui();
     const isCryptoIncluded = useSetting('isRunwayCryptoIncluded');
@@ -53,7 +55,7 @@ export const RunwayContent = () => {
                         <RunwayForecastChart computation={computation} />
                     </EntranceReveal>
                     <EntranceReveal step={4}>
-                        <RunwayHistoryChart series={series} burn={computation.burn} />
+                        <RunwayHistoryChart series={series.slice(-HISTORY_MONTHS)} burn={computation.burn} />
                     </EntranceReveal>
                     <EntranceReveal step={5}>
                         <RunwayDrivers drivers={drivers} dimension={dimension} onChangeDimension={setDimension} />

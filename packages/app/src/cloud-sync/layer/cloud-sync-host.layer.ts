@@ -1,4 +1,5 @@
 import { CloudSyncHost } from '@budgie/cloud-sync';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import { t } from '@lingui/core/macro';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -18,6 +19,7 @@ import { cloudSyncStatusAtom } from '../constant/cloud-sync-status-atom.constant
 
 export const cloudSyncHostLayer = Layer.succeed(CloudSyncHost, {
     deviceName: Constants.deviceName ?? '',
+    withAsyncSql: SqliteClient.withAsyncQuery,
     isForeground: Effect.sync(() => AppState.currentState === 'active'),
     foregroundChanges: Stream.map(appStateChanges, state => state === 'active'),
     publishStatus: status =>

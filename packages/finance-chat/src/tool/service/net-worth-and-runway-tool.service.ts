@@ -53,7 +53,7 @@ export class NetWorthAndRunwayTool extends Context.Service<NetWorthAndRunwayTool
                         ? [
                               {
                                   key: 'runway_months',
-                                  value: String(Math.round(computation.runwayMonths * monthsPrecision) / monthsPrecision)
+                                  value: `${isDefined(computation.runsOutAt) ? '' : 'more than '}${Math.round(computation.runwayMonths * monthsPrecision) / monthsPrecision}`
                               }
                           ]
                         : []),

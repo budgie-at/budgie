@@ -62,6 +62,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
     );
     const host = Layer.succeed(CloudSyncHost, {
         deviceName: device.name,
+        withAsyncSql: effect => effect,
         isForeground: Effect.succeed(false),
         foregroundChanges: Stream.fromPubSub(foreground),
         publishStatus: status => Effect.sync(() => void statuses.push(status)),
@@ -201,6 +202,7 @@ const openCloudPhone = Effect.fnUntraced(function* (cloud: FakeICloud, device: O
             Effect.sync(() => {
                 session.client.network.isSendHeld = isSendHeld;
             }),
+        pendingSaves: Effect.sync(() => session.client.listPendingSaves()),
         push: (event: CloudSyncEventType) =>
             Effect.andThen(
                 Effect.sync(() => void session.client.events.push(event)),

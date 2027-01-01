@@ -32,7 +32,6 @@ interface Props {
 const CHART_HEIGHT = 108;
 const BASELINE_Y = RUNWAY_HISTORY_PLOT_TOP + RUNWAY_HISTORY_BAR_AREA_HEIGHT;
 const MONTH_LABEL_Y = CHART_HEIGHT - 4;
-const MAX_MONTH_LABELS = 6;
 const VIEW_BOX = `0 0 ${RUNWAY_HISTORY_CHART_WIDTH} ${CHART_HEIGHT}`;
 const CHART_ASPECT_STYLE = { aspectRatio: RUNWAY_HISTORY_CHART_WIDTH / CHART_HEIGHT };
 const PLOT_REGION_STYLE = { width: `${(RUNWAY_HISTORY_PLOT_WIDTH / RUNWAY_HISTORY_CHART_WIDTH) * 100}%` } as const;
@@ -49,11 +48,10 @@ export const RunwayHistoryChart = ({ series, burn }: Props) => {
         (peak, row) => (isDefined(peak) && peak.expense >= row.expense ? peak : row),
         null
     );
-    const maxValue = series.reduce((maximum, row) => Math.max(maximum, row.expense, row.income), 0);
+    const maxValue = series.reduce((maximum, row) => Math.max(maximum, row.expense, row.income), burn);
     const hasSpike = isDefined(peakRow) && isPositiveNumber(burn) && peakRow.expense > SPIKE_MULTIPLIER * burn;
     const slotWidth = RUNWAY_HISTORY_PLOT_WIDTH / Math.max(series.length, 1);
     const barWidth = Math.min(MAX_BAR_WIDTH, Math.max((slotWidth * (1 - SLOT_GUTTER_RATIO) - RUNWAY_HISTORY_BAR_GAP) / 2, MIN_BAR_WIDTH));
-    const labelStep = Math.ceil(series.length / MAX_MONTH_LABELS);
     const months = series.map((row, index) => {
         const [yearText, monthText] = row.month.split('-');
         const isSpike = hasSpike && isDefined(peakRow) && row.month === peakRow.month;
@@ -64,8 +62,7 @@ export const RunwayHistoryChart = ({ series, burn }: Props) => {
             centerX: slotWidth * (index + 0.5),
             expense: row.expense,
             income: row.income,
-            isSpike,
-            hasLabel: (series.length - 1 - index) % labelStep === 0
+            isSpike
         };
     });
     const spikeExpense = isDefined(peakRow) ? peakRow.expense : 0;
@@ -101,17 +98,15 @@ export const RunwayHistoryChart = ({ series, burn }: Props) => {
                             ))}
                             <RunwayHistoryMedianLine value={burn} maxValue={maxValue} />
                             {hasSpike ? <RunwayHistorySpikeLabel x={spikeBarX} expense={spikeExpense} /> : null}
-                            {months
-                                .filter(month => month.hasLabel)
-                                .map(month => (
-                                    <RunwayHistoryMonthLabel
-                                        key={month.key}
-                                        x={month.centerX}
-                                        y={MONTH_LABEL_Y}
-                                        label={month.label}
-                                        isSpike={month.isSpike}
-                                    />
-                                ))}
+                            {months.map(month => (
+                                <RunwayHistoryMonthLabel
+                                    key={month.key}
+                                    x={month.centerX}
+                                    y={MONTH_LABEL_Y}
+                                    label={month.label}
+                                    isSpike={month.isSpike}
+                                />
+                            ))}
                         </Svg>
                     </View>
                     <View className="absolute inset-y-0 left-0 flex-row" style={PLOT_REGION_STYLE}>

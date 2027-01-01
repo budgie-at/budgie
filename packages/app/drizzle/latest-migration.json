@@ -1,6 +1,6 @@
 {
-    "name": "20261221105930_rejected_transaction_groups",
-    "createdAt": 1797850770000,
+    "name": "20270101081023_sync_record_merge_parent_index",
+    "createdAt": 1798791023000,
     "names": [
         "20261001084501_baseline",
         "20261002214604_recurring_series",
@@ -47,6 +47,7 @@
         "20261211201725_drop_redundant_entry_indexes",
         "20261211204406_perf_wave3_query_indexes",
         "20261212055248_perf_wave5_query_indexes",
-        "20261221105930_rejected_transaction_groups"
+        "20261221105930_rejected_transaction_groups",
+        "20270101081023_sync_record_merge_parent_index"
     ]
 }
