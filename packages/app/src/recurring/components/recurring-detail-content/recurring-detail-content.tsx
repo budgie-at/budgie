@@ -1,4 +1,3 @@
-import { startOfDay } from 'date-fns/startOfDay';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
@@ -6,9 +5,9 @@ import { ScreenChromeFrame, ScreenChromeScrollView, useScreenChrome } from '@rnw
 
 import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { useRunWhenFocused } from '../../../@generic/hook/use-run-when-focused.hook';
-import { useToday } from '../../../@generic/hook/use-today.hook';
 import { TRANSACTION_INFO_SCROLL_BOTTOM_INSET } from '../../../transaction/constant/transaction-info-scroll-bottom-inset.constant';
 import { useTransactionInfoHeroHandoff } from '../../../transaction/hook/use-transaction-info-hero-handoff.hook';
+import { useRecurringNow } from '../../hook/use-recurring-now.hook';
 import { useRemoveRecurringSeries } from '../../hook/use-remove-recurring-series.hook';
 import { RecurringDetailAlertBanner } from '../recurring-detail-alert-banner/recurring-detail-alert-banner';
 import { RecurringDetailDestructiveRow } from '../recurring-detail-destructive-row/recurring-detail-destructive-row';
@@ -32,7 +31,7 @@ export const RecurringDetailContent = ({ detail }: Props) => {
     const runWhenFocused = useRunWhenFocused();
     const { config } = useScreenChrome();
     const removeSeries = useRemoveRecurringSeries();
-    const now = startOfDay(useToday());
+    const now = useRecurringNow();
     const { handoff, onTitleLayout } = useTransactionInfoHeroHandoff(!useReducedMotion(), 0);
     const { series, nextDates, history } = detail;
 

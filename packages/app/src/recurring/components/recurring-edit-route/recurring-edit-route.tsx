@@ -1,16 +1,15 @@
 import { useAtomValue } from '@effect/atom-react/Hooks';
-import { startOfDay } from 'date-fns/startOfDay';
 
-import { useToday } from '../../../@generic/hook/use-today.hook';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
 import { RecurringFormModeEnum } from '../../enum/recurring-form-mode.enum';
+import { useRecurringNow } from '../../hook/use-recurring-now.hook';
 import { buildRecurringFormValuesFromSeries } from '../../utils/build-recurring-form-values-from-series.util';
 import { RecurringDetailGuard } from '../recurring-detail-guard/recurring-detail-guard';
 import { RecurringSeriesFormScreen } from '../recurring-series-form-screen/recurring-series-form-screen';
 
 export const RecurringEditRoute = () => {
     const defaultInstrument = useAtomValue(defaultInstrumentAtom);
-    const now = startOfDay(useToday());
+    const now = useRecurringNow();
 
     return (
         <RecurringDetailGuard>

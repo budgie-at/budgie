@@ -1,12 +1,11 @@
 import { RecurringService } from '@budgie/recurring';
-import { startOfDay } from 'date-fns/startOfDay';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
-import { useToday } from '../../@generic/hook/use-today.hook';
 import { databaseQueryFamily } from '../../@generic/utils/database-query-family.util';
 import { RECURRING_READ_TABLES } from '../constant/recurring-read-tables.constant';
 
+import { useRecurringNow } from './use-recurring-now.hook';
 
 import type { RecurringSeriesListItemInterface } from '@budgie/recurring';
 
@@ -18,7 +17,7 @@ export const useRecurringSeriesList = (): {
     readonly now: Date;
     readonly series: readonly RecurringSeriesListItemInterface[] | undefined;
 } => {
-    const now = startOfDay(useToday());
+    const now = useRecurringNow();
     const result = useLiveAtomValue(recurringSeriesListAtom(now.getTime()));
 
     return { now, series: AsyncResult.isSuccess(result) ? result.value : void 0 };
