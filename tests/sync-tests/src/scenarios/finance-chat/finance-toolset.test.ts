@@ -56,9 +56,15 @@ describe('financeToolsetLayer', () => {
 
             yield* seedFinanceSnapshotFixture();
             const period = 'THIS_MONTH';
-            const rejected = yield* Effect.flip(transactions.run({ largest: true, period, category: 'Groceries' }));
 
-            expect(rejected).toHaveProperty('_tag', 'SchemaError');
+            for (const filters of [
+                { period, category: 'Groceries' },
+                { period: { from: '2026-06-01', to: '2026-06-15', account: 'Cash' } }
+            ]) {
+                const rejected = yield* Effect.flip(transactions.run({ largest: true, ...filters }));
+
+                expect(rejected).toHaveProperty('_tag', 'SchemaError');
+            }
 
             const matches = yield* transactions.run({ query: 'Market', period, extra: true });
 

@@ -8,7 +8,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
-import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
+import { isPlainRecord } from '../../engine/type-guard/is-plain-record.type-guard';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
     FINANCE_TOOL_ARGUMENT,
@@ -23,6 +23,7 @@ import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
 import { FinanceToolContextService } from './finance-tool-context.service';
 
+import type { FinanceToolDefinitionInterface } from '../../engine/interface/finance-tool-definition.interface';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 
 export class FindTransactionsTool extends Context.Service<FindTransactionsTool>()('@budgie/finance-chat/FindTransactionsTool', {
@@ -51,11 +52,14 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
             )
         );
 
-        return makeFinanceToolDefinition(
-            FinanceChatToolEnum.FIND_TRANSACTIONS,
-            FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.FIND_TRANSACTIONS],
-            argumentsSchema,
-            Effect.fn('FindTransactionsTool.run')(function* (args: typeof argumentsSchema.Type) {
+        return {
+            name: FinanceChatToolEnum.FIND_TRANSACTIONS,
+            description: FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.FIND_TRANSACTIONS],
+            parameters: argumentsSchema,
+            run: Effect.fn('FindTransactionsTool.run')(function* (input: unknown) {
+                const args = yield* Schema.decodeUnknownEffect(argumentsSchema, {
+                    onExcessProperty: isPlainRecord(input) && input['largest'] === true ? 'error' : 'ignore'
+                })(input);
                 const context = yield* toolContextService.load();
                 const period = resolveFinancePeriod(args.period, context.now);
                 const date = { from: period.from, to: period.to };
@@ -115,7 +119,7 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
 
                 return result;
             })
-        );
+        } satisfies FinanceToolDefinitionInterface;
     })
 }) {
     static readonly layer = Layer.effect(FindTransactionsTool, FindTransactionsTool.make).pipe(
