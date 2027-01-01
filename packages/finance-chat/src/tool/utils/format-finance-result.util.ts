@@ -25,11 +25,11 @@ const context = (result: FinanceToolResultInterface, tool: FinanceChatToolEnum, 
     const data = localizeFinanceResult(result, language);
     const periods = data.periodLabels();
     const starter = () => formatFinanceStarterAnswer(tool, result, language);
+
     return { ...data, ...data.labels(), note: result.note, period: periods.join(' · '), periods, starter };
 };
 
-const compare = ({ get, periods, rows, income, spent, changes }: ReturnType<typeof context>) => {
-    const [current, previous] = periods;
+const compare = ({ get, periods: [current, previous], rows, income, spent, changes }: ReturnType<typeof context>) => {
     const percent = get('change_percent');
 
     return (

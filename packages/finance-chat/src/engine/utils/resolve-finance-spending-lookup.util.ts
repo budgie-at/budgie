@@ -12,6 +12,7 @@ import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarifi
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
 
+import type { FinancePeriod } from '../constant/finance-period-schema.constant';
 import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.interface';
 import type { FinanceDirectLookupInterface } from '../interface/finance-direct-lookup.interface';
 
@@ -121,6 +122,30 @@ const LOCALES = Object.values(LanguageEnum).map(language => {
 
 const monthRange = (start: Date) => ({ from: formatFinanceDay(start), to: formatFinanceDay(endOfMonth(start)) });
 
+const comparisonRanges = (matches: readonly RegExpMatchArray[], aliases: readonly string[], today: string) => {
+    const now = parseISO(today);
+    const sharedYear = matches[0].at(2) ?? matches[1].at(2);
+    const months = matches.map(match => aliases.findIndex(names => names.split('|').includes(match[1].toLowerCase())));
+    const oneYear = isDefined(matches[0].at(2)) !== isDefined(matches[1].at(2));
+    const ambiguousYear = oneYear && Math.abs(months[0] - months[1]) === aliases.length - 1;
+
+    if (!isValid(now) || ambiguousYear || matches.some(match => isDefined(match[2]) && match[2].startsWith('0'))) {
+        return null;
+    }
+
+    const [period, previousPeriod] = months.map((month, index) => {
+        const year = isDefined(sharedYear) ? Number(matches[index].at(2) ?? sharedYear) : now.getFullYear() - Number(month > now.getMonth());
+
+        return monthRange(new Date(year, month, 1));
+    });
+
+    if (period.from === previousPeriod.from || period.from > today || previousPeriod.from > today) {
+        return null;
+    }
+
+    return { period, previousPeriod };
+};
+
 const comparison = (question: string, locale: (typeof LOCALES)[number], today: string): FinanceDirectLookupInterface | string | null => {
     const { language, patterns, aliases, monthPattern } = locale;
     const matches = [...question.matchAll(monthPattern)];
@@ -129,27 +154,11 @@ const comparison = (question: string, locale: (typeof LOCALES)[number], today: s
         return null;
     }
 
-    const now = parseISO(today);
-    const sharedYear = matches[0][2] ?? matches[1][2];
-    const months = matches.map(match => aliases.findIndex(names => names.split('|').includes(match[1].toLowerCase())));
-    const oneYear = isDefined(matches[0][2]) !== isDefined(matches[1][2]);
-    const ambiguousYear = oneYear && Math.abs(months[0] - months[1]) === aliases.length - 1;
+    const ranges = comparisonRanges(matches, aliases, today);
 
-    if (!isValid(now) || ambiguousYear || matches.some(match => isDefined(match[2]) && match[2].startsWith('0'))) {
-        return patterns.clarify;
-    }
-
-    const [period, previousPeriod] = months.map((month, index) => {
-        const year = isDefined(sharedYear) ? Number(matches[index][2] ?? sharedYear) : now.getFullYear() - Number(month > now.getMonth());
-
-        return monthRange(new Date(year, month, 1));
-    });
-
-    if (period.from === previousPeriod.from || period.from > today || previousPeriod.from > today) {
-        return patterns.clarify;
-    }
-
-    return { tool: FinanceChatToolEnum.COMPARE_PERIODS, language, parameters: { period, previousPeriod, kind: SpendingKindEnum.EXPENSE } };
+    return isDefined(ranges)
+        ? { tool: FinanceChatToolEnum.COMPARE_PERIODS, language, parameters: { ...ranges, kind: SpendingKindEnum.EXPENSE } }
+        : patterns.clarify;
 };
 
 const isSimpleName = (filter: string) => {
@@ -161,29 +170,10 @@ const isSimpleName = (filter: string) => {
     );
 };
 
-const spending = (question: string, locale: (typeof LOCALES)[number]): FinanceDirectLookupInterface | null => {
-    const { language, patterns, periods, range, otherDate } = locale;
-    const [match, extra] = question.matchAll(range);
-    const period = periods.get(match?.[0].trim().toLowerCase() ?? '');
-
-    if (!isDefined(period) || isDefined(extra)) {
-        return null;
-    }
-
-    const rest = question.replace(range, '').trim();
-
-    if (otherDate.test(rest)) {
-        return null;
-    }
-
-    if (patterns.largest.test(rest)) {
-        return { tool: FinanceChatToolEnum.FIND_TRANSACTIONS, language, parameters: { largest: true, period } };
-    }
-
+const spendingSummary = (rest: string, { language, patterns }: (typeof LOCALES)[number], period: Extract<FinancePeriod, string>): FinanceDirectLookupInterface | null => {
     const summary = patterns.spending.exec(rest);
     const filter = summary?.at(2);
-
-    const preposition = summary?.[1] ?? '';
+    const preposition = summary?.at(1) ?? '';
 
     if (
         !isDefined(summary) ||
@@ -207,6 +197,50 @@ const spending = (question: string, locale: (typeof LOCALES)[number]): FinanceDi
     };
 };
 
+const spending = (question: string, locale: (typeof LOCALES)[number]): FinanceDirectLookupInterface | null => {
+    const { language, patterns, periods, range, otherDate } = locale;
+    const [match, extra] = question.matchAll(range);
+    const period = isDefined(match) ? periods.get(match[0].trim().toLowerCase()) : null;
+
+    if (!isDefined(period) || isDefined(extra)) {
+        return null;
+    }
+
+    const rest = question.replace(range, '').trim();
+
+    if (otherDate.test(rest)) {
+        return null;
+    }
+
+    if (patterns.largest.test(rest)) {
+        return { tool: FinanceChatToolEnum.FIND_TRANSACTIONS, language, parameters: { largest: true, period } };
+    }
+
+    return spendingSummary(rest, locale, period);
+};
+
+const previousMonth = (history: FinanceChatAskInterface['history'], language: LanguageEnum): FinanceDirectLookupInterface | string => {
+    const previous = history.at(-1)?.spendingScope;
+
+    if (!isDefined(previous)) {
+        return FINANCE_PERIOD_CLARIFICATION[language];
+    }
+
+    const { kind, filter, groupBy, monthStart } = previous;
+    const start = parseISO(monthStart);
+
+    if (!isValid(start) || start.getDate() !== 1) {
+        return FINANCE_PERIOD_CLARIFICATION[language];
+    }
+
+    return {
+        tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+        language,
+        previous,
+        parameters: { kind, groupBy, period: monthRange(subMonths(start, 1)), ...(isNotEmptyString(filter) && { filter }) }
+    };
+};
+
 export const resolveFinanceSpendingLookup = (
     input: Pick<FinanceChatAskInterface, 'question' | 'history' | 'today'>
 ): FinanceDirectLookupInterface | string | null => {
@@ -221,25 +255,7 @@ export const resolveFinanceSpendingLookup = (
         const { language, patterns } = locale;
 
         if (patterns.previous.test(question)) {
-            const previous = input.history.at(-1)?.spendingScope;
-
-            if (!isDefined(previous)) {
-                return FINANCE_PERIOD_CLARIFICATION[language];
-            }
-
-            const { kind, filter, groupBy, monthStart } = previous;
-            const start = parseISO(monthStart);
-
-            if (!isValid(start) || start.getDate() !== 1) {
-                return FINANCE_PERIOD_CLARIFICATION[language];
-            }
-
-            return {
-                tool: FinanceChatToolEnum.SPENDING_SUMMARY,
-                language,
-                previous,
-                parameters: { kind, groupBy, period: monthRange(subMonths(start, 1)), ...(isNotEmptyString(filter) && { filter }) }
-            };
+            return previousMonth(input.history, language);
         }
 
         const lookup = spending(question, locale) ?? comparison(question, locale, input.today);
