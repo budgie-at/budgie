@@ -1,13 +1,16 @@
 import { Db, DbError } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
+import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
 
 import {
     answerDone,
+    ASK_INPUT,
     makeScriptedModel,
     makeSource,
     makeToolCallingRespond,
@@ -41,7 +44,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 RECURRING_TOOL
             ];
             const scripted = makeScriptedModel(
-                makeToolCallingRespond([VALID_CALL, { name: 'RECURRING_CHARGES', argumentsJson: '{}' }], 'You spent 300 €', outputs)
+                makeToolCallingRespond([VALID_CALL, { name: 'RECURRING_CHARGES', argumentsJson: '{}' }], 'You spent 1,234.50 €', outputs)
             );
 
             const events = yield* runAsk(scripted, tools);
@@ -49,16 +52,100 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             expect(events).toEqual([
                 { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY },
                 { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.RECURRING_CHARGES },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent 300 €' },
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent 1,234.50 €' },
                 {
                     type: FinanceChatEventEnum.ANSWER_DONE,
-                    text: 'You spent 300 €',
+                    text: 'You spent 1,234.50 €',
                     sources: [
                         makeSource(FinanceChatToolEnum.SPENDING_SUMMARY, '2025-10', ['Food']),
                         makeSource(FinanceChatToolEnum.RECURRING_CHARGES, null, [])
                     ]
                 }
             ]);
+        })
+    );
+
+    it.effect.each([
+        'Am I on budget?',
+        'Чи вкладаюся я в бюджет?',
+        'Чи вкладаюсь я в бюджет?',
+        'Liege ich im Budget?',
+        'Suis-je dans mon budget ?',
+        '¿Estoy dentro del presupuesto?'
+    ])('exposes and executes only the budget tool for "%s"', question =>
+        Effect.gen(function* () {
+            const outputs: string[] = [];
+            const budget = makeFinanceToolDefinition(FinanceChatToolEnum.BUDGET_STATUS, 'Budget', Schema.Struct({}), () =>
+                Effect.succeed(makeResult({ summary: [{ key: 'left', value: '€5.00' }] }))
+            );
+            const call = { name: FinanceChatToolEnum.BUDGET_STATUS, argumentsJson: '{}' };
+            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL, call], '€5.00', outputs));
+            const events = yield* runAsk(scripted, [budget, makeSpendingTool(() => Effect.succeed(makeResult()))], { ...ASK_INPUT, question });
+
+            expect(scripted.requests[0].tools.map(spec => spec.name)).toEqual([FinanceChatToolEnum.BUDGET_STATUS]);
+            expect(outputs[0]).toBe('Unknown tool. Use one of: BUDGET_STATUS.');
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.BUDGET_STATUS },
+                textSnapshot(''),
+                { type: FinanceChatEventEnum.ANSWER_DONE, text: '€5.00', sources: [makeSource(FinanceChatToolEnum.BUDGET_STATUS, '2025-10', [])] }
+            ]);
+        })
+    );
+
+    it.effect('excludes the question, history, today, labels, row numbers and date fragments from answer evidence', () =>
+        Effect.gen(function* () {
+            const tool = makeSpendingTool(() => Effect.succeed(makeResult({ rows: [[{ key: 'title', value: '€999' }]] })));
+            const answer = '€999. €200. €300. €400. €10. 1. 28. Total €1,234.50 today.';
+            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], answer, []));
+            const events = yield* runAsk(scripted, [tool], {
+                ...ASK_INPUT,
+                question: 'Did I spend €200?',
+                history: [{ question: '€300?', answer: '€400.' }]
+            });
+
+            expect(events.slice(1)).toMatchObject([
+                textSnapshot('Total €1,234.50 today.'),
+                answerDone('Total €1,234.50 today.')
+            ]);
+        })
+    );
+
+    it.effect('rejects invented or foreign prices before a tool computes a scenario, then accepts a local amount', () =>
+        Effect.gen(function* () {
+            const outputs: string[] = [];
+            const tool = makeFinanceToolDefinition(FinanceChatToolEnum.MONEY_CHECK, 'Price', Schema.Struct({ price: Schema.Number }), args =>
+                Effect.succeed(makeResult({ summary: [{ key: 'price', value: `€${args.price}` }] }))
+            );
+            const calls = [100, 200, 1500].map(price => ({ name: FinanceChatToolEnum.MONEY_CHECK, argumentsJson: `{"price":${price}}` }));
+            const scripted = makeScriptedModel(makeToolCallingRespond(calls, 'Price: €1,500.', outputs));
+            const events = yield* runAsk(scripted, [tool], {
+                ...ASK_INPUT,
+                question: 'What about 1.500,00 €?',
+                history: [{ question: 'What about $200?', answer: '€100.' }]
+            });
+
+            expect(outputs[0]).toContain('Invalid arguments');
+            expect(outputs[1]).toContain('Invalid arguments');
+            expect(outputs[2]).toContain('price: €1500');
+            expect(events.at(-1)).toMatchObject(answerDone('Price: €1,500.'));
+        })
+    );
+
+    it.effect('rejects a fabricated savings period and suppresses the unsupported result', () =>
+        Effect.gen(function* () {
+            const outputs: string[] = [];
+            const tool = makeFinanceToolDefinition(
+                FinanceChatToolEnum.SAVINGS_PLAN,
+                'Savings',
+                Schema.Struct({ target: Schema.Number, months: Schema.Number }),
+                () => Effect.succeed(makeResult({ summary: [{ key: 'saved_per_month', value: '€100' }] }))
+            );
+            const call = { name: FinanceChatToolEnum.SAVINGS_PLAN, argumentsJson: '{"target":1200,"months":12}' };
+            const scripted = makeScriptedModel(makeToolCallingRespond([call], 'Save €100 a month.', outputs));
+            const events = yield* runAsk(scripted, [tool], { ...ASK_INPUT, question: 'How long to save €1,200?' });
+
+            expect(outputs[0]).toContain('Invalid arguments');
+            expect(events.slice(1)).toEqual([textSnapshot(''), { type: FinanceChatEventEnum.ANSWER_FALLBACK }]);
         })
     );
 
@@ -78,7 +165,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
     it.effect('falls back when the answer has digits but no tool ran', () =>
         Effect.gen(function* () {
-            const scripted = makeScriptedModel(makeToolCallingRespond([], 'You spent 300 € on food.', []));
+            const scripted = makeScriptedModel(makeToolCallingRespond([], 'You spent 1,234.50 € on food.', []));
 
             const events = yield* runAsk(scripted, []);
 
@@ -115,14 +202,14 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         Effect.gen(function* () {
             const tool = makeSpendingTool(() => Effect.succeed(makeResult({ resolvedPeriod: '2025-10', resolvedNames: ['Food'] })));
             const scripted = makeScriptedModel(
-                makeToolCallingRespond([VALID_CALL, VALID_CALL], 'You spent 300 € [SPENDING_SUMMARY period=2025-10]', [])
+                makeToolCallingRespond([VALID_CALL, VALID_CALL], 'You spent 1,234.50 € [SPENDING_SUMMARY period=2025-10]', [])
             );
 
             const events = yield* runAsk(scripted, [tool]);
 
             expect(events.at(-1)).toEqual({
                 type: FinanceChatEventEnum.ANSWER_DONE,
-                text: 'You spent 300 €',
+                text: 'You spent 1,234.50 €',
                 sources: [makeSource(FinanceChatToolEnum.SPENDING_SUMMARY, '2025-10', ['Food'])]
             });
         })
@@ -130,8 +217,8 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
     it.effect('strips leaked tool-call markup in any separator or case, unclosed, control tokens and markdown from the answer', () =>
         expectAnswerDoneAfterValidCall(
-            '- **You spent** __207 €__ [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}] [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food] [SPENDING_SUMMARY',
-            'You spent 207 €'
+            '- **You spent** __1,234.50 €__ [SPENDING_SUMMARY{filter:<ctrl46>Food<ctrl46>}] [SPENDING_SUMMARY_period:THIS_MONTH,_all:eating out] [spending_summary: food] [SPENDING_SUMMARY',
+            'You spent 1,234.50 €'
         )
     );
 
@@ -139,7 +226,15 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         Effect.gen(function* () {
             const answer = '* Salary 2000 €\n- 120 € refund\n- $35 fee\n- USD 35 fee\n- ATM fee 2 €\n-35 € fee';
             const events = yield* runAsk(makeScriptedModel(makeToolCallingRespond([VALID_CALL], answer, [])), [
-                makeSpendingTool(() => Effect.succeed(makeResult()))
+                makeSpendingTool(() => Effect.succeed(makeResult({
+                    summary: [
+                        { key: 'salary', value: '€2,000' },
+                        { key: 'refund', value: '-€120' },
+                        { key: 'fee', value: '-$35' },
+                        { key: 'atm', value: '€2' },
+                        { key: 'other', value: '-€35' }
+                    ]
+                })))
             ]);
 
             expect(events.at(-1)).toMatchObject({ text: 'Salary 2000 €\n- 120 € refund\n- $35 fee\n- USD 35 fee\nATM fee 2 €\n-35 € fee' });
@@ -204,11 +299,11 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const scripted = makeScriptedModel(() =>
                 Stream.fromIterable([
                     textSnapshot('<think>checking'),
-                    textSnapshot('<tool_call>{"name": "NET_WORTH_AND_RUNWAY"}'),
-                    textSnapshot('{"name": "NET_WORTH_AND_RUNWAY"}'),
+                    textSnapshot('<tool_call>{"name": "MONEY_CHECK"}'),
+                    textSnapshot('{"name": "MONEY_CHECK"}'),
                     textSnapshot('```json\n{"name": "SPENDING_SUMMARY"}'),
                     textSnapshot('You can ask about spending.'),
-                    answerDone('<think>hidden</think><tool_call>{"name":"NET_WORTH_AND_RUNWAY"}</tool_call>You can ask about spending.')
+                    answerDone('<think>hidden</think><tool_call>{"name":"MONEY_CHECK"}</tool_call>You can ask about spending.')
                 ])
             );
 
@@ -226,12 +321,12 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     );
 
     it.effect('falls back instead of leaking a raw JSON tool-call payload in ANSWER_DONE', () =>
-        expectFallbackAfterValidCall('{"name": "NET_WORTH_AND_RUNWAY"}')
+        expectFallbackAfterValidCall('{"name": "MONEY_CHECK"}')
     );
 
     it.effect('falls back on JSON array and property-order tool-call payloads in ANSWER_DONE', () =>
         Effect.gen(function* () {
-            yield* expectFallbackAfterValidCall('[{"name":"NET_WORTH_AND_RUNWAY","arguments":{}}]');
+            yield* expectFallbackAfterValidCall('[{"name":"MONEY_CHECK","arguments":{}}]');
             yield* expectFallbackAfterValidCall('Let me check {"arguments":{},"name":"ACCOUNT_BALANCES"}');
         })
     );
@@ -279,8 +374,8 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
     it.effect('keeps an answer that only starts like a tool name or ends in a currency code', () =>
         Effect.gen(function* () {
-            yield* expectAnswerDoneAfterValidCall('Spending summary (May): €170.00.', 'Spending summary (May): €170.00.');
-            yield* expectAnswerDoneAfterValidCall('You spent 170.00 EUR', 'You spent 170.00 EUR');
+            yield* expectAnswerDoneAfterValidCall('Spending summary (May): €1,234.50.', 'Spending summary (May): €1,234.50.');
+            yield* expectAnswerDoneAfterValidCall('You spent 1,234.50 EUR', 'You spent 1,234.50 EUR');
         })
     );
 
@@ -294,6 +389,6 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     );
 
     it.effect('preserves bracketed prose like account names in ANSWER_DONE', () =>
-        expectAnswerDoneAfterValidCall('[Main] has €170.00.', '[Main] has €170.00.')
+        expectAnswerDoneAfterValidCall('[Main] has €1,234.50.', '[Main] has €1,234.50.')
     );
 });

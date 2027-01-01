@@ -1,4 +1,5 @@
 import type { FinanceToolFieldInterface } from './finance-tool-field.interface';
+import type { FinanceChatVisual } from './finance-chat-visual.type';
 import type { DateRangeInterface } from '@budgie/contracts';
 
 export interface FinanceToolResultInterface {
@@ -8,4 +9,5 @@ export interface FinanceToolResultInterface {
     readonly periods: readonly DateRangeInterface[];
     readonly resolvedNames: readonly string[];
     readonly note: string | null;
+    readonly visual: FinanceChatVisual | null;
 }

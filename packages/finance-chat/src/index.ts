@@ -16,6 +16,7 @@ export type { FinanceChatMessage } from './conversation/type/finance-chat-messag
 
 export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';
+export { FinanceChatVisualKindEnum } from './engine/enum/finance-chat-visual-kind.enum';
 
 export { ChatContextExceededError } from './engine/error/chat-context-exceeded.error';
 export { ChatGuardrailError } from './engine/error/chat-guardrail.error';
@@ -34,6 +35,8 @@ export type { FinanceChatModelInterface } from './engine/interface/finance-chat-
 export type { FinanceChatProfileInterface } from './engine/interface/finance-chat-profile.interface';
 export type { FinanceChatRequestInterface } from './engine/interface/finance-chat-request.interface';
 export type { FinanceChatSourceInterface } from './engine/interface/finance-chat-source.interface';
+export type { FinanceChatVisualAmountInterface } from './engine/interface/finance-chat-visual-amount.interface';
+export type { FinanceChatVisual } from './engine/interface/finance-chat-visual.type';
 export type { FinanceChatToolSpecInterface } from './engine/interface/finance-chat-tool-spec.interface';
 export type { FinanceToolExecutor } from './engine/interface/finance-tool-executor.type';
 export type { FinanceToolFieldInterface } from './engine/interface/finance-tool-field.interface';
@@ -63,6 +66,8 @@ export { BudgetStatusTool } from './tool/service/budget-status-tool.service';
 export { ComparePeriodsTool } from './tool/service/compare-periods-tool.service';
 export { FinanceChatHostConfig } from './tool/service/finance-chat-host-config.service';
 export { FindTransactionsTool } from './tool/service/find-transactions-tool.service';
-export { NetWorthAndRunwayTool } from './tool/service/net-worth-and-runway-tool.service';
+export { MoneyCheckTool } from './tool/service/money-check-tool.service';
 export { RecurringChargesTool } from './tool/service/recurring-charges-tool.service';
+export { SavingsPlanTool } from './tool/service/savings-plan-tool.service';
 export { SpendingSummaryTool } from './tool/service/spending-summary-tool.service';
+export { SpendingTrendTool } from './tool/service/spending-trend-tool.service';

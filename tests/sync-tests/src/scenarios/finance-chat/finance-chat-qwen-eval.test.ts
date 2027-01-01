@@ -28,6 +28,13 @@ const GOLDEN_QUESTIONS: readonly GoldenQuestionInterface[] = [
     { question: 'Did I spend more this month than last month?', expectedTools: [FinanceChatToolEnum.COMPARE_PERIODS] },
     { question: 'Find my Netflix payments.', expectedTools: [FinanceChatToolEnum.FIND_TRANSACTIONS] },
     { question: 'When did I last pay at Starbucks?', expectedTools: [FinanceChatToolEnum.FIND_TRANSACTIONS] },
+    { question: 'Am I on budget?', expectedTools: [FinanceChatToolEnum.BUDGET_STATUS] },
+    { question: 'Чи вкладаюсь я в бюджет?', expectedTools: [FinanceChatToolEnum.BUDGET_STATUS] },
+    { question: 'Liege ich im Budget?', expectedTools: [FinanceChatToolEnum.BUDGET_STATUS] },
+    { question: 'Show my spending by month.', expectedTools: [FinanceChatToolEnum.SPENDING_TREND] },
+    { question: 'Can I afford a €1,500 holiday?', expectedTools: [FinanceChatToolEnum.MONEY_CHECK] },
+    { question: 'How long to save €10,000 at €250 per month?', expectedTools: [FinanceChatToolEnum.SAVINGS_PLAN] },
+    { question: 'Which bills are due soon?', expectedTools: [FinanceChatToolEnum.RECURRING_CHARGES] },
     { question: 'How is my budget doing?', expectedTools: [FinanceChatToolEnum.BUDGET_STATUS] },
     { question: 'How much can I spend per day?', expectedTools: [FinanceChatToolEnum.BUDGET_STATUS] },
     { question: 'What subscriptions do I have?', expectedTools: [FinanceChatToolEnum.RECURRING_CHARGES] },
@@ -35,13 +42,13 @@ const GOLDEN_QUESTIONS: readonly GoldenQuestionInterface[] = [
     { question: 'What is the balance of my accounts?', expectedTools: [FinanceChatToolEnum.ACCOUNT_BALANCES] },
     {
         question: 'How long will my money last?',
-        expectedTools: [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]
+        expectedTools: [FinanceChatToolEnum.MONEY_CHECK]
     },
     {
         question: 'How much do I have in crypto?',
-        expectedTools: [FinanceChatToolEnum.ACCOUNT_BALANCES, FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]
+        expectedTools: [FinanceChatToolEnum.ACCOUNT_BALANCES, FinanceChatToolEnum.MONEY_CHECK]
     },
-    { question: 'What is my net worth?', expectedTools: [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY, FinanceChatToolEnum.ACCOUNT_BALANCES] }
+    { question: 'What is my net worth?', expectedTools: [FinanceChatToolEnum.MONEY_CHECK, FinanceChatToolEnum.ACCOUNT_BALANCES] }
 ];
 
 const evalUrl = isNotEmptyString(process.env['FINANCE_CHAT_EVAL_URL']) ? process.env['FINANCE_CHAT_EVAL_URL'] : null;

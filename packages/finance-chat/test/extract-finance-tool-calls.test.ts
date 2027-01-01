@@ -21,14 +21,14 @@ describe('stripFinanceChatThinking', () => {
 describe('isPendingFinanceToolCallStream', () => {
     it('flags pending JSON, fences, tags and embedded tool calls', () => {
         expect(isPendingFinanceToolCallStream('{')).toBe(true);
-        expect(isPendingFinanceToolCallStream('  {"name": "NET_WORTH_AND_RUNWAY"}')).toBe(true);
+        expect(isPendingFinanceToolCallStream('  {"name": "MONEY_CHECK"}')).toBe(true);
         expect(isPendingFinanceToolCallStream('<')).toBe(true);
         expect(isPendingFinanceToolCallStream('<tool_')).toBe(true);
         expect(isPendingFinanceToolCallStream('<tool_call>{"name": "ACCOUNT_BALANCES"}')).toBe(true);
         expect(isPendingFinanceToolCallStream('```json\n{"name": "SPENDING_SUMMARY"}')).toBe(true);
         expect(isPendingFinanceToolCallStream('`')).toBe(true);
         expect(isPendingFinanceToolCallStream('[{"name": "ACCOUNT_BALANCES"}]')).toBe(true);
-        expect(isPendingFinanceToolCallStream('<think>done</think> {"name": "NET_WORTH_AND_RUNWAY"}')).toBe(true);
+        expect(isPendingFinanceToolCallStream('<think>done</think> {"name": "MONEY_CHECK"}')).toBe(true);
         expect(isPendingFinanceToolCallStream('Let me check {"name": "ACCOUNT_BALANCES"}')).toBe(true);
         expect(isPendingFinanceToolCallStream('Let me check {"arguments":{}, "name": "ACCOUNT_BALANCES"}')).toBe(true);
         expect(isPendingFinanceToolCallStream('Let me check {"parameters":{}')).toBe(true);
@@ -44,8 +44,8 @@ describe('isPendingFinanceToolCallStream', () => {
 
 describe('isRawFinanceToolCallOutput', () => {
     it('detects tagged, object, array and reordered JSON tool-call payloads', () => {
-        expect(isRawFinanceToolCallOutput('{"name":"NET_WORTH_AND_RUNWAY"}')).toBe(true);
-        expect(isRawFinanceToolCallOutput('[{"name":"NET_WORTH_AND_RUNWAY","arguments":{}}]')).toBe(true);
+        expect(isRawFinanceToolCallOutput('{"name":"MONEY_CHECK"}')).toBe(true);
+        expect(isRawFinanceToolCallOutput('[{"name":"MONEY_CHECK","arguments":{}}]')).toBe(true);
         expect(isRawFinanceToolCallOutput('Let me check {"arguments":{},"name":"ACCOUNT_BALANCES"}')).toBe(true);
         expect(isRawFinanceToolCallOutput('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>')).toBe(true);
         expect(isRawFinanceToolCallOutput('{"function":{"name":"SPENDING_SUMMARY"}}')).toBe(true);
@@ -67,8 +67,8 @@ describe('extractFinanceToolCalls', () => {
             )
         ).toEqual([{ name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{"period":"THIS_MONTH"}' }]);
 
-        expect(extractFinanceToolCalls('<tool_call>{"name": "NET_WORTH_AND_RUNWAY"}', ALLOWED_TOOLS)).toEqual([
-            { name: FinanceChatToolEnum.NET_WORTH_AND_RUNWAY, argumentsJson: '{}' }
+        expect(extractFinanceToolCalls('<tool_call>{"name": "MONEY_CHECK"}', ALLOWED_TOOLS)).toEqual([
+            { name: FinanceChatToolEnum.MONEY_CHECK, argumentsJson: '{}' }
         ]);
     });
 

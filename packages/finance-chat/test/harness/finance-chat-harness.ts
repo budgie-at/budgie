@@ -68,7 +68,8 @@ export const makeSource = (
     tool,
     resolvedPeriod,
     periods: [],
-    resolvedNames
+    resolvedNames,
+    visual: null
 });
 
 export const makeScriptedModel = (respond: RespondType, initialProfile: FinanceChatProfileInterface = BUDGIE_LITE_FINANCE_CHAT_PROFILE) => {
