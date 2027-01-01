@@ -31,6 +31,31 @@ describe('COMPARE_PERIODS tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
+    it.effect('matches elapsed days when the second named month is still in progress', () =>
+        Effect.gen(function* () {
+            const tool = yield* ComparePeriodsTool;
+            yield* seedFinanceSnapshotFixture();
+
+            const result = yield* tool.run({
+                period: { from: '2026-05-01', to: '2026-05-31' },
+                previousPeriod: { from: '2026-06-01', to: '2026-06-30' }
+            });
+
+            expect(toFieldRecord(result.summary)).toMatchObject({
+                current: '€200.00',
+                previous: '€170.00',
+                change: '€30.00 more than previous',
+                change_percent: '+18%'
+            });
+            expect(result.rows.map(toFieldRecord)).toEqual([
+                { category: 'Food', change: '€70.00 more than previous' },
+                { category: 'Transport', change: '€40.00 less than previous' }
+            ]);
+            expect(result.resolvedPeriod).toBe('2026-05-01..2026-05-15 vs 2026-06-01..2026-06-15');
+            expect(result.periods.map(({ to }) => to.getDate())).toEqual([15, 15]);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
     it.effect('compares two complete periods and reports n/a when the previous one is empty', () =>
         Effect.gen(function* () {
             const tool = yield* ComparePeriodsTool;

@@ -8,7 +8,9 @@ The four suggested questions go straight to a local tool. Top spending uses `SPE
 
 The app also recognizes specific spending questions about a period, a category, a merchant, a comparison or the largest purchase. For “And the month before?” it uses the period and filter from the previous verified spending lookup. If that scope is missing or the named filter has changed, it asks which month and spending to look up.
 
-The comparison uses each named month’s most recent occurrence up to today. A single explicit year applies to both named months. The answer lists up to four categories with the largest absolute changes and omits unchanged categories.
+The largest purchase is the largest individual expense after deducting linked refunds. “Largest transaction” can also mean income or transfers, so it goes to the model. Questions with extra conditions such as averages, exclusions, payment methods or “so far” also go to the model instead of treating those words as part of a name.
+
+Comparisons use each named month’s most recent occurrence up to today. A single explicit year applies to both months except for January paired with December, when the app asks for both years. If either month is in progress, both periods stop at the same day of the month or the end of the shorter month. The answer lists up to four categories with the largest absolute changes and omits unchanged categories.
 
 Questions outside these direct routes use the selected on-device model.
 

@@ -8,6 +8,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { formatFinanceDay } from '../../tool/utils/format-finance-day.util';
+import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarification.constant';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
 
@@ -21,11 +22,12 @@ const PATTERNS = {
         year: 'this year',
         spending: /^(?:how much|what) (?:did i spend|have i spent)(?: (on|at) (.+))?$/iu,
         merchant: /^at$/iu,
-        largest: /^(?:(?:what|which) (?:is|was) )?(?:my )?(?:biggest|largest|most expensive) (?:single )?(?:purchase|transaction|expense)$/iu,
+        largest: /^(?:(?:what|which) (?:is|was) )?(?:my )?(?:biggest|largest|most expensive) (?:single )?(?:purchase|expense)$/iu,
         previous: /^(?:and |what about )?(?:the )?(?:month before|previous month)$/iu,
         compare: /^(?:(?:why )?(?:did i spend|have i spent) (?:more|less) in @ than (?:in )?@|compare (?:my )?spending (?:in )?@ (?:with|to|and|vs) (?:in )?@)$/iu,
         months: 'january february march april may june july august september october november december',
-        compound: /(?:^| )(?:and|or|except|excluding|versus|vs|compared|than|by|not)(?: |$)/iu
+        compound: /(?:^| )(?:and|or|except|excluding|versus|vs|compared|than|by|not|with|without|including|plus|minus|average|per|each|every|daily|weekly|monthly|yearly|a day|a week|a month|a year|in the|so far|using|on|at|for)(?: |$)/iu,
+        clarify: 'Which two months should I compare? Include the year for each.'
     },
     [LanguageEnum.UK]: {
         current: 'цього місяця|за цей місяць',
@@ -37,7 +39,8 @@ const PATTERNS = {
         previous: /^(?:а |і )?(?:місяцем раніше|місяць до того|за попередній місяць|попереднього місяця)$/iu,
         compare: /^(?:чому (?:я )?витрати(?:в|ла) (?:у |в )?@ більше,? ніж (?:у |в )?@|чому (?:я )?витрати(?:в|ла) більше (?:у |в )?@,? ніж (?:у |в )?@|порівняй (?:мої )?витрати (?:за |у |в )?@ (?:і|та|з) (?:за |у |в )?@)$/iu,
         months: 'січень|січні|січня лютий|лютому|лютого березень|березні|березня квітень|квітні|квітня травень|травні|травня червень|червні|червня липень|липні|липня серпень|серпні|серпня вересень|вересні|вересня жовтень|жовтні|жовтня листопад|листопаді|листопада грудень|грудні|грудня',
-        compound: /(?:^| )(?:і|й|та|або|крім|без|ніж|порівняно|не)(?: |$)/iu
+        compound: /(?:^| )(?:і|й|та|або|крім|без|ніж|порівняно|не|з|із|зі|включно|включаючи|плюс|мінус|середньому|щодня|щотижня|щомісяця|кожного|кожен|кожну|карткою|за|на|станом)(?: |$)/iu,
+        clarify: 'Які два місяці порівняти? Вкажіть рік для кожного.'
     },
     [LanguageEnum.DE]: {
         current: 'diesen monat|in diesem monat',
@@ -49,7 +52,8 @@ const PATTERNS = {
         previous: /^(?:und )?(?:im |der |den )?(?:monat davor|vormonat|vorigen monat)$/iu,
         compare: /^(?:warum habe ich im @ (?:mehr|weniger) (?:ausgegeben als im @|als im @ ausgegeben)|vergleiche (?:meine )?ausgaben im @ (?:mit|und) (?:im )?@)$/iu,
         months: 'januar februar märz april mai juni juli august september oktober november dezember',
-        compound: /(?:^| )(?:und|oder|außer|ohne|als|statt|nicht)(?: |$)/iu
+        compound: /(?:^| )(?:und|oder|außer|ohne|als|statt|nicht|mit|inklusive|einschließlich|plus|minus|durchschnitt|durchschnittlich|pro|je|jede[nsm]?|im monat|täglich|wöchentlich|monatlich|bisher|für|bei)(?: |$)/iu,
+        clarify: 'Welche zwei Monate soll ich vergleichen? Bitte gib jeweils das Jahr an.'
     },
     [LanguageEnum.FR]: {
         current: 'ce mois-ci|ce mois',
@@ -61,7 +65,8 @@ const PATTERNS = {
         previous: /^(?:et )?(?:le )?mois (?:précédent|d['’]avant)$/iu,
         compare: /^(?:pourquoi (?:ai-je|j['’]ai) dépensé (?:plus|moins) en @ qu['’]en @|compare (?:mes |les )?dépenses (?:en |de )?@ (?:et|avec) (?:en |de |d['’])?@)$/iu,
         months: 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre',
-        compound: /(?:^| )(?:et|ou|hors|sans|sauf|contre|pas)(?: |$)/iu
+        compound: /(?:^| )(?:et|ou|hors|sans|sauf|contre|pas|avec|y compris|dont|plus|moins|moyenne|par|chaque|tous les|toutes les|quotidiennement|mensuellement|pour|chez|à ce jour)(?: |$)/iu,
+        clarify: 'Quels mois souhaitez-vous comparer ? Précisez l’année pour chacun.'
     },
     [LanguageEnum.ES]: {
         current: 'este mes',
@@ -73,7 +78,8 @@ const PATTERNS = {
         previous: /^(?:y )?(?:el )?mes (?:anterior|de antes)$/iu,
         compare: /^(?:por qué (?:gasté|he gastado) (?:más|menos) en @ que en @|compara (?:mis |los )?gastos (?:en |de )?@ (?:y|con) (?:en |de )?@)$/iu,
         months: 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre',
-        compound: /(?:^| )(?:y|o|sin|excepto|que|frente|no)(?: |$)/iu
+        compound: /(?:^| )(?:y|o|sin|excepto|que|frente|no|con|incluyendo|incluido|más|menos|promedio|media|por|cada|al mes|al día|a la semana|diariamente|mensualmente|para|hasta ahora)(?: |$)/iu,
+        clarify: '¿Qué dos meses quieres comparar? Indica el año de cada uno.'
     }
 } satisfies Record<LanguageEnum, Record<string, string | RegExp>>;
 
@@ -100,7 +106,7 @@ const LOCALES = Object.values(LanguageEnum).map(language => {
 
 const monthRange = (start: Date) => ({ from: formatFinanceDay(start), to: formatFinanceDay(endOfMonth(start)) });
 
-const comparison = (question: string, locale: (typeof LOCALES)[number], today: string): FinanceDirectLookupInterface | LanguageEnum | null => {
+const comparison = (question: string, locale: (typeof LOCALES)[number], today: string): FinanceDirectLookupInterface | string | null => {
     const { language, patterns, aliases, monthPattern } = locale;
     const matches = [...question.matchAll(monthPattern)];
 
@@ -110,20 +116,22 @@ const comparison = (question: string, locale: (typeof LOCALES)[number], today: s
 
     const now = parseISO(today);
     const sharedYear = matches[0][2] ?? matches[1][2];
+    const months = matches.map(match => aliases.findIndex(names => names.split('|').includes(match[1].toLowerCase())));
+    const oneYear = isDefined(matches[0][2]) !== isDefined(matches[1][2]);
+    const ambiguousYear = oneYear && Math.abs(months[0] - months[1]) === aliases.length - 1;
 
-    if (!isValid(now) || matches.some(match => isDefined(match[2]) && match[2].startsWith('0'))) {
-        return language;
+    if (!isValid(now) || ambiguousYear || matches.some(match => isDefined(match[2]) && match[2].startsWith('0'))) {
+        return patterns.clarify;
     }
 
-    const [period, previousPeriod] = matches.map(match => {
-        const month = aliases.findIndex(names => names.split('|').includes(match[1].toLowerCase()));
-        const year = isDefined(sharedYear) ? Number(match[2] ?? sharedYear) : now.getFullYear() - Number(month > now.getMonth());
+    const [period, previousPeriod] = months.map((month, index) => {
+        const year = isDefined(sharedYear) ? Number(matches[index][2] ?? sharedYear) : now.getFullYear() - Number(month > now.getMonth());
 
         return monthRange(new Date(year, month, 1));
     });
 
     if (period.from === previousPeriod.from || period.from > today || previousPeriod.from > today) {
-        return language;
+        return patterns.clarify;
     }
 
     return { tool: FinanceChatToolEnum.COMPARE_PERIODS, language, parameters: { period, previousPeriod, kind: SpendingKindEnum.EXPENSE } };
@@ -164,7 +172,7 @@ const spending = (question: string, locale: (typeof LOCALES)[number]): FinanceDi
 
 export const resolveFinanceSpendingLookup = (
     input: Pick<FinanceChatAskInterface, 'question' | 'history' | 'today'>
-): FinanceDirectLookupInterface | LanguageEnum | null => {
+): FinanceDirectLookupInterface | string | null => {
     const question = input.question.trim().replace(/^¿/u, '').replace(/[?.!]+$/u, '').trimEnd().replaceAll(/\s+/gu, ' ');
 
     for (const locale of LOCALES) {
@@ -174,14 +182,14 @@ export const resolveFinanceSpendingLookup = (
             const previous = input.history.at(-1)?.spendingScope;
 
             if (!isDefined(previous)) {
-                return language;
+                return FINANCE_PERIOD_CLARIFICATION[language];
             }
 
             const { kind, filter, groupBy, monthStart } = previous;
             const start = parseISO(monthStart);
 
             if (!isValid(start) || start.getDate() !== 1) {
-                return language;
+                return FINANCE_PERIOD_CLARIFICATION[language];
             }
 
             return {

@@ -101,17 +101,22 @@ describe('direct spending lookups', () => {
         expect(lookup('Compare spending December 2024 vs December 2023')).toMatchObject({
             parameters: { period: { from: '2024-12-01' }, previousPeriod: { from: '2023-12-01' } }
         });
+        expect(lookup('Compare spending January 2026 and December 2025')).toMatchObject({
+            parameters: { period: { from: '2026-01-01' }, previousPeriod: { from: '2025-12-01' } }
+        });
         expect(lookup('Compare spending in January with December')).toMatchObject({
             parameters: { period: { from: '2026-01-01' }, previousPeriod: { from: '2025-12-01' } }
         });
     });
 
     it.each([
+        'Compare spending in January 2026 with December',
+        'Compare spending in December with January 2026',
         'Compare spending May vs May',
         'Compare spending May 0010 vs April',
         'Compare spending May 2030 vs April'
     ])('requests clarification for an invalid month pair in %s', question => {
-        expect(lookup(question)).toBe(LanguageEnum.EN);
+        expect(lookup(question)).toBe('Which two months should I compare? Include the year for each.');
     });
 
     it.each([
@@ -131,10 +136,27 @@ describe('direct spending lookups', () => {
         const first = { question: 'What did I spend on food last month?', answer: '€500', spendingScope: january };
         const last = { question: 'What is my balance?', answer: '€999' };
 
-        expect(resolveFinanceSpendingLookup({ question: 'And the month before?', today: '2026-06-15', history: [first, last] })).toBe(LanguageEnum.EN);
+        expect(resolveFinanceSpendingLookup({ question: 'And the month before?', today: '2026-06-15', history: [first, last] })).toBe('Which month and spending should I look up?');
     });
 
     it.each([
+        'What was my largest transaction this month?',
+        'How much did I spend on food in the last month?',
+        'How much did I spend on food so far this month?',
+        'How much did I spend on food on average per month this year?',
+        'How much did I spend at Studio 54 with my Revolut card this year?',
+        'How much did I spend on housing without utilities last month?',
+        'What did I spend on travel including flights last month?',
+        'How much did I spend on food plus drinks last month?',
+        'How much did I spend on food each week last month?',
+        'Скільки я витратила на їжу в середньому цього року?',
+        'Скільки я витратив на подорожі карткою Revolut цього місяця?',
+        'Wie viel habe ich diesen Monat für Essen mit meiner Revolut Karte ausgegeben?',
+        'Wie viel habe ich dieses Jahr für Essen pro Monat ausgegeben?',
+        'Combien ai-je dépensé en courses par semaine ce mois-ci ?',
+        'Combien ai-je dépensé en voyages avec ma carte Revolut cette année ?',
+        '¿Cuánto gasté en comida de media este año?',
+        '¿Cuánto gasté en viajes con mi tarjeta Revolut el mes pasado?',
         'How much did I spend on food and travel last month?',
         'How much did I spend at Coffee in March this year?',
         'How much did I spend on rent this month vs last month?',

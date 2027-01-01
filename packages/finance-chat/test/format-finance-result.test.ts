@@ -117,11 +117,11 @@ describe('finance tool answers', () => {
     });
 
     it.each([
-        [LanguageEnum.EN, 'Largest purchase'],
-        [LanguageEnum.DE, 'Größter Einkauf'],
-        [LanguageEnum.UK, 'Найбільша покупка'],
-        [LanguageEnum.FR, 'Achat le plus élevé'],
-        [LanguageEnum.ES, 'Mayor compra']
+        [LanguageEnum.EN, 'Largest purchase after refunds'],
+        [LanguageEnum.DE, 'Größter Einkauf nach Abzug von Erstattungen'],
+        [LanguageEnum.UK, 'Найбільша покупка після вирахування повернень'],
+        [LanguageEnum.FR, 'Plus gros achat, remboursements déduits'],
+        [LanguageEnum.ES, 'Mayor compra tras descontar los reembolsos']
     ] as const)('labels a largest purchase only when requested in %s', (language, heading) => {
         const result = makeResult({
             summary: [],

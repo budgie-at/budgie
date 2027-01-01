@@ -18,6 +18,7 @@ import { formatFinanceResult } from '../../tool/utils/format-finance-result.util
 import { formatFinanceStarterAnswer } from '../../tool/utils/format-finance-starter-answer.util';
 import { FINANCE_CHAT_LANGUAGE_NAME } from '../constant/finance-chat-language-name.constant';
 import { FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
+import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarification.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
@@ -326,17 +327,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return yield* ChatTimeoutError.make();
         });
 
-        const clarifyPeriod = (language: LanguageEnum): FinanceChatEvent => ({
-            type: FinanceChatEventEnum.ANSWER_DONE,
-            sources: [],
-            text: {
-                [LanguageEnum.EN]: 'Which month and spending should I look up?',
-                [LanguageEnum.UK]: 'За який місяць і які витрати показати?',
-                [LanguageEnum.DE]: 'Für welchen Monat und welche Ausgaben soll ich nachsehen?',
-                [LanguageEnum.FR]: 'Quel mois et quelles dépenses souhaitez-vous consulter ?',
-                [LanguageEnum.ES]: '¿Qué mes y qué gastos quieres consultar?'
-            }[language]
-        });
+        const clarifyPeriod = (text: string): FinanceChatEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text });
 
         const directEvents = (lookup: FinanceDirectLookupInterface, result: FinanceToolResultInterface): readonly FinanceChatEvent[] => {
             const { previous, tool, parameters, language } = lookup;
@@ -352,7 +343,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 scope.tagId !== previous.tagId ||
                 scope.filter?.toLowerCase() !== previous.filter?.toLowerCase()
             )) {
-                return [clarifyPeriod(language)];
+                return [clarifyPeriod(FINANCE_PERIOD_CLARIFICATION[language])];
             }
 
             const answer = lookup.starter === true

@@ -108,17 +108,16 @@ const resultLabels = (text: ReturnType<typeof translator>) => {
     };
     const history = text('Insufficient history.', 'Бракує історії.', 'Zu wenig Daten.', 'Historique insuffisant.', 'Falta historial.');
 
-    const savings = text(
-        'Only with savings',
-        'Лише із заощадженнями',
-        'Nur mit Ersparnissen',
-        'Avec votre épargne uniquement',
-        'Solo con ahorros'
-    );
     const changes = text('Largest changes', 'Найбільші зміни', 'Größte Änderungen', 'Principales variations', 'Mayores cambios');
-    const largest = text('Largest purchase', 'Найбільша покупка', 'Größter Einkauf', 'Achat le plus élevé', 'Mayor compra');
+    const largest = text(
+        'Largest purchase after refunds',
+        'Найбільша покупка після вирахування повернень',
+        'Größter Einkauf nach Abzug von Erstattungen',
+        'Plus gros achat, remboursements déduits',
+        'Mayor compra tras descontar los reembolsos'
+    );
 
-    return { active, bank, saved, income, spent, left, months, history, changes, largest, savings };
+    return { active, bank, saved, income, spent, left, months, history, changes, largest };
 };
 
 const starterNotice = (tool: FinanceChatToolEnum, note: string | null, text: ReturnType<typeof translator>) => {

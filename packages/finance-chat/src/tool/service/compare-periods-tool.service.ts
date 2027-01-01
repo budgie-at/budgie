@@ -85,6 +85,17 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             return { ...resolved, to, label: formatFinancePeriodLabel(resolved.from, to) };
         };
 
+        const alignPeriod = (period: ReturnType<typeof resolveToDate>, other: ReturnType<typeof resolveToDate>) => {
+            if (period.isToDate || !other.isToDate) {
+                return period;
+            }
+
+            const matchedEnd = endOfDay(addDays(period.from, differenceInCalendarDays(other.to, other.from)));
+            const to = min([period.to, matchedEnd]);
+
+            return { ...period, to, label: formatFinancePeriodLabel(period.from, to) };
+        };
+
         return makeFinanceToolDefinition(
             FinanceChatToolEnum.COMPARE_PERIODS,
             FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.COMPARE_PERIODS],
@@ -92,10 +103,10 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             Effect.fn('ComparePeriodsTool.run')(function* (args: typeof argumentsSchema.Type) {
                 const context = yield* toolContextService.load();
                 const kind = args.kind ?? SpendingKindEnum.EXPENSE;
-                const current = resolveToDate(args.period, context.now);
-                const previousFull = resolveToDate(args.previousPeriod, context.now);
-                const matchedEnd = endOfDay(addDays(previousFull.from, differenceInCalendarDays(current.to, current.from)));
-                const previousTo = current.isToDate && !previousFull.isToDate ? min([matchedEnd, previousFull.to]) : previousFull.to;
+                const first = resolveToDate(args.period, context.now);
+                const second = resolveToDate(args.previousPeriod, context.now);
+                const current = alignPeriod(first, second);
+                const previous = alignPeriod(second, first);
                 const baseFilters = { ...DEFAULT_TRANSACTION_FILTER };
                 const currentOutcome = yield* nameResolverService.resolveFilters(
                     args.filter ?? null,
@@ -111,7 +122,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     return buildUnmatchedFilterResult(current);
                 }
 
-                const previousFilters = { ...currentOutcome.filters, date: { from: previousFull.from, to: previousTo } };
+                const previousFilters = { ...currentOutcome.filters, date: { from: previous.from, to: previous.to } };
                 const hasFilter = isDefined(currentOutcome.name);
                 const [currentTotals, previousTotals, currentGroups, previousGroups] = yield* Effect.all(
                     [
@@ -154,12 +165,10 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                               },
                               { key: 'change', value: formatChange(mover.current, mover.previous, context.formatAmount) }
                           ]),
-                    resolvedPeriod: [current.label, formatFinancePeriodLabel(previousFull.from, previousTo)].join(
-                        FINANCE_TOOL_PERIOD_VERSUS
-                    ),
+                    resolvedPeriod: [current.label, previous.label].join(FINANCE_TOOL_PERIOD_VERSUS),
                     periods: [
                         { from: current.from, to: current.to },
-                        { from: previousFull.from, to: previousTo }
+                        { from: previous.from, to: previous.to }
                     ],
                     resolvedNames: [currentOutcome.name].filter(isDefined),
                     note: null,

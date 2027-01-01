@@ -45,11 +45,8 @@ const compare = ({ get, periods, rows, income, spent, changes }: ReturnType<type
     );
 };
 
-const summary = (
-    { get, text, rows, period, starter, income, spent, result }: ReturnType<typeof context>,
-    input: unknown,
-    filtered: boolean
-) => {
+const summary = (data: ReturnType<typeof context>, input: unknown, filtered: boolean) => {
+    const { get, text, rows, period, starter, income, spent, result } = data;
     const requestedGroupBy = isPlainRecord(input) ? input['groupBy'] : null;
     const group = get('group_by') || requestedGroupBy;
     const groups = new Map<unknown, string>([
@@ -124,10 +121,9 @@ const recurring = ({ text, get, rows, starter, note, rateWarning }: ReturnType<t
 };
 
 const transactions = ({ rows, text, note, period, income, spent, largest }: ReturnType<typeof context>, input: unknown) => {
+    const heading = isPlainRecord(input) && input['largest'] === true && largest;
     const extra = text('More matches…', 'Є ще збіги…', 'Weitere Treffer…', 'Autres résultats…', 'Más resultados…');
     const items = rows.map(row => line(row('date'), row('title'), row('type') === 'income' ? income : spent, row('amount'), row('inBase')));
-
-    const heading = isPlainRecord(input) && input['largest'] === true && largest;
 
     return isNotEmptyArray(rows) ? lines(line(heading, period), ...items, note === FINANCE_TOOL_NOTE.MORE_MATCHES && extra) : null;
 };
@@ -164,7 +160,14 @@ const accounts = (data: ReturnType<typeof context>) => {
     return lines(assets(data), ...balances);
 };
 
-const coverage = ({ text, get, left, bank, saved, savings }: ReturnType<typeof context>) => {
+const coverage = ({ text, get, left, bank, saved }: ReturnType<typeof context>) => {
+    const savings = text(
+        'Only with savings',
+        'Лише із заощадженнями',
+        'Nur mit Ersparnissen',
+        'Avec votre épargne uniquement',
+        'Solo con ahorros'
+    );
     const price = text('Price', 'Ціна', 'Preis', 'Prix', 'Precio');
     const before = text('Before bills', 'До сплати рахунків', 'Vor Abzug der Rechnungen', 'Avant les factures', 'Antes de pagar facturas');
     const covered = text('Covered', 'Коштів вистачає', 'Gedeckt', 'Couvert', 'Cubierto');
