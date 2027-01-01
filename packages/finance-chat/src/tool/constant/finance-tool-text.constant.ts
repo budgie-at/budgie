@@ -16,7 +16,7 @@ export const FINANCE_TOOL_DESCRIPTION = {
     [FinanceChatToolEnum.MONEY_CHECK]:
         'The whole financial picture: net worth, savings, debts, monthly income, spending and what is left over, how long the money lasts, with and without income, and categories where spending grew. Use for job loss, debts, unusual spending and health checks. With a price, only compare current balances before bills, never recommend a purchase.',
     [FinanceChatToolEnum.SPENDING_TREND]:
-        'Spending, income and left over money for each of the last 6 months with the monthly average. Use it for by month, trends, averages, the share of income saved and charts over time.',
+        'Recorded spending, income and money left for up to 6 calendar months, including entries dated later this month. The average and peak cover completed months only. Use it for by month, trends, averages, the share of income saved and charts over time.',
     [FinanceChatToolEnum.SAVINGS_PLAN]:
         'When a savings target is reached, or how much to save each month to reach it in time. Use it only when the user names a target amount.'
 } as const satisfies Record<FinanceChatToolEnum, string>;

@@ -1,5 +1,4 @@
 import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
-import { endOfDay } from 'date-fns/endOfDay';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { format } from 'date-fns/format';
 import { startOfMonth } from 'date-fns/startOfMonth';
@@ -46,7 +45,7 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                 const context = yield* toolContextService.load();
                 const currentMonth = startOfMonth(context.now);
                 const from = subMonths(currentMonth, monthCount - 1);
-                const to = endOfDay(context.now);
+                const to = endOfMonth(currentMonth);
                 const period = { from, to, label: formatFinancePeriodLabel(from, to) };
                 const outcome = yield* nameResolverService.resolveFilters(
                     args.filter ?? null,
@@ -66,23 +65,26 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                     Array.from({ length: monthCount }, (_, index) => subMonths(currentMonth, monthCount - 1 - index)),
                     month =>
                         spendingQuery
-                            .totals({ ...outcome.filters, date: { from: month, to: month.getTime() === currentMonth.getTime() ? to : endOfMonth(month) } }, context.instrumentId)
+                            .totals({ ...outcome.filters, date: { from: month, to: endOfMonth(month) } }, context.instrumentId)
                             .pipe(Effect.map((totals): RunwaySeriesRowInterface => ({ month: format(month, 'yyyy-MM'), ...totals }))),
                     { concurrency: 'unbounded' }
                 );
                 const firstUsedIndex = allMonths.findIndex(({ income, expense }) => income !== 0 || expense !== 0);
                 const months = firstUsedIndex === -1 ? [] : allMonths.slice(firstUsedIndex);
                 const fullMonths = months.slice(0, -1);
+                const peak = [...fullMonths].sort((first, second) => second.expense - first.expense).at(0);
                 const isWholeSpending = !isDefined(outcome.name);
                 const averageSpent = average(fullMonths.map(month => month.expense));
                 const averageIncome = average(fullMonths.map(month => month.income));
                 const averageSaved = averageIncome - averageSpent;
                 const result: FinanceToolResultInterface = {
-                    summary: isEmptyArray(fullMonths)
+                    summary: !isDefined(peak)
                         ? []
                         : [
                               { key: 'full_months', value: String(fullMonths.length) },
                               { key: 'average_spent_per_month', value: context.formatAmount(averageSpent) },
+                              { key: 'peak_month', value: peak.month },
+                              { key: 'peak_spent', value: context.formatAmount(peak.expense) },
                               ...(isWholeSpending
                                   ? [
                                         { key: 'average_income_per_month', value: context.formatAmount(averageIncome) },
@@ -93,8 +95,8 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                                   ? [{ key: 'left_over_share', value: `${Math.round((averageSaved / averageIncome) * 100)}% of income` }]
                                   : [])
                           ],
-                    rows: [...months].reverse().map(({ month, expense, income }, index) => [
-                        { key: 'month', value: index === 0 ? `${month} so far` : month },
+                    rows: [...months].reverse().map(({ month, expense, income }) => [
+                        { key: 'month', value: month },
                         { key: 'spent', value: context.formatAmount(expense) },
                         ...(isWholeSpending
                             ? [

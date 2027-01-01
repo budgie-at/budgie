@@ -4,11 +4,12 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
+import { FinancePeriodEnum } from '../../engine/enum/finance-period.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
@@ -41,6 +42,32 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             kind: SpendingKindArgumentSchema,
             filter: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.SPENDING_FILTER }))
         });
+
+        const topCategoryShare = (args: typeof argumentsSchema.Type, groups: readonly SpendingGroupInterface[], total: number) => {
+            const largest = groups.at(0);
+
+            if (
+                args.period !== FinancePeriodEnum.THIS_MONTH ||
+                (args.kind ?? SpendingKindEnum.EXPENSE) !== SpendingKindEnum.EXPENSE ||
+                (args.groupBy ?? FinanceGroupByEnum.CATEGORY) !== FinanceGroupByEnum.CATEGORY ||
+                isNotEmptyString(args.filter?.trim()) ||
+                !isDefined(largest) ||
+                !isPositiveNumber(total)
+            ) {
+                return [];
+            }
+
+            const smallestVisibleShare = 0.001;
+            const share = largest.amount / total;
+            const fractionDigits = Math.abs(share) < 0.1 ? 1 : 0;
+            const formatted = new Intl.NumberFormat('en-US', {
+                style: 'percent',
+                minimumFractionDigits: fractionDigits,
+                maximumFractionDigits: fractionDigits
+            }).format(share);
+
+            return [{ key: 'top_category_share', value: isPositiveNumber(share) && share < smallestVisibleShare ? '<0.1%' : formatted }];
+        };
 
         const loadGroups = {
             [FinanceGroupByEnum.CATEGORY]: (kind, filters, context) =>
@@ -126,7 +153,8 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },
-                        { key: 'total', value: context.formatAmount(useMerchantGroups ? keptTotal : kindTotal) }
+                        { key: 'total', value: context.formatAmount(useMerchantGroups ? keptTotal : kindTotal) },
+                        ...topCategoryShare(args, sortedGroups, kindTotal)
                     ],
                     rows: sortedGroups.map(group => [
                         { key: 'name', value: group.title ?? FINANCE_TOOL_UNTITLED[shownGroupBy] },

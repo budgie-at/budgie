@@ -33,7 +33,7 @@ describe('finance chat runtime registration', () => {
     freezeDateClock(FINANCE_NOW);
 
     it.effect.each([
-        { prompt: 'What did I spend the most on this month?', tool: FinanceChatToolEnum.SPENDING_SUMMARY, facts: ['Food', '€130.00'] },
+        { prompt: 'What did I spend the most on this month?', tool: FinanceChatToolEnum.SPENDING_SUMMARY, facts: ['Food', '€130.00', '€170.00', '76%'] },
         { prompt: 'Am I on budget?', tool: FinanceChatToolEnum.BUDGET_STATUS, facts: ['€170.00', '€1,000.00', '€818.00'] },
         { prompt: 'Which bills are coming up?', tool: FinanceChatToolEnum.RECURRING_CHARGES, facts: ['NETFLIX', '€12.00'] },
         { prompt: 'Show my spending by month.', tool: FinanceChatToolEnum.SPENDING_TREND, facts: ['€170.00', '€260.00'] }

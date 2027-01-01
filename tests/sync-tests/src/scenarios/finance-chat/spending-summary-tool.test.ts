@@ -17,7 +17,7 @@ describe('SPENDING_SUMMARY tool', () => {
             const result = yield* tool.run({ period: 'THIS_MONTH' });
             const unmatched = yield* tool.run({ period: 'THIS_MONTH', filter: 'biggest expenses' });
 
-            expect(toFieldRecord(result.summary)).toEqual({ kind: 'expense', total: '€170.00' });
+            expect(toFieldRecord(result.summary)).toEqual({ kind: 'expense', total: '€170.00', top_category_share: '76%' });
             expect(result.rows.map(toFieldRecord)).toEqual([
                 { name: 'Food', amount: '€130.00', count: '2' },
                 { name: 'Transport', amount: '€40.00', count: '1' }

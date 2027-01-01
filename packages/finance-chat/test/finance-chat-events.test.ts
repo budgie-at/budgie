@@ -136,6 +136,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const isOver = status === BudgetPaceStatusEnum.OVER;
             const spent = isOver ? '€115.00' : '€75.00';
             const left = isOver ? '-€15.00' : '€25.00';
+            const balance = isOver ? 'You’re €15.00 short.' : 'You have €25.00 left.';
             const result = makeResult({
                 budgetPace: status,
                 summary: [
@@ -148,7 +149,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const events = yield* runBudgetStarter('Am I over budget?', result);
 
             expect(events.at(-1)).toMatchObject(
-                answerDone(`${verdict} You’ve spent ${spent} of €100.00. After upcoming bills and reserves, the balance is ${left}.`)
+                answerDone(`${verdict} You’ve spent ${spent} of €100.00. ${balance}`)
             );
         })
     );
