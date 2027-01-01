@@ -53,6 +53,7 @@ export const DatabaseRestoreScreen = () => {
                     InsufficientStorageError: () => Effect.succeed(t`Not enough free storage to extract this backup.`),
                     UnsupportedBackupError: error => Effect.succeed(t(getUnsupportedBackupMessage(error)))
                 }),
+                Effect.tapDefect(() => Effect.logError('Unexpected database restore failure')),
                 Effect.catchCause(() => Effect.succeed(t`Could not restore this backup`)),
                 Effect.tap(nextBackupError => Effect.sync(() => void setBackupError(nextBackupError))),
                 Effect.provide([loggerLayer, Reactivity.layer, cloudSyncStateStoreLayer, DatabaseSwapService.layer]),
