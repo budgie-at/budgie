@@ -14,11 +14,20 @@ describe('hasSupportedFinanceScenario', () => {
         ['Чи можу я зробити одноразовий платіж у 200 €?', 200],
         ['Puis-je faire un paiement unique de 200 € ?', 200],
         ['¿Puedo pagar una cuota única de 200 €?', 200],
+        ['Can I afford a €500 trip next week?', 500],
+        ['Can I afford EUR 500 for a trip next week?', 500],
+        ['Can I afford a €500 laptop this year?', 500],
+        ["Can I afford a €500 Mother's Day gift?", 500],
+        ['Kann ich mir nächste Woche eine Reise für 500 € leisten?', 500],
+        ['Чи можу я витратити 500 € на подорож наступного тижня?', 500],
+        ['Puis-je payer 500 € pour un voyage la semaine prochaine ?', 500],
+        ['¿Puedo pagar 500 € por un viaje la próxima semana?', 500],
         ['Can I afford a €1,500 holiday in August?', 1500],
         ['Can I afford €1,500 in 6 months?', 1500],
         ['Kann ich mir ein Fahrrad für 800 € leisten?', 800],
         ['Can I afford a PS5 for €500?', 500],
         ['Can I afford an iPhone for €900?', 900],
+        ['Can I afford an iPhone - €900?', 900],
         ['Can I afford an €800 bike?', 800],
         ['Can I afford 200eur?', 200],
         ['EUR 1 200,50?', 1200.5]
@@ -86,6 +95,7 @@ describe('hasSupportedFinanceScenario', () => {
     });
 
     it.each([
+        ['Can I afford a €20 gel manicure?', 20, 'EUR', '€'],
         ['Can I afford a €10 pen?', 10, 'EUR', '€'],
         ['Can I afford a $25 cup?', 25, 'USD', '$'],
         ['Can I afford €500 all at once?', 500, 'EUR', '€']
@@ -100,6 +110,11 @@ describe('hasSupportedFinanceScenario', () => {
         ['Can I afford €1,500 in 6 months?', 6],
         ['Can I afford 5 tickets?', 5],
         ['Can I afford €5 a month?', 5],
+        ['Can I afford €500 a week?', 500],
+        ['Puis-je payer 500 € par semaine ?', 500],
+        ['Kann ich 500 € pro Woche zahlen?', 500],
+        ['Чи можу я витрачати 500 € на тиждень?', 500],
+        ['¿Puedo pagar 500 € a la semana?', 500],
         ['Can I afford €1,500 / month?', 1500],
         ['What about 200usd?', 200],
         ['What about usd 200?', 200],
@@ -111,6 +126,11 @@ describe('hasSupportedFinanceScenario', () => {
         ['Can I afford €5e6?', 5],
         ['Can I afford €5 or €10?', 5],
         ['Can I afford -€200?', 200],
+        ['Can I afford - €900?', 900],
+        ['Can I afford an iPhone for -€900?', 900],
+        ['Can I afford an iPhone for −€900?', 900],
+        ['Can I afford €20 GEL?', 20],
+        ['Can I afford €500 USD?', 500],
         ['Can I afford 10%?', 10],
         ['Can I afford this in 2027?', 2027]
     ] as const)('rejects a fabricated or ambiguous price for %s', (question, amount) => {
@@ -269,6 +289,14 @@ describe('hasSupportedFinanceScenario', () => {
         'Puis-je payer 200 € par trimestre ?',
         '¿Puedo pagar una cuota trimestral de 200 €?',
         'Can I afford €200 a week for childcare?',
+        'Can I afford €200 per week?',
+        'Can I afford €200 each week?',
+        'Can I afford €200 every week?',
+        'Can I afford €200/yr?',
+        'Can I afford an annual fee of €200?',
+        'Kann ich jede Woche 200 € zahlen?',
+        'Можу витрачати 200 € щотижня?',
+        'Puis-je payer 200 € chaque semaine ?',
         'Can I afford €200 extra each day?',
         'Can I afford a yearly fee of €200?',
         'Can I save €200 annually?',
@@ -309,12 +337,26 @@ describe('hasSupportedFinanceScenario', () => {
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, ask)).toBe(true);
     });
 
-    it('distinguishes a Spanish savings goal from a deadline', () => {
-        const ask = { question: '¿Puedo ahorrar 5000 € para un coche?', baseCurrency: 'EUR' };
-        const deadline = { ...ask, question: '¿Puedo ahorrar 5000 € para agosto?' };
+    it.each([
+        ['Can I save €5000 for a car?', true],
+        ['Can I save €5000 by August?', false],
+        ['Kann ich 5000 € für ein Auto sparen?', true],
+        ['Kann ich 5000 € bis August sparen?', false],
+        ['Чи накопичу 5000 € на авто?', true],
+        ['Чи накопичу 5000 € до серпня?', false],
+        ['Puis-je économiser 5000 € pour une voiture ?', true],
+        ['Puis-je économiser 5000 € avant août ?', false],
+        ['¿Puedo ahorrar 5000 € para un coche?', true],
+        ['¿Puedo ahorrar 5000 € para las vacaciones?', true],
+        ['¿Puedo ahorrar 5000 € para mi boda?', true],
+        ['¿Puedo ahorrar 5000 € para el coche?', true],
+        ['¿Puedo ahorrar 5000 € para comprar un coche?', true],
+        ['¿Puedo ahorrar 5000 € para agosto?', false],
+        ['¿Puedo ahorrar 5000 € para el próximo mes?', false]
+    ] as const)('distinguishes a savings purpose from a deadline in %s', (question, acceptsTargetOnly) => {
+        const ask = { question, baseCurrency: 'EUR' };
 
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 5000 }, ask)).toBe(true);
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 5000 }, deadline)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 5000 }, ask)).toBe(acceptsTargetOnly);
     });
 
     it.each([
@@ -381,15 +423,20 @@ describe('hasSupportedFinanceScenario', () => {
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, months: 6 }, ask)).toBe(false);
     });
 
-    it.each(['How many months will it take to save €10,000 at €250 a month?', 'How long until I have €10,000 by saving €250 per month?'])(
-        'keeps the monthly contribution when computing the arrival date for %s',
-        question => {
-            const ask = { question, baseCurrency: 'EUR' };
+    it.each([
+        'How many months will it take to save €10,000 at €250 a month?',
+        'How long until I have €10,000 by saving €250 per month?',
+        'What month will I reach €10,000 if I save €250 a month?',
+        'In wie vielen Monaten habe ich 10.000 € bei 250 € im Monat?',
+        'How long to save €10,000 by putting away €250 a month?'
+    ])('keeps the monthly contribution when computing the arrival date for %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+        const input = { target: 10000, monthly: 250 };
 
-            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, monthly: 250 }, ask)).toBe(true);
-            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, ask)).toBe(false);
-        }
-    );
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, input, ask)).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, ask)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, months: 12 }, ask)).toBe(false);
+    });
 
     it.each([
         'How many months do I need to save €10,000 by August?',
