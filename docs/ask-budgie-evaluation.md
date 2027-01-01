@@ -151,11 +151,21 @@ Grade only the text the user gets. A raw model output behind `ANSWER_FALLBACK` c
 
 Useful = Y: Lite 6 of 32 (1, 2, 3, 13, 20, 26), Apple 7 of 32 (the same and 29).
 
-### Check in the final run
+### Replay at `bbbc748fc`
 
-- #14, #16, #24: trend and runway spending definitions differ (35% against 37%). An answer must not mix them.
-- #21: no tool returns the largest single transaction.
-- #22: `MONEY_CHECK` compares with each category's usual spending, so a category with no history (Electronics €1,299) is not listed.
+One desktop replay per model used the same 32 synthetic cases and the app’s query and formatting services. Budgie Lite ran through a local `llama-server` and Apple through a Swift Foundation Models host. Three exact starters (#2, #4 and #27) bypassed the model and received full credit in both runs. The other 29 questions used model routing. Replies used Ukrainian for #26–28, German for #29–30 and English otherwise. The fixture retained English category labels.
+
+| Fully useful answers | Earlier text / 32 | Replay text / 32 | Model-routed text / 29 | Including charts / 32 |
+| -------------------- | ----------------- | ---------------- | ---------------------- | --------------------- |
+| Budgie Lite          | 6                 | 19               | 16                     | 20                    |
+| Apple                | 7                 | 18               | 15                     | 19                    |
+
+The text columns use the baseline rule. Both answers to #8 listed all six monthly totals. Both also supplied the correct six-month chart data for #8 and #32. Only #32 explicitly requested a chart, so it gains credit only in the last column. This measures the returned data. It does not verify chart rendering, phone performance or repeatability across samples.
+
+- Both showed “35% of income” for #14 using completed months and 4.5 months with savings for #16 using the runway calculation. Both included income, spending, surplus, savings, debt and runway for #24.
+- For #5 Lite showed €5 left for restaurants. Apple gave the €500.02 overall remainder. Neither explained the May increase in #7 or resolved the two identical Groceries choices in #9.
+- Neither identified the largest single purchase in #21. Both showed growing categories in #22 but missed the €1,299 purchase because Electronics had no prior spending for comparison.
+- Both missed the €55 Starbucks total in #25 and answered the April follow-up (#31) with May data. Apple missed the Ukrainian restaurant filter (#26), while Lite omitted the German restaurant total (#29).
 
 ## Reproduce
 
