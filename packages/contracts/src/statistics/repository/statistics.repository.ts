@@ -194,16 +194,6 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
         const merchantTitleSql = sql<string>`COALESCE(NULLIF(${TransactionEntityTable.title}, ''), ${TransactionEntityTable.comment})`;
 
-        const buildMerchantBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
-            const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
-
-            return buildBreakdownQuery(db, { title: merchantTitleSql.as('merchant_title') }, amountSql)
-                .where(where)
-                .groupBy(merchantTitleSql)
-                .having(ne(amountSql, 0))
-                .orderBy(desc(amountSql));
-        };
-
         const buildAccountBreakdownQuery = (db: DB, defaultInstrumentId: number, where: SQL | undefined) => {
             const amountSql = buildRefundAwareBaseAmountSql(defaultInstrumentId);
 
@@ -666,12 +656,6 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         )
                     )
                 ),
-
-            getIncomeByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
-
-            getExpenseByMerchantQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
-                Db.query(db => buildMerchantBreakdownQuery(db, defaultInstrumentId, buildExpenseBreakdownWhere(filters))),
 
             getIncomeByAccountQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
                 Db.query(db => buildAccountBreakdownQuery(db, defaultInstrumentId, buildIncomeBreakdownWhere(filters))),
