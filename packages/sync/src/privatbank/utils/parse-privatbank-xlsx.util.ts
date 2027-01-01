@@ -4,11 +4,14 @@ import { getErrorMessage, isNotEmptyArray, isNotEmptyString } from '@rnw-communi
 
 import { SyncProviderEnum } from '../../core/enum/sync-provider.enum';
 import { SyncInvalidResponseError } from '../../core/error/sync-invalid-response.error';
+import { SyncStatementEmptyError } from '../../core/error/sync-statement-empty.error';
 import { kyivWallClockToEpochMilliseconds } from '../../core/utils/kyiv-wall-clock-to-epoch-milliseconds.util';
 
 import type { PrivatbankRowInterface } from '../interface/privatbank-row.interface';
 
 const DATA_START_ROW_INDEX = 2;
+const DATE_COLUMN_TITLES = new Set(['date', 'дата']);
+const CARD_COLUMN_TITLES = new Set(['card', 'картка', 'карта']);
 
 const createParseError = (message: string): SyncInvalidResponseError =>
     SyncInvalidResponseError.make({ provider: SyncProviderEnum.PRIVATBANK, message });
@@ -59,6 +62,9 @@ const mapRawRowToPrivatbankRow = ([
         balanceCurrency: String(balanceCurrency)
     }));
 
+const isStatementHeaderRow = ([dateTitle, , cardTitle]: unknown[]): boolean =>
+    DATE_COLUMN_TITLES.has(String(dateTitle).trim().toLowerCase()) && CARD_COLUMN_TITLES.has(String(cardTitle).trim().toLowerCase());
+
 export const parsePrivatbankXlsx = Effect.fn('parsePrivatbankXlsx')(function* (buffer: Uint8Array) {
     const { read, utils } = yield* Effect.promise(() => import('xlsx'));
     const workbook = yield* Effect.try({
@@ -75,7 +81,9 @@ export const parsePrivatbankXlsx = Effect.fn('parsePrivatbankXlsx')(function* (b
     const dataRows = rawRows.slice(DATA_START_ROW_INDEX);
 
     if (!isNotEmptyArray(dataRows)) {
-        return yield* createParseError('Privatbank XLSX file contains no data rows');
+        return yield* rawRows.slice(0, DATA_START_ROW_INDEX).some(isStatementHeaderRow)
+            ? SyncStatementEmptyError.make({})
+            : createParseError('Privatbank XLSX file contains no data rows');
     }
 
     return yield* Effect.forEach(dataRows, mapRawRowToPrivatbankRow);

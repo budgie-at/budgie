@@ -16,7 +16,7 @@ export const SearchablePageErrorState = ({ onRetry }: Props) => {
     return (
         <SearchablePageEmptyState
             icon={UserIconNameEnum.TriangleAlert}
-            title={t`Couldn’t load this list`}
+            title={t`Could not load`}
             description={t`Your data is safe. Reading it failed this time.`}
         >
             <Button

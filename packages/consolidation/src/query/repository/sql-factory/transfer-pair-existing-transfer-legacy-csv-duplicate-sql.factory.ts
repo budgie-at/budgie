@@ -17,6 +17,8 @@ import {
 import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
+import { HAS_NO_OTHER_TRANSFER_INCOME_SQL } from './transfer-pair-existing-transfer-income-guard-sql.factory';
+
 const LEGACY_CSV_DUPLICATE_TIME_WINDOW_SECONDS = 2 * 60 * 60 + 5 * 60;
 const ARCHIVED_SOURCE_EXPENSE_DUPLICATE_TIME_WINDOW_SECONDS = 7 * 60 * 60;
 
@@ -72,6 +74,7 @@ export const EXISTING_TRANSFER_LEGACY_CSV_DUPLICATE_CANDIDATES_SQL = scopedSql`S
                 LEFT JOIN mcc_categories income_mcc ON income_mcc.id = income_entry.mcc_category_id
                 WHERE ${LEGACY_CSV_EXISTING_TRANSFER_CONDITIONS_SQL}
                     AND income_account.id != target_account.id AND income_mcc.mcc_group_id = ${TRANSFER_MCC_GROUP_ID}
+                    AND ${HAS_NO_OTHER_TRANSFER_INCOME_SQL}
                 UNION ALL
                 SELECT 'AUTO_EXISTING_TRANSFER_CSV_INACTIVE_SOURCE_EXPENSE_DUPLICATE' as confidenceBucket, existing_transfer.id as existingTransferId,
                     existing_transfer.title as existingTransferTitle, expense_tx.id as duplicateTransactionId, expense_tx.title as duplicateTransactionTitle,

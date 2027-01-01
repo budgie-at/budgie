@@ -3875,6 +3875,7 @@ msgstr "Не вдалося вийти з родини"
 msgid "Could not link payouts"
 msgstr "Не вдалося пов'язати виплати"
 
+#: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/ai/component/ai-model-storage/ai-model-storage.tsx
 msgid "Could not load"
 msgstr "Не вдалося завантажити"
@@ -4196,7 +4197,6 @@ msgstr "Не вдалося завантажити історію"
 msgid "Couldn't load iCloud backups"
 msgstr "Не вдалося завантажити резервні копії iCloud"
 
-#: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/transaction/components/transaction-picker-failure/transaction-picker-failure.tsx
 msgid "Couldn’t load this list"
@@ -5567,8 +5567,13 @@ msgstr "Функції"
 #: src/transaction/components/transaction-fee-field-icon/transaction-fee-field-icon.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 #: src/transaction/components/transaction-info-money-rows/transaction-info-money-rows.tsx
+#: src/transaction/hook/use-transfer-fees.hook.ts
 msgid "Fee"
 msgstr "Комісія"
+
+#: src/transaction/hook/use-transfer-fees.hook.ts
+msgid "Fee · {side}"
+msgstr "Комісія · {side}"
 
 #: src/transaction/hook/use-transaction-fee-label.hook.ts
 msgid "Fee {formattedAmount}"
@@ -9096,6 +9101,7 @@ msgid "Received"
 msgstr "Отримано"
 
 #: src/transaction/hook/use-convert-transfer-form.hook.ts
+#: src/transaction/hook/use-transfer-fees.hook.ts
 msgid "Receiving"
 msgstr "Отримання"
 
@@ -9149,6 +9155,10 @@ msgstr "Регулярні платежі"
 #: src/recurring/components/recurring-summary-card/recurring-summary-card.tsx
 msgid "Recurring income"
 msgstr "Регулярні доходи"
+
+#: src/recurring/components/recurring-detail-guard/recurring-detail-guard.tsx
+msgid "Recurring payment"
+msgstr "Регулярний платіж"
 
 #: src/recurring/components/recurring-form-title-field/recurring-form-title-field.tsx
 msgid "Recurring payment name"
@@ -9853,6 +9863,7 @@ msgid "Send an invitation with Messages"
 msgstr "Надіслати запрошення в Повідомленнях"
 
 #: src/transaction/hook/use-convert-transfer-form.hook.ts
+#: src/transaction/hook/use-transfer-fees.hook.ts
 msgid "Sending"
 msgstr "Надсилання"
 
@@ -11148,6 +11159,12 @@ msgstr "Це видалить запис, що очікує, без створе
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This response does not match an authorization started in Budgie. Start again."
 msgstr "Ця відповідь не відповідає авторизації, розпочатій у Budgie. Почніть знову."
+
+#: src/inzhur/hook/use-inzhur-statement-import.hook.ts
+#: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "This statement has no payments. Export it again with a longer date range."
+msgstr "У цій виписці немає платежів. Експортуйте її знову за довший період."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "This token already syncs one of your Monobank sections. Use the gear on its Home section to add accounts."

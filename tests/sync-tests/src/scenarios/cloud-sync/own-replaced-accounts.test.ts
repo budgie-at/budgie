@@ -6,6 +6,7 @@ import * as TestClock from 'effect/testing/TestClock';
 
 import { byExternalId } from '../../harness/cloud/merge-edits';
 import { makeFamilyZone, openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
+import { syncIdOf } from '../../harness/cloud/own-steps';
 import { queryRows } from '../../harness/cloud/share-harness';
 
 import type { OwnDevice } from '../../harness/cloud/own-devices';
@@ -108,6 +109,11 @@ const cases: readonly (readonly [string, Edit, Edit, Readonly<Record<string, num
 ];
 
 const ACCOUNTS = ['old-card', 'card', 'new-card', 'savings'];
+const PAYMENT_LINES = `SELECT concat_ws(' ', t.type, t.exchange_rate, 'from', sender.sync_id, 'to', receiver.sync_id, 'line', a.sync_id, e.amount / 1000000,
+        e.category_id, e.category_source) AS value
+    FROM transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id INNER JOIN accounts a ON a.id = e.account_id
+    LEFT JOIN accounts sender ON sender.id = t.from_account_id LEFT JOIN accounts receiver ON receiver.id = t.to_account_id
+    WHERE t.external_id = 'spent' AND t.deleted_at IS NULL`;
 const openPhones = Effect.fnUntraced(function* (shared: readonly string[] = ACCOUNTS, hasPartner = true) {
     const devices = yield* openOwnDevices(['a1', 'a2', 'a3', 'b1']);
     const [phone, tablet, later, partner] = devices;
@@ -379,5 +385,99 @@ it.effect('a duplicate that an older version removed stays removed when its acco
         yield* Effect.forEach([phone, tablet, later], ({ expectCount }) =>
             expectCount("transactions WHERE external_id = 'spent' AND deleted_at IS NULL", 0)
         );
+    })
+);
+
+const openTransfer = Effect.gen(function* () {
+    const phones = yield* openPhones();
+
+    yield* transfer(phones.phone);
+    yield* settleOwnDevices([phones.phone, phones.tablet, phones.partner]);
+
+    return phones;
+});
+
+for (const [role, account, readLine, readBalances] of [
+    [
+        'sender',
+        'new-card',
+        (amount: number) => `INCOME 1.0 from to savings line savings ${amount} USER`,
+        (amount: number) => ({ card: -3, savings: 10 + amount, 'old-card': -1 })
+    ],
+    [
+        'receiver',
+        'savings',
+        (amount: number) => `EXPENSE 1.0 from new-card to line new-card ${amount} USER`,
+        (amount: number) => ({ card: -3, 'new-card': -amount, 'old-card': -1 })
+    ]
+] as const) {
+    for (const isTabletLast of [true, false]) {
+        for (const isSlow of [false, true]) {
+            for (const isPhoneFirst of [true, false]) {
+                it.effect(
+                    `the ${role} of a transfer marked as external, a new amount ${isTabletLast ? 'made last' : 'made first'}, ${isSlow ? 'record by record' : 'at once'}, ${isPhoneFirst ? 'phone' : 'tablet'} first`,
+                    () =>
+                        Effect.gen(function* () {
+                            const { phone, tablet, later, partner } = yield* openTransfer;
+                            const devices = isPhoneFirst ? [phone, tablet] : [tablet, phone];
+                            const amount = isTabletLast ? 7 : 10;
+
+                            yield* makeEdits(
+                                [
+                                    [phone, device => device.external(account)],
+                                    [tablet, editAmount]
+                                ],
+                                isTabletLast
+                            );
+                            yield* isSlow ? deliverOneByOne(devices) : Effect.void;
+                            yield* expectMoney([...devices, partner, later], readBalances(amount));
+                            expect(phone.zone.records.get(yield* syncIdOf(phone, 'spent'))?.record.doc['CORE']?.[0]['type']).toBe(
+                                isTabletLast ? 'TRANSFER' : readLine(amount).split(' ')[0]
+                            );
+                            expect(yield* Effect.forEach([...devices, later], ({ column }) => column(PAYMENT_LINES))).toEqual(
+                                Array.from({ length: 3 }, () => [readLine(amount)])
+                            );
+                        })
+                );
+            }
+        }
+    }
+}
+
+it.effect('a new amount of a transfer holds when the other phone did not change its accounts', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, later, partner } = yield* openTransfer;
+
+        yield* makeEdits(
+            [
+                [tablet, editAmount],
+                [phone, device => device.comment('spent')]
+            ],
+            true
+        );
+        yield* expectMoney([phone, tablet, partner, later], { card: -3, 'new-card': -7, savings: 17, 'old-card': -1 });
+    })
+);
+
+it.effect('a transfer that an older version left on an external account leaves it with the next change on every phone', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, later, partner } = yield* openTransfer;
+
+        yield* makeEdits(
+            [
+                [phone, device => device.external('new-card')],
+                [tablet, editAmount]
+            ],
+            true
+        );
+        yield* settleOwnDevices([phone, tablet, partner]);
+        yield* phone.run(
+            `UPDATE transactions SET type = 'TRANSFER', from_account_id = (SELECT id FROM accounts WHERE sync_id = 'new-card') WHERE external_id = 'spent'`
+        );
+        yield* phone.edit(`INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, amount, exchange_rate)
+            SELECT 'old-line', 'personal', 'CREDIT', from_account_id, id, 7000000, 1 FROM transactions WHERE external_id = 'spent'`);
+        yield* phone.comment('spent');
+        yield* expectMoney([phone, tablet, partner, later], { card: -3, savings: 17, 'old-card': -1 });
+        yield* phone.expectCount(`transactions WHERE external_id = 'spent' AND type = 'INCOME' AND comment = 'lunch'`, 1);
     })
 );

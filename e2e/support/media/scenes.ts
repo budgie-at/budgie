@@ -191,6 +191,18 @@ async function openFinanceChat(ctx: Ctx, modelTimeout: number): Promise<void> {
     await b.expectId(ctx, 'FinanceChat.Composer.Input', modelTimeout);
 }
 
+async function awaitFinanceChatAnswer(ctx: Ctx): Promise<void> {
+    const sources = b.byId(ctx.screen, 'FinanceChat.Sources');
+    const retry = b.byId(ctx.screen, 'FinanceChat.QuickReply.RETRY');
+    for (let attempt = 0; attempt < 4; attempt++) {
+        await expect(sources.or(retry)).toBeVisible({ timeout: 120_000 });
+        if (await sources.isVisible()) return;
+        await retry.tap();
+        await expect(retry).toBeHidden({ timeout: 10_000 });
+    }
+    await expect(sources).toBeVisible({ timeout: 120_000 });
+}
+
 async function typeMerchant(ctx: Ctx, title: string): Promise<void> {
     await open(ctx, 'budgie://create-transaction/expense', 'TransactionForm.MerchantInput');
     await b.byId(ctx.screen, 'TransactionForm.MerchantInput').pressSequentially(title);
@@ -619,8 +631,8 @@ export const SCENES: Readonly<Record<string, Scene>> = {
         run: async ctx => {
             await openFinanceChat(ctx, 600_000);
             await b.tapId(ctx, 'FinanceChat.Suggestion.1');
-            await b.expectId(ctx, 'FinanceChat.Row.Assistant', 300_000);
-            await b.expectId(ctx, 'FinanceChat.Sources', 10_000);
+            await awaitFinanceChatAnswer(ctx);
+            await b.expectId(ctx, 'FinanceChat.Row.Assistant', 10_000);
         }
     },
     'finance-chat-model-1': {

@@ -30,7 +30,6 @@ export const FEATURE_METADATA = {
         'account-transfers',
         'transfer-pair-detection',
         'split-transactions',
-        'transaction-tags',
         'ai-transaction-suggestions',
         'refund-matching'
     ],

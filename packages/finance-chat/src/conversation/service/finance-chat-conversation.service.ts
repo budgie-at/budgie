@@ -253,7 +253,9 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         ChatGuardrailError: () => appendFailure(FinanceChatFailureEnum.GUARDRAIL, question),
                         DbError: () => appendFailure(FinanceChatFailureEnum.DATABASE, question)
                     }),
-                    Effect.catchDefect(() => appendFailure(FinanceChatFailureEnum.UNKNOWN, question)),
+                    Effect.catchDefect(defect =>
+                        Effect.logError(defect).pipe(Effect.andThen(appendFailure(FinanceChatFailureEnum.UNKNOWN, question)))
+                    ),
                     Effect.andThen(finishAnswer)
                 );
 

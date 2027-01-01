@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from 'bun:test';
 
-import { CategorySourceEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
+import { CategorySourceEnum, CurrencyEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
 
 import { applyTransferDestinationAmount } from '../src/transaction/utils/apply-transfer-destination-amount.util';
 import { buildTransferFeeEntries } from '../src/transaction/utils/build-transfer-fee-entries.util';
 import { buildTransferFormEntries } from '../src/transaction/utils/build-transfer-form-entries.util';
 import { convertTransactionToInput } from '../src/transaction/utils/convert-transaction-to-input.util';
 import { formatTransactionInfoAmount } from '../src/transaction/utils/format-transaction-info-amount.util';
+import { getTransferFeeBaseAmount } from '../src/transaction/utils/get-transfer-fee-base-amount.util';
+import { getTransferFeeFields } from '../src/transaction/utils/get-transfer-fee-fields.util';
+import { replaceTransferFee } from '../src/transaction/utils/replace-transfer-fee.util';
 import { resolveTransactionAmountEntries } from '../src/transaction/utils/resolve-transaction-amount-entries.util';
+import { selectStatisticsAmountTransaction } from '../src/transaction/utils/select-statistics-amount-transaction.util';
 
 import { buildAccount } from './fixture/build-account';
 import { buildIncomingTransaction } from './fixture/build-incoming-transaction';
@@ -89,24 +93,83 @@ describe('one-sided transfer', () => {
         expect(both.filter(entry => entry.accountId === 1)).toMatchObject([kept]);
         expect(both.find(entry => entry.accountId === 2)?.categoryId).toBeNull();
     });
+});
+
+describe('fees on transfer accounts', () => {
+    const swapped = { fromAccountId: 2, toAccountId: 1, amount: 25 };
+    const principal = buildTransferFormEntries([], { fromAccountId: 1, toAccountId: 2, amount: 25 }, 30);
+    const sending = { ...principal[0], type: TransactionEntryTypeEnum.FEE, amount: 2, categoryId: 7 };
+    const receiving = { ...principal[1], type: TransactionEntryTypeEnum.FEE, amount: 1, categoryId: 8 };
+    const second = { ...sending, amount: 1 };
 
     it.each([
-        { name: 'a fee on both sides', isFeeOnDestination: true, storedFromAccountId: 1, accountIds: [1, 2], saved: [3, 4] },
-        { name: 'a fee on the receiving side', isFeeOnDestination: true, storedFromAccountId: null, accountIds: [2], saved: [4] },
-        { name: 'a receiving fee edited after a swap', isFeeOnDestination: true, storedFromAccountId: 1, accountIds: [1], saved: [4] },
-        { name: 'a receiving fee left alone after a swap', isFeeOnDestination: true, storedFromAccountId: 1, accountIds: [2], saved: [4] },
-        { name: 'a fee on the sending side', isFeeOnDestination: false, storedFromAccountId: 1, accountIds: [1], saved: [3] }
-    ])('keeps $name on its side and values it again', ({ accountIds, isFeeOnDestination, saved, storedFromAccountId }) => {
-        const entries = accountIds.map(accountId => ({
-            ...incoming.entries[0],
-            accountId,
-            type: TransactionEntryTypeEnum.FEE,
-            baseInstrumentId: 3,
-            baseExchangeRate: 1,
-            baseAmount: 9
-        }));
-        const fees = buildTransferFeeEntries(entries, { fromAccountId: 3, toAccountId: 4 }, { isFeeOnDestination, storedFromAccountId });
+        { name: 'both sides', fees: [sending, receiving], saved: [3, 4] },
+        { name: 'the receiving side', fees: [receiving], saved: [4] },
+        { name: 'the sending side', fees: [sending], saved: [3] }
+    ])('keeps a fee on $name there and values it again', ({ fees, saved }) => {
+        const entries = [...principal, ...fees.map(fee => ({ ...fee, baseInstrumentId: 3, baseExchangeRate: 1, baseAmount: 9 }))];
+        const built = buildTransferFeeEntries(entries, { fromAccountId: 3, toAccountId: 4 });
 
-        expect(fees.map(({ accountId, baseAmount }) => [accountId, baseAmount])).toEqual(saved.map(accountId => [accountId, null]));
+        expect(built.map(({ accountId, baseAmount }) => [accountId, baseAmount])).toEqual(saved.map(accountId => [accountId, null]));
+    });
+
+    it('keeps the fee of a new transfer on the sender', () => {
+        expect(buildTransferFeeEntries([sending], swapped)).toMatchObject([{ accountId: 2, amount: 2 }]);
+    });
+
+    it.each([
+        { name: 'the sending fee next to a receiving one', fees: [receiving, sending], selected: 1 },
+        { name: 'the receiving fee next to a sending one', fees: [receiving, sending], selected: 0 },
+        { name: 'the first of two fees on one account', fees: [sending, second], selected: 0 },
+        { name: 'the second of two fees on one account', fees: [sending, second], selected: 1 }
+    ])('adds, edits or removes only $name', ({ fees, selected }) => {
+        const entries = [...principal, ...fees];
+        const fee = fees[selected];
+        const other = fees[1 - selected];
+        const field = getTransferFeeFields(entries)[selected];
+        const edited = replaceTransferFee(entries, field.index, fee.accountId, [{ ...fee, amount: 5 }]);
+
+        expect(field.entry).toBe(fee);
+        expect(edited).toEqual([...principal, ...fees.with(selected, { ...fee, amount: 5 })]);
+        expect(replaceTransferFee(edited, field.index, fee.accountId, [])).toEqual([...principal, other]);
+        expect(replaceTransferFee([...principal, other], 3, fee.accountId, [fee])).toEqual([...principal, other, fee]);
+    });
+
+    it('keeps both sides when retrying a failed save after swapping accounts', () => {
+        const fees = buildTransferFeeEntries([...principal, receiving, sending], swapped);
+        const retry = [...buildTransferFormEntries(principal, swapped, 30), ...fees];
+
+        expect(fees).toMatchObject([
+            { accountId: 1, amount: 1 },
+            { accountId: 2, amount: 2 }
+        ]);
+        expect(buildTransferFeeEntries(retry, swapped)).toEqual(fees);
+    });
+});
+
+describe('transfer fees in a category', () => {
+    const euro = buildAccount({
+        id: 2,
+        instrumentId: 2,
+        instrument: { ...account.instrument, id: 2, code: CurrencyEnum.EUR, symbol: '€' }
+    });
+    const fee = { ...incoming.entries[0], type: TransactionEntryTypeEnum.FEE, categoryId: 7, amount: 2_005_000 };
+    const foreign = { ...fee, account: euro, accountId: euro.id, amount: 1_000_000, baseInstrumentId: 1, baseAmount: 1_115_000 };
+    const transfer = { ...incoming, fromAccountId: euro.id, fromAccount: euro, entries: [...incoming.entries, fee, foreign] };
+
+    it('shows both matching fees in base currency, rounding each before adding', () => {
+        const selected = selectStatisticsAmountTransaction(transfer, [7]);
+        const { fees, fromEntry, toEntry } = resolveTransactionAmountEntries(selected, null);
+
+        expect(fromEntry).toBeNull();
+        expect(toEntry).toBeNull();
+        expect(fees?.map(entry => getTransferFeeBaseAmount(entry, 1, null))).toEqual([2_010_000, 1_120_000]);
+        expect(getTransferFeeBaseAmount(foreign, 3, { amount: 1_250_000, exchangeRate: 1.25 })).toBe(1_250_000);
+    });
+
+    it('keeps a single matching fee in its own currency', () => {
+        const selected = selectStatisticsAmountTransaction({ ...transfer, entries: [foreign, { ...fee, categoryId: 8 }] }, [7]);
+
+        expect(resolveTransactionAmountEntries(selected, null).fromEntry?.amount).toBe(foreign.amount);
     });
 });

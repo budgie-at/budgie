@@ -26,7 +26,6 @@ export const FEATURE_METADATA = {
         'budget-planning',
         'spending-analytics',
         'crypto-investment-tracking',
-        'recurring-payments-calendar',
         'home-screen-widgets',
         'sinking-funds'
     ],

@@ -10,6 +10,7 @@ import { SYNC_UNIT } from '../constant/sync-unit.constant';
 import { isSyncDocGone } from './is-sync-doc-gone.util';
 import { omitSyncFields } from './omit-sync-fields.util';
 import { readSyncLines } from './read-sync-lines.util';
+import { resolveExternalTransfer } from './resolve-external-transfer.util';
 
 import type { EncodedSyncFieldsType } from '../../mapping/type/encoded-sync-fields.type';
 import type { SyncDocType } from '../type/sync-doc.type';
@@ -71,6 +72,8 @@ export const resolveSyncAccounts = (
             : { ...doc, [SYNC_UNIT.GONE]: [{}, gone[1]], [PARENT]: [{}, doc[PARENT]?.[1] ?? gone[1]] };
     };
 
+    const isExternal = (syncId: unknown) => isString(syncId) && accounts.get(syncId)?.['isExternal']?.[0]['isExternal'] === true;
+
     const resolvePayment = (doc: SyncDocType): SyncDocType => {
         const [core, coreStamp] = doc[SYNC_UNIT.CORE] ?? [{}, NO_STAMP];
         const goneStamp = doc[SYNC_UNIT.GONE]?.[1] ?? NO_STAMP;
@@ -112,7 +115,7 @@ export const resolveSyncAccounts = (
                 return [syncId, resolveAccount(syncId, resolved)];
             }
 
-            return [syncId, recordType === TRANSACTION_TYPE ? resolvePayment(resolved) : resolved];
+            return [syncId, recordType === TRANSACTION_TYPE ? resolvePayment(resolveExternalTransfer(resolved, isExternal)) : resolved];
         })
     );
 };

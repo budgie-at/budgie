@@ -17,10 +17,14 @@ interface Props {
 export const TransactionInfoRecurringRow = ({ transactionId }: Props) => {
     const { t } = useLingui();
     const router = useRouter();
-    const { seriesId, isLoading } = useRecurringSeriesForTransaction(transactionId);
+    const { seriesId, isLoading, isFailed } = useRecurringSeriesForTransaction(transactionId);
     const handleViewRecurring = () => void router.push({ pathname: '/recurring/[id]', params: { id: String(seriesId) } });
 
     const isLinkedRowShown = isLoading || isDefined(seriesId);
+
+    if (isFailed) {
+        return null;
+    }
 
     return (
         <LoadingContent isLoading={isLoading}>

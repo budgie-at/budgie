@@ -26,13 +26,9 @@ export const FEATURE_METADATA = {
         'spending-analytics',
         'custom-categories',
         'expense-tracking',
-        'multi-currency',
-        'recurring-payments-calendar',
-        'database-backup',
         'family-sharing',
         'siri-budget-questions',
-        'sinking-funds',
-        'home-screen-widgets'
+        'sinking-funds'
     ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-09-02',

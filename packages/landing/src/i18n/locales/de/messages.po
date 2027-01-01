@@ -3405,7 +3405,6 @@ msgid "bank sync"
 msgstr "Bank-Sync"
 
 #: src/app/[lang]/changelog/page.tsx
-#: src/feature/constant/pillar-label.constant.ts
 msgid "Bank sync"
 msgstr "Banksynchronisation"
 
@@ -3521,6 +3520,10 @@ msgstr "Konten und Bargeld in EUR"
 #: src/app/[lang]/changelog/page.tsx
 msgid "Banks across the EU, such as Trade Republic and N26, sync on the device through your own Enable Banking application. After sign-in, budgie.at sends the result back to the app. Your transactions go straight from Enable Banking to your phone. Connecting to a bank can continue an existing account, keeping its history and syncing forward from its last transaction. Banks now show their logos."
 msgstr "Banken in der gesamten EU, etwa Trade Republic und N26, synchronisieren direkt auf dem Gerät über deine eigene Enable-Banking-Anwendung. Nach der Anmeldung schickt budgie.at das Ergebnis an die App zurück. Deine Transaktionen gehen direkt von Enable Banking auf dein Handy. Beim Verbinden mit einer Bank lässt sich ein bestehendes Konto fortführen: Der Verlauf bleibt erhalten, und es wird ab der letzten Transaktion weiter synchronisiert. Banken zeigen jetzt ihre Logos."
+
+#: src/feature/constant/pillar-label.constant.ts
+msgid "Banks and investments"
+msgstr "Banken und Investments"
 
 #: src/app/[lang]/features/bank-fee-tracking/page.tsx
 msgid "Banks charge for moving your own money. Budgie keeps that charge attached to the transfer instead of inventing a second expense."

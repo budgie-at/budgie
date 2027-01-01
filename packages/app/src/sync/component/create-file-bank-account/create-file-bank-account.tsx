@@ -16,6 +16,7 @@ import { toastOnFailure } from '../../../@generic/utils/toast-on-failure.util';
 import { useOnboardingRedirect } from '../../../onboarding/hook/use-onboarding-redirect.hook';
 import { FileImportStepEnum } from '../../enum/file-import-step.enum';
 import { useAccountSelection } from '../../hook/use-account-selection.hook';
+import { toastOnEmptyStatement } from '../../utils/toast-on-empty-statement.util';
 import { CreateFileBankAccountFooter } from '../create-file-bank-account-footer/create-file-bank-account-footer';
 import { FileImportReviewStep } from '../file-import-review-step/file-import-review-step';
 import { FileUploadStep } from '../file-upload-step/file-upload-step';
@@ -89,13 +90,15 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
     const onboardingHref = useOnboardingRedirect();
     const unusableFileMessage = t`Budgie can't import this file. Export the statement from your bank again and pick the new file.`;
     const showInvalidFile = toastOnFailure(t`Invalid file`, unusableFileMessage);
+    const emptyStatementMessage = t`This statement has no payments. Export it again with a longer date range.`;
+    const showEmptyStatement = toastOnEmptyStatement(t`Invalid file`, emptyStatementMessage);
 
     const handleSelectFile = () =>
         run(
             selectBankStatementFile(config.mimeType, config.importPreview, setPreviews, asset => {
                 setSelectedFile(asset);
                 setStep(FileImportStepEnum.ACCOUNTS);
-            }).pipe(showInvalidFile)
+            }).pipe(showEmptyStatement, showInvalidFile)
         );
 
     const handleReview = () =>
@@ -103,7 +106,7 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
             reviewSelectedBankFile(selectedFile, config.reviewImport, [...selectedAccounts], nextReview => {
                 setReview(nextReview);
                 setStep(FileImportStepEnum.REVIEW);
-            }).pipe(showInvalidFile)
+            }).pipe(showEmptyStatement, showInvalidFile)
         );
 
     const handleImport = () =>
@@ -115,7 +118,7 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
                 Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success)).pipe(
                     Effect.andThen(finishWhenFocused(() => void router.dismissTo(onboardingHref ?? '/')))
                 )
-            ).pipe(toastOnFailure(t`Import failed`, unusableFileMessage))
+            ).pipe(toastOnEmptyStatement(t`Import failed`, emptyStatementMessage), toastOnFailure(t`Import failed`, unusableFileMessage))
         );
 
     const newTransactionCount = isDefined(review) ? review.parsedTransactionCount - review.duplicateTransactionCount : 0;

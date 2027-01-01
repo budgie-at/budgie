@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'event budget planner',
         'yearly bills savings'
     ],
-    relatedFeatureSlugs: ['budget-planning', 'recurring-payments-calendar', 'transaction-tags', 'runway'],
+    relatedFeatureSlugs: ['budget-planning', 'recurring-payments-calendar', 'runway'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-11-12',
     updatedAt: '2026-12-10'

@@ -14,5 +14,9 @@ const recurringSeriesForTransactionAtom = databaseQueryFamily(
 export const useRecurringSeriesForTransaction = (transactionId: number) => {
     const result = useLiveAtomValue(recurringSeriesForTransactionAtom(transactionId));
 
-    return { seriesId: AsyncResult.isSuccess(result) ? (result.value?.id ?? null) : null, isLoading: AsyncResult.isInitial(result) };
+    return {
+        isFailed: AsyncResult.isFailure(result),
+        seriesId: AsyncResult.isSuccess(result) ? (result.value?.id ?? null) : null,
+        isLoading: AsyncResult.isInitial(result)
+    };
 };

@@ -8,6 +8,7 @@ import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/sha
 
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { MenuSpacer } from '../../../@generic/component/menu-spacer/menu-spacer';
+import { SearchablePageErrorState } from '../../../@generic/component/searchable-page-error-state/searchable-page-error-state';
 import { useToday } from '../../../@generic/hook/use-today.hook';
 import { getCachedDateTimeFormat } from '../../../@generic/utils/date/get-cached-date-time-format.util';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
@@ -50,7 +51,7 @@ export const RecurringCalendarContent = ({ header }: Props) => {
         displayMonth: now.getMonth(),
         displayYear: now.getFullYear()
     });
-    const data = useRecurringCalendar(displayYear, displayMonth);
+    const { data, isFailed, retry } = useRecurringCalendar(displayYear, displayMonth);
     const displayedMonthName = formatFullMonth(new Date(displayYear, displayMonth, 1));
     const summaryTitle = t`${displayedMonthName} bills`;
     const isLoading = !isDefined(data);
@@ -61,10 +62,9 @@ export const RecurringCalendarContent = ({ header }: Props) => {
     const forecastedTotalAmount = data?.forecastedTotalAmount ?? 0;
     const allRecordedEntries = [...entriesByDay.values()].flat().sort((left, right) => left.dayOfMonth - right.dayOfMonth);
     const allForecastedEntries = [...forecastedEntriesByDay.values()].flat().sort((left, right) => left.dayOfMonth - right.dayOfMonth);
-    const hasEntries = isDefined(data) && (data.entriesByDay.size > 0 || data.forecastedEntriesByDay.size > 0);
+    const hasEntries = entriesByDay.size > 0 || forecastedEntriesByDay.size > 0;
     const hasDetectedPayments = isPositiveNumber(data?.committedMonthlyExpense);
     const formattedForecastedTotal = formatDigits(forecastedTotalAmount, defaultInstrument.symbol);
-    const displayedTotal = isDefined(data) ? totalAmount + forecastedTotalAmount : 0;
 
     const hasSelectedDay = isDefined(selectedDay);
     const selectedEntries = isDefined(selectedDay)
@@ -99,73 +99,79 @@ export const RecurringCalendarContent = ({ header }: Props) => {
             keyboardDismissMode="on-drag"
         >
             {header}
-            <RecurringCalendarSummary
-                title={summaryTitle}
-                isLoading={isLoading}
-                formattedTotal={formatDigits(displayedTotal, defaultInstrument.symbol)}
-                formattedExpected={formattedForecastedTotal}
-                formattedRecorded={formatDigits(totalAmount, defaultInstrument.symbol)}
-            />
+            {isFailed ? (
+                <SearchablePageErrorState onRetry={retry} />
+            ) : (
+                <>
+                    <RecurringCalendarSummary
+                        title={summaryTitle}
+                        isLoading={isLoading}
+                        formattedTotal={formatDigits(totalAmount + forecastedTotalAmount, defaultInstrument.symbol)}
+                        formattedExpected={formattedForecastedTotal}
+                        formattedRecorded={formatDigits(totalAmount, defaultInstrument.symbol)}
+                    />
 
-            <RecurringCalendarGrid
-                isLoading={isLoading}
-                entriesByDay={entriesByDay}
-                forecastedEntriesByDay={forecastedEntriesByDay}
-                selectedDay={selectedDay}
-                onSelectDay={handleSelectDay}
-                displayMonth={displayMonth}
-                displayYear={displayYear}
-                onChangeMonth={handleChangeMonth}
-            />
+                    <RecurringCalendarGrid
+                        isLoading={isLoading}
+                        entriesByDay={entriesByDay}
+                        forecastedEntriesByDay={forecastedEntriesByDay}
+                        selectedDay={selectedDay}
+                        onSelectDay={handleSelectDay}
+                        displayMonth={displayMonth}
+                        displayYear={displayYear}
+                        onChangeMonth={handleChangeMonth}
+                    />
 
-            <LoadingContent isLoading={isLoading} className="gap-y-sm" loadingIndicator={null}>
-                {hasSelectedDay ? (
-                    <RecurringCalendarEntryList
-                        headerTestID={RecurringCalendarSelector.SelectedDayHeader(selectedDay)}
-                        title={getCachedDateTimeFormat(languageTag, { weekday: 'short', month: 'short', day: 'numeric' }).format(
-                            new Date(displayYear, displayMonth, selectedDay)
-                        )}
-                        formattedTotal={selectedDayTotal}
-                        entries={selectedEntries}
-                        emptyContent={
-                            <RecurringCalendarEmptyState
-                                title={t`No recurring payments on this day`}
-                                testID={RecurringCalendarSelector.SelectedDayEmptyState}
+                    <LoadingContent isLoading={isLoading} className="gap-y-sm" loadingIndicator={null}>
+                        {hasSelectedDay ? (
+                            <RecurringCalendarEntryList
+                                headerTestID={RecurringCalendarSelector.SelectedDayHeader(selectedDay)}
+                                title={getCachedDateTimeFormat(languageTag, { weekday: 'short', month: 'short', day: 'numeric' }).format(
+                                    new Date(displayYear, displayMonth, selectedDay)
+                                )}
+                                formattedTotal={selectedDayTotal}
+                                entries={selectedEntries}
+                                emptyContent={
+                                    <RecurringCalendarEmptyState
+                                        title={t`No recurring payments on this day`}
+                                        testID={RecurringCalendarSelector.SelectedDayEmptyState}
+                                    />
+                                }
                             />
-                        }
-                    />
-                ) : null}
+                        ) : null}
 
-                {showExpectedList ? (
-                    <RecurringCalendarEntryList
-                        headerTestID={RecurringCalendarSelector.ExpectedHeader}
-                        title={<Trans>Still to pay</Trans>}
-                        entries={allForecastedEntries}
-                        displayMonth={displayMonth}
-                        displayYear={displayYear}
-                    />
-                ) : null}
+                        {showExpectedList ? (
+                            <RecurringCalendarEntryList
+                                headerTestID={RecurringCalendarSelector.ExpectedHeader}
+                                title={<Trans>Still to pay</Trans>}
+                                entries={allForecastedEntries}
+                                displayMonth={displayMonth}
+                                displayYear={displayYear}
+                            />
+                        ) : null}
 
-                {showRecordedList ? (
-                    <RecurringCalendarEntryList
-                        headerTestID={RecurringCalendarSelector.RecordedHeader}
-                        title={<Trans>Paid</Trans>}
-                        entries={allRecordedEntries}
-                        displayMonth={displayMonth}
-                        displayYear={displayYear}
-                    />
-                ) : null}
+                        {showRecordedList ? (
+                            <RecurringCalendarEntryList
+                                headerTestID={RecurringCalendarSelector.RecordedHeader}
+                                title={<Trans>Paid</Trans>}
+                                entries={allRecordedEntries}
+                                displayMonth={displayMonth}
+                                displayYear={displayYear}
+                            />
+                        ) : null}
 
-                {!hasEntries && !hasSelectedDay ? (
-                    <RecurringCalendarEmptyState title={t`No recurring payments in ${displayedMonthName}`}>
-                        {hasDetectedPayments ? (
-                            <Trans>View your payments in another month.</Trans>
-                        ) : (
-                            <Trans>Recurring payments are detected automatically from your transactions.</Trans>
-                        )}
-                    </RecurringCalendarEmptyState>
-                ) : null}
-            </LoadingContent>
+                        {!hasEntries && !hasSelectedDay ? (
+                            <RecurringCalendarEmptyState title={t`No recurring payments in ${displayedMonthName}`}>
+                                {hasDetectedPayments ? (
+                                    <Trans>View your payments in another month.</Trans>
+                                ) : (
+                                    <Trans>Recurring payments are detected automatically from your transactions.</Trans>
+                                )}
+                            </RecurringCalendarEmptyState>
+                        ) : null}
+                    </LoadingContent>
+                </>
+            )}
             <MenuSpacer />
         </ScreenChromeScrollView>
     );

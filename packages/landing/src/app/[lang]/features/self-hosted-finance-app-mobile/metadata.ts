@@ -23,7 +23,7 @@ export const FEATURE_METADATA = {
         'on-device personal finance',
         'mobile-first self-hosted'
     ],
-    relatedFeatureSlugs: ['expense-tracking', 'database-backup', 'data-export', 'subscription-free-budget-app'],
+    relatedFeatureSlugs: ['expense-tracking', 'database-backup', 'data-export', 'subscription-free-budget-app', 'icloud-sync'],
     relatedArticleSlugs: ['local-first-movement-developers', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-05-07',
     updatedAt: '2026-12-10'

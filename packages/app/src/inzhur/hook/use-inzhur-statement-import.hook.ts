@@ -61,6 +61,14 @@ export const useInzhurStatementImport = () => {
                                     t`Choose the operations export (XLSX, «Виписка по операціям») from Inzhur`
                                 )
                         ),
+                    SyncStatementEmptyError: () =>
+                        Effect.sync(
+                            () =>
+                                void showErrorToast(
+                                    t`Import failed`,
+                                    t`This statement has no payments. Export it again with a longer date range.`
+                                )
+                        ),
                     InzhurPriceMissingError: ({ fundNames }) => {
                         const funds = fundNames.join(', ');
 

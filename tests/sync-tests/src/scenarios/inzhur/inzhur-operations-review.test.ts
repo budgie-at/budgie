@@ -1,5 +1,5 @@
 import { PRECISION, TransactionEntryTypeEnum } from '@budgie/contracts';
-import { InzhurStatementInvalidError, InzhurPriceMissingError, InzhurSetupService } from '@budgie/sync';
+import { InzhurPriceMissingError, InzhurSetupService, SyncStatementEmptyError } from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -106,7 +106,7 @@ describe('inzhur/operations-review', () => {
     );
     it.effect('rejects a header-only export before creating setup', () =>
         Effect.gen(function* () {
-            expect(yield* Effect.flip(importInzhurOperations('empty.xlsx'))).toBeInstanceOf(InzhurStatementInvalidError);
+            expect(yield* Effect.flip(importInzhurOperations('empty.xlsx'))).toBeInstanceOf(SyncStatementEmptyError);
             expect(yield* (yield* InzhurSetupService).findSetup()).toBeNull();
         }).pipe(Effect.provide(layer))
     );

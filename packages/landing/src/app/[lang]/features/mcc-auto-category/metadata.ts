@@ -27,8 +27,7 @@ export const FEATURE_METADATA = {
         'uncategorized-transactions',
         'bulk-categorize-transactions',
         'privatbank-import',
-        'erste-bank-pdf-import',
-        'date-filter-presets'
+        'erste-bank-pdf-import'
     ],
     relatedArticleSlugs: ['monobank-expense-tracking', 'on-device-ai-budget-app-explainer'],
     publishedAt: '2026-01-02',
