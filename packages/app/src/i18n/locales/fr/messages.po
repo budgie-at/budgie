@@ -1240,11 +1240,6 @@ msgstr "+{incomeAmount} / mois"
 msgid "<0>Paused</0> · not in your total"
 msgstr "<0>En pause</0> · non compté dans votre total"
 
-#: src/runway/component/runway-pill/runway-pill.tsx
-#: src/widget/service/widget-snapshot-builder.service.ts
-msgid "> {duration} yr"
-msgstr "{duration, plural, one {> # an} other {> # ans}}"
-
 #: src/budget/components/budget-limit-row/budget-limit-row.tsx
 msgid "−{carriedLabel} carried"
 msgstr "−{carriedLabel} reportés"
@@ -8298,6 +8293,16 @@ msgstr "de trop"
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 msgid "Over"
 msgstr "Dépassé"
+
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgctxt "runway duration"
+msgid "Over"
+msgstr "Plus de"
+
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "Over {duration} yr"
+msgstr "{duration, plural, one {Plus de # an} other {Plus de # ans}}"
 
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx
 #: src/budget/constant/budget-pace-status-label.constant.ts

@@ -199,7 +199,7 @@ export class WidgetSnapshotBuilderService extends Context.Service<WidgetSnapshot
 
                 const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths);
 
-                return context.i18n._(isInYears ? msg`> ${duration} yr` : msg`≈ ${duration} mo`);
+                return context.i18n._(isInYears ? msg`Over ${duration} yr` : msg`≈ ${duration} mo`);
             };
 
             const buildBudgetCategories = Effect.fn('WidgetSnapshotBuilderService.buildBudgetCategories')(function* (

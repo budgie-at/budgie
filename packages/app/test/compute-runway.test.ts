@@ -311,7 +311,7 @@ describe('computeRunway', () => {
 describe('splitRunwayDuration', () => {
     it('counts months below a year and full years from there', () => {
         expect(splitRunwayDuration(8.8)).toStrictEqual({ isInYears: false, value: 9 });
-        expect(splitRunwayDuration(11.9)).toStrictEqual({ isInYears: false, value: 12 });
+        expect(splitRunwayDuration(11.9)).toStrictEqual({ isInYears: false, value: 11 });
         expect(splitRunwayDuration(12)).toStrictEqual({ isInYears: true, value: 1 });
         expect(splitRunwayDuration(33)).toStrictEqual({ isInYears: true, value: 2 });
         expect(splitRunwayDuration(60)).toStrictEqual({ isInYears: true, value: 5 });

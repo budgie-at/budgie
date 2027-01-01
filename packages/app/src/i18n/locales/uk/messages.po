@@ -506,7 +506,7 @@ msgstr "{duration, plural, one {місяць залишився} few {місяц
 
 #: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
 msgid "{duration, plural, one {year left} other {years left}}"
-msgstr "{duration, plural, one {рік залишився} few {роки залишилось} many {років залишилось} other {року залишилось}}"
+msgstr "{duration, plural, one {рік залишилось} few {роки залишилось} many {років залишилось} other {року залишилось}}"
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "{earned} past year · {yieldText}"
@@ -1239,11 +1239,6 @@ msgstr "+{incomeAmount} / міс."
 #: src/account/component/family-section-header/family-section-header.tsx
 msgid "<0>Paused</0> · not in your total"
 msgstr "<0>Призупинено</0> · не враховується у підсумку"
-
-#: src/runway/component/runway-pill/runway-pill.tsx
-#: src/widget/service/widget-snapshot-builder.service.ts
-msgid "> {duration} yr"
-msgstr "{duration, plural, one {> # рік} few {> # роки} many {> # років} other {> # року}}"
 
 #: src/budget/components/budget-limit-row/budget-limit-row.tsx
 msgid "−{carriedLabel} carried"
@@ -8298,6 +8293,16 @@ msgstr "перевитрата"
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 msgid "Over"
 msgstr "Перевищено"
+
+#: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
+msgctxt "runway duration"
+msgid "Over"
+msgstr "Понад"
+
+#: src/runway/component/runway-pill/runway-pill.tsx
+#: src/widget/service/widget-snapshot-builder.service.ts
+msgid "Over {duration} yr"
+msgstr "{duration, plural, one {Понад # рік} few {Понад # роки} many {Понад # років} other {Понад # року}}"
 
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx
 #: src/budget/constant/budget-pace-status-label.constant.ts

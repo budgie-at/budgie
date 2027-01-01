@@ -23,7 +23,7 @@ export const RunwayVerdictFigure = ({ computation }: Props) => {
     const { isPositive, net, runwayMonths } = computation;
     const netAmount = convertFromMicroUnits(net);
     const { isInYears, value: duration } = splitRunwayDuration(runwayMonths);
-    const durationPrefix = isInYears ? '>' : '≈';
+    const durationPrefix = isInYears ? t({ message: 'Over', context: 'runway duration' }) : '≈';
     const durationUnit = isInYears
         ? t({ message: plural(duration, { one: 'year left', other: 'years left' }) })
         : t({ message: plural(duration, { one: 'month left', other: 'months left' }) });
