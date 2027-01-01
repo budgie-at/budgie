@@ -3,7 +3,6 @@ import {
     TransactionEntryKindEnum,
     TransactionEntryTypeEnum,
     TransactionTypeEnum,
-    UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID,
     buildIsOwnRowSql
 } from '@budgie/contracts';
 
@@ -12,7 +11,10 @@ import { operatedAtScopeSql } from '../../utils/operated-at-scope-sql.util';
 import { scopedSql } from '../../utils/scoped-sql.util';
 
 import { HAS_NO_REMOVED_INCOME_SQL } from './removed-income-sql.factory';
-import { EXISTING_TRANSFER_INCOME_GUARD_SQL } from './transfer-pair-existing-transfer-income-guard-sql.factory';
+import {
+    EXISTING_TRANSFER_INCOME_GUARD_SQL,
+    HAS_NO_OTHER_TRANSFER_INCOME_SQL
+} from './transfer-pair-existing-transfer-income-guard-sql.factory';
 
 export const EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL = scopedSql`SELECT
                     'AUTO_EXISTING_TRANSFER_INCOME_DUPLICATE' as confidenceBucket,
@@ -85,15 +87,4 @@ export const EXISTING_TRANSFER_EXACT_INCOME_PAIRS_SQL = scopedSql`SELECT
                     AND source_account.id != target_account.id
                     AND ${EXISTING_TRANSFER_INCOME_GUARD_SQL}
                     AND ${HAS_NO_REMOVED_INCOME_SQL}
-                    AND NOT EXISTS (
-                        WITH RECURSIVE transfer_members(id) AS (VALUES (existing_transfer.id) UNION SELECT moved.original_transaction_id FROM transfer_members
-                            CROSS JOIN transaction_entries moved INDEXED BY transaction_entries_refund_tx_idx ON
-                                moved.transaction_id = transfer_members.id AND moved.deleted_at IS NULL AND moved.original_transaction_id IS NOT NULL)
-                        SELECT 1 FROM transfer_members
-                        CROSS JOIN transaction_entries member_entry INDEXED BY transaction_entries_refund_tx_idx ON
-                            member_entry.transaction_id = transfer_members.id AND member_entry.deleted_at IS NULL AND member_entry.original_transaction_id IS NOT NULL
-                            AND member_entry.type = '${TransactionEntryTypeEnum.DEBIT}' AND member_entry.account_id = income_entry.account_id
-                        CROSS JOIN transactions member ON member.id = member_entry.original_transaction_id AND member.deleted_at IS NULL
-                        WHERE member.external_source = income_tx.external_source AND (member.external_id IS NOT income_tx.external_id OR COALESCE(member.external_id, '') = '')
-                            AND (member.type = '${TransactionTypeEnum.INCOME}' OR (member_entry.external_id IS NOT NULL AND member_entry.external_id IS NOT NULLIF(income_tx.external_id, '')) OR member.from_account_id IN (SELECT id FROM accounts WHERE external_id = '${UNTRACKED_OWN_ACCOUNT_EXTERNAL_ID}'))
-                    )`;
+                    AND ${HAS_NO_OTHER_TRANSFER_INCOME_SQL}`;

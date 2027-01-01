@@ -54,6 +54,19 @@ const seedDirectTransfer = (
         toIban: null
     });
 
+const seedArchivedCsvTransfer = (consolidationType: TransactionConsolidationTypeEnum | null) =>
+    Effect.gen(function* () {
+        const { expense, income, toAccount } = yield* seedOwnTransferAccounts;
+        const source = yield* testSeedService.account({ title: 'Archived source', type: AccountTypeEnum.BANK, isActive: false });
+        const target = yield* testSeedService.account({ title: 'Archived target', type: AccountTypeEnum.BANK, isActive: false });
+        const transfer = yield* seedDirectTransfer(source.id, target.id, consolidationType);
+        yield* testSeedService.updateTransaction(transfer.id, { externalSource: ExternalSourceEnum.CSV });
+        const received = yield* income('privat-income', 120 * MINUTE);
+        yield* testSeedService.updateTransaction(received.id, { externalSource: ExternalSourceEnum.PRIVATBANK });
+
+        return { expense, received, target, toAccount, transfer };
+    });
+
 layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
     it.effect.each([
         { name: '2 seconds', gap: 2 * SECOND },
@@ -287,6 +300,57 @@ layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
 
             expect(yield* fetchParentId(second.id)).toBeNull();
             expect(yield* balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect.each([
+        { name: 'the active card', isArchived: false, externalSource: ExternalSourceEnum.PRIVATBANK },
+        { name: 'the archived card', isArchived: true, externalSource: ExternalSourceEnum.PRIVATBANK },
+        { name: 'another bank', isArchived: true, externalSource: ExternalSourceEnum.MONOBANK }
+    ])('keeps the PrivatBank income when an archived CSV transfer holds an income from $name', ({ isArchived, externalSource }) =>
+        Effect.gen(function* () {
+            const { received, target, toAccount, transfer } = yield* seedArchivedCsvTransfer(
+                TransactionConsolidationTypeEnum.TRANSFER_PAIR
+            );
+            const first = yield* testSeedService.bankPairIncome(
+                { externalId: 'merged-income', operatedAt: OPERATED_AT },
+                { accountId: isArchived ? target.id : toAccount.id, amount: AMOUNT }
+            );
+            yield* testSeedService.updateTransaction(first.id, { externalSource });
+            yield* parentConsolidationSource(first.id, transfer.id);
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(received.id)).toBeNull();
+            yield* expectConsolidationParent(first.id, transfer.id);
+            expect(yield* fetchLedgerBalances([target.id, toAccount.id])).toEqual([
+                [target.id, AMOUNT],
+                [toAccount.id, AMOUNT]
+            ]);
+        })
+    );
+
+    it.effect.each([
+        { name: 'holds only an expense', consolidationType: TransactionConsolidationTypeEnum.TRANSFER_PAIR },
+        { name: 'has never been merged', consolidationType: null }
+    ])('absorbs the first PrivatBank income when an archived CSV transfer $name', ({ consolidationType }) =>
+        Effect.gen(function* () {
+            const { expense, received, target, toAccount, transfer } = yield* seedArchivedCsvTransfer(consolidationType);
+            if (isDefined(consolidationType)) {
+                const merged = yield* expense();
+                yield* testSeedService.updateTransaction(merged.id, { externalSource: ExternalSourceEnum.PRIVATBANK });
+                yield* parentConsolidationSource(merged.id, transfer.id);
+            }
+
+            yield* runConsolidation();
+
+            const canonicalId = yield* fetchParentId(transfer.id);
+            expect(isDefined(canonicalId)).toBe(true);
+            expect(yield* fetchParentId(received.id)).toBe(canonicalId);
+            expect(yield* fetchLedgerBalances([target.id, toAccount.id])).toEqual([
+                [target.id, 0],
+                [toAccount.id, AMOUNT]
+            ]);
         })
     );
 
