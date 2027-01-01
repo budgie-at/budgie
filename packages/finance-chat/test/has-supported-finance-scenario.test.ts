@@ -12,6 +12,7 @@ describe('hasSupportedFinanceScenario', () => {
         ['Can I afford a €1,500 holiday in August?', 1500],
         ['Can I afford €1,500 in 6 months?', 1500],
         ['Kann ich mir ein Fahrrad für 800 € leisten?', 800],
+        ['Can I afford a PS5 for €500?', 500],
         ['Can I afford 200eur?', 200],
         ['EUR 1 200,50?', 1200.5]
     ] as const)('accepts a current balance comparison for %s', (question, amount) => {
@@ -28,6 +29,7 @@ describe('hasSupportedFinanceScenario', () => {
         ['What about $200?', 200],
         ['Can I afford 5 million euros?', 5],
         ['Can I afford €5 million?', 5],
+        ['Can I afford €5-million?', 5],
         ['Can I afford €5k?', 5],
         ['Can I afford €5e6?', 5],
         ['Can I afford €5 or €10?', 5],
@@ -38,8 +40,56 @@ describe('hasSupportedFinanceScenario', () => {
         expect(acceptsPrice(question, amount)).toBe(false);
     });
 
-    it('matches an attached lowercase currency code only to its own base currency', () => {
-        expect(acceptsPrice('What about 200usd?', 200, 'USD')).toBe(true);
+    it.each([
+        ['What about 200usd?', 200, 'USD', 'EUR'],
+        ['Can I afford CA$200?', 200, 'CAD', 'USD'],
+        ['Can I afford ¥20000?', 20000, 'JPY', 'EUR'],
+        ['Can I afford 900 euros?', 900, 'EUR', 'USD'],
+        ['Kann ich mir ein Fahrrad für 800 Euro leisten?', 800, 'EUR', 'USD'],
+        ['Чи можу я дозволити собі ноутбук за 20000 грн?', 20000, 'UAH', 'EUR'],
+        ['Puis-je payer 500 dollars ?', 500, 'USD', 'EUR'],
+        ['¿Puedo pagar 500 dólares?', 500, 'USD', 'EUR']
+    ] as const)('matches the stated currency in %s only to its own base currency', (question, price, currency, foreign) => {
+        expect(acceptsPrice(question, price, currency)).toBe(true);
+        expect(acceptsPrice(question, price, foreign)).toBe(false);
+    });
+
+    it('does not truncate a hyphenated magnitude in the base currency', () => {
+        expect(acceptsPrice('Can I afford a $5-million house?', 5, 'USD')).toBe(false);
+    });
+
+    it.each(['€500', '200', '900 euros', 'CA$200', '€5k', '$5-million', '€5 million'])('rejects a money check that drops %s', price => {
+        const ask = { question: `Can I afford ${price}?`, baseCurrency: 'EUR' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, ask)).toBe(false);
+    });
+
+    it('keeps general money checks available without a price', () => {
+        const ask = { question: 'How am I doing financially?', baseCurrency: 'EUR' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, ask)).toBe(true);
+        expect(acceptsPrice(ask.question, 500)).toBe(false);
+    });
+
+    it.each([
+        'Can I save every month €100?',
+        'Can I save €100 every month?',
+        'Kann ich jeden Monat €100 sparen?',
+        'Чи можу я заощаджувати щомісяця €100?',
+        'Puis-je épargner 100 € chaque mois ?',
+        '¿Puedo ahorrar 100 € cada mes?'
+    ])('does not use a recurring contribution as the target in %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 100 }, ask)).toBe(false);
+    });
+
+    it('distinguishes a Spanish savings goal from a deadline', () => {
+        const ask = { question: '¿Puedo ahorrar 5000 € para un coche?', baseCurrency: 'EUR' };
+        const deadline = { ...ask, question: '¿Puedo ahorrar 5000 € para agosto?' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 5000 }, ask)).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 5000 }, deadline)).toBe(false);
     });
 
     it.each([

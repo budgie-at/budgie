@@ -11,49 +11,107 @@ import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.inte
 
 const TERMS = {
     [LanguageEnum.EN]: {
-        months: 'months?', monthly: 'a month|per month|each month|monthly|/month', money: 'afford|costs?|price|save|saving|target',
+        months: 'months?', monthly: 'a month|per month|each month|every month|monthly|/month', money: 'afford|costs?|price|save|saving|target',
+        dollars: ['dollar', 'dollars', 'buck', 'bucks'],
         scale: 'thousands?|millions?|billions?|trillions?|grand', deadline: 'by|before|years?|weeks?|days?|next month|weekly|yearly|annually'
     },
     [LanguageEnum.DE]: {
-        months: 'monat(?:e|en)?', monthly: 'im monat|pro monat|monatlich|/monat', money: 'leisten|kostet|preis|sparen|sparziel',
+        months: 'monat(?:e|en)?', monthly: 'im monat|pro monat|jeden monat|monatlich|/monat', money: 'leisten|kostet|preis|sparen|sparziel',
+        dollars: ['dollar', 'dollars'],
         scale: 'tausend|million(?:en)?|milliarden?', deadline: 'bis|jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich'
     },
     [LanguageEnum.UK]: {
-        months: 'місяц(?:ь|і|ів)', monthly: 'на місяць|щомісяця|/міс', money: 'дозволити|коштує|ціна|заощадити|накопичити',
+        months: 'місяц(?:ь|і|ів)', monthly: 'на місяць|щомісяця|кожного місяця|/міс', money: 'дозволити|коштує|ціна|заощадити|накопичити',
+        dollars: ['долар', 'долари', 'доларів'],
         scale: 'тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?', deadline: 'до|рік|роки|років|тижні|днів'
     },
     [LanguageEnum.FR]: {
         months: 'mois', monthly: 'par mois|chaque mois|mensuellement|/mois', money: 'payer|permettre|prix|épargner|économiser',
+        dollars: ['dollar', 'dollars'],
         scale: 'mille|millions?|milliards?', deadline: "avant|ans?|années?|semaines?|jours?|d’ici|d'ici"
     },
     [LanguageEnum.ES]: {
         months: 'mes(?:es)?', monthly: 'al mes|por mes|cada mes|mensualmente|/mes', money: 'permitir|permitirme|cuesta|precio|ahorrar',
-        scale: 'mil|millón|millones|billón|billones', deadline: 'antes de|para|años?|semanas?|días?'
+        dollars: ['dólar', 'dólares', 'dolar', 'dolares'],
+        scale: 'mil|millón|millones|billón|billones', deadline: 'antes de|para(?! (?:un|una|unos|unas) )|años?|semanas?|días?'
     }
-} satisfies Record<LanguageEnum, Record<string, string>>;
+} satisfies Record<LanguageEnum, Record<string, string | readonly string[]>>;
 
-const alternatives = (key: keyof typeof TERMS[LanguageEnum.EN]) => Object.values(TERMS).map(words => words[key]).join('|');
+const alternatives = (key: Exclude<keyof typeof TERMS[LanguageEnum.EN], 'dollars'>) => Object.values(TERMS).map(words => words[key]).join('|');
 const MONTHS = new RegExp(`^(?:${alternatives('months')})(?!\\p{L})`, 'iu');
 const MONTHLY = new RegExp(`^(?:${alternatives('monthly')})(?!\\p{L})`, 'iu');
+const MONTHLY_BEFORE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('monthly')})$`, 'iu');
 const MONEY_CONTEXT = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('money')})$`, 'iu');
-const SCALE = new RegExp(`^(?:k|m|b|bn|mn|${alternatives('scale')})(?!\\p{L})`, 'iu');
+const SCALE = new RegExp(`^(?:\\p{Pd}\\s*)?(?:k|m|b|bn|mn|${alternatives('scale')})(?!\\p{L})`, 'iu');
 const DEADLINE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('deadline')})(?!\\p{L})`, 'iu');
-const SYMBOLS = new Map([['€', CurrencyEnum.EUR], ['$', CurrencyEnum.USD], ['£', CurrencyEnum.GBP], ['₴', CurrencyEnum.UAH]]);
-const CURRENCY = `(?:\\p{Sc}|(?:${Object.values(CurrencyEnum).join('|')})(?!\\p{L}))`;
-const NUMBER = new RegExp(
-    String.raw`(?:(${CURRENCY})\s*)?(\d+(?:(?:[.,'’]|\p{Zs}(?=\d{3}(?!\d)))\d+)*)(?:\s*(${CURRENCY}))?`,
-    'giu'
-);
+const SHORT_UNITS = new Map<string, string>([
+    ['€', CurrencyEnum.EUR], ['$', CurrencyEnum.USD], ['US$', CurrencyEnum.USD], ['CA$', CurrencyEnum.CAD],
+    ['£', CurrencyEnum.GBP], ['₴', CurrencyEnum.UAH], ['ГРН', CurrencyEnum.UAH], ['¥', CurrencyEnum.JPY]
+]);
+const CURRENCY_CODES = Object.values(CurrencyEnum).join('|');
+const PRODUCT_PREFIX = /(?:^|[^\p{L}\d])\p{Lu}{2,}$/u;
+
+const localizedUnits = (currency: string, language: LanguageEnum, currencyDisplay: 'symbol' | 'name') => {
+    const formatter = new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay, maximumFractionDigits: 0 });
+    const samples = currencyDisplay === 'name' ? [1, 2, 5] : [1];
+
+    return samples.map(count => formatter.formatToParts(count).find(part => part.type === 'currency')?.value.toUpperCase());
+};
+
+const currencyUnits = (currency: string) => {
+    const units = new Map(SHORT_UNITS);
+
+    for (const language of Object.values(LanguageEnum)) {
+        for (const term of TERMS[language].dollars) {
+            units.set(term.toUpperCase(), CurrencyEnum.USD);
+        }
+
+        for (const unit of [...localizedUnits(currency, language, 'symbol'), ...localizedUnits(currency, language, 'name')]) {
+            if (isDefined(unit) && !units.has(unit)) {
+                units.set(unit, currency);
+            }
+        }
+    }
+
+    return units;
+};
+
+const numberPattern = (units: ReadonlyMap<string, string>) => {
+    const aliases = [...units.keys()]
+        .sort((first, second) => second.length - first.length)
+        .map(unit => unit.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&'))
+        .join('|');
+    const currency = String.raw`(?:[a-z]{0,3}\p{Sc}|(?:${aliases}|${CURRENCY_CODES})(?!\p{L}))`;
+
+    return new RegExp(
+        String.raw`(?:(?<!\p{L})(${currency})\s*)?(\d+(?:(?:[.,'’]|\p{Zs}(?=\d{3}(?!\d)))\d+)*)(?:\s*(${currency}))?`,
+        'giu'
+    );
+};
 
 const scenarioValues = (question: string, baseCurrency: string) => {
     const values = new Map<string, number>();
 
-    for (const match of question.matchAll(NUMBER)) {
-        const [, prefix, token, suffix] = match;
+    if (!/\d/u.test(question)) {
+        return values;
+    }
+
+    if (!/^[A-Z]{3}$/u.test(baseCurrency)) {
+        return null;
+    }
+
+    const units = currencyUnits(baseCurrency);
+    const numbers = [...question.matchAll(numberPattern(units))].filter(
+        match => isDefined(match[1]) || isDefined(match[3]) || !PRODUCT_PREFIX.test(question.slice(0, match.index))
+    );
+
+    for (const match of numbers) {
+        const prefix = match.at(1);
+        const suffix = match.at(3);
         const before = question.slice(0, match.index);
         const after = question.slice(match.index + match[0].length).trimStart();
-        const unit = prefix ?? suffix;
-        const amount = parseFinanceNumber(token);
+        const unit = (prefix ?? suffix)?.toUpperCase();
+        const amount = parseFinanceNumber(match[2]);
 
         if (
             !isDefined(amount) ||
@@ -65,13 +123,14 @@ const scenarioValues = (question: string, baseCurrency: string) => {
         }
 
         const months = !isDefined(unit) && MONTHS.test(after);
-        const key = months ? 'months' : MONTHLY.test(after) ? 'monthly' : 'amount';
+        const amountKey = MONTHLY.test(after) || MONTHLY_BEFORE.test(before.trimEnd()) ? 'monthly' : 'amount';
+        const key = months ? 'months' : amountKey;
 
         if (values.has(key) || after.startsWith('%')) {
             return null;
         }
 
-        if (isDefined(unit) && (SYMBOLS.get(unit) ?? unit.toUpperCase()) !== baseCurrency.toUpperCase()) {
+        if (isDefined(unit) && (units.get(unit) ?? unit) !== baseCurrency) {
             return null;
         }
 
@@ -94,13 +153,9 @@ export const hasSupportedFinanceScenario = (
         return true;
     }
 
-    if (tool === FinanceChatToolEnum.MONEY_CHECK && !isDefined(input['price'])) {
-        return true;
-    }
+    const values = scenarioValues(ask.question, ask.baseCurrency.toUpperCase());
 
-    const values = scenarioValues(ask.question, ask.baseCurrency);
-
-    if (!isDefined(values) || !values.has('amount')) {
+    if (!isDefined(values)) {
         return false;
     }
 
@@ -109,6 +164,7 @@ export const hasSupportedFinanceScenario = (
     }
 
     return (
+        values.has('amount') &&
         input['target'] === values.get('amount') &&
         input['monthly'] === values.get('monthly') &&
         input['months'] === values.get('months') &&
