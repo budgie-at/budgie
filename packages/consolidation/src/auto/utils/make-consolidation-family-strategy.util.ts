@@ -103,7 +103,7 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
             succeededCandidates.push(...result.succeededCandidates);
             failedCandidates.push(...result.failedCandidates);
             matchedAtChanges = result.totalChanges;
-            remainingCandidates = result.remainingCandidates;
+            ({ remainingCandidates } = result);
 
             if (isNotEmptyArray(remainingCandidates)) {
                 yield* YIELD_TO_UI;

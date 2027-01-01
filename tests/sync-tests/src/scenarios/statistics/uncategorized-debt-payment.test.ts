@@ -3,16 +3,9 @@ import {
     AccountDebtTypeEnum,
     AccountTypeEnum,
     DEFAULT_TRANSACTION_FILTER,
-    DebtEventDirectionEnum,
-    DebtEventEntityTable,
-    DebtEventSourceEnum,
-    ExternalSourceEnum,
     LanguageEnum,
     PRECISION,
     StatisticsRepository,
-    TransactionEntityTable,
-    TransactionEntryEntityTable,
-    TransactionEntryTypeEnum,
     TransactionTypeEnum,
     TransactionViewRepository
 } from '@budgie/contracts';
@@ -22,51 +15,16 @@ import * as Effect from 'effect/Effect';
 import { isDefined } from '@rnw-community/shared';
 
 import { TestLayer, seed } from '../../harness';
-import { insertOne } from '../../harness/db/insert-one';
 
 const OPERATED_AT = new Date('2026-01-10T12:00:00Z');
 
 const seedCashExpense = Effect.fnUntraced(function* (accountId: number, title: string, debtType: AccountDebtTypeEnum | null) {
-    const transaction = yield* insertOne(TransactionEntityTable, {
-        type: TransactionTypeEnum.EXPENSE,
-        title,
-        operatedAt: OPERATED_AT,
-        comment: '',
-        fromAccountId: accountId,
-        toAccountId: null,
-        exchangeRate: 1,
-        externalId: null,
-        externalSource: ExternalSourceEnum.CSV,
-        updatedBy: null
-    });
-
-    yield* insertOne(TransactionEntryEntityTable, {
-        transactionId: transaction.id,
-        accountId,
-        type: TransactionEntryTypeEnum.CREDIT,
-        amount: PRECISION,
-        categoryId: null,
-        mccCategoryId: null,
-        externalId: null,
-        exchangeRate: 1,
-        baseInstrumentId: 1,
-        baseExchangeRate: 1,
-        baseAmount: PRECISION,
-        toIban: null,
-        originalTransactionId: null
-    });
+    const transaction = yield* seed.manualExpense({ accountId, title, amount: PRECISION, operatedAt: OPERATED_AT });
 
     if (isDefined(debtType)) {
         const debtAccount = yield* seed.account({ title: `${title} debt`, type: AccountTypeEnum.DEBT, debtType });
 
-        yield* insertOne(DebtEventEntityTable, {
-            debtAccountId: debtAccount.id,
-            transactionId: transaction.id,
-            direction: DebtEventDirectionEnum.CLOSE,
-            source: DebtEventSourceEnum.MANUAL,
-            amount: PRECISION,
-            operatedAt: OPERATED_AT
-        });
+        yield* seed.debtEvent(transaction.id, debtAccount.id, PRECISION);
     }
 });
 

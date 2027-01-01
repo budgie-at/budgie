@@ -1,3 +1,5 @@
+import { vi } from 'bun:test';
+
 import { ConsolidationCoordinatorService } from '@budgie/consolidation';
 import { TransactionEntryEntityTable, TransactionTypeEnum } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
@@ -19,8 +21,13 @@ const mergeWithChangeAfterMatch = Effect.fnUntraced(function* <E, R>(change: Eff
     const clock = yield* Clock.Clock;
     const changeOnce = yield* Effect.cached(Effect.orDie(Effect.provideContext(change, yield* Effect.context<R>())));
 
-    return yield* coordinator.consolidate().pipe(Effect.provideService(Clock.Clock, { ...clock, sleep: () => changeOnce }));
-});
+    yield* Effect.acquireRelease(
+        Effect.sync(() => vi.spyOn(clock, 'sleep').mockReturnValue(changeOnce)),
+        sleep => Effect.sync(() => void sleep.mockRestore())
+    );
+
+    return yield* coordinator.consolidate();
+}, Effect.scoped);
 
 const convertByHand = Effect.fnUntraced(function* (id: number, accountId: number) {
     const transactionTransferService = yield* TransactionTransferService;

@@ -10,8 +10,6 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as TestClock from 'effect/testing/TestClock';
 
-import { isDefined } from '@rnw-community/shared';
-
 import { InstrumentMarketDataJobRepository } from '../src/market-data/repository/instrument-market-data-job.repository';
 import { MarketDataCoverageRepository } from '../src/market-data/repository/market-data-coverage.repository';
 
@@ -60,12 +58,17 @@ const failAt = Effect.fnUntraced(function* (nowMs: number) {
     return job;
 });
 
-const canClaimAt = Effect.fnUntraced(function* (nowMs: number) {
+const canClaimAt = (nowMs: number) => Effect.isSuccess(claim(nowMs));
+
+const failRefetch = Effect.fnUntraced(function* (failures: number) {
     const jobRepository = yield* InstrumentMarketDataJobRepository;
+    const { dollar, euro } = yield* enqueueDollarJob();
+    const pair = { instrumentId: dollar.id, quoteInstrumentId: euro.id };
 
-    yield* TestClock.setTime(nowMs);
+    yield* jobRepository.enqueueRefetches([{ ...pair, fromDate: '2026-06-01', toDate: '2026-06-03' }]);
+    yield* Effect.repeat(failAt(startTime), { times: failures - 1 });
 
-    return isDefined(yield* jobRepository.claimNext(maxAttempts, new Date(nowMs - staleLockMs)));
+    return pair;
 });
 
 const findJob = (jobId: number) =>
@@ -150,16 +153,9 @@ describe('market data job queue', () => {
 
     it.effect('retries an exhausted refetch after a wait that doubles each time, and gives up after seven retries', () =>
         Effect.gen(function* () {
-            const jobRepository = yield* InstrumentMarketDataJobRepository;
-            const { dollar, euro } = yield* enqueueDollarJob();
             let failedAt = startTime;
 
-            yield* jobRepository.enqueueRefetches([
-                { instrumentId: dollar.id, quoteInstrumentId: euro.id, fromDate: '2026-06-01', toDate: '2026-06-03' }
-            ]);
-            yield* failAt(failedAt);
-            yield* failAt(failedAt);
-            yield* failAt(failedAt);
+            yield* failRefetch(3);
 
             for (const waitDays of [1, 2, 4, 8, 16, 32, 64]) {
                 expect(yield* canClaimAt(failedAt + waitDays * dayMs - 1000)).toBe(false);
@@ -174,14 +170,7 @@ describe('market data job queue', () => {
 
     it.effect('retries a refetch whose last attempt was interrupted', () =>
         Effect.gen(function* () {
-            const jobRepository = yield* InstrumentMarketDataJobRepository;
-            const { dollar, euro } = yield* enqueueDollarJob();
-
-            yield* jobRepository.enqueueRefetches([
-                { instrumentId: dollar.id, quoteInstrumentId: euro.id, fromDate: '2026-06-01', toDate: '2026-06-03' }
-            ]);
-            yield* failAt(startTime);
-            yield* failAt(startTime);
+            yield* failRefetch(2);
             yield* claim(startTime);
 
             expect(yield* canClaimAt(startTime + staleLockMs + 1000)).toBe(false);
@@ -203,17 +192,9 @@ describe('market data job queue', () => {
     it.effect('never retries an exhausted refetch that a wider refetch already recovered', () =>
         Effect.gen(function* () {
             const jobRepository = yield* InstrumentMarketDataJobRepository;
-            const { dollar, euro } = yield* enqueueDollarJob();
+            const pair = yield* failRefetch(3);
 
-            yield* jobRepository.enqueueRefetches([
-                { instrumentId: dollar.id, quoteInstrumentId: euro.id, fromDate: '2026-06-01', toDate: '2026-06-03' }
-            ]);
-            yield* failAt(startTime);
-            yield* failAt(startTime);
-            yield* failAt(startTime);
-            yield* jobRepository.enqueueRefetches([
-                { instrumentId: dollar.id, quoteInstrumentId: euro.id, fromDate: '2026-05-01', toDate: '2026-06-04' }
-            ]);
+            yield* jobRepository.enqueueRefetches([{ ...pair, fromDate: '2026-05-01', toDate: '2026-06-04' }]);
             yield* jobRepository.markCompleted(yield* claim(startTime + 1000));
 
             expect(yield* canClaimAt(startTime + 10 * dayMs)).toBe(false);

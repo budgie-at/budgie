@@ -437,7 +437,10 @@ export class TestSeedService {
         });
     }
 
-    updateTransaction(transactionId: number, input: Partial<Pick<TransactionCreateEntityInterface, 'externalSource' | 'title'>>) {
+    updateTransaction(
+        transactionId: number,
+        input: Partial<Pick<TransactionCreateEntityInterface, 'externalId' | 'externalSource' | 'title'>>
+    ) {
         return Effect.gen({ self: this }, function* () {
             const rows = yield* this.database
                 .update(TransactionEntityTable)
