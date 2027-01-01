@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
+import { BudgetPaceStatusEnum } from '@budgie/budget';
 import { LanguageEnum } from '@budgie/contracts';
 
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
@@ -13,6 +14,7 @@ describe('finance starter answers', () => {
         const category = formatFinanceStarterAnswer(
             FinanceChatToolEnum.SPENDING_SUMMARY,
             makeResult({
+                summary: [{ key: 'total', value: '€69.90' }, { key: 'top_category_share', value: '71%' }],
                 rows: [
                     [{ key: 'name', value: 'Transport' }, { key: 'amount', value: '€49.90' }],
                     [{ key: 'name', value: 'Food' }, { key: 'amount', value: '€20.00' }]
@@ -38,29 +40,53 @@ describe('finance starter answers', () => {
         const trend = formatFinanceStarterAnswer(
             FinanceChatToolEnum.SPENDING_TREND,
             makeResult({
-                summary: [{ key: 'average_spent_per_month', value: '€42.19' }],
-                rows: [[{ key: 'spent', value: '€10.00' }], [{ key: 'spent', value: '€35.00' }]]
+                summary: [
+                    { key: 'average_spent_per_month', value: '€42.19' },
+                    { key: 'peak_month', value: '2026-03' },
+                    { key: 'peak_spent', value: '€49.38' }
+                ],
+                rows: [[{ key: 'spent', value: '€10.00' }], [{ key: 'spent', value: '€35.00' }], [{ key: 'spent', value: '€49.38' }]]
             }),
             language
         );
 
         expect(category).toContain('Transport');
         expect(category).toContain('€49.90');
+        expect(category).toContain('€69.90');
+        expect(category).toContain('71%');
         expect(category).not.toContain('Food');
+        expect(bills).toContain('2');
         expect(bills).toContain('Internet');
         expect(bills).toContain('18');
         expect(bills).toContain('€120.00');
         expect(bills).not.toContain('€10.00');
         expect(bills).not.toContain('Gym');
+        expect(trend).toContain('€49.38');
+        expect(trend).toContain(new Intl.DateTimeFormat(language, { month: 'long' }).format(new Date(2026, 2, 1)));
         expect(trend).toContain('€10.00');
         expect(trend).toContain('€42.19');
+    });
+
+    it.each([
+        { left: '€10.00', text: 'You have €10.00 left through June 30.' },
+        { left: '-€8.00', text: 'You’re €8.00 short through June 30.' }
+    ])('explains a budget remainder of $left through the inclusive end date', ({ left, text }) => {
+        const result = makeResult({
+            budgetPace: BudgetPaceStatusEnum.TOO_EARLY,
+            summary: [{ key: 'limit', value: '€100.00' }, { key: 'spent', value: '€90.00' }, { key: 'left', value: left }],
+            periods: [{ from: new Date(2026, 5, 1), to: new Date(2026, 5, 30) }]
+        });
+        const answer = formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, result, LanguageEnum.EN);
+
+        expect(answer).toContain(text);
+        expect(answer).not.toContain('bills');
     });
 
     it('does not imply an average when only the current month is available', () => {
         const result = makeResult({ summary: [], rows: [[{ key: 'spent', value: '€20.00' }]] });
 
         expect(formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_TREND, result, LanguageEnum.EN)).toBe(
-            'You’ve spent €20.00 so far this month.'
+            '€20.00 is recorded for this month.'
         );
     });
 
