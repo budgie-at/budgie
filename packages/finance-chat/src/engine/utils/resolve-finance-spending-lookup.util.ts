@@ -71,7 +71,7 @@ const PATTERNS = {
         year: 'cette année',
         spending: /^combien (?:ai-je|j['’]ai) dépensé(?: (en|pour|chez|à) (.+))?$/iu,
         merchant: /^(?:chez|à)$/iu,
-        qualifier: /^(?:en (?:tout|total|espèces|liquide)|pour tout)$/iu,
+        qualifier: /^(?:en (?:tout|total|espèces|liquide|ligne)|pour tout)$/iu,
         largest: /^(?:quel (?:a été|est|était) )?(?:mon )?(?:plus gros achat|achat le plus (?:cher|élevé|important))$/iu,
         previous: /^(?:et )?(?:le )?mois (?:précédent|d['’]avant)$/iu,
         compare:
@@ -87,7 +87,7 @@ const PATTERNS = {
         year: 'este año',
         spending: /^cuánto (?:gasté|he gastado)(?: (en la tienda|en|para) (.+))?$/iu,
         merchant: /^en la tienda$/iu,
-        qualifier: /^(?:en (?:total|efectivo|todo)|para todo)$/iu,
+        qualifier: /^(?:en (?:total|efectivo|todo|línea)|para todo)$/iu,
         largest: /^(?:cuál (?:fue|es|ha sido) )?(?:mi )?(?:mayor compra|compra más (?:grande|cara))$/iu,
         previous: /^(?:y )?(?:el )?mes (?:anterior|de antes)$/iu,
         compare:
