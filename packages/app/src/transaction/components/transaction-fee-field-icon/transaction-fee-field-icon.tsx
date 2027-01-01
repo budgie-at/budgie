@@ -11,16 +11,18 @@ import { TransactionFieldIcon } from '../transaction-field-icon/transaction-fiel
 import { TransactionFeeFieldIconSelector } from './transaction-fee-field-icon.selector';
 
 interface Props {
+    readonly label?: string;
     readonly amount: number;
     readonly currencySymbol: string;
     readonly instrumentType?: InstrumentTypeEnum;
     readonly onPress: () => void;
 }
 
-export const TransactionFeeFieldIcon = ({ amount, currencySymbol, instrumentType, onPress }: Props) => {
+export const TransactionFeeFieldIcon = ({ label, amount, currencySymbol, instrumentType, onPress }: Props) => {
     const { t } = useLingui();
     const isAmountProtected = useIsAmountProtected();
     const formatInstrumentAmount = useFormatInstrumentAmount();
+    const feeLabel = label ?? t`Fee`;
     const hasFee = isPositiveNumber(amount);
 
     const protectedAmount = isAmountProtected
@@ -31,7 +33,7 @@ export const TransactionFeeFieldIcon = ({ amount, currencySymbol, instrumentType
     return (
         <TransactionFieldIcon
             icon={UserIconNameEnum.Receipt}
-            label={t`Fee`}
+            label={feeLabel}
             value={value}
             placeholder={t`Add`}
             onPress={onPress}

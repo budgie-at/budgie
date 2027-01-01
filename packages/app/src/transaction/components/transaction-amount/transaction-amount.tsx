@@ -21,6 +21,7 @@ import { TransactionCardSelector } from '../transaction-card/transaction-card.se
 import { TransactionEntryAmount } from '../transaction-entry-amount/transaction-entry-amount';
 import { TransactionSecurityTradeAmount } from '../transaction-security-trade-amount/transaction-security-trade-amount';
 import { TransactionTransferAmount } from '../transaction-transfer-amount/transaction-transfer-amount';
+import { TransactionTransferFeeTotal } from '../transaction-transfer-fee-total/transaction-transfer-fee-total';
 
 interface Props {
     readonly transaction: TransactionWithRelationsEntityInterface;
@@ -28,10 +29,13 @@ interface Props {
 }
 
 export const TransactionAmount = ({ transaction: fullTransaction, accountId = null }: Props) => {
-    const statisticsCategoryIds = useContext(StatisticsCategoryIdsContext);
-    const transaction = selectStatisticsAmountTransaction(fullTransaction, statisticsCategoryIds);
-    const { fromEntry, toEntry } = resolveTransactionAmountEntries(transaction, accountId);
+    const transaction = selectStatisticsAmountTransaction(fullTransaction, useContext(StatisticsCategoryIdsContext));
+    const { fromEntry, toEntry, fees } = resolveTransactionAmountEntries(transaction, accountId);
     const amountTestID = TransactionCardSelector.Amount(transaction.id);
+
+    if (isDefined(fees)) {
+        return <TransactionTransferFeeTotal entries={fees} testID={amountTestID} />;
+    }
 
     if (isDefined(fromEntry) && isDefined(toEntry)) {
         const trade = getSecurityTrade(transaction);
@@ -49,11 +53,12 @@ export const TransactionAmount = ({ transaction: fullTransaction, accountId = nu
         return null;
     }
 
-    const isInflow =
+    const sign =
         sideEntry.type !== TransactionEntryTypeEnum.FEE &&
-        (getTransactionType(transaction) === TransactionTypeEnum.INCOME || isIncomingTransferHalf(transaction));
+        (getTransactionType(transaction) === TransactionTypeEnum.INCOME || isIncomingTransferHalf(transaction))
+            ? '+'
+            : '';
     const sideVariant = isEarnedIncomeTransaction(transaction) ? 'positive' : 'primary';
-    const sign = isInflow ? '+' : '';
     const sideTestID =
         isPositiveAdjustmentTransaction(transaction) || isNegativeAdjustmentTransaction(transaction)
             ? TransactionCardSelector.AdjustmentAmount(convertFromMicroUnits(sideEntry.amount))
