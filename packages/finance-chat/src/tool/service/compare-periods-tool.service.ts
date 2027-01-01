@@ -2,8 +2,9 @@ import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts'
 import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { endOfDay } from 'date-fns/endOfDay';
-import { endOfMonth } from 'date-fns/endOfMonth';
+import { isAfter } from 'date-fns/isAfter';
 import { min } from 'date-fns/min';
+import { parseISO } from 'date-fns/parseISO';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -27,7 +28,6 @@ import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-s
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
-import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -81,26 +81,32 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 ? FINANCE_TOOL_VALUE.CHANGE_SAME
                 : `${formatAmount(Math.abs(current - previous))} ${current < previous ? FINANCE_TOOL_VALUE.CHANGE_LESS : FINANCE_TOOL_VALUE.CHANGE_MORE}`;
 
+        const calendarUnits = [
+            FinancePeriodEnum.THIS_WEEK,
+            FinancePeriodEnum.THIS_MONTH,
+            FinancePeriodEnum.THIS_QUARTER,
+            FinancePeriodEnum.THIS_YEAR
+        ] as const;
+
         const resolveToDate = (period: FinancePeriod, now: Date) => {
             const resolved = resolveFinancePeriod(period, now);
             const to = resolved.isToDate ? min([resolved.to, endOfDay(now)]) : resolved.to;
+            const requestedEnd = !isString(period) && 'to' in period ? endOfDay(parseISO(period.to)) : resolved.to;
+            const unit = !isString(period) && 'days' in period ? null : calendarUnits.find(preset => {
+                const range = resolveFinancePeriod(preset, resolved.from);
 
-            const calendarMonth = isString(period)
-                ? period === FinancePeriodEnum.THIS_MONTH || period === FinancePeriodEnum.LAST_MONTH
-                : 'from' in period && resolved.from.getDate() === 1 && period.to === formatFinanceDay(endOfMonth(resolved.from));
+                return range.from.getTime() === resolved.from.getTime() && range.to.getTime() === requestedEnd.getTime();
+            });
 
-            return { ...resolved, to, calendarMonth, label: formatFinancePeriodLabel(resolved.from, to) };
+            return { from: resolved.from, to, unit, incomplete: isAfter(requestedEnd, to) };
         };
 
         const alignPeriod = (period: ReturnType<typeof resolveToDate>, other: ReturnType<typeof resolveToDate>) => {
-            if (period.isToDate || !other.isToDate) {
-                return period;
-            }
+            const { from } = period;
+            const align = isDefined(period.unit) && period.unit === other.unit && (period.incomplete || other.incomplete);
+            const to = align ? min([period.to, endOfDay(addDays(from, differenceInCalendarDays(other.to, other.from)))]) : period.to;
 
-            const matchedEnd = endOfDay(addDays(period.from, differenceInCalendarDays(other.to, other.from)));
-            const to = min([period.to, matchedEnd]);
-
-            return { ...period, to, label: formatFinancePeriodLabel(period.from, to) };
+            return { from, to, label: formatFinancePeriodLabel(from, to) };
         };
 
         return makeFinanceToolDefinition(
@@ -112,13 +118,8 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 const kind = args.kind ?? SpendingKindEnum.EXPENSE;
                 const first = resolveToDate(args.period, context.now);
                 const second = resolveToDate(args.previousPeriod, context.now);
-                const matchingMonths = first.calendarMonth && second.calendarMonth;
-                const matchingPresets =
-                    (args.period === FinancePeriodEnum.THIS_WEEK && args.previousPeriod === FinancePeriodEnum.LAST_WEEK) ||
-                    (args.period === FinancePeriodEnum.THIS_QUARTER && args.previousPeriod === FinancePeriodEnum.LAST_QUARTER) ||
-                    (args.period === FinancePeriodEnum.THIS_YEAR && args.previousPeriod === FinancePeriodEnum.LAST_YEAR);
-                const current = matchingMonths ? alignPeriod(first, second) : first;
-                const previous = matchingMonths || matchingPresets ? alignPeriod(second, first) : second;
+                const current = alignPeriod(first, second);
+                const previous = alignPeriod(second, first);
                 const baseFilters = { ...DEFAULT_TRANSACTION_FILTER };
                 const currentOutcome = yield* nameResolverService.resolveFilters(
                     args.filter ?? null,

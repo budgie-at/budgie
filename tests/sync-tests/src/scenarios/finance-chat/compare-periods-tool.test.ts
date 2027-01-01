@@ -2,7 +2,7 @@ import { ComparePeriodsTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seedFinanceSnapshotFixture, toFieldRecord } from '../../harness';
+import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend, toFieldRecord } from '../../harness';
 
 const toolLayer = financeToolTestLayer(ComparePeriodsTool.layer);
 
@@ -69,6 +69,36 @@ describe('COMPARE_PERIODS tool', () => {
             expect(second.resolvedPeriod).toBe('2026-06-09..2026-06-15 vs 2026-05-01..2026-05-31');
             expect(toFieldRecord(first.summary)).toMatchObject({ current: '€260.00' });
             expect(toFieldRecord(second.summary)).toMatchObject({ previous: '€260.00' });
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('matches explicit calendar periods with their presets in either order', () =>
+        Effect.gen(function* () {
+            const tool = yield* ComparePeriodsTool;
+            yield* seedFinanceSnapshotFixture();
+
+            const year = yield* tool.run({ period: 'THIS_YEAR', previousPeriod: { from: '2025-01-01', to: '2025-12-31' } });
+            const quarter = yield* tool.run({ period: { from: '2026-01-01', to: '2026-03-31' }, previousPeriod: 'THIS_QUARTER' });
+            const week = yield* tool.run({ period: 'LAST_WEEK', previousPeriod: { from: '2026-06-15', to: '2026-06-21' } });
+
+            expect(year.resolvedPeriod).toBe('2026-01-01..2026-06-15 vs 2025-01-01..2025-06-15');
+            expect(quarter.resolvedPeriod).toBe('2026-01-01..2026-03-17 vs 2026-04-01..2026-06-15');
+            expect(week.resolvedPeriod).toBe('2026-06-08..2026-06-08 vs 2026-06-15..2026-06-15');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('leaves mixed units, partial dates and differently sized completed months intact', () =>
+        Effect.gen(function* () {
+            const tool = yield* ComparePeriodsTool;
+            yield* seedFinanceSnapshotFixture();
+
+            const mixed = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_YEAR' });
+            const partial = yield* tool.run({ period: { from: '2026-06-08', to: '2026-06-30' }, previousPeriod: 'LAST_MONTH' });
+            const complete = yield* tool.run({ period: { from: '2026-02-01', to: '2026-02-28' }, previousPeriod: 'LAST_MONTH' });
+
+            expect(mixed.resolvedPeriod).toBe('2026-06-01..2026-06-15 vs 2025-01-01..2025-12-31');
+            expect(partial.resolvedPeriod).toBe('2026-06-08..2026-06-15 vs 2026-05-01..2026-05-31');
+            expect(complete.resolvedPeriod).toBe('2026-02-01..2026-02-28 vs 2026-05-01..2026-05-31');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -139,6 +169,30 @@ describe('COMPARE_PERIODS tool', () => {
                 change_percent: '0%'
             });
             expect(result.rows).toEqual([]);
+        }).pipe(Effect.provide(toolLayer))
+    );
+});
+
+describe('COMPARE_PERIODS near a month end', () => {
+    freezeDateClock(new Date(2026, 2, 30, 12));
+
+    it.effect('caps March at February’s 28 days in both orders while March is still open', () =>
+        Effect.gen(function* () {
+            const tool = yield* ComparePeriodsTool;
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            yield* spend(euroAccount.id, 100, 'Included', new Date(2026, 2, 28, 12));
+            yield* spend(euroAccount.id, 200, 'Outside the matched period', new Date(2026, 2, 29, 12));
+
+            const forward = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH' });
+            const reverse = yield* tool.run({
+                period: { from: '2026-02-01', to: '2026-02-28' },
+                previousPeriod: { from: '2026-03-01', to: '2026-03-31' }
+            });
+
+            expect(forward.resolvedPeriod).toBe('2026-03-01..2026-03-28 vs 2026-02-01..2026-02-28');
+            expect(reverse.resolvedPeriod).toBe('2026-02-01..2026-02-28 vs 2026-03-01..2026-03-28');
+            expect(toFieldRecord(forward.summary)).toMatchObject({ current: '€100.00', previous: '€0.00' });
+            expect(toFieldRecord(reverse.summary)).toMatchObject({ current: '€0.00', previous: '€100.00' });
         }).pipe(Effect.provide(toolLayer))
     );
 });

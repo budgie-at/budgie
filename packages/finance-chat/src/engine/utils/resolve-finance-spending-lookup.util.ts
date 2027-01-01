@@ -22,6 +22,7 @@ const PATTERNS = {
         year: 'this year',
         spending: /^(?:how much|what) (?:did i spend|have i spent)(?: (on|at) (.+))?$/iu,
         merchant: /^at$/iu,
+        qualifier: /^on (?:everything|all)$/iu,
         largest: /^(?:(?:what|which) (?:is|was) )?(?:my )?(?:biggest|largest|most expensive) (?:single )?(?:purchase|expense)$/iu,
         previous: /^(?:and |what about )?(?:the )?(?:month before|previous month)$/iu,
         compare: /^(?:(?:why )?(?:did i spend|have i spent) (?:more|less) in @ than (?:in )?@|compare (?:my )?spending (?:in )?@ (?:with|to|and|vs) (?:in )?@)$/iu,
@@ -35,6 +36,7 @@ const PATTERNS = {
         year: 'цього року|за цей рік',
         spending: /^скільки (?:я )?(?:витратив|витратила|витрачено)(?: (на|у|в) (.+))?$/iu,
         merchant: /^(?:у|в)$/iu,
+        qualifier: /^(?:[ву] (?:цілому|готівці)|на (?:все|усе))$/iu,
         largest: /^(?:яка (?:була )?)?(?:моя )?(?:найбільша|найдорожча) (?:покупка|витрата)$/iu,
         previous: /^(?:а |і )?(?:місяцем раніше|місяць до того|за попередній місяць|попереднього місяця)$/iu,
         compare: /^(?:чому (?:я )?витрати(?:в|ла) (?:у |в )?@ більше,? ніж (?:у |в )?@|чому (?:я )?витрати(?:в|ла) більше (?:у |в )?@,? ніж (?:у |в )?@|порівняй (?:мої )?витрати (?:за |у |в )?@ (?:і|та|з) (?:за |у |в )?@)$/iu,
@@ -48,6 +50,7 @@ const PATTERNS = {
         year: 'dieses jahr|in diesem jahr',
         spending: /^wie viel habe ich(?: (für|bei) (.+))? ausgegeben$/iu,
         merchant: /^bei$/iu,
+        qualifier: /^für alles$/iu,
         largest: /^(?:was (?:ist|war) )?(?:mein )?(?:größter|teuerster) (?:einkauf|kauf)$/iu,
         previous: /^(?:und )?(?:im |der |den )?(?:monat davor|vormonat|vorigen monat)$/iu,
         compare: /^(?:warum habe ich im @ (?:mehr|weniger) (?:ausgegeben als im @|als im @ ausgegeben)|vergleiche (?:meine )?ausgaben im @ (?:mit|und) (?:im )?@)$/iu,
@@ -61,6 +64,7 @@ const PATTERNS = {
         year: 'cette année',
         spending: /^combien (?:ai-je|j['’]ai) dépensé(?: (en|pour|chez|à) (.+))?$/iu,
         merchant: /^(?:chez|à)$/iu,
+        qualifier: /^(?:en (?:tout|total|espèces|liquide)|pour tout)$/iu,
         largest: /^(?:quel (?:a été|est|était) )?(?:mon )?(?:plus gros achat|achat le plus (?:cher|élevé|important))$/iu,
         previous: /^(?:et )?(?:le )?mois (?:précédent|d['’]avant)$/iu,
         compare: /^(?:pourquoi (?:ai-je|j['’]ai) dépensé (?:plus|moins) en @ qu['’]en @|compare (?:mes |les )?dépenses (?:en |de )?@ (?:et|avec) (?:en |de |d['’])?@)$/iu,
@@ -74,6 +78,7 @@ const PATTERNS = {
         year: 'este año',
         spending: /^cuánto (?:gasté|he gastado)(?: (en la tienda|en|para) (.+))?$/iu,
         merchant: /^en la tienda$/iu,
+        qualifier: /^(?:en (?:total|efectivo|todo)|para todo)$/iu,
         largest: /^(?:cuál (?:fue|es|ha sido) )?(?:mi )?(?:mayor compra|compra más (?:grande|cara))$/iu,
         previous: /^(?:y )?(?:el )?mes (?:anterior|de antes)$/iu,
         compare: /^(?:por qué (?:gasté|he gastado) (?:más|menos) en @ que en @|compara (?:mis |los )?gastos (?:en |de )?@ (?:y|con) (?:en |de )?@)$/iu,
@@ -166,11 +171,15 @@ const spending = (question: string, locale: (typeof LOCALES)[number]): FinanceDi
     const summary = patterns.spending.exec(rest);
     const filter = summary?.at(2);
 
-    if (!isDefined(summary) || (isDefined(filter) && (patterns.compound.test(filter) || !isSimpleName(filter)))) {
+    const preposition = summary?.[1] ?? '';
+
+    if (!isDefined(summary) || (isDefined(filter) && (
+        !isSimpleName(filter) || patterns.compound.test(filter) || patterns.qualifier.test(`${preposition} ${filter}`)
+    ))) {
         return null;
     }
 
-    const groupBy = patterns.merchant.test(summary[1] ?? '') ? FinanceGroupByEnum.MERCHANT : FinanceGroupByEnum.CATEGORY;
+    const groupBy = patterns.merchant.test(preposition) ? FinanceGroupByEnum.MERCHANT : FinanceGroupByEnum.CATEGORY;
 
     return { tool: FinanceChatToolEnum.SPENDING_SUMMARY, language, parameters: {
         period, groupBy, kind: SpendingKindEnum.EXPENSE, ...(isNotEmptyString(filter) && { filter })

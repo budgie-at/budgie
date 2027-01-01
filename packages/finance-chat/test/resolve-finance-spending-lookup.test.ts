@@ -40,6 +40,7 @@ describe('direct spending lookups', () => {
         ['What did I spend on food last month?', 'food'],
         ['What did I spend on Apple Store last month?', 'Apple Store'],
         ['What did I spend on 7-Eleven last month?', '7-Eleven'],
+        ['¿Cuánto gasté en TotalEnergies el mes pasado?', 'TotalEnergies'],
         ['How much did I spend on restaurants last month?', 'restaurants'],
         ['Скільки я витратив на ресторани минулого місяця?', 'ресторани'],
         ['Wie viel habe ich letzten Monat für Restaurants ausgegeben?', 'Restaurants'],
@@ -142,6 +143,18 @@ describe('direct spending lookups', () => {
     });
 
     it.each([
+        'How much did I spend on everything last month?',
+        'Wie viel habe ich diesen Monat für alles ausgegeben?',
+        'Скільки я витратив в цілому цього місяця?',
+        'Скільки я витратила у готівці минулого місяця?',
+        'Скільки я витратив на все цього року?',
+        'Combien ai-je dépensé en tout ce mois-ci ?',
+        'Combien ai-je dépensé en total le mois dernier ?',
+        'Combien ai-je dépensé en espèces ce mois-ci ?',
+        'Combien ai-je dépensé en liquide cette année ?',
+        '¿Cuánto gasté en total este mes?',
+        '¿Cuánto gasté en efectivo el mes pasado?',
+        '¿Cuánto gasté en todo este año?',
         'How much did I spend on my subscriptions last month?',
         'How much did I spend on My Subscriptions last month?',
         'How much did I spend at the gym this month?',

@@ -161,6 +161,9 @@ const accounts = (data: ReturnType<typeof context>) => {
 };
 
 const coverage = ({ text, get, left, bank, saved }: ReturnType<typeof context>) => {
+    const price = text('Price', 'Ціна', 'Preis', 'Prix', 'Precio');
+    const before = text('Before bills', 'До сплати рахунків', 'Vor Abzug der Rechnungen', 'Avant les factures', 'Antes de pagar facturas');
+    const covered = text('Covered', 'Коштів вистачає', 'Gedeckt', 'Couvert', 'Cubierto');
     const savings = text(
         'Only with savings',
         'Лише із заощадженнями',
@@ -168,9 +171,6 @@ const coverage = ({ text, get, left, bank, saved }: ReturnType<typeof context>) 
         'Avec votre épargne uniquement',
         'Solo con ahorros'
     );
-    const price = text('Price', 'Ціна', 'Preis', 'Prix', 'Precio');
-    const before = text('Before bills', 'До сплати рахунків', 'Vor Abzug der Rechnungen', 'Avant les factures', 'Antes de pagar facturas');
-    const covered = text('Covered', 'Коштів вистачає', 'Gedeckt', 'Couvert', 'Cubierto');
     const short = text('Shortfall', 'Бракує', 'Fehlbetrag', 'Manque', 'Faltan');
 
     return lines(
