@@ -13,6 +13,7 @@ import { showErrorToast } from '../../@generic/utils/show-error-toast/show-error
 import { toastOnFailure } from '../../@generic/utils/toast-on-failure.util';
 import { SyncAccountUnavailableTagEnum } from '../enum/sync-account-unavailable-tag.enum';
 import { QuickImportConfigInterface } from '../interface/quick-import-config.interface';
+import { toastOnEmptyStatement } from '../utils/toast-on-empty-statement.util';
 
 import type { FileBankSyncImportResultInterface } from '@budgie/sync';
 
@@ -94,6 +95,7 @@ export const useQuickImport = (config: QuickImportConfigInterface | null): Quick
                         showErrorToast(t`Account not connected`, t`This account is no longer connected. Reconnect it and import again.`);
                     })
                 ),
+                toastOnEmptyStatement(t`Import failed`, t`This statement has no payments. Export it again with a longer date range.`),
                 toastOnFailure(
                     t`Import failed`,
                     t`Budgie can't import this file. Export the statement from your bank again and pick the new file.`

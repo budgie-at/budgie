@@ -4,6 +4,7 @@ import type { SyncInvalidResponseError } from '../error/sync-invalid-response.er
 import type { SyncNetworkError } from '../error/sync-network.error';
 import type { SyncRateLimitedError } from '../error/sync-rate-limited.error';
 import type { SyncRegionUnavailableError } from '../error/sync-region-unavailable.error';
+import type { SyncStatementEmptyError } from '../error/sync-statement-empty.error';
 import type { SyncUnauthorizedError } from '../error/sync-unauthorized.error';
 
 export type SyncError =
@@ -13,4 +14,5 @@ export type SyncError =
     | SyncDeferredError
     | SyncNetworkError
     | SyncInvalidResponseError
-    | SyncRegionUnavailableError;
+    | SyncRegionUnavailableError
+    | SyncStatementEmptyError;

@@ -4,6 +4,7 @@ import * as Result from 'effect/Result';
 
 import { isPositiveNumber, getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString, isNumber, isString } from '@rnw-community/shared';
 
+import { SyncStatementEmptyError } from '../../core/error/sync-statement-empty.error';
 import { kyivWallClockToEpochMilliseconds } from '../../core/utils/kyiv-wall-clock-to-epoch-milliseconds.util';
 import { INZHUR_OPERATION_EXTERNAL_ID_PREFIX } from '../constant/inzhur-operation-external-id-prefix.constant';
 import { InzhurOperationKindEnum } from '../enum/inzhur-operation-kind.enum';
@@ -39,7 +40,7 @@ class InzhurOperationsParser {
     private static readonly HEADER = ['дата', 'тип операції', 'вид цінного паперу', 'дебет', 'кредит'];
     private static readonly NO_FUND_MARKER = '-';
 
-    parse(bytes: Uint8Array): Effect.Effect<InzhurOperationsExportInterface, InzhurStatementInvalidError> {
+    parse(bytes: Uint8Array): Effect.Effect<InzhurOperationsExportInterface, InzhurStatementInvalidError | SyncStatementEmptyError> {
         return Effect.promise(() => import('xlsx')).pipe(
             Effect.flatMap(({ read, utils }) =>
                 Effect.try({
@@ -48,7 +49,7 @@ class InzhurOperationsParser {
                 }).pipe(
                     Effect.flatMap(workbook =>
                         Effect.fromResult(this.parseWorkbook(workbook, utils)).pipe(
-                            Effect.mapError(reason => InzhurStatementInvalidError.make({ reason }))
+                            Effect.mapError(reason => (isString(reason) ? InzhurStatementInvalidError.make({ reason }) : reason))
                         )
                     )
                 )
@@ -56,7 +57,10 @@ class InzhurOperationsParser {
         );
     }
 
-    private parseWorkbook(workbook: WorkBook, utils: typeof Xlsx.utils): Result.Result<InzhurOperationsExportInterface, string> {
+    private parseWorkbook(
+        workbook: WorkBook,
+        utils: typeof Xlsx.utils
+    ): Result.Result<InzhurOperationsExportInterface, string | SyncStatementEmptyError> {
         const sheet = this.findSheet(workbook);
 
         if (!isDefined(sheet)) {
@@ -67,6 +71,10 @@ class InzhurOperationsParser {
 
         if (!InzhurOperationsParser.HEADER.every((title, index) => this.toText(header[index]).trim().toLowerCase() === title)) {
             return Result.fail('The document is not an Inzhur operations statement');
+        }
+
+        if (rows.every(row => row.every(cell => !isNotEmptyString(this.toText(cell).trim())))) {
+            return Result.fail(SyncStatementEmptyError.make({}));
         }
 
         return Result.flatMap(this.parseRows(rows), parsed => {

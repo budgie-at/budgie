@@ -3876,6 +3876,7 @@ msgstr "Could not leave the family"
 msgid "Could not link payouts"
 msgstr "Could not link payouts"
 
+#: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/ai/component/ai-model-storage/ai-model-storage.tsx
 msgid "Could not load"
 msgstr "Could not load"
@@ -4197,7 +4198,6 @@ msgstr "Couldn't load history"
 msgid "Couldn't load iCloud backups"
 msgstr "Couldn't load iCloud backups"
 
-#: src/@generic/component/searchable-page-error-state/searchable-page-error-state.tsx
 #: src/account/component/create-bank-search-retry-row/create-bank-search-retry-row.tsx
 #: src/transaction/components/transaction-picker-failure/transaction-picker-failure.tsx
 msgid "Couldn’t load this list"
@@ -5568,8 +5568,13 @@ msgstr "Features"
 #: src/transaction/components/transaction-fee-field-icon/transaction-fee-field-icon.tsx
 #: src/transaction/components/transaction-fee-step/transaction-fee-step.tsx
 #: src/transaction/components/transaction-info-money-rows/transaction-info-money-rows.tsx
+#: src/transaction/hook/use-transfer-fees.hook.ts
 msgid "Fee"
 msgstr "Fee"
+
+#: src/transaction/hook/use-transfer-fees.hook.ts
+msgid "Fee · {side}"
+msgstr "Fee · {side}"
 
 #: src/transaction/hook/use-transaction-fee-label.hook.ts
 msgid "Fee {formattedAmount}"
@@ -9097,6 +9102,7 @@ msgid "Received"
 msgstr "Received"
 
 #: src/transaction/hook/use-convert-transfer-form.hook.ts
+#: src/transaction/hook/use-transfer-fees.hook.ts
 msgid "Receiving"
 msgstr "Receiving"
 
@@ -9150,6 +9156,10 @@ msgstr "Recurring charges"
 #: src/recurring/components/recurring-summary-card/recurring-summary-card.tsx
 msgid "Recurring income"
 msgstr "Recurring income"
+
+#: src/recurring/components/recurring-detail-guard/recurring-detail-guard.tsx
+msgid "Recurring payment"
+msgstr "Recurring payment"
 
 #: src/recurring/components/recurring-form-title-field/recurring-form-title-field.tsx
 msgid "Recurring payment name"
@@ -9854,6 +9864,7 @@ msgid "Send an invitation with Messages"
 msgstr "Send an invitation with Messages"
 
 #: src/transaction/hook/use-convert-transfer-form.hook.ts
+#: src/transaction/hook/use-transfer-fees.hook.ts
 msgid "Sending"
 msgstr "Sending"
 
@@ -11149,6 +11160,12 @@ msgstr "This removes the pending capture without creating a transaction."
 #: src/sync/hook/use-explain-enable-banking-error.hook.ts
 msgid "This response does not match an authorization started in Budgie. Start again."
 msgstr "This response does not match an authorization started in Budgie. Start again."
+
+#: src/inzhur/hook/use-inzhur-statement-import.hook.ts
+#: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "This statement has no payments. Export it again with a longer date range."
+msgstr "This statement has no payments. Export it again with a longer date range."
 
 #: src/sync/component/create-monobank-account/create-monobank-account.tsx
 msgid "This token already syncs one of your Monobank sections. Use the gear on its Home section to add accounts."
