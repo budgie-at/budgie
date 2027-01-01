@@ -93,6 +93,8 @@ describe('one-sided transfer', () => {
     it.each([
         { name: 'a fee on both sides', isFeeOnDestination: true, storedFromAccountId: 1, accountIds: [1, 2], saved: [3, 4] },
         { name: 'a fee on the receiving side', isFeeOnDestination: true, storedFromAccountId: null, accountIds: [2], saved: [4] },
+        { name: 'a receiving fee edited after a swap', isFeeOnDestination: true, storedFromAccountId: 1, accountIds: [1], saved: [4] },
+        { name: 'a receiving fee left alone after a swap', isFeeOnDestination: true, storedFromAccountId: 1, accountIds: [2], saved: [4] },
         { name: 'a fee on the sending side', isFeeOnDestination: false, storedFromAccountId: 1, accountIds: [1], saved: [3] }
     ])('keeps $name on its side and values it again', ({ accountIds, isFeeOnDestination, saved, storedFromAccountId }) => {
         const entries = accountIds.map(accountId => ({

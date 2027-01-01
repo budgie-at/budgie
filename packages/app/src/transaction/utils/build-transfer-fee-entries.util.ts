@@ -9,9 +9,12 @@ export const buildTransferFeeEntries = (
     entries: readonly TransactionEntryCreateInputInterface[],
     { fromAccountId, toAccountId }: Pick<Parameters<typeof buildTransferEntries>[0], 'fromAccountId' | 'toAccountId'>,
     { isFeeOnDestination, storedFromAccountId }: { readonly isFeeOnDestination: boolean; readonly storedFromAccountId: number | null }
-): TransactionEntryCreateInputInterface[] =>
-    getTransactionFeeEntries(entries).map(entry => ({
+): TransactionEntryCreateInputInterface[] => {
+    const fees = getTransactionFeeEntries(entries);
+
+    return fees.map(entry => ({
         ...entry,
         ...UNVALUED_ENTRY,
-        accountId: isFeeOnDestination && entry.accountId !== storedFromAccountId ? toAccountId : fromAccountId
+        accountId: isFeeOnDestination && (fees.length === 1 || entry.accountId !== storedFromAccountId) ? toAccountId : fromAccountId
     }));
+};

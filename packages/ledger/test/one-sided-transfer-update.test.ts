@@ -8,12 +8,12 @@ import { TransactionService } from '../src/transaction/service/transaction.servi
 import { seed, TestLayer } from './ledger-test-layer';
 
 const halves = [
-    { type: TransactionTypeEnum.EXPENSE, entryType: TransactionEntryTypeEnum.CREDIT },
-    { type: TransactionTypeEnum.INCOME, entryType: TransactionEntryTypeEnum.DEBIT }
+    { type: TransactionTypeEnum.EXPENSE, entryType: TransactionEntryTypeEnum.CREDIT, balance: -5_000_000 },
+    { type: TransactionTypeEnum.INCOME, entryType: TransactionEntryTypeEnum.DEBIT, balance: 5_000_000 }
 ] as const;
 
 describe('TransactionService.updateById one-sided transfer', () => {
-    it.effect.each(halves)('saves every detail and keeps the missing side empty: $entryType', ({ type, entryType }) =>
+    it.effect.each(halves)('saves every detail and keeps the missing side empty: $entryType', ({ balance, type, entryType }) =>
         Effect.gen(function* () {
             const database = yield* Db;
             const testSeedService = yield* seed;
@@ -52,6 +52,9 @@ describe('TransactionService.updateById one-sided transfer', () => {
             });
             expect(stored?.entries).toHaveLength(1);
             expect(yield* database.$client.unsafe('SELECT tag_id AS tagId FROM transaction_tags')).toEqual([{ tagId: tag.id }]);
+            expect(yield* database.$client.unsafe('SELECT account_id AS accountId, amount FROM account_balances')).toEqual([
+                { accountId: account.id, amount: balance }
+            ]);
             yield* assertStoredBalancesMatchLedger(database);
         }).pipe(Effect.provide(TestLayer))
     );

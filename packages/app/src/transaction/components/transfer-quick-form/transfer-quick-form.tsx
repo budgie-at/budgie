@@ -106,10 +106,10 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
             return;
         }
 
-        const hasStoredDestination = isPositiveNumber(initialDestinationAmount);
+        if (isPositiveNumber(initialDestinationAmount) && !hasInitializedRef.current) {
+            const storedDestinationAmount = isOneSided ? sourceKeypad.numericValue : initialDestinationAmount;
 
-        if (hasStoredDestination && !hasInitializedRef.current) {
-            conversion.setManualDestinationAmount(sourceKeypad.numericValue, initialDestinationAmount);
+            conversion.setManualDestinationAmount(sourceKeypad.numericValue, storedDestinationAmount);
             hasInitializedRef.current = true;
 
             return;
