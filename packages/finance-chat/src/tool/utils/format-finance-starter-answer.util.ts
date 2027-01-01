@@ -30,7 +30,7 @@ const budgetDeductions = (summary: readonly FinanceToolFieldInterface[], languag
     const messages = {
         [LanguageEnum.EN]: [`${upcoming} in expected bills`, `${reserved} set aside`, ' and '],
         [LanguageEnum.UK]: [`очікувані платежі на ${upcoming}`, `резерв у ${reserved}`, ' та '],
-        [LanguageEnum.DE]: [`${upcoming} für erwartete Zahlungen`, `${reserved} an Rücklagen`, ' und '],
+        [LanguageEnum.DE]: [`erwarteten Zahlungen von ${upcoming}`, `Rücklagen von ${reserved}`, ' und '],
         [LanguageEnum.FR]: [`${upcoming} de paiements prévus`, `${reserved} de réserves`, ' et '],
         [LanguageEnum.ES]: [`${upcoming} en pagos previstos`, `${reserved} en reservas`, ' y ']
     } satisfies Record<LanguageEnum, readonly [string, string, string]>;
@@ -47,6 +47,7 @@ const budgetRemainder = (left: string, result: FinanceToolResultInterface, langu
     const deductions = budgetDeductions(result.summary, language);
     const hasDeductions = isNotEmptyString(deductions);
     const hasReserves = isNotEmptyString(firstValue(result.summary, 'reserved'));
+    const billsOverBudget = short && hasDeductions && !hasReserves;
     const messages = {
         [LanguageEnum.EN]: [
             `${hasDeductions ? `With ${deductions}, you` : 'You'} have ${amount} left`,
@@ -54,7 +55,7 @@ const budgetRemainder = (left: string, result: FinanceToolResultInterface, langu
                 ? `With ${deductions}, your budget would fall short by ${amount}`
                 : `With ${deductions}, you’d be ${amount} over budget`,
             `You’re ${amount} over budget`,
-            short && hasDeductions && !hasReserves ? ` by ${date}` : ` through ${date}`
+            billsOverBudget ? ` by ${date}` : ` through ${date}`
         ],
         [LanguageEnum.UK]: [
             `${hasDeductions ? `Якщо врахувати ${deductions}, залишається` : 'Залишається'} ${amount}`,
@@ -63,10 +64,12 @@ const budgetRemainder = (left: string, result: FinanceToolResultInterface, langu
             ` до ${date} включно`
         ],
         [LanguageEnum.DE]: [
-            `${hasDeductions ? `Nach Abzug von ${deductions}` : 'Damit'} bleiben im Budget ${amount} übrig`,
-            `Nach Abzug von ${deductions} würden im Budget ${amount} fehlen`,
+            `${hasDeductions ? `Mit ${deductions}` : 'Damit'} bleiben im Budget ${amount} übrig`,
+            hasReserves
+                ? `Mit ${deductions} würden im Budget ${amount} fehlen`
+                : `Mit ${deductions} lägst du${isDefined(date) ? ` am ${date}` : ''} ${amount} über dem Budget`,
             `Du hast das Budget um ${amount} überschritten`,
-            ` bis zum ${date}`
+            billsOverBudget ? '' : ` bis zum ${date}`
         ],
         [LanguageEnum.FR]: [
             `${hasDeductions ? `Avec ${deductions}, il` : 'Il'} te reste ${amount}`,
@@ -311,7 +314,7 @@ const trendAnswer = (result: FinanceToolResultInterface, language: LanguageEnum)
 
     const month = new Intl.DateTimeFormat(language, { month: 'long' }).format(date);
     const answers = {
-        [LanguageEnum.EN]: `Among full months, ${month} had the highest spending at ${peak}. The monthly average was ${average}.`,
+        [LanguageEnum.EN]: `Among full months, ${month} had the highest spending at ${peak}. The average for those months was ${average}.`,
         [LanguageEnum.UK]: `Найбільші витрати за повний місяць — ${peak} (${month}). У середньому — ${average} на місяць.`,
         [LanguageEnum.DE]: `Von den abgeschlossenen Monaten waren die Ausgaben im ${month} mit ${peak} am höchsten. Der Monatsdurchschnitt lag bei ${average}.`,
         [LanguageEnum.FR]: `Sur les mois complets, le maximum est atteint en ${month} avec ${peak}. La moyenne est de ${average}.`,

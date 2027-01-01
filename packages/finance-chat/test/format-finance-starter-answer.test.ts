@@ -65,6 +65,10 @@ describe('finance starter answers', () => {
             expect(trend).toContain('am höchsten');
         }
 
+        if (language === LanguageEnum.EN) {
+            expect(trend).toContain('The average for those months was €42.19.');
+        }
+
         expect(bills).toContain('2');
         expect(bills).toContain('Internet');
         expect(bills).toContain('18');
@@ -119,6 +123,30 @@ describe('finance starter answers', () => {
         expect(answer).toContain(`$${localized(language, 399.66)}`);
         expect(answer).toContain(`$${localized(language, 1806.73)}`);
         expect(answer).toContain('31');
+
+        if (language === LanguageEnum.DE) {
+            expect(answer).toContain('Rücklagen von $399,66 würden im Budget $1.806,73 fehlen');
+        }
+    });
+
+    it('dates the projected German overage only when the period end is known', () => {
+        const result = makeResult({
+            budgetPace: BudgetPaceStatusEnum.TOO_EARLY,
+            summary: [
+                { key: 'limit', value: '€2,200.00' },
+                { key: 'spent', value: '€1,658.50' },
+                { key: 'upcoming', value: '€2,207.68' },
+                { key: 'left', value: '-€1,666.18' }
+            ]
+        });
+        const periods = [{ from: new Date(2027, 0, 1), to: new Date(2027, 0, 31) }];
+
+        expect(formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, { ...result, periods }, LanguageEnum.DE)).toContain(
+            'Mit erwarteten Zahlungen von €2.207,68 lägst du am 31. Januar €1.666,18 über dem Budget.'
+        );
+        expect(formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, result, LanguageEnum.DE)).toContain(
+            'Mit erwarteten Zahlungen von €2.207,68 lägst du €1.666,18 über dem Budget.'
+        );
     });
 
     it.each([
