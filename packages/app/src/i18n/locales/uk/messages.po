@@ -506,7 +506,7 @@ msgstr "{duration, plural, one {місяць залишився} few {місяц
 
 #: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
 msgid "{duration, plural, one {year left} other {years left}}"
-msgstr "{duration, plural, one {рік залишилось} few {роки залишилось} many {років залишилось} other {року залишилось}}"
+msgstr "{duration, plural, one {рік} few {роки} many {років} other {року}}"
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "{earned} past year · {yieldText}"

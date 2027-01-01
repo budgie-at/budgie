@@ -506,7 +506,7 @@ msgstr "{duration, plural, one {mes restante} other {meses restantes}}"
 
 #: src/runway/component/runway-verdict-figure/runway-verdict-figure.tsx
 msgid "{duration, plural, one {year left} other {years left}}"
-msgstr "{duration, plural, one {año restante} other {años restantes}}"
+msgstr "{duration, plural, one {año} other {años}}"
 
 #: src/yield/hook/use-yield-entry-subtitle.hook.ts
 msgid "{earned} past year · {yieldText}"
