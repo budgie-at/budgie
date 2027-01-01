@@ -295,7 +295,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
             expect(events.at(-1)).toEqual({
                 type: FinanceChatEventEnum.ANSWER_DONE,
-                text: 'Enter each amount in full with the currency code EUR. Leave out unrelated numbers, such as model numbers. If you have a savings deadline, give it in months.',
+                text: 'Enter full amounts in EUR. For purchases, give a one-time price. Omit unrelated numbers like model numbers. Give any savings deadline in whole months.',
                 sources: []
             });
         })
@@ -323,7 +323,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             expect(events.slice(1)).toEqual([
                 {
                     type: FinanceChatEventEnum.ANSWER_DONE,
-                    text: 'Gib alle Beträge vollständig mit dem Währungscode CHF an. Lass unnötige Zahlen wie Modellnummern weg. Wenn du eine Frist zum Sparen hast, gib sie in Monaten an.',
+                    text: 'Gib Beträge vollständig in CHF an. Nenne für Käufe den einmaligen Preis. Lass unnötige Zahlen wie Modellnummern weg. Gib eine Sparfrist in ganzen Monaten an.',
                     sources: []
                 }
             ]);

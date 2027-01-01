@@ -51,15 +51,15 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
         const scenarioClarification = {
             [LanguageEnum.EN]: currency =>
-                `Enter each amount in full with the currency code ${currency}. Leave out unrelated numbers, such as model numbers. If you have a savings deadline, give it in months.`,
+                `Enter full amounts in ${currency}. For purchases, give a one-time price. Omit unrelated numbers like model numbers. Give any savings deadline in whole months.`,
             [LanguageEnum.UK]: currency =>
-                `Укажіть усі суми повністю з кодом валюти ${currency}. Пропустіть зайві числа, наприклад номери моделей. Якщо маєте строк для заощаджень, укажіть кількість місяців.`,
+                `Укажіть повні суми в ${currency}. Для покупки вкажіть разову ціну. Пропустіть зайві числа, наприклад номери моделей. Строк для заощаджень укажіть у цілих місяцях.`,
             [LanguageEnum.DE]: currency =>
-                `Gib alle Beträge vollständig mit dem Währungscode ${currency} an. Lass unnötige Zahlen wie Modellnummern weg. Wenn du eine Frist zum Sparen hast, gib sie in Monaten an.`,
+                `Gib Beträge vollständig in ${currency} an. Nenne für Käufe den einmaligen Preis. Lass unnötige Zahlen wie Modellnummern weg. Gib eine Sparfrist in ganzen Monaten an.`,
             [LanguageEnum.FR]: currency =>
-                `Indiquez les montants sans abréviation avec le code de devise ${currency}. Omettez les nombres sans rapport avec le calcul, comme les numéros de modèle. Si vous avez un délai pour épargner, précisez-le en mois.`,
+                `Indiquez les montants complets en ${currency}. Pour un achat, indiquez le prix en un seul paiement. Omettez les chiffres inutiles comme les numéros de modèle. Précisez tout délai d’épargne en mois entiers.`,
             [LanguageEnum.ES]: currency =>
-                `Escribe los importes completos con el código de moneda ${currency}. Omite las cifras que no afecten al cálculo, como los números de modelo. Si tienes un plazo de ahorro, indícalo en meses.`
+                `Escribe los importes completos en ${currency}. Para compras, indica el precio en un solo pago. Omite cifras ajenas al cálculo, como números de modelo. Indica cualquier plazo de ahorro en meses enteros.`
         } satisfies Record<LanguageEnum, (currency: string) => string>;
         const starterPrompts = new Map<string, readonly [FinanceChatToolEnum, LanguageEnum]>();
         const registerStarter = (tool: FinanceChatToolEnum, questions: Record<LanguageEnum, readonly string[]>): void => {
