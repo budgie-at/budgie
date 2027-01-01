@@ -26,6 +26,7 @@ describe('hasSupportedFinanceScenario', () => {
         ['Can I afford €1,500 in 6 months?', 6],
         ['Can I afford 5 tickets?', 5],
         ['Can I afford €5 a month?', 5],
+        ['Can I afford €1,500 / month?', 1500],
         ['What about 200usd?', 200],
         ['What about usd 200?', 200],
         ['What about $200?', 200],
@@ -72,6 +73,21 @@ describe('hasSupportedFinanceScenario', () => {
         ['Kann ich mir 500 CFA-Franken leisten?', 'CHF']
     ] as const)('does not treat a qualified foreign currency as a bare noun in %s', (question, currency) => {
         expect(acceptsPrice(question, 500, currency)).toBe(false);
+    });
+
+    it.each([
+        ['Скільки потрібно відкладати щомісяця, щоб накопичити 20 000 гривень за 12 місяців?', 'UAH', 20000],
+        ['Wie kann ich 500 Franken in 12 Monaten sparen?', 'CHF', 500],
+        ['Can I save 500 pounds in 12 months?', 'GBP', 500]
+    ] as const)('keeps the duration after a named currency in %s', (question, baseCurrency, target) => {
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target, months: 12 }, { question, baseCurrency })).toBe(true);
+    });
+
+    it('keeps a price before a calendar date without inventing a savings deadline', () => {
+        const ask = { question: 'Can I afford 500 pounds by August?', baseCurrency: 'GBP' };
+
+        expect(acceptsPrice(ask.question, 500, ask.baseCurrency)).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 500 }, ask)).toBe(false);
     });
 
     it('does not silently drop a foreign qualifier on a recurring deposit', () => {
