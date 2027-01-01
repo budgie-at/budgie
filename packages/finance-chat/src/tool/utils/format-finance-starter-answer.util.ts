@@ -39,23 +39,52 @@ const budgetDeductions = (summary: readonly FinanceToolFieldInterface[], languag
     return [isNotEmptyString(upcoming) && bills, isNotEmptyString(reserved) && reserves].filter(isNotEmptyString).join(separator);
 };
 
-const budgetRemainder = (left: string, result: FinanceToolResultInterface, language: LanguageEnum): string => {
+const budgetRemainder = (left: string, result: FinanceToolResultInterface, language: LanguageEnum) => {
     const short = left.startsWith('-');
     const amount = short ? left.slice(1) : left;
     const end = result.periods.at(0)?.to;
     const date = isDefined(end) && isValid(end) ? new Intl.DateTimeFormat(language, { month: 'long', day: 'numeric' }).format(end) : null;
     const deductions = budgetDeductions(result.summary, language);
+    const hasDeductions = isNotEmptyString(deductions);
+    const hasReserves = isNotEmptyString(firstValue(result.summary, 'reserved'));
     const messages = {
-        [LanguageEnum.EN]: [`With ${deductions}, `, short ? `you’re ${amount} short` : `you have ${amount} left`, ` through ${date}`],
-        [LanguageEnum.UK]: [`Якщо врахувати ${deductions}, `, short ? `бракує ${amount}` : `залишається ${amount}`, ` до ${date} включно`],
-        [LanguageEnum.DE]: [`Nach Abzug von ${deductions} `, `${isNotEmptyString(deductions) ? '' : 'Damit '}${short ? 'fehlen' : 'bleiben'} dir ${amount}`, ` bis zum ${date}`],
-        [LanguageEnum.FR]: [`Avec ${deductions}, `, short ? `il te manque ${amount}` : `il te reste ${amount}`, ` jusqu’au ${date}`],
-        [LanguageEnum.ES]: [`Con ${deductions}, `, short ? `te faltan ${amount}` : `te quedan ${amount}`, ` hasta el ${date}`]
-    } satisfies Record<LanguageEnum, readonly [string, string, string]>;
-    const [prefix, remainder, horizon] = messages[language];
-    const sentence = isNotEmptyString(deductions) ? `${prefix}${remainder}` : remainder;
+        [LanguageEnum.EN]: [
+            `${hasDeductions ? `With ${deductions}, you` : 'You'} have ${amount} left`,
+            hasReserves
+                ? `With ${deductions}, your budget would fall short by ${amount}`
+                : `With ${deductions}, you’d be ${amount} over budget`,
+            `You’re ${amount} over budget`,
+            short && hasDeductions && !hasReserves ? ` by ${date}` : ` through ${date}`
+        ],
+        [LanguageEnum.UK]: [
+            `${hasDeductions ? `Якщо врахувати ${deductions}, залишається` : 'Залишається'} ${amount}`,
+            `Якщо врахувати ${deductions}, у бюджеті бракуватиме ${amount}`,
+            `Ви перевищили бюджет на ${amount}`,
+            ` до ${date} включно`
+        ],
+        [LanguageEnum.DE]: [
+            `${hasDeductions ? `Nach Abzug von ${deductions}` : 'Damit'} bleiben im Budget ${amount} übrig`,
+            `Nach Abzug von ${deductions} würden im Budget ${amount} fehlen`,
+            `Du hast das Budget um ${amount} überschritten`,
+            ` bis zum ${date}`
+        ],
+        [LanguageEnum.FR]: [
+            `${hasDeductions ? `Avec ${deductions}, il` : 'Il'} te reste ${amount}`,
+            `Avec ${deductions}, il manquerait ${amount} dans ton budget`,
+            `Tu as dépassé ton budget de ${amount}`,
+            ` jusqu’au ${date}`
+        ],
+        [LanguageEnum.ES]: [
+            `${hasDeductions ? `Con ${deductions}, te` : 'Te'} quedan ${amount}`,
+            `Con ${deductions}, faltarían ${amount} en tu presupuesto`,
+            `Has superado tu presupuesto en ${amount}`,
+            ` hasta el ${date}`
+        ]
+    } satisfies Record<LanguageEnum, readonly [string, string, string, string]>;
+    const [remaining, shortfall, exceeded, horizon] = messages[language];
+    const deficit = hasDeductions ? shortfall : exceeded;
 
-    return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}${isDefined(date) ? horizon : ''}.`;
+    return { impact: `${short ? deficit : remaining}${isDefined(date) ? horizon : ''}.`, hasDeductions };
 };
 
 const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum): string | null => {
@@ -123,10 +152,15 @@ const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum
         }
     } satisfies Record<LanguageEnum, Record<BudgetPaceStatusEnum | 'details', string>>;
     const message = messages[language];
+    const { impact, hasDeductions } = budgetRemainder(left, result, language);
 
-    const omitVerdict = left.startsWith('-') && (status === BudgetPaceStatusEnum.ON_TRACK || status === BudgetPaceStatusEnum.TOO_EARLY);
+    if (left.startsWith('-') && status !== BudgetPaceStatusEnum.AHEAD) {
+        const alreadyOver = status === BudgetPaceStatusEnum.OVER && hasDeductions;
 
-    return [!omitVerdict && message[status], message.details, budgetRemainder(left, result, language)].filter(isNotEmptyString).join(' ');
+        return [alreadyOver && message[status], impact, message.details].filter(isNotEmptyString).join(' ');
+    }
+
+    return `${message[status]} ${message.details} ${impact}`;
 };
 
 const categoryTitle = (name: string, language: LanguageEnum): string => {
@@ -159,7 +193,6 @@ const categoryAnswer = (result: FinanceToolResultInterface, language: LanguageEn
     const name = firstValue(first, 'name').replaceAll(/\s+/gu, ' ');
     const total = firstAmount(result.summary, 'total', language);
     const share = firstValue(result.summary, 'top_category_share');
-    const portion = isNotEmptyString(share) ? ` (${share})` : '';
 
     if (!isNotEmptyString(amount) || !isNotEmptyString(name) || !isNotEmptyString(total)) {
         return null;
@@ -167,11 +200,21 @@ const categoryAnswer = (result: FinanceToolResultInterface, language: LanguageEn
 
     const title = categoryTitle(name, language);
     const answers = {
-        [LanguageEnum.EN]: `${title} is your biggest category this month at ${amount}${portion}. Total spending is ${total}.`,
-        [LanguageEnum.UK]: `Найбільше витрат цього місяця в категорії «${title}» — ${amount}${portion}. Загалом витрачено ${total}.`,
-        [LanguageEnum.DE]: `Diesen Monat hast du am meisten für „${title}“ ausgegeben, ${amount}${portion} von insgesamt ${total}.`,
-        [LanguageEnum.FR]: `Ce mois-ci, « ${title} » arrive en tête avec ${amount}${portion} sur un total de ${total}.`,
-        [LanguageEnum.ES]: `Este mes, la categoría con más gasto es «${title}», con ${amount}${portion} de un total de ${total}.`
+        [LanguageEnum.EN]: isNotEmptyString(share)
+            ? `${title} is your biggest category this month at ${amount}, or ${share} of your ${total} in spending.`
+            : `${title} is your biggest category this month at ${amount}. Total spending is ${total}.`,
+        [LanguageEnum.UK]: isNotEmptyString(share)
+            ? `Найбільше витрат цього місяця в категорії «${title}» — ${amount}. Це ${share} від загальної суми витрат ${total}.`
+            : `Найбільше витрат цього місяця в категорії «${title}» — ${amount}. Загалом витрачено ${total}.`,
+        [LanguageEnum.DE]: isNotEmptyString(share)
+            ? `Diesen Monat hast du mit ${amount} am meisten für „${title}“ ausgegeben. Das sind ${share} deiner Gesamtausgaben von ${total}.`
+            : `Diesen Monat hast du mit ${amount} am meisten für „${title}“ ausgegeben. Insgesamt waren es ${total}.`,
+        [LanguageEnum.FR]: isNotEmptyString(share)
+            ? `Ce mois-ci, « ${title} » arrive en tête avec ${amount}, soit ${share} de tes dépenses totales de ${total}.`
+            : `Ce mois-ci, « ${title} » arrive en tête avec ${amount} sur un total de ${total}.`,
+        [LanguageEnum.ES]: isNotEmptyString(share)
+            ? `Este mes, la categoría con más gasto es «${title}», con ${amount}. Es el ${share} del gasto total de ${total}.`
+            : `Este mes, la categoría con más gasto es «${title}», con ${amount} de un total de ${total}.`
     } satisfies Record<LanguageEnum, string>;
 
     return answers[language];
@@ -270,7 +313,7 @@ const trendAnswer = (result: FinanceToolResultInterface, language: LanguageEnum)
     const answers = {
         [LanguageEnum.EN]: `Among full months, ${month} had the highest spending at ${peak}. The monthly average was ${average}.`,
         [LanguageEnum.UK]: `Найбільші витрати за повний місяць — ${peak} (${month}). У середньому — ${average} на місяць.`,
-        [LanguageEnum.DE]: `Unter den vollen Monaten lag ${month} mit ${peak} vorn. Der Durchschnitt lag bei ${average}.`,
+        [LanguageEnum.DE]: `Von den abgeschlossenen Monaten waren die Ausgaben im ${month} mit ${peak} am höchsten. Der Monatsdurchschnitt lag bei ${average}.`,
         [LanguageEnum.FR]: `Sur les mois complets, le maximum est atteint en ${month} avec ${peak}. La moyenne est de ${average}.`,
         [LanguageEnum.ES]: `Entre los meses completos, ${month} tuvo el mayor gasto, con ${peak}. La media fue de ${average}.`
     } satisfies Record<LanguageEnum, string>;

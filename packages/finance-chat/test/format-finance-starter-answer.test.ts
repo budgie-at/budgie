@@ -58,6 +58,13 @@ describe('finance starter answers', () => {
         expect(category).toContain(`€${localized(language, 69.90)}`);
         expect(category).toContain('71%');
         expect(category).not.toContain('Food');
+
+        if (language === LanguageEnum.DE) {
+            expect(category).toContain('71% deiner Gesamtausgaben');
+            expect(trend).toContain('abgeschlossenen Monaten');
+            expect(trend).toContain('am höchsten');
+        }
+
         expect(bills).toContain('2');
         expect(bills).toContain('Internet');
         expect(bills).toContain('18');
@@ -71,12 +78,12 @@ describe('finance starter answers', () => {
     });
 
     it.each([
-        { left: '€10.00', text: 'You have €10.00 left through June 30.' },
-        { left: '-€8.00', text: 'You’re €8.00 short through June 30.' }
-    ])('explains a budget remainder of $left through the inclusive end date', ({ left, text }) => {
+        { spent: '€90.00', status: BudgetPaceStatusEnum.TOO_EARLY, left: '€10.00', text: 'You have €10.00 left through June 30.' },
+        { spent: '€108.00', status: BudgetPaceStatusEnum.OVER, left: '-€8.00', text: 'You’re €8.00 over budget through June 30.' }
+    ])('explains a budget remainder of $left through the inclusive end date', ({ spent, status, left, text }) => {
         const result = makeResult({
-            budgetPace: BudgetPaceStatusEnum.TOO_EARLY,
-            summary: [{ key: 'limit', value: '€100.00' }, { key: 'spent', value: '€90.00' }, { key: 'left', value: left }],
+            budgetPace: status,
+            summary: [{ key: 'limit', value: '€100.00' }, { key: 'spent', value: spent }, { key: 'left', value: left }],
             periods: [{ from: new Date(2026, 5, 1), to: new Date(2026, 5, 30) }]
         });
         const answer = formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, result, LanguageEnum.EN);
@@ -105,6 +112,7 @@ describe('finance starter answers', () => {
         );
 
         expect(answer).toEqual(early);
+        expect(answer?.indexOf(localized(language, 1806.73))).toBeLessThan(answer?.indexOf(localized(language, 1607.07)) ?? 0);
         expect(answer).toContain(`$${localized(language, 2200.00)}`);
         expect(answer).toContain(`$${localized(language, 1607.07)}`);
         expect(answer).toContain(`$${localized(language, 2000.00)}`);

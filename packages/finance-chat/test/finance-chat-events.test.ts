@@ -132,13 +132,13 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     it.effect.each([
         { status: BudgetPaceStatusEnum.TOO_EARLY, verdict: 'You’re within budget so far, but it’s too early for a forecast.' },
         { status: BudgetPaceStatusEnum.AHEAD, verdict: 'At this pace, you’re projected to go €25.20 over budget.' },
-        { status: BudgetPaceStatusEnum.OVER, verdict: 'You’re already over budget.' }
+        { status: BudgetPaceStatusEnum.OVER, verdict: 'You’re €15.00 over budget.' }
     ])('distinguishes actual and projected budget status: %s', ({ status, verdict }) =>
         Effect.gen(function* () {
             const isOver = status === BudgetPaceStatusEnum.OVER;
             const spent = isOver ? '€115.00' : '€75.00';
             const left = isOver ? '-€15.00' : '€25.00';
-            const balance = isOver ? 'You’re €15.00 short.' : 'You have €25.00 left.';
+            const balance = isOver ? '' : ' You have €25.00 left.';
             const result = makeResult({
                 budgetPace: status,
                 summary: [
@@ -151,7 +151,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const events = yield* runBudgetStarter('Am I over budget?', result);
 
             expect(events.at(-1)).toMatchObject(
-                answerDone(`${verdict} You’ve spent ${spent} of €100.00. ${balance}`)
+                answerDone(`${verdict} You’ve spent ${spent} of €100.00.${balance}`)
             );
         })
     );
@@ -171,7 +171,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const events = yield* runBudgetStarter('Am I on budget?', result);
 
             expect(events.at(-1)).toMatchObject(
-                answerDone('You’ve spent $1,607.07 of $2,200.00. With $2,399.66 in expected bills, you’re $1,806.73 short through January 31.')
+                answerDone('With $2,399.66 in expected bills, you’d be $1,806.73 over budget by January 31. You’ve spent $1,607.07 of $2,200.00.')
             );
         })
     );
