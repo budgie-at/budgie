@@ -57,6 +57,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
         const docRepository = yield* SyncDocRepository;
         const state = yield* CloudSyncSessionState;
         const uploadBatchSize = 200;
+        const uploadWindowSize = 2000;
         const memberType = 'Member';
         const copyPrefix = 'copy/';
         const transactionType: string = SyncRecordTypeEnum.TRANSACTION;
@@ -271,7 +272,7 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
             const zone = state.zones.get(label);
 
             if (!isDefined(zone)) {
-                return 0;
+                return;
             }
 
             const payloads = uploads
@@ -289,8 +290,6 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
                 yield* transport.addPendingSaves(state.scopeOf(label), accepted);
                 uploads.filter(({ name }) => acceptedNames.has(name)).forEach(({ name, row }) => sent.set(name, row));
             }
-
-            return accepted.length;
         });
 
         const sendCopies = (uploads: readonly SyncStoredCopyInterface[]) =>
@@ -320,11 +319,18 @@ export class CloudSyncOwnService extends Context.Service<CloudSyncOwnService>()(
 
             yield* reject(PERSONAL_SYNC_ZONE, unreadable);
 
-            const findUploads = Effect.suspend(() => ownRecordService.findUploads(uploadBatchSize, listFailed(PERSONAL_SYNC_ZONE)));
+            const findUploads = Effect.suspend(() =>
+                ownRecordService.findUploads(
+                    Math.min(uploadBatchSize, uploadWindowSize - state.sentDocs.size),
+                    listFailed(PERSONAL_SYNC_ZONE),
+                    [...state.sentDocs.keys()]
+                )
+            );
             let uploads = yield* findUploads;
 
-            while (isNotEmptyArray(uploads) && (yield* sendDocs(uploads)) === 0) {
-                uploads = yield* findUploads;
+            while (isNotEmptyArray(uploads)) {
+                yield* sendDocs(uploads);
+                uploads = state.sentDocs.size < uploadWindowSize ? yield* findUploads : [];
             }
         });
 

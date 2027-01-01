@@ -48,61 +48,46 @@ const resolveReferenceKey = (
 
     return isCrossZoneParent ? deriveTransactionLinkId(identity.syncId) : identity?.syncId;
 };
-const encodeColumn = (
-    column: SyncColumnDescriptorInterface,
-    row: SyncRowInputType,
-    resolver: SyncReferenceResolverInterface,
-    zone: string
-): Result.Result<SyncWireValueType | null, number> => {
-    const value = row[column.property];
-    if (!isDefined(column.reference)) {
-        return Result.succeed(PLAIN_VALUE_ENCODERS[column.kind](value));
-    }
-    if (!isNumber(value)) {
-        return Result.succeed(null);
-    }
-    const key = resolveReferenceKey(column, value, resolver, zone);
-
-    return isNotEmptyString(key) ? Result.succeed(key) : Result.fail(value);
-};
 const encodeRow = (
     descriptor: SyncTableDescriptorInterface,
     row: SyncRowInputType,
     resolver: SyncReferenceResolverInterface,
     zone: string
-): Result.Result<EncodedSyncFieldsType, SyncIdentityUnresolvedError> =>
-    Result.gen(function* () {
-        const fields: Record<string, SyncWireValueType> = {};
-        for (const column of descriptor.columns) {
-            const encoded = yield* encodeColumn(column, row, resolver, zone).pipe(
-                Result.mapError(localId =>
-                    SyncIdentityUnresolvedError.make({ tableName: descriptor.tableName, column: column.property, localKey: `${localId}` })
-                )
-            );
+): Result.Result<EncodedSyncFieldsType, SyncIdentityUnresolvedError> => {
+    const fields: Record<string, SyncWireValueType> = {};
+    for (const column of descriptor.columns) {
+        const value = row[column.property];
+        if (!isDefined(column.reference)) {
+            const encoded = PLAIN_VALUE_ENCODERS[column.kind](value);
             if (isDefined(encoded)) {
                 fields[column.field] = encoded;
-                const localId = row[column.property];
-                const definition =
-                    column.reference?.tableName === 'instruments' && isNumber(localId)
-                        ? resolver.findInstrumentDefinition?.(localId)
-                        : null;
-                if (isDefined(definition)) {
-                    fields[`${column.field}Definition`] = definition;
-                }
+            }
+        } else if (isNumber(value)) {
+            const key = resolveReferenceKey(column, value, resolver, zone);
+            if (!isNotEmptyString(key)) {
+                return Result.fail(
+                    SyncIdentityUnresolvedError.make({ tableName: descriptor.tableName, column: column.property, localKey: `${value}` })
+                );
+            }
+            fields[column.field] = key;
+            const definition = column.reference.tableName === 'instruments' ? resolver.findInstrumentDefinition?.(value) : null;
+            if (isDefined(definition)) {
+                fields[`${column.field}Definition`] = definition;
             }
         }
-        if (isDefined(descriptor.parentLink) && !isNotEmptyString(fields[SYNC_ID_PROPERTY])) {
-            return yield* Result.fail(
-                SyncIdentityUnresolvedError.make({
-                    tableName: descriptor.tableName,
-                    column: SYNC_ID_PROPERTY,
-                    localKey: isNumber(row['id']) ? `${row['id']}` : ''
-                })
-            );
-        }
+    }
+    if (isDefined(descriptor.parentLink) && !isNotEmptyString(fields[SYNC_ID_PROPERTY])) {
+        return Result.fail(
+            SyncIdentityUnresolvedError.make({
+                tableName: descriptor.tableName,
+                column: SYNC_ID_PROPERTY,
+                localKey: isNumber(row['id']) ? `${row['id']}` : ''
+            })
+        );
+    }
 
-        return fields;
-    });
+    return Result.succeed(fields);
+};
 const compareEncodedRows = (left: EncodedSyncFieldsType, right: EncodedSyncFieldsType): number => {
     const leftSequence = left[SEQUENCE_FIELD];
     const rightSequence = right[SEQUENCE_FIELD];

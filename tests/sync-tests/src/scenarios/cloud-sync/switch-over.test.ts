@@ -737,3 +737,24 @@ it.effect('a conflict that an earlier engine answers late does not bring back an
         yield* expectSwitched(cloud, phones);
     })
 );
+
+it.effect('many changes are on their way together, and payments wait until iCloud has the labels', () =>
+    Effect.gen(function* () {
+        const { cloud, phone } = yield* openFirstSwitched;
+        const [payment] = yield* phone.column<string>(`SELECT sync_id AS value FROM transactions WHERE external_id = 'a1-expense'`);
+        const names = Array.from({ length: 450 }, (_, index) => `tag-${1000 + index}`);
+
+        yield* phone.holdSends(true);
+        yield* phone.edit(`UPDATE transactions SET comment = 'Changed' WHERE external_id = 'a1-expense'`);
+        yield* phone.run(`INSERT INTO tags (sync_id, title) VALUES ${names.map(name => `('${name}', '${name}')`).join(', ')}`);
+        yield* phone.sync;
+        expect([...(yield* phone.pendingSaves)].toSorted()).toEqual(names);
+        yield* phone.holdSends(false);
+        yield* settlePhones(cloud, [phone]);
+
+        const records = cloud.find('_a', yield* phone.zoneLabel)?.records;
+
+        expect(names.filter(name => records?.has(name) !== true)).toEqual([]);
+        expect(records?.get(payment)?.fields['doc']).toContain('Changed');
+    })
+);

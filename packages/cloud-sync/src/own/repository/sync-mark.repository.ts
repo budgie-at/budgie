@@ -54,6 +54,7 @@ export class SyncMarkRepository extends Context.Service<SyncMarkRepository>()('@
             findChanged: (recordType: SyncRecordTypeEnum, afterId: number, limit: number) =>
                 Db.query(db =>
                     db.query.SyncOutboxEntityTable.findMany({
+                        columns: { id: true, syncId: true },
                         where: { syncZone: PERSONAL_SYNC_ZONE, recordType, id: { gt: afterId } },
                         orderBy: { id: 'asc' },
                         limit
@@ -70,6 +71,14 @@ export class SyncMarkRepository extends Context.Service<SyncMarkRepository>()('@
                                 sql`${SyncOutboxEntityTable.syncId} IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))`
                             )
                         )
+                ),
+            markUnreadable: (recordType: string, syncIds: readonly string[]) =>
+                change(
+                    `INSERT INTO sync_outbox (record_type, sync_zone, sync_id, changed_columns)
+                    SELECT ?1, '${PERSONAL_SYNC_ZONE}', value, '["sync_id"]' FROM json_each(?2)
+                    WHERE true ON CONFLICT (sync_zone, sync_id) DO NOTHING`,
+                    recordType,
+                    JSON.stringify(syncIds)
                 ),
             forgetChanges: (syncZone: string, syncIds: readonly string[]) =>
                 change(

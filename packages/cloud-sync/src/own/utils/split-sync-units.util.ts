@@ -43,7 +43,7 @@ export const splitSyncUnits = (
             .map(unit => [unit, {}])
     );
     const add = (unit: string, values: EncodedSyncFieldsType) => {
-        units[unit] = { ...units[unit], ...values };
+        units[unit] = Object.assign(units[unit] ?? {}, values);
     };
 
     for (const [field, key] of Object.entries(SYNC_LINE_KEYS)) {

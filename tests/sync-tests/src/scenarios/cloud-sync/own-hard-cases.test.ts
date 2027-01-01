@@ -3,7 +3,7 @@ import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 
-import { AMOUNT } from '../../harness/cloud/merge-edits';
+import { AMOUNT, entriesOf } from '../../harness/cloud/merge-edits';
 import { openOwnFamily } from '../../harness/cloud/own-devices';
 import {
     ADD_CATEGORY,
@@ -470,5 +470,36 @@ for (const zone of ['personal', 'household']) {
             yield* phone.expectCount(`accounts WHERE sync_id = '${shared}' AND sync_zone = 'personal' AND title <> 'Forged'`, 1);
             yield* partner.expectCount(`accounts WHERE title = 'Forged'`, 0);
         })
+    );
+}
+
+for (const isAbsorbedBefore of [false, true]) {
+    it.effect(
+        `a download keeps a merged payment that cannot be read, when only its merge was marked, absorbed before: ${isAbsorbedBefore}`,
+        () =>
+            Effect.gen(function* () {
+                const { phone, tablet, settle } = yield* openOwnFamily;
+
+                yield* phone.insertMerge('merge-phone', 'tx-expense', 'tx-income');
+                yield* phone.edit(`UPDATE transactions SET comment = 'old', updated_by = 'user' WHERE external_id = 'tx-expense'`);
+                yield* settle;
+                yield* phone.run(ADD_CATEGORY);
+                yield* phone.run(`UPDATE categories SET sync_id = NULL WHERE id = (SELECT MAX(id) FROM categories)`);
+                yield* phone.edit(
+                    `UPDATE transaction_entries SET category_id = (SELECT MAX(id) FROM categories), category_source = 'USER' WHERE ${entriesOf('tx-expense')}`
+                );
+                yield* tablet.edit(`UPDATE transactions SET comment = 'lunch', updated_by = 'user' WHERE external_id = 'tx-expense'`);
+                yield* tablet.edit(`UPDATE transaction_entries SET amount = ? WHERE ${entriesOf('tx-expense')}`, 7 * PRECISION);
+                yield* tablet.publish();
+                yield* isAbsorbedBefore ? phone.provide(phone.own.absorb()) : Effect.void;
+                yield* phone.fetch;
+                expect(yield* phone.categories('tx-expense')).toEqual(['mine USER']);
+                yield* phone.expectCount(`sync_pending WHERE missing_record_type = 'unreadable'`, 1);
+                yield* phone.edit(`UPDATE categories SET sync_id = 'late-category' WHERE id = (SELECT MAX(id) FROM categories)`);
+                yield* settle;
+                yield* phone.expectAmounts('tx-expense', [7 * PRECISION]);
+                yield* tablet.expectAmounts('tx-expense', [7 * PRECISION]);
+                yield* phone.expectCount(`transactions WHERE external_id = 'tx-expense' AND comment = 'lunch'`, 1);
+            })
     );
 }
