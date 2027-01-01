@@ -122,10 +122,26 @@ describe('todayAtom', () => {
         })
     );
 
-    it.live('changes the date when a new time zone moves the local day', () =>
+    it.live.each([
+        {
+            direction: 'east',
+            from: 'America/New_York',
+            to: 'Europe/London',
+            opened: '2027-01-01T04:30:00Z',
+            resumed: '2027-01-01T04:45:00Z'
+        },
+        {
+            direction: 'west',
+            from: 'Europe/London',
+            to: 'America/New_York',
+            opened: '2027-01-01T00:30:00Z',
+            resumed: '2027-01-01T15:00:00Z'
+        }
+    ])('changes the date when a move $direction shifts the local day', ({ from, to, opened, resumed }) =>
         Effect.gen(function* () {
+            process.env.TZ = from;
             yield* Effect.acquireRelease(
-                Effect.sync(() => void setSystemTime(new Date('2027-01-01T04:30:00Z'))),
+                Effect.sync(() => void setSystemTime(new Date(opened))),
                 () =>
                     Effect.sync(() => {
                         process.env.TZ = 'America/New_York';
@@ -141,11 +157,12 @@ describe('todayAtom', () => {
             yield* settle;
             const first = registry.get(todayAtom);
 
-            process.env.TZ = 'Europe/London';
-            setSystemTime(new Date('2027-01-01T04:45:00Z'));
+            process.env.TZ = to;
+            setSystemTime(new Date(resumed));
             appState.emit('active');
             yield* settle;
             expect(registry.get(todayAtom)).not.toBe(first);
+            expect(registry.get(todayAtom).date).toEqual(new Date(resumed));
         })
     );
 });
