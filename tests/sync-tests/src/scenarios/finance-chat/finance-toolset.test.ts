@@ -7,7 +7,7 @@ import {
     BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     financeToolsetLayer
 } from '@budgie/finance-chat';
-import { describe, expect, it } from '@effect/vitest';
+import { assert, describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Stream from 'effect/Stream';
@@ -44,6 +44,25 @@ describe('financeToolsetLayer', () => {
             const toolset = yield* FinanceToolset;
 
             expect(toolset.map(({ name }) => name)).toEqual(Object.values(FinanceChatToolEnum));
+        }).pipe(Effect.provide(toolsetTestLayer))
+    );
+
+    it.effect('rejects unsupported largest purchase filters without changing title search decoding', () =>
+        Effect.gen(function* () {
+            const toolset = yield* FinanceToolset;
+            const transactions = toolset.find(tool => tool.name === FinanceChatToolEnum.FIND_TRANSACTIONS);
+
+            assert.isDefined(transactions);
+
+            yield* seedFinanceSnapshotFixture();
+            const period = 'THIS_MONTH';
+            const rejected = yield* Effect.flip(transactions.run({ largest: true, period, category: 'Groceries' }));
+
+            expect(rejected).toHaveProperty('_tag', 'SchemaError');
+
+            const matches = yield* transactions.run({ query: 'Market', period, extra: true });
+
+            expect(matches.rows).toHaveLength(1);
         }).pipe(Effect.provide(toolsetTestLayer))
     );
 
