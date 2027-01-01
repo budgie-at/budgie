@@ -5,7 +5,6 @@ import { Db } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
-import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 
@@ -138,8 +137,8 @@ describe('database import sync state', () => {
 
                     return yield* Effect.exit(Effect.flatMap(DatabaseImportService, service => service.importFromUri('backup', 'new-pin')));
                 }).pipe(Effect.provide([layer, inertDbLayer, cloudSyncStateStoreLayer]));
-                expect(Exit.isFailure(result)).toBe(!isCommitted);
-                if (Exit.isFailure(result)) {
+                expect(result._tag).toBe(isCommitted ? 'Success' : 'Failure');
+                if (result._tag === 'Failure') {
                     expect(Cause.squash(result.cause)).toEqual(failure === 'close' ? 'close failed' : expect.any(Error));
                 }
                 expect(
@@ -200,7 +199,7 @@ describe('database import sync state', () => {
             storage.failMoveFrom = failMoveFrom;
             const original = Object.fromEntries(storage.files);
 
-            expect(Exit.isFailure(yield* importBackup)).toBe(true);
+            expect((yield* importBackup)._tag).toBe('Failure');
             expect(Object.fromEntries(storage.files)).toEqual(original);
             expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'previous-pin' });
         })
@@ -211,7 +210,7 @@ describe('database import sync state', () => {
             storage.failMoveFrom = 'documents/SQLite/import-temp.db';
             storage.failMoveBackFrom = 'documents/SQLite/budgie.db.replaced-0-wal';
 
-            expect(Exit.isFailure(yield* importBackup)).toBe(true);
+            expect((yield* importBackup)._tag).toBe('Failure');
             expect(databaseFiles()).toEqual({
                 'documents/SQLite/budgie.db.replaced-0': 'database',
                 'documents/SQLite/budgie.db.replaced-0-wal': 'database-wal'
@@ -224,7 +223,7 @@ describe('database import sync state', () => {
             storage.files.set('backup-wal', 'backup-wal');
             vi.spyOn(storage, 'checkpoint').mockImplementationOnce(emptyFn);
 
-            expect(Exit.isFailure(yield* importBackup)).toBe(true);
+            expect((yield* importBackup)._tag).toBe('Failure');
             expect(databaseFiles()).toEqual({ 'documents/SQLite/budgie.db': 'database' });
             expect(secrets.has('database_swap')).toBe(false);
         })
@@ -240,7 +239,7 @@ describe('database import sync state', () => {
                 storage.files.set('documents/SQLite/budgie.db.replaced-wal', 'stale-wal');
             }
 
-            expect(Exit.isSuccess(yield* importBackup)).toBe(true);
+            expect((yield* importBackup)._tag).toBe('Success');
             expect(quickCheck).toHaveBeenCalledTimes(1);
             expect(quickCheck).toHaveBeenCalledWith('backup+backup-wal');
             expect(databaseFiles()).toEqual({
