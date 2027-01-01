@@ -133,6 +133,7 @@ describe('SPENDING_SUMMARY tool', () => {
             const tool = yield* SpendingSummaryTool;
             const wallet = yield* seedMerchantSnapshotWithMissingRate();
 
+            yield* seed.category('Silpo Rewards');
             yield* spend(wallet.id, 200, 'Unknown quote', juneAt(8));
 
             const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT' };
@@ -181,6 +182,8 @@ describe('SPENDING_SUMMARY tool', () => {
             for (let day = 1; day <= 11; day += 1) {
                 yield* spend(euroAccount.id, 5, day % 2 === 0 ? ' STARBUCKS ' : 'Starbucks', new Date(2026, 0, day, 12));
             }
+            yield* seed.category('Starbucks Rewards');
+            yield* seed.category('Starbucks cards');
             yield* spend(euroAccount.id, 900, 'Starbucks Express', juneAt(9));
             yield* spend(euroAccount.id, 800, 'Starbuck', juneAt(10));
 

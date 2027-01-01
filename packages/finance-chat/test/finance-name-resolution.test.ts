@@ -183,6 +183,7 @@ describe('FinanceNameResolverService', () => {
             expect(queriedTerms).toEqual(expectedTerms);
             expect(outcome).toMatchObject({
                 isResolved: true,
+                isExact: false,
                 name: category.title,
                 unmatchedName: null,
                 filters: { categoryIds: [category.id] }
@@ -213,6 +214,7 @@ describe('FinanceNameResolverService', () => {
 
             expect(outcome).toMatchObject({
                 isResolved: true,
+                isExact: true,
                 name: 'Дружина',
                 filters: { tagIds: [2] }
             });
@@ -272,6 +274,41 @@ describe('SpendingSummaryTool merchant fallback', () => {
             expect(merchant.note).toBeNull();
             expect(merchant.resolvedNames).toEqual(['Переказ дружині']);
             expect(merchant.summary).toContainEqual({ key: 'total', value: '₴250.00' });
+        });
+    });
+
+    it.effect('prefers an exact merchant over partial names but preserves exact localized and ambiguous identities', () => {
+        const lookups: number[] = [];
+        const byMerchant = () => Effect.sync(() => {
+            lookups.push(1);
+
+            return [{ id: null, title: 'Starbucks', amount: 55_000_000, transactionCount: 11, isValued: true }];
+        });
+        const lookup = Effect.flatMap(SpendingSummaryTool, tool => tool.run({ period: 'THIS_MONTH', filter: 'Starbucks' }));
+
+        return Effect.gen(function* () {
+            for (const names of [
+                { categories: [makeCategory(7, 'Starbucks Rewards')] },
+                { accounts: [makeAccount(4, 'Starbucks Rewards')] },
+                { tags: [makeTag(9, 'Starbucks Rewards')] },
+                { tags: [makeTag(9, 'Starbucks Rewards'), makeTag(10, 'Starbucks points')] }
+            ]) {
+                const merchant = yield* lookup.pipe(Effect.provide(makeToolLayer({ ...names, byMerchant })));
+
+                expect(merchant.resolvedNames).toEqual(['Starbucks']);
+                expect(merchant.summary).toContainEqual({ key: 'total', value: '₴55.00' });
+            }
+
+            const categories = [makeCategory(7, 'Старбакс', 'Starbucks')];
+            const localized = yield* lookup.pipe(Effect.provide(makeToolLayer({ categories, byMerchant })));
+            const ambiguous = yield* lookup.pipe(
+                Effect.provide(makeToolLayer({ categories, tags: [makeTag(9, 'Starbucks')], byMerchant }))
+            );
+
+            expect(localized.resolvedNames).toEqual(['Старбакс']);
+            expect(localized.note).toBe(FINANCE_TOOL_NOTE.NO_DATA);
+            expect(ambiguous.note).toBe(FINANCE_TOOL_NOTE.AMBIGUOUS_NAME);
+            expect(lookups).toHaveLength(4);
         });
     });
 

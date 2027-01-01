@@ -35,17 +35,19 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
 
             const resolved = (
                 filters: TransactionFilterInterface,
-                name: string | null,
+                match: FinanceNameMatchInterface | null,
                 unmatchedName: string | null
             ): FinanceFilterOutcome => ({
                 isResolved: true,
+                isExact: match?.isExact ?? false,
                 filters,
-                name,
+                name: match?.title ?? null,
                 unmatchedName
             });
 
-            const unresolved = (candidateTitles: readonly string[]): FinanceFilterOutcome => ({
+            const unresolved = (candidateTitles: readonly string[], isExact: boolean): FinanceFilterOutcome => ({
                 isResolved: false,
+                isExact,
                 result: buildUnresolvedNameResult(candidateTitles)
             });
 
@@ -173,6 +175,8 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                         return resolved(filters, null, searchText);
                     }
 
+                    const [match] = candidates;
+
                     if (candidates.length > 1) {
                         return unresolved(
                             candidates
@@ -180,13 +184,12 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                                 .map(
                                     candidate =>
                                         `${candidate.title}${FINANCE_TOOL_CANDIDATE_FORMAT.OPEN}${candidate.source.toLowerCase()}${FINANCE_TOOL_CANDIDATE_FORMAT.CLOSE}`
-                                )
+                                ),
+                            match.isExact
                         );
                     }
 
-                    const [match] = candidates;
-
-                    return resolved(applyMatch[match.source](filters, match.id), match.title, null);
+                    return resolved(applyMatch[match.source](filters, match.id), match, null);
                 })
             };
         })

@@ -129,12 +129,20 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
 
             const outcome = yield* nameResolverService.resolveFilters(filter ?? null, periodFilters, context.language);
 
+            if (!isDefined(merchants) && isNotEmptyString(filter) && !outcome.isExact) {
+                const fallback = yield* loadMerchants(args, periodFilters, context);
+
+                if (fallback.isExact || (outcome.isResolved && isNotEmptyString(outcome.unmatchedName))) {
+                    return fallback;
+                }
+            }
+
             if (!outcome.isResolved) {
                 return { result: { ...outcome.result, resolvedPeriod: period.label, periods: [periodFilters.date] } };
             }
 
-            if (isNotEmptyString(outcome.unmatchedName) || (isDefined(merchants) && !isNotEmptyArray(outcome.filters.categoryIds))) {
-                return merchants ?? (yield* loadMerchants(args, periodFilters, context));
+            if (isDefined(merchants) && !isNotEmptyArray(outcome.filters.categoryIds)) {
+                return merchants;
             }
 
             const groupBy = args.groupBy === FinanceGroupByEnum.MERCHANT ? FinanceGroupByEnum.CATEGORY : (args.groupBy ?? FinanceGroupByEnum.CATEGORY);
