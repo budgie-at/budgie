@@ -3,9 +3,7 @@ import {
     RuleActionTypeEnum,
     RuleConditionFieldEnum,
     RuleConditionMatchTypeEnum,
-    RuleConditionOperatorEnum,
-    TransactionEntryTypeEnum,
-    TransactionTypeEnum
+    RuleConditionOperatorEnum
 } from '@budgie/contracts';
 import { RuleEngineService, RuleService } from '@budgie/rules';
 import { describe, expect, it } from '@effect/vitest';
@@ -14,6 +12,7 @@ import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { buildInput } from './build-input';
 import { RuleServicesLayer, testDb, testSeedService } from './context';
 
 const createTitleRule = Effect.gen(function* () {
@@ -35,21 +34,7 @@ const createTitleRule = Effect.gen(function* () {
     });
 });
 
-const buildInput = (accountId: number) => ({
-    type: TransactionTypeEnum.EXPENSE,
-    title: 'LIDL',
-    comment: '',
-    externalId: null,
-    operatedAt: new Date('2026-06-02T12:00:00.000Z'),
-    toAccountId: null,
-    fromAccountId: accountId,
-    exchangeRate: 1,
-    externalSource: null,
-    updatedBy: null,
-    amount: 10,
-    tagIds: [],
-    entries: [{ accountId, categoryId: null, mccCategoryId: null, type: TransactionEntryTypeEnum.CREDIT, amount: 10 }]
-});
+const buildUnmatchedInput = (accountId: number) => ({ ...buildInput(accountId), title: 'LIDL' });
 
 describe('rules engine batch delay', () => {
     it.effect('finishes a batch without matches without waiting on the clock', () =>
@@ -58,7 +43,7 @@ describe('rules engine batch delay', () => {
             const account = yield* testSeedService.account();
             yield* createTitleRule;
 
-            const fiber = yield* Effect.forkChild(ruleEngineService.applyRulesToTransactions([1], [buildInput(account.id)]));
+            const fiber = yield* Effect.forkChild(ruleEngineService.applyRulesToTransactions([1], [buildUnmatchedInput(account.id)]));
 
             yield* fiber.pipe(Fiber.join, Effect.timeout('2 seconds'), TestClock.withLive);
         }).pipe(Effect.provide(RuleServicesLayer))
@@ -74,7 +59,7 @@ describe('rules engine batch delay', () => {
             const fiber = yield* Effect.forkChild(
                 ruleEngineService.applyRulesToTransactions(
                     transactionIds,
-                    transactionIds.map(() => buildInput(account.id))
+                    transactionIds.map(() => buildUnmatchedInput(account.id))
                 )
             );
 
