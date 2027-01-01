@@ -7,12 +7,14 @@ import * as Atom from 'effect/reactivity/Atom';
 
 const appState = vi.hoisted(() => ({ currentState: 'active', addEventListener: () => ({ remove: () => undefined }) }));
 
+const settings = vi.hoisted(() => ({ isAiChatEnabled: true, aiLanguageModel: 'QWEN_1_7B' }));
+
 const mounts = vi.hoisted(() => new Set<() => void>());
 
 vi.mock('react-native', () => ({ AppState: appState }));
 vi.mock('expo-constants', () => import('./fixture/expo-constants-module'));
 vi.mock('../src/settings/hook/use-setting.hook', () => ({
-    useSetting: (key: string) => (key === 'isAiChatEnabled' ? true : AiLanguageModelEnum.QWEN_1_7B)
+    useSetting: (key: keyof typeof settings) => settings[key]
 }));
 vi.mock('../src/ai/constant/ai-model-download-summary-atom.constant', () => ({
     aiModelDownloadSummaryAtom: Atom.make({ status: 'READY' })
@@ -53,6 +55,7 @@ const setChatStatus = (status: AiSubsystemStatusEnum): void => {
 describe('useFinanceChatReadiness', () => {
     beforeEach(() => {
         vi.useFakeTimers();
+        Object.assign(settings, { isAiChatEnabled: true, aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B });
         const snapshot = appAtomRegistry.get(aiModelDownloadSnapshotAtom);
         appAtomRegistry.set(aiModelDownloadSnapshotAtom, {
             ...snapshot,
@@ -93,6 +96,21 @@ describe('useFinanceChatReadiness', () => {
                 setChatStatus(AiSubsystemStatusEnum.READY);
                 expect(useFinanceChatReadiness()).toBe(FinanceChatReadinessEnum.READY);
             })
+    );
+
+    it.effect.each([
+        { reason: 'the chat is off', other: { isAiChatEnabled: false } },
+        { reason: 'another model is chosen', other: { aiLanguageModel: AiLanguageModelEnum.APPLE_FOUNDATION } }
+    ])('does not count the time while $reason', ({ other }) =>
+        Effect.sync(() => {
+            Object.assign(settings, other);
+            setChatStatus(AiSubsystemStatusEnum.IDLE);
+            useFinanceChatReadiness();
+            vi.advanceTimersByTime(60_000);
+            Object.assign(settings, { isAiChatEnabled: true, aiLanguageModel: AiLanguageModelEnum.QWEN_1_7B });
+
+            expect(useFinanceChatReadiness()).toBe(FinanceChatReadinessEnum.MODEL_LOADING);
+        })
     );
 
     it('does not count the time in the background', () => {

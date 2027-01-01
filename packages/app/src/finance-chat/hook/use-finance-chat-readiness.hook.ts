@@ -1,3 +1,4 @@
+import { AiLanguageModelEnum } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 
 import { appStateAtom } from '../../@generic/constant/app-state-atom.constant';
@@ -31,7 +32,9 @@ export const useFinanceChatReadiness = (): FinanceChatReadinessEnum => {
     const appleAvailability = useAtomValue(appleIntelligenceAvailabilityAtom);
 
     const isAppActive = useAtomValue(appStateAtom) === 'active';
-    const isWaitingForStart = isAppActive && isChatModelDownloaded && !STARTED_CHAT_STATUSES.has(chatStatus);
+    const isChatModelWanted = isAiChatEnabled && model === AiLanguageModelEnum.QWEN_1_7B;
+    const isWaitingForStart =
+        isChatModelWanted && isAppActive && isChatModelDownloaded && !STARTED_CHAT_STATUSES.has(chatStatus);
     const isChatModelStartOverdue = useAtomValue(delayedFlagAtom([isWaitingForStart, CHAT_MODEL_START_GRACE_MS]));
 
     return getFinanceChatReadiness({
