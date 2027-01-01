@@ -5,13 +5,8 @@ import {
     estimateFinanceChatTokens,
     extractFinanceToolCalls,
     FINANCE_CHAT_MAX_TOOL_CALLS,
-    FinanceChatEventEnum,
-    FinanceToolArgumentsError,
-    isPendingFinanceToolCallStream,
-    isRawFinanceToolCallOutput,
     BUDGIE_LITE_FINANCE_CHAT_PROFILE,
-    runFinanceToolCalls,
-    stripFinanceChatThinking
+    runFinanceToolCalls
 } from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -19,11 +14,12 @@ import * as Layer from 'effect/Layer';
 import * as Queue from 'effect/Queue';
 import * as Stream from 'effect/Stream';
 
-import { emptyFn, getErrorMessage, isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { emptyFn, getErrorMessage, isNotEmptyArray } from '@rnw-community/shared';
 
 import { NativeCallError } from '../../@generic/error/native-call.error';
 import { ChatService } from '../../ai/service/chat.service';
-import { FINANCE_CHAT_SAMPLING, FINANCE_CHAT_TEXT_RESET, STOP_TOKENS } from '../../ai/utils/ai-constants.util';
+import { FINANCE_CHAT_SAMPLING, STOP_TOKENS } from '../../ai/utils/ai-constants.util';
+import { FINANCE_CHAT_MODEL_ACTIVITY } from '../constant/finance-chat-model-activity.constant';
 
 import type { AiNotReadyError } from '../../ai/error/ai-not-ready.error';
 import type { LlamaChatContext } from '../../ai/interface/llama-chat-context.type';
@@ -55,14 +51,14 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             { role: 'user', content: request.question }
         ];
 
-        const buildNativeOptions = (request: FinanceChatRequestInterface, toolCallsDone: number) =>
+        const buildNativeOptions = (request: FinanceChatRequestInterface) =>
             ({
                 jinja: true,
                 parallel_tool_calls: false,
                 enable_thinking: false,
                 reasoning_format: 'none',
                 tools: toToolDefinitions(request.tools),
-                tool_choice: toolCallsDone < FINANCE_CHAT_MAX_TOOL_CALLS ? 'auto' : 'none'
+                tool_choice: 'auto'
             }) as const;
 
         const resolveToolCalls = (
@@ -70,10 +66,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             result: Awaited<ReturnType<LlamaChatContext['completion']>>,
             toolCallsDone: number
         ): readonly LlamaToolCallInterface[] => {
-            if (toolCallsDone >= FINANCE_CHAT_MAX_TOOL_CALLS) {
-                return [];
-            }
-
             if (isNotEmptyArray(result.tool_calls)) {
                 return result.tool_calls.map((call, index): LlamaToolCallInterface => ({
                     type: 'function',
@@ -83,7 +75,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             }
 
             return extractFinanceToolCalls(
-                stripFinanceChatThinking(result.content),
+                result.content,
                 request.tools.map(tool => tool.name)
             ).map((call, index): LlamaToolCallInterface => ({
                 type: 'function',
@@ -92,15 +84,9 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             }));
         };
 
-        const completeRound = (
-            context: LlamaChatContext,
-            params: Parameters<LlamaChatContext['completion']>[0],
-            onPartial: (text: string | undefined) => void
-        ) =>
+        const completeRound = (context: LlamaChatContext, params: Parameters<LlamaChatContext['completion']>[0], onPartial: () => void) =>
             Effect.callback<Awaited<ReturnType<LlamaChatContext['completion']>>, ChatContextExceededError>(resume => {
-                const completion = context.completion(params, data => {
-                    onPartial(data.content);
-                });
+                const completion = context.completion(params, onPartial);
                 const settled = completion.then(
                     result => void resume(Effect.succeed(result)),
                     (cause: unknown) =>
@@ -113,15 +99,11 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 );
             });
 
-        const runRound = Effect.fnUntraced(function* (
-            conversation: LlamaConversationInterface,
-            messages: readonly LlamaFinanceMessage[],
-            toolCallsDone: number
-        ) {
+        const runRound = Effect.fnUntraced(function* (conversation: LlamaConversationInterface, messages: readonly LlamaFinanceMessage[]) {
             const { request, queue } = conversation;
             const { answerReserveTokens, contextTokens } = request.profile;
-            const nativeOptions = buildNativeOptions(request, toolCallsDone);
-            const partial: { last: string | null } = { last: null };
+            const nativeOptions = buildNativeOptions(request);
+            const signalActivity = () => void Queue.offerUnsafe(queue, FINANCE_CHAT_MODEL_ACTIVITY);
 
             return yield* chatService.useContext(context =>
                 Effect.gen(function* () {
@@ -132,7 +114,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                         return yield* ChatContextExceededError.make();
                     }
 
-                    Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: partial.last ?? FINANCE_CHAT_TEXT_RESET });
+                    signalActivity();
 
                     return yield* completeRound(
                         context,
@@ -143,35 +125,7 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                             stop: [...STOP_TOKENS],
                             ...FINANCE_CHAT_SAMPLING
                         },
-                        text => {
-                            if (!isDefined(text)) {
-                                Queue.offerUnsafe(queue, {
-                                    type: FinanceChatEventEnum.TEXT_SNAPSHOT,
-                                    text: partial.last ?? FINANCE_CHAT_TEXT_RESET
-                                });
-
-                                return;
-                            }
-
-                            if (isPendingFinanceToolCallStream(text)) {
-                                partial.last = null;
-                                Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET });
-
-                                return;
-                            }
-
-                            const cleaned = stripFinanceChatThinking(text).trimStart();
-
-                            if (isNotEmptyString(cleaned)) {
-                                partial.last = cleaned;
-                                Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: cleaned });
-
-                                return;
-                            }
-
-                            partial.last = null;
-                            Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET });
-                        }
+                        signalActivity
                     );
                 })
             );
@@ -183,8 +137,12 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
             toolCallsDone: number
         ): Effect.Effect<void, FinanceChatModelError | AiNotReadyError, Db> =>
             Effect.gen(function* () {
+                if (toolCallsDone >= FINANCE_CHAT_MAX_TOOL_CALLS) {
+                    return;
+                }
+
                 const { executeTool, queue } = conversation;
-                const result = yield* runRound(conversation, messages, toolCallsDone);
+                const result = yield* runRound(conversation, messages);
 
                 if (result.interrupted) {
                     return yield* ChatModelUnavailableError.make({ reason: AiModelUnavailableReasonEnum.MODEL_NOT_READY });
@@ -197,12 +155,10 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                 const toolCalls = resolveToolCalls(conversation.request, result, toolCallsDone);
 
                 if (isNotEmptyArray(toolCalls)) {
-                    Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET });
-
                     const toolMessages = yield* runFinanceToolCalls(toolCalls, queue, executeTool);
                     const assistantMessage: LlamaAssistantToolMessageInterface = {
                         role: 'assistant',
-                        content: FINANCE_CHAT_TEXT_RESET,
+                        content: '',
                         tool_calls: toolCalls
                     };
 
@@ -212,14 +168,6 @@ export class LlamaFinanceChatAdapter extends Context.Service<LlamaFinanceChatAda
                         toolCallsDone + toolCalls.length
                     );
                 }
-
-                const answer = stripFinanceChatThinking(result.content).trim();
-
-                if (!isNotEmptyString(answer) || isRawFinanceToolCallOutput(answer)) {
-                    return yield* FinanceToolArgumentsError.make();
-                }
-
-                Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.ANSWER_DONE, text: answer });
             });
 
         return {

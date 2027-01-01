@@ -30,8 +30,7 @@ describe('ACCOUNT_BALANCES tool', () => {
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
-                in_bank_and_cash: '€120.00, not counting 1 more with a balance',
-                accounts: '3'
+                in_bank_and_cash: '€120.00'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
                 { name: 'Main card', balance: '€100.00' },
@@ -42,7 +41,7 @@ describe('ACCOUNT_BALANCES tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
-    it.effect('splits net worth into crypto, stocks, savings, bank and cash', () =>
+    it.effect('shows active crypto, stocks, savings, bank and cash alongside net worth', () =>
         Effect.gen(function* () {
             const tool = yield* AccountBalancesTool;
             const { euroAccount, euro } = yield* seedEuroHryvniaAccounts();
@@ -62,9 +61,9 @@ describe('ACCOUNT_BALANCES tool', () => {
                 in_crypto: '€1,200.00',
                 in_stocks: '€700.00',
                 in_savings: '€50.00',
-                in_bank_and_cash: '€100.00',
-                accounts: '5'
+                in_bank_and_cash: '€100.00'
             });
+            expect(result.rows).toHaveLength(5);
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -77,7 +76,28 @@ describe('ACCOUNT_BALANCES tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(toFieldRecord(result.summary)['in_crypto']).toMatch(/0\.00, not counting 1 more with a balance$/u);
+            expect(toFieldRecord(result.summary)).not.toHaveProperty('in_crypto');
+            expect(toFieldRecord(result.summary)).not.toHaveProperty('net_worth');
+            expect(toFieldRecord(result.rows[0])).toMatchObject({ flags: 'not valued in the base currency' });
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('keeps native balances but withholds affected totals when a fiat exchange rate is missing', () =>
+        Effect.gen(function* () {
+            const tool = yield* AccountBalancesTool;
+            const foreign = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ title: 'Unknown rate', type: AccountTypeEnum.CASH, instrumentId: foreign.id });
+
+            yield* seedLedgerBalance(wallet.id, convertToMicroUnits(300));
+
+            const result = yield* tool.run({});
+
+            expect(toFieldRecord(result.summary)).not.toHaveProperty('net_worth');
+            expect(toFieldRecord(result.summary)).not.toHaveProperty('in_bank_and_cash');
+            expect(toFieldRecord(result.summary)).toHaveProperty('in_savings', '$0.00');
+            expect(result.rows.map(toFieldRecord)).toEqual([
+                { name: 'Unknown rate', balance: 'X300.00', flags: 'not valued in the base currency' }
+            ]);
         }).pipe(Effect.provide(toolLayer))
     );
 

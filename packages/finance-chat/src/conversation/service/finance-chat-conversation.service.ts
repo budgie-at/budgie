@@ -219,6 +219,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         question,
                         today: formatFinanceDay(context.now),
                         baseCurrency: context.currencyCode,
+                        baseCurrencySymbol: context.symbol,
                         language: context.language
                     })
                     .pipe(Stream.runForEach(handleEvent));

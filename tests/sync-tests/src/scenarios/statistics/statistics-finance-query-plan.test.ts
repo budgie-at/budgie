@@ -1,4 +1,11 @@
-import { AccountTypeEnum, LanguageEnum, StatisticsDrillDownKindEnum, StatisticsRepository, TransactionTypeEnum } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    LanguageEnum,
+    SpendingKindEnum,
+    StatisticsDrillDownKindEnum,
+    StatisticsRepository,
+    TransactionTypeEnum
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import { sql } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
@@ -22,7 +29,7 @@ type StatisticsRepositoryShape = typeof StatisticsRepository.Service;
 const LEDGER_ROWS = 120;
 const MERCHANTS = ['Silpo', 'ATB', 'Metro', 'Nova Poshta', 'Rozetka', 'Netflix', 'Albert Heijn'];
 const DATE_INDEX_PATTERN = /USING (?:COVERING )?INDEX transactions_\w*operated\w*/u;
-const LEDGER_SCAN_PATTERN = /^SCAN (?:TABLE )?(?:transactions|transaction_entries|refund_entry|ledger_credit)(?:\s|$)/u;
+const LEDGER_SCAN_PATTERN = /^SCAN (?:TABLE )?(?:transactions|transaction_entries|refund_entry|ledger_credit|related)(?:\s|$)/u;
 
 const QUERY_BUILDERS: Record<
     string,
@@ -32,8 +39,10 @@ const QUERY_BUILDERS: Record<
         repository.getExpenseByCategoryQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID, LanguageEnum.EN),
     'income category breakdown (control)': repository =>
         repository.getIncomeByCategoryQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID, LanguageEnum.EN),
-    'expense merchant breakdown': repository => repository.getExpenseByMerchantQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
-    'income merchant breakdown': repository => repository.getIncomeByMerchantQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
+    'expense merchant breakdown': repository =>
+        repository.getFinanceMerchantsQuery(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
+    'income merchant breakdown': repository =>
+        repository.getFinanceMerchantsQuery(SpendingKindEnum.INCOME, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
     'expense account breakdown': repository => repository.getExpenseByAccountQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
     'income account breakdown': repository => repository.getIncomeByAccountQuery(JUNE_FILTERS, DEFAULT_INSTRUMENT_ID),
     'title search': repository => repository.findTransactionsByTitleQuery(buildTitleSearchQuery('silpo')),

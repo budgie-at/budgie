@@ -30,6 +30,7 @@ export const makeResult = (overrides: Partial<FinanceToolResultInterface> = {}):
     periods: [],
     resolvedNames: [],
     note: null,
+    visual: null,
     ...overrides
 });
 

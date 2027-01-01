@@ -4,7 +4,7 @@ import * as Stream from 'effect/Stream';
 
 import { BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '../src/engine/constant/finance-chat-profile.constant';
 
-import { answerDone, ASK_INPUT, makeScriptedModel, makeTurn, runAsk, withProfile } from './harness/finance-chat-harness';
+import { ASK_INPUT, makeScriptedModel, makeTurn, runAsk, withProfile } from './harness/finance-chat-harness';
 import { TestDbLayer } from './test-context';
 
 import type { FinanceChatAskInterface } from '../src/engine/interface/finance-chat-ask.interface';
@@ -13,7 +13,7 @@ import type { FinanceChatTurnInterface } from '../src/engine/interface/finance-c
 
 const promptSentToModel = (input: FinanceChatAskInterface, profile: FinanceChatProfileInterface = BUDGIE_LITE_FINANCE_CHAT_PROFILE) =>
     Effect.gen(function* () {
-        const scripted = makeScriptedModel(() => Stream.make(answerDone('ok')), profile);
+        const scripted = makeScriptedModel(() => Stream.empty, profile);
 
         yield* runAsk(scripted, [], input);
 

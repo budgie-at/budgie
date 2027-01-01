@@ -567,6 +567,7 @@ export class AccountBalanceRepository extends Context.Service<AccountBalanceRepo
                         balance: resolvedBalances.balance,
                         sync: SyncEntityTable,
                         convertedBalance: convertedBalanceSql,
+                        hasRate: sql<boolean>`(${instrumentRates.strictRate}) IS NOT NULL`.mapWith(Boolean),
                         isValued: sql<boolean>`(${exchangeRateSql}) IS NOT NULL`.mapWith(Boolean),
                         convertedDebtOutstandingAmount: convertedDebtProgressSql.outstandingAmount,
                         convertedDebtOverpaidAmount: convertedDebtProgressSql.overpaidAmount,

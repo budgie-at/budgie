@@ -33,6 +33,7 @@ const toEntry = (
         categoryTitle: model.series.categoryTitle,
         categoryIcon: model.series.categoryIcon,
         latestAmount,
+        hasRate: charge?.hasRate ?? model.series.hasRate,
         latestTransactionId: charge?.transactionId ?? null,
         dayOfMonth,
         periodDays: Math.round(cadencePeriodDays(model.series)),

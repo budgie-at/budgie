@@ -20,6 +20,7 @@ export interface RecurringSeriesListItemInterface {
     readonly cadenceInterval: number;
     readonly nextDate: Date | null;
     readonly amount: number;
+    readonly hasRate: boolean;
     readonly nativeAmount: number;
     readonly monthlyEquivalent: number;
     readonly alert: RecurringAlertEnum | null;

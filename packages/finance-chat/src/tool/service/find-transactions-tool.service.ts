@@ -10,13 +10,7 @@ import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
-import {
-    FINANCE_TOOL_ARGUMENT,
-    FINANCE_TOOL_DESCRIPTION,
-    FINANCE_TOOL_NOTE,
-    FINANCE_TOOL_UNTITLED
-} from '../constant/finance-tool-text.constant';
-import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -61,12 +55,11 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                 });
                 const shown = found.slice(0, limit);
                 const result: FinanceToolResultInterface = {
-                    summary: [{ key: 'matches', value: String(shown.length) }],
+                    summary: [],
                     rows: shown.map(transaction => [
                         { key: 'date', value: formatFinanceDay(transaction.operatedAt) },
                         { key: 'type', value: transaction.type.toLowerCase() },
                         { key: 'title', value: transaction.title },
-                        { key: 'category', value: transaction.categoryTitle ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },
                         {
                             key: 'amount',
                             value: context.formatAmount(transaction.amount, transaction.instrument.symbol, transaction.instrument.type)
@@ -78,7 +71,8 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                     resolvedPeriod: period.label,
                     periods: [{ from: period.from, to: period.to }],
                     resolvedNames: [],
-                    note: buildNote(shown.length, found.length, limit)
+                    note: buildNote(shown.length, found.length, limit),
+                    visual: null
                 };
 
                 return result;

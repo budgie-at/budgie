@@ -31,7 +31,7 @@ export class BalanceQueryService extends Context.Service<BalanceQueryService>()(
                             instrument,
                             balance,
                             convertedBalance,
-                            isValued,
+                            hasRate,
                             isSharedByOther,
                             debtOutstandingAmount,
                             convertedDebtOutstandingAmount
@@ -39,10 +39,11 @@ export class BalanceQueryService extends Context.Service<BalanceQueryService>()(
                             id: account.id,
                             title: account.title,
                             type: account.type,
+                            debtType: account.debtType,
                             isActive: account.isActive,
                             includeInNetWorth: account.includeInNetWorth,
                             isSharedByOther: isSharedByOther === 1,
-                            isValued,
+                            isValued: hasRate,
                             instrument: { id: instrument.id, code: instrument.code, symbol: instrument.symbol, type: instrument.type },
                             balance,
                             convertedBalance,
@@ -60,7 +61,7 @@ export class BalanceQueryService extends Context.Service<BalanceQueryService>()(
             runway: Effect.fn('BalanceQueryService.runway')(function* (defaultInstrumentId: number, isCryptoIncluded: boolean) {
                 const [seriesRows, liquidRows] = yield* Effect.all(
                     [
-                        statisticsRepository.getRunwaySeriesQuery(
+                        statisticsRepository.getFinanceRunwaySeriesQuery(
                             DEFAULT_TRANSACTION_FILTER,
                             defaultInstrumentId,
                             RUNWAY_WINDOW_MONTHS,
@@ -80,6 +81,7 @@ export class BalanceQueryService extends Context.Service<BalanceQueryService>()(
                 });
                 const runway: FinanceQueryBalanceRunwayInterface = {
                     computation,
+                    isValued: seriesRows.every(row => row.incomeComplete && row.expenseComplete),
                     hasEnoughHistory: computation.monthsUsed >= RUNWAY_MINIMUM_MONTHS
                 };
 

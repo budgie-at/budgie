@@ -1,5 +1,5 @@
 import { BudgetFundSpendService, BudgetSinkingFundRepository } from '@budgie/budget';
-import { AccountTypeEnum } from '@budgie/contracts';
+import { AccountTypeEnum, InstrumentTypeEnum } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -72,6 +72,30 @@ layer(TestLayer)('BudgetFundSpendService', it => {
             const entries = yield* fundSpendService.findSpentEntries(budget, new Date(2026, 11, 1), new Date(2027, 0, 1));
 
             expect(entries.map(entry => entry.amount).sort((first, second) => first - second)).toEqual([units(50), units(300), units(400)]);
+        })
+    );
+
+    it.effect('flags earlier unpriced spending only when it can affect a current fund draw', () =>
+        Effect.gen(function* () {
+            const fundSpendService = yield* BudgetFundSpendService;
+            const { budget, groceries, insurance } = yield* seedExpenses();
+            const foreign = yield* testSeedService.instrument({ code: 'XFX', type: InstrumentTypeEnum.FIAT });
+            const wallet = yield* testSeedService.account({ type: AccountTypeEnum.BANK_SYNC, instrumentId: foreign.id });
+
+            yield* createInsuranceFund(budget.id, insurance.id);
+            yield* Effect.forEach([groceries, insurance], category =>
+                seedCategorizedExpense({
+                    accountId: wallet.id,
+                    categoryId: category.id,
+                    amount: units(100),
+                    operatedAt: new Date(2026, 10, 28, 12),
+                    externalId: `prior-${category.id}`
+                })
+            );
+
+            const result = yield* fundSpendService.findSpentWithDraws(budget, new Date(2026, 11, 1), new Date(2027, 0, 1));
+
+            expect(result.unvaluedCategoryIds).toEqual([insurance.id]);
         })
     );
 

@@ -26,6 +26,7 @@ const series = (id: number, nextDate: Date | null): RecurringSeriesListItemInter
     cadenceInterval: 1,
     amount: 12,
     nativeAmount: 12,
+    hasRate: true,
     monthlyEquivalent: 12,
     alert: null,
     priceChange: null,

@@ -1,5 +1,5 @@
 import { AiLanguageModelEnum, SettingsRepository } from '@budgie/contracts';
-import { FinanceChatEventEnum, BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
+import { BUDGIE_LITE_FINANCE_CHAT_PROFILE } from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -7,7 +7,7 @@ import * as Stream from 'effect/Stream';
 
 import { AiSubsystemNameEnum } from '../../ai/enum/ai-subsystem-name.enum';
 import { AiModelResidencyService } from '../../ai/service/ai-model-residency.service';
-import { FINANCE_CHAT_TEXT_RESET } from '../../ai/utils/ai-constants.util';
+import { FINANCE_CHAT_MODEL_ACTIVITY } from '../constant/finance-chat-model-activity.constant';
 
 import { AppleFinanceChatAdapter } from './apple-finance-chat-adapter.service';
 import { LlamaFinanceChatAdapter } from './llama-finance-chat-adapter.service';
@@ -56,7 +56,7 @@ export class FinanceChatModelRouter extends Context.Service<FinanceChatModelRout
                     }
 
                     return Stream.concat(
-                        Stream.succeed<FinanceChatModelEvent>({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET }),
+                        Stream.succeed(FINANCE_CHAT_MODEL_ACTIVITY),
                         llamaAdapter
                             .respond({ ...request, profile: BUDGIE_LITE_FINANCE_CHAT_PROFILE }, executeTool)
                             .pipe(Stream.catchTags({ ChatModelUnavailableError: () => Stream.fail(error) }))

@@ -67,7 +67,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
 
             const exchangeRate = yield* exchangeRateRepository.findByBaseAndQuoteIds(fromInstrumentId, budgetInstrumentId);
 
-            return isDefined(exchangeRate) ? exchangeRate.rate : 1;
+            return exchangeRate?.rate ?? null;
         });
 
         const resolveDefaultInstrumentRate = Effect.fnUntraced(function* (budgetInstrumentId: number) {
@@ -76,10 +76,15 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
             return yield* findRate(defaultInstrumentId, budgetInstrumentId);
         });
 
-        const toRecurringCharges = (month: Date, calendar: RecurringCalendarDataInterface, rate: number): BudgetUpcomingChargeInterface[] =>
+        const toRecurringCharges = (
+            month: Date,
+            calendar: RecurringCalendarDataInterface,
+            rate: number | null
+        ): BudgetUpcomingChargeInterface[] =>
             [...calendar.forecastedEntriesByDay.values()].flat().map(entry => ({
                 date: new Date(month.getFullYear(), month.getMonth(), entry.dayOfMonth),
-                amount: Math.round(entry.latestAmount * rate),
+                amount: Math.round(entry.latestAmount * (rate ?? 1)),
+                hasRate: entry.hasRate && isPositiveNumber(rate),
                 categoryId: entry.categoryId,
                 title: entry.title,
                 source: { kind: BudgetCommittedSourceKindEnum.RECURRING, id: entry.seriesId },
@@ -89,7 +94,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
         const buildRecurringProjection = (
             periodMonths: readonly Date[],
             calendars: readonly RecurringCalendarDataInterface[],
-            rate: number
+            rate: number | null
         ) => {
             const postedEntries = calendars.flatMap(calendar => [...calendar.entriesByDay.values()].flat());
 
@@ -151,12 +156,13 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
             return activePlans.map(({ account, schedule, nextDueAt, nextAmount }): BudgetUpcomingChargeInterface => {
                 const rate =
                     isDefined(schedule.instrumentId) && schedule.instrumentId !== budgetInstrumentId
-                        ? (rateByInstrumentId.get(schedule.instrumentId) ?? 1)
+                        ? rateByInstrumentId.get(schedule.instrumentId)
                         : 1;
 
                 return {
                     date: nextDueAt,
-                    amount: Math.round(nextAmount * rate),
+                    amount: Math.round(nextAmount * (rate ?? 1)),
+                    hasRate: isPositiveNumber(rate),
                     categoryId: null,
                     title: account.title,
                     source: { kind: BudgetCommittedSourceKindEnum.INSTALLMENT, id: account.id },
@@ -191,7 +197,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                 periodMonths.map((month, index) => ({ month, calendar: calendars[index] })),
                 window,
                 rate
-            );
+            ).amount;
         });
 
         const project = Effect.fn('BudgetProjectionService.project')(function* (budget: BudgetProjectionSourceInterface, now: Date) {
@@ -235,6 +241,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                               Effect.map(rows => ({
                                   funds: [],
                                   entries: toBudgetCurrencyEntries(rows, budget.instrumentId),
+                                  unvaluedCategoryIds: rows.filter(row => !row.hasRate).map(row => row.categoryId),
                                   grossEntries: []
                               }))
                           )
@@ -243,7 +250,8 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                                   budgetFundSpendService
                                       .findSpentWithDrawsAgainst(budget, loadedFunds, window.periodStart, window.nextPeriodStart)
                                       .pipe(
-                                          Effect.map(({ entries, draws }) => ({
+                                          Effect.map(({ entries, draws, unvaluedCategoryIds }) => ({
+                                              unvaluedCategoryIds,
                                               funds: loadedFunds,
                                               entries: applyFundDraws(entries, draws),
                                               grossEntries: entries
@@ -267,8 +275,8 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                       window,
                       recurringContext.rate
                   )
-                : 0;
-            const overallLimit = resolveBudgetOverallLimit(budget.limitSource, budget.overallLimit, received, expected);
+                : { amount: 0, hasRate: true };
+            const overallLimit = resolveBudgetOverallLimit(budget.limitSource, budget.overallLimit, received, expected.amount);
             const effectiveLimits = computeEffectiveLimits(
                 recentSnapshots[0],
                 { overallLimit, otherLimit: budget.otherLimit },
@@ -289,7 +297,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                 upcomingCharges: [...recurring.charges, ...installmentCharges]
             });
 
-            return computeBudgetProjection({
+            const projection = computeBudgetProjection({
                 periodStart: window.periodStart,
                 nextPeriodStart: window.nextPeriodStart,
                 now: projectionNow,
@@ -308,6 +316,15 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                 upcomingCharges,
                 reservations
             });
+
+            return {
+                ...projection,
+                hasIncomeRates: expected.hasRate && receivedEntries.every(entry => entry.hasRate),
+                unvaluedCategoryIds: [
+                    ...spentContext.unvaluedCategoryIds,
+                    ...projection.upcomingCharges.filter(charge => charge.hasRate === false).map(charge => charge.categoryId)
+                ]
+            };
         });
 
         return {

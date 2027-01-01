@@ -1,6 +1,8 @@
-import { isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { FinanceChatSourcesLine } from '../finance-chat-sources-line/finance-chat-sources-line';
+import { FinanceChatVisual } from '../finance-chat-visual/finance-chat-visual';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
 
@@ -8,5 +10,19 @@ interface Props {
     readonly message: FinanceGiftedMessageInterface;
 }
 
-export const FinanceChatBubbleCustomView = ({ message }: Props) =>
-    isNotEmptyArray(message.sources) ? <FinanceChatSourcesLine sources={message.sources} /> : null;
+export const FinanceChatBubbleCustomView = ({ message }: Props) => {
+    const isProtected = useIsAmountProtected();
+
+    if (isProtected || !isNotEmptyArray(message.sources)) {
+        return null;
+    }
+
+    const source = message.sources.findLast(candidate => isDefined(candidate.visual));
+
+    return (
+        <>
+            {isDefined(source) ? <FinanceChatVisual source={source} /> : null}
+            <FinanceChatSourcesLine sources={message.sources} />
+        </>
+    );
+};

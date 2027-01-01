@@ -41,6 +41,8 @@ const chatLayerOf = (
 
 const notReadyChatLayer = chatLayerOf(() => AiNotReadyError.make({ subsystem: AiSubsystemNameEnum.CHAT }));
 
+const ACTIVITY = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' };
+
 const TOOL_CALL_ARGUMENTS = '{"period":"THIS_MONTH"}';
 
 const REQUEST = buildFinanceChatRequest(BUDGIE_LITE_FINANCE_CHAT_PROFILE, { type: 'object', properties: {}, additionalProperties: false });
@@ -102,18 +104,14 @@ describe('LlamaFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('answers directly, streams provisional text and passes native tool calling parameters', () =>
+    it.effect('signals activity without sending model prose and passes native tool calling parameters', () =>
         Effect.gen(function* () {
             const { fake, collect } = runRespond([{ partials: ['You spent'], result: { content: 'You spent €170.00.' } }]);
 
             const events = yield* collect;
             const [params] = fake.completions;
 
-            expect(events).toEqual([
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent' },
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent €170.00.' }
-            ]);
+            expect(events).toEqual([ACTIVITY, ACTIVITY]);
             expect(params).toMatchObject({
                 jinja: true,
                 parallel_tool_calls: false,
@@ -139,7 +137,7 @@ describe('LlamaFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('runs a tool call, feeds the result back with the call id and answers', () =>
+    it.effect('runs a tool call and feeds the result back with the call id', () =>
         Effect.gen(function* () {
             const { fake, executed, collect } = runRespond([toolCallStep('call_a'), answerStep('You spent €170.00.')]);
 
@@ -147,11 +145,9 @@ describe('LlamaFinanceChatAdapter', () => {
             const secondRound = fake.completions[1].messages ?? [];
 
             expect(events).toEqual([
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                ACTIVITY,
                 { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent €170.00.' }
+                ACTIVITY
             ]);
             expect(executed).toEqual([{ name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: TOOL_CALL_ARGUMENTS }]);
             expect(secondRound.slice(-2)).toEqual([
@@ -181,17 +177,17 @@ describe('LlamaFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('turns tool choice off after three tool calls so the model must answer', () =>
+    it.effect('stops at the tool limit without generating a prose-only round', () =>
         Effect.gen(function* () {
-            const { fake, collect } = runRespond([toolCallStep('a'), toolCallStep('b'), toolCallStep('c'), answerStep('Final.')]);
+            const { fake, collect } = runRespond([toolCallStep('a'), toolCallStep('b'), toolCallStep('c')]);
 
             yield* collect;
 
-            expect(fake.completions.map(params => params.tool_choice)).toEqual(['auto', 'auto', 'auto', 'none']);
+            expect(fake.completions.map(params => params.tool_choice)).toEqual(['auto', 'auto', 'auto']);
         })
     );
 
-    it.effect('suppresses streaming tool-call markup, bare JSON, and thinking partials before final answer', () =>
+    it.effect('signals activity for each partial without exposing markup, thinking or text', () =>
         Effect.gen(function* () {
             const { collect } = runRespond([
                 {
@@ -207,10 +203,8 @@ describe('LlamaFinanceChatAdapter', () => {
             ]);
 
             const events = yield* collect;
-            const nonEmptySnapshots = events.filter(event => event.type === FinanceChatEventEnum.TEXT_SNAPSHOT && event.text.length > 0);
 
-            expect(nonEmptySnapshots).toEqual([{ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent €170.00.' }]);
-            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'You spent €170.00.' });
+            expect(events).toEqual([ACTIVITY, ACTIVITY, ACTIVITY, ACTIVITY, ACTIVITY, ACTIVITY]);
         })
     );
 
@@ -221,7 +215,7 @@ describe('LlamaFinanceChatAdapter', () => {
                 tools: [
                     ...REQUEST.tools,
                     {
-                        name: FinanceChatToolEnum.NET_WORTH_AND_RUNWAY,
+                        name: FinanceChatToolEnum.MONEY_CHECK,
                         description: 'Net worth and runway.',
                         parameters: { type: 'object', properties: {}, additionalProperties: false }
                     }
@@ -229,7 +223,7 @@ describe('LlamaFinanceChatAdapter', () => {
             };
             const { executed, collect } = runRespond(
                 [
-                    answerStep('{"name": "NET_WORTH_AND_RUNWAY"}'),
+                    answerStep('<think>{"name":"SPENDING_SUMMARY"}</think>{"name": "MONEY_CHECK"}'),
                     answerStep('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>'),
                     answerStep('Your net worth is €5,000 and you spent €170.00.')
                 ],
@@ -240,43 +234,28 @@ describe('LlamaFinanceChatAdapter', () => {
             const events = yield* collect;
 
             expect(executed).toEqual([
-                { name: FinanceChatToolEnum.NET_WORTH_AND_RUNWAY, argumentsJson: '{}' },
+                { name: FinanceChatToolEnum.MONEY_CHECK, argumentsJson: '{}' },
                 { name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{}' }
             ]);
-            expect(events.at(-1)).toEqual({
-                type: FinanceChatEventEnum.ANSWER_DONE,
-                text: 'Your net worth is €5,000 and you spent €170.00.'
-            });
+            expect(events).toEqual([
+                ACTIVITY,
+                { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.MONEY_CHECK },
+                ACTIVITY,
+                { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY },
+                ACTIVITY
+            ]);
         })
     );
 
-    it.effect('allows final answers starting with bracketed prose while rejecting raw tool-call payloads', () =>
-        Effect.gen(function* () {
-            const events = yield* runRespond([{ partials: ['[Main] has €170.00.'], result: { content: '[Main] has €170.00.' } }]).collect;
-            const arrayPayload = yield* Effect.flip(runRespond([answerStep('[{"name":"UNKNOWN_TOOL","arguments":{}}]')]).collect);
+    it.effect.each(['', '[Main] has €170.00.', '{"name":"UNKNOWN_TOOL"}', '[{"name":"UNKNOWN_TOOL","arguments":{}}]'])(
+        'ends without a tool or model answer for unsupported output %s',
+        content =>
+            Effect.gen(function* () {
+                const { collect, executed } = runRespond([answerStep(content)]);
 
-            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_DONE, text: '[Main] has €170.00.' });
-            expect(arrayPayload).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
-        })
-    );
-
-    it.effect('fails with unparsable tool arguments on empty content, unknown tool JSON, or raw JSON after budget is exhausted', () =>
-        Effect.gen(function* () {
-            const empty = yield* Effect.flip(runRespond([answerStep('')]).collect);
-            const unknownTool = yield* Effect.flip(runRespond([answerStep('{"name":"UNKNOWN_TOOL"}')]).collect);
-            const afterBudget = yield* Effect.flip(
-                runRespond([
-                    toolCallStep('a'),
-                    toolCallStep('b'),
-                    toolCallStep('c'),
-                    answerStep('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>')
-                ]).collect
-            );
-
-            expect(empty).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
-            expect(unknownTool).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
-            expect(afterBudget).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
-        })
+                expect(yield* collect).toEqual([ACTIVITY]);
+                expect(executed).toEqual([]);
+            })
     );
 
     it.effect('fails with a context error when the model reports a full context or a truncated prompt', () =>

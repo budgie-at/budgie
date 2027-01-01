@@ -2,7 +2,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { BudgetRepository } from '../../query/repository/budget.repository';
 import { toBudgetCurrencyEntries } from '../../spent/utils/to-budget-currency-entries.util';
@@ -47,7 +47,8 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
             periodStart: Date,
             nextPeriodStart: Date
         ) {
-            const intervals = mergeWindows([{ periodStart, nextPeriodStart }, ...funds.map(fund => computeFundDueWindow(fund.dueAt))]);
+            const fundWindows = funds.map(fund => ({ ...computeFundDueWindow(fund.dueAt), fund }));
+            const intervals = mergeWindows([{ periodStart, nextPeriodStart }, ...fundWindows]);
             const intervalRows = yield* Effect.forEach(
                 intervals,
                 interval =>
@@ -70,12 +71,35 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
             );
 
             if (isEmptyArray(funds)) {
-                return { entries, draws: [] };
+                return {
+                    entries,
+                    draws: [],
+                    unvaluedCategoryIds: rangeRows.filter(row => !row.hasRate).map(row => row.categoryId)
+                };
             }
 
             const periodEntryIds = new Set(entries.map(entry => entry.entryId));
+            const unvaluedCategoryIds = rangeRows
+                .filter(row => {
+                    if (row.hasRate || row.operatedAt >= nextPeriodStart) {
+                        return false;
+                    }
 
-            return { entries, draws: matchFundSpend(rangeEntries, funds).filter(draw => periodEntryIds.has(draw.entryId)) };
+                    return (
+                        periodEntryIds.has(row.entryId) ||
+                        fundWindows.some(
+                            window =>
+                                isPositiveNumber(window.fund.fundedAmount) &&
+                                window.fund.categoryId === row.categoryId &&
+                                row.operatedAt >= window.periodStart &&
+                                entries.some(entry => entry.categoryId === row.categoryId && entry.operatedAt < window.nextPeriodStart)
+                        )
+                    );
+                })
+                .map(row => row.categoryId);
+            const draws = matchFundSpend(rangeEntries, funds).filter(draw => periodEntryIds.has(draw.entryId));
+
+            return { entries, draws, unvaluedCategoryIds };
         });
 
         const findSpentWithDraws = Effect.fn('BudgetFundSpendService.findSpentWithDraws')(function* (

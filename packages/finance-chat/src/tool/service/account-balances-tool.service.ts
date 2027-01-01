@@ -66,6 +66,9 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                     [balanceQuery.accounts(context.instrumentId), balanceQuery.netWorth(context.instrumentId)],
                     { concurrency: 'unbounded' }
                 );
+                const missingRate = accounts.some(
+                    account => account.includeInNetWorth && !account.isSharedByOther && account.balance !== 0 && !account.isValued
+                );
                 const sortedAccounts = [...accounts].sort(
                     (first, second) =>
                         Number(second.isActive) - Number(first.isActive) ||
@@ -73,15 +76,15 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                 );
                 const result: FinanceToolResultInterface = {
                     summary: [
-                        { key: 'net_worth', value: context.formatAmount(netWorth) },
-                        ...(isNotEmptyArray(accounts) ? buildAssetTotals(accounts, context) : []),
-                        { key: 'accounts', value: String(accounts.length) }
+                        ...(missingRate ? [] : [{ key: 'net_worth', value: context.formatAmount(netWorth) }]),
+                        ...(isNotEmptyArray(accounts) ? buildAssetTotals(accounts, context) : [])
                     ],
                     rows: sortedAccounts.map(account => buildRow(account, context)),
                     resolvedPeriod: null,
                     periods: [],
                     resolvedNames: [],
-                    note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS
+                    note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS,
+                    visual: null
                 };
 
                 return result;

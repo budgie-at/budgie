@@ -696,6 +696,7 @@ msgid "{heldQuantity, plural, one {Only # share held} other {Only # shares held}
 msgstr "{heldQuantity, plural, one {Nur # Anteil im Bestand} other {Nur # Anteile im Bestand}}"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 msgstr "{hiddenCount, plural, one {# weitere anzeigen} other {# weitere anzeigen}}"
 
@@ -786,6 +787,10 @@ msgstr "{missingRequiredCount, plural, one {Wähle eine Spalte für # Pflichtfel
 #: src/finance-chat/hook/use-finance-chat-ready-announcement.hook.ts
 msgid "{modelName} is ready."
 msgstr "{modelName} ist bereit."
+
+#: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
+msgid "{month}, out {expenseAmount}"
+msgstr "{month}, Ausgaben {expenseAmount}"
 
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
@@ -2343,6 +2348,7 @@ msgstr "Durchschnittliche Zahlung"
 msgid "Average per month"
 msgstr "Durchschnitt pro Monat"
 
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Average spend"
 msgstr "Durchschnittliche Ausgaben"
@@ -2853,8 +2859,8 @@ msgid "bytes"
 msgstr "Bytes"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Calculating your net worth…"
-msgstr "Nettovermögen wird berechnet …"
+msgid "Calculating your savings plan…"
+msgstr "Sparplan wird berechnet …"
 
 #: src/recurring/components/recurring-pane-toolbar/recurring-pane-toolbar.tsx
 msgid "Calendar"
@@ -3018,6 +3024,10 @@ msgstr "Kategorien schlüsseln deine Ausgaben automatisch auf. Füge eine Transa
 msgid "Categories still use on-device rules."
 msgstr "Kategorien nutzen weiterhin Regeln auf dem Gerät."
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Categories with limits"
+msgstr "Kategorien mit Limit"
+
 #: src/ai/component/ai-download-idle-card/ai-download-idle-card.tsx
 msgid "Categories, tags and voice notes are handled on this phone."
 msgstr "Kategorien, Tags und Sprachnotizen werden auf diesem Telefon verarbeitet."
@@ -3179,6 +3189,10 @@ msgstr "Kontostände werden geprüft …"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your budgets…"
 msgstr "Budgets werden geprüft …"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your finances…"
+msgstr "Finanzen werden geprüft …"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
@@ -3493,6 +3507,10 @@ msgstr "Kommentar"
 #: src/@generic/component/currency-selector-modal-content/currency-selector-modal-content.tsx
 msgid "Common"
 msgstr "Gängig"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Comparing monthly spending…"
+msgstr "Monatliche Ausgaben werden verglichen …"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Comparing periods…"
@@ -5448,6 +5466,10 @@ msgstr "Wechselkurs: {rateLabel}"
 msgid "excl. distributions"
 msgstr "ohne Ausschüttungen"
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Expected in the next 14 days"
+msgstr "In den nächsten 14 Tagen erwartet"
+
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 msgid "Expected income"
@@ -5480,6 +5502,7 @@ msgstr "Ausgabe"
 msgid "Expense, income or transfer"
 msgstr "Ausgabe, Einnahme oder Überweisung"
 
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
 #: src/runway/component/runway-history-legend/runway-history-legend.tsx
 #: src/transaction/hook/use-transaction-filter-page-title.hook.ts
@@ -5658,6 +5681,10 @@ msgstr "Filter"
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 msgid "Filters · {activeCount}"
 msgstr "Filter · {activeCount}"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Financial overview"
+msgstr "Finanzübersicht"
 
 #: src/brokerage/component/security-selector-modal-content/security-selector-modal-content.tsx
 msgid "Find a stock or ETF"
@@ -6315,6 +6342,7 @@ msgstr "Enthält geschätzte Werte."
 
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 #: src/category/components/stats-by-categories-panel/stats-by-categories-panel.tsx
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/recurring/components/recurring-form-kind-field/recurring-form-kind-field.tsx
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
@@ -7259,10 +7287,6 @@ msgstr "Netto"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Nettovermögen"
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Net worth and runway"
-msgstr "Nettovermögen und Reichweite"
 
 #: src/market-data/hook/use-market-chart-accessibility.hook.ts
 msgid "Net worth chart, {rangeLabel}"
@@ -9648,6 +9672,7 @@ msgstr "Wird beim Tippen auf „Änderungen speichern“ gespeichert"
 
 #: src/account/constant/account-kind-title.constant.ts
 #: src/account/constant/account-type.constant.ts
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/onboarding/constant/onboarding-account-options.constant.ts
 msgid "Savings"
 msgstr "Ersparnisse"
@@ -10094,12 +10119,17 @@ msgid "Show cents"
 msgstr "Cent anzeigen"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "Show less"
 msgstr "Weniger anzeigen"
 
 #: src/categorize-inbox/components/categorize-inbox-show-list-button/categorize-inbox-show-list-button.tsx
 msgid "Show list"
 msgstr "Liste anzeigen"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Show my spending by month."
+msgstr "Zeig mir meine Ausgaben nach Monat."
 
 #: src/account/component/account-switch-field/account-switch-field.tsx
 msgid "Show on Home"
@@ -10315,6 +10345,10 @@ msgstr "Sprich eine Ausgabe ein und Budgie füllt die Transaktion aus."
 msgid "Spending"
 msgstr "Ausgaben"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Spending by month"
+msgstr "Ausgaben nach Monat"
+
 #: src/settings/components/budget-widget-toggle/budget-widget-toggle.tsx
 msgid "Spending left below your balance"
 msgstr "Verbleibende Ausgaben unter deinem Saldo"
@@ -10331,6 +10365,7 @@ msgid "Spent <0>{formattedExpense}</0> · Income <1>{formattedIncome}</1>"
 msgstr "Ausgaben <0>{formattedExpense}</0> · Einnahmen <1>{formattedIncome}</1>"
 
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "Spent so far"
 msgstr "Bisher ausgegeben"
 
@@ -12212,14 +12247,6 @@ msgstr "Was möchtest du erfassen?"
 msgid "What is it?"
 msgstr "Was ist das?"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "What is my net worth?"
-msgstr "Wie hoch ist mein Nettovermögen?"
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "What subscriptions do I pay for?"
-msgstr "Für welche Abos zahle ich?"
-
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "Was treibt es an"
@@ -12256,6 +12283,10 @@ msgstr "Wo die Zahlung stattfand"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Which bank is the statement from?"
 msgstr "Von welcher Bank ist der Auszug?"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Which bills are coming up?"
+msgstr "Welche Rechnungen sind bald fällig?"
 
 #: src/account/component/debt-account-contact-field/debt-account-contact-field.tsx
 msgid "Who do you owe?"

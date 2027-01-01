@@ -4,6 +4,7 @@ import type {
     LanguageEnum,
     SpendingGroupInterface,
     SpendingKindEnum,
+    SpendingMerchantGroupInterface,
     SpendingTotalsInterface,
     SpendingTransactionInterface,
     TransactionFilterInterface,
@@ -12,10 +13,10 @@ import type {
 import type * as Effect from 'effect/Effect';
 
 export interface FinanceSpendingQueryInterface {
-    readonly totals: (
+    readonly checkedTotals: (
         filters: TransactionFilterInterface,
         defaultInstrumentId: number
-    ) => Effect.Effect<SpendingTotalsInterface, DbError, Db>;
+    ) => Effect.Effect<SpendingTotalsInterface & { readonly incomeComplete: boolean; readonly expenseComplete: boolean }, DbError, Db>;
     readonly byCategory: (
         kind: SpendingKindEnum,
         filters: TransactionFilterInterface,
@@ -36,7 +37,7 @@ export interface FinanceSpendingQueryInterface {
         kind: SpendingKindEnum,
         filters: TransactionFilterInterface,
         defaultInstrumentId: number
-    ) => Effect.Effect<readonly SpendingGroupInterface[], DbError, Db>;
+    ) => Effect.Effect<readonly SpendingMerchantGroupInterface[], DbError, Db>;
     readonly findTransactions: (
         query: TransactionTitleSearchQueryInterface
     ) => Effect.Effect<readonly SpendingTransactionInterface[], DbError, Db>;

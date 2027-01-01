@@ -26,20 +26,18 @@ const runCalls = (calls: readonly ToolCallInterface[], runCount = { value: 0 }) 
             return makeResult();
         })
     );
-    const scripted = makeScriptedModel(makeToolCallingRespond(calls, 'done', outputs));
+    const scripted = makeScriptedModel(makeToolCallingRespond(calls, outputs));
 
     return runAsk(scripted, [tool, RECURRING_TOOL]).pipe(Effect.map(events => ({ events, outputs, runCount })));
 };
 
 layer(TestDbLayer)('FinanceChatService tool executor', it => {
-    it.effect('answers three calls and reports the budget as exhausted from the fourth', () =>
+    it.effect('ends on the first successful lookup without disclosing the result to the adapter', () =>
         Effect.gen(function* () {
             const { outputs, runCount } = yield* runCalls([VALID_CALL, VALID_CALL, VALID_CALL, VALID_CALL]);
 
-            expect(runCount.value).toBe(3);
-            expect(outputs).toHaveLength(4);
-            expect(outputs.slice(0, 3).every(output => output.includes('total: 1,234.50 €'))).toBe(true);
-            expect(outputs[3]).toBe('Tool budget exhausted. Answer with what you have.');
+            expect(runCount.value).toBe(1);
+            expect(outputs).toEqual([]);
         })
     );
 
@@ -48,8 +46,10 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
             const { events, outputs } = yield* runCalls([INVALID_CALL, VALID_CALL]);
 
             expect(outputs[0]).toBe(INVALID_ARGUMENTS_TEXT);
-            expect(outputs[1]).toContain('total: 1,234.50 €');
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'done' });
+            expect(outputs).toHaveLength(1);
+            const answer = events.at(-1);
+
+            expect(answer?.type === FinanceChatEventEnum.ANSWER_DONE ? answer.text : null).toContain('234.50');
         })
     );
 
@@ -63,21 +63,12 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
         })
     );
 
-    it.effect('attaches no sources to the fallback event even when a tool ran before it', () =>
-        Effect.gen(function* () {
-            const { events } = yield* runCalls([VALID_CALL, INVALID_CALL, INVALID_CALL, INVALID_CALL]);
-
-            expect(events.at(-1)).toEqual(FALLBACK_EVENT);
-            expect(events.some(event => event.type === FinanceChatEventEnum.ANSWER_DONE)).toBe(false);
-        })
-    );
-
     it.effect('treats an unknown tool as a rejected call and shows the available tools', () =>
         Effect.gen(function* () {
             const { events, outputs } = yield* runCalls([{ name: 'DROP_TABLE', argumentsJson: '{}' }]);
 
             expect(outputs[0]).toBe('Unknown tool. Use one of: SPENDING_SUMMARY, RECURRING_CHARGES.');
-            expect(events.map(event => event.type)).toEqual([FinanceChatEventEnum.TEXT_SNAPSHOT, FinanceChatEventEnum.ANSWER_DONE]);
+            expect(events).toEqual([FALLBACK_EVENT]);
         })
     );
 
@@ -95,7 +86,7 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
                 { name: 'SPENDING_SUMMARY', argumentsJson: '{"period":"prev_month","groupBy":"categories","currency":"USD"}' }
             ]);
 
-            expect(outputs[0]).toBe('period: 2025-10\ntotal: 1,234.50 €');
+            expect(outputs).toEqual([]);
             expect(runCount.value).toBe(1);
         })
     );
@@ -104,11 +95,11 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
         Effect.gen(function* () {
             const { outputs } = yield* runCalls([{ name: 'RECURRING_CHARGES', argumentsJson: '  ' }]);
 
-            expect(outputs[0]).toBe('monthly total: 45.00 €');
+            expect(outputs).toEqual([]);
         })
     );
 
-    it.effect('records one source per distinct tool read, only for calls that ran a tool', () =>
+    it.effect('attaches a source only for the lookup that answered the question', () =>
         Effect.gen(function* () {
             const { events } = yield* runCalls([INVALID_CALL, VALID_CALL, VALID_CALL, VALID_CALL, VALID_CALL]);
 

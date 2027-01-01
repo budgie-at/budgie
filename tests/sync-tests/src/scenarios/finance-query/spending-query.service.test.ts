@@ -33,6 +33,45 @@ describe('SpendingQueryService', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('checks conversion coverage by kind and accepts stored base amounts without a current quote', () =>
+        Effect.gen(function* () {
+            const query = yield* SpendingQueryService;
+            const { euro, euroAccount } = yield* seedEuroHryvniaAccounts();
+            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ instrumentId: instrument.id });
+
+            expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toEqual({
+                income: 0,
+                expense: 0,
+                incomeComplete: true,
+                expenseComplete: true
+            });
+
+            yield* spend(euroAccount.id, 100, 'Known', juneAt(4));
+            yield* spend(wallet.id, 200, 'No quote', juneAt(6));
+            yield* seed.valuedIncome({
+                accountId: wallet.id,
+                title: 'Stored valuation',
+                amount: convertToMicroUnits(300),
+                operatedAt: juneAt(2),
+                baseInstrumentId: euro.id,
+                baseAmount: convertToMicroUnits(30),
+                baseExchangeRate: 0.1
+            });
+
+            expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toEqual({
+                income: convertToMicroUnits(30),
+                expense: convertToMicroUnits(100),
+                incomeComplete: true,
+                expenseComplete: false
+            });
+
+            yield* earn(wallet.id, 300, 'Unvalued', juneAt(8));
+
+            expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toMatchObject({ incomeComplete: false, expenseComplete: false });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('groups by category with ids and titles and switches between expense and income', () =>
         Effect.gen(function* () {
             const spendingQueryService = yield* SpendingQueryService;
@@ -109,8 +148,8 @@ describe('SpendingQueryService', () => {
             const groups = yield* spendingQueryService.byMerchant(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID);
 
             expect(groups).toEqual([
-                { id: null, title: 'Silpo', amount: convertToMicroUnits(20), transactionCount: 1 },
-                { id: null, title: 'Albert Heijn', amount: convertToMicroUnits(15), transactionCount: 3 }
+                { id: null, title: 'Silpo', amount: convertToMicroUnits(20), transactionCount: 1, isValued: true },
+                { id: null, title: 'Albert Heijn', amount: convertToMicroUnits(15), transactionCount: 3, isValued: true }
             ]);
         }).pipe(Effect.provide(TestLayer))
     );
@@ -136,7 +175,7 @@ describe('SpendingQueryService', () => {
             yield* spend(account.id, 5, '', juneAt(2));
 
             expect(yield* spendingQueryService.byMerchant(SpendingKindEnum.EXPENSE, JUNE_FILTERS, DEFAULT_INSTRUMENT_ID)).toEqual([
-                { id: null, title: null, amount: convertToMicroUnits(5), transactionCount: 1 }
+                { id: null, title: null, amount: convertToMicroUnits(5), transactionCount: 1, isValued: true }
             ]);
         }).pipe(Effect.provide(TestLayer))
     );

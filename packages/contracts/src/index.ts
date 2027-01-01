@@ -362,6 +362,7 @@ export { SpendingKindEnum } from './finance-query/enum/spending-kind.enum';
 export type { BalanceAccountInterface } from './finance-query/interface/balance-account.interface';
 export type { RecurringUpcomingChargeInterface } from './finance-query/interface/recurring-upcoming-charge.interface';
 export type { SpendingGroupInterface } from './finance-query/interface/spending-group.interface';
+export type { SpendingMerchantGroupInterface } from './finance-query/interface/spending-merchant-group.interface';
 export type { SpendingTotalsInterface } from './finance-query/interface/spending-totals.interface';
 export type { SpendingTransactionInterface } from './finance-query/interface/spending-transaction.interface';
 

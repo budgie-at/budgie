@@ -24,11 +24,10 @@ describe('COMPARE_PERIODS tool', () => {
                 change_percent: '-15%'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { category: 'Food', current: '€130.00', previous: '€200.00', change: '€70.00 less than previous' },
-                { category: 'Transport', current: '€40.00', previous: '€0.00', change: '€40.00 more than previous' }
+                { category: 'Food', change: '€70.00 less than previous' },
+                { category: 'Transport', change: '€40.00 more than previous' }
             ]);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15');
-            expect(result.note).toBe('PREVIOUS_PERIOD_TRUNCATED_TO_MATCH_CURRENT');
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -48,8 +47,6 @@ describe('COMPARE_PERIODS tool', () => {
             });
             expect(result.rows.map(toFieldRecord)[0]).toEqual({
                 category: 'Food',
-                current: '€200.00',
-                previous: '€0.00',
                 change: '€200.00 more than previous'
             });
             expect(result.note).toBeNull();
@@ -80,7 +77,7 @@ describe('COMPARE_PERIODS tool', () => {
 
             const result = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH', filter: 'nonexistent' });
 
-            expect(toFieldRecord(result.summary)).toEqual({ filter: 'no match for "nonexistent"' });
+            expect(result.summary).toEqual([]);
             expect(result.rows).toEqual([]);
             expect(result.note).toBe('FILTER_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))
@@ -100,9 +97,7 @@ describe('COMPARE_PERIODS tool', () => {
                 change: 'same as previous',
                 change_percent: '0%'
             });
-            expect(result.rows.map(toFieldRecord)).toEqual([
-                { category: 'Uncategorized', current: '€3,000.00', previous: '€3,000.00', change: 'same as previous' }
-            ]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ category: 'Uncategorized', change: 'same as previous' }]);
         }).pipe(Effect.provide(toolLayer))
     );
 });

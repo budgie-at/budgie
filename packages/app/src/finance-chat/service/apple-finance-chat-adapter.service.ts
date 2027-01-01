@@ -7,7 +7,6 @@ import {
     estimateFinanceChatTokens,
     FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatEventEnum,
-    FinanceToolArgumentsError,
     UnsupportedLanguageError
 } from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
@@ -19,7 +18,7 @@ import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 import { AppState } from 'react-native';
 
-import { isDefined, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { AppleFoundationModelsModule } from '../../../modules/apple-foundation-models';
 import { AppleAvailabilityStatusEnum } from '../../../modules/apple-foundation-models/src/apple-availability-status.enum';
@@ -29,9 +28,9 @@ import { NativeCallError } from '../../@generic/error/native-call.error';
 import { APPLE_UNAVAILABLE_REASON_MAP } from '../../ai/constant/apple-unavailable-reason-map.constant';
 import { AppleRateLimitedError } from '../../ai/error/apple-rate-limited.error';
 import { AppleFoundationModelsAvailabilityService } from '../../ai/service/apple-foundation-models-availability.service';
-import { FINANCE_CHAT_TEXT_RESET } from '../../ai/utils/ai-constants.util';
 import { retryAppleRateLimit } from '../../ai/utils/retry-apple-rate-limit.util';
 import { startAppleRequest } from '../../ai/utils/start-apple-request.util';
+import { FINANCE_CHAT_MODEL_ACTIVITY } from '../constant/finance-chat-model-activity.constant';
 
 import type { AppleErrorEventInterface } from '../../../modules/apple-foundation-models/src/apple-error-event.interface';
 import type { AppleEventType } from '../../../modules/apple-foundation-models/src/apple-event.type';
@@ -47,7 +46,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
         const requestCounter = yield* Ref.make(0);
         const nativeModule = AppleFoundationModelsModule;
         const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-        const textReset: FinanceChatModelEvent = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: FINANCE_CHAT_TEXT_RESET };
 
         const nativeFailures = {
             [AppleErrorCodeEnum.CONTEXT_EXCEEDED]: () => ChatContextExceededError.make(),
@@ -87,9 +85,6 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
         });
 
         const runToolCall = Effect.fnUntraced(function* (run: AppleRunInterface, event: AppleToolCallEventInterface) {
-            yield* Ref.set(run.text, FINANCE_CHAT_TEXT_RESET);
-            yield* Queue.offer(run.output, textReset);
-
             yield* Queue.offer(run.output, { type: FinanceChatEventEnum.TOOL_STARTED, tool: event.name });
 
             const output = yield* run.executeTool(event.name, event.argumentsJson);
@@ -105,23 +100,13 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
             }
 
             if (event.type === AppleEventTypeEnum.DONE) {
-                if (!isNotEmptyString(event.text.trim())) {
-                    return yield* FinanceToolArgumentsError.make();
-                }
-
-                yield* Queue.offer(run.output, { type: FinanceChatEventEnum.ANSWER_DONE, text: event.text });
-
                 return true;
             }
 
             if (event.type === AppleEventTypeEnum.TOOL_CALL) {
                 yield* runToolCall(run, event);
             } else {
-                const text = yield* Ref.updateAndGet(run.text, current =>
-                    event.type === AppleEventTypeEnum.DELTA ? `${current}${event.text}` : event.text
-                );
-
-                yield* Queue.offer(run.output, { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text });
+                yield* Queue.offer(run.output, FINANCE_CHAT_MODEL_ACTIVITY);
             }
 
             return false;
@@ -152,13 +137,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
 
                     yield* startAppleRequest(nativeModule, startRequest, nativeEvents);
 
-                    yield* pump({
-                        nativeModule,
-                        output,
-                        nativeEvents,
-                        executeTool,
-                        text: yield* Ref.make(FINANCE_CHAT_TEXT_RESET)
-                    });
+                    yield* pump({ nativeModule, output, nativeEvents, executeTool });
                 })
             );
 
@@ -177,7 +156,7 @@ export class AppleFinanceChatAdapter extends Context.Service<AppleFinanceChatAda
 
                     return availabilityService.requestPermit
                         .withPermit(
-                            Queue.offer(output, textReset).pipe(
+                            Queue.offer(output, FINANCE_CHAT_MODEL_ACTIVITY).pipe(
                                 Effect.andThen(runAttempt(request, countedExecuteTool, output)),
                                 Effect.catchTags({
                                     AppleRateLimitedError: error =>

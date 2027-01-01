@@ -6,5 +6,6 @@ export interface FinanceChatAskInterface {
     readonly question: string;
     readonly today: string;
     readonly baseCurrency: string;
+    readonly baseCurrencySymbol?: string;
     readonly language?: LanguageEnum;
 }

@@ -696,6 +696,7 @@ msgid "{heldQuantity, plural, one {Only # share held} other {Only # shares held}
 msgstr "{heldQuantity, plural, one {Лише # частка в наявності} few {Лише # частки в наявності} many {Лише # часток в наявності} other {Лише # частки в наявності}}"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 msgstr "{hiddenCount, plural, one {Показати ще #} few {Показати ще #} many {Показати ще #} other {Показати ще #}}"
 
@@ -786,6 +787,10 @@ msgstr "{missingRequiredCount, plural, one {Виберіть стовпець д
 #: src/finance-chat/hook/use-finance-chat-ready-announcement.hook.ts
 msgid "{modelName} is ready."
 msgstr "Модель {modelName} готова."
+
+#: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
+msgid "{month}, out {expenseAmount}"
+msgstr "{month}, витрати {expenseAmount}"
 
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
@@ -2343,6 +2348,7 @@ msgstr "Середній платіж"
 msgid "Average per month"
 msgstr "Середнє за місяць"
 
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Average spend"
 msgstr "Середні витрати"
@@ -2853,8 +2859,8 @@ msgid "bytes"
 msgstr "байт"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Calculating your net worth…"
-msgstr "Розраховую ваш чистий капітал…"
+msgid "Calculating your savings plan…"
+msgstr "Розраховую ваш план заощаджень…"
 
 #: src/recurring/components/recurring-pane-toolbar/recurring-pane-toolbar.tsx
 msgid "Calendar"
@@ -3018,6 +3024,10 @@ msgstr "Категорії автоматично розподіляють ва�
 msgid "Categories still use on-device rules."
 msgstr "Категорії й далі використовують правила на пристрої."
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Categories with limits"
+msgstr "Категорії з лімітами"
+
 #: src/ai/component/ai-download-idle-card/ai-download-idle-card.tsx
 msgid "Categories, tags and voice notes are handled on this phone."
 msgstr "Категорії, теги та голосові нотатки обробляються на цьому телефоні."
@@ -3179,6 +3189,10 @@ msgstr "Перевіряю ваші баланси…"
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your budgets…"
 msgstr "Перевіряю ваші бюджети…"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Checking your finances…"
+msgstr "Перевіряю ваші фінанси…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Checking your spending…"
@@ -3493,6 +3507,10 @@ msgstr "Коментар"
 #: src/@generic/component/currency-selector-modal-content/currency-selector-modal-content.tsx
 msgid "Common"
 msgstr "Поширені"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Comparing monthly spending…"
+msgstr "Порівнюю місячні витрати…"
 
 #: src/finance-chat/constant/finance-chat-text.constant.ts
 msgid "Comparing periods…"
@@ -5448,6 +5466,10 @@ msgstr "Курс обміну: {rateLabel}"
 msgid "excl. distributions"
 msgstr "без розподілів"
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Expected in the next 14 days"
+msgstr "Очікувані платежі за найближчі 14 днів"
+
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 msgid "Expected income"
@@ -5480,6 +5502,7 @@ msgstr "Витрата"
 msgid "Expense, income or transfer"
 msgstr "Витрата, дохід або переказ"
 
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
 #: src/runway/component/runway-history-legend/runway-history-legend.tsx
 #: src/transaction/hook/use-transaction-filter-page-title.hook.ts
@@ -5658,6 +5681,10 @@ msgstr "Фільтри"
 #: src/transaction/components/statistics-filters-menu/statistics-filters-menu.tsx
 msgid "Filters · {activeCount}"
 msgstr "Фільтри · {activeCount}"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Financial overview"
+msgstr "Огляд фінансів"
 
 #: src/brokerage/component/security-selector-modal-content/security-selector-modal-content.tsx
 msgid "Find a stock or ETF"
@@ -6315,6 +6342,7 @@ msgstr "Враховано оцінені значення."
 
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 #: src/category/components/stats-by-categories-panel/stats-by-categories-panel.tsx
+#: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
 #: src/recurring/components/recurring-form-kind-field/recurring-form-kind-field.tsx
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
@@ -7259,10 +7287,6 @@ msgstr "Чистий"
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Net worth"
 msgstr "Чисті активи"
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "Net worth and runway"
-msgstr "Чистий капітал і запас часу"
 
 #: src/market-data/hook/use-market-chart-accessibility.hook.ts
 msgid "Net worth chart, {rangeLabel}"
@@ -9648,6 +9672,7 @@ msgstr "Збережеться, коли натиснете «Зберегти �
 
 #: src/account/constant/account-kind-title.constant.ts
 #: src/account/constant/account-type.constant.ts
+#: src/finance-chat/constant/finance-chat-text.constant.ts
 #: src/onboarding/constant/onboarding-account-options.constant.ts
 msgid "Savings"
 msgstr "Заощадження"
@@ -10094,12 +10119,17 @@ msgid "Show cents"
 msgstr "Показувати копійки"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "Show less"
 msgstr "Показати менше"
 
 #: src/categorize-inbox/components/categorize-inbox-show-list-button/categorize-inbox-show-list-button.tsx
 msgid "Show list"
 msgstr "Показати список"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Show my spending by month."
+msgstr "Покажи мої витрати за місяцями."
 
 #: src/account/component/account-switch-field/account-switch-field.tsx
 msgid "Show on Home"
@@ -10315,6 +10345,10 @@ msgstr "Скажіть витрату, і Budgie заповнить транза
 msgid "Spending"
 msgstr "Витрати"
 
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Spending by month"
+msgstr "Витрати за місяцями"
+
 #: src/settings/components/budget-widget-toggle/budget-widget-toggle.tsx
 msgid "Spending left below your balance"
 msgstr "Залишок витрат під балансом"
@@ -10331,6 +10365,7 @@ msgid "Spent <0>{formattedExpense}</0> · Income <1>{formattedIncome}</1>"
 msgstr "Витрати <0>{formattedExpense}</0> · Дохід <1>{formattedIncome}</1>"
 
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
 msgid "Spent so far"
 msgstr "Витрачено досі"
 
@@ -12212,14 +12247,6 @@ msgstr "Що ви хочете відстежувати?"
 msgid "What is it?"
 msgstr "Що це?"
 
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "What is my net worth?"
-msgstr "Який мій чистий капітал?"
-
-#: src/finance-chat/constant/finance-chat-text.constant.ts
-msgid "What subscriptions do I pay for?"
-msgstr "За які підписки я плачу?"
-
 #: src/runway/component/runway-drivers/runway-drivers.tsx
 msgid "What's driving it"
 msgstr "Що на це впливає"
@@ -12256,6 +12283,10 @@ msgstr "Де відбувся платіж"
 #: src/onboarding/component/onboarding-balances/onboarding-balances.tsx
 msgid "Which bank is the statement from?"
 msgstr "З якого банку виписка?"
+
+#: src/finance-chat/constant/finance-chat-text.constant.ts
+msgid "Which bills are coming up?"
+msgstr "Які рахунки скоро треба сплатити?"
 
 #: src/account/component/debt-account-contact-field/debt-account-contact-field.tsx
 msgid "Who do you owe?"

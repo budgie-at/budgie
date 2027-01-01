@@ -1,0 +1,17 @@
+import type { FinanceChatVisualKindEnum } from '../enum/finance-chat-visual-kind.enum';
+import type { FinanceChatVisualAmountInterface } from './finance-chat-visual-amount.interface';
+import type { RunwaySeriesRowInterface } from '@budgie/contracts';
+
+export type FinanceChatVisual =
+    | {
+          readonly kind: FinanceChatVisualKindEnum.MONTHS;
+          readonly symbol: string;
+          readonly months: readonly RunwaySeriesRowInterface[];
+          readonly average: number;
+          readonly showIncome: boolean;
+      }
+    | {
+          readonly kind: FinanceChatVisualKindEnum.AMOUNTS;
+          readonly symbol: string;
+          readonly rows: readonly FinanceChatVisualAmountInterface[];
+      };

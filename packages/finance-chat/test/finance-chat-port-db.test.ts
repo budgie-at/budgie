@@ -11,12 +11,12 @@ import { FinanceChatService } from '../src/engine/service/finance-chat.service';
 import { FinanceToolset } from '../src/engine/service/finance-toolset.service';
 import { FinanceToolArgumentsError } from '../src/index';
 
-import { answerDone, ASK_INPUT, makeTurn } from './harness/finance-chat-harness';
+import { ASK_INPUT, makeTurn } from './harness/finance-chat-harness';
 import { TestDbLayer } from './test-context';
 
 const dbBackedModelLayer = Layer.succeed(FinanceChatModel, {
     profile: Effect.map(Db, () => BUDGIE_LITE_FINANCE_CHAT_PROFILE),
-    respond: () => Stream.make(answerDone('ok')),
+    respond: () => Stream.empty,
     countTokens: text => Effect.map(Db, () => text.length)
 });
 
@@ -28,7 +28,7 @@ layer(TestDbLayer)('FinanceChatModel port with Db', it => {
             const service = yield* FinanceChatService;
             const events = yield* Stream.runCollect(service.ask({ ...ASK_INPUT, history: [makeTurn(1)] }));
 
-            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, text: 'ok', sources: [] }]);
+            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_FALLBACK }]);
         }).pipe(Effect.provide(serviceLayer))
     );
 

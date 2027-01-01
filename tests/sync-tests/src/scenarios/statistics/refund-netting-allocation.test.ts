@@ -82,6 +82,26 @@ describe('statistics refund netting allocation', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('marks a missing valuation on a refund leg even when the purchase itself is valued', () =>
+        Effect.gen(function* () {
+            const statisticsRepository = yield* StatisticsRepository;
+            const { account } = yield* seedSplitRefundedPurchase([60 * PRECISION, 40 * PRECISION], 60 * PRECISION);
+            const filters = { ...DEFAULT_TRANSACTION_FILTER, date: SEPTEMBER };
+            const [complete] = yield* statisticsRepository.getFinanceTotalsQuery(filters, account.instrumentId);
+
+            expect(complete).toMatchObject({ expense: 40 * PRECISION, expenseComplete: true, incomeComplete: true });
+
+            yield* testDb
+                .update(TransactionEntryEntityTable)
+                .set({ baseInstrumentId: account.instrumentId, baseAmount: null })
+                .where(eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT));
+
+            const [incomplete] = yield* statisticsRepository.getFinanceTotalsQuery(filters, account.instrumentId);
+
+            expect(incomplete).toMatchObject({ expenseComplete: false, incomeComplete: true });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('reports only the selected category share of a refund netted against a split purchase', () =>
         Effect.gen(function* () {
             const statisticsRepository = yield* StatisticsRepository;

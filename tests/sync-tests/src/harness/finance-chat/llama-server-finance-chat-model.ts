@@ -1,7 +1,7 @@
 import {
     extractFinanceToolCalls,
     FINANCE_CHAT_CHARACTERS_PER_TOKEN,
-    FinanceChatEventEnum,
+    FINANCE_CHAT_MAX_TOOL_CALLS,
     FinanceChatModel,
     BUDGIE_LITE_FINANCE_CHAT_PROFILE,
     runFinanceToolCalls
@@ -51,8 +51,6 @@ const CompletionSchema = Schema.Struct({
     )
 });
 
-const MAX_ROUNDS = 5;
-
 const realFetch = globalThis.fetch;
 
 export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
@@ -61,7 +59,7 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
         Effect.gen(function* () {
             const httpClient = yield* HttpClient.HttpClient;
 
-            const complete = (request: FinanceChatRequestInterface, messages: readonly EvalMessageInterface[], round: number) =>
+            const complete = (request: FinanceChatRequestInterface, messages: readonly EvalMessageInterface[]) =>
                 HttpClientRequest.post(`${baseUrl}/v1/chat/completions`).pipe(
                     HttpClientRequest.bodyJson({
                         messages,
@@ -69,7 +67,7 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                             type: 'function',
                             function: { name: tool.name, description: tool.description, parameters: tool.parameters }
                         })),
-                        tool_choice: round < MAX_ROUNDS - 1 ? 'auto' : 'none',
+                        tool_choice: 'auto',
                         parallel_tool_calls: false,
                         temperature: 0.3,
                         top_k: 20,
@@ -92,7 +90,11 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
             ): Effect.Effect<void, FinanceChatModelError, Db> =>
                 Effect.gen(function* () {
                     const round = messages.filter(message => message.role === 'tool').length;
-                    const message = yield* complete(request, messages, round);
+                    if (round >= FINANCE_CHAT_MAX_TOOL_CALLS) {
+                        return;
+                    }
+
+                    const message = yield* complete(request, messages);
                     const recoveredCalls = extractFinanceToolCalls(
                         message.content ?? '',
                         request.tools.map(tool => tool.name)
@@ -105,7 +107,7 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                         })
                     );
 
-                    if (toolCalls.length > 0 && round < MAX_ROUNDS - 1) {
+                    if (isNotEmptyArray(toolCalls)) {
                         const toolMessages = yield* runFinanceToolCalls(toolCalls, queue, executeTool);
 
                         return yield* converse(request, executeTool, queue, [
@@ -114,8 +116,6 @@ export const makeLlamaServerFinanceChatModel = (baseUrl: string) =>
                             ...toolMessages
                         ]);
                     }
-
-                    Queue.offerUnsafe(queue, { type: FinanceChatEventEnum.ANSWER_DONE, text: message.content?.trim() ?? '' });
                 });
 
             return {

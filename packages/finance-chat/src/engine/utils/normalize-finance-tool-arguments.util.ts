@@ -7,12 +7,10 @@ import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
 
+import { parseFinanceNumber } from './parse-finance-number.util';
+
 const TOKEN_SEPARATOR_PATTERN = /[\s-]+/gu;
-const ZERO_ARG_TOOLS = new Set<FinanceChatToolEnum>([
-    FinanceChatToolEnum.RECURRING_CHARGES,
-    FinanceChatToolEnum.ACCOUNT_BALANCES,
-    FinanceChatToolEnum.NET_WORTH_AND_RUNWAY
-]);
+const ZERO_ARG_TOOLS = new Set<FinanceChatToolEnum>([FinanceChatToolEnum.RECURRING_CHARGES, FinanceChatToolEnum.ACCOUNT_BALANCES]);
 const FILTER_ALIASES = ['category', 'tag', 'account', 'merchant', 'shop', 'name', 'keyword', 'search', 'query'] as const;
 const QUERY_ALIASES = ['filter', 'merchant', 'shop', 'name', 'keyword', 'search', 'title'] as const;
 const BUDGET_ALIASES = ['name', 'filter', 'category'] as const;
@@ -48,6 +46,8 @@ const KIND_SYNONYMS: Readonly<Record<string, SpendingKindEnum>> = {
     EARNINGS: SpendingKindEnum.INCOME,
     REVENUE: SpendingKindEnum.INCOME
 };
+const POSITIVE_NUMBER_KEYS = ['price', 'target', 'monthly', 'months'] as const;
+const CURRENCY_EDGE_PATTERN = /^\p{Sc}\s*|\s*\p{Sc}$/gu;
 const MAX_DAYS = 366;
 const MAX_TRANSACTION_LIMIT = 8;
 
@@ -120,6 +120,8 @@ const applyToolAliases = (entries: Map<string, unknown>, toolName: FinanceChatTo
     if (toolName === FinanceChatToolEnum.SPENDING_SUMMARY) {
         remapAlias(entries, 'filter', FILTER_ALIASES);
         remapAlias(entries, 'groupBy', ['group_by']);
+    } else if (toolName === FinanceChatToolEnum.SPENDING_TREND) {
+        remapAlias(entries, 'filter', FILTER_ALIASES);
     } else if (toolName === FinanceChatToolEnum.COMPARE_PERIODS) {
         remapAlias(entries, 'filter', FILTER_ALIASES);
         remapAlias(entries, 'period', ['currentPeriod', 'current_period']);
@@ -157,6 +159,18 @@ const normalizeEnumField = (entries: Map<string, unknown>, key: string, synonyms
     }
 };
 
+const normalizePositiveNumbers = (entries: Map<string, unknown>): void => {
+    for (const key of POSITIVE_NUMBER_KEYS) {
+        const value = entries.get(key);
+
+        if (isString(value)) {
+            const token = key === 'months' ? value : value.replaceAll(CURRENCY_EDGE_PATTERN, '');
+
+            entries.set(key, parseFinanceNumber(token) ?? value);
+        }
+    }
+};
+
 const normalizeKnownFields = (entries: Map<string, unknown>, toolName: FinanceChatToolEnum): void => {
     for (const periodKey of ['period', 'currentPeriod', 'previousPeriod']) {
         if (entries.has(periodKey)) {
@@ -166,6 +180,7 @@ const normalizeKnownFields = (entries: Map<string, unknown>, toolName: FinanceCh
 
     normalizeEnumField(entries, 'groupBy', GROUP_BY_SYNONYMS);
     normalizeEnumField(entries, 'kind', KIND_SYNONYMS);
+    normalizePositiveNumbers(entries);
 
     if (toolName === FinanceChatToolEnum.FIND_TRANSACTIONS && entries.has('limit')) {
         entries.set('limit', parseClampedInt(entries.get('limit'), 1, MAX_TRANSACTION_LIMIT));

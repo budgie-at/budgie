@@ -1,6 +1,5 @@
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-    FinanceChatEventEnum,
     FinanceChatModel,
     FinanceChatService,
     FinanceChatToolEnum,
@@ -24,7 +23,7 @@ const capturingModel: FinanceChatModelInterface = {
     respond: request => {
         requests.push(request);
 
-        return Stream.make({ type: FinanceChatEventEnum.ANSWER_DONE as const, text: 'ok' });
+        return Stream.empty;
     },
     countTokens: text => Effect.succeed(Math.ceil(text.length / 3))
 };

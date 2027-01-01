@@ -54,6 +54,8 @@ export class FinanceToolContextService extends Context.Service<FinanceToolContex
                         symbol: instrument.symbol,
                         currencyCode: instrument.code,
                         isRunwayCryptoIncluded: settings.isRunwayCryptoIncluded,
+                        formatPlanAmount: microUnits =>
+                            `${microUnits < 0 ? '-' : ''}${instrument.symbol}${centsFormat.format(Math.abs(convertFromMicroUnits(microUnits)))}`,
                         formatAmount: (microUnits, symbol = instrument.symbol, instrumentType = null) => {
                             const value = convertFromMicroUnits(microUnits);
                             const absolute = Math.abs(value);

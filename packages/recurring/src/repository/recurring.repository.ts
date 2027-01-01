@@ -52,8 +52,8 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                 .$with('distinct_recurring_instruments')
                 .as(db.selectDistinct({ instrumentId: fromTable.instrumentId }).from(fromTable).where(where));
             const rate = isDefined(defaultInstrumentId)
-                ? sql<number>`COALESCE(${getExchangeRateWithHistoricalFallbackSql(defaultInstrumentId, sql.raw('distinct_recurring_instruments.instrument_id'))}, 1.0)`
-                : sql<number>`1.0`;
+                ? getExchangeRateWithHistoricalFallbackSql(defaultInstrumentId, sql.raw('distinct_recurring_instruments.instrument_id'))
+                : sql<null>`NULL`;
             const rates = db.$with('recurring_instrument_rates').as(
                 db
                     .select({ instrumentId: distinct.instrumentId, rate: rate.as('rate') })
@@ -108,6 +108,7 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                             title: TransactionEntityTable.title,
                             comment: TransactionEntityTable.comment,
                             defaultAmount: sql<number>`${TransactionEntryEntityTable.amount} * COALESCE(${rates.rate}, 1.0)`,
+                            hasRate: sql<boolean>`COALESCE(${rates.rate}, 0) > 0`.mapWith(Boolean),
                             kind: sql<RecurringSeriesKindEnum>`${kind}`,
                             nativeAmount: TransactionEntryEntityTable.amount,
                             instrumentId: AccountEntityTable.instrumentId,
@@ -176,18 +177,18 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                 ),
             findSeriesRows: (defaultInstrumentId: number | null, language: LanguageEnum, filter?: SQL) =>
                 Db.query(db => {
-                    const [distinct, rates] = buildInstrumentRatesCte(
-                        db,
-                        defaultInstrumentId,
-                        RecurringSeriesEntityTable,
-                        and(isNull(RecurringSeriesEntityTable.deletedAt), isNotNull(RecurringSeriesEntityTable.instrumentId))
-                    );
+                    const rateScope = and(isNull(RecurringSeriesEntityTable.deletedAt), isNotNull(RecurringSeriesEntityTable.instrumentId));
+                    const [distinct, rates] = buildInstrumentRatesCte(db, defaultInstrumentId, RecurringSeriesEntityTable, rateScope);
 
                     return db
                         .with(distinct, rates)
                         .select({
                             ...getTableColumns(RecurringSeriesEntityTable),
                             defaultAmount: sql<number>`${RecurringSeriesEntityTable.amount} * COALESCE(${rates.rate}, 1.0)`,
+                            hasRate:
+                                sql<boolean>`COALESCE(${rates.rate}, 0) > 0 OR (${RecurringSeriesEntityTable.instrumentId} IS NULL AND ${defaultInstrumentId} IS NOT NULL)`.mapWith(
+                                    Boolean
+                                ),
                             categoryTitle: sql<
                                 string | null
                             >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`,

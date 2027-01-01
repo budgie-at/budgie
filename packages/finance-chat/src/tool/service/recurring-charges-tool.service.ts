@@ -1,15 +1,17 @@
-import { format } from 'date-fns/format';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceRecurringQuery } from '../../query/service/finance-recurring-query.service';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
+import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
+import { formatFinanceDay } from '../utils/format-finance-day.util';
 
 import { FinanceToolContextService } from './finance-tool-context.service';
 
@@ -19,6 +21,7 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
     make: Effect.gen(function* () {
         const recurringQuery = yield* FinanceRecurringQuery;
         const toolContextService = yield* FinanceToolContextService;
+        const upcomingDays = 14;
 
         const buildNote = (chargeCount: number, hasAveragedBills: boolean): string | null => {
             if (chargeCount === 0) {
@@ -34,26 +37,53 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
             Schema.Struct({}),
             Effect.fn('RecurringChargesTool.run')(function* () {
                 const context = yield* toolContextService.load();
-                const { charges, summary } = yield* recurringQuery.charges(context.now);
+                const [{ charges, summary }, upcoming] = yield* Effect.all(
+                    [recurringQuery.charges(context.now), recurringQuery.upcoming(context.now, upcomingDays)],
+                    { concurrency: 'unbounded' }
+                );
+
+                if (upcoming.some(charge => !charge.hasRate)) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
+                const hasMonthlyRates = charges.every(charge => charge.hasRate);
+                const sortedCharges = hasMonthlyRates
+                    ? [...charges].sort((first, second) => second.monthlyEquivalent - first.monthlyEquivalent)
+                    : [];
+                const upcomingTotal = upcoming.reduce((sum, charge) => sum + charge.amount, 0);
+                const firstDue = upcoming.at(0);
                 const result: FinanceToolResultInterface = {
                     summary: [
-                        { key: 'monthly_total', value: context.formatAmount(summary.committedMonthly) },
-                        { key: 'count', value: String(summary.committedCount) }
+                        ...(hasMonthlyRates ? [{ key: 'monthly_total', value: context.formatAmount(summary.committedMonthly) }] : []),
+                        { key: 'due_count_next_14_days', value: String(upcoming.length) },
+                        { key: 'due_total', value: context.formatAmount(upcomingTotal) },
+                        ...(isDefined(firstDue)
+                            ? [
+                                  { key: 'due', value: formatFinanceDay(firstDue.date) },
+                                  { key: 'name', value: firstDue.title }
+                              ]
+                            : [])
                     ],
-                    rows: [...charges]
-                        .sort((first, second) => second.monthlyEquivalent - first.monthlyEquivalent)
-                        .map(charge => [
-                            { key: 'name', value: charge.title },
-                            { key: 'amount', value: context.formatAmount(charge.amount) },
-                            { key: 'per_month', value: context.formatAmount(charge.monthlyEquivalent) },
-                            { key: 'interval', value: String(charge.cadenceInterval) },
-                            { key: 'unit', value: charge.cadenceUnit.toLowerCase() },
-                            ...(isDefined(charge.nextDate) ? [{ key: 'next', value: format(charge.nextDate, 'yyyy-MM-dd') }] : [])
-                        ]),
+                    rows: sortedCharges.map(charge => [
+                        { key: 'name', value: charge.title },
+                        { key: 'per_month', value: context.formatAmount(charge.monthlyEquivalent) }
+                    ]),
                     resolvedPeriod: null,
                     periods: [],
                     resolvedNames: [],
-                    note: buildNote(charges.length, summary.hasAveragedBills)
+                    note: hasMonthlyRates ? buildNote(charges.length, summary.hasAveragedBills) : FINANCE_TOOL_NOTE.MISSING_MONTHLY_RATES,
+                    visual: isNotEmptyArray(upcoming)
+                        ? {
+                              kind: FinanceChatVisualKindEnum.AMOUNTS,
+                              symbol: context.symbol,
+                              rows: upcoming.map(charge => ({
+                                  title: charge.title,
+                                  dueDate: charge.date,
+                                  amount: charge.amount,
+                                  limit: null
+                              }))
+                          }
+                        : null
                 };
 
                 return result;

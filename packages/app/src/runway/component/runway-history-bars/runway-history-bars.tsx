@@ -9,7 +9,7 @@ interface Props {
     readonly barWidth: number;
     readonly baselineY: number;
     readonly expense: number;
-    readonly income: number;
+    readonly income: number | null;
     readonly maxValue: number;
     readonly isSpike: boolean;
 }

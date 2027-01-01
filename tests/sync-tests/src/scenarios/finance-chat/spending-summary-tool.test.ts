@@ -1,10 +1,29 @@
+import { LanguageEnum, SettingsEntityTable } from '@budgie/contracts';
 import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seed, seedFinanceSnapshotFixture, toFieldRecord } from '../../harness';
+import {
+    FINANCE_NOW,
+    earn,
+    financeToolTestLayer,
+    freezeDateClock,
+    juneAt,
+    seed,
+    seedFinanceSnapshotFixture,
+    spend,
+    testDb,
+    toFieldRecord
+} from '../../harness';
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
+
+const seedMerchantSnapshotWithMissingRate = Effect.fnUntraced(function* () {
+    yield* seedFinanceSnapshotFixture();
+    const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+
+    return yield* seed.account({ instrumentId: instrument.id });
+});
 
 describe('SPENDING_SUMMARY tool', () => {
     freezeDateClock(FINANCE_NOW);
@@ -18,14 +37,33 @@ describe('SPENDING_SUMMARY tool', () => {
             const unmatched = yield* tool.run({ period: 'THIS_MONTH', filter: 'biggest expenses' });
 
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'expense', total: '€170.00' });
+            expect(result.topCategoryShare).toBeCloseTo(130 / 170);
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { name: 'Food', amount: '€130.00', count: '2' },
-                { name: 'Transport', amount: '€40.00', count: '1' }
+                { name: 'Food', amount: '€130.00' },
+                { name: 'Transport', amount: '€40.00' }
             ]);
             expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-30', resolvedNames: [], note: null });
             expect(unmatched).toMatchObject({ rows: [], resolvedNames: [], resolvedPeriod: '2026-06-01..2026-06-30' });
-            expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
+            expect(unmatched.summary).toEqual([]);
             expect(unmatched.note).toBe('FILTER_NOT_FOUND');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('uses the same localized label for a missing category in the answer and chart', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+
+            yield* testDb.update(SettingsEntityTable).set({ language: LanguageEnum.DE });
+            yield* spend(euroAccount.id, 1000000, 'Misc', juneAt(9));
+
+            const result = yield* tool.run({ period: 'THIS_MONTH' });
+
+            expect(result.topCategoryShare).toBeCloseTo(1000000 / 1000170, 7);
+            expect(toFieldRecord(result.rows[0])['name']).toBe('Ohne Kategorie');
+            expect(result.visual).toMatchObject({
+                rows: [{ title: 'Ohne Kategorie' }, { title: 'Food' }, { title: 'Transport' }]
+            });
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -38,9 +76,9 @@ describe('SPENDING_SUMMARY tool', () => {
             const unmatched = yield* tool.run({ period: 'THIS_MONTH', kind: 'INCOME', filter: 'biggest expenses' });
 
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'income', total: '€3,000.00' });
-            expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
+            expect(unmatched.summary).toEqual([]);
             expect(unmatched.rows).toEqual([]);
-            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00', count: '1' }]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00' }]);
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -52,7 +90,7 @@ describe('SPENDING_SUMMARY tool', () => {
             const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'food' });
 
             expect(toFieldRecord(result.summary)['total']).toBe('€130.00');
-            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Food', amount: '€130.00', count: '2' }]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Food', amount: '€130.00' }]);
             expect(result.resolvedNames).toEqual(['Food']);
         }).pipe(Effect.provide(toolLayer))
     );
@@ -83,9 +121,70 @@ describe('SPENDING_SUMMARY tool', () => {
             const byCategory = yield* tool.run({ period: 'THIS_MONTH', filter: 'silpo' });
 
             expect(toFieldRecord(result.summary)['total']).toBe('€120.00');
-            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Silpo', amount: '€120.00', count: '1' }]);
-            expect(result.resolvedNames).toEqual(['silpo']);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Silpo', amount: '€120.00' }]);
+            expect(result.resolvedNames).toEqual(['Silpo']);
             expect(byCategory).toEqual(result);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('requires rates only for matched merchants, including a fallback from an empty category', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const wallet = yield* seedMerchantSnapshotWithMissingRate();
+
+            yield* spend(wallet.id, 200, 'Unknown quote', juneAt(8));
+            yield* seed.category('Silpo');
+
+            const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT' };
+            const selected = yield* tool.run({ ...query, filter: 'Silpo' });
+            const fallback = yield* tool.run({ period: 'THIS_MONTH', filter: 'Silpo' });
+            const absent = yield* tool.run({ ...query, filter: 'Other merchant' });
+
+            expect(toFieldRecord(selected.summary)['total']).toBe('€120.00');
+            expect(fallback).toEqual(selected);
+            expect(absent.note).toBe('FILTER_NOT_FOUND');
+
+            yield* spend(wallet.id, 30, 'SILPO ', juneAt(12));
+
+            for (const result of [
+                yield* tool.run(query),
+                yield* tool.run({ ...query, filter: 'Unknown quote' }),
+                yield* tool.run({ ...query, filter: 'Silpo' }),
+                yield* tool.run({ period: 'THIS_MONTH', filter: 'Silpo' })
+            ]) {
+                expect(result).toMatchObject({ summary: [], rows: [], visual: null, note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES' });
+            }
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('keeps separately valued income merchants available when another income rate is missing', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const wallet = yield* seedMerchantSnapshotWithMissingRate();
+
+            yield* earn(wallet.id, 100, 'Bonus', juneAt(9));
+
+            const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT', kind: 'INCOME' };
+            const selected = yield* tool.run({ ...query, filter: 'ACME' });
+            const missing = yield* tool.run({ ...query, filter: 'Bonus' });
+
+            expect(toFieldRecord(selected.summary)['total']).toBe('€3,000.00');
+            expect(missing.note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('reports the sum of multiple matching merchants without repeating their names in the source', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+
+            yield* spend(euroAccount.id, 30, 'Silpo Express', juneAt(14));
+
+            const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'silpo' });
+
+            expect(result.resolvedNames).toEqual([]);
+            expect(toFieldRecord(result.summary)).toMatchObject({ group_by: 'MERCHANT', total: '€150.00' });
+            expect(result.rows.map(row => toFieldRecord(row)['name'])).toEqual(['Silpo', 'Silpo Express']);
         }).pipe(Effect.provide(toolLayer))
     );
 

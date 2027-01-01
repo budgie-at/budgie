@@ -10,6 +10,7 @@ export interface RecurringChargeInterface {
     readonly title: string;
     readonly comment: string;
     readonly defaultAmount: number;
+    readonly hasRate?: boolean;
     readonly accountId: number;
     readonly categoryId: number | null;
 }

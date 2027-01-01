@@ -172,6 +172,7 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
                 cadenceInterval: series.cadenceInterval,
                 nextDate: isActive ? nextDate : null,
                 amount: series.defaultAmount,
+                hasRate: series.hasRate,
                 nativeAmount: series.amount,
                 monthlyEquivalent: Math.round(monthlyEquivalent({ ...series, amount: series.defaultAmount })),
                 alert: resolveRecurringAlert(model, now, sortedLinks),

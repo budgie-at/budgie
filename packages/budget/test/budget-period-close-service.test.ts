@@ -82,7 +82,7 @@ const makeServiceLayer = (latestSnapshotRef: { current: ReturnType<typeof makeSn
             Layer.mock(BudgetLimitChangeRepository)({ findSince: () => Effect.succeed([]) }),
             Layer.mock(BudgetFundSpendService)({
                 findSpentEntries: () => Effect.succeed([]),
-                findSpentWithDraws: () => Effect.succeed({ entries: [], draws: [] })
+                findSpentWithDraws: () => Effect.succeed({ entries: [], draws: [], unvaluedCategoryIds: [] })
             }),
             Layer.mock(BudgetSinkingFundRepository)({ getByBudget: () => Effect.succeed([]) })
         ])

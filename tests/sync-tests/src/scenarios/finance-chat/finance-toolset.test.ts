@@ -28,7 +28,7 @@ const stubModel: FinanceChatModelInterface = {
             executeTool(FinanceChatToolEnum.SPENDING_SUMMARY, '{"period":"THIS_MONTH"}').pipe(
                 Effect.tap(output => Effect.sync(() => outputs.push(output)))
             )
-        ).pipe(Stream.concat(Stream.make({ type: FinanceChatEventEnum.ANSWER_DONE as const, text: 'You spent €170.00.' })));
+        );
     },
     countTokens: text => Effect.succeed(Math.ceil(text.length / 3))
 };
@@ -39,7 +39,7 @@ const toolsetTestLayer = financeToolTestLayer(financeToolsetLayer);
 describe('financeToolsetLayer', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect('provides the seven tools under their enum names with closed object schemas', () =>
+    it.effect('provides the nine tools under their enum names with closed object schemas', () =>
         Effect.gen(function* () {
             const toolset = yield* FinanceToolset;
 
@@ -47,7 +47,7 @@ describe('financeToolsetLayer', () => {
         }).pipe(Effect.provide(toolsetTestLayer))
     );
 
-    it.effect('hands the model seven closed tool specs and runs a real tool through the chat service', () =>
+    it.effect('hands the model nine closed tool specs and runs a real tool through the chat service', () =>
         Effect.gen(function* () {
             requests.length = 0;
             outputs.length = 0;
@@ -63,8 +63,11 @@ describe('financeToolsetLayer', () => {
             request.tools.forEach(({ parameters }) => {
                 expect(parameters).toMatchObject({ type: 'object', additionalProperties: false });
             });
-            expect(outputs[0]).toContain('€170.00');
-            expect(events.at(-1)).toMatchObject({
+            expect(outputs).toEqual([]);
+            const final = events.at(-1);
+
+            expect(final?.type === FinanceChatEventEnum.ANSWER_DONE ? final.text : null).toContain('€170.00');
+            expect(final).toMatchObject({
                 type: FinanceChatEventEnum.ANSWER_DONE,
                 sources: [{ tool: FinanceChatToolEnum.SPENDING_SUMMARY }]
             });

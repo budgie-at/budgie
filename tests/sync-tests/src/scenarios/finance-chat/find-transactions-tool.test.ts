@@ -18,17 +18,15 @@ const toolLayer = financeToolTestLayer(FindTransactionsTool.layer);
 describe('FIND_TRANSACTIONS tool', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect('finds a transaction by title with its category and no base amount in the base currency', () =>
+    it.effect('finds a transaction by title without a base amount in the base currency', () =>
         Effect.gen(function* () {
             const tool = yield* FindTransactionsTool;
             yield* seedFinanceSnapshotFixture();
 
             const result = yield* tool.run({ query: 'silpo', period: 'THIS_MONTH' });
 
-            expect(toFieldRecord(result.summary)).toEqual({ matches: '1' });
-            expect(result.rows.map(toFieldRecord)).toEqual([
-                { date: '2026-06-05', type: 'expense', title: 'Silpo', category: 'Food', amount: '€120.00' }
-            ]);
+            expect(result.note).toBeNull();
+            expect(result.rows.map(toFieldRecord)).toEqual([{ date: '2026-06-05', type: 'expense', title: 'Silpo', amount: '€120.00' }]);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-30');
         }).pipe(Effect.provide(toolLayer))
     );
@@ -45,7 +43,6 @@ describe('FIND_TRANSACTIONS tool', () => {
                     date: '2026-06-11',
                     type: 'expense',
                     title: 'Market',
-                    category: 'Food',
                     amount: `${hryvnia.symbol}500.00`,
                     inBase: '€10.00'
                 }
@@ -65,7 +62,6 @@ describe('FIND_TRANSACTIONS tool', () => {
             const result = yield* tool.run({ query: 'coffee', period: 'THIS_MONTH', limit: 2 });
 
             expect(result.rows).toHaveLength(2);
-            expect(toFieldRecord(result.summary)).toEqual({ matches: '2' });
             expect(result.note).toBe('MORE_TRANSACTIONS_AVAILABLE');
         }).pipe(Effect.provide(toolLayer))
     );
@@ -82,7 +78,7 @@ describe('FIND_TRANSACTIONS tool', () => {
             expect(empty.rows).toEqual([]);
             expect(empty.note).toBe('NO_MATCHING_TRANSACTIONS');
             expect(rejected).toHaveProperty('_tag', 'SchemaError');
-            expect(toFieldRecord(empty.summary)).toEqual({ matches: '0' });
+            expect(empty.summary).toEqual([]);
         }).pipe(Effect.provide(toolLayer))
     );
 });

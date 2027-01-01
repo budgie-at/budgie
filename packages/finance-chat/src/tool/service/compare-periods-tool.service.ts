@@ -2,7 +2,6 @@ import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts'
 import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { endOfDay } from 'date-fns/endOfDay';
-import { isBefore } from 'date-fns/isBefore';
 import { min } from 'date-fns/min';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -18,11 +17,12 @@ import { FinanceSpendingQuery } from '../../query/service/finance-spending-query
 import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
-    FINANCE_TOOL_NOTE,
     FINANCE_TOOL_PERIOD_VERSUS,
-    FINANCE_TOOL_UNTITLED
+    FINANCE_TOOL_UNTITLED,
+    FINANCE_TOOL_VALUE
 } from '../constant/finance-tool-text.constant';
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
+import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
@@ -74,8 +74,8 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
 
         const formatChange = (current: number, previous: number, formatAmount: (amount: number) => string): string =>
             current === previous
-                ? 'same as previous'
-                : `${formatAmount(Math.abs(current - previous))} ${current < previous ? 'less' : 'more'} than previous`;
+                ? FINANCE_TOOL_VALUE.CHANGE_SAME
+                : `${formatAmount(Math.abs(current - previous))} ${current < previous ? FINANCE_TOOL_VALUE.CHANGE_LESS : FINANCE_TOOL_VALUE.CHANGE_MORE}`;
 
         const resolveToDate = (period: FinancePeriod, now: Date) => {
             const resolved = resolveFinancePeriod(period, now);
@@ -94,8 +94,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 const current = resolveToDate(args.period, context.now);
                 const previousFull = resolveToDate(args.previousPeriod, context.now);
                 const matchedEnd = endOfDay(addDays(previousFull.from, differenceInCalendarDays(current.to, current.from)));
-                const isTruncated = current.isToDate && !previousFull.isToDate && isBefore(matchedEnd, previousFull.to);
-                const previousTo = isTruncated ? matchedEnd : previousFull.to;
+                const previousTo = current.isToDate && !previousFull.isToDate ? min([matchedEnd, previousFull.to]) : previousFull.to;
                 const baseFilters = { ...DEFAULT_TRANSACTION_FILTER };
                 const currentOutcome = yield* nameResolverService.resolveFilters(
                     args.filter ?? null,
@@ -108,26 +107,35 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 }
 
                 if (isDefined(currentOutcome.unmatchedName)) {
-                    return buildUnmatchedFilterResult(currentOutcome.unmatchedName, current);
+                    return buildUnmatchedFilterResult(current);
                 }
 
                 const previousFilters = { ...currentOutcome.filters, date: { from: previousFull.from, to: previousTo } };
                 const hasFilter = isDefined(currentOutcome.name);
                 const [currentTotals, previousTotals, currentGroups, previousGroups] = yield* Effect.all(
                     [
-                        spendingQuery.totals(currentOutcome.filters, context.instrumentId),
-                        spendingQuery.totals(previousFilters, context.instrumentId),
+                        spendingQuery.checkedTotals(currentOutcome.filters, context.instrumentId),
+                        spendingQuery.checkedTotals(previousFilters, context.instrumentId),
                         spendingQuery.byCategory(kind, currentOutcome.filters, context.instrumentId, context.language),
                         spendingQuery.byCategory(kind, previousFilters, context.instrumentId, context.language)
                     ],
                     { concurrency: 'unbounded' }
                 );
-                const currentAmount = kind === SpendingKindEnum.EXPENSE ? currentTotals.expense : currentTotals.income;
-                const previousAmount = kind === SpendingKindEnum.EXPENSE ? previousTotals.expense : previousTotals.income;
+                const isExpense = kind === SpendingKindEnum.EXPENSE;
+                const complete = isExpense
+                    ? currentTotals.expenseComplete && previousTotals.expenseComplete
+                    : currentTotals.incomeComplete && previousTotals.incomeComplete;
+
+                if (!complete) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
+                const currentAmount = isExpense ? currentTotals.expense : currentTotals.income;
+                const previousAmount = isExpense ? previousTotals.expense : previousTotals.income;
                 const delta = currentAmount - previousAmount;
                 const percentText = isPositiveNumber(previousAmount)
                     ? `${percentFormat.format(Math.round((delta / previousAmount) * 100))}%`
-                    : 'n/a';
+                    : FINANCE_TOOL_VALUE.NO_PERCENT;
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },
@@ -139,9 +147,10 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     rows: hasFilter
                         ? []
                         : buildMovers(currentGroups, previousGroups).map(mover => [
-                              { key: 'category', value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },
-                              { key: 'current', value: context.formatAmount(mover.current) },
-                              { key: 'previous', value: context.formatAmount(mover.previous) },
+                              {
+                                  key: 'category',
+                                  value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language]
+                              },
                               { key: 'change', value: formatChange(mover.current, mover.previous, context.formatAmount) }
                           ]),
                     resolvedPeriod: [current.label, formatFinancePeriodLabel(previousFull.from, previousTo)].join(
@@ -152,7 +161,8 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                         { from: previousFull.from, to: previousTo }
                     ],
                     resolvedNames: [currentOutcome.name].filter(isDefined),
-                    note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : null
+                    note: null,
+                    visual: null
                 };
 
                 return result;

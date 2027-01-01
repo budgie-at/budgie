@@ -1,12 +1,7 @@
 import { vi } from 'bun:test';
 
 import { AiLanguageModelEnum, DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
-import {
-    APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-    FinanceChatEventEnum,
-    BUDGIE_LITE_FINANCE_CHAT_PROFILE,
-    UnsupportedLanguageError
-} from '@budgie/finance-chat';
+import { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, BUDGIE_LITE_FINANCE_CHAT_PROFILE, UnsupportedLanguageError } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -15,6 +10,7 @@ import * as Stream from 'effect/Stream';
 
 import { AiSubsystemNameEnum } from '../src/ai/enum/ai-subsystem-name.enum';
 import { AiModelResidencyService } from '../src/ai/service/ai-model-residency.service';
+import { FINANCE_CHAT_MODEL_ACTIVITY } from '../src/finance-chat/constant/finance-chat-model-activity.constant';
 import { AppleFinanceChatAdapter } from '../src/finance-chat/service/apple-finance-chat-adapter.service';
 import { FinanceChatModelRouter } from '../src/finance-chat/service/finance-chat-model-router.service';
 import { LlamaFinanceChatAdapter } from '../src/finance-chat/service/llama-finance-chat-adapter.service';
@@ -69,7 +65,7 @@ const routerLayer = Layer.effect(FinanceChatModelRouter, FinanceChatModelRouter.
                         state.llamaRequests.push(request);
                         state.events.push('llama:respond');
 
-                        return { type: FinanceChatEventEnum.ANSWER_DONE as const, text: 'from qwen' };
+                        return FINANCE_CHAT_MODEL_ACTIVITY;
                     })
                 ),
             countTokens: () => Effect.succeed(11)
@@ -79,7 +75,13 @@ const routerLayer = Layer.effect(FinanceChatModelRouter, FinanceChatModelRouter.
             respond: () =>
                 state.isAppleLanguageUnsupported
                     ? Stream.fail(UnsupportedLanguageError.make())
-                    : Stream.make({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'from apple' }),
+                    : Stream.fromEffect(
+                          Effect.sync(() => {
+                              state.events.push('apple:respond');
+
+                              return FINANCE_CHAT_MODEL_ACTIVITY;
+                          })
+                      ),
             countTokens: () => Effect.succeed(5)
         }),
         Layer.mock(AiModelResidencyService)({
@@ -104,13 +106,13 @@ describe('FinanceChatModelRouter', () => {
         Effect.gen(function* () {
             state.model = AiLanguageModelEnum.QWEN_1_7B;
             state.isAppleLanguageUnsupported = false;
+            state.events = [];
             const router = yield* FinanceChatModelRouter;
 
             expect(yield* router.profile).toEqual(BUDGIE_LITE_FINANCE_CHAT_PROFILE);
             expect(yield* router.countTokens('hello')).toBe(11);
-            expect(yield* Stream.runCollect(router.respond(REQUEST, () => Effect.succeed('')))).toEqual([
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'from qwen' }
-            ]);
+            expect(yield* Stream.runCollect(router.respond(REQUEST, () => Effect.succeed('')))).toEqual([FINANCE_CHAT_MODEL_ACTIVITY]);
+            expect(state.events).toEqual(['llama:respond']);
         }).pipe(Effect.provide(routerLayer))
     );
 
@@ -132,13 +134,13 @@ describe('FinanceChatModelRouter', () => {
         Effect.gen(function* () {
             state.model = AiLanguageModelEnum.APPLE_FOUNDATION;
             state.isAppleLanguageUnsupported = false;
+            state.events = [];
             const router = yield* FinanceChatModelRouter;
 
             expect(yield* router.profile).toEqual(APPLE_FOUNDATION_FINANCE_CHAT_PROFILE);
             expect(yield* router.countTokens('hello')).toBe(5);
-            expect(yield* Stream.runCollect(router.respond(REQUEST, () => Effect.succeed('')))).toEqual([
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'from apple' }
-            ]);
+            expect(yield* Stream.runCollect(router.respond(REQUEST, () => Effect.succeed('')))).toEqual([FINANCE_CHAT_MODEL_ACTIVITY]);
+            expect(state.events).toEqual(['apple:respond']);
         }).pipe(Effect.provide(routerLayer))
     );
 
@@ -153,10 +155,7 @@ describe('FinanceChatModelRouter', () => {
 
             const events = yield* Stream.runCollect(router.respond(REQUEST, () => Effect.succeed('')));
 
-            expect(events).toEqual([
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'from qwen' }
-            ]);
+            expect(events).toEqual([FINANCE_CHAT_MODEL_ACTIVITY, FINANCE_CHAT_MODEL_ACTIVITY]);
             expect(state.llamaRequests[0]?.profile).toEqual(BUDGIE_LITE_FINANCE_CHAT_PROFILE);
             expect(state.events).toEqual([`acquire:${AiSubsystemNameEnum.CHAT}`, 'llama:respond', `release:${AiSubsystemNameEnum.CHAT}`]);
         }).pipe(Effect.provide(routerLayer))

@@ -1,12 +1,93 @@
-import { AiModelUnavailableReasonEnum } from '@budgie/contracts';
-import { FinanceChatService } from '@budgie/finance-chat';
+import { messages as german } from '@app/i18n/locales/de/messages';
+import { messages as english } from '@app/i18n/locales/en/messages';
+import { messages as spanish } from '@app/i18n/locales/es/messages';
+import { messages as french } from '@app/i18n/locales/fr/messages';
+import { messages as ukrainian } from '@app/i18n/locales/uk/messages';
+import { AiModelUnavailableReasonEnum, LanguageEnum } from '@budgie/contracts';
+import { FinanceChatEventEnum, FinanceChatService, FinanceChatToolEnum } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Stream from 'effect/Stream';
 
-import { TestLayer } from '../../harness';
+import { isDefined, isString } from '@rnw-community/shared';
+
+import { FINANCE_NOW, freezeDateClock, seedFinanceSnapshotFixture, TestLayer } from '../../harness';
+
+import type { Messages } from '@lingui/core';
+
+const catalogs = {
+    [LanguageEnum.DE]: german,
+    [LanguageEnum.EN]: english,
+    [LanguageEnum.ES]: spanish,
+    [LanguageEnum.FR]: french,
+    [LanguageEnum.UK]: ukrainian
+} satisfies Record<LanguageEnum, Messages>;
+
+const translatedQuestions = (prompt: string) => {
+    const id = Object.keys(english).find(key => english[key][0] === prompt);
+
+    if (!isDefined(id)) {
+        return [];
+    }
+
+    return Object.values(LanguageEnum).flatMap(language => {
+        const question = catalogs[language][id]?.[0];
+
+        return isString(question) ? [{ language, question }] : [];
+    });
+};
 
 describe('finance chat runtime registration', () => {
+    freezeDateClock(FINANCE_NOW);
+
+    it.effect.each([
+        { prompt: 'What did I spend the most on this month?', tool: FinanceChatToolEnum.SPENDING_SUMMARY, facts: ['Food', 130, 170] },
+        { prompt: 'Am I on budget?', tool: FinanceChatToolEnum.BUDGET_STATUS, facts: [170, 1000, 818] },
+        { prompt: 'Which bills are coming up?', tool: FinanceChatToolEnum.RECURRING_CHARGES, facts: ['NETFLIX', 12] },
+        { prompt: 'Show my spending by month.', tool: FinanceChatToolEnum.SPENDING_TREND, facts: [170, 260] }
+    ])('answers every translation of a starter with live data when the model is unavailable: %s', ({ prompt, tool, facts }) =>
+        Effect.gen(function* () {
+            yield* seedFinanceSnapshotFixture();
+            const service = yield* FinanceChatService;
+            const answers = new Set<string>();
+
+            for (const { language, question } of translatedQuestions(prompt)) {
+                if (language === LanguageEnum.FR && tool === FinanceChatToolEnum.SPENDING_TREND) {
+                    expect(question).toBe('Montrez-moi mes dépenses par mois.');
+                }
+
+                const events = yield* service
+                    .ask({ history: [], question, today: '2026-06-15', baseCurrency: 'EUR' })
+                    .pipe(Stream.runCollect);
+                const final = events.at(-1);
+
+                expect(events).toMatchObject([
+                    { type: FinanceChatEventEnum.TOOL_STARTED, tool },
+                    { type: FinanceChatEventEnum.TEXT_SNAPSHOT },
+                    { type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ tool }] }
+                ]);
+
+                if (final?.type === FinanceChatEventEnum.ANSWER_DONE) {
+                    expect(events[1]).toMatchObject({ text: final.text });
+
+                    const digits = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                    for (const fact of facts) {
+                        expect(final.text).toContain(isString(fact) ? fact : `€${digits.format(fact)}`);
+                    }
+
+                    if (tool === FinanceChatToolEnum.SPENDING_SUMMARY) {
+                        expect(final.text).toContain(new Intl.NumberFormat(language, { style: 'percent' }).format(130 / 170));
+                    }
+
+                    answers.add(final.text);
+                }
+            }
+
+            expect(answers.size).toBe(Object.keys(catalogs).length);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('resolves the chat service and reports the chat model as not ready', () =>
         Effect.gen(function* () {
             const service = yield* FinanceChatService;

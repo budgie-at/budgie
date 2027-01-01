@@ -61,7 +61,7 @@ const collect = (executor: FinanceToolExecutor = executeTool('total: €170.00')
 
 const settleUntil = (predicate: () => boolean) => Effect.yieldNow.pipe(Effect.repeat({ until: predicate }));
 
-const PERMIT_ACQUIRED_EVENT = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' };
+const ACTIVITY = { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' };
 
 const RATE_LIMITED_EVENT = { type: AppleEventTypeEnum.ERROR, code: AppleErrorCodeEnum.RATE_LIMITED, detail: 'rateLimited' } as const;
 
@@ -89,7 +89,7 @@ describe('AppleFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('turns deltas and replacements into cumulative snapshots and finishes with the final text', () =>
+    it.effect('signals activity for every delta and replacement without emitting any model text', () =>
         Effect.gen(function* () {
             fakeApple.configure({
                 script: api => {
@@ -102,13 +102,7 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            expect(Array.from(yield* collect())).toEqual([
-                PERMIT_ACQUIRED_EVENT,
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You' },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'You spent' },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Total' },
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'Total: €170.00.' }
-            ]);
+            expect(Array.from(yield* collect())).toEqual([ACTIVITY, ACTIVITY, ACTIVITY, ACTIVITY]);
         })
     );
 
@@ -145,7 +139,7 @@ describe('AppleFinanceChatAdapter', () => {
         })
     );
 
-    it.effect('runs a tool call, resolves it with the executor output and clears the provisional text first', () =>
+    it.effect('resolves a tool call while keeping the surrounding model text out of the stream', () =>
         Effect.gen(function* () {
             const executed: { name: string; argumentsJson: string }[] = [];
 
@@ -177,12 +171,10 @@ describe('AppleFinanceChatAdapter', () => {
             expect(fakeApple.calls.resolvedToolCalls).toEqual([{ callId: 'call-1', result: 'total: €170.00' }]);
             expect(fakeApple.listenerCount()).toBe(0);
             expect(Array.from(events)).toEqual([
-                PERMIT_ACQUIRED_EVENT,
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Let me check' },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: '' },
+                ACTIVITY,
+                ACTIVITY,
                 { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Saw total: €170.00' },
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: 'Saw total: €170.00' }
+                ACTIVITY
             ]);
         })
     );
@@ -245,11 +237,11 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            expect(Array.from(yield* collect())).toEqual([PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'mine' }]);
+            expect(Array.from(yield* collect())).toEqual([ACTIVITY]);
         })
     );
 
-    it.effect('fails with unusable output when the final answer is empty', () =>
+    it.effect('ends the stream without a tool when the native completion is empty', () =>
         Effect.gen(function* () {
             fakeApple.configure({
                 script: api => {
@@ -259,7 +251,7 @@ describe('AppleFinanceChatAdapter', () => {
                 }
             });
 
-            expect(yield* Effect.flip(collect())).toMatchObject({ _tag: 'FinanceToolArgumentsError' });
+            expect(Array.from(yield* collect())).toEqual([ACTIVITY]);
         })
     );
 
@@ -355,9 +347,7 @@ describe('AppleFinanceChatAdapter', () => {
 
             const exit = yield* runWithClock(collect());
 
-            expect(exit).toEqual(
-                Exit.succeed([PERMIT_ACQUIRED_EVENT, PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second try' }])
-            );
+            expect(exit).toEqual(Exit.succeed([ACTIVITY, ACTIVITY]));
             expect(fakeApple.calls.starts).toHaveLength(2);
         })
     );
@@ -436,7 +426,7 @@ describe('AppleFinanceChatAdapter', () => {
 
             expect(fakeApple.calls.starts).toHaveLength(2);
             expect(fakeApple.calls.cancelledRequestIds).toHaveLength(2);
-            expect(exit).toEqual(Exit.succeed([PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'second' }]));
+            expect(exit).toEqual(Exit.succeed([ACTIVITY]));
             expect(fakeApple.listenerCount()).toBe(0);
         })
     );
@@ -469,7 +459,7 @@ describe('AppleFinanceChatAdapter', () => {
             yield* availability.requestPermit.release(1);
             yield* Fiber.join(fiber);
 
-            expect(events).toEqual([PERMIT_ACQUIRED_EVENT, { type: FinanceChatEventEnum.ANSWER_DONE, text: 'after the wait' }]);
+            expect(events).toEqual([ACTIVITY]);
         })
     );
 });
