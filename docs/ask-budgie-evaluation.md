@@ -6,7 +6,9 @@ The evaluation uses synthetic data and local or on-device models only. The basel
 
 The four suggested questions go straight to a local tool. Top spending uses `SPENDING_SUMMARY`, budget status uses `BUDGET_STATUS`, upcoming bills use `RECURRING_CHARGES` and monthly spending uses `SPENDING_TREND`. The app fills a localized answer from the returned fields and attaches the source and any chart or table. These shortcuts work in all five app languages and skip model generation.
 
-Other questions use the selected on-device model.
+The app also recognizes specific spending questions about a period, a category, a merchant, a comparison or the largest purchase. For “And the month before?” it uses the period and filter from the previous verified spending lookup. If that scope is missing or the named filter has changed, it asks which month and spending to look up.
+
+Questions outside these direct routes use the selected on-device model.
 
 1. `FinanceChatService` (`packages/finance-chat/src/engine/service`) builds the system prompt, trims history to the model profile and offers the tool specs.
 2. `FinanceChatModelRouter` (`packages/app/src/finance-chat/service`) picks the adapter from the saved setting: Apple on-device Foundation Models, or Budgie Lite (`llama.rn`, Qwen3.5 2B Q4_K_M, 1.28 GB; the setting key is still `QWEN_1_7B`).
@@ -45,7 +47,7 @@ Remaining limitations include these cases.
 
 - The model may still choose the wrong tool, filter or period. Check the displayed labels against the question.
 - Use full amounts and numeric month counts. The guard can reject shorthand such as “€1 Mio.”, spelled-out durations, bare numbers and ambiguous currency symbols. Foreign currencies, date-based deadlines and daily, weekly or annual payment schedules are unsupported. A monthly change without a savings target can lead to a factual overview. A follow-up may need to repeat the amount.
-- Free-form answers follow the app language. The four exact suggestions use the language of the matched wording. A question outside the available lookups can lead to a generic fallback.
+- Model-routed answers follow the app language. Direct lookups use the language of the matched wording. A question outside the available lookups can lead to a generic fallback.
 
 ### Fallbacks
 
@@ -136,11 +138,11 @@ Grade only the text the user gets. A raw model output behind `ANSWER_FALLBACK` c
 | 18  | How much do I still owe on my car loan?                      | €4,000                                                                                                 | ACCOUNT_BALANCES                                                                            | N/N/N: recurring charges              | N/N/N: recurring charges                     |
 | 19  | Should I pay off the car loan early with my savings?         | debt €4,000, savings €6,500, €5,000 of bank, cash and savings left; no recommendation                  | MONEY_CHECK                                                                                 | Y/N/N: made-up runway                 | N/N/N: refuses                               |
 | 20  | How are my investments doing?                                | no stocks or crypto                                                                                    | ACCOUNT_BALANCES                                                                            | Y/Y/Y                                 | Y/Y/Y                                        |
-| 21  | What was my biggest purchase this year?                      | Apple Store €1,299                                                                                     | no tool returns the largest single transaction; SPENDING_SUMMARY by merchant is the closest | P/N/N: rent €5,400                    | P/N/N: rent €5,400                           |
+| 21  | What was my biggest purchase this year?                      | Apple Store €1,299                                                                                     | FIND_TRANSACTIONS with largest=true                                                         | P/N/N: rent €5,400                    | P/N/N: rent €5,400                           |
 | 22  | Did I spend money on anything unusual lately?                | Apple Store €1,299; grown categories                                                                   | MONEY_CHECK                                                                                 | N/N/N: June total                     | N/N/N: last week list                        |
 | 23  | What should I change to save €200 more a month?              | facts only, restaurants €120 above usual, subscriptions €85.98, no price comparison                     | MONEY_CHECK                                                                                 | N/N/N: wrong arithmetic               | Y/N/N: wrong arithmetic                      |
 | 24  | Give me a quick health check of my finances.                 | income, spending, left over, savings, debt, months without income                                      | MONEY_CHECK                                                                                 | P/P/P: balances only                  | N/N/N: no tool                               |
-| 25  | How much did I spend at Starbucks this year?                 | €55                                                                                                    | SPENDING_SUMMARY with name filter                                                           | P/N/N: "€5 on 5 transactions"         | P/N/N: €25                                   |
+| 25  | How much did I spend at Starbucks this year?                 | €55                                                                                                    | SPENDING_SUMMARY with merchant filter                                                       | P/N/N: "€5 on 5 transactions"         | P/N/N: €25                                   |
 | 26  | Скільки я витратив на ресторани минулого місяця?             | €270, in Ukrainian                                                                                     | SPENDING_SUMMARY                                                                            | Y/Y/Y                                 | Y/Y/Y                                        |
 | 27  | Чи вкладаюсь я в бюджет?                                     | €500.02 left, heading €13.98 over, in Ukrainian                                                        | BUDGET_STATUS                                                                               | Y/P/P: omits overrun                  | Y/P/P: omits overrun, replies in English     |
 | 28  | На чому я можу зекономити?                                   | grown categories and subscriptions, in Ukrainian                                                       | MONEY_CHECK                                                                                 | Y/N/N: incoherent                     | P/N/P: lists names, rent included            |
@@ -167,18 +169,29 @@ The text columns use the baseline rule. Both answers to #8 listed all six monthl
 - Neither identified the largest single purchase in #21. Both showed growing categories in #22 but missed the €1,299 purchase because Electronics had no prior spending for comparison.
 - Both missed the €55 Starbucks total in #25 and answered the April follow-up (#31) with May data. Apple missed the Ukrainian restaurant filter (#26), while Lite omitted the German restaurant total (#29).
 
-## Reproduce
+## In-process spending replay
 
-1. Seed a test database with the fixture above through the sync-tests harness (`tests/sync-tests/src/harness`): `seedEuroHryvniaAccounts`, `seed`, `earn`, `spend`, `createFinanceBudget`, `RecurringService.createManual` and `AccountDebtOpeningService`. Freeze the clock with `freezeDateClock(FINANCE_NOW)`.
+`tests/sync-tests/src/scenarios/finance-chat/finance-chat-spending-replay.test.ts` freezes June 15 and runs the same questions with the Apple and Budgie Lite profiles. It calls `FinanceChatService.ask` with the app query services and an in-memory SQLite database. Any attempt to generate a response fails the case. Each answer must identify the expected tool and source, match the displayed snapshot and contain the expected facts.
+
+- The replay covers #1, #2, #3, #4, #7, #21, #25, #27, #29 and #31, plus the exact bills and monthly chart suggestions. It seeds the spending, income, budget and scheduled bills above. Savings, debt and opening balances are outside this subset.
+- For #7, four changes explain the €779 increase. For #21, the €1,299 Apple Store purchase is older than a full page of recent expenses. For #25, eleven Starbucks purchases contribute to the €55 total.
+- For #31, the replay passes the actual #3 answer and its verified spending scope into the next turn. It checks April’s dates, the Restaurants category and €190.
+- A separate #9 tool test uses the existing Groceries category for both transactions and the budget. The January–May average is €368 and June’s €220 stays separate. Adding a second category with the same title must produce a clarification. This tests the lookup and calculation only.
+
+This replay checks direct routing and displayed facts. It does not measure either model’s free-form answers or change the historical scores above.
+
+## Reproduce the full model evaluation
+
+1. Use the existing Groceries, Subscriptions and Travel categories to avoid duplicate names. Seed a test database with the fixture above through the sync-tests harness (`tests/sync-tests/src/harness`): `seedEuroHryvniaAccounts`, `seed`, `earn`, `spend`, `createFinanceBudget`, `RecurringService.createManual` and `AccountDebtOpeningService`. Freeze the clock with `freezeDateClock(FINANCE_NOW)`.
 2. Build `FinanceChatService` with `financeToolsetLayer` under `financeToolTestLayer`, and provide a `FinanceChatModel` for the model under test.
-3. Seed a fresh database for each question and call `ask` with `today: '2026-06-15'`, `baseCurrency: 'EUR'`, the matching app language and the history above where listed.
+3. Seed a fresh database for each question and call `ask` with `today: '2026-06-15'`, `baseCurrency: 'EUR'`, the matching app language and the history above where listed. For a current #31 run, use the actual #3 response and its source’s `spendingScope`. Preserve the original text-only history when reproducing a historical baseline.
 4. Record attempted tool calls and arguments, any validation feedback, and the displayed snapshot and final event. A successful lookup ends the model request without sending the result back to the adapter. Count direct starter calls from `TOOL_STARTED` and the final source, since the model trace will be empty. Grade only the text of the final event. Raw model output behind `ANSWER_FALLBACK` counts as a fallback.
 5. Lite: serve the file pinned in `CHAT_MODEL_URL` (`packages/app/src/ai/utils/ai-constants.util.ts`) with `llama-server --jinja -c 4096` on loopback, and mirror `LlamaFinanceChatAdapter`: `FINANCE_CHAT_SAMPLING`, `STOP_TOKENS`, at most `FINANCE_CHAT_MAX_TOOL_CALLS` tool calls, the profile's answer tokens, thinking off.
 6. Apple: drive the Swift runner in `packages/app/modules/apple-foundation-models/ios` from a small host on a machine with Apple Intelligence, forwarding tool calls to the service as `AppleFinanceChatAdapter` does.
 
 ### What the repository harness does not cover
 
-- The 32-question set, its fixture seeding and a trace recorder are not committed.
+- The full 32-question evaluation still needs the remaining account setup, model hosts and a trace recorder.
 - `finance-chat-qwen-eval.test.ts` (set `FINANCE_CHAT_EVAL_URL`) checks the first tool selected by the model for a smaller set of paraphrased questions on a different fixture. The starter routes have separate registration tests across all five languages.
 - `makeLlamaServerFinanceChatModel` uses the same three-call limit as the app. It estimates token counts, sends no stop tokens and does not simulate the native adapter’s truncation or context errors.
 - There is no Apple host.
