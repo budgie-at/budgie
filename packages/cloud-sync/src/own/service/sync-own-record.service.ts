@@ -36,6 +36,7 @@ import { listSyncReferences } from '../utils/list-sync-references.util';
 import { omitSyncFields } from '../utils/omit-sync-fields.util';
 import { projectSyncFields } from '../utils/project-sync-fields.util';
 import { readSyncLines } from '../utils/read-sync-lines.util';
+import { resolveSyncAccounts } from '../utils/resolve-sync-accounts.util';
 import { splitSyncUnits } from '../utils/split-sync-units.util';
 
 import { SyncRowReader } from './sync-row-reader.service';
@@ -144,9 +145,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const findNeighbours = Effect.fnUntraced(function* (recordType: SyncAggregateRecordType, syncIds: readonly string[]) {
             const links = recordType === SyncRecordTypeEnum.TRANSACTION ? yield* docRepository.findLinks(syncIds) : [];
             const linked = [...new Set([...syncIds, ...links.flatMap(({ source, parent }) => [source, parent])])];
-            const { docs, accounts } = yield* docRepository.findGroup(linked);
+            const { docs, storedDocs, accounts } = yield* docRepository.findGroup(linked);
 
-            return { syncIds: [...new Set([...linked, ...docs.keys()])], links, docs, accounts };
+            return { syncIds: [...new Set([...linked, ...docs.keys()])], links, docs, storedDocs, accounts };
         });
 
         const findWholeGroup = Effect.fnUntraced(function* (recordType: SyncAggregateRecordType, start: readonly string[]) {
@@ -204,7 +205,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
             const now = yield* Clock.currentTimeMillis;
             const device = yield* getDevice;
-            const { syncIds, links, docs, accounts } = yield* findWholeGroup(
+            const { syncIds, links, docs, storedDocs, accounts } = yield* findWholeGroup(
                 recordType,
                 batch.map(({ syncId }) => syncId)
             );
@@ -301,10 +302,13 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                         (isEmptyArray(marked) ||
                             (SYNC_UNIT_COLUMNS[recordType].get(unit.split('/')[0]) ?? []).some(column => marked.includes(column)));
 
+                    const isRetyped =
+                        isMarked && unit === SYNC_UNIT.CORE && value['type'] !== storedDocs.get(syncId)?.[SYNC_UNIT.CORE]?.[0]['type'];
+
                     return (
                         (isMarked || ((isLinked || isDefined(SYNC_CLAIM_NAMES[unit])) && !isDefined(heldFor))) &&
                         !(isLinked && isDefined(heldFor) && SYNC_REQUIRED_TABLES.includes(heldFor)) &&
-                        !isSameSyncUnit(unit, value, project(syncId)[unit])
+                        (isRetyped || !isSameSyncUnit(unit, value, project(syncId)[unit]))
                     );
                 });
             };
@@ -349,7 +353,10 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 });
             }
 
-            const edited = mergeEdits();
+            const edited =
+                recordType === SyncRecordTypeEnum.TRANSACTION
+                    ? resolveSyncAccounts(mergeEdits(), new Map(syncIds.map(syncId => [syncId, recordType])), accounts)
+                    : mergeEdits();
             const editedGraph = buildSyncMergeGraph(edited);
             const isStoredAsRead = (syncId: string) => {
                 const { [SYNC_UNIT.CORE]: core, [SYNC_UNIT.GONE]: gone, [SYNC_UNIT.INTO]: into } = edits.get(syncId) ?? {};
@@ -358,6 +365,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     !docs.has(syncId) &&
                     !pendingIds.has(syncId) &&
                     (isDefined(core) || recordType !== SyncRecordTypeEnum.TRANSACTION) &&
+                    core?.[0]['type'] === edited.get(syncId)?.[SYNC_UNIT.CORE]?.[0]['type'] &&
                     ![gone, into, rows.get(syncId)?.fields['consolidationType']].some(isDefined) &&
                     isEmptyArray(editedGraph.listSources(syncId))
                 );

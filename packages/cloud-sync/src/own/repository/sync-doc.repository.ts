@@ -139,7 +139,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
 
                 const accounts = isNotEmptyArray(syncIds) ? yield* mergeStores(stores, isGoneAccount) : docs;
 
-                return { docs: resolveSyncAccounts(docs, recordTypes, accounts), recordTypes, accounts };
+                return { docs: resolveSyncAccounts(docs, recordTypes, accounts), storedDocs: docs, recordTypes, accounts };
             }),
             findClaims: Effect.fn('SyncDocRepository.findClaims')(function* (
                 claims: readonly string[],

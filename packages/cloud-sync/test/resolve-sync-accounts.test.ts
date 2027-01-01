@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { SyncRecordTypeEnum } from '@budgie/contracts';
 
+import { omitSyncFields } from '../src/own/utils/omit-sync-fields.util';
 import { readSyncLines } from '../src/own/utils/read-sync-lines.util';
 import { resolveSyncAccounts } from '../src/own/utils/resolve-sync-accounts.util';
 
@@ -122,5 +123,34 @@ describe('resolveSyncAccounts', () => {
 
         expect(resolvePayment(accounts, makePayment([['old']], REMOVED)).gone).toEqual({ deletedAt: 900, isRemoved: true });
         expect(resolvePayment(accounts, makePayment([['old']], ARCHIVED)).gone).toEqual({ deletedAt: 900 });
+    });
+
+    it('turns a transfer with an external account into an income or expense of the other account', () => {
+        const external: SyncDocType = { ...ARCHIVED, isExternal: [{ isExternal: true }, STAMP] };
+        const resolve = (type: string, fromAccountSyncId: string, toAccountSyncId: string) => {
+            const entries = JSON.stringify([
+                { accountSyncId: fromAccountSyncId, type: 'CREDIT', amount: 7, categorySyncId: 'food' },
+                { accountSyncId: toAccountSyncId, type: 'DEBIT', amount: 7, categorySyncId: 'food' },
+                { accountSyncId: 'live', type: 'FEE', amount: 1, categorySyncId: 'fee' }
+            ]);
+            const payment: SyncDocType = { CORE: [{ type, exchangeRate: 2, fromAccountSyncId, toAccountSyncId, entries }, STAMP] };
+            const docs = new Map([['payment', payment]]);
+            const types = new Map<string, string>([['payment', SyncRecordTypeEnum.TRANSACTION]]);
+            const core = resolveSyncAccounts(docs, types, new Map([['external', external]])).get('payment')?.['CORE']?.[0];
+
+            return { fields: omitSyncFields(core ?? {}, ['entries']), lines: readSyncLines(core?.['entries']) };
+        };
+        const fee = { accountSyncId: 'live', type: 'FEE', amount: 1, categorySyncId: 'fee' };
+
+        expect(resolve('TRANSFER', 'external', 'live')).toEqual({
+            fields: { type: 'INCOME', exchangeRate: 1, toAccountSyncId: 'live' },
+            lines: [{ accountSyncId: 'live', type: 'DEBIT', amount: 7, categorySource: 'USER' }, fee]
+        });
+        expect(resolve('TRANSFER', 'live', 'external')).toEqual({
+            fields: { type: 'EXPENSE', exchangeRate: 1, fromAccountSyncId: 'live' },
+            lines: [{ accountSyncId: 'live', type: 'CREDIT', amount: 7, categorySource: 'USER' }, fee]
+        });
+        expect(resolve('TRANSFER', 'live', 'other')).toMatchObject({ fields: { type: 'TRANSFER', exchangeRate: 2 } });
+        expect(resolve('EXPENSE', 'external', 'live')).toMatchObject({ fields: { type: 'EXPENSE', fromAccountSyncId: 'external' } });
     });
 });
