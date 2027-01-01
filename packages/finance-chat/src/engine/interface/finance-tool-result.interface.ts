@@ -1,8 +1,10 @@
 import type { FinanceToolFieldInterface } from './finance-tool-field.interface';
 import type { FinanceChatVisual } from './finance-chat-visual.type';
+import type { BudgetPaceStatusEnum } from '@budgie/budget';
 import type { DateRangeInterface } from '@budgie/contracts';
 
 export interface FinanceToolResultInterface {
+    readonly budgetPace?: BudgetPaceStatusEnum;
     readonly summary: readonly FinanceToolFieldInterface[];
     readonly rows: readonly (readonly FinanceToolFieldInterface[])[];
     readonly resolvedPeriod: string | null;

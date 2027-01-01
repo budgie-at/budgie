@@ -1,3 +1,4 @@
+import { BudgetPaceStatusEnum } from '@budgie/budget';
 import { Db, DbError } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -6,6 +7,7 @@ import * as Stream from 'effect/Stream';
 
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
+import { FinanceChatVisualKindEnum } from '../src/engine/enum/finance-chat-visual-kind.enum';
 import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
 
 import {
@@ -21,6 +23,19 @@ import {
 } from './harness/finance-chat-harness';
 import { makeResult, makeSpendingTool, RECURRING_TOOL } from './harness/finance-tool-fixture';
 import { TestDbLayer } from './test-context';
+
+import type { FinanceToolResultInterface } from '../src/engine/interface/finance-tool-result.interface';
+
+const runBudgetStarter = (question: string, result: FinanceToolResultInterface) =>
+    Effect.gen(function* () {
+        const tool = makeFinanceToolDefinition(FinanceChatToolEnum.BUDGET_STATUS, 'Budget', Schema.Struct({}), () => Effect.succeed(result));
+        const scripted = makeScriptedModel(() => Stream.make(answerDone('You spend $246.58 per day.')));
+        const events = yield* runAsk(scripted, [tool, RECURRING_TOOL], { ...ASK_INPUT, question });
+
+        expect(scripted.requests).toEqual([]);
+
+        return events;
+    });
 
 const runValidCallAnswer = (answer: string) =>
     runAsk(makeScriptedModel(makeToolCallingRespond([VALID_CALL], answer, [])), [makeSpendingTool(() => Effect.succeed(makeResult()))]);
@@ -66,29 +81,109 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     );
 
     it.effect.each([
-        'Am I on budget?',
-        'Чи вкладаюся я в бюджет?',
-        'Чи вкладаюсь я в бюджет?',
-        'Liege ich im Budget?',
-        'Suis-je dans mon budget ?',
-        '¿Estoy dentro del presupuesto?'
-    ])('exposes and executes only the budget tool for "%s"', question =>
+        { question: 'Am I on budget?', start: 'You’re on track' },
+        { question: 'Чи вкладаюся я в бюджет?', start: 'За прогнозом ви' },
+        { question: 'Чи вкладаюсь я в бюджет?', start: 'За прогнозом ви' },
+        { question: 'Liege ich im Budget?', start: 'Du bleibst' },
+        { question: 'Suis-je dans mon budget ?', start: 'Tu restes' },
+        { question: '¿Estoy dentro del presupuesto?', start: 'Según la previsión' }
+    ])('answers the starter in the question language without the model: %s', ({ question, start }) =>
         Effect.gen(function* () {
-            const outputs: string[] = [];
-            const budget = makeFinanceToolDefinition(FinanceChatToolEnum.BUDGET_STATUS, 'Budget', Schema.Struct({}), () =>
-                Effect.succeed(makeResult({ summary: [{ key: 'left', value: '€5.00' }] }))
-            );
-            const call = { name: FinanceChatToolEnum.BUDGET_STATUS, argumentsJson: '{}' };
-            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL, call], '€5.00', outputs));
-            const events = yield* runAsk(scripted, [budget, makeSpendingTool(() => Effect.succeed(makeResult()))], { ...ASK_INPUT, question });
+            const visual = {
+                kind: FinanceChatVisualKindEnum.AMOUNTS,
+                symbol: '$',
+                rows: [{ title: 'Main', amount: 150_000_000, limit: 1_000_000_000 }]
+            } as const;
+            const result = makeResult({
+                budgetPace: BudgetPaceStatusEnum.ON_TRACK,
+                summary: [
+                    { key: 'spent', value: '$150.00' },
+                    { key: 'limit', value: '$1,000.00' },
+                    { key: 'left', value: '$739.74' },
+                    { key: 'can_spend_per_day', value: '$246.58' }
+                ],
+                resolvedNames: ['Main'],
+                visual
+            });
+            const events = yield* runBudgetStarter(question, result);
 
-            expect(scripted.requests[0].tools.map(spec => spec.name)).toEqual([FinanceChatToolEnum.BUDGET_STATUS]);
-            expect(outputs[0]).toBe('Unknown tool. Use one of: BUDGET_STATUS.');
-            expect(events).toEqual([
-                { type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.BUDGET_STATUS },
-                textSnapshot(''),
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: '€5.00', sources: [makeSource(FinanceChatToolEnum.BUDGET_STATUS, '2025-10', [])] }
-            ]);
+            expect(events[0]).toEqual({ type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.BUDGET_STATUS });
+            const snapshot = events[1];
+
+            expect(snapshot.type).toBe(FinanceChatEventEnum.TEXT_SNAPSHOT);
+
+            if (snapshot.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
+                expect(snapshot.text.startsWith(start)).toBe(true);
+                expect(snapshot.text).toContain('$150.00');
+                expect(snapshot.text).toContain('$1,000.00');
+                expect(snapshot.text).toContain('$739.74');
+                expect(snapshot.text).not.toContain('$246.58');
+                expect(events[2]).toEqual({
+                    type: FinanceChatEventEnum.ANSWER_DONE,
+                    text: snapshot.text,
+                    sources: [{ ...makeSource(FinanceChatToolEnum.BUDGET_STATUS, '2025-10', ['Main']), visual }]
+                });
+            }
+        })
+    );
+
+    it.effect.each([
+        { status: BudgetPaceStatusEnum.TOO_EARLY, verdict: 'You’re within budget so far, but it’s too early for a forecast.' },
+        { status: BudgetPaceStatusEnum.AHEAD, verdict: 'At this pace, you’re projected to go €25.20 over budget.' },
+        { status: BudgetPaceStatusEnum.OVER, verdict: 'You’re already over budget.' }
+    ])('distinguishes actual and projected budget status: %s', ({ status, verdict }) =>
+        Effect.gen(function* () {
+            const isOver = status === BudgetPaceStatusEnum.OVER;
+            const spent = isOver ? '€115.00' : '€75.00';
+            const left = isOver ? '-€15.00' : '€25.00';
+            const result = makeResult({
+                budgetPace: status,
+                summary: [
+                    { key: 'spent', value: spent },
+                    { key: 'limit', value: '€100.00' },
+                    { key: 'left', value: left },
+                    { key: 'projected_over', value: '€25.20' }
+                ]
+            });
+            const events = yield* runBudgetStarter('Am I over budget?', result);
+
+            expect(events.at(-1)).toMatchObject(
+                answerDone(`${verdict} You’ve spent ${spent} of €100.00. After upcoming bills and reserves, the balance is ${left}.`)
+            );
+        })
+    );
+
+    it.effect('explains a missing main budget without inventing a source or a forecast', () =>
+        Effect.gen(function* () {
+            const events = yield* runBudgetStarter('How is my budget doing?', makeResult({
+                summary: [],
+                resolvedPeriod: null,
+                note: 'NO_BUDGET_CONFIGURED'
+            }));
+
+            expect(events.at(-1)).toEqual({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'There’s no active main budget to check.',
+                sources: []
+            });
+        })
+    );
+
+    it.effect('falls back if the budget projection is missing required fields', () =>
+        Effect.gen(function* () {
+            const events = yield* runBudgetStarter('Am I on budget?', makeResult({ budgetPace: BudgetPaceStatusEnum.AHEAD }));
+
+            expect(events.at(-1)).toEqual({ type: FinanceChatEventEnum.ANSWER_FALLBACK });
+        })
+    );
+
+    it.effect('leaves custom budget questions available to the model', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(() => Stream.make(answerDone('Which budget?')));
+
+            yield* runAsk(scripted, [RECURRING_TOOL], { ...ASK_INPUT, question: 'Am I on budget for my holiday?' });
+
+            expect(scripted.requests).toHaveLength(1);
         })
     );
 

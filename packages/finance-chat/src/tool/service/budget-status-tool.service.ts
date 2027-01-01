@@ -64,7 +64,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
         const buildScopeFields = (scope: BudgetProjectionScopeInterface, format: (amount: number) => string) => {
             const verdicts = {
                 [BudgetPaceStatusEnum.ON_TRACK]: 'on track',
-                [BudgetPaceStatusEnum.AHEAD]: `projected to go over by ${format(scope.projectedOver ?? 0)}`,
+                [BudgetPaceStatusEnum.AHEAD]: 'projected to go over',
                 [BudgetPaceStatusEnum.OVER]: 'already over the limit',
                 [BudgetPaceStatusEnum.TOO_EARLY]: 'within limit so far, too early to project'
             } satisfies Record<BudgetPaceStatusEnum, string>;
@@ -75,7 +75,10 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 ...(isPositiveNumber(scope.upcoming) ? [{ key: 'upcoming', value: format(scope.upcoming) }] : []),
                 ...(isPositiveNumber(scope.reserved) ? [{ key: 'reserved', value: format(scope.reserved) }] : []),
                 { key: 'left', value: format(scope.free) },
-                { key: 'verdict', value: verdicts[scope.status] }
+                { key: 'verdict', value: verdicts[scope.status] },
+                ...(scope.status === BudgetPaceStatusEnum.AHEAD && isDefined(scope.projectedOver)
+                    ? [{ key: 'projected_over', value: format(scope.projectedOver) }]
+                    : [])
             ];
         };
 
@@ -133,6 +136,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 const scope = category?.scope ?? projection.overall;
                 const shownScopes = isDefined(category) ? named : [{ title: budget.name, scope }, ...categories];
                 const result: FinanceToolResultInterface = {
+                    budgetPace: scope.status,
                     summary: [
                         { key: 'budget', value: budget.name },
                         ...(isDefined(category) ? [{ key: 'category', value: category.title }] : []),

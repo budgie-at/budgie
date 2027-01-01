@@ -1,3 +1,4 @@
+import { BudgetPaceStatusEnum } from '@budgie/budget';
 import { LanguageEnum } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
@@ -12,6 +13,7 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString, isNumber, isPositiveNumber } from '@rnw-community/shared';
 
+import { FINANCE_TOOL_NOTE } from '../../tool/constant/finance-tool-text.constant';
 import { FINANCE_CHAT_LANGUAGE_NAME } from '../constant/finance-chat-language-name.constant';
 import { FINANCE_CHAT_CHARACTERS_PER_TOKEN, FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
@@ -60,7 +62,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             [LanguageEnum.FR]: ['Suis-je dans mon budget'],
             [LanguageEnum.ES]: ['Estoy dentro del presupuesto']
         };
-        const budgetPrompts = new Set(Object.values(budgetQuestions).flat().map(normalizeFinanceToolName));
+        const budgetPrompts = new Map(
+            Object.values(LanguageEnum).flatMap(language =>
+                budgetQuestions[language].map(prompt => [normalizeFinanceToolName(prompt), language] as const)
+            )
+        );
+        const availableToolNames = definitions.map(definition => definition.name).join(', ');
         const sanitizedMaxLength = 60;
         const controlTokenPattern = /<\/?(?:tool_call|tool_response|think)>|<\|[^|>]*\|>|<\/?(?:start|end)_of_turn>/giu;
         const openToolCallTag = '<tool_call>';
@@ -238,8 +245,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
         const rejectArguments = Effect.fnUntraced(function* (
             decodeFailures: Ref.Ref<number>,
-            tool: Option.Option<FinanceChatToolEnum>,
-            request: FinanceChatRequestInterface
+            tool: Option.Option<FinanceChatToolEnum>
         ) {
             const failureCount = yield* Ref.updateAndGet(decodeFailures, count => count + 1);
 
@@ -248,7 +254,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             }
 
             return Option.match(tool, {
-                onNone: () => `Unknown tool. Use one of: ${request.tools.map(spec => spec.name).join(', ')}.`,
+                onNone: () => `Unknown tool. Use one of: ${availableToolNames}.`,
                 onSome: toolName => {
                     const keys = parameterKeysByTool.get(toolName) ?? [];
                     const expectedKeys = isNotEmptyArray(keys) ? ` Expected parameters: ${keys.join(', ')}.` : ' Takes no parameters.';
@@ -261,12 +267,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const makeExecutor = Effect.fnUntraced(function* (
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
             evidence: Ref.Ref<ReadonlySet<string>>,
-            request: FinanceChatRequestInterface,
+            profile: FinanceChatProfileInterface,
             userNumbers: ReadonlySet<string>
         ) {
             const calls = yield* Ref.make(0);
             const decodeFailures = yield* Ref.make(0);
-            const available = new Set(request.tools.map(spec => spec.name));
             const hasSupportedInputs = (tool: FinanceChatToolEnum, input: unknown): boolean => {
                 if ((tool !== FinanceChatToolEnum.MONEY_CHECK && tool !== FinanceChatToolEnum.SAVINGS_PLAN) || !isPlainRecord(input)) {
                     return true;
@@ -286,13 +291,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     return budgetExhaustedMessage;
                 }
 
-                const definition = Option.fromNullishOr(definitionsByName.get(name)).pipe(
-                    Option.filter(found => available.has(found.name))
-                );
+                const definition = Option.fromNullishOr(definitionsByName.get(name));
                 const rejection = rejectArguments(
                     decodeFailures,
-                    Option.map(definition, found => found.name),
-                    request
+                    Option.map(definition, found => found.name)
                 );
                 const input = decodeJson(isNotEmptyString(argumentsJson.trim()) ? argumentsJson : '{}');
 
@@ -321,7 +323,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     yield* Ref.update(sources, current => appendSource(current, toSource(definition.value.name, outcome.value)));
                 }
 
-                const result = formatResult(outcome.value, request.profile);
+                const result = formatResult(outcome.value, profile);
 
                 yield* Ref.update(evidence, current => new Set([...current, ...result.evidence]));
 
@@ -369,7 +371,6 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
         const toOutputEvents = (
             event: FinanceChatModelEvent,
-            request: FinanceChatRequestInterface,
             sources: Ref.Ref<readonly FinanceChatSourceInterface[]>,
             evidence: Ref.Ref<ReadonlySet<string>>
         ): Stream.Stream<FinanceChatEvent> => {
@@ -390,7 +391,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             }
 
             if (event.type === FinanceChatEventEnum.TOOL_STARTED) {
-                return Option.fromNullishOr(request.tools.find(spec => spec.name === event.tool)).pipe(
+                return Option.fromNullishOr(definitionsByName.get(event.tool)).pipe(
                     Option.match({
                         onNone: () => Stream.empty,
                         onSome: definition =>
@@ -405,10 +406,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const runAttempt = Effect.fnUntraced(function* (request: FinanceChatRequestInterface, userNumbers: ReadonlySet<string>) {
             const sources = yield* Ref.make<readonly FinanceChatSourceInterface[]>([]);
             const evidence = yield* Ref.make<ReadonlySet<string>>(new Set());
-            const execute = yield* makeExecutor(sources, evidence, request, userNumbers);
+            const execute = yield* makeExecutor(sources, evidence, request.profile, userNumbers);
 
             return model.respond(request, execute).pipe(
-                Stream.flatMap(event => toOutputEvents(event, request, sources, evidence)),
+                Stream.flatMap(event => toOutputEvents(event, sources, evidence)),
                 Stream.timeoutOrElse({
                     duration: Duration.seconds(roundTimeoutSeconds),
                     orElse: () => Stream.fail(ChatTimeoutError.make())
@@ -424,9 +425,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         ): FinanceChatRequestInterface => ({
             instructions: buildInstructions(input.today, input.baseCurrency, input.language),
             question: buildPrompt(input.question, turns),
-            tools: budgetPrompts.has(normalizeFinanceToolName(input.question))
-                ? toolSpecs.filter(spec => spec.name === FinanceChatToolEnum.BUDGET_STATUS)
-                : toolSpecs,
+            tools: toolSpecs,
             profile
         });
 
@@ -436,7 +435,101 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return yield* ChatTimeoutError.make();
         });
 
+        const budgetEvents = (result: FinanceToolResultInterface, language: LanguageEnum): readonly FinanceChatEvent[] => {
+            const values = new Map(result.summary.map(field => [field.key, field.value]));
+            const spent = values.get('spent') ?? '';
+            const limit = values.get('limit') ?? '';
+            const left = values.get('left') ?? '';
+            const projectedOver = values.get('projected_over') ?? '';
+            const status = result.budgetPace;
+            const missing = result.note === FINANCE_TOOL_NOTE.NO_BUDGET;
+
+            if (!missing && (!isDefined(status) || !isNotEmptyString(spent) || !isNotEmptyString(limit) || !isNotEmptyString(left))) {
+                return [fallbackEvent];
+            }
+
+            if (status === BudgetPaceStatusEnum.AHEAD && !isNotEmptyString(projectedOver)) {
+                return [fallbackEvent];
+            }
+
+            const messages = {
+                [LanguageEnum.EN]: {
+                    missing: 'There’s no active main budget to check.',
+                    details: `You’ve spent ${spent} of ${limit}. After upcoming bills and reserves, the balance is ${left}.`,
+                    [BudgetPaceStatusEnum.ON_TRACK]: 'You’re on track to stay within budget.',
+                    [BudgetPaceStatusEnum.AHEAD]: `At this pace, you’re projected to go ${projectedOver} over budget.`,
+                    [BudgetPaceStatusEnum.OVER]: 'You’re already over budget.',
+                    [BudgetPaceStatusEnum.TOO_EARLY]: 'You’re within budget so far, but it’s too early for a forecast.'
+                },
+                [LanguageEnum.UK]: {
+                    missing: 'Немає активного основного бюджету для перевірки.',
+                    details: `Ви витратили ${spent} із ${limit}. З урахуванням майбутніх платежів і резервів залишок становить ${left}.`,
+                    [BudgetPaceStatusEnum.ON_TRACK]: 'За прогнозом ви вкладетеся в бюджет.',
+                    [BudgetPaceStatusEnum.AHEAD]: `За такого темпу ви можете перевищити бюджет на ${projectedOver}.`,
+                    [BudgetPaceStatusEnum.OVER]: 'Ви вже перевищили бюджет.',
+                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Поки що ви вкладаєтеся в бюджет, але для прогнозу ще зарано.'
+                },
+                [LanguageEnum.DE]: {
+                    missing: 'Es gibt kein aktives Hauptbudget.',
+                    details: `Du hast ${spent} von ${limit} ausgegeben. Nach anstehenden Zahlungen und Rücklagen beträgt der Saldo ${left}.`,
+                    [BudgetPaceStatusEnum.ON_TRACK]: 'Du bleibst voraussichtlich im Budget.',
+                    [BudgetPaceStatusEnum.AHEAD]: `Bei diesem Tempo überschreitest du dein Budget voraussichtlich um ${projectedOver}.`,
+                    [BudgetPaceStatusEnum.OVER]: 'Du hast dein Budget bereits überschritten.',
+                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Du liegst bisher im Budget, aber für eine Prognose ist es noch zu früh.'
+                },
+                [LanguageEnum.FR]: {
+                    missing: 'Aucun budget principal n’est actif.',
+                    details: `Tu as dépensé ${spent} sur ${limit}. Après les paiements à venir et les réserves, le solde est de ${left}.`,
+                    [BudgetPaceStatusEnum.ON_TRACK]: 'Tu restes dans ton budget selon les prévisions.',
+                    [BudgetPaceStatusEnum.AHEAD]: `À ce rythme, tu risques de dépasser ton budget de ${projectedOver}.`,
+                    [BudgetPaceStatusEnum.OVER]: 'Tu as déjà dépassé ton budget.',
+                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Tu respectes ton budget pour le moment, mais il est trop tôt pour une prévision.'
+                },
+                [LanguageEnum.ES]: {
+                    missing: 'No hay un presupuesto principal activo.',
+                    details: `Has gastado ${spent} de ${limit}. Tras los próximos pagos y las reservas, el saldo es de ${left}.`,
+                    [BudgetPaceStatusEnum.ON_TRACK]: 'Según la previsión, te mantendrás dentro del presupuesto.',
+                    [BudgetPaceStatusEnum.AHEAD]: `A este ritmo, se prevé que superes el presupuesto en ${projectedOver}.`,
+                    [BudgetPaceStatusEnum.OVER]: 'Ya has superado el presupuesto.',
+                    [BudgetPaceStatusEnum.TOO_EARLY]: 'Por ahora estás dentro del presupuesto, pero es pronto para hacer una previsión.'
+                }
+            } satisfies Record<LanguageEnum, Record<BudgetPaceStatusEnum | 'missing' | 'details', string>>;
+            const message = messages[language];
+            const text = missing || !isDefined(status) ? message.missing : `${message[status]} ${message.details}`;
+            const sources = missing ? [] : [toSource(FinanceChatToolEnum.BUDGET_STATUS, result)];
+
+            return [
+                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text },
+                { type: FinanceChatEventEnum.ANSWER_DONE, text, sources }
+            ];
+        };
+
+        const answerBudget = (language: LanguageEnum) => {
+            const tool = definitionsByName.get(FinanceChatToolEnum.BUDGET_STATUS);
+
+            if (!isDefined(tool)) {
+                return Stream.succeed(fallbackEvent);
+            }
+
+            return Stream.succeed<FinanceChatEvent>({ type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name }).pipe(
+                Stream.concat(
+                    Stream.fromArrayEffect(
+                        tool.run({}).pipe(
+                            Effect.map(result => budgetEvents(result, language)),
+                            Effect.catchTag('SchemaError', () => Effect.succeed([fallbackEvent]))
+                        )
+                    )
+                )
+            );
+        };
+
         const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {
+            const language = budgetPrompts.get(normalizeFinanceToolName(input.question));
+
+            if (isDefined(language)) {
+                return answerBudget(language);
+            }
+
             const profile = yield* model.profile;
             const turns = yield* trimHistory(input.history, profile);
             const attempt = (attemptTurns: readonly FinanceChatTurnInterface[]) => {
