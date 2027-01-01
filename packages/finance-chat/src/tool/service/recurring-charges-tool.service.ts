@@ -70,11 +70,11 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                     periods: [],
                     resolvedNames: [],
                     note: buildNote(charges.length, summary.hasAveragedBills),
-                    visual: isNotEmptyArray(sortedCharges)
+                    visual: isNotEmptyArray(upcoming)
                         ? {
                               kind: FinanceChatVisualKindEnum.AMOUNTS,
                               symbol: context.symbol,
-                              rows: sortedCharges.map(charge => ({ title: charge.title, amount: charge.monthlyEquivalent, limit: null }))
+                              rows: upcoming.map(charge => ({ title: charge.title, dueDate: charge.date, amount: charge.amount, limit: null }))
                           }
                         : null
                 };
