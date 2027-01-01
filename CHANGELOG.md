@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.211.4](https://github.com/budgie-at/budgie/compare/v6.211.3...v6.211.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* correct transfer fees, shared data and imports, and show full feature pages ([#2658](https://github.com/budgie-at/budgie/issues/2658)) ([b032e28](https://github.com/budgie-at/budgie/commit/b032e287ead3180db175c83dfc0f96a0a7d85ef3))
+
+
+### Performance Improvements
+
+* keep the app responsive while rules, imports and background jobs run ([#2653](https://github.com/budgie-at/budgie/issues/2653)) ([0ffdad5](https://github.com/budgie-at/budgie/commit/0ffdad5856b9a6f146bd493638db847c0dd66cab))
+
 ## [6.211.3](https://github.com/budgie-at/budgie/compare/v6.211.2...v6.211.3) (2027-01-01)
 
 
