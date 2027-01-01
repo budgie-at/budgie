@@ -29,8 +29,7 @@ export const FEATURE_METADATA = {
         'stock-etf-tracking',
         'passive-income-tracking',
         'net-worth-tracker',
-        'account-management',
-        'multi-currency'
+        'account-management'
     ],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'historical-exchange-rates-budget-analytics'],
     publishedAt: '2025-11-17',

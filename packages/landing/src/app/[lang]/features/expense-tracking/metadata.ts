@@ -27,7 +27,6 @@ export const FEATURE_METADATA = {
         'transaction-tags',
         'split-transactions',
         'budget-planning',
-        'recurring-payments-calendar',
         'receipt-scanning'
     ],
     relatedArticleSlugs: ['apple-pay-shortcuts-instructions', 'ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],

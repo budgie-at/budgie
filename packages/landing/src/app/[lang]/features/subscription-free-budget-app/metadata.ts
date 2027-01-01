@@ -23,7 +23,7 @@ export const FEATURE_METADATA = {
         'completely free budgeting app',
         'no subscription personal finance'
     ],
-    relatedFeatureSlugs: ['expense-tracking', 'monobank-sync', 'spending-analytics', 'self-hosted-finance-app-mobile'],
+    relatedFeatureSlugs: ['expense-tracking', 'monobank-sync', 'spending-analytics', 'self-hosted-finance-app-mobile', 'data-export'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-05-07',
     updatedAt: '2026-12-16'

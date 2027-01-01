@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'holding price chart',
         'price history with my position'
     ],
-    relatedFeatureSlugs: ['stock-etf-tracking', 'stock-split-adjustment', 'crypto-investment-tracking', 'net-worth-tracker'],
+    relatedFeatureSlugs: ['stock-etf-tracking', 'stock-split-adjustment', 'crypto-investment-tracking'],
     relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-12-08',
     updatedAt: '2026-12-10'

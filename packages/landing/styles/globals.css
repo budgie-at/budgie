@@ -292,6 +292,10 @@
     align-items: center;
 }
 
+.feature-hero-grid[data-stage='true'] {
+    padding-bottom: 2rem;
+}
+
 .feature-hero-grid:not([data-stage='true']) {
     padding-block: 2rem 3rem;
 }
@@ -384,6 +388,7 @@
 
     .feature-hero-grid[data-stage='true'] {
         grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        padding-bottom: 0;
     }
 
     .feature-hero-title {
@@ -614,7 +619,7 @@
     flex-direction: column;
     overflow: hidden;
     border-radius: 1.5rem;
-    background: hsl(var(--muted));
+    background: var(--feature-surface);
     scroll-snap-align: start;
     transition: transform 0.2s ease-out;
 }
@@ -727,6 +732,7 @@
 }
 
 .feature-tiles {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
@@ -753,7 +759,7 @@
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.04em;
-    hyphens: auto;
+    text-wrap: balance;
 }
 
 .feature-tile-label {
@@ -971,7 +977,7 @@
     background: none;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 640px) {
     .feature-tiles {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -979,23 +985,13 @@
     .feature-tile {
         min-height: 10rem;
     }
+
+    .feature-tile-value {
+        font-size: min(1.8rem + 2vw, 7.5cqi - 0.5rem);
+    }
 }
 
 @media (min-width: 960px) {
-    .feature-tiles {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 1rem;
-    }
-
-    .feature-tile {
-        min-height: 14rem;
-        padding: 2rem;
-    }
-
-    .feature-tile:first-child {
-        grid-column: span 2;
-    }
-
     .feature-versus {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1rem;
@@ -1037,6 +1033,25 @@
         height: auto;
         min-height: 36rem;
         margin-top: 0;
+    }
+}
+
+@media (min-width: 1200px) {
+    .feature-tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .feature-tile {
+        min-height: 14rem;
+    }
+
+    .feature-tile-value {
+        font-size: calc(3.9cqi - 0.6rem);
+    }
+
+    .feature-tile:first-child {
+        grid-column: span 2;
     }
 }
 

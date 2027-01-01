@@ -27,7 +27,6 @@ export const FEATURE_METADATA = {
         'multi-currency',
         'debt-tracking',
         'crypto-investment-tracking',
-        'stock-etf-tracking',
         'home-screen-widgets'
     ],
     relatedArticleSlugs: [

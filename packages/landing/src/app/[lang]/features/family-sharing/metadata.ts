@@ -22,7 +22,7 @@ export const FEATURE_METADATA = {
         'couples budgeting app',
         'family expense tracker iPhone'
     ],
-    relatedFeatureSlugs: ['icloud-sync', 'account-management', 'budget-planning', 'net-worth-tracker'],
+    relatedFeatureSlugs: ['icloud-sync', 'account-management', 'budget-planning', 'net-worth-tracker', 'recurring-payments-calendar'],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'ynab-alternatives-privacy'],
     publishedAt: '2026-11-12',
     updatedAt: '2026-12-16'

@@ -27,9 +27,7 @@ export const FEATURE_METADATA = {
         'mcc-auto-category',
         'categorization-rules',
         'custom-categories',
-        'uncategorized-transactions',
-        'bulk-categorize-transactions',
-        'recurring-payments-calendar'
+        'uncategorized-transactions'
     ],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'on-device-ai-budget-app-explainer'],
     publishedAt: '2026-02-06',

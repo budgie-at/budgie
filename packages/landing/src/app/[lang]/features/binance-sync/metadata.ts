@@ -27,8 +27,7 @@ export const FEATURE_METADATA = {
         'monobank-sync',
         'bank-integration-management',
         'net-worth-tracker',
-        'transfer-pair-detection',
-        'multi-currency'
+        'transfer-pair-detection'
     ],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2026-09-02',

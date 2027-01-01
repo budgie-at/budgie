@@ -21,12 +21,7 @@ export const FEATURE_METADATA = {
         'expense-tracking',
         'bulk-categorize-transactions',
         'bank-integration-management',
-        'binance-sync',
-        'bank-resync-window',
-        'bank-fee-tracking',
-        'csv-import',
-        'erste-bank-pdf-import',
-        'privatbank-import'
+        'bank-fee-tracking'
     ],
     relatedArticleSlugs: ['monobank-api-token', 'monobank-expense-tracking', 'uah-eur-budget-ukrainians-in-eu'],
     publishedAt: '2025-12-25',

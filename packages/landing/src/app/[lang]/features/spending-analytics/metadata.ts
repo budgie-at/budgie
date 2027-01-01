@@ -26,9 +26,6 @@ export const FEATURE_METADATA = {
         'tag-analytics',
         'custom-categories',
         'uncategorized-transactions',
-        'date-filter-presets',
-        'recurring-payments-calendar',
-        'ai-category-translation',
         'bank-fee-tracking',
         'refund-matching'
     ],

@@ -27,7 +27,8 @@ export const FEATURE_METADATA = {
         'expense-tracking',
         'ai-category-translation',
         'receipt-scanning',
-        'siri-budget-questions'
+        'siri-budget-questions',
+        'multi-language-app'
     ],
     relatedArticleSlugs: ['on-device-ai-budget-app-explainer', 'apple-pay-shortcuts-instructions', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-01-22',

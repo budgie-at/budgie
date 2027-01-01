@@ -21,7 +21,7 @@ export const FEATURE_METADATA = {
         'i18n budget app',
         'language switcher expense app'
     ],
-    relatedFeatureSlugs: ['ai-category-translation', 'dark-mode', 'voice-transaction-entry', 'custom-categories'],
+    relatedFeatureSlugs: ['ai-category-translation', 'dark-mode', 'voice-transaction-entry', 'custom-categories', 'multi-currency'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2025-11-17',
     updatedAt: '2026-05-03'

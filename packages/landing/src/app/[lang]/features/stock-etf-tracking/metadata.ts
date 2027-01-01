@@ -29,7 +29,6 @@ export const FEATURE_METADATA = {
         'crypto-investment-tracking',
         'net-worth-tracker',
         'passive-income-tracking',
-        'multi-currency',
         'inzhur-fund-tracking'
     ],
     relatedArticleSlugs: ['historical-exchange-rates-budget-analytics', 'cloud-budgeting-privacy-risks'],

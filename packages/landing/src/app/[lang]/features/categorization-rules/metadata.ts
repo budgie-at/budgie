@@ -27,8 +27,6 @@ export const FEATURE_METADATA = {
         'uncategorized-transactions',
         'bulk-categorize-transactions',
         'custom-categories',
-        'transaction-tags',
-        'transaction-long-press-menu',
         'receipt-scanning'
     ],
     relatedArticleSlugs: ['mint-shutdown-private-alternative', 'ynab-alternatives-privacy'],

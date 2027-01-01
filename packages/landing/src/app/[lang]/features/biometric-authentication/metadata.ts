@@ -21,7 +21,7 @@ export const FEATURE_METADATA = {
         'fingerprint lock screen app',
         'private expense tracker biometrics'
     ],
-    relatedFeatureSlugs: ['pin-app-lock', 'screenshot-protection', 'expense-tracking', 'dark-mode'],
+    relatedFeatureSlugs: ['pin-app-lock', 'screenshot-protection', 'expense-tracking'],
     relatedArticleSlugs: ['cloud-budgeting-privacy-risks', 'local-first-movement-developers'],
     publishedAt: '2025-12-18',
     updatedAt: '2026-12-16'

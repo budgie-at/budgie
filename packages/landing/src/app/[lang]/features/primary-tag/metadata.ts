@@ -21,7 +21,7 @@ export const FEATURE_METADATA = {
         'main tag per transaction',
         'primary tag picker'
     ],
-    relatedFeatureSlugs: ['transaction-tags', 'tag-analytics', 'categorization-rules', 'spending-analytics'],
+    relatedFeatureSlugs: ['transaction-tags', 'categorization-rules', 'spending-analytics'],
     relatedArticleSlugs: ['ynab-alternatives-privacy', 'mint-shutdown-private-alternative'],
     publishedAt: '2026-04-24',
     updatedAt: '2026-05-03'

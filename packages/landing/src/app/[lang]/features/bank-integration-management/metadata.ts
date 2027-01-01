@@ -27,8 +27,7 @@ export const FEATURE_METADATA = {
         'privatbank-import',
         'erste-bank-pdf-import',
         'deposit-tracking',
-        'binance-sync',
-        'account-management'
+        'binance-sync'
     ],
     relatedArticleSlugs: ['monobank-api-token', 'cloud-budgeting-privacy-risks'],
     publishedAt: '2026-09-02',
