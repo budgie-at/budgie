@@ -46,7 +46,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
         const balanceQuery = yield* FinanceBalanceQuery;
         const spendingQuery = yield* FinanceSpendingQuery;
         const toolContextService = yield* FinanceToolContextService;
-        const paymentTypes = [...LIQUID_ACCOUNT_TYPES, ...SAVINGS_ACCOUNT_TYPES];
+        const paymentTypes = new Set([...LIQUID_ACCOUNT_TYPES, ...SAVINGS_ACCOUNT_TYPES]);
         const usualMonths = 3;
         const grownLimit = 3;
         const grownRatio = 1.1;
@@ -175,7 +175,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                 const accounts = yield* balanceQuery.accounts(context.instrumentId);
                 const activeAccounts = accounts.filter(account => account.isActive && !account.isSharedByOther);
                 const relevantAccounts = isDefined(args.price)
-                    ? activeAccounts.filter(account => paymentTypes.includes(account.type))
+                    ? activeAccounts.filter(account => paymentTypes.has(account.type))
                     : accounts.filter(account => !account.isSharedByOther && (account.includeInNetWorth || account.isActive));
 
                 const missingRate = relevantAccounts.some(

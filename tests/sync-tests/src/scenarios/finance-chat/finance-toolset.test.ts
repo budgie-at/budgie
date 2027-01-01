@@ -64,9 +64,11 @@ describe('financeToolsetLayer', () => {
                 expect(parameters).toMatchObject({ type: 'object', additionalProperties: false });
             });
             expect(outputs).toEqual([]);
-            expect(events.at(-1)).toMatchObject({
+            const final = events.at(-1);
+
+            expect(final?.type === FinanceChatEventEnum.ANSWER_DONE ? final.text : null).toContain('€170.00');
+            expect(final).toMatchObject({
                 type: FinanceChatEventEnum.ANSWER_DONE,
-                text: expect.stringContaining('€170.00'),
                 sources: [{ tool: FinanceChatToolEnum.SPENDING_SUMMARY }]
             });
         }).pipe(Effect.provide(financeToolTestLayer(serviceLayer)))

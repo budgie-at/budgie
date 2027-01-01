@@ -82,7 +82,7 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                     );
                 const tracked = yield* loadMonths(calendar, DEFAULT_TRANSACTION_FILTER, true);
                 const firstUsedIndex = tracked.findIndex(({ income, expense, complete }) => !complete || income !== 0 || expense !== 0);
-                const start = firstUsedIndex < 0 ? calendar.length : firstUsedIndex;
+                const start = firstUsedIndex === -1 ? calendar.length : firstUsedIndex;
                 const actualFrom = calendar.at(start) ?? from;
                 const selected = isWholeSpending ? tracked.slice(start) : yield* loadMonths(calendar.slice(start), outcome.filters, false);
 
@@ -97,9 +97,8 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                 const averageIncome = average(fullMonths.map(month => month.income));
                 const averageSaved = averageIncome - averageSpent;
                 const result: FinanceToolResultInterface = {
-                    summary: !isDefined(peak)
-                        ? []
-                        : [
+                    summary: isDefined(peak)
+                        ? [
                               { key: 'average_spent_per_month', value: context.formatAmount(averageSpent) },
                               { key: 'peak_month', value: peak.month },
                               { key: 'peak_spent', value: context.formatAmount(peak.expense) },
@@ -112,7 +111,8 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                               ...(isWholeSpending && isPositiveNumber(averageIncome)
                                   ? [{ key: 'left_over_share', value: `${Math.round((averageSaved / averageIncome) * 100)}% of income` }]
                                   : [])
-                          ],
+                          ]
+                        : [],
                     rows: [...months].reverse().map(({ month, expense, income }) => [
                         { key: 'month', value: month },
                         { key: 'spent', value: context.formatAmount(expense) },

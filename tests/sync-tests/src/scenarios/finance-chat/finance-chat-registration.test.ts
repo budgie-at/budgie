@@ -30,8 +30,8 @@ const translatedQuestions = (prompt: string) => {
         return [];
     }
 
-    return Object.entries(catalogs).flatMap(([language, catalog]) => {
-        const question = catalog[id]?.[0];
+    return Object.values(LanguageEnum).flatMap(language => {
+        const question = catalogs[language][id]?.[0];
 
         return isString(question) ? [{ language, question }] : [];
     });

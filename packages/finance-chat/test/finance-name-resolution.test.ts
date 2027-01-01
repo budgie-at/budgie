@@ -21,6 +21,7 @@ import * as Layer from 'effect/Layer';
 
 import { isEmptyArray } from '@rnw-community/shared';
 
+import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceSpendingQuery } from '../src/query/service/finance-spending-query.service';
 import { FINANCE_TOOL_NOTE } from '../src/tool/constant/finance-tool-text.constant';
 import { FinanceChatHostConfig } from '../src/tool/service/finance-chat-host-config.service';
@@ -303,7 +304,9 @@ describe('SpendingSummaryTool merchant fallback', () => {
             const events = yield* runAsk(makeScriptedModel(makeToolCallingRespond(calls, filter, [])), [tool]);
 
             expect(JSON.stringify(events)).not.toMatch(/recommend investing|999,999/u);
-            expect(events.at(-1)).toMatchObject({ text: expect.stringContaining('No match found.') });
+            const final = events.at(-1);
+
+            expect(final?.type === FinanceChatEventEnum.ANSWER_DONE ? final.text : null).toContain('No match found.');
             expect(result).toMatchObject({
                 note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER,
                 resolvedNames: [],

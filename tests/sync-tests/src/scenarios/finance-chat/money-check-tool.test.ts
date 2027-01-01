@@ -119,8 +119,10 @@ describe('MONEY_CHECK tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(toFieldRecord(result.summary)).toMatchObject({
-                runway_scope: expect.stringContaining('active owned bank'),
+            const summary = toFieldRecord(result.summary);
+
+            expect(summary['runway_scope']).toContain('active owned bank');
+            expect(summary).toMatchObject({
                 months_money_lasts: '4.5',
                 months_without_income: '3.0',
                 months_without_income_or_savings: '3.0'
