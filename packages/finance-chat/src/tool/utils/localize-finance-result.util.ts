@@ -83,7 +83,8 @@ const change = (value: string) => {
     return value.endsWith(CHANGE_LESS) ? `−${value.slice(0, -CHANGE_LESS.length).trimEnd()}` : '';
 };
 
-const translator = (language: LanguageEnum) =>
+const translator =
+    (language: LanguageEnum) =>
     (...words: [english: string, ukrainian: string, german: string, french: string, spanish: string]) =>
         words[LANGUAGE_INDEX[language]];
 

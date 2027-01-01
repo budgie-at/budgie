@@ -86,7 +86,13 @@ const localizedUnits = (currency: string, language: LanguageEnum, currencyDispla
     const formatter = new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay, maximumFractionDigits: 0 });
     const samples = currencyDisplay === 'name' ? [1, 2, 5] : [1];
 
-    return samples.map(count => formatter.format(count).replaceAll(/[\p{Nd}\p{Cf}]/gu, '').trim().toUpperCase());
+    return samples.map(count =>
+        formatter
+            .format(count)
+            .replaceAll(/[\p{Nd}\p{Cf}]/gu, '')
+            .trim()
+            .toUpperCase()
+    );
 };
 
 const currencyUnits = (currency: string) => {
