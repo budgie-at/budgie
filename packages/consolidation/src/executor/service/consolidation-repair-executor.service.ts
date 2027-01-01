@@ -56,12 +56,6 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
             const transactionReceiptRepository = yield* TransactionReceiptRepository;
             const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
 
-            const findEligibleIncomeDuplicate = (candidate: ExistingTransferIncomeDuplicateCandidateInterface) =>
-                consolidationEligibilityService.findEligibleExistingTransferConsolidation(
-                    [candidate.duplicateTransactionId],
-                    candidate.existingTransferId
-                );
-
             const findById = (transactions: readonly TransactionWithEntriesEntityInterface[] | null | undefined, id: number) =>
                 transactions?.find(transaction => transaction.id === id);
 
@@ -88,6 +82,40 @@ export class ConsolidationRepairExecutorService extends Context.Service<Consolid
                 type: TransactionEntryTypeEnum,
                 accountId: number
             ): boolean => entry.type === type && entry.accountId === accountId && !isDefined(entry.originalTransactionId);
+
+            const findLiveAmounts = (
+                { entries }: TransactionWithEntriesEntityInterface,
+                type: TransactionEntryTypeEnum,
+                accountId: number
+            ): number[] => entries.filter(entry => isLiveAccountEntry(entry, type, accountId)).map(({ amount }) => amount);
+
+            const findEligibleIncomeDuplicate = Effect.fnUntraced(function* (candidate: ExistingTransferIncomeDuplicateCandidateInterface) {
+                const eligible = yield* consolidationEligibilityService.findEligibleExistingTransferConsolidation(
+                    [candidate.duplicateTransactionId],
+                    candidate.existingTransferId
+                );
+
+                if (!isDefined(eligible)) {
+                    return null;
+                }
+
+                const { existingTransfer, sourceTransactions } = eligible;
+                const [duplicate] = sourceTransactions;
+                const isIncome = duplicate.type === TransactionTypeEnum.INCOME;
+                const sentAmounts = findLiveAmounts(
+                    isIncome ? existingTransfer : duplicate,
+                    TransactionEntryTypeEnum.CREDIT,
+                    candidate.sourceAccountId
+                );
+                const receivedAmounts = findLiveAmounts(
+                    isIncome ? duplicate : existingTransfer,
+                    TransactionEntryTypeEnum.DEBIT,
+                    candidate.targetAccountId
+                );
+                const isSentUnchanged = sentAmounts.includes(candidate.sourceAmount) || (isIncome && isEmptyArray(sentAmounts));
+
+                return isSentUnchanged && receivedAmounts.includes(candidate.amount) ? eligible : null;
+            });
 
             const isOpenRefundIncome = (refund: TransactionWithEntriesEntityInterface): boolean =>
                 refund.type === TransactionTypeEnum.INCOME &&
