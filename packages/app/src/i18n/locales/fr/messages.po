@@ -2365,6 +2365,7 @@ msgstr "Retour"
 msgid "Back up"
 msgstr "Sauvegarder"
 
+#: src/import/hook/use-import-error-handlers.hook.ts
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Backup file"
 msgstr "Fichier de sauvegarde"
@@ -3989,6 +3990,8 @@ msgstr "Impossible de restaurer depuis iCloud"
 msgid "Could not restore recurring payment."
 msgstr "Impossible de restaurer le paiement récurrent."
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/import/component/import-backup-pin/import-backup-pin.tsx
 #: src/import/hook/use-restore-backup.hook.ts
 msgid "Could not restore this backup"
 msgstr "Impossible de restaurer cette sauvegarde"

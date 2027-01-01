@@ -6,6 +6,8 @@ import * as Stream from 'effect/Stream';
 
 import { emptyFn } from '@rnw-community/shared';
 
+import latestMigration from '../../drizzle/latest-migration.json';
+
 import { storage } from './expo-file-system-fake';
 
 import type * as SqlConnection from 'effect/sql/SqlConnection';
@@ -45,9 +47,24 @@ export const makeInertSqlClient = (onStatement: (sql: string) => ReadonlyArray<u
 
 export const inertSqlClient = makeInertSqlClient(emptyFn);
 
-export const openSqliteFileClient = (filename: string) =>
+export const openSqliteFileClient = (
+    filename: string,
+    quickCheck: (contents: string | undefined) => readonly unknown[],
+    lastCreatedAt = latestMigration.createdAt
+) =>
     makeInertSqlClient(sql => {
+        const uri = `documents/SQLite/${filename}`;
+
         if (sql === 'PRAGMA journal_mode = DELETE') {
-            storage.checkpoint(`documents/SQLite/${filename}`);
+            storage.checkpoint(uri);
         }
+        if (sql === 'PRAGMA quick_check(1)') {
+            return quickCheck(storage.files.get(uri));
+        }
+
+        if (sql === 'SELECT name FROM sqlite_master') {
+            return [{ name: '__drizzle_migrations' }];
+        }
+
+        return sql.includes('__drizzle_migrations') ? [{ lastCreatedAt }] : [];
     });

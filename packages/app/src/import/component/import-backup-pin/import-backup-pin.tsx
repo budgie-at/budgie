@@ -47,6 +47,7 @@ const verifyAndSubmitBackupPin = (
             Effect.catchTags({
                 BackupArchiveMissingDatabaseError: () =>
                     Effect.succeed(i18n._(msg`This backup archive does not contain a Budgie database.`)),
+                DatabaseIntegrityError: () => Effect.succeed(i18n._(msg`Could not restore this backup`)),
                 InsufficientStorageError: () => Effect.succeed(i18n._(msg`Not enough free storage to extract this backup.`)),
                 UnsupportedBackupError: error => Effect.succeed(i18n._(getUnsupportedBackupMessage(error)))
             })

@@ -1,30 +1,36 @@
 import { beforeEach, vi } from 'bun:test';
 
 import { CloudSyncRestorePhaseEnum, CloudSyncStateStore } from '@budgie/cloud-sync';
-import { SettingsRepository } from '@budgie/contracts';
+import { DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 
+import { emptyFn, isNotEmptyString } from '@rnw-community/shared';
+
+import latestMigration from '../drizzle/latest-migration.json';
 import { DatabaseChangeService } from '../src/@generic/drizzle/service/database-change.service';
 import { DatabaseConnectionService } from '../src/@generic/drizzle/service/database-connection.service';
 import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/database-lifecycle.service';
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { DatabaseSwapService } from '../src/@generic/drizzle/service/database-swap.service';
 import { openSqliteClient } from '../src/@generic/drizzle/utils/open-sqlite-client.util';
+import { restoreDatabaseFromPickedBackup } from '../src/@generic/drizzle/utils/restore-database-from-picked-backup.util';
 import { setAsideUnopenableDatabase } from '../src/@generic/drizzle/utils/set-aside-unopenable-database.util';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
 import { secrets } from './fixture/expo-secure-store-fake';
 import { importDependenciesLayer } from './fixture/import-dependencies-layer';
-import { inertDbLayer } from './fixture/inert-db-layer';
+import { makeInertDbLayer } from './fixture/inert-db-layer';
+import { makeInertSqlClient } from './fixture/inert-sql-client';
 
 import type { CloudSyncStateInterface } from '@budgie/cloud-sync';
 
-const closeWrites = vi.hoisted(() => new Map<string, string>());
+const migrationTimestamp = vi.hoisted(() => vi.fn<() => number | undefined>());
+const quickCheck = vi.hoisted(() => vi.fn<(contents: string | undefined) => readonly unknown[]>(() => [{ quick_check: 'ok' }]));
 const capturedStatements = vi.hoisted<{ current: string[][] | null; existingVectorTables: readonly string[] }>(() => ({
     current: null,
     existingVectorTables: []
@@ -32,6 +38,7 @@ const capturedStatements = vi.hoisted<{ current: string[][] | null; existingVect
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-secure-store', () => import('./fixture/expo-secure-store-fake'));
+vi.mock('expo-document-picker', () => ({ getDocumentAsync: () => Promise.resolve({ canceled: false, assets: [{ uri: 'backup' }] }) }));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
 vi.mock('@effect/sql-sqlite-react-native/SqliteClient', async () => ({ withAsyncQuery: (await import('effect/Function')).identity }));
 vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-app-fake'));
@@ -62,7 +69,7 @@ vi.mock('../src/auth/service/auth.service', async () => {
 });
 vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
     const Effect = await import('effect/Effect');
-    const { makeInertSqlClient, openSqliteFileClient } = await import('./fixture/inert-sql-client');
+    const { makeInertSqlClient: makeProbeClient, openSqliteFileClient } = await import('./fixture/inert-sql-client');
     const { storage: files } = await import('./fixture/expo-file-system-fake');
     const { DatabaseOpenError } = await import('../src/@generic/drizzle/error/database-open.error');
 
@@ -73,7 +80,7 @@ vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
                     const clientStatements: string[] = [];
                     capturedStatements.current?.push(clientStatements);
 
-                    return makeInertSqlClient(sql => {
+                    return makeProbeClient(sql => {
                         clientStatements.push(sql);
 
                         if (sql.includes('FROM sqlite_master')) {
@@ -85,8 +92,16 @@ vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
                 });
             }
 
-            return (files.files.get(`documents/SQLite/${filename}`)?.split('@').at(1) ?? null) === key
-                ? openSqliteFileClient(filename)
+            const uri = `documents/SQLite/${filename}`;
+            const contents = files.files.get(uri);
+            if (filename === 'auth-migration.db' && !isNotEmptyString(contents)) {
+                files.files.set(uri, '');
+
+                return makeProbeClient(sql => (sql === 'PRAGMA quick_check(1)' ? quickCheck('') : []));
+            }
+
+            return (contents?.split('@').at(1) ?? null) === key
+                ? openSqliteFileClient(filename, quickCheck, migrationTimestamp())
                 : Effect.fail(DatabaseOpenError.make({ cause: 'wrong key' }));
         })
     };
@@ -102,6 +117,8 @@ const previousState: CloudSyncStateInterface = {
     householdOwnerDisplayName: null
 };
 const encodedPreviousState = JSON.stringify(previousState);
+const progressedState = { ...previousState, stateSerialization: 'later-token' };
+const encodedProgressedState = JSON.stringify(progressedState);
 const importedState: CloudSyncStateInterface = {
     ...previousState,
     stateSerialization: null,
@@ -120,8 +137,8 @@ const takeSnapshot = () => {
     copyInto(killed.secrets, secrets);
 };
 const restartAfterKill = Effect.sync(() => {
-    storage.beforeTransfer = () => void 0;
-    storage.afterTransfer = () => void 0;
+    storage.beforeTransfer = emptyFn;
+    storage.afterTransfer = emptyFn;
     copyInto(storage.files, killed.files);
     copyInto(secrets, killed.secrets);
 });
@@ -134,6 +151,17 @@ const killOnTransfer = (moment: 'beforeTransfer' | 'afterTransfer', sourceUri: s
         };
     }).pipe(Effect.andThen(run), Effect.andThen(restartAfterKill));
 
+const exportDatabase = vi.fn(() => {
+    storage.files.set('documents/SQLite/auth-migration.db', 'rekeyed@new-pin');
+});
+const exportLayer = makeInertDbLayer(
+    makeInertSqlClient(sql => {
+        if (sql === "SELECT sqlcipher_export('migrated')") {
+            exportDatabase();
+        }
+    })
+);
+
 const servicesLayer = Layer.mergeAll(
     Layer.effect(DatabaseImportService, DatabaseImportService.make),
     Layer.effect(DatabaseRekeyService, DatabaseRekeyService.make)
@@ -141,25 +169,46 @@ const servicesLayer = Layer.mergeAll(
     Layer.provide([
         Layer.mock(DatabaseLifecycleService)({
             run: (_operation, effect) => effect,
-            close: () => Effect.sync(() => void closeWrites.forEach((contents, uri) => storage.files.set(uri, contents)))
+            close: () => Effect.sync(() => void storage.events.push('close'))
         }),
-        Layer.mock(SettingsRepository)({}),
+        Layer.mock(SettingsRepository)({
+            update: () =>
+                Effect.sync(() => {
+                    storage.files.set('documents/SQLite/auth-migration.db-wal', 'settings');
+
+                    return DEFAULT_SETTINGS;
+                })
+        }),
         importDependenciesLayer,
         Reactivity.layer
     ]),
-    Layer.provideMerge(inertDbLayer)
+    Layer.provideMerge(exportLayer)
 );
 
 const importBackup = (backupPin: string) =>
     Effect.exit(Effect.flatMap(DatabaseImportService, service => service.importFromUri('backup', backupPin))).pipe(
         Effect.provide(servicesLayer)
     );
+const emergencyRestore = restoreDatabaseFromPickedBackup().pipe(Effect.provide(importDependenciesLayer));
 const changePin = (onCommit: Effect.Effect<void>) =>
-    Effect.sync(() => closeWrites.set('documents/SQLite/auth-migration.db', 'rekeyed@new-pin')).pipe(
-        Effect.andThen(Effect.flatMap(DatabaseRekeyService, service => service.rekey({ nextKey: 'new-pin' }, onCommit))),
+    Effect.flatMap(DatabaseRekeyService, service => service.rekey({ nextKey: 'new-pin' }, onCommit)).pipe(
         Effect.exit,
         Effect.provide(servicesLayer)
     );
+const failKeychainWrite = (): never => {
+    throw new Error('keychain unavailable');
+};
+const failImportMarkerRewrite = () => {
+    const writes = vi.spyOn(secrets, 'set');
+    storage.afterTransfer = uri => {
+        if (uri === 'documents/cloud-sync-state.json.tmp') {
+            storage.afterTransfer = emptyFn;
+            writes.mockImplementationOnce(failKeychainWrite);
+        }
+    };
+
+    return writes;
+};
 const storePin = Effect.sync(() => void secrets.set('user_pin', 'new-pin'));
 const killBeforeStoringPin = changePin(Effect.sync(takeSnapshot).pipe(Effect.andThen(storePin))).pipe(Effect.andThen(restartAfterKill));
 const boot = Effect.exit(
@@ -175,6 +224,15 @@ const expectBoot = (files: Record<string, string>, pin: string) =>
         expect(databaseFiles()).toEqual(files);
         expect(Object.fromEntries(secrets)).toEqual({ user_pin: pin });
     });
+
+const expectPendingPinCleanup = Effect.gen(function* () {
+    expect(Exit.isSuccess(yield* changePin(storePin))).toBe(true);
+    expect(secrets.get('user_pin')).toBe('new-pin');
+    expect(secrets.has('database_swap')).toBe(true);
+    expect(Exit.isSuccess(yield* boot)).toBe(true);
+    expect(secrets.get('user_pin')).toBe('new-pin');
+    expect(secrets.has('database_swap')).toBe(true);
+});
 
 const startup = DatabaseConnectionService.make.pipe(
     Effect.provide(Layer.mergeAll(DatabaseChangeService.layer, DatabaseSwapService.layer).pipe(Layer.provideMerge(Reactivity.layer))),
@@ -256,15 +314,16 @@ describe('connection startup recovery', () => {
         })
     );
 
-    it.effect.each(['recovering', 'wal', 'shm', 'copy', 'move'])('blocks SQLite open after failed %s and retries', failure =>
+    it.effect.each(['recovering', 'wal', 'shm', 'journal', 'copy', 'move'])('blocks SQLite open after failed %s and retries', failure =>
         Effect.gen(function* () {
             storage.files.set('documents/SQLite/pre-restore.db', 'original');
             storage.files.set('documents/SQLite/pre-restore.pending', '');
             storage.files.set('documents/SQLite/pre-restore.db.recovering', 'partial');
             storage.files.set('documents/SQLite/budgie.db-wal', 'wal');
             storage.files.set('documents/SQLite/budgie.db-shm', 'shm');
+            storage.files.set('documents/SQLite/budgie.db-journal', 'journal');
             storage.failDelete = failure === 'recovering' ? 'documents/SQLite/pre-restore.db.recovering' : null;
-            if (failure === 'wal' || failure === 'shm') {
+            if (failure === 'wal' || failure === 'shm' || failure === 'journal') {
                 storage.failDelete = `documents/SQLite/budgie.db-${failure}`;
             }
             storage.failCopy = failure === 'copy';
@@ -445,7 +504,9 @@ describe('database swap recovery after a kill', () => {
     beforeEach(() => {
         resetStorage();
         secrets.clear();
-        closeWrites.clear();
+        quickCheck.mockClear();
+        killed.files.clear();
+        killed.secrets.clear();
         secrets.set('user_pin', 'old-pin');
         storage.files.set('documents/SQLite/budgie.db', 'original@old-pin');
         storage.files.set('backup', 'imported@backup-pin');
@@ -453,13 +514,80 @@ describe('database swap recovery after a kill', () => {
         storage.files.set('documents/cloud-sync-state.json', encodedPreviousState);
     });
 
+    it.effect.each(['beforeTransfer', 'afterTransfer'] as const)('recovers a picked backup interrupted at %s of the probe', moment =>
+        Effect.gen(function* () {
+            storage.files.set('backup', 'imported@old-pin');
+            storage.files.set('documents/SQLite/budgie.db', 'unreadable@unknown-pin');
+            storage.files.set('documents/SQLite/budgie.db-wal', 'original-wal');
+            storage.files.set('documents/SQLite/budgie.db-shm', 'original-shm');
+            storage.files.set('documents/SQLite/budgie.db-journal', 'original-journal');
+            storage.files.set('documents/SQLite/budgie.db.bak', 'older@old-pin');
+            yield* killOnTransfer(moment, 'documents/SQLite/restore-probe.db', Effect.orDie(emergencyRestore));
+
+            expect(secrets.has('database_swap')).toBe(true);
+            expect(yield* readSyncState).toEqual(previousState);
+            const promoted = moment === 'afterTransfer';
+            expect(Exit.isSuccess(yield* boot)).toBe(promoted);
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin' });
+            expect(yield* readSyncState).toEqual(promoted ? importedState : previousState);
+            const original = promoted ? 'documents/SQLite/budgie.db.unopenable-0' : 'documents/SQLite/budgie.db';
+            expect(storage.files.get(original)).toBe('unreadable@unknown-pin');
+            expect(storage.files.get(`${original}-wal`)).toBe('original-wal');
+            expect(storage.files.get(`${original}-shm`)).toBe('original-shm');
+            expect(storage.files.get(`${original}-journal`)).toBe('original-journal');
+
+            if (!promoted) {
+                yield* emergencyRestore;
+            }
+            expect(storage.files.get('documents/SQLite/budgie.db')).toBe('imported+wal-rows@old-pin');
+            expect(secrets.has('database_swap')).toBe(false);
+            expect(yield* readSyncState).toEqual(importedState);
+        })
+    );
+
+    it.effect('clears an interrupted picked restore with no original before promoting a fallback', () =>
+        Effect.gen(function* () {
+            storage.files.delete('documents/SQLite/budgie.db');
+            storage.files.set('documents/SQLite/budgie.db.bak', 'fallback@old-pin');
+            storage.files.set('backup', 'imported@old-pin');
+            yield* killOnTransfer('beforeTransfer', 'documents/SQLite/restore-probe.db', Effect.orDie(emergencyRestore));
+
+            const deletes = vi.spyOn(secrets, 'delete').mockImplementationOnce(failKeychainWrite);
+            const error = yield* Effect.flip(startup);
+            deletes.mockRestore();
+
+            expect(error._tag).toBe('DatabaseOpenError');
+            expect(secrets.has('database_swap')).toBe(true);
+            expect(storage.files.has('documents/SQLite/budgie.db')).toBe(false);
+            yield* startup;
+            expect(secrets.has('database_swap')).toBe(false);
+            expect(storage.files.get('documents/SQLite/budgie.db')).toBe('fallback@old-pin');
+            yield* startup;
+            expect(yield* readSyncState).toEqual(previousState);
+        })
+    );
+
+    it.effect('resets sync after a picked backup was promoted without an original database', () =>
+        Effect.gen(function* () {
+            storage.files.delete('documents/SQLite/budgie.db');
+            storage.files.set('backup', 'imported@old-pin');
+            yield* killOnTransfer('afterTransfer', 'documents/SQLite/restore-probe.db', Effect.orDie(emergencyRestore));
+
+            expect(yield* readSyncState).toEqual(previousState);
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'imported+wal-rows@old-pin' }, 'old-pin');
+            expect(yield* readSyncState).toEqual(importedState);
+        })
+    );
+
     it.effect('restores the original database, PIN and sync state when an import is killed after the move-aside', () =>
         Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db-journal', 'original-journal');
             yield* killOnTransfer('beforeTransfer', 'documents/SQLite/import-temp.db', importBackup('backup-pin'));
 
             yield* expectBoot(
                 {
                     'documents/SQLite/budgie.db': 'original@old-pin',
+                    'documents/SQLite/budgie.db-journal': 'original-journal',
                     'documents/SQLite/import-temp.db': 'imported+wal-rows@backup-pin'
                 },
                 'old-pin'
@@ -468,19 +596,56 @@ describe('database swap recovery after a kill', () => {
         })
     );
 
-    it.effect('keeps the moved-aside database when a cloud restore is killed after the move-aside', () =>
+    it.effect('preserves edits and sync progress after an interrupted cloud restore leaves a stale swap marker', () =>
         Effect.gen(function* () {
             storage.files.set('backup', 'imported@old-pin');
-            storage.files.set('documents/SQLite/pre-restore.db', 'original@old-pin');
+            storage.files.set('documents/SQLite/budgie.db-wal', 'original-wal');
+            storage.files.set('documents/SQLite/pre-restore.db', 'safety@old-pin');
             storage.files.set('documents/SQLite/pre-restore.pending', '');
             yield* killOnTransfer('beforeTransfer', 'documents/SQLite/import-temp.db', importBackup('old-pin'));
 
+            const deletes = vi.spyOn(secrets, 'delete').mockImplementationOnce(failKeychainWrite);
+            const result = yield* boot;
+            deletes.mockRestore();
+
+            expect(Exit.isSuccess(result)).toBe(true);
+            expect(secrets.has('database_swap')).toBe(true);
+            expect(storage.files.has('documents/SQLite/pre-restore.pending')).toBe(false);
+            expect(storage.files.has('documents/SQLite/budgie.db.replaced-0')).toBe(false);
+            expect(storage.files.get('documents/SQLite/budgie.db')).toBe('original@old-pin');
+            expect(storage.files.get('documents/SQLite/budgie.db-wal')).toBe('original-wal');
+            expect(yield* readSyncState).toEqual(previousState);
+
+            storage.files.set('documents/SQLite/budgie.db-wal', 'queued-changes');
+            storage.files.set('documents/cloud-sync-state.json', encodedProgressedState);
             yield* expectBoot(
                 {
                     'documents/SQLite/budgie.db': 'original@old-pin',
-                    'documents/SQLite/budgie.db.replaced-0': 'original@old-pin',
-                    'documents/SQLite/pre-restore.db': 'original@old-pin',
+                    'documents/SQLite/budgie.db-wal': 'queued-changes',
+                    'documents/SQLite/pre-restore.db': 'safety@old-pin',
                     'documents/SQLite/import-temp.db': 'imported+wal-rows@old-pin'
+                },
+                'old-pin'
+            );
+            expect(yield* readSyncState).toEqual(progressedState);
+        })
+    );
+
+    it.effect('prefers the cloud safety copy over legacy backups when the marked backup is missing', () =>
+        Effect.gen(function* () {
+            storage.files.set('documents/SQLite/pre-restore.db', 'safety@old-pin');
+            storage.files.set('documents/SQLite/pre-restore.pending', '');
+            storage.files.set('documents/SQLite/budgie.db.bak', 'legacy@old-pin');
+            yield* killOnTransfer('beforeTransfer', 'documents/SQLite/import-temp.db', importBackup('backup-pin'));
+            storage.files.delete('documents/SQLite/budgie.db.replaced-0');
+            storage.files.set('documents/SQLite/budgie.db-journal', 'stale-journal');
+
+            yield* expectBoot(
+                {
+                    'documents/SQLite/budgie.db': 'safety@old-pin',
+                    'documents/SQLite/budgie.db.bak': 'legacy@old-pin',
+                    'documents/SQLite/pre-restore.db': 'safety@old-pin',
+                    'documents/SQLite/import-temp.db': 'imported+wal-rows@backup-pin'
                 },
                 'old-pin'
             );
@@ -490,11 +655,126 @@ describe('database swap recovery after a kill', () => {
 
     it.effect('finishes an import killed after the new database was moved in with the rows of its WAL', () =>
         Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db-journal', 'original-journal');
             yield* killOnTransfer('afterTransfer', 'documents/SQLite/import-temp.db', importBackup('backup-pin'));
 
             yield* expectBoot({ 'documents/SQLite/budgie.db': 'imported+wal-rows@backup-pin' }, 'backup-pin');
             expect(yield* readSyncState).toEqual(importedState);
         })
+    );
+
+    it.effect('rolls back the import when the completed sync reset cannot be recorded', () =>
+        Effect.gen(function* () {
+            const writes = failImportMarkerRewrite();
+            const result = yield* importBackup('backup-pin');
+            writes.mockRestore();
+
+            expect(Exit.isFailure(result)).toBe(true);
+            expect(databaseFiles()).toEqual({ 'documents/SQLite/budgie.db': 'original@old-pin' });
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin' });
+            expect(yield* readSyncState).toEqual(previousState);
+        })
+    );
+
+    it.effect('blocks startup until the import reset is recorded and preserves later edits and sync progress during cleanup', () =>
+        Effect.gen(function* () {
+            yield* killOnTransfer('afterTransfer', 'documents/SQLite/import-temp.db', importBackup('backup-pin'));
+            storage.failDelete = 'documents/SQLite/budgie.db.replaced-0';
+            const marker = secrets.get('database_swap');
+            const writes = failImportMarkerRewrite();
+            const error = yield* Effect.flip(startup);
+            writes.mockRestore();
+
+            expect(error._tag).toBe('DatabaseOpenError');
+            expect(secrets.get('database_swap')).toBe(marker);
+            expect(yield* readSyncState).toEqual(importedState);
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(yield* readSyncState).toEqual(importedState);
+            expect(storage.files.get(storage.failDelete)).toBe('original@old-pin');
+            expect(secrets.has('database_swap')).toBe(true);
+
+            storage.files.set('documents/SQLite/budgie.db-wal', 'queued-changes');
+            storage.files.set('documents/cloud-sync-state.json', encodedPreviousState);
+            expect(Exit.isSuccess(yield* boot)).toBe(true);
+            expect(yield* readSyncState).toEqual(previousState);
+            expect(secrets.has('database_swap')).toBe(true);
+
+            storage.failDelete = null;
+            yield* expectBoot(
+                {
+                    'documents/SQLite/budgie.db': 'imported+wal-rows@backup-pin',
+                    'documents/SQLite/budgie.db-wal': 'queued-changes'
+                },
+                'backup-pin'
+            );
+            expect(yield* readSyncState).toEqual(previousState);
+        })
+    );
+
+    it.effect.each(['missing', 'empty'])('keeps the original database and PIN when the export is %s', outcome =>
+        Effect.gen(function* () {
+            exportDatabase.mockImplementationOnce(() => {
+                if (outcome === 'empty') {
+                    storage.files.set('documents/SQLite/auth-migration.db', '');
+                }
+            });
+            storage.files.set('documents/SQLite/budgie.db-wal', 'original-wal');
+            const original = databaseFiles();
+            const service = yield* DatabaseRekeyService;
+
+            expect(yield* Effect.flip(service.rekey({ nextKey: 'new-pin' }, storePin))).toMatchObject({ _tag: 'DatabaseIntegrityError' });
+            expect(databaseFiles()).toEqual(original);
+            expect(storage.events).toEqual([]);
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin' });
+        }).pipe(Effect.provide(servicesLayer))
+    );
+
+    it.effect('changes the PIN after an OTA rollback leaves the live database on a newer schema', () =>
+        Effect.gen(function* () {
+            migrationTimestamp.mockReturnValueOnce(latestMigration.createdAt + 1);
+
+            expect(Exit.isSuccess(yield* changePin(storePin))).toBe(true);
+            expect(quickCheck).toHaveBeenCalledWith('rekeyed@new-pin');
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' }, 'new-pin');
+        })
+    );
+
+    it.effect.each([true, false])('rejects a corrupt export before changing the PIN with settings update %s', updateSettings =>
+        Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db.bak', 'previous-backup');
+            storage.files.set('documents/SQLite/budgie.db-wal', 'live-wal');
+            const original = Object.fromEntries(storage.files);
+            quickCheck.mockReturnValueOnce([{ quick_check: 'corrupt' }]);
+            const service = yield* DatabaseRekeyService;
+            const params = {
+                nextKey: 'new-pin',
+                ...(updateSettings && { nextSettings: { isBiometricEnabled: false, isPinEnabled: true } })
+            };
+
+            expect(yield* Effect.flip(service.rekey(params, storePin))).toMatchObject({ _tag: 'DatabaseIntegrityError' });
+            expect(quickCheck).toHaveBeenCalledTimes(1);
+            expect(quickCheck).toHaveBeenCalledWith(updateSettings ? 'rekeyed+settings@new-pin' : 'rekeyed@new-pin');
+            expect(storage.events).toEqual([]);
+            expect(Object.fromEntries(storage.files)).toEqual(original);
+            expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin' });
+        }).pipe(Effect.provide(servicesLayer))
+    );
+
+    it.effect.each(['auth-migration.db', 'budgie.db-journal'])(
+        'preserves sidecars, the prior backup and PIN when moving %s fails during rekey',
+        filename =>
+            Effect.gen(function* () {
+                storage.files.set('documents/SQLite/budgie.db.bak', 'previous-backup');
+                storage.files.set('documents/SQLite/budgie.db-wal', 'live-wal');
+                storage.files.set('documents/SQLite/budgie.db-shm', 'live-shm');
+                storage.files.set('documents/SQLite/budgie.db-journal', 'live-journal');
+                const original = Object.fromEntries(storage.files);
+                storage.failMoveFrom = `documents/SQLite/${filename}`;
+
+                expect(Exit.isFailure(yield* changePin(storePin))).toBe(true);
+                expect(Object.fromEntries(storage.files)).toEqual(original);
+                expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'old-pin' });
+            })
     );
 
     it.effect('keeps the old PIN when a PIN change is killed between the two moves', () =>
@@ -510,6 +790,7 @@ describe('database swap recovery after a kill', () => {
 
     it.effect('promotes the new PIN when a PIN change is killed after the new database is in place', () =>
         Effect.gen(function* () {
+            storage.files.set('documents/SQLite/budgie.db-journal', 'stale-journal');
             yield* killBeforeStoringPin;
 
             yield* expectBoot({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' }, 'new-pin');
@@ -537,6 +818,121 @@ describe('database swap recovery after a kill', () => {
             expect(Exit.isFailure(yield* changePin(storePin.pipe(Effect.andThen(Effect.die('after commit')))))).toBe(true);
 
             yield* expectBoot({ 'documents/SQLite/budgie.db': 'original@old-pin' }, 'old-pin');
+        })
+    );
+
+    it.effect.each(['beforeTransfer', 'afterTransfer'] as const)('recovers from a kill at %s during unlock grant rollback', moment =>
+        Effect.gen(function* () {
+            const failedGrant = changePin(storePin.pipe(Effect.andThen(Effect.die('grant failed'))));
+
+            yield* killOnTransfer(moment, 'documents/SQLite/budgie.db.replaced-0', failedGrant);
+
+            expect(secrets.has('database_swap')).toBe(true);
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'original@old-pin' }, 'old-pin');
+        })
+    );
+
+    it.effect('restores the import PIN and sync state before moving the original back', () =>
+        Effect.gen(function* () {
+            storage.afterTransfer = uri => {
+                if (uri === 'documents/cloud-sync-state.json.tmp') {
+                    storage.afterTransfer = emptyFn;
+                    throw new Error('sync state commit failed');
+                }
+            };
+            yield* killOnTransfer('beforeTransfer', 'documents/SQLite/budgie.db.replaced-0', importBackup('backup-pin'));
+
+            expect(secrets.has('database_swap')).toBe(true);
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'original@old-pin' }, 'old-pin');
+            expect(yield* readSyncState).toEqual(previousState);
+        })
+    );
+
+    it.effect('keeps both databases and the marker for startup if restoring the old PIN fails', () =>
+        Effect.gen(function* () {
+            const writes = vi.spyOn(secrets, 'set');
+            const failedGrant = Effect.gen(function* () {
+                yield* storePin;
+                writes.mockImplementationOnce(failKeychainWrite);
+
+                return yield* Effect.die('grant failed');
+            });
+
+            const result = yield* changePin(failedGrant);
+            writes.mockRestore();
+
+            expect(Exit.isFailure(result)).toBe(true);
+            expect(secrets.has('database_swap')).toBe(true);
+            expect(databaseFiles()).toEqual({
+                'documents/SQLite/budgie.db': 'rekeyed@new-pin',
+                'documents/SQLite/budgie.db.replaced-0': 'original@old-pin'
+            });
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' }, 'new-pin');
+        })
+    );
+
+    it.effect('deletes the plaintext original before clearing the marker and refuses to overwrite a stuck marker', () =>
+        Effect.gen(function* () {
+            secrets.clear();
+            storage.files.set('documents/SQLite/budgie.db', 'plaintext');
+            const deletes = vi.spyOn(secrets, 'delete').mockImplementationOnce(failKeychainWrite);
+            const result = yield* changePin(storePin);
+            deletes.mockRestore();
+
+            expect(Exit.isSuccess(result)).toBe(true);
+            expect(databaseFiles()).toEqual({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' });
+            expect(secrets.get('user_pin')).toBe('new-pin');
+            const marker = secrets.get('database_swap');
+            expect(marker).toBeDefined();
+            expect(Exit.isFailure(yield* importBackup('backup-pin'))).toBe(true);
+            expect(yield* Effect.flip(emergencyRestore)).toMatchObject({ _tag: 'DatabaseIntegrityError' });
+            expect(Exit.isFailure(yield* changePin(storePin))).toBe(true);
+            expect(secrets.get('database_swap')).toBe(marker);
+            expect(storage.events.filter(event => event === 'close')).toHaveLength(1);
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' }, 'new-pin');
+        })
+    );
+
+    it.effect.each(['-wal', ''])('retries first PIN cleanup when deleting the plaintext original%s keeps failing', suffix =>
+        Effect.gen(function* () {
+            const original = 'documents/SQLite/budgie.db.replaced-0';
+            secrets.clear();
+            storage.files.set('documents/SQLite/budgie.db', 'plaintext');
+            storage.files.set('documents/SQLite/budgie.db-wal', 'plaintext-wal');
+            storage.failDelete = `${original}${suffix}`;
+
+            yield* expectPendingPinCleanup;
+            expect(databaseFiles()).toEqual({
+                'documents/SQLite/budgie.db': 'rekeyed@new-pin',
+                [original]: 'plaintext',
+                ...(suffix === '-wal' && { [storage.failDelete]: 'plaintext-wal' })
+            });
+
+            storage.failDelete = null;
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' }, 'new-pin');
+        })
+    );
+
+    it.effect.each(['-wal', ''])('keeps the committed PIN and retries legacy backup%s cleanup before another swap', suffix =>
+        Effect.gen(function* () {
+            const legacyBackup = 'documents/SQLite/budgie.db.bak';
+            storage.files.set(legacyBackup, 'previous-backup');
+            storage.files.set(`${legacyBackup}-wal`, 'previous-wal');
+            storage.failDelete = `${legacyBackup}${suffix}`;
+
+            yield* expectPendingPinCleanup;
+            expect(databaseFiles()).toEqual({
+                'documents/SQLite/budgie.db': 'rekeyed@new-pin',
+                'documents/SQLite/budgie.db.replaced-0': 'original@old-pin',
+                [legacyBackup]: 'previous-backup',
+                ...(suffix === '-wal' && { [storage.failDelete]: 'previous-wal' })
+            });
+            expect(Exit.isFailure(yield* importBackup('backup-pin'))).toBe(true);
+            expect(Exit.isFailure(yield* changePin(storePin))).toBe(true);
+            expect(quickCheck).toHaveBeenCalledTimes(1);
+
+            storage.failDelete = null;
+            yield* expectBoot({ 'documents/SQLite/budgie.db': 'rekeyed@new-pin' }, 'new-pin');
         })
     );
 

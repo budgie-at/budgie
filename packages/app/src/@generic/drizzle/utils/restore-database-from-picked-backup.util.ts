@@ -6,60 +6,44 @@ import { File } from 'expo-file-system';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
-import { IMPORTED_CLOUD_SYNC_STATE } from '../../../cloud-sync/constant/imported-cloud-sync-state.constant';
 import { reloadApp } from '../../utils/reload-app.util';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
 import { DB_NAME } from '../constant/db-name.constant';
+import { UNOPENABLE_DATABASE_PREFIX } from '../constant/unopenable-database-prefix.constant';
+import { DatabaseSwapService } from '../service/database-swap.service';
 
-import { openSqliteClient } from './open-sqlite-client.util';
 import { readDatabaseKey } from './read-database-key.util';
-import { readLastMigrationCreatedAt } from './read-last-migration-created-at.util';
-import { resolveBackupFile } from './resolve-backup-file.util';
-import { verifyBackupVersion } from './verify-backup-version.util';
+import { replaceDatabaseFiles } from './replace-database-files.util';
+import { stageBackupFile } from './stage-backup-file.util';
+import { verifyStagedDatabase } from './verify-staged-database.util';
 
 const probeDatabaseName = 'restore-probe.db';
 
-const moveIfExists = Effect.fnUntraced(function* (sourceName: string, destinationName: string) {
-    const sourceFile = new File(DATABASE_DIRECTORY, sourceName);
-
-    if (sourceFile.exists) {
-        yield* Effect.promise(() => sourceFile.move(new File(DATABASE_DIRECTORY, destinationName)));
-    }
-});
-
-const verifyProbe = Effect.fn('restoreDatabaseFromPickedBackup.verifyProbe')(function* () {
-    const databaseKey = yield* readDatabaseKey;
-    const probeClient = yield* openSqliteClient(probeDatabaseName, databaseKey);
-
-    yield* Effect.flatMap(readLastMigrationCreatedAt(probeClient), verifyBackupVersion);
-}, Effect.scoped);
-
 const replaceDatabaseFromUri = Effect.fn('restoreDatabaseFromPickedBackup.replaceDatabaseFromUri')(function* (sourceUri: string) {
-    const probeFile = new File(DATABASE_DIRECTORY, probeDatabaseName);
+    const databaseSwapService = yield* DatabaseSwapService;
+    yield* databaseSwapService.ensureIdle;
+    yield* stageBackupFile(sourceUri, probeDatabaseName);
+    const databaseKey = yield* readDatabaseKey;
+    yield* verifyStagedDatabase(probeDatabaseName, databaseKey);
 
-    if (probeFile.exists) {
-        probeFile.delete();
-    }
+    const cloudSyncStateStore = yield* CloudSyncStateStore;
+    const previousState = yield* cloudSyncStateStore.read;
+    const probePath = new File(DATABASE_DIRECTORY, probeDatabaseName).uri;
+    const backupName = `${UNOPENABLE_DATABASE_PREFIX}${yield* Clock.currentTimeMillis}`;
+    const swap = {
+        key: databaseKey,
+        backupName,
+        isImport: true,
+        ...(!new File(DATABASE_DIRECTORY, DB_NAME).exists && { wasOriginalMissing: true })
+    };
 
-    const backupUri = yield* resolveBackupFile(sourceUri);
-
-    yield* Effect.promise(() => new File(backupUri).copy(probeFile));
-    yield* verifyProbe().pipe(
-        Effect.onError(() =>
-            Effect.sync(() => {
-                probeFile.delete();
-            })
-        )
-    );
-
-    yield* (yield* CloudSyncStateStore).update(IMPORTED_CLOUD_SYNC_STATE);
-
-    const unopenableName = `${DB_NAME}.unopenable-${yield* Clock.currentTimeMillis}`;
-
-    yield* Effect.forEach(['', '-wal', '-shm'], suffix => moveIfExists(`${DB_NAME}${suffix}`, `${unopenableName}${suffix}`), {
-        discard: true
-    });
-    yield* moveIfExists(probeDatabaseName, DB_NAME);
+    yield* replaceDatabaseFiles(probePath, new File(DATABASE_DIRECTORY, backupName).uri, {
+        begin: databaseSwapService.begin(swap),
+        commit: databaseSwapService.commit(swap),
+        rollback: cloudSyncStateStore.update(previousState),
+        cleanup: databaseSwapService.cleanup(swap),
+        end: databaseSwapService.end
+    }).pipe(Effect.uninterruptible);
 }, Effect.scoped);
 
 export const restoreDatabaseFromPickedBackup = Effect.fn('restoreDatabaseFromPickedBackup')(function* () {

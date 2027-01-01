@@ -56,22 +56,16 @@ export class AuthService extends Context.Service<AuthService>()('@budgie/app/Aut
             return yield* Effect.promise(() => SecureStore.getItemAsync(PIN_KEY, PIN_SECURE_STORE_OPTIONS));
         });
 
-        const runRekey = Effect.fn('AuthService.runRekey')(function* (params: RekeyParamsInterface, afterCommit: Effect.Effect<void>) {
-            const previousPin = yield* getPin();
-
-            yield* databaseRekeyService
-                .rekey(params, persistDatabaseKey(params.nextKey).pipe(Effect.orDie, Effect.andThen(afterCommit)))
-                .pipe(
-                    Effect.andThen(reloadApp),
-                    Effect.onError(() => persistDatabaseKey(previousPin).pipe(Effect.orDie))
-                );
-        });
-
         const rekeyDatabase = Effect.fn('AuthService.rekeyDatabase')(function* (
             params: RekeyParamsInterface,
             afterCommit: Effect.Effect<void> = Effect.void
         ) {
-            yield* databaseLifecycleService.run(DatabaseLifecycleOperationEnum.REKEY, runRekey(params, afterCommit));
+            yield* databaseLifecycleService.run(
+                DatabaseLifecycleOperationEnum.REKEY,
+                databaseRekeyService
+                    .rekey(params, persistDatabaseKey(params.nextKey).pipe(Effect.andThen(afterCommit)))
+                    .pipe(Effect.andThen(reloadApp))
+            );
         });
 
         const grantSealUnlock = Clock.currentTimeMillis.pipe(

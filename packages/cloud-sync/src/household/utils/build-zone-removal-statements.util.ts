@@ -2,18 +2,8 @@ import { PERSONAL_SYNC_ZONE } from '@budgie/contracts';
 
 import { CATEGORY_DEPENDENT_TABLES } from '../../mapping/constant/category-dependent-tables.constant';
 
-const DELETION_ORDER = [
-    'transactions',
-    'debt_events',
-    'recurring_series',
-    'budgets',
-    'rules',
-    'accounts',
-    'categories',
-    'tags',
-    'bank_integrations'
-] as const;
-const ZONE_STATE_TABLES = ['sync_record', 'sync_outbox', 'sync_pending'] as const;
+const DELETION_ORDER = ['transactions', 'debt_events', 'recurring_series', 'budgets', 'rules', 'accounts'] as const;
+const REMAINING_TABLES = ['categories', 'tags', 'bank_integrations', 'sync_record', 'sync_outbox', 'sync_pending'] as const;
 
 export const buildZoneRemovalStatements = (databasePrefix: string, zones: string): readonly string[] => {
     const zoneFilter = `sync_zone ${zones}`;
@@ -35,7 +25,8 @@ export const buildZoneRemovalStatements = (databasePrefix: string, zones: string
             tableName => `DELETE FROM ${databasePrefix}${tableName} WHERE category_id IN (${removedIds('categories')})`
         ),
         ...DELETION_ORDER.map(tableName => `DELETE FROM ${databasePrefix}${tableName} WHERE ${zoneFilter}`),
-        ...ZONE_STATE_TABLES.map(tableName => `DELETE FROM ${databasePrefix}${tableName} WHERE ${zoneFilter}`),
+        `UPDATE ${databasePrefix}transaction_entries SET category_id = NULL WHERE category_id IN (${removedIds('categories')})`,
+        ...REMAINING_TABLES.map(tableName => `DELETE FROM ${databasePrefix}${tableName} WHERE ${zoneFilter}`),
         `DELETE FROM ${databasePrefix}sync_zone_registry WHERE zone_label ${zones}`
     ];
 };

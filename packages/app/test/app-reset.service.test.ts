@@ -83,6 +83,8 @@ describe('app reset', () => {
             resetStorage();
             storage.files.set('documents/SQLite/budgie.db', 'live');
             storage.files.set('documents/SQLite/budgie.db-wal', 'live-wal');
+            storage.files.set('documents/SQLite/budgie.db-journal', 'live-journal');
+            storage.files.set('documents/SQLite/budgie.db.bak-journal', 'backup-journal');
             storage.files.set('documents/SQLite/budgie.db.replaced-123', 'original');
             storage.files.set('documents/SQLite/budgie.db.replaced-123-wal', 'original-wal');
             storage.files.set('documents/SQLite/budgie.db.bak', 'rekey-backup');

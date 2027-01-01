@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 
 import { cloudSyncStateStoreLayer } from '../../../cloud-sync/layer/cloud-sync-state-store.layer';
 import { databaseRestoreLanguageAtom } from '../../constant/database-restore-i18n.constant';
+import { DatabaseSwapService } from '../../drizzle/service/database-swap.service';
 import { getUnsupportedBackupMessage } from '../../drizzle/utils/get-unsupported-backup-message.util';
 import { restoreDatabaseFromPickedBackup } from '../../drizzle/utils/restore-database-from-picked-backup.util';
 import { setAsideUnopenableDatabase } from '../../drizzle/utils/set-aside-unopenable-database.util';
@@ -41,17 +42,21 @@ export const DatabaseRestoreScreen = () => {
         setIsLoading(true);
         setBackupError(null);
 
+        const loggerLayer = makeLoggerLayer(isLoggingEnabled());
+
         return Effect.runPromise(
             restoreDatabaseFromPickedBackup().pipe(
                 Effect.as(null),
                 Effect.catchTags({
                     BackupArchiveMissingDatabaseError: () => Effect.succeed(t`This backup archive does not contain a Budgie database.`),
+                    DatabaseOpenError: () => Effect.succeed(t`This backup could not be opened with your current PIN.`),
                     InsufficientStorageError: () => Effect.succeed(t`Not enough free storage to extract this backup.`),
                     UnsupportedBackupError: error => Effect.succeed(t(getUnsupportedBackupMessage(error)))
                 }),
-                Effect.orElseSucceed(() => t`This backup could not be opened with your current PIN.`),
+                Effect.tapDefect(() => Effect.logError('Unexpected database restore failure')),
+                Effect.catchCause(() => Effect.succeed(t`Could not restore this backup`)),
                 Effect.tap(nextBackupError => Effect.sync(() => void setBackupError(nextBackupError))),
-                Effect.provide([makeLoggerLayer(isLoggingEnabled()), Reactivity.layer, cloudSyncStateStoreLayer]),
+                Effect.provide([loggerLayer, Reactivity.layer, cloudSyncStateStoreLayer, DatabaseSwapService.layer]),
                 Effect.ensuring(Effect.sync(() => void setIsLoading(false)))
             )
         );
