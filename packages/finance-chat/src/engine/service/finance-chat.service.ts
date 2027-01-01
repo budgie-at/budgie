@@ -295,7 +295,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     yield* Queue.offer(
                         output,
                         clarify
-                            ? { type: FinanceChatEventEnum.ANSWER_DONE, text: scenarioClarification[language](input.baseCurrency.toUpperCase()), sources: [] }
+                            ? {
+                                  type: FinanceChatEventEnum.ANSWER_DONE,
+                                  text: scenarioClarification[language](input.baseCurrency.toUpperCase()),
+                                  sources: []
+                              }
                             : fallbackEvent
                     );
                     yield* Queue.end(output);

@@ -76,7 +76,8 @@ const TERMS = {
         scale: 'mil|millón|millones|billón|billones',
         deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
         arrival: 'cuántos meses|para ahorrar',
-        unsupportedPeriod: 'años?|semanas?|días?|diari[oa]s?|diariamente|(?:semanal|anual|trimestral)(?:es|mente)?|trimestres?|mes por medio|un mes sí y otro no'
+        unsupportedPeriod:
+            'años?|semanas?|días?|diari[oa]s?|diariamente|(?:semanal|anual|trimestral)(?:es|mente)?|trimestres?|mes por medio|un mes sí y otro no'
     }
 } satisfies Record<LanguageEnum, Record<string, string | Partial<Record<CurrencyEnum, readonly string[]>>>>;
 
@@ -90,7 +91,8 @@ const MONTHLY_BEFORE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('monthly')})
 const MONEY_CONTEXT = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('money')})$`, 'iu');
 const SCALE = new RegExp(`^(?:\\p{Pd}\\s*)?(?:k|m|b|bn|mn|mm|mln|mill|${alternatives('scale')})(?!\\p{L})`, 'iu');
 const REPEATED_MONTHS = new RegExp(
-    String.raw`(?:^|[^\p{L}])(?:${alternatives('interval')})\s+[\p{L}\d]+\.?\s+(?:${alternatives('months')})(?!\p{L})`, 'iu'
+    String.raw`(?:^|[^\p{L}])(?:${alternatives('interval')})\s+[\p{L}\d]+\.?\s+(?:${alternatives('months')})(?!\p{L})`,
+    'iu'
 );
 const UNSUPPORTED_PERIOD = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('unsupportedPeriod')})(?!\\p{L})`, 'iu');
 const MONTHLY_PHRASE = new RegExp(`(?<!\\p{L})(?:${alternatives('monthly')})(?!\\p{L})`, 'giu');
