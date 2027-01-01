@@ -1,4 +1,4 @@
-import { Db, InstrumentEntityTable, SyncOutboxEntityTable, SyncRecordTypeEnum } from '@budgie/contracts';
+import { buildSyncLinkIdSql, Db, InstrumentEntityTable, SyncOutboxEntityTable, SyncRecordTypeEnum } from '@budgie/contracts';
 import { and, eq } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -157,15 +157,15 @@ export class SyncApplyRepository extends Context.Service<SyncApplyRepository>()(
                 [JSON.stringify(transactionLocalIds)]
             ),
         findFamilyRecords: (linkId: string) => {
-            const isInFamily = `${IS_FAMILY_TYPE} AND (payload LIKE ?1 OR (${SYNC_ANY_ZONE_SQL} AND sync_id = ?2))`;
+            const isInFamily = `${IS_FAMILY_TYPE} AND (${buildSyncLinkIdSql('payload')} = ?1 OR (${SYNC_ANY_ZONE_SQL} AND sync_id = ?1))`;
 
             return Db.unsafeRead<SyncFamilyRecordInterface>(
                 `SELECT sync_zone AS syncZone, sync_id AS syncId, payload, system_fields AS systemFields, 0 AS isPending
                     FROM sync_record WHERE ${isInFamily}
                     UNION ALL
                     SELECT sync_zone, sync_id, payload, system_fields, 1
-                    FROM sync_pending WHERE ${isInFamily} AND missing_record_type <> ?3`,
-                [`%"linkId":"${linkId}"%`, linkId, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE]
+                    FROM sync_pending WHERE ${isInFamily} AND missing_record_type <> ?2`,
+                [linkId, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE]
             );
         },
         findOutbox: (syncZone: string, syncId: string) =>
