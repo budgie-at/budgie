@@ -233,7 +233,7 @@ describe('market-data/historical-market-data-loader', () => {
         }).pipe(Effect.provide(TestClockLayer))
     );
 
-    it.effect('applies a split held back by a refetch out of attempts once a drain a day later retries it', () =>
+    it.effect('applies a split held back by a refetch out of attempts once a later drain gets prices again', () =>
         Effect.gen(function* () {
             const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
             const { accountId, dollarId, stockId } = yield* seedHeldSplit(100);
@@ -242,6 +242,10 @@ describe('market-data/historical-market-data-loader', () => {
             mockServer.use(
                 http.get('https://query1.finance.yahoo.com/v8/finance/chart/:symbol', ({ request }) => {
                     chartRequests.push(request.url);
+
+                    if (chartRequests.length === 1) {
+                        return HttpResponse.json({ chart: { result: null } });
+                    }
 
                     return HttpResponse.json({
                         chart: {
@@ -282,6 +286,14 @@ describe('market-data/historical-market-data-loader', () => {
             yield* advanceScheduledDrain(drainDelayMs);
 
             expect(chartRequests).toHaveLength(1);
+            expect(yield* readLiveAdjustments(accountId)).toEqual([]);
+
+            yield* TestClock.adjust('2 days');
+            yield* historicalMarketDataDrainerService.scheduleDrain();
+            yield* advanceScheduledDrain(drainDelayMs);
+            yield* advanceScheduledDrain(drainDelayMs);
+
+            expect(chartRequests).toHaveLength(2);
             expect(yield* readLiveAdjustments(accountId)).toEqual([{ amount: convertToMicroUnits(30) }]);
         }).pipe(Effect.provide(TestClockLayer))
     );
