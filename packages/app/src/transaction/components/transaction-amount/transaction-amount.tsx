@@ -3,6 +3,7 @@ import {
     isNegativeAdjustmentTransaction,
     isPositiveAdjustmentTransaction,
     convertFromMicroUnits,
+    TransactionEntryTypeEnum,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { useContext } from 'react';
@@ -13,6 +14,7 @@ import { StatisticsCategoryIdsContext } from '../../context/statistics-category-
 import { getSecurityTrade } from '../../utils/get-security-trade.util';
 import { getTransactionType } from '../../utils/get-transaction-type.util';
 import { isEarnedIncomeTransaction } from '../../utils/is-earned-income-transaction.util';
+import { isIncomingTransferHalf } from '../../utils/is-incoming-transfer-half.util';
 import { resolveTransactionAmountEntries } from '../../utils/resolve-transaction-amount-entries.util';
 import { selectStatisticsAmountTransaction } from '../../utils/select-statistics-amount-transaction.util';
 import { TransactionCardSelector } from '../transaction-card/transaction-card.selector';
@@ -47,7 +49,9 @@ export const TransactionAmount = ({ transaction: fullTransaction, accountId = nu
         return null;
     }
 
-    const isInflow = getTransactionType(transaction) === TransactionTypeEnum.INCOME;
+    const isInflow =
+        sideEntry.type !== TransactionEntryTypeEnum.FEE &&
+        (getTransactionType(transaction) === TransactionTypeEnum.INCOME || isIncomingTransferHalf(transaction));
     const sideVariant = isEarnedIncomeTransaction(transaction) ? 'positive' : 'primary';
     const sign = isInflow ? '+' : '';
     const sideTestID =

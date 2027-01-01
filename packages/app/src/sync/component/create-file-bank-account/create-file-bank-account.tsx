@@ -87,13 +87,15 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
     const accountSelection = useAccountSelection();
     const { selectedAccounts, setPreviews } = accountSelection;
     const onboardingHref = useOnboardingRedirect();
+    const unusableFileMessage = t`Budgie can't import this file. Export the statement from your bank again and pick the new file.`;
+    const showInvalidFile = toastOnFailure(t`Invalid file`, unusableFileMessage);
 
     const handleSelectFile = () =>
         run(
             selectBankStatementFile(config.mimeType, config.importPreview, setPreviews, asset => {
                 setSelectedFile(asset);
                 setStep(FileImportStepEnum.ACCOUNTS);
-            }).pipe(toastOnFailure(t`Invalid file`))
+            }).pipe(showInvalidFile)
         );
 
     const handleReview = () =>
@@ -101,7 +103,7 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
             reviewSelectedBankFile(selectedFile, config.reviewImport, [...selectedAccounts], nextReview => {
                 setReview(nextReview);
                 setStep(FileImportStepEnum.REVIEW);
-            }).pipe(toastOnFailure(t`Invalid file`))
+            }).pipe(showInvalidFile)
         );
 
     const handleImport = () =>
@@ -113,7 +115,7 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
                 Effect.sync(() => void hapticNotification(NotificationFeedbackType.Success)).pipe(
                     Effect.andThen(finishWhenFocused(() => void router.dismissTo(onboardingHref ?? '/')))
                 )
-            ).pipe(toastOnFailure(t`Import failed`))
+            ).pipe(toastOnFailure(t`Import failed`, unusableFileMessage))
         );
 
     const newTransactionCount = isDefined(review) ? review.parsedTransactionCount - review.duplicateTransactionCount : 0;

@@ -52,6 +52,7 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
         const stateRepository = yield* SyncApplyStateRepository;
         const balanceRefresher = yield* SyncAccountBalanceRefresher;
         const labelTables = new Set(['categories', 'tags']);
+        const ruleTables = new Set([...labelTables, 'rules']);
         const decodeFields = Schema.decodeUnknownOption(Schema.fromJsonString(SYNC_UNIT_SCHEMA));
         const unreadableHold = { tableName: 'unreadable', key: '' };
 
@@ -274,6 +275,10 @@ export class SyncRowWriter extends Context.Service<SyncRowWriter>()('@budgie/clo
 
             if (recordType === SyncRecordTypeEnum.ACCOUNT) {
                 yield* rowRepository.clearArchivedDefault;
+            }
+
+            if (ruleTables.has(parent.tableName)) {
+                yield* rowRepository.removeActionsOfGoneLabels;
             }
 
             if (recordType !== SyncRecordTypeEnum.TRANSACTION) {

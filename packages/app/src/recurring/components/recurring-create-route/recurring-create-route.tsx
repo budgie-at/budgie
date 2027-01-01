@@ -24,7 +24,7 @@ export const RecurringCreateRoute = () => {
     }
 
     const initialValues = isDefined(transaction)
-        ? buildRecurringFormValuesFromTransaction(transaction, defaultInstrument.id)
+        ? buildRecurringFormValuesFromTransaction(transaction, defaultInstrument.id, now)
         : buildDefaultRecurringFormValues(defaultInstrument.id, now);
 
     const target = { mode: RecurringFormModeEnum.CREATE, transactionId: parsedTransactionId } as const;

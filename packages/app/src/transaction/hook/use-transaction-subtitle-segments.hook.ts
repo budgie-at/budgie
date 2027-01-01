@@ -16,6 +16,7 @@ import { getAccountDisplayTitle } from '../../account/utils/get-account-display-
 import { StatisticsCategoryIdsContext } from '../context/statistics-category-ids.context';
 import { TransactionAccountTitlePrefixContext } from '../context/transaction-account-title-prefix.context';
 import { getTransactionDisplayTitle } from '../utils/get-transaction-display-title.util';
+import { isOneSidedTransfer } from '../utils/is-one-sided-transfer.util';
 import { isUncategorizedTransaction } from '../utils/is-uncategorized-transaction.util';
 import { stripTransactionAccountTitlePrefix } from '../utils/strip-transaction-account-title-prefix.util';
 
@@ -30,13 +31,16 @@ const getTransactionCounterparty = (
     transaction: Pick<
         TransactionWithRelationsEntityInterface,
         | 'type'
+        | 'fromAccountId'
+        | 'toAccountId'
         | 'title'
         | 'comment'
         | TransactionAssociationEnum.FROM_ACCOUNT
         | TransactionAssociationEnum.TO_ACCOUNT
         | TransactionAssociationEnum.DEBT_EVENTS
     >,
-    accountId: number | null
+    accountId: number | null,
+    privateAccountTitle: string
 ): TransactionCounterpartyInterface | null => {
     const debtAccount = transaction.debtEvents.at(0)?.[DebtEventAssociationEnum.DEBT_ACCOUNT];
     const moneyAccount = transaction.fromAccount ?? transaction.toAccount;
@@ -63,6 +67,14 @@ const getTransactionCounterparty = (
 
     if (isDefined(transaction.fromAccount) && isDefined(transaction.toAccount)) {
         return toCounterparty(transaction.fromAccount, transaction.toAccount);
+    }
+
+    if (isOneSidedTransfer(transaction) && isDefined(moneyAccount)) {
+        const ownTitle = getVisibleTitle(moneyAccount);
+
+        return isDefined(transaction.fromAccount)
+            ? { source: ownTitle, destination: privateAccountTitle }
+            : { source: privateAccountTitle, destination: ownTitle };
     }
 
     return null;
@@ -100,7 +112,7 @@ export const useTransactionSubtitleSegments = (
     const accountTitlePrefix = useContext(TransactionAccountTitlePrefixContext);
     const fundTradeLabel = useFundTradeLabel(transaction, accountId);
 
-    const counterparty = getTransactionCounterparty(transaction, isDefined(accountTitlePrefix) ? null : accountId);
+    const counterparty = getTransactionCounterparty(transaction, isDefined(accountTitlePrefix) ? null : accountId, t`Private account`);
     const displayTitle = getTransactionDisplayTitle(transaction);
     const [source, destination] = [counterparty?.source, counterparty?.destination].map(title =>
         stripTransactionAccountTitlePrefix(title, accountTitlePrefix)

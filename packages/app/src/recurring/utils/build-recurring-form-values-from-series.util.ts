@@ -26,7 +26,7 @@ export const buildRecurringFormValuesFromSeries = (
 ): RecurringSeriesFormValues => {
     const { series, nextDates } = detail;
     const anchorDate = nextDates.at(0) ?? series.endsAt ?? today;
-    const defaults = buildDefaultRecurringFormValues(series.instrumentId ?? defaultInstrumentId, anchorDate);
+    const defaults = buildDefaultRecurringFormValues(series.instrumentId ?? defaultInstrumentId, today, anchorDate);
     const presetChoice = PRESET_CHOICES.find(
         choice =>
             RECURRING_REPEAT_CADENCE[choice].cadenceUnit === series.cadenceUnit &&

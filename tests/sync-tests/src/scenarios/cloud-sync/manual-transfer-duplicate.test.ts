@@ -241,12 +241,12 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
                     yield* refreshAndSettle(deviceB, cloud);
                 }
 
-                yield* expectBalancesOnBoth(deviceB, [-2 * AMOUNT, 2 * AMOUNT]);
+                yield* expectBalancesOnBoth(deviceB, [-AMOUNT, 2 * AMOUNT]);
             }).pipe(Effect.provide(makeTestDbLayer(null)))
     );
 
     it.effect.each(ARRIVALS.flatMap(arrivals => [1, 2, 100].map(chunkSize => ({ arrivals, chunkSize }))))(
-        'keeps a merge of $arrivals separated when that arrives in batches of $chunkSize',
+        'counts a manual transfer once after the income of $arrivals is separated and that arrives in batches of $chunkSize',
         ({ arrivals, chunkSize }) =>
             Effect.gen(function* () {
                 const devices = yield* seedManualTransferOnBoth;
@@ -261,7 +261,7 @@ describe('cloud-sync/manual-transfer-duplicate', () => {
                 yield* reapplyOnBoth(deviceB);
                 yield* refreshAndSettle(deviceB, cloud);
 
-                yield* expectBalancesOnBoth(deviceB, [-2 * AMOUNT, 2 * AMOUNT]);
+                yield* expectBalancesOnBoth(deviceB, [-AMOUNT, 2 * AMOUNT]);
                 expect(yield* deviceB.$client.unsafe('SELECT * FROM sync_pending')).toEqual([]);
             }).pipe(Effect.provide(makeTestDbLayer(null)))
     );

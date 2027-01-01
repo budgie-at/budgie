@@ -6,6 +6,7 @@ import { getSecurityTrade } from './get-security-trade.util';
 import { getTransactionInfoPrimaryEntry } from './get-transaction-info-primary-entry.util';
 import { getTransactionPrimaryAmount } from './get-transaction-primary-amount.util';
 import { getTransactionType } from './get-transaction-type.util';
+import { isIncomingTransferHalf } from './is-incoming-transfer-half.util';
 
 import type { InstrumentTypeEnum, TransactionWithRelationsEntityInterface } from '@budgie/contracts';
 
@@ -28,7 +29,8 @@ export const formatTransactionInfoAmount = (
     }
 
     const { symbol, type } = primaryEntry.account.instrument;
-    const sign = getTransactionType(transaction) === TransactionTypeEnum.INCOME ? '+' : '';
+    const isInflow = getTransactionType(transaction) === TransactionTypeEnum.INCOME || isIncomingTransferHalf(transaction);
+    const sign = isInflow ? '+' : '';
 
     return `${sign}${formatAmount(convertFromMicroUnits(getTransactionPrimaryAmount(transaction)), symbol, type)}`;
 };

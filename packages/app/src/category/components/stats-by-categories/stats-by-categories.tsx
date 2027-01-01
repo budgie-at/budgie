@@ -1,7 +1,7 @@
 import { TransactionFilterInterface, TransactionTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { CollapsibleStatsSection } from '../../../@generic/component/collapsible-stats-section/collapsible-stats-section';
 import { getChartSwatches } from '../../../@generic/utils/get-chart-swatches.util';
@@ -42,12 +42,16 @@ export const StatsByCategories = ({ title, footnote, stats, filters, type, isExp
             type={type}
         />
     );
+    const debtPaymentsNote =
+        uncategorizedEntry?.hasDebtPayments === true
+            ? t`Uncategorized includes payments on money you lent or borrowed. They need no category.`
+            : null;
     const pinnedRow = isDefined(uncategorizedEntry) ? renderItem(uncategorizedEntry) : null;
 
     return (
         <CollapsibleStatsSection
             title={title}
-            footnote={footnote}
+            footnote={[footnote, debtPaymentsNote].filter(isNotEmptyString).join(' ')}
             items={categorizedEntries}
             renderItem={renderItem}
             pinnedRow={pinnedRow}

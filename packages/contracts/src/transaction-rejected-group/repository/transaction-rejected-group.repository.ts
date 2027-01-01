@@ -43,15 +43,16 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                     })
                 );
 
+            const findLiveMembers = (transactionIds: readonly number[]) =>
+                Db.query(db =>
+                    db.query.TransactionEntityTable.findMany({
+                        columns: { id: true, syncId: true, syncZone: true, type: true },
+                        where: { id: { in: [...transactionIds] }, deletedAt: { isNull: true } }
+                    })
+                );
+
             const findGroupMembers = Effect.fnUntraced(function* (canonicalTransactionId: number, isCanonicalRetained: boolean) {
-                const retainedCanonical = isCanonicalRetained
-                    ? yield* Db.query(db =>
-                          db.query.TransactionEntityTable.findMany({
-                              columns: { id: true, syncId: true, syncZone: true, type: true },
-                              where: { id: canonicalTransactionId, deletedAt: { isNull: true } }
-                          })
-                      )
-                    : [];
+                const retainedCanonical = isCanonicalRetained ? yield* findLiveMembers([canonicalTransactionId]) : [];
                 const members: Pick<TransactionEntityInterface, 'id' | 'syncId' | 'syncZone' | 'type'>[] = [...retainedCanonical];
                 let parentIds: readonly number[] = [canonicalTransactionId];
 
@@ -67,54 +68,51 @@ export class TransactionRejectedGroupRepository extends Context.Service<Transact
                 return members;
             });
 
+            const rejectMembers = Effect.fnUntraced(function* (findMembers: ReturnType<typeof findGroupMembers>) {
+                const foundMembers = yield* findMembers;
+                const members = foundMembers.every(member => isDefined(member.syncId))
+                    ? foundMembers
+                    : yield* syncIdentityRepository.backfill().pipe(Effect.andThen(findMembers));
+                const memberSyncIds = members.map(member => member.syncId).filter(isDefined);
+
+                if (!isNotEmptyArray(memberSyncIds) || memberSyncIds.length !== members.length) {
+                    return;
+                }
+
+                const encodeSyncIds = (syncIds: readonly string[]) =>
+                    Schema.encodeEffect(RejectedGroupMemberSyncIdsSchema)(Arr.sort(syncIds, Order.String)).pipe(Effect.orDie);
+                const groupKey = yield* encodeSyncIds(memberSyncIds);
+                const transferMemberSyncIds = yield* encodeSyncIds(
+                    members
+                        .filter(member => member.type === TransactionTypeEnum.TRANSFER)
+                        .map(member => member.syncId)
+                        .filter(isDefined)
+                );
+
+                yield* Db.query(db =>
+                    db
+                        .insert(TransactionRejectedGroupEntityTable)
+                        .values(
+                            members.map(({ id, syncZone }) => ({
+                                transactionId: id,
+                                syncZone,
+                                memberSyncIds: groupKey,
+                                transferMemberSyncIds
+                            }))
+                        )
+                        .onConflictDoUpdate({
+                            target: [TransactionRejectedGroupEntityTable.transactionId, TransactionRejectedGroupEntityTable.memberSyncIds],
+                            set: { transferMemberSyncIds },
+                            setWhere: ne(TransactionRejectedGroupEntityTable.transferMemberSyncIds, transferMemberSyncIds)
+                        })
+                );
+            });
+
             return {
-                rejectConsolidationGroup: Effect.fn('TransactionRejectedGroupRepository.rejectConsolidationGroup')(function* (
-                    canonicalTransactionId: number,
-                    isCanonicalRetained: boolean
-                ) {
-                    const foundMembers = yield* findGroupMembers(canonicalTransactionId, isCanonicalRetained);
-                    const members = foundMembers.every(member => isDefined(member.syncId))
-                        ? foundMembers
-                        : yield* syncIdentityRepository
-                              .backfill()
-                              .pipe(Effect.andThen(findGroupMembers(canonicalTransactionId, isCanonicalRetained)));
-                    const memberSyncIds = members.map(member => member.syncId).filter(isDefined);
+                rejectConsolidationGroup: (canonicalTransactionId: number, isCanonicalRetained: boolean) =>
+                    rejectMembers(findGroupMembers(canonicalTransactionId, isCanonicalRetained)),
 
-                    if (!isNotEmptyArray(memberSyncIds) || memberSyncIds.length !== members.length) {
-                        return;
-                    }
-
-                    const encodeSyncIds = (syncIds: readonly string[]) =>
-                        Schema.encodeEffect(RejectedGroupMemberSyncIdsSchema)(Arr.sort(syncIds, Order.String)).pipe(Effect.orDie);
-                    const groupKey = yield* encodeSyncIds(memberSyncIds);
-                    const transferMemberSyncIds = yield* encodeSyncIds(
-                        members
-                            .filter(member => member.type === TransactionTypeEnum.TRANSFER)
-                            .map(member => member.syncId)
-                            .filter(isDefined)
-                    );
-
-                    yield* Db.query(db =>
-                        db
-                            .insert(TransactionRejectedGroupEntityTable)
-                            .values(
-                                members.map(({ id, syncZone }) => ({
-                                    transactionId: id,
-                                    syncZone,
-                                    memberSyncIds: groupKey,
-                                    transferMemberSyncIds
-                                }))
-                            )
-                            .onConflictDoUpdate({
-                                target: [
-                                    TransactionRejectedGroupEntityTable.transactionId,
-                                    TransactionRejectedGroupEntityTable.memberSyncIds
-                                ],
-                                set: { transferMemberSyncIds },
-                                setWhere: ne(TransactionRejectedGroupEntityTable.transferMemberSyncIds, transferMemberSyncIds)
-                            })
-                    );
-                }),
+                rejectTransactions: (transactionIds: readonly number[]) => rejectMembers(findLiveMembers(transactionIds)),
 
                 findCanonicalsContainingRejectedGroup: Db.unsafeRead<{ readonly id: number }>(
                     `WITH RECURSIVE rejected_member_ancestors(member_sync_ids, member_sync_id, ancestor_id) AS (

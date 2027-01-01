@@ -53,7 +53,7 @@ The zone name in the `personal` row of `sync_zone_registry` tells which sync a p
 - `SyncOwnRecordService`: my zone. A record is `{ unit: [value, stamp] }`; `absorb` turns local changes into waiting units, `receive` merges downloaded ones, and the later stamp wins per unit. Changes by hand rank above automatic ones; the rank of a budget limit is the time of its last change by hand. A record that cannot be read gets its own mark with the changed column `sync_id`, which matches no unit: every `absorb` finds it again, but nothing in it counts as edited.
 - `SyncFamilyCopyService`: the family zone. Each person publishes copies calculated from their own confirmed records and only reads the copies of others. The share switches call `HouseholdShareService`, which moves rows on the old sync and calls `share` here on the new one, once the own membership is in iCloud. There "share all" covers the accounts of that moment.
 - `SyncRowReader`: reads synced rows and their lines from SQL as wire fields.
-- `SyncRowWriter`: the only place that writes synced rows to SQL. A record whose references have not arrived waits in `sync_pending`.
+- `SyncRowWriter`: the only place that writes synced rows to SQL. A record whose references have not arrived waits in `sync_pending`. An action of a rule goes away with its deleted or merged category or tag.
 - `SyncSwitchService`: moves a phone from today's sync to its own zone in one transaction, and undoes everything when a balance would change. The first phone and a restored backup use `addToZone`, every other phone `replaceWithZone` with the complete content of the zone. Records still waiting in `sync_pending` stop a phone from starting a zone, but not from taking a finished one.
 
 ## Engine services

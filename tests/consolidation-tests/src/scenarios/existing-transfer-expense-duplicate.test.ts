@@ -235,7 +235,7 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
         })
     );
 
-    it.effect.each(ARRIVAL_ORDERS)('restores every row when the user separates %s, %s, %s once', order =>
+    it.effect.each(ARRIVAL_ORDERS)('restores every row when the user separates the income of %s, %s, %s and then the expense', order =>
         Effect.gen(function* () {
             const transactionService = yield* TransactionService;
             const seeded = yield* seedAccounts();
@@ -245,7 +245,12 @@ layer(TestLayer)('consolidation/existing-transfer-expense-duplicate', it => {
             yield* runConsolidation();
             yield* runConsolidation();
 
-            yield* transactionService.revertConsolidationByUser((yield* fetchParentId(ids[0])) ?? 0);
+            const transferId = ids[order.indexOf('transfer')];
+            const separate = Effect.flatMap(fetchParentId(transferId), id => transactionService.revertConsolidationByUser(id ?? 0));
+
+            yield* separate;
+            expect(yield* seeded.balances).toEqual([-AMOUNT, 2 * AMOUNT]);
+            yield* separate;
 
             yield* expectSourcesRestored(ids);
             yield* expectSourceStateRestored(snapshots);

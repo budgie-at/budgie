@@ -9,10 +9,13 @@ import {
     TransactionReceiptRepository,
     TransactionRejectedGroupRepository,
     TransactionConsolidationTypeEnum,
+    TransactionEntryKindEnum,
     TransactionEntryRepository,
+    TransactionEntryTypeEnum,
     TransactionRepository,
     TransactionConsolidationRepository,
     TransactionTagsRepository,
+    TransactionTypeEnum,
     YIELD_TO_UI
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
@@ -21,12 +24,19 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
+import { ConsolidationMutationService } from './consolidation-mutation.service';
+
 import type { UnconsolidateNestedResultInterface } from '../interface/unconsolidate-nested-result.interface';
 import type { TransactionEntityInterface, TransactionEntryEntityInterface } from '@budgie/contracts';
 
 const SEPARATE_SOURCE_TYPES: ReadonlySet<TransactionConsolidationTypeEnum | null> = new Set([
     TransactionConsolidationTypeEnum.REFUND,
     TransactionConsolidationTypeEnum.MANUAL_EXPENSE_DUPLICATE
+]);
+
+const DIRECT_TRANSFER_TYPES: ReadonlySet<TransactionConsolidationTypeEnum | null> = new Set([
+    TransactionConsolidationTypeEnum.TRANSFER_PAIR,
+    TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER
 ]);
 
 export class UnconsolidationService extends Context.Service<UnconsolidationService>()('@budgie/consolidation/UnconsolidationService', {
@@ -40,6 +50,7 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
         const settingsRepository = yield* SettingsRepository;
         const debtEventRepository = yield* DebtEventRepository;
         const transactionRejectedGroupRepository = yield* TransactionRejectedGroupRepository;
+        const consolidationMutationService = yield* ConsolidationMutationService;
 
         const restoreSyncedCategory = Effect.fnUntraced(function* (entry: Pick<TransactionEntryEntityInterface, 'id' | 'mccCategoryId'>) {
             const mccCategory = isDefined(entry.mccCategoryId) ? yield* mccCategoryRepository.findById(entry.mccCategoryId) : null;
@@ -229,6 +240,69 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             return merges;
         });
 
+        const findManualTransferMerge = Effect.fnUntraced(function* (canonical: TransactionEntityInterface) {
+            if (!DIRECT_TRANSFER_TYPES.has(canonical.consolidationType)) {
+                return null;
+            }
+
+            const [{ entries }] = yield* transactionRepository.findByIdsWithRefundConsolidationHistory([canonical.id]);
+            const sources = yield* transactionRepository.findByIds([
+                ...new Set(entries.map(entry => entry.originalTransactionId).filter(isDefined))
+            ]);
+            const idsOfType = (type: TransactionTypeEnum) => sources.filter(source => source.type === type).map(({ id }) => id);
+            const transfers = sources.filter(source => source.type === TransactionTypeEnum.TRANSFER);
+            const [transfer] = transfers;
+            const expenseIds = idsOfType(TransactionTypeEnum.EXPENSE);
+            const incomeIds = idsOfType(TransactionTypeEnum.INCOME);
+            const isManualTransfer =
+                transfers.length === 1 && !isDefined(transfer.externalSource) && !isDefined(transfer.consolidationType);
+
+            return isManualTransfer && isNotEmptyArray(expenseIds) && isNotEmptyArray(incomeIds)
+                ? { transferId: transfer.id, expenseIds, incomeIds }
+                : null;
+        });
+
+        const mergeExpensesIntoManualTransfer = Effect.fnUntraced(function* (transferId: number, expenseIds: readonly number[]) {
+            const sources = yield* transactionRepository.findByIds([transferId, ...expenseIds]);
+            const transfer = sources.find(({ id }) => id === transferId);
+            const findLeg = (type: TransactionEntryTypeEnum) =>
+                transfer?.entries.find(entry => entry.type === type && entry.kind === TransactionEntryKindEnum.PRIMARY);
+            const sourceLeg = findLeg(TransactionEntryTypeEnum.CREDIT);
+            const targetLeg = findLeg(TransactionEntryTypeEnum.DEBIT);
+
+            if (!isDefined(transfer) || !isDefined(sourceLeg) || !isDefined(targetLeg)) {
+                return;
+            }
+
+            const expenses = sources.filter(({ id }) => id !== transferId);
+
+            yield* consolidationMutationService.mergeDuplicatesIntoTransfer(
+                {
+                    duplicateTransactionTitle: expenses[0].title,
+                    sourceAccountId: sourceLeg.accountId,
+                    targetAccountId: targetLeg.accountId,
+                    sourceAmount: sourceLeg.amount,
+                    amount: targetLeg.amount,
+                    exchangeRate: transfer.exchangeRate
+                },
+                transfer,
+                expenses
+            );
+        });
+
+        const separateIncomes = Effect.fnUntraced(function* (
+            canonical: TransactionEntityInterface,
+            { expenseIds, incomeIds, transferId }: NonNullable<Effect.Success<ReturnType<typeof findManualTransferMerge>>>
+        ) {
+            yield* unconsolidateCanonical(canonical);
+            yield* Effect.forEach(
+                incomeIds.flatMap(incomeId => [transferId, ...expenseIds].map(otherId => [incomeId, otherId])),
+                pair => transactionRejectedGroupRepository.rejectTransactions(pair),
+                { discard: true }
+            );
+            yield* mergeExpensesIntoManualTransfer(transferId, expenseIds);
+        });
+
         return {
             returnEntries,
             unconsolidateById,
@@ -340,6 +414,13 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
                         yield* transactionConsolidationRepository.disableRefundAutoPairingForChildren(canonical.id);
                     } else {
                         const isKept = yield* isRetained(canonical);
+                        const manualTransferMerge = isKept ? null : yield* findManualTransferMerge(canonical);
+
+                        if (isDefined(manualTransferMerge)) {
+                            yield* separateIncomes(canonical, manualTransferMerge);
+
+                            return;
+                        }
 
                         yield* transactionRejectedGroupRepository.rejectConsolidationGroup(canonical.id, isKept);
                     }
@@ -361,7 +442,8 @@ export class UnconsolidationService extends Context.Service<UnconsolidationServi
             MccCategoryRepository.layer,
             SettingsRepository.layer,
             DebtEventRepository.layer,
-            TransactionRejectedGroupRepository.layer
+            TransactionRejectedGroupRepository.layer,
+            ConsolidationMutationService.layer
         ])
     );
 }

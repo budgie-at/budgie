@@ -2693,6 +2693,11 @@ msgstr "Budgie автоматично створює копії в iCloud. Ва�
 msgid "Budgie brings in the last month of history, then asks Monobank for new transactions when you open the app."
 msgstr "Budgie завантажить історію за останній місяць, а потім питатиме Monobank про нові транзакції, коли ви відкриваєте застосунок."
 
+#: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "Budgie can't import this file. Export the statement from your bank again and pick the new file."
+msgstr "Budgie не може імпортувати цей файл. Експортуйте виписку з банку ще раз і виберіть новий файл."
+
 #: src/auth/components/forgot-pin-sheet/forgot-pin-sheet.tsx
 msgid "Budgie can't reset your PIN"
 msgstr "Budgie не може скинути ваш PIN‑код"
@@ -8903,6 +8908,8 @@ msgid "PrivatBank (XLSX)"
 msgstr "ПриватБанк (XLSX)"
 
 #: src/transaction/components/transaction-private-account-row/transaction-private-account-row.tsx
+#: src/transaction/components/transaction-transfer-accounts-row/transaction-transfer-accounts-row.tsx
+#: src/transaction/hook/use-transaction-subtitle-segments.hook.ts
 msgid "Private account"
 msgstr "Приватний рахунок"
 
@@ -11714,6 +11721,10 @@ msgstr "Недоступно"
 #: src/transaction/hook/use-transaction-subtitle-segments.hook.ts
 msgid "Uncategorized"
 msgstr "Без категорії"
+
+#: src/category/components/stats-by-categories/stats-by-categories.tsx
+msgid "Uncategorized includes payments on money you lent or borrowed. They need no category."
+msgstr "«Без категорії» містить платежі за грошима, які ви позичили або взяли в борг. Категорія їм не потрібна."
 
 #: src/account/component/home-section-return-pill/home-section-return-pill.tsx
 msgid "unchanged"

@@ -13,7 +13,7 @@ export default function TagFormModal() {
     };
 
     return (
-        <View className="flex-1" accessibilityElementsHidden={isCovered}>
+        <View className="flex-1" collapsable={false} accessibilityElementsHidden={isCovered}>
             <TagForm
                 tag={currentParams?.tag}
                 defaultTitle={currentParams?.defaultTitle}

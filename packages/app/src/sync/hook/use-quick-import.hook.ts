@@ -94,7 +94,10 @@ export const useQuickImport = (config: QuickImportConfigInterface | null): Quick
                         showErrorToast(t`Account not connected`, t`This account is no longer connected. Reconnect it and import again.`);
                     })
                 ),
-                toastOnFailure(t`Import failed`)
+                toastOnFailure(
+                    t`Import failed`,
+                    t`Budgie can't import this file. Export the statement from your bank again and pick the new file.`
+                )
             )
         );
     };

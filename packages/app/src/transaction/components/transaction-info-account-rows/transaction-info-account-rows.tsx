@@ -1,10 +1,11 @@
-import { PERSONAL_SYNC_ZONE, TransactionTypeEnum, UserIconNameEnum } from '@budgie/contracts';
+import { TransactionTypeEnum, UserIconNameEnum } from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 
 import { isDefined } from '@rnw-community/shared';
 
 import { getAccountDisplayTitle } from '../../../account/utils/get-account-display-title.util';
 import { getAccountInfoDescription } from '../../utils/get-account-info-description.util';
+import { isOneSidedTransfer } from '../../utils/is-one-sided-transfer.util';
 import { TransactionInfoPageSelector } from '../transaction-info-page/transaction-info-page.selector';
 import { TransactionInfoRow } from '../transaction-info-row/transaction-info-row';
 import { TransactionPrivateAccountRow } from '../transaction-private-account-row/transaction-private-account-row';
@@ -22,8 +23,9 @@ export const TransactionInfoAccountRows = ({ transaction }: Props) => {
     const showFromAccount = isTransfer && isDefined(transaction.fromAccount);
     const showToAccount = isTransfer && isDefined(transaction.toAccount);
     const showAccount = !isTransfer && isDefined(account);
-    const { syncId, syncZone } = transaction;
-    const hasPrivateSide = isTransfer && syncZone !== PERSONAL_SYNC_ZONE && isDefined(syncId);
+    const { syncZone } = transaction;
+    const syncId = transaction.syncId ?? '';
+    const hasPrivateSide = isOneSidedTransfer(transaction);
     const showPrivateFrom = hasPrivateSide && !isDefined(transaction.fromAccount);
     const showPrivateTo = hasPrivateSide && !isDefined(transaction.toAccount);
 
@@ -49,7 +51,7 @@ export const TransactionInfoAccountRows = ({ transaction }: Props) => {
                 />
             ) : null}
 
-            {showPrivateFrom && isDefined(syncId) ? (
+            {showPrivateFrom ? (
                 <TransactionPrivateAccountRow
                     label={t`From account`}
                     syncZone={syncZone}
@@ -58,7 +60,7 @@ export const TransactionInfoAccountRows = ({ transaction }: Props) => {
                 />
             ) : null}
 
-            {showPrivateTo && isDefined(syncId) ? (
+            {showPrivateTo ? (
                 <TransactionPrivateAccountRow
                     label={t`To account`}
                     syncZone={syncZone}

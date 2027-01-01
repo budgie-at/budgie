@@ -1,4 +1,4 @@
-import { isOutflowEntryType } from '@budgie/contracts';
+import { TransactionEntryTypeEnum, isOutflowEntryType } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
@@ -40,7 +40,10 @@ const getContextualEntry = (
 export const resolveTransactionAmountEntries = (transaction: TransactionWithRelationsEntityInterface, accountId: number | null) => {
     const contextualEntry = getContextualEntry(transaction, accountId);
     const fromEntry = getAggregatedEntry(transaction, transaction.fromAccountId);
-    const toEntry = getAggregatedEntry(transaction, transaction.toAccountId);
+    const receivedEntries = transaction.entries.filter(entry => entry.type !== TransactionEntryTypeEnum.FEE);
+    const toEntry =
+        getAggregatedEntry({ ...transaction, entries: receivedEntries }, transaction.toAccountId) ??
+        getAggregatedEntry(transaction, transaction.toAccountId);
 
     if (!isDefined(contextualEntry)) {
         return { fromEntry, toEntry };

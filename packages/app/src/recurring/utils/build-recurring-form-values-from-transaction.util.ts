@@ -13,9 +13,10 @@ import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts'
 
 export const buildRecurringFormValuesFromTransaction = (
     transaction: TransactionWithRelationsEntityInterface,
-    defaultInstrumentId: number
+    defaultInstrumentId: number,
+    today: Date
 ): RecurringSeriesFormValues => {
-    const defaults = buildDefaultRecurringFormValues(defaultInstrumentId, transaction.operatedAt);
+    const defaults = buildDefaultRecurringFormValues(defaultInstrumentId, today, transaction.operatedAt);
     const primaryEntry = getTransactionInfoPrimaryEntry(transaction);
 
     if (!isDefined(primaryEntry)) {

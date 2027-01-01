@@ -11,6 +11,7 @@ import { GroupedListSection } from '../../../@generic/component/grouped-list-sec
 import { RoundedEdgeEnum } from '../../../@generic/enum/rounded-edge.enum';
 import { useShakeAnimation } from '../../../@generic/hook/use-shake-animation.hook';
 import { TransactionFormRowPlaceholderToneEnum } from '../../enum/transaction-form-row-placeholder-tone.enum';
+import { useStoredTransferSides } from '../../hook/use-stored-transfer-sides.hook';
 import { useTransferAccountSelection } from '../../hook/use-transfer-account-selection.hook';
 import { TransactionFormRowPlaceholder } from '../transaction-form-row-placeholder/transaction-form-row-placeholder';
 import { TransferAccountPicker } from '../transfer-account-picker/transfer-account-picker';
@@ -27,10 +28,12 @@ interface Props {
     readonly children?: ReactNode;
 }
 
+// eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export const TransactionTransferAccountsRow = ({ ref, children }: Props) => {
     const { t } = useLingui();
     const [fromRowHeight, setFromRowHeight] = useState(0);
     const { errors } = useFormState();
+    const { isOneSided } = useStoredTransferSides();
     const { shake: shakeFrom, animatedStyle: fromAnimatedStyle } = useShakeAnimation();
     const { shake: shakeTo, animatedStyle: toAnimatedStyle } = useShakeAnimation();
     const { fromAccount, toAccount, handleFromPress, handleToPress, handleSwap, canSwap, isSwapShown } = useTransferAccountSelection();
@@ -41,12 +44,13 @@ export const TransactionTransferAccountsRow = ({ ref, children }: Props) => {
     const toAccountSelectedTestID = isDefined(toAccount) ? TransferQuickFormSelector.SelectedToAccount(toAccount.title) : void 0;
 
     const handleFromLayout = (event: LayoutChangeEvent) => void setFromRowHeight(event.nativeEvent.layout.height);
+    const emptyPlaceholder = isOneSided ? t`Private account` : t`Choose`;
     const missingPlaceholder = (
         <TransactionFormRowPlaceholder tone={TransactionFormRowPlaceholderToneEnum.DESTRUCTIVE}>{t`Choose`}</TransactionFormRowPlaceholder>
     );
-    const fromPlaceholder = isDefined(errors.root?.['fromAccountId']) ? missingPlaceholder : t`Choose`;
+    const fromPlaceholder = isDefined(errors.root?.['fromAccountId']) ? missingPlaceholder : emptyPlaceholder;
     const toEdge = isDefined(children) ? RoundedEdgeEnum.NONE : RoundedEdgeEnum.BOTTOM;
-    const toPlaceholder = isDefined(errors.root?.['toAccountId']) ? missingPlaceholder : t`Choose`;
+    const toPlaceholder = isDefined(errors.root?.['toAccountId']) ? missingPlaceholder : emptyPlaceholder;
 
     return (
         <View>

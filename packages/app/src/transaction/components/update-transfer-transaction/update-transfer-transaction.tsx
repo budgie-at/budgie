@@ -1,4 +1,9 @@
-import { TransactionEntryTypeEnum, TransferTransactionCreateInputSchema, convertFromMicroUnits } from '@budgie/contracts';
+import {
+    TransactionCreateInputSchema,
+    TransactionEntryTypeEnum,
+    TransferTransactionCreateInputSchema,
+    convertFromMicroUnits
+} from '@budgie/contracts';
 import { useLingui } from '@lingui/react/macro';
 import { FormProvider } from 'react-hook-form';
 
@@ -11,6 +16,7 @@ import { useTransactionFeeFormActions } from '../../hook/use-transaction-fee-for
 import { useTransferTransactionActions } from '../../hook/use-transfer-transaction-actions.hook';
 import { useUpdateTransactionForm } from '../../hook/use-update-transaction-form.hook';
 import { convertTransactionToInput } from '../../utils/convert-transaction-to-input.util';
+import { isOneSidedTransfer } from '../../utils/is-one-sided-transfer.util';
 import { TransactionFormScreen } from '../transaction-form-screen/transaction-form-screen';
 import { TransferQuickForm } from '../transfer-quick-form/transfer-quick-form';
 import { UpdateTransactionActionsMenu } from '../update-transaction-actions-menu/update-transaction-actions-menu';
@@ -33,7 +39,7 @@ export const UpdateTransferTransaction = ({ transaction, openFeeOnMount }: Updat
     const { form, handleSubmit, handleDelete } = useUpdateTransactionForm({
         transaction: transactionInput,
         persistedTitle: transactionInput.title,
-        schema: TransferTransactionCreateInputSchema,
+        schema: isOneSidedTransfer(transaction) ? TransactionCreateInputSchema : TransferTransactionCreateInputSchema,
         id: transaction.id,
         onAfterSubmit: () => void markForEmbedding(transaction.id)
     });

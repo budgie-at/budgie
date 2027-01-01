@@ -1,8 +1,10 @@
-import { AccountRepository, CategoryRepository } from '@budgie/contracts';
-import { AccountArchiveService } from '@budgie/ledger';
+import { AccountRepository, CategoryRepository, TagRepository } from '@budgie/contracts';
+import { AccountArchiveService, CategoryService } from '@budgie/ledger';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { openOwnFamily } from '../../harness/cloud/own-devices';
 import { OWN_ITEMS } from '../../harness/cloud/own-items';
@@ -722,3 +724,75 @@ it.effect('my other phone never publishes the old name of a category that was pr
         yield* partner.expectCount(`categories WHERE title = 'Gifts'`, 1);
     })
 );
+
+const readLabelId = (device: OwnDevice, table: string, syncId: string) =>
+    Effect.map(device.column<number>(`SELECT id AS value FROM ${table} WHERE sync_id = '${syncId}'`), ([id]) => id);
+
+const LABEL_ACTIONS = [
+    {
+        label: 'category',
+        table: 'categories',
+        action: addAction('action', 'SET_CATEGORY', 'category_id', idOf('categories', 'my-category')),
+        remove: (id: number) =>
+            Effect.flatMap(CategoryService, service => service.deleteById(id)).pipe(Effect.provide(CategoryService.layer)),
+        merge: (id: number, targetId: number) =>
+            Effect.flatMap(CategoryService, service => service.mergeInto(id, targetId)).pipe(Effect.provide(CategoryService.layer))
+    },
+    {
+        label: 'tag',
+        table: 'tags',
+        action: addAction('action', 'ADD_TAG', 'tag_id', idOf('tags', 'my-tag')),
+        remove: (id: number) =>
+            Effect.flatMap(TagRepository, repository => repository.deleteById(id)).pipe(Effect.provide(TagRepository.layer)),
+        merge: (id: number, targetId: number) =>
+            Effect.flatMap(TagRepository, repository =>
+                Effect.andThen(repository.reassignTransactions(id, targetId), repository.deleteById(id))
+            ).pipe(Effect.provide(TagRepository.layer))
+    }
+];
+
+const OWN_RULE_CHANGES = [
+    ['', null],
+    [', which also switched the rule off', 'UPDATE rules SET enabled = 0'],
+    [', which also changed the words of the rule', `UPDATE rule_conditions SET value = 'market'`]
+] as const;
+
+for (const { label, table, action, remove, merge } of LABEL_ACTIONS) {
+    for (const how of ['deleted', 'merged']) {
+        for (const [suffix, change] of OWN_RULE_CHANGES) {
+            it.effect(`a new action of a rule goes away with the ${label} another phone ${how} meanwhile${suffix}`, () =>
+                Effect.gen(function* () {
+                    const { phone, tablet, settle } = yield* openOwnFamily;
+
+                    yield* runAll(phone, [
+                        ADD_CATEGORY,
+                        ADD_CATEGORY.replace('my-category', 'other-category'),
+                        ADD_TAG,
+                        ADD_TAG.replace('my-tag', 'other-tag'),
+                        ADD_RULE,
+                        ADD_CONDITION
+                    ]);
+                    yield* settle;
+                    yield* phone.run(action);
+                    yield* phone.publish();
+                    yield* TestClock.adjust(1000);
+
+                    const id = yield* readLabelId(tablet, table, `my-${label}`);
+                    const targetId = yield* readLabelId(tablet, table, `other-${label}`);
+
+                    yield* tablet.onServices(how === 'merged' ? merge(id, targetId) : remove(id));
+                    yield* isDefined(change) ? tablet.run(change) : Effect.void;
+                    yield* tablet.publish(Number.MAX_SAFE_INTEGER, true);
+                    expect(yield* settle).toBeLessThan(4);
+                    yield* expectSameItems(phone, tablet);
+
+                    for (const device of [phone, tablet]) {
+                        yield* device.expectCount('rule_actions', 0);
+                        yield* device.expectCount('rules WHERE deleted_at IS NULL', 1);
+                        yield* device.expectCount(`${table} WHERE sync_id = 'other-${label}' AND deleted_at IS NULL`, 1);
+                    }
+                })
+            );
+        }
+    }
+}
