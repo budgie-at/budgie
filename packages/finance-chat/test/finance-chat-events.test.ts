@@ -81,13 +81,13 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     );
 
     it.effect.each([
-        { question: 'Am I on budget?', start: 'You’re on track' },
-        { question: 'Чи вкладаюся я в бюджет?', start: 'За прогнозом ви' },
-        { question: 'Чи вкладаюсь я в бюджет?', start: 'За прогнозом ви' },
-        { question: 'Liege ich im Budget?', start: 'Du bleibst' },
-        { question: 'Suis-je dans mon budget ?', start: 'Tu restes' },
-        { question: '¿Estoy dentro del presupuesto?', start: 'Según la previsión' }
-    ])('answers the starter in the question language without the model: %s', ({ question, start }) =>
+        { question: 'Am I on budget?', language: 'en', start: 'You’re on track' },
+        { question: 'Чи вкладаюся я в бюджет?', language: 'uk', start: 'За прогнозом ви' },
+        { question: 'Чи вкладаюсь я в бюджет?', language: 'uk', start: 'За прогнозом ви' },
+        { question: 'Liege ich im Budget?', language: 'de', start: 'Du bleibst' },
+        { question: 'Suis-je dans mon budget ?', language: 'fr', start: 'Tu restes' },
+        { question: '¿Estoy dentro del presupuesto?', language: 'es', start: 'Según la previsión' }
+    ])('answers the starter in the question language without the model: %s', ({ question, language, start }) =>
         Effect.gen(function* () {
             const visual = {
                 kind: FinanceChatVisualKindEnum.AMOUNTS,
@@ -114,10 +114,12 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
             if (snapshot.type === FinanceChatEventEnum.TEXT_SNAPSHOT) {
                 expect(snapshot.text.startsWith(start)).toBe(true);
-                expect(snapshot.text).toContain('$150.00');
-                expect(snapshot.text).toContain('$1,000.00');
-                expect(snapshot.text).toContain('$739.74');
-                expect(snapshot.text).not.toContain('$246.58');
+                const digits = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                expect(snapshot.text).toContain(`$${digits.format(150)}`);
+                expect(snapshot.text).toContain(`$${digits.format(1000)}`);
+                expect(snapshot.text).toContain(`$${digits.format(739.74)}`);
+                expect(snapshot.text).not.toContain(`$${digits.format(246.58)}`);
                 expect(events[2]).toEqual({
                     type: FinanceChatEventEnum.ANSWER_DONE,
                     text: snapshot.text,
@@ -150,6 +152,26 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
             expect(events.at(-1)).toMatchObject(
                 answerDone(`${verdict} You’ve spent ${spent} of €100.00. ${balance}`)
+            );
+        })
+    );
+
+    it.effect('distinguishes actual spending from the expected shortfall when it is too early for a pace forecast', () =>
+        Effect.gen(function* () {
+            const result = makeResult({
+                budgetPace: BudgetPaceStatusEnum.TOO_EARLY,
+                summary: [
+                    { key: 'spent', value: '$1,607.07' },
+                    { key: 'limit', value: '$2,200.00' },
+                    { key: 'upcoming', value: '$2,399.66' },
+                    { key: 'left', value: '-$1,806.73' }
+                ],
+                periods: [{ from: new Date(2027, 0, 1), to: new Date(2027, 0, 31) }]
+            });
+            const events = yield* runBudgetStarter('Am I on budget?', result);
+
+            expect(events.at(-1)).toMatchObject(
+                answerDone('You’ve spent $1,607.07 of $2,200.00. With $2,399.66 in expected bills, you’re $1,806.73 short through January 31.')
             );
         })
     );

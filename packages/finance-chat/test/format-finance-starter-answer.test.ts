@@ -9,6 +9,9 @@ import { formatFinanceStarterAnswer } from '../src/tool/utils/format-finance-sta
 
 import { makeResult } from './harness/finance-tool-fixture';
 
+const localized = (language: LanguageEnum, amount: number) =>
+    new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+
 describe('finance starter answers', () => {
     it.each(Object.values(LanguageEnum))('uses only the first category, first scheduled payment and computed averages in %s', language => {
         const category = formatFinanceStarterAnswer(
@@ -51,20 +54,20 @@ describe('finance starter answers', () => {
         );
 
         expect(category).toContain('Transport');
-        expect(category).toContain('€49.90');
-        expect(category).toContain('€69.90');
+        expect(category).toContain(`€${localized(language, 49.90)}`);
+        expect(category).toContain(`€${localized(language, 69.90)}`);
         expect(category).toContain('71%');
         expect(category).not.toContain('Food');
         expect(bills).toContain('2');
         expect(bills).toContain('Internet');
         expect(bills).toContain('18');
-        expect(bills).toContain('€120.00');
-        expect(bills).not.toContain('€10.00');
+        expect(bills).toContain(`€${localized(language, 120.00)}`);
+        expect(bills).not.toContain(`€${localized(language, 10.00)}`);
         expect(bills).not.toContain('Gym');
-        expect(trend).toContain('€49.38');
+        expect(trend).toContain(`€${localized(language, 49.38)}`);
         expect(trend).toContain(new Intl.DateTimeFormat(language, { month: 'long' }).format(new Date(2026, 2, 1)));
-        expect(trend).toContain('€10.00');
-        expect(trend).toContain('€42.19');
+        expect(trend).toContain(`€${localized(language, 10.00)}`);
+        expect(trend).toContain(`€${localized(language, 42.19)}`);
     });
 
     it.each([
@@ -80,6 +83,64 @@ describe('finance starter answers', () => {
 
         expect(answer).toContain(text);
         expect(answer).not.toContain('bills');
+    });
+
+    it.each(Object.values(LanguageEnum))('explains a shortfall from bills and reserves without a reassuring forecast in %s', language => {
+        const result = makeResult({
+            budgetPace: BudgetPaceStatusEnum.ON_TRACK,
+            summary: [
+                { key: 'limit', value: '$2,200.00' },
+                { key: 'spent', value: '$1,607.07' },
+                { key: 'upcoming', value: '$2,000.00' },
+                { key: 'reserved', value: '$399.66' },
+                { key: 'left', value: '-$1,806.73' }
+            ],
+            periods: [{ from: new Date(2027, 0, 1), to: new Date(2027, 0, 31) }]
+        });
+        const answer = formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, result, language);
+        const early = formatFinanceStarterAnswer(
+            FinanceChatToolEnum.BUDGET_STATUS,
+            { ...result, budgetPace: BudgetPaceStatusEnum.TOO_EARLY },
+            language
+        );
+
+        expect(answer).toEqual(early);
+        expect(answer).toContain(`$${localized(language, 2200.00)}`);
+        expect(answer).toContain(`$${localized(language, 1607.07)}`);
+        expect(answer).toContain(`$${localized(language, 2000.00)}`);
+        expect(answer).toContain(`$${localized(language, 399.66)}`);
+        expect(answer).toContain(`$${localized(language, 1806.73)}`);
+        expect(answer).toContain('31');
+    });
+
+    it.each([
+        { key: 'upcoming', text: 'With €7.00 in expected bills, you have €3.00 left.' },
+        { key: 'reserved', text: 'With €7.00 set aside, you have €3.00 left.' }
+    ])('names only the reported $key deduction', ({ key, text }) => {
+        const result = makeResult({
+            budgetPace: BudgetPaceStatusEnum.ON_TRACK,
+            summary: [
+                { key: 'limit', value: '€100.00' },
+                { key: 'spent', value: '€90.00' },
+                { key, value: '€7.00' },
+                { key: 'left', value: '€3.00' }
+            ]
+        });
+
+        expect(formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, result, LanguageEnum.EN)).toContain(text);
+    });
+
+    it('localizes known money fields without translating symbols, labels or the original evidence', () => {
+        const result = makeResult({
+            summary: [{ key: 'total', value: '$1,750.00' }],
+            rows: [[{ key: 'amount', value: '$1,650.50' }, { key: 'name', value: 'Studio 1,000.00' }]]
+        });
+        const answer = formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_SUMMARY, result, LanguageEnum.DE);
+
+        expect(answer).toContain('$1.650,50');
+        expect(answer).toContain('$1.750,00');
+        expect(answer).toContain('Studio 1,000.00');
+        expect(result.summary[0].value).toBe('$1,750.00');
     });
 
     it('does not imply an average when only the current month is available', () => {

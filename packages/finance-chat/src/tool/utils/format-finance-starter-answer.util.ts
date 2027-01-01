@@ -15,31 +15,69 @@ import type { FinanceToolResultInterface } from '../../engine/interface/finance-
 const firstValue = (fields: readonly FinanceToolFieldInterface[], key: string) =>
     fields.find(field => field.key === key)?.value.trim() ?? '';
 
-const budgetRemainder = (left: string, end: Date | null | undefined, language: LanguageEnum): string => {
+const firstAmount = (fields: readonly FinanceToolFieldInterface[], key: string, language: LanguageEnum): string =>
+    firstValue(fields, key).replace(/\d[\d,]*(?:\.\d{2})?$/u, digits => {
+        const places = digits.includes('.') ? 2 : 0;
+
+        return new Intl.NumberFormat(language, { minimumFractionDigits: places, maximumFractionDigits: places }).format(
+            Number(digits.replaceAll(',', ''))
+        );
+    });
+
+const budgetDeductions = (summary: readonly FinanceToolFieldInterface[], language: LanguageEnum): string => {
+    const upcoming = firstAmount(summary, 'upcoming', language);
+    const reserved = firstAmount(summary, 'reserved', language);
+    const messages = {
+        [LanguageEnum.EN]: [`${upcoming} in expected bills`, `${reserved} set aside`, ' and '],
+        [LanguageEnum.UK]: [`очікувані платежі на ${upcoming}`, `резерв у ${reserved}`, ' та '],
+        [LanguageEnum.DE]: [`${upcoming} für erwartete Zahlungen`, `${reserved} an Rücklagen`, ' und '],
+        [LanguageEnum.FR]: [`${upcoming} de paiements prévus`, `${reserved} de réserves`, ' et '],
+        [LanguageEnum.ES]: [`${upcoming} en pagos previstos`, `${reserved} en reservas`, ' y ']
+    } satisfies Record<LanguageEnum, readonly [string, string, string]>;
+    const [bills, reserves, separator] = messages[language];
+
+    return [isNotEmptyString(upcoming) && bills, isNotEmptyString(reserved) && reserves].filter(isNotEmptyString).join(separator);
+};
+
+const budgetRemainder = (left: string, result: FinanceToolResultInterface, language: LanguageEnum): string => {
     const short = left.startsWith('-');
     const amount = short ? left.slice(1) : left;
+    const end = result.periods.at(0)?.to;
     const date = isDefined(end) && isValid(end) ? new Intl.DateTimeFormat(language, { month: 'long', day: 'numeric' }).format(end) : null;
+    const deductions = budgetDeductions(result.summary, language);
     const messages = {
-        [LanguageEnum.EN]: [short ? `You’re ${amount} short` : `You have ${amount} left`, ` through ${date}`],
-        [LanguageEnum.UK]: [short ? `Бракує ${amount}` : `Залишилося ${amount}`, ` до ${date} включно`],
-        [LanguageEnum.DE]: [short ? `Dir fehlen ${amount}` : `Dir bleiben ${amount}`, ` bis zum ${date}`],
-        [LanguageEnum.FR]: [short ? `Il te manque ${amount}` : `Il te reste ${amount}`, ` jusqu’au ${date}`],
-        [LanguageEnum.ES]: [short ? `Te faltan ${amount}` : `Te quedan ${amount}`, ` hasta el ${date}`]
-    } satisfies Record<LanguageEnum, readonly [string, string]>;
-    const [remainder, horizon] = messages[language];
+        [LanguageEnum.EN]: [`With ${deductions}, `, short ? `you’re ${amount} short` : `you have ${amount} left`, ` through ${date}`],
+        [LanguageEnum.UK]: [`Якщо врахувати ${deductions}, `, short ? `бракує ${amount}` : `залишається ${amount}`, ` до ${date} включно`],
+        [LanguageEnum.DE]: [`Nach Abzug von ${deductions} `, `${isNotEmptyString(deductions) ? '' : 'Damit '}${short ? 'fehlen' : 'bleiben'} dir ${amount}`, ` bis zum ${date}`],
+        [LanguageEnum.FR]: [`Avec ${deductions}, `, short ? `il te manque ${amount}` : `il te reste ${amount}`, ` jusqu’au ${date}`],
+        [LanguageEnum.ES]: [`Con ${deductions}, `, short ? `te faltan ${amount}` : `te quedan ${amount}`, ` hasta el ${date}`]
+    } satisfies Record<LanguageEnum, readonly [string, string, string]>;
+    const [prefix, remainder, horizon] = messages[language];
+    const sentence = isNotEmptyString(deductions) ? `${prefix}${remainder}` : remainder;
 
-    return `${remainder}${isDefined(date) ? horizon : ''}.`;
+    return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}${isDefined(date) ? horizon : ''}.`;
 };
 
 const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum): string | null => {
-    const spent = firstValue(result.summary, 'spent');
-    const limit = firstValue(result.summary, 'limit');
-    const left = firstValue(result.summary, 'left');
-    const projectedOver = firstValue(result.summary, 'projected_over');
+    const spent = firstAmount(result.summary, 'spent', language);
+    const limit = firstAmount(result.summary, 'limit', language);
+    const left = firstAmount(result.summary, 'left', language);
+    const projectedOver = firstAmount(result.summary, 'projected_over', language);
     const status = result.budgetPace;
-    const missing = result.note === FINANCE_TOOL_NOTE.NO_BUDGET;
 
-    if (!missing && (!isDefined(status) || !isNotEmptyString(spent) || !isNotEmptyString(limit) || !isNotEmptyString(left))) {
+    if (result.note === FINANCE_TOOL_NOTE.NO_BUDGET) {
+        const missing = {
+            [LanguageEnum.EN]: 'There’s no active main budget to check.',
+            [LanguageEnum.UK]: 'Немає активного основного бюджету для перевірки.',
+            [LanguageEnum.DE]: 'Es gibt kein aktives Hauptbudget.',
+            [LanguageEnum.FR]: 'Aucun budget principal n’est actif.',
+            [LanguageEnum.ES]: 'No hay un presupuesto principal activo.'
+        } satisfies Record<LanguageEnum, string>;
+
+        return missing[language];
+    }
+
+    if (!isDefined(status) || !isNotEmptyString(spent) || !isNotEmptyString(limit) || !isNotEmptyString(left)) {
         return null;
     }
 
@@ -49,7 +87,6 @@ const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum
 
     const messages = {
         [LanguageEnum.EN]: {
-            missing: 'There’s no active main budget to check.',
             details: `You’ve spent ${spent} of ${limit}.`,
             [BudgetPaceStatusEnum.ON_TRACK]: 'You’re on track to stay within budget.',
             [BudgetPaceStatusEnum.AHEAD]: `At this pace, you’re projected to go ${projectedOver} over budget.`,
@@ -57,7 +94,6 @@ const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum
             [BudgetPaceStatusEnum.TOO_EARLY]: 'You’re within budget so far, but it’s too early for a forecast.'
         },
         [LanguageEnum.UK]: {
-            missing: 'Немає активного основного бюджету для перевірки.',
             details: `Ви витратили ${spent} із ${limit}.`,
             [BudgetPaceStatusEnum.ON_TRACK]: 'За прогнозом ви вкладетеся в бюджет.',
             [BudgetPaceStatusEnum.AHEAD]: `За такого темпу ви можете перевищити бюджет на ${projectedOver}.`,
@@ -65,7 +101,6 @@ const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum
             [BudgetPaceStatusEnum.TOO_EARLY]: 'Поки що ви вкладаєтеся в бюджет, але для прогнозу ще зарано.'
         },
         [LanguageEnum.DE]: {
-            missing: 'Es gibt kein aktives Hauptbudget.',
             details: `Du hast ${spent} von ${limit} ausgegeben.`,
             [BudgetPaceStatusEnum.ON_TRACK]: 'Du bleibst voraussichtlich im Budget.',
             [BudgetPaceStatusEnum.AHEAD]: `Bei diesem Tempo überschreitest du dein Budget voraussichtlich um ${projectedOver}.`,
@@ -73,7 +108,6 @@ const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum
             [BudgetPaceStatusEnum.TOO_EARLY]: 'Du liegst bisher im Budget, aber für eine Prognose ist es noch zu früh.'
         },
         [LanguageEnum.FR]: {
-            missing: 'Aucun budget principal n’est actif.',
             details: `Tu as dépensé ${spent} sur ${limit}.`,
             [BudgetPaceStatusEnum.ON_TRACK]: 'Tu restes dans ton budget selon les prévisions.',
             [BudgetPaceStatusEnum.AHEAD]: `À ce rythme, tu risques de dépasser ton budget de ${projectedOver}.`,
@@ -81,17 +115,18 @@ const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum
             [BudgetPaceStatusEnum.TOO_EARLY]: 'Tu respectes ton budget pour le moment, mais il est trop tôt pour une prévision.'
         },
         [LanguageEnum.ES]: {
-            missing: 'No hay un presupuesto principal activo.',
             details: `Has gastado ${spent} de ${limit}.`,
             [BudgetPaceStatusEnum.ON_TRACK]: 'Según la previsión, te mantendrás dentro del presupuesto.',
             [BudgetPaceStatusEnum.AHEAD]: `A este ritmo, se prevé que superes el presupuesto en ${projectedOver}.`,
             [BudgetPaceStatusEnum.OVER]: 'Ya has superado el presupuesto.',
             [BudgetPaceStatusEnum.TOO_EARLY]: 'Por ahora estás dentro del presupuesto, pero es pronto para hacer una previsión.'
         }
-    } satisfies Record<LanguageEnum, Record<BudgetPaceStatusEnum | 'missing' | 'details', string>>;
+    } satisfies Record<LanguageEnum, Record<BudgetPaceStatusEnum | 'details', string>>;
     const message = messages[language];
 
-    return missing || !isDefined(status) ? message.missing : `${message[status]} ${message.details} ${budgetRemainder(left, result.periods.at(0)?.to, language)}`;
+    const omitVerdict = left.startsWith('-') && (status === BudgetPaceStatusEnum.ON_TRACK || status === BudgetPaceStatusEnum.TOO_EARLY);
+
+    return [!omitVerdict && message[status], message.details, budgetRemainder(left, result, language)].filter(isNotEmptyString).join(' ');
 };
 
 const categoryTitle = (name: string, language: LanguageEnum): string => {
@@ -120,9 +155,9 @@ const categoryAnswer = (result: FinanceToolResultInterface, language: LanguageEn
     }
 
     const first = result.rows.at(0) ?? [];
-    const amount = firstValue(first, 'amount');
+    const amount = firstAmount(first, 'amount', language);
     const name = firstValue(first, 'name').replaceAll(/\s+/gu, ' ');
-    const total = firstValue(result.summary, 'total');
+    const total = firstAmount(result.summary, 'total', language);
     const share = firstValue(result.summary, 'top_category_share');
     const portion = isNotEmptyString(share) ? ` (${share})` : '';
 
@@ -157,7 +192,7 @@ const billsAnswer = (result: FinanceToolResultInterface, language: LanguageEnum)
         return empty[language];
     }
 
-    const total = firstValue(result.summary, 'due_total');
+    const total = firstAmount(result.summary, 'due_total', language);
     const name = firstValue(result.summary, 'name').replaceAll(/\s+/gu, ' ');
     const date = parseISO(firstValue(result.summary, 'due'));
 
@@ -211,7 +246,7 @@ const trendAnswer = (result: FinanceToolResultInterface, language: LanguageEnum)
         return empty[language];
     }
 
-    const spent = firstValue(result.rows.at(0) ?? [], 'spent');
+    const spent = firstAmount(result.rows.at(0) ?? [], 'spent', language);
 
     if (!isNotEmptyString(spent)) {
         return null;
@@ -223,8 +258,8 @@ const trendAnswer = (result: FinanceToolResultInterface, language: LanguageEnum)
         return current;
     }
 
-    const average = firstValue(result.summary, 'average_spent_per_month');
-    const peak = firstValue(result.summary, 'peak_spent');
+    const average = firstAmount(result.summary, 'average_spent_per_month', language);
+    const peak = firstAmount(result.summary, 'peak_spent', language);
     const date = parseISO(firstValue(result.summary, 'peak_month'));
 
     if (!isNotEmptyString(average) || !isNotEmptyString(peak) || !isValid(date)) {
