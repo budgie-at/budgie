@@ -7,6 +7,7 @@ import { isNotEmptyArray } from '@rnw-community/shared';
 import { GroupedListSection } from '../../../@generic/component/grouped-list-section/grouped-list-section';
 import { LoadingContent } from '../../../@generic/component/loading-content/loading-content';
 import { ScrollableSheetCard } from '../../../@generic/component/scrollable-sheet-card/scrollable-sheet-card';
+import { SearchablePageErrorState } from '../../../@generic/component/searchable-page-error-state/searchable-page-error-state';
 import { SheetTitleRow } from '../../../@generic/component/sheet-title-row/sheet-title-row';
 import { MORPHING_SHEET_SELECTOR_HEIGHT_RATIO } from '../../../@generic/constant/morphing-sheet-height-ratio.constant';
 import { useMorphingSheetCommit } from '../../../@generic/hook/use-morphing-sheet-commit.hook';
@@ -41,7 +42,7 @@ const addTransactionToSeries = (seriesId: number, transactionId: number, onAdded
 
 export const MakeRecurringSheet = ({ transactionId, onCommit }: Props) => {
     const { t } = useLingui();
-    const { now, fittingSeries, isLoading } = useRecurringFittingSeries(transactionId);
+    const { now, fittingSeries, isLoading, isFailed, retry } = useRecurringFittingSeries(transactionId);
     const addFlight = useSingleFlight();
     const commit = useMorphingSheetCommit(onCommit);
 
@@ -73,10 +74,16 @@ export const MakeRecurringSheet = ({ transactionId, onCommit }: Props) => {
         >
             <LoadingContent isLoading={isBusy} containerClassName="min-h-[120px]" className="gap-y-5xl px-3xl">
                 <MakeRecurringSourceRow transactionId={transactionId} />
-                {existingSection}
-                <GroupedListSection>
-                    <MakeRecurringCreateRow onPress={handleCreate} />
-                </GroupedListSection>
+                {isFailed ? (
+                    <SearchablePageErrorState onRetry={retry} />
+                ) : (
+                    <>
+                        {existingSection}
+                        <GroupedListSection>
+                            <MakeRecurringCreateRow onPress={handleCreate} />
+                        </GroupedListSection>
+                    </>
+                )}
             </LoadingContent>
         </ScrollableSheetCard>
     );

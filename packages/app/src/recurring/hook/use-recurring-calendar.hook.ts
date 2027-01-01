@@ -1,4 +1,5 @@
 import { RecurringService } from '@budgie/recurring';
+import { useAtomRefresh } from '@effect/atom-react/Hooks';
 import * as AsyncResult from 'effect/reactivity/AsyncResult';
 
 import { useLiveAtomValue } from '../../@generic/hook/use-live-atom-value.hook';
@@ -8,6 +9,7 @@ import { RECURRING_READ_TABLES } from '../constant/recurring-read-tables.constan
 import { useRecurringNow } from './use-recurring-now.hook';
 
 import type { RecurringCalendarDataInterface } from '@budgie/recurring';
+import type { EmptyFn } from '@rnw-community/shared';
 
 export const recurringCalendarAtom = databaseQueryFamily(
     RECURRING_READ_TABLES,
@@ -16,9 +18,14 @@ export const recurringCalendarAtom = databaseQueryFamily(
         recurringService.calendar(year, month, new Date(nowTime))
 );
 
-export const useRecurringCalendar = (displayYear: number, displayMonth: number): RecurringCalendarDataInterface | undefined => {
+export const useRecurringCalendar = (
+    displayYear: number,
+    displayMonth: number
+): { readonly data: RecurringCalendarDataInterface | undefined; readonly isFailed: boolean; readonly retry: EmptyFn } => {
     const now = useRecurringNow();
-    const result = useLiveAtomValue(recurringCalendarAtom([displayYear, displayMonth, now.getTime()]));
+    const atom = recurringCalendarAtom([displayYear, displayMonth, now.getTime()]);
+    const result = useLiveAtomValue(atom);
+    const retry = useAtomRefresh(atom);
 
-    return AsyncResult.isSuccess(result) ? result.value : void 0;
+    return { data: AsyncResult.isSuccess(result) ? result.value : void 0, isFailed: AsyncResult.isFailure(result), retry };
 };
