@@ -181,39 +181,250 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                 );
             };
 
-            return yield* Db.transaction(
-                Effect.gen(function* () {
-                    const consumed = new Set<number>();
-                    const affectedAccountIds = new Set<number>();
-                    let paired = 0;
+            const consumed = new Set<number>();
+            const affectedAccountIds = new Set<number>();
+            let paired = 0;
 
-                    for (const leg of legs) {
-                        const [counterpart, ...others] = consumed.has(leg.id) ? [] : yield* findCounterparts(leg);
+            for (const leg of legs) {
+                const [counterpart, ...others] = consumed.has(leg.id) ? [] : yield* findCounterparts(leg);
 
-                        if (
-                            isDefined(counterpart) &&
-                            isEmptyArray(others) &&
-                            (yield* findCounterparts(counterpart)).length === 1 &&
-                            (yield* pair(leg, counterpart))
-                        ) {
-                            consumed.add(counterpart.id);
-                            addAffectedAccountIds(affectedAccountIds, [
-                                candidateEntries(leg)[0].accountId,
-                                candidateEntries(counterpart)[0].accountId,
-                                leg.untrackedAccountId,
-                                counterpart.untrackedAccountId
-                            ]);
-                            paired += 1;
-                        }
-                    }
+                if (
+                    isDefined(counterpart) &&
+                    isEmptyArray(others) &&
+                    (yield* findCounterparts(counterpart)).length === 1 &&
+                    (yield* pair(leg, counterpart))
+                ) {
+                    consumed.add(counterpart.id);
+                    addAffectedAccountIds(affectedAccountIds, [
+                        candidateEntries(leg)[0].accountId,
+                        candidateEntries(counterpart)[0].accountId,
+                        leg.untrackedAccountId,
+                        counterpart.untrackedAccountId
+                    ]);
+                    paired += 1;
+                }
+            }
 
-                    if (affectedAccountIds.size > 0) {
-                        yield* balances.updateBalancesByAccountIds([...affectedAccountIds]);
-                    }
+            if (affectedAccountIds.size > 0) {
+                yield* balances.updateBalancesByAccountIds([...affectedAccountIds]);
+            }
 
-                    return paired;
-                })
+            return paired;
+        }, effect => Db.transaction(effect));
+
+        const findDecisions = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
+            const accounts = yield* repository.findAccounts;
+            const accountsById = new Map(accounts.map(account => [account.id, account]));
+            const cardMatches = (transaction: TransactionWithEntriesEntityInterface) =>
+                accounts.filter(
+                    candidate =>
+                        candidate.id !== candidateEntries(transaction)[0].accountId &&
+                        ownTransferDetector.matchesAccount(transaction.title, candidate)
+                );
+            const isCompatible = (matches: readonly AccountEntityInterface[], accountId: number) =>
+                isEmptyArray(matches) || matches.some(match => match.id === accountId);
+            const identities = (yield* repository.findIdentities).map(identity => identity.label).filter(isNotEmptyString);
+            const hasOwnSignal = (transaction: TransactionWithEntriesEntityInterface, matches = cardMatches(transaction)) =>
+                isNotEmptyArray(matches) ||
+                ownTransferDetector.matches(transaction.title, identities) ||
+                ownTransferDetector.matchesAbbreviatedName(transaction.title, identities) ||
+                binanceOwnTransferDetector.matches(transaction);
+            const transactions = (yield* repository.findCandidates(scope, identities)).filter(isSingleEntry);
+            const candidates = transactions.flatMap(transaction => {
+                const [entry] = candidateEntries(transaction);
+                const account = accountsById.get(entry.accountId);
+                const matches = cardMatches(transaction);
+                const ownSignal = hasOwnSignal(transaction, matches);
+                const canFallback = ownSignal && binanceOwnTransferDetector.allowsFallback(transaction, account?.instrument.type);
+
+                return isDefined(account) && ownSignal ? [{ transaction, account, matches, canFallback }] : [];
+            });
+
+            const untrackedTransfers = (yield* repository.findUntrackedTransfers(scope)).filter(isSingleEntry);
+
+            if (isEmptyArray(candidates) && isEmptyArray(untrackedTransfers)) {
+                return null;
+            }
+
+            const findPlausibleOpposites = Effect.fnUntraced(function* (sources: TransactionWithEntriesEntityInterface[]) {
+                const links = yield* repository.findOpposites(sources.map(transaction => transaction.id));
+                const eligible = (yield* repository.findTransactions(
+                    null,
+                    links.map(link => link.oppositeId)
+                )).filter(isSingleEntry);
+                const eligibleById = new Map(eligible.map(transaction => [transaction.id, transaction]));
+                const sourcesById = new Map(sources.map(transaction => [transaction.id, transaction]));
+
+                return {
+                    eligible,
+                    rejectedTransactionIds: new Set(
+                        links.flatMap(link => (link.isRejected === 1 ? [link.transactionId, link.oppositeId] : []))
+                    ),
+                    links: links.filter(link => {
+                        const opposite = eligibleById.get(link.oppositeId);
+                        const source = sourcesById.get(link.transactionId);
+
+                        return (
+                            link.isRejected === 0 &&
+                            isDefined(opposite) &&
+                            isDefined(source) &&
+                            (accountsById.get(candidateEntries(opposite)[0].accountId)?.instrumentId ===
+                                accountsById.get(candidateEntries(source)[0].accountId)?.instrumentId ||
+                                hasOwnSignal(opposite))
+                        );
+                    })
+                };
+            });
+            const foundOpposites = yield* findPlausibleOpposites([
+                ...candidates.map(candidate => candidate.transaction),
+                ...untrackedTransfers
+            ]);
+            const opposites = foundOpposites.links;
+            const eligibleOpposites = foundOpposites.eligible;
+            const reverseOpposites = (yield* findPlausibleOpposites(eligibleOpposites)).links;
+            const competingUntrackedTransfers = isEmptyArray(eligibleOpposites)
+                ? []
+                : (yield* repository.findUntrackedTransfers({
+                      ...getOperatedAtRange(eligibleOpposites),
+                      transactionIds: []
+                  })).filter(isSingleEntry);
+            const untrackedOpposites = (yield* findPlausibleOpposites(competingUntrackedTransfers)).links;
+            const oppositesByTransactionId = new Map<number, typeof opposites>();
+            for (const link of opposites) {
+                pushToMap(oppositesByTransactionId, link.transactionId, link);
+            }
+            const eligibleOppositesById = new Map(eligibleOpposites.map(candidate => [candidate.id, candidate]));
+            const reverseOppositeIdsByTransactionId = new Map<number, number[]>();
+            for (const link of reverseOpposites) {
+                pushToMap(reverseOppositeIdsByTransactionId, link.transactionId, link.oppositeId);
+            }
+            const untrackedOppositeTransactionIdsByOppositeId = new Map<number, number[]>();
+            for (const link of untrackedOpposites) {
+                pushToMap(untrackedOppositeTransactionIdsByOppositeId, link.oppositeId, link.transactionId);
+            }
+            const untrackedAccountIdByTransferId = new Map(
+                untrackedTransfers.flatMap(transfer =>
+                    isDefined(transfer.untrackedAccountId) ? [[transfer.id, transfer.untrackedAccountId] as const] : []
+                )
             );
+            const separatedTransactionIds = yield* transactionRejectedGroupRepository.findIdsInRejectedGroups(
+                candidates.map(candidate => candidate.transaction.id)
+            );
+            const operatedAtRange = getOperatedAtRange([...candidates.map(candidate => candidate.transaction), ...untrackedTransfers]);
+            const rangeRates = yield* valuation.makeRangeRates(
+                formatUtcDay(operatedAtRange.operatedAtFrom),
+                formatUtcDay(operatedAtRange.operatedAtTo)
+            );
+            const historicalRateCache = new Map<string, number | null>();
+            const resolveHistoricalRate = Effect.fnUntraced(function* (
+                sourceInstrumentId: number,
+                targetInstrumentId: number,
+                operatedAt: Date
+            ) {
+                const dateKey = formatUtcDay(operatedAt);
+                const cacheKey = `${sourceInstrumentId}:${targetInstrumentId}:${dateKey}`;
+                if (historicalRateCache.has(cacheKey)) {
+                    return historicalRateCache.get(cacheKey) ?? null;
+                }
+
+                const rate = yield* rangeRates.rate(sourceInstrumentId, targetInstrumentId, dateKey);
+                historicalRateCache.set(cacheKey, rate);
+
+                return rate;
+            });
+            const isWithinMarketRate = Effect.fnUntraced(function* (
+                transaction: TransactionWithEntriesEntityInterface,
+                instrumentId: number,
+                counterpart: TransactionWithEntriesEntityInterface
+            ) {
+                const counterpartInstrumentId = accountsById.get(candidateEntries(counterpart)[0].accountId)?.instrumentId;
+                if (counterpartInstrumentId === instrumentId) {
+                    return true;
+                }
+                if (!isDefined(counterpartInstrumentId)) {
+                    return false;
+                }
+                const rate = yield* resolveHistoricalRate(counterpartInstrumentId, instrumentId, transaction.operatedAt);
+                const [{ amount }] = candidateEntries(transaction);
+
+                return (
+                    isPositiveNumber(rate) &&
+                    Math.abs(candidateEntries(counterpart)[0].amount * rate - amount) <= amount * TRANSFER_PAIR_IMPLIED_RATE_TOLERANCE
+                );
+            });
+            const getCompetitors = (counterpartId: number | null) =>
+                new Set(
+                    isDefined(counterpartId)
+                        ? [
+                              ...(reverseOppositeIdsByTransactionId.get(counterpartId) ?? []),
+                              ...(untrackedOppositeTransactionIdsByOppositeId.get(counterpartId) ?? [])
+                          ]
+                        : []
+                );
+            const isPairable = Effect.fnUntraced(function* (
+                transaction: TransactionWithEntriesEntityInterface,
+                account: Pick<AccountEntityInterface, 'id' | 'instrumentId'>,
+                matches: readonly AccountEntityInterface[],
+                counterpart: TransactionWithEntriesEntityInterface
+            ) {
+                const competitors = getCompetitors(counterpart.id);
+
+                return (
+                    isDefined(counterpart.externalSource) &&
+                    competitors.size === 1 &&
+                    competitors.has(transaction.id) &&
+                    ((transaction.type === TransactionTypeEnum.TRANSFER &&
+                        (yield* isWithinMarketRate(transaction, account.instrumentId, counterpart))) ||
+                        (account.instrumentId === accountsById.get(candidateEntries(counterpart)[0].accountId)?.instrumentId &&
+                            Math.abs(candidateEntries(transaction)[0].amount - candidateEntries(counterpart)[0].amount) <=
+                                PRECISION / 100)) &&
+                    isCompatible(matches, candidateEntries(counterpart)[0].accountId) &&
+                    isCompatible(cardMatches(counterpart), account.id)
+                );
+            });
+            const decisions = (yield* Effect.forEach(
+                [
+                    ...untrackedTransfers.flatMap(transaction => {
+                        const account = accountsById.get(candidateEntries(transaction)[0].accountId);
+
+                        return isDefined(account)
+                            ? [{ transaction, account, matches: cardMatches(transaction), canFallback: false }]
+                            : [];
+                    }),
+                    ...candidates
+                ],
+                Effect.fnUntraced(function* ({ transaction, account, matches, canFallback }) {
+                    const links = oppositesByTransactionId.get(transaction.id) ?? [];
+                    const counterpart = links.length === 1 ? eligibleOppositesById.get(links[0].oppositeId) : null;
+
+                    if (isDefined(counterpart) && (yield* isPairable(transaction, account, matches, counterpart))) {
+                        return { transaction, counterpart, target: null, untrackedInstrumentId: null };
+                    }
+                    if (
+                        transaction.type === TransactionTypeEnum.TRANSFER ||
+                        foundOpposites.rejectedTransactionIds.has(transaction.id) ||
+                        separatedTransactionIds.has(transaction.id)
+                    ) {
+                        return null;
+                    }
+                    if (
+                        isEmptyArray(links) &&
+                        matches.length === 1 &&
+                        !isDefined(matches[0].integrationId) &&
+                        !isDefined(matches[0].externalSource) &&
+                        matches[0].instrumentId === account.instrumentId
+                    ) {
+                        return { transaction, counterpart: null, target: matches[0], untrackedInstrumentId: null };
+                    }
+                    if (isEmptyArray(links) && isEmptyArray(matches) && canFallback) {
+                        return { transaction, counterpart: null, target: null, untrackedInstrumentId: account.instrumentId };
+                    }
+
+                    return null;
+                })
+            )).filter(isDefined);
+
+            return { accountsById, decisions, untrackedAccountIdByTransferId };
         });
 
         return {
@@ -230,219 +441,23 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                         })
                     );
                 }
-                const accounts = yield* repository.findAccounts;
-                const accountsById = new Map(accounts.map(account => [account.id, account]));
-                const cardMatches = (transaction: TransactionWithEntriesEntityInterface) =>
-                    accounts.filter(
-                        candidate =>
-                            candidate.id !== candidateEntries(transaction)[0].accountId &&
-                            ownTransferDetector.matchesAccount(transaction.title, candidate)
-                    );
-                const isCompatible = (matches: readonly AccountEntityInterface[], accountId: number) =>
-                    isEmptyArray(matches) || matches.some(match => match.id === accountId);
-                const identities = (yield* repository.findIdentities).map(identity => identity.label).filter(isNotEmptyString);
-                const hasOwnSignal = (transaction: TransactionWithEntriesEntityInterface, matches = cardMatches(transaction)) =>
-                    isNotEmptyArray(matches) ||
-                    ownTransferDetector.matches(transaction.title, identities) ||
-                    ownTransferDetector.matchesAbbreviatedName(transaction.title, identities) ||
-                    binanceOwnTransferDetector.matches(transaction);
-                const transactions = (yield* repository.findCandidates(scope, identities)).filter(isSingleEntry);
-                const candidates = transactions.flatMap(transaction => {
-                    const [entry] = candidateEntries(transaction);
-                    const account = accountsById.get(entry.accountId);
-                    const matches = cardMatches(transaction);
-                    const ownSignal = hasOwnSignal(transaction, matches);
-                    const canFallback = ownSignal && binanceOwnTransferDetector.allowsFallback(transaction, account?.instrument.type);
+                const searchedAtChanges = yield* Db.totalChanges;
+                const search = yield* findDecisions(scope);
 
-                    return isDefined(account) && ownSignal ? [{ transaction, account, matches, canFallback }] : [];
-                });
-
-                const untrackedTransfers = (yield* repository.findUntrackedTransfers(scope)).filter(isSingleEntry);
-
-                if (isEmptyArray(candidates) && isEmptyArray(untrackedTransfers)) {
+                if (!isDefined(search)) {
                     return 0;
                 }
 
-                const findPlausibleOpposites = Effect.fnUntraced(function* (sources: TransactionWithEntriesEntityInterface[]) {
-                    const links = yield* repository.findOpposites(sources.map(transaction => transaction.id));
-                    const eligible = (yield* repository.findTransactions(
-                        null,
-                        links.map(link => link.oppositeId)
-                    )).filter(isSingleEntry);
-                    const eligibleById = new Map(eligible.map(transaction => [transaction.id, transaction]));
-                    const sourcesById = new Map(sources.map(transaction => [transaction.id, transaction]));
-
-                    return {
-                        eligible,
-                        rejectedTransactionIds: new Set(
-                            links.flatMap(link => (link.isRejected === 1 ? [link.transactionId, link.oppositeId] : []))
-                        ),
-                        links: links.filter(link => {
-                            const opposite = eligibleById.get(link.oppositeId);
-                            const source = sourcesById.get(link.transactionId);
-
-                            return (
-                                link.isRejected === 0 &&
-                                isDefined(opposite) &&
-                                isDefined(source) &&
-                                (accountsById.get(candidateEntries(opposite)[0].accountId)?.instrumentId ===
-                                    accountsById.get(candidateEntries(source)[0].accountId)?.instrumentId ||
-                                    hasOwnSignal(opposite))
-                            );
-                        })
-                    };
-                });
-                const foundOpposites = yield* findPlausibleOpposites([
-                    ...candidates.map(candidate => candidate.transaction),
-                    ...untrackedTransfers
-                ]);
-                const opposites = foundOpposites.links;
-                const eligibleOpposites = foundOpposites.eligible;
-                const reverseOpposites = (yield* findPlausibleOpposites(eligibleOpposites)).links;
-                const competingUntrackedTransfers = isEmptyArray(eligibleOpposites)
-                    ? []
-                    : (yield* repository.findUntrackedTransfers({
-                          ...getOperatedAtRange(eligibleOpposites),
-                          transactionIds: []
-                      })).filter(isSingleEntry);
-                const untrackedOpposites = (yield* findPlausibleOpposites(competingUntrackedTransfers)).links;
-                const oppositesByTransactionId = new Map<number, typeof opposites>();
-                for (const link of opposites) {
-                    pushToMap(oppositesByTransactionId, link.transactionId, link);
-                }
-                const eligibleOppositesById = new Map(eligibleOpposites.map(candidate => [candidate.id, candidate]));
-                const reverseOppositeIdsByTransactionId = new Map<number, number[]>();
-                for (const link of reverseOpposites) {
-                    pushToMap(reverseOppositeIdsByTransactionId, link.transactionId, link.oppositeId);
-                }
-                const untrackedOppositeTransactionIdsByOppositeId = new Map<number, number[]>();
-                for (const link of untrackedOpposites) {
-                    pushToMap(untrackedOppositeTransactionIdsByOppositeId, link.oppositeId, link.transactionId);
-                }
-                const untrackedAccountIdByTransferId = new Map(
-                    untrackedTransfers.flatMap(transfer =>
-                        isDefined(transfer.untrackedAccountId) ? [[transfer.id, transfer.untrackedAccountId] as const] : []
-                    )
-                );
-                const separatedTransactionIds = yield* transactionRejectedGroupRepository.findIdsInRejectedGroups(
-                    candidates.map(candidate => candidate.transaction.id)
-                );
-                const operatedAtRange = getOperatedAtRange([...candidates.map(candidate => candidate.transaction), ...untrackedTransfers]);
-                const rangeRates = yield* valuation.makeRangeRates(
-                    formatUtcDay(operatedAtRange.operatedAtFrom),
-                    formatUtcDay(operatedAtRange.operatedAtTo)
-                );
-                const historicalRateCache = new Map<string, number | null>();
-                const resolveHistoricalRate = Effect.fnUntraced(function* (
-                    sourceInstrumentId: number,
-                    targetInstrumentId: number,
-                    operatedAt: Date
-                ) {
-                    const dateKey = formatUtcDay(operatedAt);
-                    const cacheKey = `${sourceInstrumentId}:${targetInstrumentId}:${dateKey}`;
-                    if (historicalRateCache.has(cacheKey)) {
-                        return historicalRateCache.get(cacheKey) ?? null;
-                    }
-
-                    const rate = yield* rangeRates.rate(sourceInstrumentId, targetInstrumentId, dateKey);
-                    historicalRateCache.set(cacheKey, rate);
-
-                    return rate;
-                });
-                const isWithinMarketRate = Effect.fnUntraced(function* (
-                    transaction: TransactionWithEntriesEntityInterface,
-                    instrumentId: number,
-                    counterpart: TransactionWithEntriesEntityInterface
-                ) {
-                    const counterpartInstrumentId = accountsById.get(candidateEntries(counterpart)[0].accountId)?.instrumentId;
-                    if (counterpartInstrumentId === instrumentId) {
-                        return true;
-                    }
-                    if (!isDefined(counterpartInstrumentId)) {
-                        return false;
-                    }
-                    const rate = yield* resolveHistoricalRate(counterpartInstrumentId, instrumentId, transaction.operatedAt);
-                    const [{ amount }] = candidateEntries(transaction);
-
-                    return (
-                        isPositiveNumber(rate) &&
-                        Math.abs(candidateEntries(counterpart)[0].amount * rate - amount) <= amount * TRANSFER_PAIR_IMPLIED_RATE_TOLERANCE
-                    );
-                });
-                const getCompetitors = (counterpartId: number | null) =>
-                    new Set(
-                        isDefined(counterpartId)
-                            ? [
-                                  ...(reverseOppositeIdsByTransactionId.get(counterpartId) ?? []),
-                                  ...(untrackedOppositeTransactionIdsByOppositeId.get(counterpartId) ?? [])
-                              ]
-                            : []
-                    );
-                const isPairable = Effect.fnUntraced(function* (
-                    transaction: TransactionWithEntriesEntityInterface,
-                    account: Pick<AccountEntityInterface, 'id' | 'instrumentId'>,
-                    matches: readonly AccountEntityInterface[],
-                    counterpart: TransactionWithEntriesEntityInterface
-                ) {
-                    const competitors = getCompetitors(counterpart.id);
-
-                    return (
-                        isDefined(counterpart.externalSource) &&
-                        competitors.size === 1 &&
-                        competitors.has(transaction.id) &&
-                        ((transaction.type === TransactionTypeEnum.TRANSFER &&
-                            (yield* isWithinMarketRate(transaction, account.instrumentId, counterpart))) ||
-                            (account.instrumentId === accountsById.get(candidateEntries(counterpart)[0].accountId)?.instrumentId &&
-                                Math.abs(candidateEntries(transaction)[0].amount - candidateEntries(counterpart)[0].amount) <=
-                                    PRECISION / 100)) &&
-                        isCompatible(matches, candidateEntries(counterpart)[0].accountId) &&
-                        isCompatible(cardMatches(counterpart), account.id)
-                    );
-                });
-                const decisions = (yield* Effect.forEach(
-                    [
-                        ...untrackedTransfers.flatMap(transaction => {
-                            const account = accountsById.get(candidateEntries(transaction)[0].accountId);
-
-                            return isDefined(account)
-                                ? [{ transaction, account, matches: cardMatches(transaction), canFallback: false }]
-                                : [];
-                        }),
-                        ...candidates
-                    ],
-                    Effect.fnUntraced(function* ({ transaction, account, matches, canFallback }) {
-                        const links = oppositesByTransactionId.get(transaction.id) ?? [];
-                        const counterpart = links.length === 1 ? eligibleOppositesById.get(links[0].oppositeId) : null;
-
-                        if (isDefined(counterpart) && (yield* isPairable(transaction, account, matches, counterpart))) {
-                            return { transaction, counterpart, target: null, untrackedInstrumentId: null };
-                        }
-                        if (
-                            transaction.type === TransactionTypeEnum.TRANSFER ||
-                            foundOpposites.rejectedTransactionIds.has(transaction.id) ||
-                            separatedTransactionIds.has(transaction.id)
-                        ) {
-                            return null;
-                        }
-                        if (
-                            isEmptyArray(links) &&
-                            matches.length === 1 &&
-                            !isDefined(matches[0].integrationId) &&
-                            !isDefined(matches[0].externalSource) &&
-                            matches[0].instrumentId === account.instrumentId
-                        ) {
-                            return { transaction, counterpart: null, target: matches[0], untrackedInstrumentId: null };
-                        }
-                        if (isEmptyArray(links) && isEmptyArray(matches) && canFallback) {
-                            return { transaction, counterpart: null, target: null, untrackedInstrumentId: account.instrumentId };
-                        }
-
-                        return null;
-                    })
-                )).filter(isDefined);
-
                 const repaired = yield* Db.transaction(
                     Effect.gen(function* () {
+                        const isStale = (yield* Db.totalChanges) !== searchedAtChanges;
+                        const current = isStale ? yield* findDecisions(scope) : search;
+
+                        if (!isDefined(current)) {
+                            return 0;
+                        }
+
+                        const { decisions, untrackedAccountIdByTransferId } = current;
                         const consumed = new Set<number>();
                         const affectedAccountIds = new Set<number>();
                         let repaired = 0;
@@ -482,7 +497,7 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                     })
                 );
 
-                return repaired + (yield* pairUntrackedTransfers(scope, accountsById));
+                return repaired + (yield* pairUntrackedTransfers(scope, search.accountsById));
             })
         };
     })

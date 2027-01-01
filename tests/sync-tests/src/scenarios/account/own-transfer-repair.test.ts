@@ -3,6 +3,7 @@ import { it as bunIt } from 'bun:test';
 import {
     AccountBalanceRepository,
     AccountEntityTable,
+    Db,
     TransactionEntryTypeEnum,
     TRANSFER_PAIR_TIME_WINDOW_SECONDS,
     ExternalSourceEnum,
@@ -24,6 +25,7 @@ import { isDefined } from '@rnw-community/shared';
 import { ownTransferDetector } from '../../../../../packages/sync/src/core/detector/own-transfer.detector';
 import { OwnTransferRepository } from '../../../../../packages/sync/src/core/repository/own-transfer.repository';
 import {
+    assertStoredBalancesMatchLedger,
     buildEnableBankingToken,
     buildEnableBankingTransaction,
     enableBankingDaysAgo,
@@ -31,6 +33,7 @@ import {
     explainQueryPlan,
     fetchEnableBankingTransactions,
     makeEnableBankingSyncStale,
+    refreshAllBalances,
     seed,
     seedEnableBankingAccount,
     seedExchangeRate,
@@ -93,7 +96,66 @@ const repairAndExpectPair = (scenario: Effect.Success<typeof fixture>, incomeId:
         yield* expectPair(scenario.expense.id, incomeId, scenario.source.id, scenario.target.id);
     });
 
+const repairWithChangeBeforeTransaction = (transactionNumber: number, change: Effect.Effect<unknown, unknown>) =>
+    Effect.gen(function* () {
+        const repair = yield* OwnTransferRepairService;
+        let opened = 0;
+
+        return yield* Effect.provideService(repair.repair(), Db.TransactionBoundary, transaction =>
+            Effect.suspend(() => {
+                opened += 1;
+
+                return opened === transactionNumber ? Effect.andThen(Effect.orDie(change), transaction) : transaction;
+            })
+        );
+    });
+const changeAmount = (transactionId: number) =>
+    testDb
+        .update(TransactionEntryEntityTable)
+        .set({ amount: 80_000_000 })
+        .where(eq(TransactionEntryEntityTable.transactionId, transactionId))
+        .pipe(Effect.andThen(refreshAllBalances(testDb)));
+
 describe('account/own-transfer-repair', () => {
+    it.effect('does not merge a payment whose amount changed after it was matched', () =>
+        Effect.gen(function* () {
+            const { source, target, expense } = yield* fixture;
+            const income = yield* addIncome(target.id);
+            const balances = yield* AccountBalanceRepository;
+            expect(yield* repairWithChangeBeforeTransaction(1, changeAmount(income.id))).toBe(0);
+            yield* expectUnpaired(expense.id, income.id);
+            expect([...(yield* balances.getLedgerBalances([source.id, target.id])).values()]).toEqual([-50_000_000, 80_000_000]);
+            yield* assertStoredBalancesMatchLedger(testDb);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('merges an unchanged pair although something else was written after the match', () =>
+        Effect.gen(function* () {
+            const { source, target, expense } = yield* fixture;
+            const income = yield* addIncome(target.id);
+            expect(yield* repairWithChangeBeforeTransaction(1, seed.account())).toBe(1);
+            yield* expectPair(expense.id, income.id, source.id, target.id);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('does not merge an untracked transfer whose amount changed before the untracked transfers are paired', () =>
+        Effect.gen(function* () {
+            const [sender, receiver] = [yield* seed.account(), yield* seed.account()];
+            const expense = yield* seed.bankPairExpense({ operatedAt, externalId: 'out-leg' }, { accountId: sender.id, amount: 50_000_000 });
+            const income = yield* seed.bankPairIncome(
+                { operatedAt: new Date(operatedAt.getTime() + 3 * 86_400_000), externalId: 'in-leg' },
+                { accountId: receiver.id, amount: 50_000_000 }
+            );
+            for (const { id } of [expense, income]) {
+                yield* seed.updateTransaction(id, { title: 'Eigenes Konto', externalSource: ExternalSourceEnum.ENABLE_BANKING });
+            }
+            expect(yield* repairWithChangeBeforeTransaction(2, changeAmount(income.id))).toBe(2);
+            yield* expectUntrackedTransfer(expense.id, sender.id);
+            yield* expectUntrackedTransfer(income.id, receiver.id);
+            yield* assertStoredBalancesMatchLedger(testDb);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('pairs an API-id account using the mask in its title', () =>
         Effect.gen(function* () {
             const { repair, source, target, expense } = yield* fixture;
