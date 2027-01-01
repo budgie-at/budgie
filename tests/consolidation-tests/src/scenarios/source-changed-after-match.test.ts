@@ -9,8 +9,10 @@ import * as Layer from 'effect/Layer';
 
 import { seedNestedChainReclaimFixture } from '../harness/chain-reclaim-fixture';
 import { fetchLedgerBalances } from '../harness/consolidation-revert-audit';
-import { AMOUNT, OPERATED_AT, seedOwnTransferAccounts } from '../harness/own-transfer-fixture';
+import { AMOUNT, MINUTE, OPERATED_AT, SECOND, seedOwnTransferAccounts } from '../harness/own-transfer-fixture';
 import { rebuildStoredBalances, testDb, TestLayer, testQueryService, testSeedService } from '../harness/test-context';
+
+const HOUR = 60 * MINUTE;
 
 const mergeWithChangeAfterMatch = Effect.fnUntraced(function* <E, R>(change: Effect.Effect<unknown, E, R>) {
     const coordinator = yield* ConsolidationCoordinatorService;
@@ -152,6 +154,21 @@ layer(ScenarioLayer)('consolidation/source-changed-after-match', it => {
 
             expect(yield* mergeWithChangeAfterMatch(convertByHand(id, cash.id))).toMatchObject({ consolidated: 0 });
             expect(yield* allBalances).toEqual([-AMOUNT, AMOUNT, AMOUNT]);
+        })
+    );
+
+    it.effect('checks the later batches of a long list again too', () =>
+        Effect.gen(function* () {
+            const { allBalances, cash, expense, income } = yield* seedAccounts;
+            const pairs = yield* Effect.forEach(
+                Array.from({ length: 26 }, (_, index) => index),
+                index => Effect.all([expense(`out-${index}`, index * HOUR), income(`in-${index}`, index * HOUR + SECOND)])
+            );
+            const incomeIds = pairs.map(([, { id }]) => id);
+            const lastIncomeId = Math.max(...incomeIds);
+
+            yield* mergeWithChangeAfterMatch(convertByHand(lastIncomeId, cash.id));
+            expect(yield* allBalances).toEqual([-26 * AMOUNT, 26 * AMOUNT, -AMOUNT]);
         })
     );
 

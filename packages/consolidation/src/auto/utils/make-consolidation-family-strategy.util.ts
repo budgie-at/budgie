@@ -64,22 +64,27 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
 
     const processChunk = Effect.fnUntraced(
         function* (
-            chunk: readonly Candidate[],
+            candidates: readonly Candidate[],
             findCandidates: Effect.Effect<readonly Candidate[], DbError, Db>,
             matchedAtChanges: number
         ) {
             const isStale = (yield* Db.totalChanges) !== matchedAtChanges;
-            const currentCandidates = isStale ? yield* Effect.map(findCandidates, Arr.intersection(chunk)) : chunk;
+            const currentCandidates = isStale ? yield* Effect.map(findCandidates, Arr.intersection(candidates)) : candidates;
             const succeededCandidates: Candidate[] = [];
             const failedCandidates: Candidate[] = [];
 
-            for (const candidate of currentCandidates) {
+            for (const candidate of currentCandidates.slice(0, TRANSACTION_BATCH_SIZE)) {
                 const isConsolidated = yield* definition.consolidateCandidate(candidate);
 
                 (isConsolidated ? succeededCandidates : failedCandidates).push(candidate);
             }
 
-            return { succeededCandidates, failedCandidates, totalChanges: yield* Db.totalChanges };
+            return {
+                succeededCandidates,
+                failedCandidates,
+                remainingCandidates: currentCandidates.slice(TRANSACTION_BATCH_SIZE),
+                totalChanges: yield* Db.totalChanges
+            };
         },
         effect => Db.transaction(effect)
     );
@@ -90,15 +95,17 @@ export const makeConsolidationFamilyStrategy = <Candidate>(
         const succeededCandidates: Candidate[] = [];
         const failedCandidates: Candidate[] = [];
 
-        for (let chunkStart = 0; chunkStart < candidates.length; chunkStart += TRANSACTION_BATCH_SIZE) {
-            const chunk = candidates.slice(chunkStart, chunkStart + TRANSACTION_BATCH_SIZE);
-            const result = yield* processChunk(chunk, findCandidates, matchedAtChanges);
+        let remainingCandidates = candidates;
+
+        while (isNotEmptyArray(remainingCandidates)) {
+            const result = yield* processChunk(remainingCandidates, findCandidates, matchedAtChanges);
 
             succeededCandidates.push(...result.succeededCandidates);
             failedCandidates.push(...result.failedCandidates);
             matchedAtChanges = result.totalChanges;
+            remainingCandidates = result.remainingCandidates;
 
-            if (chunkStart + TRANSACTION_BATCH_SIZE < candidates.length) {
+            if (isNotEmptyArray(remainingCandidates)) {
                 yield* YIELD_TO_UI;
             }
         }
