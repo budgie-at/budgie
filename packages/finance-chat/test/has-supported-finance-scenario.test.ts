@@ -27,6 +27,74 @@ describe('hasSupportedFinanceScenario', () => {
     });
 
     it.each([
+        ['USD', '$'],
+        ['EUR', '€'],
+        ['GBP', '£'],
+        ['JPY', '¥'],
+        ['CHF', 'CHF'],
+        ['CAD', 'C$'],
+        ['AUD', 'A$'],
+        ['NZD', 'NZ$'],
+        ['CNY', '¥'],
+        ['INR', '₹'],
+        ['SEK', 'kr'],
+        ['NOK', 'kr'],
+        ['DKK', 'kr'],
+        ['SGD', 'S$'],
+        ['HKD', 'HK$'],
+        ['KRW', '₩'],
+        ['MXN', 'MX$'],
+        ['BRL', 'R$'],
+        ['ZAR', 'R'],
+        ['RUB', '₽'],
+        ['TRY', '₺'],
+        ['PLN', 'zł'],
+        ['THB', '฿'],
+        ['IDR', 'Rp'],
+        ['MYR', 'RM'],
+        ['PHP', '₱'],
+        ['CZK', 'Kč'],
+        ['ILS', '₪'],
+        ['CLP', 'CLP$'],
+        ['AED', 'د.إ'],
+        ['SAR', '﷼'],
+        ['ARS', 'ARS$'],
+        ['UAH', '₴']
+    ] as const)('accepts the configured %s symbol before and after the price', (baseCurrency, baseCurrencySymbol) => {
+        for (const price of [`${baseCurrencySymbol}200`, `200 ${baseCurrencySymbol}`]) {
+            const ask = { question: `Can I afford ${price}?`, baseCurrency, baseCurrencySymbol };
+
+            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, { price: 200 }, ask)).toBe(true);
+        }
+    });
+
+    it.each([
+        ['CNY', '¥', 'JPY'],
+        ['NOK', 'kr', 'SEK'],
+        ['CAD', 'C$', 'USD'],
+        ['USD', '$', 'CAD'],
+        ['EUR', '€', 'PEN'],
+        ['USD', '$', 'CUP'],
+        ['EUR', '€', 'ALL']
+    ] as const)('rejects foreign codes for %s (%s) when the price specifies %s', (baseCurrency, baseCurrencySymbol, foreign) => {
+        for (const price of [`${foreign} 200`, `200 ${foreign}`]) {
+            const ask = { question: `Can I afford ${price}?`, baseCurrency, baseCurrencySymbol };
+
+            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, { price: 200 }, ask)).toBe(false);
+        }
+    });
+
+    it.each([
+        ['Can I afford a €10 pen?', 10, 'EUR', '€'],
+        ['Can I afford a $25 cup?', 25, 'USD', '$'],
+        ['Can I afford €500 all at once?', 500, 'EUR', '€']
+    ] as const)('keeps ordinary words after a price in %s', (question, price, baseCurrency, baseCurrencySymbol) => {
+        const ask = { question, baseCurrency, baseCurrencySymbol };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, { price }, ask)).toBe(true);
+    });
+
+    it.each([
         ['Can I afford it in 6 months?', 6],
         ['Can I afford €1,500 in 6 months?', 6],
         ['Can I afford 5 tickets?', 5],
@@ -186,6 +254,13 @@ describe('hasSupportedFinanceScenario', () => {
         '¿Puedo pagar una cuota diaria de 200 €?',
         '¿Puedo pagar una cuota semanal de 200 €?',
         '¿Puedo pagar una cuota anual de 200 €?',
+        'Can I afford €200 every 3 months?',
+        'Can I afford €200 every other month?',
+        'Kann ich mir 200 € alle drei Monate leisten?',
+        'Чи можу я платити 200 € кожні 3 місяці?',
+        'Чи можу я платити 200 € раз на 3 місяці?',
+        'Puis-je payer 200 € tous les trois mois ?',
+        '¿Puedo pagar 200 € cada tres meses?',
         'Can I afford €200 quarterly?',
         'Can I afford €200 / quarter?',
         'Kann ich mir 200 € pro Quartal leisten?',
@@ -256,34 +331,40 @@ describe('hasSupportedFinanceScenario', () => {
     });
 
     it.each([
-        'How much should I save each month to have €10,000 in 12 months?',
-        'Wie viel muss ich monatlich sparen, um in 12 Monaten 10.000 € zu haben?',
-        'Скільки потрібно відкладати щомісяця, щоб накопичити 10 000 € за 12 місяців?',
-        'Combien dois-je épargner chaque mois pour avoir 10 000 € dans 12 mois ?',
-        '¿Cuánto debo ahorrar al mes para tener 10.000 € en 12 meses?'
-    ])('computes a requested monthly contribution only from the stated target and deadline in %s', question => {
+        ['How much should I save each month to have €10,000 in 12 months?', 10000, 12],
+        ['Wie viel muss ich monatlich sparen, um in 12 Monaten 10.000 € zu haben?', 10000, 12],
+        ['Скільки потрібно відкладати щомісяця, щоб накопичити 10 000 € за 12 місяців?', 10000, 12],
+        ['Combien dois-je épargner chaque mois pour avoir 10 000 € dans 12 mois ?', 10000, 12],
+        ['¿Cuánto debo ahorrar al mes para tener 10.000 € en 12 meses?', 10000, 12],
+        ['Can I save €10,000 in 12 months by saving two hundred each month?', 10000, 12],
+        ['Wie viel bleibt, wenn ich jeden Monat hundert Euro spare und in 12 Monaten 10.000 € brauche?', 10000, 12],
+        ['Чи накопичу 10 000 € за 12 місяців, якщо відкладатиму сто євро щомісяця?', 10000, 12],
+        ['Puis-je avoir 10 000 € dans 12 mois en épargnant cent euros par mois ?', 10000, 12],
+        ['¿Puedo ahorrar 10.000 € en 12 meses ahorrando cien euros al mes?', 10000, 12],
+        ['How much money should I save each month for €5,000 in 10 months?', 5000, 10],
+        ['How much would I have to save each month to have €5,000 in 10 months?', 5000, 10],
+        ['Wie viel Geld muss ich monatlich sparen, um in 10 Monaten 5000 € zu haben?', 5000, 10],
+        ['¿Cuánto dinero debo ahorrar al mes para tener 5000 € en 10 meses?', 5000, 10]
+    ] as const)('computes only the required contribution from the target and deadline in %s', (question, target, months) => {
         const ask = { question, baseCurrency: 'EUR' };
-        const input = { target: 10000, months: 12 };
+        const input = { target, months };
 
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, input, ask)).toBe(true);
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, monthly: 500 }, ask)).toBe(false);
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, months: 6 }, ask)).toBe(false);
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, target: 5000 }, ask)).toBe(false);
-        expect(acceptsPrice(question, 10000)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, target: 2000 }, ask)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target }, ask)).toBe(false);
+        expect(acceptsPrice(question, target)).toBe(false);
     });
 
     it.each([
-        'Can I save €10,000 in 12 months by saving two hundred each month?',
         'How much should I save each month to have €10,000 in 12 months if I already save €300 per month?',
-        'How much should I save each month to have €10,000 by August?',
-        'Wie viel bleibt, wenn ich jeden Monat hundert Euro spare und in 12 Monaten 10.000 € brauche?',
-        'Чи накопичу 10 000 € за 12 місяців, якщо відкладатиму сто євро щомісяця?',
-        'Puis-je avoir 10 000 € dans 12 mois en épargnant cent euros par mois ?',
-        '¿Puedo ahorrar 10.000 € en 12 meses ahorrando cien euros al mes?'
-    ])('does not drop an unparsed deposit or invent a monthly plan in %s', question => {
+        'How much should I save each month to have €10,000 by August?'
+    ])('does not drop a numeric deposit or invent a deadline in %s', question => {
         const ask = { question, baseCurrency: 'EUR' };
 
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, months: 12 }, ask)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, months: 12, monthly: 100 }, ask)).toBe(false);
     });
 
     it.each([
