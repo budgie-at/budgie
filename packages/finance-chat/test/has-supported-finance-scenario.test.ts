@@ -151,6 +151,37 @@ describe('hasSupportedFinanceScenario', () => {
     });
 
     it.each([
+        'How much should I save each month to have €10,000 in 12 months?',
+        'Wie viel muss ich monatlich sparen, um in 12 Monaten 10.000 € zu haben?',
+        'Скільки потрібно відкладати щомісяця, щоб накопичити 10 000 € за 12 місяців?',
+        'Combien dois-je épargner chaque mois pour avoir 10 000 € dans 12 mois ?',
+        '¿Cuánto debo ahorrar al mes para tener 10.000 € en 12 meses?'
+    ])('computes a requested monthly contribution only from the stated target and deadline in %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+        const input = { target: 10000, months: 12 };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, input, ask)).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, monthly: 500 }, ask)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, months: 6 }, ask)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { ...input, target: 5000 }, ask)).toBe(false);
+        expect(acceptsPrice(question, 10000)).toBe(false);
+    });
+
+    it.each([
+        'Can I save €10,000 in 12 months by saving two hundred each month?',
+        'How much should I save each month to have €10,000 in 12 months if I already save €300 per month?',
+        'How much should I save each month to have €10,000 by August?',
+        'Wie viel bleibt, wenn ich jeden Monat hundert Euro spare und in 12 Monaten 10.000 € brauche?',
+        'Чи накопичу 10 000 € за 12 місяців, якщо відкладатиму сто євро щомісяця?',
+        'Puis-je avoir 10 000 € dans 12 mois en épargnant cent euros par mois ?',
+        '¿Puedo ahorrar 10.000 € en 12 meses ahorrando cien euros al mes?'
+    ])('does not drop an unparsed deposit or invent a monthly plan in %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, months: 12 }, ask)).toBe(false);
+    });
+
+    it.each([
         'How long until I have €10,000 in savings?',
         'Wie lange dauert es, bis ich 10.000 € gespart habe?',
         'Скільки місяців потрібно, щоб накопичити 10000 €?',
