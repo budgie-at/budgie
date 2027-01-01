@@ -49,11 +49,46 @@ describe('hasSupportedFinanceScenario', () => {
         ['Can I afford 900 euros?', 900, 'EUR', 'USD'],
         ['Kann ich mir ein Fahrrad für 800 Euro leisten?', 800, 'EUR', 'USD'],
         ['Чи можу я дозволити собі ноутбук за 20000 грн?', 20000, 'UAH', 'EUR'],
+        ['Чи можу я дозволити собі ноутбук за 20000 гривень?', 20000, 'UAH', 'EUR'],
+        ['Can I afford 500 pounds?', 500, 'GBP', 'EGP'],
+        ['Can I afford 500 yen?', 500, 'JPY', 'CNY'],
+        ['Can I afford 500 dollars?', 500, 'USD', 'CAD'],
+        ['Kann ich mir 500 Franken leisten?', 500, 'CHF', 'EUR'],
+        ['Puis-je payer 500 yens ?', 500, 'JPY', 'EUR'],
+        ['¿Puedo pagar 500 libras?', 500, 'GBP', 'EUR'],
         ['Puis-je payer 500 dollars ?', 500, 'USD', 'EUR'],
         ['¿Puedo pagar 500 dólares?', 500, 'USD', 'EUR']
     ] as const)('matches the stated currency in %s only to its own base currency', (question, price, currency, foreign) => {
         expect(acceptsPrice(question, price, currency)).toBe(true);
         expect(acceptsPrice(question, price, foreign)).toBe(false);
+    });
+
+    it.each([
+        ['Can I afford 500 Egyptian pounds?', 'GBP'],
+        ['Can I afford 500 Canadian dollars?', 'USD'],
+        ['Puis-je payer 500 dollars canadiens ?', 'USD'],
+        ['¿Puedo pagar 500 libras egipcias?', 'GBP'],
+        ['Чи можу я витратити 500 доларів США?', 'CAD'],
+        ['Kann ich mir 500 CFA-Franken leisten?', 'CHF']
+    ] as const)('does not treat a qualified foreign currency as a bare noun in %s', (question, currency) => {
+        expect(acceptsPrice(question, 500, currency)).toBe(false);
+    });
+
+    it('does not silently drop a foreign qualifier on a recurring deposit', () => {
+        const ask = { question: 'Can I save 500 Canadian dollars a month to reach $10,000?', baseCurrency: 'USD' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, monthly: 500 }, ask)).toBe(false);
+    });
+
+    it.each(['month', 'Monat', 'місяць', 'міс', 'mois', 'mes'])('binds a slash before %s to a monthly contribution', period => {
+        for (const separator of ['/', ' / ']) {
+            const amount = `200 EUR${separator}${period}`;
+            const ask = { question: `€10,000, ${amount}`, baseCurrency: 'EUR' };
+
+            expect(acceptsPrice(amount, 200)).toBe(false);
+            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, monthly: 200 }, ask)).toBe(true);
+            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, ask)).toBe(false);
+        }
     });
 
     it('does not truncate a hyphenated magnitude in the base currency', () => {
@@ -87,6 +122,12 @@ describe('hasSupportedFinanceScenario', () => {
     });
 
     it.each([
+        'Can I afford €200 quarterly?',
+        'Can I afford €200 / quarter?',
+        'Kann ich mir 200 € pro Quartal leisten?',
+        'Можу витрачати 200 € щокварталу?',
+        'Puis-je payer 200 € par trimestre ?',
+        '¿Puedo pagar una cuota trimestral de 200 €?',
         'Can I afford €200 a week for childcare?',
         'Can I afford €200 extra each day?',
         'Can I afford a yearly fee of €200?',
