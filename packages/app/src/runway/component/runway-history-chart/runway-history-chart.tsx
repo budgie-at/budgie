@@ -49,7 +49,7 @@ export const RunwayHistoryChart = ({ series, burn }: Props) => {
         (peak, row) => (isDefined(peak) && peak.expense >= row.expense ? peak : row),
         null
     );
-    const maxValue = series.reduce((maximum, row) => Math.max(maximum, row.expense, row.income), 0);
+    const maxValue = series.reduce((maximum, row) => Math.max(maximum, row.expense, row.income), burn);
     const hasSpike = isDefined(peakRow) && isPositiveNumber(burn) && peakRow.expense > SPIKE_MULTIPLIER * burn;
     const slotWidth = RUNWAY_HISTORY_PLOT_WIDTH / Math.max(series.length, 1);
     const barWidth = Math.min(MAX_BAR_WIDTH, Math.max((slotWidth * (1 - SLOT_GUTTER_RATIO) - RUNWAY_HISTORY_BAR_GAP) / 2, MIN_BAR_WIDTH));

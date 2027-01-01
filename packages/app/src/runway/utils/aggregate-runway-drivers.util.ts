@@ -47,7 +47,7 @@ export const aggregateRunwayDrivers = (
             }
         });
 
-        const oneOffAmounts = spikeExcess(monthlyAmounts);
+        const oneOffAmounts = spikeExcess(monthlyAmounts, weights.at(-1) ?? 0);
         const averageAmount = weightedMean(monthlyAmounts, weights);
         const averageOneOffAmount = weightedMean(oneOffAmounts, weights);
 

@@ -1,3 +1,4 @@
+import { RUNWAY_WINDOW_MONTHS } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 
 import { RUNWAY_MINIMUM_MONTHS } from '../src/runway/constant/runway-minimum-months.constant';
@@ -55,21 +56,21 @@ const householdSeries = buildSeries(householdExpenses.map(expense => ({ income: 
 
 describe('spikeExcess', () => {
     it('treats a single purchase as entirely one-off', () => {
-        expect(spikeExcess([0, 0, 0, 0, 900, 0])).toStrictEqual([0, 0, 0, 0, 900, 0]);
+        expect(spikeExcess([0, 0, 0, 0, 900, 0], 1)).toStrictEqual([0, 0, 0, 0, 900, 0]);
     });
 
     it('keeps steady, every-other-month and noisy recurring spending', () => {
-        expect(spikeExcess([2621, 1799, 2621, 2621, 2621, 2621])).toStrictEqual([0, 0, 0, 0, 0, 0]);
-        expect(spikeExcess([400, 0, 500, 0, 500, 0])).toStrictEqual([0, 0, 0, 0, 0, 0]);
-        expect(spikeExcess([654, 3023, 2749, 909, 1689, 1320])).toStrictEqual([0, 0, 0, 0, 0, 0]);
+        expect(spikeExcess([2621, 1799, 2621, 2621, 2621, 2621], 1)).toStrictEqual([0, 0, 0, 0, 0, 0]);
+        expect(spikeExcess([400, 0, 500, 0, 500, 0], 1)).toStrictEqual([0, 0, 0, 0, 0, 0]);
+        expect(spikeExcess([654, 3023, 2749, 909, 1689, 1320], 1)).toStrictEqual([0, 0, 0, 0, 0, 0]);
     });
 
     it('does not cut a bill paid two months at once', () => {
-        expect(spikeExcess([1000, 0, 2000, 1000, 1000, 1000])).toStrictEqual([0, 0, 0, 0, 0, 0]);
+        expect(spikeExcess([1000, 0, 2000, 1000, 1000, 1000], 1)).toStrictEqual([0, 0, 0, 0, 0, 0]);
     });
 
     it('removes only the part of a month above the robust fence', () => {
-        const excess = spikeExcess([100, 100, 100, 100, 1000, 100]);
+        const excess = spikeExcess([100, 100, 100, 100, 1000, 100], 1);
 
         expect(excess.slice(0, 4)).toStrictEqual([0, 0, 0, 0]);
         expect(excess[4]).toBeCloseTo(600);
@@ -78,11 +79,11 @@ describe('spikeExcess', () => {
     it('keeps a bill that started recently as regular spending in a long history', () => {
         const values = [...Array.from({ length: 20 }, () => 0), 1000, 1000, 1000, 1000];
 
-        expect(spikeExcess(values)).toStrictEqual(values.map(() => 0));
+        expect(spikeExcess(values, 1)).toStrictEqual(values.map(() => 0));
     });
 
     it('returns no excess for an empty series', () => {
-        expect(spikeExcess([])).toStrictEqual([]);
+        expect(spikeExcess([], 1)).toStrictEqual([]);
     });
 });
 
@@ -209,7 +210,7 @@ describe('computeRunway', () => {
         expect(typical.netStandardDeviation).toBeCloseTo(0);
     });
 
-    it('measures the month-to-month spread of net as a sample standard deviation', () => {
+    it('measures the month-to-month spread of net as a weighted standard deviation', () => {
         const computation = compute(
             buildSeries([
                 { income: 1000, expense: 900 },
@@ -224,27 +225,35 @@ describe('computeRunway', () => {
         const net = average([100, -100, 100, -100]);
 
         expect(computation.net).toBeCloseTo(net);
-        expect(computation.netStandardDeviation).toBeCloseTo(Math.sqrt((2 * (100 - net) ** 2 + 2 * (-100 - net) ** 2) / 3));
+        expect(computation.netStandardDeviation).toBeCloseTo(Math.sqrt(average([100, -100, 100, -100].map(value => (value - net) ** 2))));
     });
 
-    it('does not jump when a new month starts, even when the finished month was unusual', () => {
-        const history = buildSeries(Array.from({ length: 6 }, () => ({ income: 1000, expense: 2000 })));
-        const before = computeRunway({
-            series: history.slice(0, 5),
-            liquid: LIQUID,
-            irregularMonthlyAmounts: [],
-            isAllIn: true,
-            referenceDate: new Date(2026, 5, 30)
-        });
-        const after = computeRunway({
-            series: [...history.slice(0, 5), { month: '2026-06', income: 9000, expense: 2000 }],
-            liquid: LIQUID,
-            irregularMonthlyAmounts: [],
-            isAllIn: true,
-            referenceDate: new Date(2026, 6, 1)
-        });
+    [
+        { name: 'an unusual month just ended', nets: [...Array.from({ length: 5 }, () => -1000), 8000], isAllIn: true },
+        { name: 'an unusual month leaves a full window', nets: [30_000, ...Array.from({ length: 24 }, () => -500)], isAllIn: true },
+        { name: 'a one-off becomes recurring', nets: [1, 1, 1, 1, 1001, 1001, 1001].map(income => income - 400), isAllIn: false }
+    ].forEach(({ name, nets, isAllIn }) => {
+        it(`does not jump on the first of a month when ${name}`, () => {
+            const series = nets.map((net, index) => ({ month: String(index), income: net + 2000, expense: 2000 }));
+            const input = { liquid: LIQUID, irregularMonthlyAmounts: [], isAllIn };
+            const before = computeRunway({
+                ...input,
+                series: series.slice(0, -1).slice(-RUNWAY_WINDOW_MONTHS),
+                referenceDate: new Date(2026, 5, 30)
+            });
+            const after = computeRunway({ ...input, series: series.slice(-RUNWAY_WINDOW_MONTHS), referenceDate: new Date(2026, 6, 1) });
 
-        expect(after.runwayMonths).toBeCloseTo(before.runwayMonths ?? 0);
+            expect(Math.abs(after.net - before.net)).toBeLessThan(60);
+        });
+    });
+
+    it('keeps an exact number of months exact on every day', () => {
+        const input = { series: buildSeries(Array.from({ length: 3 }, () => ({ income: 0, expense: 1_000_000_000 }))), isAllIn: true };
+        const monthsOn = (day: number) =>
+            computeRunway({ ...input, liquid: 60_000_000_000, irregularMonthlyAmounts: [], referenceDate: new Date(2026, 6, day) });
+
+        expect([1, 2, 15, 31].map(day => monthsOn(day).runwayMonths)).toStrictEqual([60, 60, 60, 60]);
+        expect([1, 2, 15, 31].every(day => monthsOn(day).runsOutAt !== null)).toBe(true);
     });
 
     it('follows recent months more than old ones', () => {

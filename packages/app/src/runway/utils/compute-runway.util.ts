@@ -13,6 +13,7 @@ const AVERAGE_DAYS_PER_MONTH = 30.4375;
 const MILLISECONDS_PER_DAY = 86_400_000;
 const MILLISECONDS_PER_MONTH = AVERAGE_DAYS_PER_MONTH * MILLISECONDS_PER_DAY;
 const MAX_FORESEEABLE_MONTHS = 60;
+const ROUNDING_PRECISION = 1_000_000;
 
 const runsOutDate = (referenceDate: Date, months: number | null): Date | null =>
     isDefined(months) && months <= MAX_FORESEEABLE_MONTHS ? new Date(referenceDate.getTime() + months * MILLISECONDS_PER_MONTH) : null;
@@ -22,14 +23,14 @@ export const computeRunway = (params: ComputeRunwayParams): RunwayComputationInt
     const rows = series.length < RUNWAY_MINIMUM_MONTHS ? [] : series;
     const weights = runwayMonthWeights(rows.length, referenceDate);
     const incomes = rows.map(row => row.income);
-    const oneOffIncomes = isAllIn ? [] : spikeExcess(incomes);
+    const oneOffIncomes = isAllIn ? [] : spikeExcess(incomes, weights.at(-1) ?? 0);
     const typicalIncomes = incomes.map((amount, index) => amount - (oneOffIncomes.at(index) ?? 0));
     const typicalExpenses = rows.map((row, index) => row.expense - (isAllIn ? 0 : (irregularMonthlyAmounts.at(index) ?? 0)));
     const burn = weightedMean(typicalExpenses, weights);
     const income = weightedMean(typicalIncomes, weights);
     const net = income - burn;
     const netSeries = typicalIncomes.map((amount, index) => amount - typicalExpenses[index]);
-    const monthsLeft = net < 0 ? Math.max(liquid, 0) / Math.abs(net) : null;
+    const monthsLeft = net < 0 ? Math.round((Math.max(liquid, 0) / Math.abs(net)) * ROUNDING_PRECISION) / ROUNDING_PRECISION : null;
 
     return {
         burn,
@@ -38,10 +39,12 @@ export const computeRunway = (params: ComputeRunwayParams): RunwayComputationInt
         liquid,
         runwayMonths: isDefined(monthsLeft) ? Math.min(monthsLeft, MAX_FORESEEABLE_MONTHS) : null,
         runsOutAt: runsOutDate(referenceDate, monthsLeft),
-        netStandardDeviation:
-            netSeries.length > 1
-                ? Math.sqrt(netSeries.reduce((total, value) => total + (value - net) ** 2, 0) / (netSeries.length - 1))
-                : 0,
+        netStandardDeviation: Math.sqrt(
+            weightedMean(
+                netSeries.map(value => (value - net) ** 2),
+                weights
+            )
+        ),
         monthsUsed: series.length,
         isPositive: net >= 0
     };
