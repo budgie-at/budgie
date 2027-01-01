@@ -266,6 +266,24 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
+    it.effect('checks the displayed currency symbol against the selected instrument', () =>
+        Effect.gen(function* () {
+            const tool = makeFinanceToolDefinition(FinanceChatToolEnum.MONEY_CHECK, 'Price', Schema.Struct({ price: Schema.Finite }), () =>
+                Effect.succeed(makeResult({ summary: [{ key: 'price', value: '¥500' }] }))
+            );
+            const call = { name: tool.name, argumentsJson: '{"price":500}' };
+            const scripted = makeScriptedModel(makeToolCallingRespond([call], []));
+            const events = yield* runAsk(scripted, [tool], {
+                ...ASK_INPUT,
+                question: 'Can I afford ¥500?',
+                baseCurrency: 'CNY',
+                baseCurrencySymbol: '¥'
+            });
+
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ tool: tool.name }] });
+        })
+    );
+
     it.effect('asks to omit the model number when the price is ambiguous', () =>
         Effect.gen(function* () {
             const tool = makeFinanceToolDefinition(FinanceChatToolEnum.MONEY_CHECK, 'Price', Schema.Struct({ price: Schema.Finite }), () =>
@@ -277,7 +295,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
             expect(events.at(-1)).toEqual({
                 type: FinanceChatEventEnum.ANSWER_DONE,
-                text: 'Use full amounts in your base currency. Leave out unrelated numbers, such as model numbers. If you have a savings deadline, give it in months.',
+                text: 'Enter each amount in full with the currency code EUR. Leave out unrelated numbers, such as model numbers. If you have a savings deadline, give it in months.',
                 sources: []
             });
         })
@@ -296,7 +314,8 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const scripted = makeScriptedModel(makeToolCallingRespond([call], outputs));
             const events = yield* runAsk(scripted, [tool], {
                 ...ASK_INPUT,
-                question: 'Wie lange dauert es, 1.200 € zu sparen?',
+                question: 'Wie lange dauert es, 1.200 CHF zu sparen?',
+                baseCurrency: 'CHF',
                 language: LanguageEnum.DE
             });
 
@@ -304,7 +323,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             expect(events.slice(1)).toEqual([
                 {
                     type: FinanceChatEventEnum.ANSWER_DONE,
-                    text: 'Gib alle Beträge vollständig in deiner Basiswährung an. Lass unnötige Zahlen wie Modellnummern weg. Wenn du eine Frist zum Sparen hast, gib sie in Monaten an.',
+                    text: 'Gib alle Beträge vollständig mit dem Währungscode CHF an. Lass unnötige Zahlen wie Modellnummern weg. Wenn du eine Frist zum Sparen hast, gib sie in Monaten an.',
                     sources: []
                 }
             ]);

@@ -667,7 +667,7 @@ describe('FinanceChatConversationService', () => {
         }).pipe(Effect.provide(testLayer(neverEnding, [], sessionClosed)));
     });
 
-    it.effect('forwards the user settings language to FinanceChatService.ask', () => {
+    it.effect('forwards the language, base currency and display symbol to FinanceChatService.ask', () => {
         const inputs: FinanceChatAskInterface[] = [];
         const ask = (input: FinanceChatAskInterface) => {
             inputs.push(input);
@@ -682,7 +682,7 @@ describe('FinanceChatConversationService', () => {
             yield* settle;
 
             expect(inputs).toHaveLength(1);
-            expect(inputs[0]?.language).toBe(DEFAULT_SETTINGS.language);
+            expect(inputs[0]).toMatchObject({ language: DEFAULT_SETTINGS.language, baseCurrency: 'USD', baseCurrencySymbol: '$' });
         }).pipe(Effect.provide(testLayer(ask)));
     });
 });
