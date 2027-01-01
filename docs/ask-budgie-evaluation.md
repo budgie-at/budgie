@@ -180,7 +180,7 @@ The text columns use the baseline rule. Both answers to #8 listed all six monthl
 
 - The 32-question set, its fixture seeding and a trace recorder are not committed.
 - `finance-chat-qwen-eval.test.ts` (set `FINANCE_CHAT_EVAL_URL`) checks the first tool selected by the model for a smaller set of paraphrased questions on a different fixture. The starter routes have separate registration tests across all five languages.
-- `makeLlamaServerFinanceChatModel` allows five rounds instead of three tool calls, sends no stop tokens, estimates token counts and has no truncation, context or argument-error handling.
+- `makeLlamaServerFinanceChatModel` uses the same three-call limit as the app. It estimates token counts, sends no stop tokens and does not simulate the native adapter’s truncation or context errors.
 - There is no Apple host.
 - `it.effect` runs on a test clock, so the 30 s and 90 s timeouts are not exercised.
 - Nothing measures `llama.rn`, phone speed or memory.

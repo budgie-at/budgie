@@ -1,11 +1,7 @@
 import { vi } from 'bun:test';
 
 import { AiLanguageModelEnum, DEFAULT_SETTINGS, SettingsRepository } from '@budgie/contracts';
-import {
-    APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
-    BUDGIE_LITE_FINANCE_CHAT_PROFILE,
-    UnsupportedLanguageError
-} from '@budgie/finance-chat';
+import { APPLE_FOUNDATION_FINANCE_CHAT_PROFILE, BUDGIE_LITE_FINANCE_CHAT_PROFILE, UnsupportedLanguageError } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
