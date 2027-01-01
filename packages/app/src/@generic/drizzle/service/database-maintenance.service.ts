@@ -1,6 +1,5 @@
 /* oxlint-disable lingui/no-unlocalized-strings */
 import { Db, SyncRecordRepository, YIELD_TO_UI } from '@budgie/contracts';
-import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -83,7 +82,7 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
                 yield* withFileTempStore(vacuumWhenFragmented());
                 yield* $primary.$client.unsafe('PRAGMA optimize').raw;
                 yield* vectorExit;
-            }, SqliteClient.withAsyncQuery),
+            }),
             packSyncRecords: Effect.fn('DatabaseMaintenanceService.packSyncRecords')(function* () {
                 let lastRowId: number | null = 0;
 
@@ -92,7 +91,7 @@ export class DatabaseMaintenanceService extends Context.Service<DatabaseMaintena
 
                     yield* workload.awaitBackgroundAllowed;
                     lastRowId = yield* workload
-                        .run(SqliteClient.withAsyncQuery(syncRecordRepository.packStoredChunk(afterRowId)))
+                        .run(syncRecordRepository.packStoredChunk(afterRowId))
                         .pipe(Effect.catchCauseIf(Cause.hasInterruptsOnly, () => Effect.succeed(afterRowId)));
                     yield* YIELD_TO_UI;
                 }

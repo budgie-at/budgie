@@ -17,6 +17,7 @@ import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Order from 'effect/Order';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
@@ -186,15 +187,13 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             return matchingRules;
         };
 
-        const matchInBatches = <Input, Output, E, R>(
-            inputs: readonly Input[],
-            matchBatch: (batch: readonly Input[]) => Effect.Effect<readonly Output[], E, R>
+        const forEachBatch = <Item, Output, E, R>(
+            items: readonly Item[],
+            batchSize: number,
+            runBatch: (batch: Item[]) => Effect.Effect<Output, E, R>
         ) =>
-            Effect.map(
-                Effect.forEach(Arr.chunksOf(inputs, RULE_MATCH_BATCH_SIZE), (batch, index) =>
-                    index > 0 ? Effect.andThen(YIELD_TO_UI, matchBatch(batch)) : matchBatch(batch)
-                ),
-                Arr.flatten
+            Effect.forEach(Arr.chunksOf(items, batchSize), (batch, index) =>
+                index > 0 ? Effect.andThen(YIELD_TO_UI, runBatch(batch)) : runBatch(batch)
             );
 
         const findMatchingRulesByIndex = Effect.fnUntraced(function* (
@@ -204,7 +203,7 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             const mccCodeMap = yield* buildMccCodeMapIfNeeded(rules, transactionInputs);
             const compiledRules = compileRulesWithEntities(rules);
 
-            return yield* matchInBatches(transactionInputs, batch =>
+            const matchedBatches = yield* forEachBatch(transactionInputs, RULE_MATCH_BATCH_SIZE, batch =>
                 Effect.sync(() =>
                     batch.map(input =>
                         matchCompiledRulesForSnapshot(
@@ -214,6 +213,8 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                     )
                 )
             );
+
+            return matchedBatches.flat();
         });
 
         const applyMatches = Effect.fnUntraced(function* (matches: RuleTransactionMatchInterface[]) {
@@ -225,15 +226,8 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
 
             const hasTransferConversions = nonEmptyMatches.some(match => hasPostCreateRuleAction(match.matchingRules));
             const batchSize = hasTransferConversions ? RULE_BATCH_SIZE : RULE_SET_BATCH_SIZE;
-            const batches = Arr.chunksOf(nonEmptyMatches, batchSize);
 
-            for (const [index, batch] of batches.entries()) {
-                if (index > 0) {
-                    yield* YIELD_TO_UI;
-                }
-
-                yield* applyMatchedRulesInBatch(batch);
-            }
+            yield* forEachBatch(nonEmptyMatches, batchSize, applyMatchedRulesInBatch);
         });
 
         const applyRulesToTransactions = Effect.fn('RuleEngineService.applyRulesToTransactions')(function* (
@@ -304,7 +298,9 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
                           }))
                       );
 
-            yield* Effect.flatMap(matchInBatches(transactionIds, matchBatch), applyMatches);
+            const matchedBatches = yield* forEachBatch(Arr.sort(transactionIds, Order.Number), RULE_MATCH_BATCH_SIZE, matchBatch);
+
+            yield* applyMatches(matchedBatches.flat());
         });
 
         const applyCreateSafeRuleActionsToInput = (
@@ -427,13 +423,8 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
 
         const applyRuleToMatchingTransactionBatch = Effect.fn('RuleEngineService.applyRuleToMatchingTransactionBatch')(function* (
             batchIds: number[],
-            actions: RuleActionEntityInterface[],
-            shouldYield: boolean
+            actions: RuleActionEntityInterface[]
         ) {
-            if (shouldYield) {
-                yield* YIELD_TO_UI;
-            }
-
             return yield* applyRuleActionsToTransactionBatch(batchIds, actions).pipe(
                 Effect.as(0),
                 Effect.catchCause(cause => Effect.as(Effect.logError(cause), batchIds.length))
@@ -445,8 +436,8 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             actions: RuleActionEntityInterface[]
         ) {
             const batchSize = hasConvertToTransferAction(actions) ? RULE_BATCH_SIZE : RULE_SET_BATCH_SIZE;
-            const failedCounts = yield* Effect.forEach(Arr.chunksOf(matchingIds, batchSize), (batchIds, index) =>
-                applyRuleToMatchingTransactionBatch(batchIds, actions, index > 0)
+            const failedCounts = yield* forEachBatch(matchingIds, batchSize, batchIds =>
+                applyRuleToMatchingTransactionBatch(batchIds, actions)
             );
 
             return failedCounts.reduce((total, failed) => total + failed, 0);

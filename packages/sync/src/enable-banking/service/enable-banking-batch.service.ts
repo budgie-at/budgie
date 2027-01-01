@@ -119,45 +119,48 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
             return { balanceSnapshot, transactions };
         });
 
-        const commitNewTransactions = Effect.fnUntraced(function* (transactions: SyncTransactionInterface[], accountId: number) {
-            if (!isNotEmptyArray(transactions)) {
-                return 0;
-            }
+        const commitNewTransactions = Effect.fnUntraced(
+            function* (transactions: SyncTransactionInterface[], accountId: number) {
+                if (!isNotEmptyArray(transactions)) {
+                    return 0;
+                }
 
-            const existingIds = yield* transactionRepository.findIdMapByExternalSource(provider, [accountId]);
-            const deletedExternalIds = yield* transactionRepository.findDeletedExternalIdsByExternalSource(provider, [accountId]);
-            const deletedIds = new Set(deletedExternalIds);
-            const newTransactions = transactions.filter(transaction => !existingIds.has(transaction.id) && !deletedIds.has(transaction.id));
-            if (!isNotEmptyArray(newTransactions)) {
-                return 0;
-            }
+                const existingIds = yield* transactionRepository.findIdMapByExternalSource(provider, [accountId]);
+                const deletedExternalIds = yield* transactionRepository.findDeletedExternalIdsByExternalSource(provider, [accountId]);
+                const deletedIds = new Set(deletedExternalIds);
+                const newTransactions = transactions.filter(transaction => !existingIds.has(transaction.id) && !deletedIds.has(transaction.id));
+                if (!isNotEmptyArray(newTransactions)) {
+                    return 0;
+                }
 
-            const prepared = yield* ruleEngineService.prepareCreateInputsForRules(
-                newTransactions.map(transaction =>
-                    mapBankTransactionToCreateInput(
-                        transaction,
-                        accountId,
-                        mccCategoryLookupMap.get(String(transaction.mcc)) ?? null,
-                        provider
+                const prepared = yield* ruleEngineService.prepareCreateInputsForRules(
+                    newTransactions.map(transaction =>
+                        mapBankTransactionToCreateInput(
+                            transaction,
+                            accountId,
+                            mccCategoryLookupMap.get(String(transaction.mcc)) ?? null,
+                            provider
+                        )
                     )
-                )
-            );
-            const created = yield* transactionService.bulkCreate(prepared.transactionInputs);
-            const ruleTransactionIds = prepared.postCreateIndexes.map(index => created[index]?.id).filter(isDefined);
-            if (isNotEmptyArray(ruleTransactionIds)) {
-                yield* syncWorkload.enqueueRuleApplication(
-                    ruleTransactionIds,
-                    prepared.postCreateIndexes.map(index => prepared.transactionInputs[index]).filter(isDefined)
                 );
-            }
+                const created = yield* transactionService.bulkCreate(prepared.transactionInputs);
+                const ruleTransactionIds = prepared.postCreateIndexes.map(index => created[index]?.id).filter(isDefined);
+                if (isNotEmptyArray(ruleTransactionIds)) {
+                    yield* syncWorkload.enqueueRuleApplication(
+                        ruleTransactionIds,
+                        prepared.postCreateIndexes.map(index => prepared.transactionInputs[index]).filter(isDefined)
+                    );
+                }
 
-            const consolidationScope = buildConsolidationScopeFromTransactions(created);
-            if (isDefined(consolidationScope)) {
-                yield* syncWorkload.enqueueTransferConsolidation(consolidationScope);
-            }
+                const consolidationScope = buildConsolidationScopeFromTransactions(created);
+                if (isDefined(consolidationScope)) {
+                    yield* syncWorkload.enqueueTransferConsolidation(consolidationScope);
+                }
 
-            return created.length;
-        });
+                return created.length;
+            },
+            Effect.uninterruptible
+        );
 
         const resolveKeepFromMs = (startMs: number, limitAt: Date | null): number => {
             const keepFromMs = Math.max(startMs, limitAt?.getTime() ?? 0);

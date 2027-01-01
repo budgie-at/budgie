@@ -77,7 +77,7 @@ const runImportCsv = (columnMap: ImporterColumnMapInterface, csvText: string) =>
             const ruleApplicationDrainerService = yield* RuleApplicationDrainerService;
 
             yield* YIELD_TO_UI;
-            const { transactionIds, transactions, rowErrors } = yield* (yield* Workload).runUser(
+            const { transactionIds, transactions, rowErrors } = yield* (yield* Workload).runForeground(
                 importerService.replaceAll(columnMap, csvText)
             );
             yield* ruleApplicationDrainerService.enqueueTransactions(transactionIds, transactions);
