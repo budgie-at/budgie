@@ -1,6 +1,4 @@
-import { buildTransferFeeEntries } from '@app/transaction/utils/build-transfer-fee-entries.util';
-import { buildTransferFormEntries } from '@app/transaction/utils/build-transfer-form-entries.util';
-import { CategorySourceEnum, convertFromMicroUnits, SYNC_SHARING_ID, TransactionRepository } from '@budgie/contracts';
+import { CategorySourceEnum, SYNC_SHARING_ID } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -9,8 +7,6 @@ import * as TestClock from 'effect/testing/TestClock';
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { makeFamilyZone, openOwnDevices, openOwnFamily, settleOwnDevices } from '../../harness/cloud/own-devices';
 import { deliver, expectNeverPublished, foldBothWays, publishBeforeAccount, splitByAccount } from '../../harness/cloud/own-steps';
-
-import type { OwnDevice } from '../../harness/cloud/own-devices';
 
 const COMMENTS = `SELECT COALESCE(comment, '') AS value FROM transactions WHERE deleted_at IS NULL ORDER BY external_id`;
 
@@ -26,31 +22,6 @@ it.effect('edits of different parts on two phones both hold', () =>
         expect(yield* tablet.state).toEqual(yield* phone.state);
     })
 );
-
-const saveTransfer = Effect.fnUntraced(function* (device: OwnDevice, from: string, to: string, destination: number = EDITED_AMOUNT) {
-    const [id] = yield* device.column<number>('SELECT id AS value FROM transactions');
-    const fromAccountId = yield* device.accountId(from);
-    const toAccountId = yield* device.accountId(to);
-
-    yield* device.onServices(
-        Effect.gen(function* () {
-            const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
-            const stored = entries.map(entry => ({ ...entry, amount: convertFromMicroUnits(entry.amount) }));
-            const transfer = { fromAccountId, toAccountId, amount: convertFromMicroUnits(AMOUNT) };
-
-            yield* (yield* TransactionService).updateById(id, {
-                fromAccountId,
-                toAccountId,
-                exchangeRate: AMOUNT / destination,
-                tagIds: [],
-                entries: [
-                    ...buildTransferFormEntries(stored, transfer, convertFromMicroUnits(destination)),
-                    ...buildTransferFeeEntries(stored, transfer)
-                ]
-            });
-        })
-    );
-});
 
 const openTransferEditors = Effect.gen(function* () {
     const devices = yield* openOwnDevices(['a1', 'a2']);
@@ -78,10 +49,10 @@ for (const hasOperation of [true, false]) {
             yield* phone.run(`UPDATE transaction_entries SET to_iban = 'bank-iban', provider_balance = 123,
                 mcc_category_id = (SELECT MAX(id) FROM mcc_categories), exchange_rate = 1.2 WHERE type = 'CREDIT'`);
             yield* settle;
-            yield* saveTransfer(tablet, 'mono-from', 'Spare B', AMOUNT);
+            yield* tablet.saveTransfer('mono-from', 'Spare B', AMOUNT);
             yield* tablet.provide(tablet.own.absorb());
             yield* TestClock.adjust(1000);
-            yield* saveTransfer(phone, 'Spare A', 'mono-to', AMOUNT);
+            yield* phone.saveTransfer('Spare A', 'mono-to', AMOUNT);
             yield* phone.publish();
 
             const [original, moved] = phone.zone.history
@@ -122,7 +93,7 @@ for (const isFeeEdited of [false, true]) {
                 yield* phone.edit(`INSERT INTO transaction_entries (sync_id, type, account_id, transaction_id, amount, category_id)
                 SELECT 'fee', 'FEE', account_id, transaction_id, 1000000, 1 FROM transaction_entries WHERE type = 'DEBIT'`);
                 yield* settle;
-                yield* saveTransfer(tablet, 'mono-from', 'Spare B', AMOUNT);
+                yield* tablet.saveTransfer('mono-from', 'Spare B', AMOUNT);
 
                 if (isFeeEdited) {
                     yield* tablet.edit("UPDATE transaction_entries SET amount = 2000000 WHERE type = 'FEE'");
@@ -130,7 +101,7 @@ for (const isFeeEdited of [false, true]) {
 
                 yield* tablet.provide(tablet.own.absorb());
                 yield* TestClock.adjust(1000);
-                yield* saveTransfer(phone, 'Spare A', 'mono-to', AMOUNT);
+                yield* phone.saveTransfer('Spare A', 'mono-to', AMOUNT);
                 yield* settle;
 
                 for (const device of devices) {
@@ -166,11 +137,11 @@ const holdTransfer = Effect.fnUntraced(function* (isShared: boolean) {
     }
 
     yield* tablet.openAccount('Spare B');
-    yield* saveTransfer(tablet, 'mono-from', 'Spare B', AMOUNT);
+    yield* tablet.saveTransfer('mono-from', 'Spare B', AMOUNT);
     yield* tablet.provide(tablet.own.absorb());
     yield* TestClock.adjust(1000);
     yield* phone.openAccount('Spare A');
-    yield* saveTransfer(phone, 'Spare A', 'mono-to', AMOUNT);
+    yield* phone.saveTransfer('Spare A', 'mono-to', AMOUNT);
     yield* phone.publish();
 
     const { accounts, others } = splitByAccount(phone, tablet);
@@ -245,7 +216,7 @@ it.effect('changing the amount of a held transfer uses the later whole edit befo
         const { tablet, transfer, source, accounts, settle } = yield* holdTransfer(false);
 
         yield* TestClock.adjust(1000);
-        yield* saveTransfer(tablet, 'mono-from', 'Spare B');
+        yield* tablet.saveTransfer('mono-from', 'Spare B', EDITED_AMOUNT);
         yield* tablet.publish(100, true);
 
         const core = tablet.zone.records.get(transfer)?.record.doc['CORE']?.[0];
@@ -284,11 +255,11 @@ for (const { name, isTabletFirst, isDelayed, isCsv = false } of [
             yield* settle;
             yield* tablet.run('UPDATE settings SET default_instrument_id = 2');
             yield* tablet.openAccount('Spare B', 'EUR');
-            yield* saveTransfer(tablet, 'mono-from', 'Spare B');
+            yield* tablet.saveTransfer('mono-from', 'Spare B', EDITED_AMOUNT);
             yield* tablet.provide(tablet.own.absorb());
             yield* TestClock.adjust(1000);
             yield* phone.openAccount('Spare A');
-            yield* saveTransfer(phone, 'Spare A', 'mono-to');
+            yield* phone.saveTransfer('Spare A', 'mono-to', EDITED_AMOUNT);
 
             if (!isDelayed) {
                 yield* phone.archive('mono-from');

@@ -1,17 +1,12 @@
-import { buildTransferFeeEntries } from '@app/transaction/utils/build-transfer-fee-entries.util';
-import { buildTransferFormEntries } from '@app/transaction/utils/build-transfer-form-entries.util';
 import { TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
 import {
     BudgetCategoryLimitEntityTable,
-    convertFromMicroUnits,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     RuleActionTypeEnum,
-    SyncZoneRoleEnum,
-    TransactionRepository
+    SyncZoneRoleEnum
 } from '@budgie/contracts';
-import { TransactionService } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
@@ -201,29 +196,11 @@ const accountMoves: CaseInterface = {
 };
 const saveMove =
     (from: string, to: string, base: string): Step =>
-    (device, database = testDb) =>
-        Effect.gen(function* () {
-            yield* device.run('UPDATE settings SET default_instrument_id = (SELECT id FROM instruments WHERE code = ?)', base);
-            const [id] = yield* readsOf(database).column<number>('SELECT id AS value FROM transactions');
-            const accounts = { fromAccountId: yield* device.accountId(from), toAccountId: yield* device.accountId(to) };
-            const amount = convertFromMicroUnits(AMOUNT);
-
-            yield* device.onServices(
-                Effect.gen(function* () {
-                    const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
-                    const stored = entries.map(entry => ({ ...entry, amount: convertFromMicroUnits(entry.amount) }));
-
-                    yield* (yield* TransactionService).updateById(id, {
-                        ...accounts,
-                        tagIds: [],
-                        entries: [
-                            ...buildTransferFormEntries(stored, { ...accounts, amount }, amount),
-                            ...buildTransferFeeEntries(stored, accounts)
-                        ]
-                    });
-                })
-            );
-        });
+    device =>
+        Effect.andThen(
+            device.run('UPDATE settings SET default_instrument_id = (SELECT id FROM instruments WHERE code = ?)', base),
+            device.saveTransfer(from, to)
+        );
 const valuedMoves: CaseInterface = {
     ...accountMoves,
     seed: phone =>

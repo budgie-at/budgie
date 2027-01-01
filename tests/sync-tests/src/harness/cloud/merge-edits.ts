@@ -1,3 +1,5 @@
+import { buildTransferFeeEntries } from '@app/transaction/utils/build-transfer-fee-entries.util';
+import { buildTransferFormEntries } from '@app/transaction/utils/build-transfer-form-entries.util';
 import { assertStoredBalancesMatchLedger, TestSeedService } from '@budgie-at/test-kit';
 import { P2pTransferTitleResolver, RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
 import { CategorySourceEnum, convertFromMicroUnits, Db, ExternalSourceEnum, PRECISION, TransactionRepository } from '@budgie/contracts';
@@ -125,6 +127,28 @@ export const editsOf = (database: DB) => {
         run,
         edit,
         accountId,
+        saveTransfer: Effect.fnUntraced(function* (from: string, to: string, destination?: number) {
+            const id = yield* idOf('transactions');
+            const accounts = { fromAccountId: yield* accountId(from), toAccountId: yield* accountId(to) };
+
+            yield* onServices(
+                Effect.gen(function* () {
+                    const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
+                    const stored = entries.map(entry => ({ ...entry, amount: convertFromMicroUnits(entry.amount) }));
+                    const transfer = { ...accounts, amount: convertFromMicroUnits(AMOUNT) };
+
+                    yield* (yield* TransactionService).updateById(id, {
+                        ...accounts,
+                        ...(isDefined(destination) && { exchangeRate: AMOUNT / destination }),
+                        tagIds: [],
+                        entries: [
+                            ...buildTransferFormEntries(stored, transfer, convertFromMicroUnits(destination ?? AMOUNT)),
+                            ...buildTransferFeeEntries(stored, accounts)
+                        ]
+                    });
+                })
+            );
+        }),
         bank: (externalId: string, input: { readonly seconds?: number; readonly amount?: number; readonly mcc?: string } = {}) =>
             Effect.gen(function* () {
                 const { seconds = 0, amount = AMOUNT, mcc } = input;
