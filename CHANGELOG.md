@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.211.1](https://github.com/budgie-at/budgie/compare/v6.211.0...v6.211.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **app:** give every bottom sheet one floating frame and footer ([#2629](https://github.com/budgie-at/budgie/issues/2629)) ([de25099](https://github.com/budgie-at/budgie/commit/de25099f2497aa4b6c07450bf93b9e1d72e7777c))
+* keep payments and balances right when a card is replaced ([#2638](https://github.com/budgie-at/budgie/issues/2638)) ([8efa2b0](https://github.com/budgie-at/budgie/commit/8efa2b0d1a5181d14631ae94d730df5f11eac7a6))
+* repair the calendar, budget card, CSV import and backup restore ([#2635](https://github.com/budgie-at/budgie/issues/2635)) ([86bea2e](https://github.com/budgie-at/budgie/commit/86bea2efb33e5512992eb7f8b840fdffbbd88787))
+
 ## [6.211.0](https://github.com/budgie-at/budgie/compare/v6.210.2...v6.211.0) (2026-12-31)
 
 
