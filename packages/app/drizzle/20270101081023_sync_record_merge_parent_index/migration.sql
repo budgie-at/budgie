@@ -1,0 +1,1 @@
+CREATE INDEX `sync_record_merge_parent_idx` ON `sync_record` (json_extract(payload, '$.INTO[0].consolidationParentTransactionSyncId')) WHERE sync_zone IN ('OWN', 'WAITING');

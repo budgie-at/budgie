@@ -1,11 +1,11 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
+import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
-import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { Db } from '../../@generic/service/db.service';
 import { ARCHIVED_SYSTEM_FIELDS_PREFIX } from '../constant/archived-system-fields-prefix.constant';
@@ -19,7 +19,7 @@ import type { SyncRecordCreateEntityInterface } from '../entity/sync-record-crea
 import type { SyncRecordEntityInterface } from '../entity/sync-record-entity.interface';
 
 const KEY_QUERY_CHUNK_SIZE = 300;
-const UPSERT_CHUNK_SIZE = 100;
+const UPSERT_CHUNK_SIZE = 50;
 const PACK_CHUNK_SIZE = 10;
 
 const isKeyIn = (keys: readonly { readonly syncZone: string; readonly syncId: string }[]) =>
@@ -77,33 +77,34 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                 return;
             }
 
-            const now = yield* DateTime.nowAsDate;
-
+            const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
             yield* Effect.forEach(
                 Arr.chunksOf(inputs, UPSERT_CHUNK_SIZE),
                 chunk =>
-                    Db.query(db =>
-                        db
-                            .insert(SyncRecordEntityTable)
-                            .values(
-                                chunk.map(input => ({
-                                    ...input,
-                                    systemFields: input.systemFields ?? null,
-                                    payload: input.payload ?? null,
-                                    schemaVersion: input.schemaVersion ?? 1,
-                                    updatedAt: now
-                                }))
+                    Db.mutation(
+                        { type: 'insert', tables: ['sync_record'] },
+                        Db.query(db =>
+                            db.$client.unsafe(
+                                `INSERT INTO sync_record (sync_zone, sync_id, record_type, system_fields, payload, schema_version, updated_at)
+                                SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'),
+                                    json_extract(value, '$[4]'), json_extract(value, '$[5]'), ?2 FROM json_each(?1) WHERE true
+                                ON CONFLICT (sync_zone, sync_id) DO UPDATE SET record_type = excluded.record_type, system_fields = excluded.system_fields,
+                                    payload = excluded.payload, schema_version = excluded.schema_version, updated_at = excluded.updated_at`,
+                                [
+                                    JSON.stringify(
+                                        chunk.map(({ syncZone, syncId, recordType, systemFields, payload, schemaVersion }) => [
+                                            syncZone,
+                                            syncId,
+                                            recordType,
+                                            isDefined(systemFields) ? packSystemFields(systemFields) : null,
+                                            payload ?? null,
+                                            schemaVersion ?? 1
+                                        ])
+                                    ),
+                                    now
+                                ]
                             )
-                            .onConflictDoUpdate({
-                                target: [SyncRecordEntityTable.syncZone, SyncRecordEntityTable.syncId],
-                                set: {
-                                    recordType: sql`excluded.record_type`,
-                                    systemFields: sql`excluded.system_fields`,
-                                    payload: sql`excluded.payload`,
-                                    schemaVersion: sql`excluded.schema_version`,
-                                    updatedAt: sql`excluded.updated_at`
-                                }
-                            })
+                        )
                     ),
                 { discard: true }
             );

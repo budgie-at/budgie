@@ -98,8 +98,10 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
 
         const isSwitched = (): boolean => isOwnZoneName(zones.get(PERSONAL_SYNC_ZONE)?.zoneName);
 
+        const locked = <A, E, R>(effect: Effect.Effect<A, E, R>) => lock.withPermits(1)(host.withAsyncSql(effect));
+
         const lockedEvent = <A, E, R>(effect: Effect.Effect<A, E, R>, event: ICloudScopedEvent) =>
-            lock.withPermits(1)(
+            locked(
                 Effect.suspend(() => {
                     const run = runByEvent.get(event);
 
@@ -196,7 +198,7 @@ export class CloudSyncSessionState extends Context.Service<CloudSyncSessionState
                             : stateStore.update({ restorePhase: CloudSyncRestorePhaseEnum.NONE })
                     )
                 ),
-            locked: lock.withPermits(1),
+            locked,
             lockedEvent,
             lockedBatch: <A, E, R>(effect: Effect.Effect<A, E, R>, event: ICloudScopedEvent) =>
                 lockedEvent(

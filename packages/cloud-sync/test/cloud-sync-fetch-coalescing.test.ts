@@ -67,6 +67,7 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
 
     const hostLayer = Layer.mock(CloudSyncHost, {
         deviceName: 'test-device',
+        withAsyncSql: effect => effect,
         publishStatus: status =>
             Effect.sync(() => {
                 publishedStatuses.push(status);

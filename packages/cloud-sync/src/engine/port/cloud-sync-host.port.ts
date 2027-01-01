@@ -9,6 +9,7 @@ export class CloudSyncHost extends Context.Service<
     CloudSyncHost,
     {
         readonly deviceName: string;
+        readonly withAsyncSql: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
         readonly isForeground: Effect.Effect<boolean>;
         readonly foregroundChanges: Stream.Stream<boolean>;
         readonly publishStatus: (status: CloudSyncStatusInterface) => Effect.Effect<void>;

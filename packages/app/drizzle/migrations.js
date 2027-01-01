@@ -46,6 +46,7 @@ import m0042 from './20261211201725_drop_redundant_entry_indexes/migration.sql';
 import m0043 from './20261211204406_perf_wave3_query_indexes/migration.sql';
 import m0044 from './20261212055248_perf_wave5_query_indexes/migration.sql';
 import m0045 from './20261221105930_rejected_transaction_groups/migration.sql';
+import m0046 from './20270101081023_sync_record_merge_parent_index/migration.sql';
 
   export default {
     migrations: {
@@ -94,7 +95,8 @@ import m0045 from './20261221105930_rejected_transaction_groups/migration.sql';
 "20261211201725_drop_redundant_entry_indexes": m0042,
 "20261211204406_perf_wave3_query_indexes": m0043,
 "20261212055248_perf_wave5_query_indexes": m0044,
-"20261221105930_rejected_transaction_groups": m0045
+"20261221105930_rejected_transaction_groups": m0045,
+"20270101081023_sync_record_merge_parent_index": m0046
 }
   }
   
