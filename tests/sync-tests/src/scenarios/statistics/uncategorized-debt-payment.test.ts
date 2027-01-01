@@ -29,6 +29,27 @@ const seedCashExpense = Effect.fnUntraced(function* (accountId: number, title: s
 });
 
 describe('uncategorized payments linked to a debt', () => {
+    it.effect.each([
+        { debtType: null, hasDebtPayments: false },
+        { debtType: AccountDebtTypeEnum.INSTALLMENT, hasDebtPayments: false },
+        { debtType: AccountDebtTypeEnum.BORROW, hasDebtPayments: true }
+    ])('marks the uncategorized total when it includes a $debtType repayment', ({ debtType, hasDebtPayments }) =>
+        Effect.gen(function* () {
+            const cash = yield* seed.account({ title: 'Cash', externalId: 'debt-total-cash' });
+            yield* seedCashExpense(cash.id, 'Plain', null);
+            yield* seedCashExpense(cash.id, 'Payment', debtType);
+            const statisticsRepository = yield* StatisticsRepository;
+
+            const rows = yield* statisticsRepository.getExpenseByCategoryQuery(
+                DEFAULT_TRANSACTION_FILTER,
+                cash.instrumentId,
+                LanguageEnum.EN
+            );
+
+            expect(rows).toMatchObject([{ category: null, amount: 2 * PRECISION, hasDebtPayments }]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('counts what the inbox offers: instalment parts, but no borrowed or lent repayments', () =>
         Effect.gen(function* () {
             const cash = yield* seed.account({ title: 'Cash', externalId: 'debt-counter-cash' });

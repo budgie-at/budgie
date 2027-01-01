@@ -2682,6 +2682,10 @@ msgstr "Budgie backs up to iCloud automatically. Your first backup appears here.
 msgid "Budgie brings in the last month of history, then asks Monobank for new transactions when you open the app."
 msgstr "Budgie brings in the last month of history, then asks Monobank for new transactions when you open the app."
 
+#: src/sync/hook/use-quick-import.hook.ts
+msgid "Budgie can't read this file. Export the statement from your bank again and pick the new file."
+msgstr "Budgie can't read this file. Export the statement from your bank again and pick the new file."
+
 #: src/auth/components/forgot-pin-sheet/forgot-pin-sheet.tsx
 msgid "Budgie can't reset your PIN"
 msgstr "Budgie can't reset your PIN"
@@ -8882,6 +8886,8 @@ msgid "PrivatBank (XLSX)"
 msgstr "PrivatBank (XLSX)"
 
 #: src/transaction/components/transaction-private-account-row/transaction-private-account-row.tsx
+#: src/transaction/components/transaction-transfer-accounts-row/transaction-transfer-accounts-row.tsx
+#: src/transaction/hook/use-transaction-subtitle-segments.hook.ts
 msgid "Private account"
 msgstr "Private account"
 
@@ -11693,6 +11699,10 @@ msgstr "Unavailable"
 #: src/transaction/hook/use-transaction-subtitle-segments.hook.ts
 msgid "Uncategorized"
 msgstr "Uncategorized"
+
+#: src/category/components/stats-by-categories/stats-by-categories.tsx
+msgid "Uncategorized includes payments on money you lent or borrowed. They need no category."
+msgstr "Uncategorized includes payments on money you lent or borrowed. They need no category."
 
 #: src/account/component/home-section-return-pill/home-section-return-pill.tsx
 msgid "unchanged"

@@ -163,7 +163,12 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
             return buildBreakdownQuery(
                 db,
-                { category: { ...getTableColumns(CategoryEntityTable), title: categoryTitleSql.as('title') } },
+                {
+                    category: { ...getTableColumns(CategoryEntityTable), title: categoryTitleSql.as('title') },
+                    hasDebtPayments: sql<number>`MAX(NOT (${transactionFilters.buildNonInstallmentDebtPaymentCondition()}))`
+                        .mapWith(Boolean)
+                        .as('has_debt_payments')
+                },
                 amountSql
             )
                 .leftJoin(CategoryEntityTable, eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id))
