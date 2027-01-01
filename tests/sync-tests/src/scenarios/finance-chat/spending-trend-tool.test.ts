@@ -23,11 +23,11 @@ describe('SPENDING_TREND tool', () => {
             const categories = yield* summary.run({ period: 'THIS_MONTH' });
 
             expect(result.resolvedPeriod).toBe('2026-05-01..2026-06-30');
-            expect(toFieldRecord(categories.summary)).toMatchObject({ total: '€270.00', top_category_share: '85%' });
+            expect(toFieldRecord(categories.summary)).toMatchObject({ total: '€270.00' });
+            expect(categories.topCategoryShare).toBeCloseTo(230 / 270, 7);
             expect(toFieldRecord(categories.rows[0])).toMatchObject({ name: 'Food', amount: '€230.00' });
 
             expect(toFieldRecord(result.summary)).toEqual({
-                full_months: '1',
                 average_spent_per_month: '€260.00',
                 peak_month: '2026-05',
                 peak_spent: '€260.00',
@@ -119,7 +119,7 @@ describe('SPENDING_TREND tool', () => {
                 { month: '2026-04', spent: '€0.00' },
                 { month: '2026-03', spent: '€0.00' }
             ]);
-            expect(toFieldRecord(result.summary)).toMatchObject({ full_months: '3', average_spent_per_month: '€20.00' });
+            expect(toFieldRecord(result.summary)).toMatchObject({ average_spent_per_month: '€20.00' });
             expect(result.visual).toMatchObject({ showIncome: false, average: 20_000_000 });
         }).pipe(Effect.provide(toolLayer))
     );

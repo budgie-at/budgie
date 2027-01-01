@@ -77,8 +77,7 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                 const result: FinanceToolResultInterface = {
                     summary: [
                         ...(missingRate ? [] : [{ key: 'net_worth', value: context.formatAmount(netWorth) }]),
-                        ...(isNotEmptyArray(accounts) ? buildAssetTotals(accounts, context) : []),
-                        { key: 'accounts', value: String(accounts.length) }
+                        ...(isNotEmptyArray(accounts) ? buildAssetTotals(accounts, context) : [])
                     ],
                     rows: sortedAccounts.map(account => buildRow(account, context)),
                     resolvedPeriod: null,

@@ -35,10 +35,9 @@ describe('finance starter answers', () => {
                     { key: 'due_count_next_14_days', value: '2' },
                     { key: 'due_total', value: '€120.00' },
                     { key: 'due', value: '2026-06-18' },
-                    { key: 'name', value: 'Internet' },
-                    { key: 'due', value: '2026-06-20' },
-                    { key: 'name', value: 'Gym' }
-                ]
+                    { key: 'name', value: 'Internet' }
+                ],
+                rows: [[{ key: 'name', value: 'Gym' }, { key: 'per_month', value: '€10.00' }]]
             }),
             language
         );
@@ -81,6 +80,21 @@ describe('finance starter answers', () => {
         expect(trend).toContain(new Intl.DateTimeFormat(language, { month: 'long' }).format(new Date(2026, 2, 1)));
         expect(trend).toContain(`€${localized(language, 10.00)}`);
         expect(trend).toContain(`€${localized(language, 42.19)}`);
+    });
+
+    it('describes a single upcoming bill in Ukrainian without introducing it as the first of several', () => {
+        const result = makeResult({
+            summary: [
+                { key: 'due_count_next_14_days', value: '1' },
+                { key: 'due_total', value: '€24.00' },
+                { key: 'due', value: '2026-06-25' },
+                { key: 'name', value: 'Netflix' }
+            ]
+        });
+
+        expect(formatFinanceStarterAnswer(FinanceChatToolEnum.RECURRING_CHARGES, result, LanguageEnum.UK)).toBe(
+            'У найближчі 14 днів очікується один регулярний платіж — €24,00 за Netflix 25 червня.'
+        );
     });
 
     it.each([

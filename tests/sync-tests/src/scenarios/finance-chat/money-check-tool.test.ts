@@ -176,9 +176,7 @@ describe('MONEY_CHECK tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(result.rows.map(toFieldRecord)).toEqual([
-                { grew: 'Food', last_month: '€120.00', previous_three_month_average: '€33.33', more: '€86.67' }
-            ]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ grew: 'Food', more: '€86.67' }]);
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -232,13 +230,12 @@ describe('MONEY_CHECK tool', () => {
 
             const [cash, withSavings, tooMuch] = yield* Effect.forEach([800, 1200, 2000], price => tool.run({ price }));
 
-            expect(toFieldRecord(cash.summary)).toMatchObject({ covered_before_bills: 'yes, from bank and cash', bank_and_cash_after: '€200.00' });
+            expect(toFieldRecord(cash.summary)).toMatchObject({ bank_and_cash_after: '€200.00' });
             expect(toFieldRecord(withSavings.summary)).toMatchObject({
-                covered_before_bills: 'only by using savings',
                 short_in_bank_and_cash: '€200.00',
                 savings_after: '€300.00'
             });
-            expect(toFieldRecord(tooMuch.summary)).toMatchObject({ covered_before_bills: 'no', still_missing: '€500.00' });
+            expect(toFieldRecord(tooMuch.summary)).toMatchObject({ short_in_bank_and_cash: '€1,000.00', still_missing: '€500.00' });
         }).pipe(Effect.provide(toolLayer))
     );
 });

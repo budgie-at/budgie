@@ -98,7 +98,6 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                     summary: !isDefined(peak)
                         ? []
                         : [
-                              { key: 'full_months', value: String(fullMonths.length) },
                               { key: 'average_spent_per_month', value: context.formatAmount(averageSpent) },
                               { key: 'peak_month', value: peak.month },
                               { key: 'peak_spent', value: context.formatAmount(peak.expense) },

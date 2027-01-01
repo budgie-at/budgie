@@ -61,7 +61,7 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                 });
                 const shown = found.slice(0, limit);
                 const result: FinanceToolResultInterface = {
-                    summary: [{ key: 'matches', value: String(shown.length) }],
+                    summary: [],
                     rows: shown.map(transaction => [
                         { key: 'date', value: formatFinanceDay(transaction.operatedAt) },
                         { key: 'type', value: transaction.type.toLowerCase() },

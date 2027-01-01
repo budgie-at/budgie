@@ -21,16 +21,12 @@ describe('RECURRING_CHARGES tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({
                 monthly_total: '€12.00',
-                count: '1',
                 due_count_next_14_days: '1',
                 due_total: '€12.00',
                 due: '2026-06-18',
-                amount: '€12.00',
                 name: 'NETFLIX'
             });
-            expect(result.rows.map(toFieldRecord)).toEqual([
-                { name: 'NETFLIX', amount: '€12.00', per_month: '€12.00', interval: '1', unit: 'month' }
-            ]);
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'NETFLIX', per_month: '€12.00' }]);
             expect(result.resolvedPeriod).toBeNull();
         }).pipe(Effect.provide(toolLayer))
     );
@@ -58,6 +54,10 @@ describe('RECURRING_CHARGES tool', () => {
             const result = yield* tool.run({});
 
             expect(toFieldRecord(result.summary)).toMatchObject({ due_count_next_14_days: '2', due_total: '€132.00' });
+            expect(result.summary.filter(field => field.key === 'due' || field.key === 'name')).toEqual([
+                { key: 'due', value: '2026-06-16' },
+                { key: 'name', value: 'Annual bill 16' }
+            ]);
             expect(result.visual).toMatchObject({
                 rows: [
                     { title: 'Annual bill 16', dueDate: new Date(2026, 5, 16), amount: convertToMicroUnits(120) },
@@ -112,7 +112,7 @@ describe('RECURRING_CHARGES tool', () => {
             const result = yield* tool.run({});
 
             expect(toFieldRecord(result.summary)).not.toHaveProperty('monthly_total');
-            expect(toFieldRecord(result.summary)).toMatchObject({ due_total: '€12.00', count: '2' });
+            expect(toFieldRecord(result.summary)).toMatchObject({ due_total: '€12.00', due_count_next_14_days: '1', name: 'NETFLIX' });
             expect(result.rows).toEqual([]);
             expect(result.visual).toMatchObject({ rows: [{ title: 'NETFLIX' }] });
             expect(result.note).toBe('MISSING_MONTHLY_EXCHANGE_RATES');
@@ -125,7 +125,7 @@ describe('RECURRING_CHARGES tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(toFieldRecord(result.summary)).toEqual({ monthly_total: '$0.00', count: '0', due_count_next_14_days: '0', due_total: '$0.00' });
+            expect(toFieldRecord(result.summary)).toEqual({ monthly_total: '$0.00', due_count_next_14_days: '0', due_total: '$0.00' });
             expect(result.rows).toEqual([]);
             expect(result.visual).toBeNull();
             expect(result.note).toBe('NO_ACTIVE_RECURRING_EXPENSES');

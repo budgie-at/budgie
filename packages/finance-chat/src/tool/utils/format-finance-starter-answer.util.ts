@@ -7,7 +7,6 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 
-import { formatFinanceCategoryShare } from './format-finance-category-share.util';
 import { localizeFinanceResult } from './localize-finance-result.util';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
@@ -156,6 +155,19 @@ const budgetAnswer = (data: ReturnType<typeof localizeFinanceResult>): string | 
     return `${message[status]} ${message.details} ${impact}`;
 };
 
+const formatFinanceCategoryShare = (share: number, language: LanguageEnum): string => {
+    const minimum = 0.001;
+    const maximum = 1 - minimum;
+    const precision = share < 0.1 || share > 0.99 ? 1 : 0;
+    const formatter = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: precision });
+
+    if (share < minimum) {
+        return `<${formatter.format(minimum)}`;
+    }
+
+    return share > maximum && share < 1 ? `>${formatter.format(maximum)}` : formatter.format(share);
+};
+
 const categoryAnswer = ({ get, result, rows, language }: ReturnType<typeof localizeFinanceResult>): string | null => {
     if (result.note === FINANCE_TOOL_NOTE.NO_DATA) {
         const empty = {
@@ -228,7 +240,9 @@ const billsAnswer = ({ get, language }: ReturnType<typeof localizeFinanceResult>
         [LanguageEnum.EN]: single
             ? `${count} recurring bill is expected in the next 14 days, ${total} for ${name} on ${due}.`
             : `${count} recurring bills totaling ${total} are expected in the next 14 days. First up is ${name} on ${due}.`,
-        [LanguageEnum.UK]: `Очікувана сума платежів за наступні 14 днів — ${total} (усього ${count}). Перший — ${name}, ${due}.`,
+        [LanguageEnum.UK]: single
+            ? `У найближчі 14 днів очікується один регулярний платіж — ${total} за ${name} ${due}.`
+            : `Очікувана сума платежів за наступні 14 днів — ${total} (усього ${count}). Перший — ${name}, ${due}.`,
         [LanguageEnum.DE]: single
             ? `In den nächsten 14 Tagen wird ${count} Zahlung erwartet, ${total} für ${name} am ${due}.`
             : `In den nächsten 14 Tagen werden ${count} Zahlungen über insgesamt ${total} erwartet. Als Erstes steht ${name} am ${due} an.`,

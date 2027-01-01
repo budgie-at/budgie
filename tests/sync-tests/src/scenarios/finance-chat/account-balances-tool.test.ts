@@ -31,8 +31,7 @@ describe('ACCOUNT_BALANCES tool', () => {
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
-                in_bank_and_cash: '€120.00',
-                accounts: '3'
+                in_bank_and_cash: '€120.00'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
                 { name: 'Main card', balance: '€100.00' },
@@ -64,9 +63,9 @@ describe('ACCOUNT_BALANCES tool', () => {
                 in_crypto: '€1,200.00',
                 in_stocks: '€700.00',
                 in_savings: '€50.00',
-                in_bank_and_cash: '€100.00',
-                accounts: '5'
+                in_bank_and_cash: '€100.00'
             });
+            expect(result.rows).toHaveLength(5);
         }).pipe(Effect.provide(toolLayer))
     );
 

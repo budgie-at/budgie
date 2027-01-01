@@ -25,7 +25,7 @@ describe('FIND_TRANSACTIONS tool', () => {
 
             const result = yield* tool.run({ query: 'silpo', period: 'THIS_MONTH' });
 
-            expect(toFieldRecord(result.summary)).toEqual({ matches: '1' });
+            expect(result.note).toBeNull();
             expect(result.rows.map(toFieldRecord)).toEqual([
                 { date: '2026-06-05', type: 'expense', title: 'Silpo', category: 'Food', amount: '€120.00' }
             ]);
@@ -65,7 +65,6 @@ describe('FIND_TRANSACTIONS tool', () => {
             const result = yield* tool.run({ query: 'coffee', period: 'THIS_MONTH', limit: 2 });
 
             expect(result.rows).toHaveLength(2);
-            expect(toFieldRecord(result.summary)).toEqual({ matches: '2' });
             expect(result.note).toBe('MORE_TRANSACTIONS_AVAILABLE');
         }).pipe(Effect.provide(toolLayer))
     );
@@ -82,7 +81,7 @@ describe('FIND_TRANSACTIONS tool', () => {
             expect(empty.rows).toEqual([]);
             expect(empty.note).toBe('NO_MATCHING_TRANSACTIONS');
             expect(rejected).toHaveProperty('_tag', 'SchemaError');
-            expect(toFieldRecord(empty.summary)).toEqual({ matches: '0' });
+            expect(empty.summary).toEqual([]);
         }).pipe(Effect.provide(toolLayer))
     );
 });

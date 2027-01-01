@@ -24,10 +24,7 @@ describe('finance tool answers', () => {
         { language: LanguageEnum.ES, priceLabel: 'Precio', before: 'Antes de pagar facturas', spending: 'Gastos' }
     ])('localizes coverage and filtered spending in $language without translating names', ({ language, priceLabel, before, spending }) => {
         const price = makeResult({
-            summary: fields({
-                price: '€800.00', in_bank_and_cash: '€2,500.00', in_savings: '€6,500.00',
-                covered_before_bills: 'yes, from bank and cash', bank_and_cash_after: '€1,700.00'
-            }),
+            summary: fields({ price: '€800.00', in_bank_and_cash: '€2,500.00', in_savings: '€6,500.00', bank_and_cash_after: '€1,700.00' }),
             note: FINANCE_TOOL_NOTE.BALANCES_ONLY
         });
         const coverage = formatFinanceResult(price, FinanceChatToolEnum.MONEY_CHECK, language, { price: 999 });
@@ -42,9 +39,9 @@ describe('finance tool answers', () => {
 
         const filtered = makeResult({
             resolvedNames: ['Studio 2026'],
-            resolvedPeriod: '2026-05-01..2026-05-31',
+            periods: [{ from: new Date(2026, 4, 1), to: new Date(2026, 4, 31) }],
             summary: fields({ kind: 'expense', total: '€270.00' }),
-            rows: [fields({ name: 'Studio 2026', amount: '€270.00', count: '9' })]
+            rows: [fields({ name: 'Studio 2026', amount: '€270.00' })]
         });
         const answer = formatFinanceResult(filtered, FinanceChatToolEnum.SPENDING_SUMMARY, language);
 
@@ -59,7 +56,7 @@ describe('finance tool answers', () => {
     it('labels grouped income and keeps merchant totals separate from individual purchases', () => {
         const grouped = makeResult({
             summary: fields({ kind: 'income', total: '€220.00' }),
-            rows: [fields({ name: '7-Eleven', amount: '€200.00', count: '2' }), fields({ name: 'B2B', amount: '€20.00', count: '1' })]
+            rows: [fields({ name: '7-Eleven', amount: '€200.00' }), fields({ name: 'B2B', amount: '€20.00' })]
         });
         const answer = formatFinanceResult(grouped, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, { groupBy: FinanceGroupByEnum.MERCHANT });
 
@@ -84,7 +81,10 @@ describe('finance tool answers', () => {
         const result = makeResult({
             summary: fields({ kind: 'expense', current: '€300', previous: '€200', change: '€100 more than previous', change_percent: '+50%' }),
             rows: [fields({ category: 'Route 66', current: '€10', previous: '€30', change: '€20 less than previous' })],
-            resolvedPeriod: '2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15',
+            periods: [
+                { from: new Date(2026, 5, 1), to: new Date(2026, 5, 15) },
+                { from: new Date(2026, 4, 1), to: new Date(2026, 4, 15) }
+            ],
             note: FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.COMPARE_PERIODS, LanguageEnum.FR);
@@ -98,7 +98,8 @@ describe('finance tool answers', () => {
 
     it('preserves transaction dates, currencies and income rows without treating a partial page as a total', () => {
         const result = makeResult({
-            summary: fields({ matches: '2' }),
+            summary: [],
+            periods: [{ from: new Date(2026, 3, 1), to: new Date(2026, 4, 31) }],
             rows: [
                 fields({ title: 'Shop 365', date: '2026-05-11', type: 'income', amount: '$20', inBase: '€18' }),
                 fields({ title: 'Shop 365', date: '2026-04-11', type: 'expense', amount: '$24', inBase: '€22' })
@@ -107,6 +108,7 @@ describe('finance tool answers', () => {
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.FIND_TRANSACTIONS, LanguageEnum.EN);
 
+        expect(answer).toContain('April 1, 2026 – May 31, 2026');
         expect(answer).toContain('May 11, 2026 · Shop 365 · Income · $20 · €18');
         expect(answer).toContain('April 11, 2026 · Shop 365 · Spending · $24 · €22');
         expect(answer).toContain('More matches');
@@ -144,10 +146,8 @@ describe('finance tool answers', () => {
 
     it('keeps the coming bill separate from the monthly equivalent and flags estimates', () => {
         const result = makeResult({
-            summary: fields({
-                monthly_total: '€2', count: '1', due_count_next_14_days: '1', due_total: '€24', due: '2026-06-25', name: 'Adobe 2', amount: '€24'
-            }),
-            rows: [fields({ name: 'Adobe 2', amount: '€24', per_month: '€2', interval: '1', unit: 'year' })],
+            summary: fields({ monthly_total: '€2', due_count_next_14_days: '1', due_total: '€24', due: '2026-06-25', name: 'Adobe 2' }),
+            rows: [fields({ name: 'Adobe 2', per_month: '€2' })],
             note: FINANCE_TOOL_NOTE.AVERAGED_BILLS
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.RECURRING_CHARGES, LanguageEnum.EN);
@@ -171,7 +171,7 @@ describe('finance tool answers', () => {
 
     it('keeps unvalued balances and outstanding debt when no complete net worth is available', () => {
         const result = makeResult({
-            summary: fields({ accounts: '2', in_savings: '€200' }),
+            summary: fields({ in_savings: '€200' }),
             rows: [
                 fields({ name: 'Wallet 2026', balance: '0.005 BTC', flags: FINANCE_TOOL_ACCOUNT_FLAG.NOT_VALUED }),
                 fields({ name: 'Loan 2', balance: '-€4,000', debt_outstanding: '€4,000' })
@@ -186,8 +186,8 @@ describe('finance tool answers', () => {
     });
 
     it.each([
-        { detail: fields({ covered_before_bills: 'only by using savings', savings_after: '€100.00' }), expected: 'Only with savings' },
-        { detail: fields({ covered_before_bills: 'no', still_missing: '€50.00' }), expected: 'Shortfall €50.00' }
+        { detail: fields({ savings_after: '€100.00' }), expected: 'Only with savings' },
+        { detail: fields({ still_missing: '€50.00' }), expected: 'Shortfall €50.00' }
     ])('distinguishes a savings drawdown from a shortfall ($expected)', ({ detail, expected }) => {
         const result = makeResult({
             summary: [...fields({ price: '€500.00', short_in_bank_and_cash: '€200.00' }), ...detail],
@@ -207,7 +207,7 @@ describe('finance tool answers', () => {
                 monthly_income: '€3,200', monthly_spending: '€2,000', monthly_left_over: '€1,200',
                 months_without_income: '4.5', months_without_income_or_savings: '1.3'
             }),
-            rows: [fields({ grew: 'Restaurants', last_month: '€270', previous_three_month_average: '€150', more: '€120' })],
+            rows: [fields({ grew: 'Restaurants', more: '€120' })],
             note: FINANCE_TOOL_NOTE.INCOME_COVERS_SPENDING
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.MONEY_CHECK, LanguageEnum.EN);
@@ -283,7 +283,7 @@ describe('finance tool answers', () => {
     it('reports complete-month averages and the recorded current month without mixing the two', () => {
         const result = makeResult({
             summary: fields({
-                full_months: '1', average_spent_per_month: '€650', peak_month: '2026-05', peak_spent: '€650',
+                average_spent_per_month: '€650', peak_month: '2026-05', peak_spent: '€650',
                 average_income_per_month: '€1,000', average_left_over_per_month: '€350', left_over_share: '35% of income'
             }),
             rows: [fields({ month: '2026-06', spent: '€199' }), fields({ month: '2026-05', spent: '€650' })]

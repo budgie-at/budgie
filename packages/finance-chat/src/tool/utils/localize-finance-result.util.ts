@@ -2,9 +2,9 @@ import { LanguageEnum } from '@budgie/contracts';
 import { isValid } from 'date-fns/isValid';
 import { parseISO } from 'date-fns/parseISO';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString, isString } from '@rnw-community/shared';
 
-import { FINANCE_TOOL_PERIOD_VERSUS, FINANCE_TOOL_VALUE } from '../constant/finance-tool-text.constant';
+import { FINANCE_TOOL_VALUE } from '../constant/finance-tool-text.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
@@ -40,14 +40,12 @@ const calendarLabel = (value: Date | string, language: LanguageEnum, includeYear
     }).format(date);
 };
 
-const periodLabels = (result: FinanceToolResultInterface, language: LanguageEnum) => {
-    const range = (dates: readonly (Date | string)[]) =>
-        [...new Set(dates.map(date => calendarLabel(date, language)).filter(isNotEmptyString))].join(' – ');
+const periodLabels = (result: FinanceToolResultInterface, language: LanguageEnum) =>
+    result.periods.map(({ from, to }) => {
+        const labels = [from, to].filter(isDefined).map(date => calendarLabel(date, language)).filter(isNotEmptyString);
 
-    return isNotEmptyArray(result.periods)
-        ? result.periods.map(({ from, to }) => range([from, to].filter(isDefined)))
-        : result.resolvedPeriod?.split(FINANCE_TOOL_PERIOD_VERSUS).map(period => range(period.split('..'))) ?? [];
-};
+        return [...new Set(labels)].join(' – ');
+    });
 
 export const localizeFinanceResult = (result: FinanceToolResultInterface, language: LanguageEnum) => {
     const text = (...words: [english: string, ukrainian: string, german: string, french: string, spanish: string]) =>

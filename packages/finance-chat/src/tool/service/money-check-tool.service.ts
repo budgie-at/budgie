@@ -115,16 +115,11 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
             ];
 
             if (left >= 0) {
-                return [
-                    ...amounts,
-                    { key: 'covered_before_bills', value: 'yes, from bank and cash' },
-                    { key: 'bank_and_cash_after', value: context.formatPlanAmount(left) }
-                ];
+                return [...amounts, { key: 'bank_and_cash_after', value: context.formatPlanAmount(left) }];
             }
 
             return [
                 ...amounts,
-                { key: 'covered_before_bills', value: isPositiveNumber(missing) ? 'no' : 'only by using savings' },
                 { key: 'short_in_bank_and_cash', value: context.formatPlanAmount(-left) },
                 isPositiveNumber(missing)
                     ? { key: 'still_missing', value: context.formatPlanAmount(missing) }
@@ -239,8 +234,6 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                     ],
                     rows: grownCategories.map(({ title, amount, usual }) => [
                         { key: 'grew', value: title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language] },
-                        { key: 'last_month', value: context.formatAmount(amount) },
-                        { key: 'previous_three_month_average', value: context.formatAmount(usual) },
                         { key: 'more', value: context.formatAmount(amount - usual) }
                     ]),
                     resolvedPeriod: null,
