@@ -1,11 +1,8 @@
 import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import { describe, expect, it } from '@effect/vitest';
-import { vi } from 'bun:test';
 import * as Effect from 'effect/Effect';
 
 import { Workload } from '../src/@generic/service/workload.service';
-
-vi.mock('@op-engineering/op-sqlite', () => ({ open: vi.fn() }));
 
 describe('Workload', () => {
     it.effect('runs the SQL of user and foreground work off the JavaScript thread', () =>

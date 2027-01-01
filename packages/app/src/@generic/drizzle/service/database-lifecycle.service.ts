@@ -1,6 +1,7 @@
 import { CloudSyncService } from '@budgie/cloud-sync';
 import { logAndContinue } from '@budgie/contracts';
 import { TransferConsolidationDrainerService } from '@budgie/sync';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -58,7 +59,7 @@ export class DatabaseLifecycleService extends Context.Service<DatabaseLifecycleS
             yield* historicalMarketDataDrainerService.cancelScheduledDrain;
             yield* workload.awaitForegroundIdle.pipe(Effect.timeoutOption(drainTimeoutMs));
             yield* workload
-                .runForeground(work)
+                .runForeground(Effect.provideService(work, SqliteClient.AsyncQuery, false))
                 .pipe(
                     Effect.onError(() =>
                         Effect.flatMap(Ref.get(isClosed), closed =>
