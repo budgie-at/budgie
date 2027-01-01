@@ -275,6 +275,31 @@ describe('SpendingSummaryTool merchant fallback', () => {
         });
     });
 
+    it.effect('reuses partial merchant matches without substituting an account or tag', () => {
+        const lookups: number[] = [];
+        const layer = makeToolLayer({
+            accounts: [makeAccount(4, 'Travel card')],
+            tags: [makeTag(9, 'Weekend')],
+            byMerchant: (_kind, _filters, instrumentId) => Effect.sync(() => {
+                lookups.push(instrumentId);
+
+                return [{ id: null, title: 'Travel card shop', amount: 10_000_000, transactionCount: 1, isValued: true }];
+            })
+        });
+
+        return Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const query = { period: 'THIS_MONTH', groupBy: 'MERCHANT' };
+            const partial = yield* tool.run({ ...query, filter: 'Travel card' });
+            const unmatched = yield* tool.run({ ...query, filter: 'Weekend' });
+
+            expect(partial.resolvedNames).toEqual(['Travel card shop']);
+            expect(unmatched.note).toBe(FINANCE_TOOL_NOTE.UNMATCHED_FILTER);
+            expect(unmatched.resolvedNames).toEqual([]);
+            expect(lookups).toHaveLength(2);
+        }).pipe(Effect.provide(layer));
+    });
+
     it.effect('never copies an unmatched model-supplied merchant name into the result', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
