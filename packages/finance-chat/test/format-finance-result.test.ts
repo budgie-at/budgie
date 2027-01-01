@@ -243,7 +243,7 @@ describe('finance tool answers', () => {
     it('localizes the date money runs out, both no-income estimates and the account scope in French', () => {
         const result = makeResult({
             summary: fields({
-                account_scope: 'active',
+                in_stocks: '€0',
                 months_money_lasts: '9.5',
                 runs_out: '2027-01-03',
                 months_without_income: '4.5',

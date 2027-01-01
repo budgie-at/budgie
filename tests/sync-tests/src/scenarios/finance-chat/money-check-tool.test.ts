@@ -31,7 +31,6 @@ describe('MONEY_CHECK tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({
                 net_worth: '€100.00',
-                account_scope: 'active owned accounts, regardless of net worth settings',
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',

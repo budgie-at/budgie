@@ -27,7 +27,6 @@ describe('ACCOUNT_BALANCES tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({
                 net_worth: '€120.00',
-                account_scope: 'active owned accounts, regardless of net worth settings',
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
@@ -59,7 +58,6 @@ describe('ACCOUNT_BALANCES tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({
                 net_worth: '€2,050.00',
-                account_scope: 'active owned accounts, regardless of net worth settings',
                 in_crypto: '€1,200.00',
                 in_stocks: '€700.00',
                 in_savings: '€50.00',

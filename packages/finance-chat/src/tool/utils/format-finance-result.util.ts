@@ -132,11 +132,12 @@ const transactions = ({ rows, text, note, period, income, spent }: ReturnType<ty
 const assets = ({ text, get, bank, saved, active }: ReturnType<typeof context>) => {
     const crypto = get('in_crypto', text('Crypto', 'Криптовалюта', 'Krypto', 'Crypto', 'Cripto'));
     const stocks = get('in_stocks', text('Stocks', 'Акції', 'Aktien', 'Actions', 'Acciones'));
+    const totals = line(get('in_bank_and_cash', bank), get('in_savings', saved), crypto, stocks);
 
     return lines(
         get('net_worth', text('Net worth', 'Чисті активи', 'Nettovermögen', 'Patrimoine net', 'Patrimonio neto')),
-        get('account_scope') && active,
-        line(get('in_bank_and_cash', bank), get('in_savings', saved), crypto, stocks)
+        totals && active,
+        totals
     );
 };
 
