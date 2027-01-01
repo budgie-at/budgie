@@ -134,7 +134,9 @@ const comparisonRanges = (matches: readonly RegExpMatchArray[], aliases: readonl
     }
 
     const [period, previousPeriod] = months.map((month, index) => {
-        const year = isDefined(sharedYear) ? Number(matches[index].at(2) ?? sharedYear) : now.getFullYear() - Number(month > now.getMonth());
+        const year = isDefined(sharedYear)
+            ? Number(matches[index].at(2) ?? sharedYear)
+            : now.getFullYear() - Number(month > now.getMonth());
 
         return monthRange(new Date(year, month, 1));
     });
@@ -170,7 +172,11 @@ const isSimpleName = (filter: string) => {
     );
 };
 
-const spendingSummary = (rest: string, { language, patterns }: (typeof LOCALES)[number], period: Extract<FinancePeriod, string>): FinanceDirectLookupInterface | null => {
+const spendingSummary = (
+    rest: string,
+    { language, patterns }: (typeof LOCALES)[number],
+    period: Extract<FinancePeriod, string>
+): FinanceDirectLookupInterface | null => {
     const summary = patterns.spending.exec(rest);
     const filter = summary?.at(2);
     const preposition = summary?.at(1) ?? '';
