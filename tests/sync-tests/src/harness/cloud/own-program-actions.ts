@@ -183,7 +183,10 @@ const replaceAction = Effect.fnUntraced(function* (turn: OwnTurnInterface) {
     const count = yield* device.replaceAccount(card.syncId, account.syncId);
     const left = yield* queryRows<OwnAccountInterface>(device.database, ARCHIVED);
 
-    left.filter(({ id }) => id === card.id || id === account.id).forEach(({ syncId }) => program.dropped.add(syncId));
+    for (const { id, syncId } of left.filter(each => each.id === card.id || each.id === account.id)) {
+        program.dropped.add(syncId);
+        program.replaced.set(syncId, id === card.id ? account.syncId : card.syncId);
+    }
 
     return [card.syncId, account.syncId, count];
 });
@@ -325,6 +328,10 @@ const deleteAction = onPayment(
         markDirtyMerge(turn, payment);
         yield* turn.device.onServices(Effect.flatMap(TransactionService, service => service.deleteById(payment.id)));
 
+        if (isDefined(payment.externalId) && !isDefined(payment.mergeType)) {
+            turn.program.payments.set(payment.externalId, false);
+        }
+
         return payment.syncId;
     })
 );
@@ -459,7 +466,7 @@ const joinAction = Effect.fnUntraced(function* ({ program, device }: OwnTurnInte
 
 const loseAction = ({ program }: OwnTurnInterface) =>
     Effect.sync(() => {
-        const { devices, notes, pick, random } = program;
+        const { devices, notes, payments, pick, random } = program;
 
         if (random() >= 0.3 || devices.length !== 5) {
             return '';
@@ -469,6 +476,7 @@ const loseAction = ({ program }: OwnTurnInterface) =>
 
         devices.splice(devices.indexOf(lost), 1);
         notes.clear();
+        payments.clear();
 
         return lost.name;
     });

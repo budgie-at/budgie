@@ -1,6 +1,6 @@
 import * as Effect from 'effect/Effect';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { FAMILY_ITEMS, OWN_ITEMS } from './own-items';
 import { checkStoredBalances, settleOwnProgram } from './own-program-state';
@@ -41,6 +41,11 @@ const LEAVES = `SELECT a.sync_id AS syncId, COALESCE(SUM(CASE e.type WHEN 'DEBIT
         AND EXISTS (SELECT 1 FROM transactions t WHERE t.id = COALESCE(e.original_transaction_id, e.transaction_id) AND t.deleted_at IS NULL
             AND (t.consolidation_type IS NULL OR t.external_id IS NOT NULL))
     WHERE a.sync_zone = 'personal' AND a.deleted_at IS NULL GROUP BY a.id ORDER BY 1`;
+
+const PAYMENTS = `SELECT t.external_id AS name, a.sync_id AS account, COALESCE(t.deleted_at, p.deleted_at, e.deleted_at) IS NOT NULL AS isHidden
+    FROM transactions t LEFT JOIN transactions p ON p.id = t.consolidation_parent_transaction_id
+    INNER JOIN transaction_entries e ON COALESCE(e.original_transaction_id, e.transaction_id) = t.id INNER JOIN accounts a ON a.id = e.account_id
+    WHERE t.sync_zone = 'personal' AND t.external_id IS NOT NULL`;
 
 const listSyncIds = (rows: readonly BalanceInterface[]) => JSON.stringify(rows.map(({ syncId }) => syncId));
 
@@ -108,6 +113,20 @@ const checkNotes = Effect.fnUntraced(function* (program: OwnProgramInterface, fi
     }
 });
 
+const checkPayments = Effect.fnUntraced(function* (program: OwnProgramInterface, { person, database }: OwnDevice, live: readonly string[]) {
+    const lines = yield* queryRows<{ readonly name: string; readonly account: string; readonly isHidden: number }>(database, PAYMENTS);
+    const isLost = ({ account, isHidden }: (typeof lines)[number]) =>
+        live.includes(account) ? isHidden === 1 : live.includes(program.replaced.get(account) ?? '');
+
+    for (const [name, isKept] of [...program.payments].filter(([each]) => each.includes(`-${person}-`))) {
+        const own = lines.filter(line => line.name === name);
+
+        if (isKept ? own.some(isLost) || (isEmptyArray(own) && !program.dirty.has(person)) : own.some(line => line.isHidden === 0)) {
+            program.flag(isKept ? 'a payment is lost' : 'a deleted payment came back', name, own);
+        }
+    }
+});
+
 const checkFamilyView = Effect.fnUntraced(function* (
     program: OwnProgramInterface,
     first: OwnDevice,
@@ -146,6 +165,9 @@ const checkPerson = Effect.fnUntraced(function* (program: OwnProgramInterface, p
 
     const balances = yield* queryRows<BalanceInterface>(first.database, BALANCES, ['personal']);
     const leaves = yield* queryRows(first.database, LEAVES);
+    const live = balances.map(({ syncId }) => syncId);
+
+    yield* checkPayments(program, first, live);
 
     if (!program.dirty.has(person) && !isSame(balances, leaves)) {
         program.flag('money appeared or disappeared', balances, leaves);

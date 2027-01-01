@@ -37,6 +37,8 @@ export interface OwnProgramInterface {
     readonly zones: ReadonlyMap<string, OwnDevice['zone']>;
     readonly hasMatcher: boolean;
     readonly notes: Map<string, string[]>;
+    readonly payments: Map<string, boolean>;
+    readonly replaced: Map<string, string>;
     readonly dirty: Set<string>;
     readonly dropped: Set<string>;
     readonly everShared: Set<string>;
@@ -76,6 +78,7 @@ export const createOwnPayment = Effect.fnUntraced(function* (
 
     yield* income ? device.seed.bankPairIncome(input, line) : device.seed.bankPairExpense(input, line);
     yield* device.refreshBalances;
+    program.payments.set(name, true);
 
     return name;
 });

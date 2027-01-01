@@ -59,6 +59,8 @@ const openOwnProgram = Effect.fnUntraced(function* (random: () => number, say: O
         zones: new Map(devices.map(({ person, zone }) => [person, zone])),
         hasMatcher: random() < 0.5,
         notes: new Map<string, string[]>(),
+        payments: new Map<string, boolean>(),
+        replaced: new Map<string, string>(),
         dirty: new Set<string>(),
         dropped: new Set<string>(),
         everShared: new Set<string>(),
