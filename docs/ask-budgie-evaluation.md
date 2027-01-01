@@ -8,6 +8,8 @@ The four suggested questions go straight to a local tool. Top spending uses `SPE
 
 The app also recognizes specific spending questions about a period, a category, a merchant, a comparison or the largest purchase. For “And the month before?” it uses the period and filter from the previous verified spending lookup. If that scope is missing or the named filter has changed, it asks which month and spending to look up.
 
+The comparison uses each named month’s most recent occurrence up to today. A single explicit year applies to both named months. The answer lists up to four categories with the largest absolute changes and omits unchanged categories.
+
 Questions outside these direct routes use the selected on-device model.
 
 1. `FinanceChatService` (`packages/finance-chat/src/engine/service`) builds the system prompt, trims history to the model profile and offers the tool specs.
@@ -179,6 +181,8 @@ The text columns use the baseline rule. Both answers to #8 listed all six monthl
 - A separate #9 tool test uses the existing Groceries category for both transactions and the budget. The January–May average is €368 and June’s €220 stays separate. Adding a second category with the same title must produce a clarification. This tests the lookup and calculation only.
 
 This replay checks direct routing and displayed facts. It does not measure either model’s free-form answers or change the historical scores above.
+
+The separate Qwen tool-selection suite keeps the same expected tools and asks “What is my spending total for the current month?” and “Show my food spending for the previous month.” The original questions now take a direct route and remain covered by the routing tests.
 
 ## Reproduce the full model evaluation
 

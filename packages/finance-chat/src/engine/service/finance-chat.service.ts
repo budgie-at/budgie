@@ -11,7 +11,7 @@ import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
 
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { formatFinanceResult } from '../../tool/utils/format-finance-result.util';
@@ -27,6 +27,7 @@ import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
 import { hasSupportedFinanceScenario } from '../utils/has-supported-finance-scenario.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
 import { normalizeFinanceToolName } from '../utils/normalize-finance-tool-name.util';
+import { resolveFinanceSpendingLookup } from '../utils/resolve-finance-spending-lookup.util';
 
 import { FinanceChatModel } from './finance-chat-model.service';
 import { FinanceToolset } from './finance-toolset.service';
@@ -38,6 +39,7 @@ import type { FinanceChatProfileInterface } from '../interface/finance-chat-prof
 import type { FinanceChatRequestInterface } from '../interface/finance-chat-request.interface';
 import type { FinanceChatSourceInterface } from '../interface/finance-chat-source.interface';
 import type { FinanceChatTurnInterface } from '../interface/finance-chat-turn.interface';
+import type { FinanceDirectLookupInterface } from '../interface/finance-direct-lookup.interface';
 import type { FinanceToolDefinitionInterface } from '../interface/finance-tool-definition.interface';
 import type { FinanceToolExecutor } from '../interface/finance-tool-executor.type';
 import type { FinanceToolResultInterface } from '../interface/finance-tool-result.interface';
@@ -191,7 +193,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             resolvedPeriod: isDefined(result.resolvedPeriod) ? flatten(result.resolvedPeriod) : null,
             periods: result.periods,
             resolvedNames: result.resolvedNames.map(sanitize).filter(isNotEmptyString),
-            visual: result.visual
+            visual: result.visual,
+            ...(isDefined(result.spendingScope) && { spendingScope: result.spendingScope })
         });
 
         const hasReadData = (result: FinanceToolResultInterface): boolean =>
@@ -323,23 +326,54 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return yield* ChatTimeoutError.make();
         });
 
-        const answerStarter = (name: FinanceChatToolEnum, language: LanguageEnum) => {
-            const tool = definitionsByName.get(name);
+        const clarifyPeriod = (language: LanguageEnum): FinanceChatEvent => ({
+            type: FinanceChatEventEnum.ANSWER_DONE,
+            sources: [],
+            text: {
+                [LanguageEnum.EN]: 'Which month and spending should I look up?',
+                [LanguageEnum.UK]: 'За який місяць і які витрати показати?',
+                [LanguageEnum.DE]: 'Für welchen Monat und welche Ausgaben soll ich nachsehen?',
+                [LanguageEnum.FR]: 'Quel mois et quelles dépenses souhaitez-vous consulter ?',
+                [LanguageEnum.ES]: '¿Qué mes y qué gastos quieres consultar?'
+            }[language]
+        });
+
+        const directEvents = (lookup: FinanceDirectLookupInterface, result: FinanceToolResultInterface): readonly FinanceChatEvent[] => {
+            const { previous, tool, parameters, language } = lookup;
+            const scope = result.spendingScope;
+
+            if (isDefined(previous) && (!isDefined(result.note) || isDefined(scope)) && (
+                scope?.kind !== previous.kind ||
+                !isPlainRecord(parameters.period) ||
+                scope.monthStart !== parameters.period['from'] ||
+                scope.groupBy !== previous.groupBy ||
+                scope.categoryId !== previous.categoryId ||
+                scope.accountId !== previous.accountId ||
+                scope.tagId !== previous.tagId ||
+                scope.filter?.toLowerCase() !== previous.filter?.toLowerCase()
+            )) {
+                return [clarifyPeriod(language)];
+            }
+
+            const answer = lookup.starter === true
+                ? formatFinanceStarterAnswer(tool, result, language)
+                : formatFinanceResult(result, tool, language, parameters);
+
+            return answerEvents(tool, result, answer);
+        };
+
+        const answerDirect = (lookup: FinanceDirectLookupInterface) => {
+            const tool = definitionsByName.get(lookup.tool);
 
             if (!isDefined(tool)) {
                 return Stream.succeed(fallbackEvent);
             }
 
-            const parameters =
-                name === FinanceChatToolEnum.SPENDING_SUMMARY
-                    ? { period: FinancePeriodEnum.THIS_MONTH, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE }
-                    : {};
-
             return Stream.succeed<FinanceChatEvent>({ type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name }).pipe(
                 Stream.concat(
                     Stream.fromArrayEffect(
-                        tool.run(parameters).pipe(
-                            Effect.map(result => answerEvents(name, result, formatFinanceStarterAnswer(name, result, language))),
+                        tool.run(lookup.parameters).pipe(
+                            Effect.map(result => directEvents(lookup, result)),
                             Effect.catchTag('SchemaError', () => Effect.succeed([fallbackEvent]))
                         )
                     )
@@ -351,7 +385,18 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             const starter = starterPrompts.get(normalizeFinanceToolName(input.question));
 
             if (isDefined(starter)) {
-                return answerStarter(...starter);
+                const [tool, language] = starter;
+                const parameters = tool === FinanceChatToolEnum.SPENDING_SUMMARY
+                    ? { period: FinancePeriodEnum.THIS_MONTH, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE } as const
+                    : {};
+
+                return answerDirect({ tool, language, parameters, starter: true });
+            }
+
+            const lookup = resolveFinanceSpendingLookup(input);
+
+            if (isDefined(lookup)) {
+                return isString(lookup) ? Stream.succeed(clarifyPeriod(lookup)) : answerDirect(lookup);
             }
 
             const profile = yield* model.profile;

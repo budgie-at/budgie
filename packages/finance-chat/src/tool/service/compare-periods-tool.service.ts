@@ -41,7 +41,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
         const spendingQuery = yield* FinanceSpendingQuery;
         const toolContextService = yield* FinanceToolContextService;
         const nameResolverService = yield* FinanceNameResolverService;
-        const moverLimit = 3;
+        const moverLimit = 4;
         const percentFormat = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', maximumFractionDigits: 0 });
         const argumentsSchema = Schema.Struct({
             period: FinancePeriodSchema,
@@ -68,6 +68,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             }
 
             return [...moversByCategory.values()]
+                .filter(mover => mover.current !== mover.previous)
                 .sort((first, second) => Math.abs(second.current - second.previous) - Math.abs(first.current - first.previous))
                 .slice(0, moverLimit);
         };

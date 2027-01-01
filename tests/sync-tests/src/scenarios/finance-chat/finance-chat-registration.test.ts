@@ -11,7 +11,7 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isString } from '@rnw-community/shared';
 
-import { FINANCE_NOW, freezeDateClock, seedFinanceSnapshotFixture, TestLayer } from '../../harness';
+import { FINANCE_NOW, freezeDateClock, seedFinanceSnapshotFixture, spend, TestLayer } from '../../harness';
 
 import type { Messages } from '@lingui/core';
 
@@ -85,6 +85,40 @@ describe('finance chat runtime registration', () => {
             }
 
             expect(answers.size).toBe(Object.keys(catalogs).length);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('chains verified monthly scopes and never switches an empty category to a same-named merchant', () =>
+        Effect.gen(function* () {
+            const { euroAccount, food, transport } = yield* seedFinanceSnapshotFixture();
+            const service = yield* FinanceChatService;
+            const ask = Effect.fnUntraced(function* (question: string, history: Parameters<typeof service.ask>[0]['history']) {
+                const events = service.ask({ question, history, today: '2026-06-15', baseCurrency: 'EUR' });
+                const final = (yield* Stream.runCollect(events)).at(-1);
+
+                if (final?.type !== FinanceChatEventEnum.ANSWER_DONE) {
+                    return yield* Effect.die('Expected a direct spending answer');
+                }
+
+                return { question, answer: final.text, sources: final.sources, spendingScope: final.sources[0]?.spendingScope };
+            });
+
+            yield* spend(euroAccount.id, 95, 'Bakery', new Date(2026, 3, 10), { categoryId: food.id });
+            yield* spend(euroAccount.id, 55, 'Lunch', new Date(2026, 2, 10), { categoryId: food.id });
+            yield* spend(euroAccount.id, 999, 'Food', new Date(2026, 1, 10), { categoryId: transport.id });
+
+            const may = yield* ask('What did I spend on food last month?', []);
+            const april = yield* ask('And the month before?', [may]);
+            const march = yield* ask('And the month before?', [may, april]);
+            const february = yield* ask('And the month before?', [march]);
+
+            expect(may.spendingScope).toMatchObject({ monthStart: '2026-05-01', filter: 'Food', categoryId: food.id });
+            expect(may.answer).toContain('€200.00');
+            expect(april.answer).toContain('€95.00');
+            expect(march.answer).toContain('€55.00');
+            expect(march.spendingScope).toMatchObject({ monthStart: '2026-03-01', filter: 'Food', categoryId: food.id });
+            expect(february.answer).toBe('Which month and spending should I look up?');
+            expect(february.sources).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );
 

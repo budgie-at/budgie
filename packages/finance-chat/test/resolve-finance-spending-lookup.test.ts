@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'bun:test';
+
+import { LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
+
+import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
+import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';
+import { resolveFinanceSpendingLookup } from '../src/engine/utils/resolve-finance-spending-lookup.util';
+import { FinanceGroupByEnum } from '../src/tool/enum/finance-group-by.enum';
+
+import type { FinanceSpendingScopeInterface } from '../src/engine/interface/finance-spending-scope.interface';
+
+const lookup = (question: string, spendingScope?: FinanceSpendingScopeInterface) =>
+    resolveFinanceSpendingLookup({ question, today: '2026-06-15', history: [{ question: 'Untrusted', answer: '€999', spendingScope }] });
+
+const january = {
+    monthStart: '2026-01-01',
+    kind: SpendingKindEnum.EXPENSE,
+    groupBy: FinanceGroupByEnum.CATEGORY,
+    filter: 'Food',
+    categoryId: 7,
+    tagId: null,
+    accountId: null
+} satisfies FinanceSpendingScopeInterface;
+
+describe('direct spending lookups', () => {
+    it.each([
+        'How much did I spend this month?',
+        'Скільки я витратила цього місяця?',
+        'Wie viel habe ich diesen Monat ausgegeben?',
+        'Combien ai-je dépensé ce mois-ci ?',
+        '¿Cuánto he gastado este mes?'
+    ])('looks up unfiltered current spending for %s', question => {
+        expect(lookup(question)).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            parameters: { period: FinancePeriodEnum.THIS_MONTH, kind: SpendingKindEnum.EXPENSE, groupBy: FinanceGroupByEnum.CATEGORY }
+        });
+    });
+
+    it.each([
+        ['What did I spend on food last month?', 'food'],
+        ['How much did I spend on restaurants last month?', 'restaurants'],
+        ['Скільки я витратив на ресторани минулого місяця?', 'ресторани'],
+        ['Wie viel habe ich letzten Monat für Restaurants ausgegeben?', 'Restaurants'],
+        ['Combien ai-je dépensé en restaurants le mois dernier ?', 'restaurants'],
+        ['¿Cuánto gasté en restaurantes el mes pasado?', 'restaurantes']
+    ] as const)('preserves the user filter for %s', (question, filter) => {
+        expect(lookup(question)).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            parameters: { period: FinancePeriodEnum.LAST_MONTH, kind: SpendingKindEnum.EXPENSE, groupBy: FinanceGroupByEnum.CATEGORY, filter }
+        });
+    });
+
+    it.each([
+        'How much did I spend at Studio 54 this year?',
+        'Скільки я витратила у Studio 54 цього року?',
+        'Wie viel habe ich dieses Jahr bei Studio 54 ausgegeben?',
+        'Combien ai-je dépensé chez Studio 54 cette année ?',
+        '¿Cuánto gasté en la tienda Studio 54 este año?'
+    ])('routes a merchant name intact for %s', question => {
+        expect(lookup(question)).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            parameters: { groupBy: FinanceGroupByEnum.MERCHANT, filter: 'Studio 54', period: FinancePeriodEnum.THIS_YEAR }
+        });
+    });
+
+    it.each([
+        'What was my biggest purchase this year?',
+        'Яка моя найбільша покупка цього року?',
+        'Was war mein größter Einkauf dieses Jahr?',
+        'Quel a été mon plus gros achat cette année ?',
+        '¿Cuál fue mi compra más cara este año?'
+    ])('asks for one transaction rather than a merchant total for %s', question => {
+        expect(lookup(question)).toMatchObject({
+            tool: FinanceChatToolEnum.FIND_TRANSACTIONS,
+            parameters: { largest: true, period: FinancePeriodEnum.THIS_YEAR }
+        });
+    });
+
+    it.each([
+        ['Why did I spend more in May than in April?', LanguageEnum.EN],
+        ['Чому я витратила більше у травні, ніж у квітні?', LanguageEnum.UK],
+        ['Warum habe ich im Mai mehr ausgegeben als im April?', LanguageEnum.DE],
+        ['Pourquoi ai-je dépensé plus en mai qu’en avril ?', LanguageEnum.FR],
+        ['¿Por qué gasté más en mayo que en abril?', LanguageEnum.ES]
+    ] as const)('preserves comparison direction and month ends for %s', (question, language) => {
+        expect(lookup(question)).toEqual({
+            language,
+            tool: FinanceChatToolEnum.COMPARE_PERIODS,
+            parameters: {
+                period: { from: '2026-05-01', to: '2026-05-31' },
+                previousPeriod: { from: '2026-04-01', to: '2026-04-30' },
+                kind: SpendingKindEnum.EXPENSE
+            }
+        });
+    });
+
+    it('uses shared and distinct explicit years and the most recent past occurrence', () => {
+        expect(lookup('Compare my spending in March and February 2024')).toMatchObject({
+            parameters: { period: { from: '2024-03-01' }, previousPeriod: { to: '2024-02-29' } }
+        });
+        expect(lookup('Compare spending December 2024 vs December 2023')).toMatchObject({
+            parameters: { period: { from: '2024-12-01' }, previousPeriod: { from: '2023-12-01' } }
+        });
+        expect(lookup('Compare spending in January with December')).toMatchObject({
+            parameters: { period: { from: '2026-01-01' }, previousPeriod: { from: '2025-12-01' } }
+        });
+    });
+
+    it.each([
+        'Compare spending May vs May',
+        'Compare spending May 0010 vs April',
+        'Compare spending May 2030 vs April'
+    ])('requests clarification for an invalid month pair in %s', question => {
+        expect(lookup(question)).toBe(LanguageEnum.EN);
+    });
+
+    it.each([
+        'And the month before?',
+        'А місяцем раніше?',
+        'Und im Monat davor?',
+        'Et le mois précédent ?',
+        '¿Y el mes anterior?'
+    ])('moves back from the verified month across a year boundary for %s', question => {
+        expect(lookup(question, january)).toMatchObject({
+            previous: january,
+            parameters: { filter: 'Food', period: { from: '2025-12-01', to: '2025-12-31' } }
+        });
+    });
+
+    it('does not trust prose or skip over a later turn without a verified monthly scope', () => {
+        const first = { question: 'What did I spend on food last month?', answer: '€500', spendingScope: january };
+        const last = { question: 'What is my balance?', answer: '€999' };
+
+        expect(resolveFinanceSpendingLookup({ question: 'And the month before?', today: '2026-06-15', history: [first, last] })).toBe(LanguageEnum.EN);
+    });
+
+    it.each([
+        'How much did I spend on food and travel last month?',
+        'How much did I spend at Coffee in March this year?',
+        'How much did I spend on rent this month vs last month?',
+        'How much did I spend on food last month in 2024?',
+        'Why did I spend more on rent in May than in April?',
+        'What was my biggest purchase this year excluding rent?',
+        'How much did I earn this year?',
+        'Can I afford a €1,000 trip this month?',
+        'May I compare my bills in April?'
+    ])('leaves other or compound questions to the model for %s', question => {
+        expect(lookup(question)).toBeNull();
+    });
+});

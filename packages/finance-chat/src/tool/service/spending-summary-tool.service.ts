@@ -1,4 +1,6 @@
 import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts';
+import { endOfMonth } from 'date-fns/endOfMonth';
+import { isSameDay } from 'date-fns/isSameDay';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -23,6 +25,7 @@ import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.c
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { matchesFinanceName } from '../utils/matches-finance-name.util';
+import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
 import { FinanceNameResolverService } from './finance-name-resolver.service';
@@ -200,7 +203,20 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     });
                 const share = topCategoryShare(args, sortedGroups, total);
                 const matchedMerchant = sortedGroups.length === 1 ? sortedGroups[0].title : null;
+                const filter = useMerchantGroups ? matchedMerchant : outcome.name;
+                const singleMonth = period.from.getDate() === 1 && isSameDay(period.to, endOfMonth(period.from));
                 const result: FinanceToolResultInterface = {
+                    ...(singleMonth && (!isNotEmptyString(filterText) || isNotEmptyString(filter)) && {
+                        spendingScope: {
+                            monthStart: formatFinanceDay(period.from),
+                            kind,
+                            groupBy: shownGroupBy,
+                            filter,
+                            categoryId: useMerchantGroups ? null : (outcome.filters.categoryIds?.at(0) ?? null),
+                            accountId: outcome.filters.accountIds?.at(0) ?? null,
+                            tagId: outcome.filters.tagIds?.at(0) ?? null
+                        }
+                    }),
                     ...(isDefined(share) && { topCategoryShare: share }),
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },
@@ -213,7 +229,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     ]),
                     resolvedPeriod: period.label,
                     periods: [{ from: period.from, to: period.to }],
-                    resolvedNames: [useMerchantGroups ? matchedMerchant : outcome.name].filter(isDefined),
+                    resolvedNames: [filter].filter(isDefined),
                     note: isNotEmptyArray(groups) ? null : FINANCE_TOOL_NOTE.NO_DATA,
                     visual:
                         sortedGroups.length > 1

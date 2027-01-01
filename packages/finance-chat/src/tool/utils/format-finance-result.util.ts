@@ -25,11 +25,10 @@ const context = (result: FinanceToolResultInterface, tool: FinanceChatToolEnum, 
     const data = localizeFinanceResult(result, language);
     const periods = data.periodLabels();
     const starter = () => formatFinanceStarterAnswer(tool, result, language);
-
     return { ...data, ...data.labels(), note: result.note, period: periods.join(' · '), periods, starter };
 };
 
-const compare = ({ get, periods, rows, income, spent }: ReturnType<typeof context>) => {
+const compare = ({ get, periods, rows, income, spent, changes }: ReturnType<typeof context>) => {
     const [current, previous] = periods;
     const percent = get('change_percent');
 
@@ -40,6 +39,7 @@ const compare = ({ get, periods, rows, income, spent }: ReturnType<typeof contex
             line(get('kind') === 'income' ? income : spent, get('change'), percent !== FINANCE_TOOL_VALUE.NO_PERCENT && percent),
             line(current, get('current')),
             line(previous, get('previous')),
+            isNotEmptyArray(rows) && changes,
             ...rows.map(row => `${row('category')} ${row('change')}`)
         )
     );
@@ -59,7 +59,8 @@ const summary = (
     ]);
     const category = text('By category', 'За категоріями', 'Nach Kategorie', 'Par catégorie', 'Por categoría');
     const heading = filtered ? groups.get(group) : (groups.get(group) ?? category);
-    const showGroups = isNotEmptyArray(rows) && (!filtered || rows.length > 1 || groups.has(requestedGroupBy));
+    const showGroups = isNotEmptyArray(rows) &&
+        (!filtered || rows.length > 1 || (groups.has(requestedGroupBy) && rows[0]('name') !== result.resolvedNames[0]));
 
     if (!isDefined(group) && !filtered && isDefined(result.topCategoryShare)) {
         return starter();
@@ -122,11 +123,13 @@ const recurring = ({ text, get, rows, starter, note, rateWarning }: ReturnType<t
     );
 };
 
-const transactions = ({ rows, text, note, period, income, spent }: ReturnType<typeof context>) => {
+const transactions = ({ rows, text, note, period, income, spent, largest }: ReturnType<typeof context>, input: unknown) => {
     const extra = text('More matches…', 'Є ще збіги…', 'Weitere Treffer…', 'Autres résultats…', 'Más resultados…');
     const items = rows.map(row => line(row('date'), row('title'), row('type') === 'income' ? income : spent, row('amount'), row('inBase')));
 
-    return isNotEmptyArray(rows) ? lines(period, ...items, note === FINANCE_TOOL_NOTE.MORE_MATCHES && extra) : null;
+    const heading = isPlainRecord(input) && input['largest'] === true && largest;
+
+    return isNotEmptyArray(rows) ? lines(line(heading, period), ...items, note === FINANCE_TOOL_NOTE.MORE_MATCHES && extra) : null;
 };
 
 const assets = ({ text, get, bank, saved, active }: ReturnType<typeof context>) => {
@@ -161,17 +164,10 @@ const accounts = (data: ReturnType<typeof context>) => {
     return lines(assets(data), ...balances);
 };
 
-const coverage = ({ text, get, left, bank, saved }: ReturnType<typeof context>) => {
+const coverage = ({ text, get, left, bank, saved, savings }: ReturnType<typeof context>) => {
     const price = text('Price', 'Ціна', 'Preis', 'Prix', 'Precio');
     const before = text('Before bills', 'До сплати рахунків', 'Vor Abzug der Rechnungen', 'Avant les factures', 'Antes de pagar facturas');
     const covered = text('Covered', 'Коштів вистачає', 'Gedeckt', 'Couvert', 'Cubierto');
-    const savings = text(
-        'Only with savings',
-        'Лише із заощадженнями',
-        'Nur mit Ersparnissen',
-        'Avec votre épargne uniquement',
-        'Solo con ahorros'
-    );
     const short = text('Shortfall', 'Бракує', 'Fehlbetrag', 'Manque', 'Faltan');
 
     return lines(
@@ -289,7 +285,7 @@ export const formatFinanceResult = (
         [FinanceChatToolEnum.SPENDING_TREND]: () => trend(data),
         [FinanceChatToolEnum.BUDGET_STATUS]: () => budget(data),
         [FinanceChatToolEnum.RECURRING_CHARGES]: () => recurring(data),
-        [FinanceChatToolEnum.FIND_TRANSACTIONS]: () => transactions(data),
+        [FinanceChatToolEnum.FIND_TRANSACTIONS]: () => transactions(data, input),
         [FinanceChatToolEnum.ACCOUNT_BALANCES]: () => accounts(data),
         [FinanceChatToolEnum.MONEY_CHECK]: () => (isNotEmptyString(data.get('price')) ? coverage(data) : health(data)),
         [FinanceChatToolEnum.SAVINGS_PLAN]: () => plan(data)
