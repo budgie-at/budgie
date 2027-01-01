@@ -87,13 +87,17 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
     const accountSelection = useAccountSelection();
     const { selectedAccounts, setPreviews } = accountSelection;
     const onboardingHref = useOnboardingRedirect();
+    const showInvalidFile = toastOnFailure(
+        t`Invalid file`,
+        t`Budgie can't read this file. Export the statement from your bank again and pick the new file.`
+    );
 
     const handleSelectFile = () =>
         run(
             selectBankStatementFile(config.mimeType, config.importPreview, setPreviews, asset => {
                 setSelectedFile(asset);
                 setStep(FileImportStepEnum.ACCOUNTS);
-            }).pipe(toastOnFailure(t`Invalid file`))
+            }).pipe(showInvalidFile)
         );
 
     const handleReview = () =>
@@ -101,7 +105,7 @@ export const CreateFileBankAccount = ({ config }: CreateFileBankAccountProps) =>
             reviewSelectedBankFile(selectedFile, config.reviewImport, [...selectedAccounts], nextReview => {
                 setReview(nextReview);
                 setStep(FileImportStepEnum.REVIEW);
-            }).pipe(toastOnFailure(t`Invalid file`))
+            }).pipe(showInvalidFile)
         );
 
     const handleImport = () =>

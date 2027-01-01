@@ -5,6 +5,7 @@ import { CategorySourceEnum, TransactionEntryTypeEnum, TransactionTypeEnum } fro
 import { buildTransferFormEntries } from '../src/transaction/utils/build-transfer-form-entries.util';
 import { convertTransactionToInput } from '../src/transaction/utils/convert-transaction-to-input.util';
 import { formatTransactionInfoAmount } from '../src/transaction/utils/format-transaction-info-amount.util';
+import { resolveTransactionAmountEntries } from '../src/transaction/utils/resolve-transaction-amount-entries.util';
 
 import { buildAccount } from './fixture/build-account';
 import { buildIncomingTransaction } from './fixture/build-incoming-transaction';
@@ -33,11 +34,27 @@ describe('one-sided transfer', () => {
         expect(formatTransactionInfoAmount(transaction, String)).toBe(shown);
     });
 
+    it('shows the received amount of the incoming half without its fee', () => {
+        const [entry] = incoming.entries;
+        const withFee = { ...incoming, entries: [entry, { ...entry, type: TransactionEntryTypeEnum.FEE, amount: 2_000_000 }] };
+
+        expect(resolveTransactionAmountEntries(withFee, null).toEntry?.amount).toBe(entry.amount);
+    });
+
+    it('builds valid entries for a new transfer', () => {
+        const entries = buildTransferFormEntries([], { fromAccountId: 1, toAccountId: 2, amount: 30 }, 40);
+
+        expect(entries.map(({ accountId, amount, categoryId }) => [accountId, amount, categoryId])).toEqual([
+            [1, 30, null],
+            [2, 40, null]
+        ]);
+    });
+
     it.each([
         { half: 'incoming', transaction: incoming, completed: { fromAccountId: 2, toAccountId: 1 } },
         { half: 'outgoing', transaction: outgoing, completed: { fromAccountId: 1, toAccountId: 2 } }
-    ])('keeps the category of the $half half with and without the missing account', ({ transaction, completed }) => {
-        const category = { categoryId: 7, categorySource: CategorySourceEnum.USER };
+    ])('keeps the category and bank details of the $half half with and without the missing account', ({ transaction, completed }) => {
+        const category = { categoryId: 7, categorySource: CategorySourceEnum.USER, externalId: 'bank-entry', toIban: 'AT00', providerBalance: 9 };
         const input = convertTransactionToInput(transaction);
         const entries = input.entries.map(entry => ({ ...entry, ...category }));
         const sides = { fromAccountId: input.fromAccountId ?? 0, toAccountId: input.toAccountId ?? 0 };

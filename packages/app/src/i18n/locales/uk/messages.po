@@ -2681,6 +2681,7 @@ msgstr "Budgie автоматично створює копії в iCloud. Ва�
 msgid "Budgie brings in the last month of history, then asks Monobank for new transactions when you open the app."
 msgstr "Budgie завантажить історію за останній місяць, а потім питатиме Monobank про нові транзакції, коли ви відкриваєте застосунок."
 
+#: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 #: src/sync/hook/use-quick-import.hook.ts
 msgid "Budgie can't read this file. Export the statement from your bank again and pick the new file."
 msgstr "Budgie не може прочитати цей файл. Експортуйте виписку з банку ще раз і виберіть новий файл."

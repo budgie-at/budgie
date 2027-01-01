@@ -115,6 +115,22 @@ const changeAmount = (transactionId: number) =>
         .set({ amount: 80_000_000 })
         .where(eq(TransactionEntryEntityTable.transactionId, transactionId))
         .pipe(Effect.andThen(refreshAllBalances(testDb)));
+const addCompetingIncome = () =>
+    Effect.gen(function* () {
+        const [untracked] = yield* findUntrackedAccounts;
+        const account = yield* seed.account({ title: 'New account', externalId: 'new-account' });
+        yield* seed.directTransfer({
+            exchangeRate: 1,
+            operatedAt: new Date(operatedAt.getTime() + 2 * 86_400_000),
+            sourceAccountId: untracked.id,
+            sourceAmount: 50_000_000,
+            sourceEntryExchangeRate: 1,
+            targetAccountId: account.id,
+            targetAmount: 50_000_000,
+            toIban: null
+        });
+        yield* refreshAllBalances(testDb);
+    });
 
 describe('account/own-transfer-repair', () => {
     it.effect('does not merge a payment whose amount changed after it was matched', () =>
@@ -138,7 +154,10 @@ describe('account/own-transfer-repair', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect('does not merge an untracked transfer whose amount changed before the untracked transfers are paired', () =>
+    it.effect.each([
+        { name: 'whose amount changed', buildChange: changeAmount },
+        { name: 'with a competing payment on a new account', buildChange: addCompetingIncome }
+    ])('does not merge an untracked transfer $name before the untracked transfers are paired', ({ buildChange }) =>
         Effect.gen(function* () {
             const [sender, receiver] = [yield* seed.account(), yield* seed.account()];
             const expense = yield* seed.bankPairExpense({ operatedAt, externalId: 'out-leg' }, { accountId: sender.id, amount: 50_000_000 });
@@ -149,7 +168,7 @@ describe('account/own-transfer-repair', () => {
             for (const { id } of [expense, income]) {
                 yield* seed.updateTransaction(id, { title: 'Eigenes Konto', externalSource: ExternalSourceEnum.ENABLE_BANKING });
             }
-            expect(yield* repairWithChangeBeforeTransaction(2, changeAmount(income.id))).toBe(2);
+            expect(yield* repairWithChangeBeforeTransaction(2, buildChange(income.id))).toBe(2);
             yield* expectUntrackedTransfer(expense.id, sender.id);
             yield* expectUntrackedTransfer(income.id, receiver.id);
             yield* assertStoredBalancesMatchLedger(testDb);

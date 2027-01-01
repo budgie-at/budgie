@@ -7,21 +7,14 @@ import { applyTransferDestinationAmount } from './apply-transfer-destination-amo
 import type { TransactionEntryCreateInputInterface } from '@budgie/contracts';
 
 export const buildTransferFormEntries = (
-    storedEntries: readonly TransactionEntryCreateInputInterface[],
+    keptEntries: readonly TransactionEntryCreateInputInterface[],
     transfer: Parameters<typeof buildTransferEntries>[0],
     destinationAmount: number
 ): TransactionEntryCreateInputInterface[] =>
     applyTransferDestinationAmount(buildTransferEntries(transfer), destinationAmount)
         .filter(({ accountId }) => isPositiveNumber(accountId))
         .map(entry => {
-            const storedEntry = storedEntries.find(({ type }) => type === entry.type);
+            const keptEntry = keptEntries.find(({ type }) => type === entry.type);
 
-            return isDefined(storedEntry)
-                ? {
-                      ...entry,
-                      categoryId: storedEntry.categoryId,
-                      categorySource: storedEntry.categorySource,
-                      mccCategoryId: storedEntry.mccCategoryId
-                  }
-                : entry;
+            return isDefined(keptEntry) ? { ...keptEntry, accountId: entry.accountId, amount: entry.amount } : entry;
         });

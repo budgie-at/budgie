@@ -235,7 +235,7 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
         }
 
         const transferEntries = buildTransferFormEntries(
-            getValues('entries'),
+            isOneSided ? getValues('entries') : [],
             { fromAccountId: from, toAccountId: to, amount },
             conversion.destinationAmount
         );

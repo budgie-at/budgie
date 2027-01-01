@@ -340,25 +340,39 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 yield* transactionEntryBaseValuationRepository.rebaseSecurityTradeCosts(baseInstrument.id);
             });
 
-            const carryOverMissingPreSplitPrices = Effect.fnUntraced(function* (
+            const rescaleMissingPreSplitPrices = Effect.fnUntraced(function* (
                 job: InstrumentMarketDataJobEntityInterface,
                 prices: readonly InstrumentDailyMarketPriceCreateEntityInterface[],
                 splitDay: string
             ) {
-                const fetchedDays = new Set(prices.map(price => price.priceDate));
+                const fetchedPriceByDay = new Map(prices.map(({ price, priceDate }) => [priceDate, price]));
                 const storedPrices = yield* instrumentDailyMarketPriceRepository.findInDateRange(
                     job.instrumentId,
                     job.quoteInstrumentId,
                     job.fromDate,
                     job.toDate
                 );
+                const scales = storedPrices.flatMap(({ price, priceDate }) => {
+                    const fetchedPrice = fetchedPriceByDay.get(priceDate);
+
+                    return isDefined(fetchedPrice) && priceDate < splitDay ? [{ priceDate, scale: fetchedPrice / price }] : [];
+                });
 
                 return storedPrices
-                    .filter(({ priceDate }) => priceDate < splitDay && !fetchedDays.has(priceDate))
-                    .flatMap(({ priceDate }) => {
-                        const nearestPrice = prices.findLast(price => price.priceDate < priceDate) ?? prices.at(0);
+                    .filter(({ priceDate }) => priceDate < splitDay && !fetchedPriceByDay.has(priceDate))
+                    .map(({ adjustedPrice, instrumentId, marketCap, price, priceDate, quoteInstrumentId, source, volume }) => {
+                        const { scale } = scales.findLast(neighbour => neighbour.priceDate < priceDate) ?? scales.at(0) ?? { scale: 1 };
 
-                        return isDefined(nearestPrice) ? [{ ...nearestPrice, priceDate }] : [];
+                        return {
+                            instrumentId,
+                            quoteInstrumentId,
+                            priceDate,
+                            price: price * scale,
+                            adjustedPrice: isDefined(adjustedPrice) ? adjustedPrice * scale : null,
+                            marketCap,
+                            volume,
+                            source
+                        };
                     });
             });
 
@@ -491,12 +505,12 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                         .filter(splitDay => splitDay > job.fromDate)
                         .sort()
                         .at(-1);
-                    const carriedPrices = isDefined(latestSplitDay)
-                        ? yield* carryOverMissingPreSplitPrices(job, result.prices, latestSplitDay)
+                    const rescaledPrices = isDefined(latestSplitDay)
+                        ? yield* rescaleMissingPreSplitPrices(job, result.prices, latestSplitDay)
                         : [];
                     const writeRates = historicalExchangeRateRepository.bulkUpsert([
                         ...result.rates,
-                        ...buildHistoricalRateInputs(carriedPrices)
+                        ...buildHistoricalRateInputs(rescaledPrices)
                     ]);
                     const revaluedJob = isDefined(latestSplitDay) ? { ...job, fromDate: latestSplitDay } : job;
                     const isRevaluedRangeEmpty = revaluedJob.fromDate > job.toDate;
@@ -515,7 +529,7 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     const markJob = isJobUnsupported ? instrumentMarketDataJobRepository.markUnsupported(job) : markFetched;
                     const writeData = Effect.all(
                         [
-                            instrumentDailyMarketPriceRepository.bulkUpsert([...result.prices, ...carriedPrices]),
+                            instrumentDailyMarketPriceRepository.bulkUpsert([...result.prices, ...rescaledPrices]),
                             job.isRefetch || isRevaluedRangeEmpty ? writeRates : revalueEntriesAround(revaluedJob, writeRates),
                             storeEvents(job, result.events ?? [], earliestPriceDate),
                             instrumentMarketDataJobRepository.enqueueMany(

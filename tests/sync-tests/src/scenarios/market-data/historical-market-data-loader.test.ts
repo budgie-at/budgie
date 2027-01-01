@@ -22,7 +22,7 @@ import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 import { HttpResponse, http } from 'msw';
 
-import { getDefined } from '@rnw-community/shared';
+import { getDefined, isDefined } from '@rnw-community/shared';
 
 import {
     advanceScheduledDrain,
@@ -307,14 +307,19 @@ describe('market-data/historical-market-data-loader', () => {
     );
 
     it.effect.each([
-        { name: 'keeps an existing split adjustment', closes: [25, null, 25], isApplied: true },
-        { name: 'keeps an existing split adjustment of the first purchase', closes: [null, null, 25], isApplied: true },
-        { name: 'applies a split', closes: [25, null, 25], isApplied: false },
-        { name: 'applies a split to the first purchase', closes: [null, null, 25], isApplied: false }
-    ])('$name when the refetch misses the close of the purchase day', ({ closes, isApplied }) =>
+        { name: 'keeps an existing split adjustment', closes: [25, null, 25], storedCloses: [100, 100, 100] },
+        { name: 'keeps an existing split adjustment of the first purchase', closes: [null, null, 25], storedCloses: [100, 100, 100] },
+        {
+            name: 'keeps an existing split adjustment when only a much higher close returns',
+            closes: [null, null, 100],
+            storedCloses: [25, 25, 100]
+        },
+        { name: 'applies a split', closes: [25, null, 25], storedCloses: null },
+        { name: 'applies a split to the first purchase', closes: [null, null, 25], storedCloses: null }
+    ])('$name when the refetch misses the close of the purchase day', ({ closes, storedCloses }) =>
         Effect.gen(function* () {
             const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
-            const { accountId, dollarId, stockId } = yield* seedHeldSplit(isApplied ? 25 : 100);
+            const { accountId, dollarId, stockId } = yield* seedHeldSplit(isDefined(storedCloses) ? 25 : 100);
             const drain = historicalMarketDataDrainerService
                 .scheduleDrain()
                 .pipe(Effect.andThen(advanceScheduledDrain(drainDelayMs)), Effect.andThen(advanceScheduledDrain(drainDelayMs)));
@@ -322,9 +327,14 @@ describe('market-data/historical-market-data-loader', () => {
             mockServer.use(http.get('https://query1.finance.yahoo.com/v8/finance/chart/:symbol', () => buildChartResponse(closes)));
             yield* TestClock.setTime(Date.now());
 
-            if (isApplied) {
+            if (isDefined(storedCloses)) {
                 yield* drain;
-                yield* testDb.update(InstrumentDailyMarketPriceEntityTable).set({ price: 100, adjustedPrice: 100 });
+                yield* Effect.forEach(storedCloses, (price, index) =>
+                    testDb
+                        .update(InstrumentDailyMarketPriceEntityTable)
+                        .set({ price, adjustedPrice: price })
+                        .where(eq(InstrumentDailyMarketPriceEntityTable.priceDate, storedDays[index]))
+                );
             }
 
             yield* insertRefetch(stockId, dollarId, { status: InstrumentMarketDataJobStatusEnum.PENDING });

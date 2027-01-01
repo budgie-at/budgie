@@ -138,10 +138,8 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
             };
         };
 
-        const pairUntrackedTransfers = Effect.fnUntraced(function* (
-            scope: ConsolidationScanScopeInterface | null,
-            accountsById: ReadonlyMap<number, Pick<AccountEntityInterface, 'id' | 'instrumentId'>>
-        ) {
+        const pairUntrackedTransfers = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
+            const instrumentIdByAccountId = new Map((yield* repository.findAccounts).map(account => [account.id, account.instrumentId]));
             const legs = (yield* repository.findUntrackedTransfers(scope)).filter(isSingleEntry);
             const horizonMs = 2 * enableBankingOwnTransferDetector.bookingHorizonMs;
             const pool =
@@ -154,7 +152,7 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                     : legs;
             const keyOf = (transaction: TransactionWithEntriesEntityInterface) => {
                 const [entry] = candidateEntries(transaction);
-                const instrumentId = accountsById.get(entry.accountId)?.instrumentId;
+                const instrumentId = instrumentIdByAccountId.get(entry.accountId);
 
                 return { entry, key: isDefined(instrumentId) ? `${instrumentId}:${entry.amount}` : null };
             };
@@ -424,7 +422,7 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                 })
             )).filter(isDefined);
 
-            return { accountsById, decisions, untrackedAccountIdByTransferId };
+            return { decisions, untrackedAccountIdByTransferId };
         });
 
         return {
@@ -497,7 +495,7 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                     })
                 );
 
-                return repaired + (yield* pairUntrackedTransfers(scope, search.accountsById));
+                return repaired + (yield* pairUntrackedTransfers(scope));
             })
         };
     })
