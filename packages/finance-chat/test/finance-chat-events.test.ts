@@ -263,6 +263,26 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
+    it.effect('asks to omit the model number when the price is ambiguous', () =>
+        Effect.gen(function* () {
+            const tool = makeFinanceToolDefinition(
+                FinanceChatToolEnum.MONEY_CHECK,
+                'Price',
+                Schema.Struct({ price: Schema.Finite }),
+                () => Effect.die(new Error('An ambiguous price must not reach the balance query'))
+            );
+            const call = { name: tool.name, argumentsJson: '{"price":900}' };
+            const scripted = makeScriptedModel(makeToolCallingRespond([call], 'Covered.', []));
+            const events = yield* runAsk(scripted, [tool], { ...ASK_INPUT, question: 'Can I afford an iPhone 17 for €900?' });
+
+            expect(events.at(-1)).toEqual({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'Use full amounts in your base currency. Leave out unrelated numbers, such as model numbers. If you have a savings deadline, give it in months.',
+                sources: []
+            });
+        })
+    );
+
     it.effect('rejects a fabricated savings period and suppresses the unsupported result', () =>
         Effect.gen(function* () {
             const outputs: string[] = [];
@@ -284,7 +304,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             expect(events.slice(1)).toEqual([
                 {
                     type: FinanceChatEventEnum.ANSWER_DONE,
-                    text: 'Bitte nenne den Betrag in deiner Basiswährung. Gib für ein Sparziel mit Frist die Anzahl der Monate an.',
+                    text: 'Gib alle Beträge vollständig in deiner Basiswährung an. Lass unnötige Zahlen wie Modellnummern weg. Wenn du eine Frist zum Sparen hast, gib sie in Monaten an.',
                     sources: []
                 }
             ]);

@@ -13,6 +13,7 @@ describe('hasSupportedFinanceScenario', () => {
         ['Can I afford €1,500 in 6 months?', 1500],
         ['Kann ich mir ein Fahrrad für 800 € leisten?', 800],
         ['Can I afford a PS5 for €500?', 500],
+        ['Can I afford an iPhone for €900?', 900],
         ['Can I afford an €800 bike?', 800],
         ['Can I afford 200eur?', 200],
         ['EUR 1 200,50?', 1200.5]

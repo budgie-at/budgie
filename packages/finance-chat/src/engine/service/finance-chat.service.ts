@@ -50,11 +50,16 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const definitions = yield* FinanceToolset;
 
         const scenarioClarification = {
-            [LanguageEnum.EN]: 'Please repeat the amount in your base currency. For a savings deadline, include the number of months.',
-            [LanguageEnum.UK]: 'Повторіть суму в основній валюті. Якщо є термін для заощаджень, укажіть кількість місяців.',
-            [LanguageEnum.DE]: 'Bitte nenne den Betrag in deiner Basiswährung. Gib für ein Sparziel mit Frist die Anzahl der Monate an.',
-            [LanguageEnum.FR]: 'Précisez le montant dans votre devise de base. Pour une échéance d’épargne, indiquez le nombre de mois.',
-            [LanguageEnum.ES]: 'Indica el importe en tu moneda base. Si tienes un plazo de ahorro, indica el número de meses.'
+            [LanguageEnum.EN]:
+                'Use full amounts in your base currency. Leave out unrelated numbers, such as model numbers. If you have a savings deadline, give it in months.',
+            [LanguageEnum.UK]:
+                'Укажіть усі суми повністю в основній валюті. Пропустіть зайві числа, наприклад номери моделей. Якщо маєте строк для заощаджень, укажіть кількість місяців.',
+            [LanguageEnum.DE]:
+                'Gib alle Beträge vollständig in deiner Basiswährung an. Lass unnötige Zahlen wie Modellnummern weg. Wenn du eine Frist zum Sparen hast, gib sie in Monaten an.',
+            [LanguageEnum.FR]:
+                'Indiquez les montants sans abréviation dans votre devise de base. Omettez les nombres sans rapport avec le calcul, comme les numéros de modèle. Si vous avez un délai pour épargner, précisez-le en mois.',
+            [LanguageEnum.ES]:
+                'Escribe los importes completos en tu moneda base. Omite las cifras que no afecten al cálculo, como los números de modelo. Si tienes un plazo de ahorro, indícalo en meses.'
         } satisfies Record<LanguageEnum, string>;
         const starterPrompts = new Map<string, readonly [FinanceChatToolEnum, LanguageEnum]>();
         const registerStarter = (tool: FinanceChatToolEnum, questions: Record<LanguageEnum, readonly string[]>): void => {
