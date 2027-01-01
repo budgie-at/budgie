@@ -345,7 +345,10 @@ export class ConsolidationMutationService extends Context.Service<ConsolidationM
                 moveSourcesToCanonical,
                 attachToCanonical,
                 mergeDuplicatesIntoTransfer: Effect.fn('ConsolidationMutationService.mergeDuplicatesIntoTransfer')(function* (
-                    candidate: ExistingTransferIncomeDuplicateCandidateInterface,
+                    candidate: Pick<
+                        ExistingTransferIncomeDuplicateCandidateInterface,
+                        'amount' | 'duplicateTransactionTitle' | 'exchangeRate' | 'sourceAccountId' | 'sourceAmount' | 'targetAccountId'
+                    >,
                     existingTransfer: TransactionWithEntriesEntityInterface,
                     duplicates: readonly TransactionWithEntriesEntityInterface[]
                 ) {

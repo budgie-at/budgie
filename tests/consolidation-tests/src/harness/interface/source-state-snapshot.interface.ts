@@ -10,6 +10,7 @@ export interface SourceStateSnapshotInterface {
     readonly exchangeRate: number;
     readonly fromAccountId: number | null;
     readonly tagIds: readonly number[];
+    readonly title: string;
     readonly toAccountId: number | null;
     readonly transactionId: number;
     readonly type: TransactionTypeEnum;

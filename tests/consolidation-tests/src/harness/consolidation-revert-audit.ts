@@ -82,6 +82,7 @@ const buildSourceStateSnapshot = (transactionId: number) =>
             exchangeRate: transaction.exchangeRate,
             fromAccountId: transaction.fromAccountId,
             tagIds: (yield* testQueryService.fetchTransactionTagIds(transactionId)).sort((left, right) => left - right),
+            title: transaction.title,
             toAccountId: transaction.toAccountId,
             transactionId,
             type: transaction.type
