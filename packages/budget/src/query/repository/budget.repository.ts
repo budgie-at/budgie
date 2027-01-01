@@ -147,6 +147,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                         amount: amountSql,
                         instrumentId: AccountEntityTable.instrumentId,
                         rate: ExchangeRateEntityTable.rate,
+                        hasRate: sql<boolean>`${AccountEntityTable.instrumentId} = ${baseInstrumentId} OR COALESCE(${ExchangeRateEntityTable.rate}, 0) > 0`.mapWith(Boolean),
                         operatedAt: TransactionEntityTable.operatedAt,
                         transactionId: TransactionEntityTable.id,
                         entryId: TransactionEntryEntityTable.id

@@ -1,4 +1,4 @@
-import { InstrumentTypeEnum, RecurringCadenceUnitEnum, RecurringSeriesKindEnum, convertToMicroUnits } from '@budgie/contracts';
+import { AccountTypeEnum, BudgetKindEnum, BudgetLimitSourceEnum, InstrumentTypeEnum, RecurringCadenceUnitEnum, RecurringSeriesKindEnum, convertToMicroUnits } from '@budgie/contracts';
 import { BudgetStatusTool } from '@budgie/finance-chat';
 import { RecurringService } from '@budgie/recurring';
 import { describe, expect, it } from '@effect/vitest';
@@ -6,16 +6,25 @@ import * as Effect from 'effect/Effect';
 
 import {
     createFinanceBudget,
+    earn,
     FINANCE_NOW,
     financeToolTestLayer,
     freezeDateClock,
+    juneAt,
     seed,
     seedEuroHryvniaAccounts,
     seedFinanceSnapshotFixture,
+    spend,
     toFieldRecord
 } from '../../harness';
 
 const toolLayer = financeToolTestLayer(BudgetStatusTool.layer);
+
+const seedUnquotedWallet = Effect.fnUntraced(function* () {
+    const foreign = yield* seed.instrument({ code: 'XFX', name: 'Unquoted currency', type: InstrumentTypeEnum.FIAT });
+
+    return yield* seed.account({ instrumentId: foreign.id, type: AccountTypeEnum.BANK });
+});
 
 describe('BUDGET_STATUS tool', () => {
     freezeDateClock(FINANCE_NOW);
@@ -110,6 +119,58 @@ describe('BUDGET_STATUS tool', () => {
 
             expect(result).toMatchObject({ note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES', summary: [], rows: [], visual: null });
             expect(toFieldRecord(food.summary)).toMatchObject({ category: 'Food', left: '€270.00' });
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('withholds only budgets and categories that include an unpriced posted expense', () =>
+        Effect.gen(function* () {
+            const tool = yield* BudgetStatusTool;
+            const { euro, food, transport } = yield* seedFinanceSnapshotFixture();
+            const wallet = yield* seedUnquotedWallet();
+            const trip = yield* seed.tag('Trip');
+
+            yield* createFinanceBudget(euro.id, {
+                name: 'Holiday',
+                kind: BudgetKindEnum.EVENT,
+                tagId: trip.id,
+                startsAt: juneAt(1),
+                endsAt: juneAt(20)
+            });
+            yield* spend(wallet.id, 500, 'Unquoted fare', juneAt(12), { categoryId: transport.id });
+
+            expect((yield* tool.run({})).note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
+            expect((yield* tool.run({ budget: 'Holiday' })).note).toBeNull();
+            expect((yield* tool.run({ budget: 'Food' })).note).toBeNull();
+
+            const expense = yield* spend(wallet.id, 120, 'Cafe', juneAt(13), { categoryId: food.id });
+            yield* seed.transactionTag(expense.id, trip.id);
+
+            for (const budget of ['Holiday', 'Food']) {
+                const result = yield* tool.run({ budget });
+
+                expect(result).toMatchObject({ note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES', summary: [], rows: [], visual: null });
+            }
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('blocks only income-based limits when a received payment has no rate', () =>
+        Effect.gen(function* () {
+            const tool = yield* BudgetStatusTool;
+            const { euro } = yield* seedFinanceSnapshotFixture();
+            const wallet = yield* seedUnquotedWallet();
+
+            yield* earn(wallet.id, 500, 'Unquoted earnings', juneAt(12));
+            yield* createFinanceBudget(euro.id, { name: 'Received', limitSource: BudgetLimitSourceEnum.INCOME_RECEIVED });
+            yield* createFinanceBudget(euro.id, { name: 'Expected', limitSource: BudgetLimitSourceEnum.INCOME_EXPECTED });
+
+            expect((yield* tool.run({ budget: 'Test budget' })).note).toBeNull();
+
+            for (const budget of ['Received', 'Expected']) {
+                const result = yield* tool.run({ budget });
+
+                expect(result.note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
+                expect(result.visual).toBeNull();
+            }
         }).pipe(Effect.provide(toolLayer))
     );
 

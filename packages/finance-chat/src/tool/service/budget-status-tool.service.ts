@@ -139,11 +139,12 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 }
 
                 const category = named.at(0);
-                const missingChargeRate = projection.upcomingCharges.some(
-                    charge => charge.hasRate === false && (!isDefined(category) || charge.categoryId === category.scope.categoryId)
-                );
+                const unvaluedCategoryIds = projection.unvaluedCategoryIds ?? [];
+                const missingRate = isDefined(category)
+                    ? unvaluedCategoryIds.includes(category.scope.categoryId)
+                    : isNotEmptyArray(unvaluedCategoryIds) || projection.hasIncomeRates === false;
 
-                if (missingChargeRate || (!isDefined(category) && projection.hasExpectedIncomeRate === false)) {
+                if (missingRate) {
                     return UNVALUED_ACCOUNTS_RESULT;
                 }
 
@@ -155,8 +156,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                         { key: 'budget', value: budget.name },
                         ...(isDefined(category) ? [{ key: 'category', value: category.title }] : []),
                         ...buildScopeFields(scope, format),
-                        { key: 'can_spend_per_day', value: format(scope.safePerDay) },
-                        { key: 'days_left', value: String(projection.daysLeft) }
+                        { key: 'can_spend_per_day', value: format(scope.safePerDay) }
                     ],
                     rows: isDefined(category)
                         ? []

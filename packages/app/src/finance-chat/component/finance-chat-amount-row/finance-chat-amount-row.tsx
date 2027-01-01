@@ -1,5 +1,4 @@
 import { convertFromMicroUnits } from '@budgie/contracts';
-import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
 import { isDefined } from '@rnw-community/shared';
@@ -22,19 +21,16 @@ interface Props {
 }
 
 export const FinanceChatAmountRow = ({ row, symbol, index }: Props) => {
-    const { t } = useLingui();
     const formatDigits = useDisplayFormatDigits();
     const { formatMonthAndDay } = useFormatDate();
     const isStacked = useIsLargeTextSize();
-
-    const title = row.title ?? t`Other`;
 
     if (isDefined(row.limit)) {
         const tone = row.amount > row.limit ? 'destructive' : 'positive';
 
         return (
             <BudgetLimitRow
-                title={title}
+                title={row.title}
                 carriedAmount={0}
                 spent={row.amount}
                 limit={row.limit}
@@ -52,7 +48,7 @@ export const FinanceChatAmountRow = ({ row, symbol, index }: Props) => {
     return (
         <View className={layout}>
             <Text numberOfLines={2} className={titleClassName} maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
-                {title}
+                {row.title}
             </Text>
             <View className="max-w-full shrink flex-row items-baseline justify-between gap-x-md">
                 {isDefined(row.dueDate) ? (

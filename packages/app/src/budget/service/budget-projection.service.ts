@@ -237,6 +237,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                               Effect.map(rows => ({
                                   funds: [],
                                   entries: toBudgetCurrencyEntries(rows, budget.instrumentId),
+                                  unvaluedCategoryIds: rows.filter(row => !row.hasRate).map(row => row.categoryId),
                                   grossEntries: []
                               }))
                           )
@@ -245,7 +246,8 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                                   budgetFundSpendService
                                       .findSpentWithDrawsAgainst(budget, loadedFunds, window.periodStart, window.nextPeriodStart)
                                       .pipe(
-                                          Effect.map(({ entries, draws }) => ({
+                                          Effect.map(({ entries, draws, unvaluedCategoryIds }) => ({
+                                              unvaluedCategoryIds,
                                               funds: loadedFunds,
                                               entries: applyFundDraws(entries, draws),
                                               grossEntries: entries
@@ -311,7 +313,14 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                 reservations
             });
 
-            return { ...projection, hasExpectedIncomeRate: expected.hasRate };
+            return {
+                ...projection,
+                hasIncomeRates: expected.hasRate && receivedEntries.every(entry => entry.hasRate),
+                unvaluedCategoryIds: [
+                    ...spentContext.unvaluedCategoryIds,
+                    ...projection.upcomingCharges.filter(charge => charge.hasRate === false).map(charge => charge.categoryId)
+                ]
+            };
         });
 
         return {

@@ -15,5 +15,6 @@ export interface BudgetProjectionInterface {
     readonly days: readonly BudgetProjectionDayInterface[];
     readonly upcomingCharges: readonly BudgetUpcomingChargeInterface[];
     readonly reservations: readonly BudgetReservationInterface[];
-    readonly hasExpectedIncomeRate?: boolean;
+    readonly hasIncomeRates?: boolean;
+    readonly unvaluedCategoryIds?: readonly (number | null)[];
 }
