@@ -303,6 +303,11 @@ export class ImporterService extends Context.Service<ImporterService>()('@budgie
 
             for (let index = 0; index < normalizedRows.length; index += 1) {
                 const normalizedRow = normalizedRows[index];
+
+                if (isNotEmptyString(normalizedRow.fromAccount) && !isNotEmptyString(normalizedRow.fromCurrency)) {
+                    return yield* toRowError('A row has a source account without a source currency', rows[index]);
+                }
+
                 const accounts = [
                     [normalizedRow.toAccount, normalizedRow.toCurrency],
                     [normalizedRow.fromAccount, normalizedRow.fromCurrency]

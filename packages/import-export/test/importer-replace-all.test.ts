@@ -51,6 +51,13 @@ describe('importer replaceAll', () => {
         )
     );
 
+    it.effect('rejects a source account without its currency before touching existing data', () =>
+        expectReplaceFailsKeepingData(
+            [header, 'n-1,Cash,-5,USD,,,,Food,01/15/2026 12:30:00,,', 'n-2,Cash,100,USD,Savings,100,,,01/15/2026 12:30:00,,'].join('\n'),
+            'A row has a source account without a source currency'
+        )
+    );
+
     it.effect('replaces the accounts when one of them is the default account', () =>
         Effect.gen(function* () {
             const importerService = yield* ImporterService;
