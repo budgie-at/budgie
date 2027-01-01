@@ -42,11 +42,11 @@ export const FinanceChatAmountRow = ({ row, symbol, index }: Props) => {
         );
     }
 
-    const layout = isStacked ? 'gap-y-xs' : 'flex-row items-baseline justify-between gap-x-md';
+    const rowClassName = isStacked ? 'gap-y-xs' : 'flex-row items-baseline justify-between gap-x-md';
     const titleClassName = isStacked ? 'text-sm font-medium text-primary' : 'flex-1 text-sm font-medium text-primary';
 
     return (
-        <View className={layout}>
+        <View className={rowClassName}>
             <Text numberOfLines={2} className={titleClassName} maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
                 {row.title}
             </Text>

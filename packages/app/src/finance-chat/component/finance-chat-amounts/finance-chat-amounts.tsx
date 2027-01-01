@@ -52,9 +52,11 @@ export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
                     </Text>
                 </>
             ) : null}
-            {visibleItems.map((row, index) => (
-                <FinanceChatAmountRow key={`${index}-${row.title}`} row={row} symbol={symbol} index={index + 1} />
-            ))}
+            {visibleItems.map((row, index) => {
+                const rowIndex = index + 1;
+
+                return <FinanceChatAmountRow key={`${rowIndex}-${row.title}`} row={row} symbol={symbol} index={rowIndex} />;
+            })}
             {isPositiveNumber(hiddenCount) ? (
                 <Button
                     variant="default"

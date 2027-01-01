@@ -177,12 +177,8 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                 ),
             findSeriesRows: (defaultInstrumentId: number | null, language: LanguageEnum, filter?: SQL) =>
                 Db.query(db => {
-                    const [distinct, rates] = buildInstrumentRatesCte(
-                        db,
-                        defaultInstrumentId,
-                        RecurringSeriesEntityTable,
-                        and(isNull(RecurringSeriesEntityTable.deletedAt), isNotNull(RecurringSeriesEntityTable.instrumentId))
-                    );
+                    const rateScope = and(isNull(RecurringSeriesEntityTable.deletedAt), isNotNull(RecurringSeriesEntityTable.instrumentId));
+                    const [distinct, rates] = buildInstrumentRatesCte(db, defaultInstrumentId, RecurringSeriesEntityTable, rateScope);
 
                     return db
                         .with(distinct, rates)
