@@ -9,6 +9,7 @@ import {
     financeToolTestLayer,
     freezeDateClock,
     juneAt,
+    refreshAllBalances,
     runRefundScenario,
     seed,
     seedFinanceSnapshotFixture,
@@ -207,6 +208,7 @@ describe('SPENDING_SUMMARY tool', () => {
             });
 
             yield* spend(account.id, 90, 'Starbucks Express', juneAt(12));
+            yield* refreshAllBalances(testDb);
 
             const args = { period: 'THIS_MONTH', filter: 'STARBUCKS' };
             const selected = yield* tool.run({ ...args, groupBy: 'MERCHANT' });
