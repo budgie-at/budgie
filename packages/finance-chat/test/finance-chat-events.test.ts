@@ -71,7 +71,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 )
             );
             const events = yield* runAsk(scripted, [tool]);
-            const snapshot = events[1];
+            const [, snapshot] = events;
 
             expect(events).toHaveLength(3);
             expect(events[0]).toEqual({ type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.SPENDING_SUMMARY });
@@ -118,7 +118,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const events = yield* runBudgetStarter(question, result);
 
             expect(events[0]).toEqual({ type: FinanceChatEventEnum.TOOL_STARTED, tool: FinanceChatToolEnum.BUDGET_STATUS });
-            const snapshot = events[1];
+            const [, snapshot] = events;
 
             expect(snapshot.type).toBe(FinanceChatEventEnum.TEXT_SNAPSHOT);
 
@@ -284,7 +284,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             expect(events.slice(1)).toEqual([
                 {
                     type: FinanceChatEventEnum.ANSWER_DONE,
-                    text: expect.stringContaining('Basiswährung'),
+                    text: 'Bitte nenne den Betrag in deiner Basiswährung. Gib für ein Sparziel mit Frist die Anzahl der Monate an.',
                     sources: []
                 }
             ]);

@@ -47,7 +47,9 @@ layer(TestDbLayer)('FinanceChatService tool executor', it => {
 
             expect(outputs[0]).toBe(INVALID_ARGUMENTS_TEXT);
             expect(outputs).toHaveLength(1);
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('234.50') });
+            const answer = events.at(-1);
+
+            expect(answer?.type === FinanceChatEventEnum.ANSWER_DONE ? answer.text : null).toContain('234.50');
         })
     );
 

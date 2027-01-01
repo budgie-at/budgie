@@ -136,7 +136,9 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
             const events = yield* runAsk(scripted, [SPENDING_TOOL], { ...ASK_INPUT, history: [makeTurn(1)] });
 
             expect(outputs).toHaveLength(3);
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('234.50') });
+            const answer = events.at(-1);
+
+            expect(answer?.type === FinanceChatEventEnum.ANSWER_DONE ? answer.text : null).toContain('234.50');
         })
     );
 
@@ -152,7 +154,9 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
 
             const events = yield* runAsk(scripted, [SPENDING_TOOL]);
 
-            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('234.50') });
+            const answer = events.at(-1);
+
+            expect(answer?.type === FinanceChatEventEnum.ANSWER_DONE ? answer.text : null).toContain('234.50');
         })
     );
 

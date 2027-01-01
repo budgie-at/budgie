@@ -1,6 +1,6 @@
 import { CurrencyEnum, LanguageEnum } from '@budgie/contracts';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
@@ -86,12 +86,7 @@ const localizedUnits = (currency: string, language: LanguageEnum, currencyDispla
     const formatter = new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay, maximumFractionDigits: 0 });
     const samples = currencyDisplay === 'name' ? [1, 2, 5] : [1];
 
-    return samples.map(count =>
-        formatter
-            .formatToParts(count)
-            .find(part => part.type === 'currency')
-            ?.value.toUpperCase()
-    );
+    return samples.map(count => formatter.format(count).replaceAll(/[\p{Nd}\p{Cf}]/gu, '').trim().toUpperCase());
 };
 
 const currencyUnits = (currency: string) => {
@@ -103,7 +98,7 @@ const currencyUnits = (currency: string) => {
         }
 
         for (const unit of [...localizedUnits(currency, language, 'symbol'), ...localizedUnits(currency, language, 'name')]) {
-            if (isDefined(unit) && !units.has(unit)) {
+            if (isNotEmptyString(unit) && !units.has(unit)) {
                 units.set(unit, currency);
             }
         }
@@ -121,6 +116,9 @@ const numberPattern = (units: ReadonlyMap<string, string>) => {
 
     return new RegExp(String.raw`(?:(?<!\p{L})(${currency})\s*)?(\d+(?:(?:[.,'’]|\p{Zs}(?=\d{3}(?!\d)))\d+)*)(?:\s*(${currency}))?`, 'giu');
 };
+
+const acceptsBareValue = (key: string, before: string, after: string) =>
+    key === 'months' || (MONEY_CONTEXT.test(before.trimEnd()) && (key === 'monthly' || /^[?.!]*$/u.test(after)));
 
 const scenarioValues = (question: string, baseCurrency: string) => {
     const values = new Map<string, number>();
@@ -140,6 +138,9 @@ const scenarioValues = (question: string, baseCurrency: string) => {
 
     const hasMonthlyPhrase = question.search(MONTHLY_PHRASE) !== -1;
 
+    const amountKey = (before: string, after: string) =>
+        hasMonthlyPhrase && (numbers.length === 1 || MONTHLY.test(after) || MONTHLY_BEFORE.test(before.trimEnd())) ? 'monthly' : 'amount';
+
     for (const match of numbers) {
         const prefix = match.at(1);
         const suffix = match.at(3);
@@ -153,9 +154,7 @@ const scenarioValues = (question: string, baseCurrency: string) => {
         }
 
         const months = !isDefined(unit) && MONTHS.test(after);
-        const monthly = hasMonthlyPhrase && (numbers.length === 1 || MONTHLY.test(after) || MONTHLY_BEFORE.test(before.trimEnd()));
-        const amountKey = monthly ? 'monthly' : 'amount';
-        const key = months ? 'months' : amountKey;
+        const key = months ? 'months' : amountKey(before, after);
 
         if (values.has(key) || after.startsWith('%')) {
             return null;
@@ -165,7 +164,7 @@ const scenarioValues = (question: string, baseCurrency: string) => {
             return null;
         }
 
-        if (!isDefined(unit) && !months && (!MONEY_CONTEXT.test(before.trimEnd()) || (key === 'amount' && !/^[?.!]*$/u.test(after)))) {
+        if (!isDefined(unit) && !acceptsBareValue(key, before, after)) {
             return null;
         }
 
