@@ -13,6 +13,7 @@ describe('hasSupportedFinanceScenario', () => {
         ['Can I afford €1,500 in 6 months?', 1500],
         ['Kann ich mir ein Fahrrad für 800 € leisten?', 800],
         ['Can I afford a PS5 for €500?', 500],
+        ['Can I afford an €800 bike?', 800],
         ['Can I afford 200eur?', 200],
         ['EUR 1 200,50?', 1200.5]
     ] as const)('accepts a current balance comparison for %s', (question, amount) => {
@@ -84,6 +85,48 @@ describe('hasSupportedFinanceScenario', () => {
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 100 }, ask)).toBe(false);
     });
 
+    it.each([
+        'Can I afford €200 a week for childcare?',
+        'Can I afford €200 extra each day?',
+        'Can I afford a yearly fee of €200?',
+        'Can I save €200 annually?',
+        'Kann ich mir 200 € pro Woche leisten?',
+        'Можу витрачати 200 € на день?',
+        'Puis-je payer 200 € par an ?',
+        '¿Puedo pagar 200 € cada semana?'
+    ])('does not silently turn an unsupported recurring amount into a one-time amount in %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+
+        expect(acceptsPrice(question, 200)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 200 }, ask)).toBe(false);
+    });
+
+    it.each([
+        ['€1 Mio.', 1, 'EUR'],
+        ['€2 Mrd.', 2, 'EUR'],
+        ['€3 Tsd.', 3, 'EUR'],
+        ['€4 mln', 4, 'EUR'],
+        ['₴20к', 20, 'UAH'],
+        ['₴20 тис.', 20, 'UAH']
+    ] as const)('rejects a truncated scale in %s', (question, price, baseCurrency) => {
+        expect(acceptsPrice(question, price, baseCurrency)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, { question, baseCurrency })).toBe(false);
+    });
+
+    it.each([
+        'What should I change to save €200 more a month?',
+        'Wie spare ich 200 € mehr pro Monat?',
+        'Як заощаджувати на 200 € більше щомісяця?',
+        'Comment économiser 200 € de plus par mois ?',
+        '¿Cómo ahorrar 200 € más al mes?'
+    ])('allows a factual overview without treating the recurring change as a price or target in %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+
+        expect(acceptsPrice(question, 200)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 200 }, ask)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, ask)).toBe(true);
+    });
+
     it('distinguishes a Spanish savings goal from a deadline', () => {
         const ask = { question: '¿Puedo ahorrar 5000 € para un coche?', baseCurrency: 'EUR' };
         const deadline = { ...ask, question: '¿Puedo ahorrar 5000 € para agosto?' };
@@ -109,12 +152,25 @@ describe('hasSupportedFinanceScenario', () => {
     it('distinguishes the monthly deposit and the target even when the deposit comes first', () => {
         const ask = { question: 'If I save €300 a month, when will I have €10,000 in savings?', baseCurrency: 'EUR' };
 
+        expect(acceptsPrice(ask.question, 10000)).toBe(false);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, ask)).toBe(false);
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, monthly: 300 }, ask)).toBe(true);
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 300, monthly: 10000 }, ask)).toBe(false);
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, ask)).toBe(false);
     });
 
-    it.each(['by August', 'by 2027-01-15', 'in 2 years'])('does not silently ignore or invent a duration for %s', deadline => {
+    it.each([
+        'Kann ich in sechs Monaten 1200 € sparen?',
+        'Чи накопичу 1200 € за шість місяців?',
+        'Puis-je économiser 1200 € en six mois ?',
+        '¿Puedo ahorrar 1200 € en seis meses?'
+    ])('does not drop a spelled-out savings deadline in %s', question => {
+        const ask = { question, baseCurrency: 'EUR' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200 }, ask)).toBe(false);
+    });
+
+    it.each(['by August', 'until August', 'in six months', 'by 2027-01-15', 'in 2 years'])('does not silently ignore or invent a duration for %s', deadline => {
         const ask = { question: `Can I save €1,200 ${deadline}?`, baseCurrency: 'EUR' };
 
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200 }, ask)).toBe(false);

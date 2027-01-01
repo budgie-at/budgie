@@ -13,27 +13,32 @@ const TERMS = {
     [LanguageEnum.EN]: {
         months: 'months?', monthly: 'a month|per month|each month|every month|monthly|/month', money: 'afford|costs?|price|save|saving|target',
         dollars: ['dollar', 'dollars', 'buck', 'bucks'],
-        scale: 'thousands?|millions?|billions?|trillions?|grand', deadline: 'by|before|years?|weeks?|days?|next month|weekly|yearly|annually'
+        scale: 'thousands?|millions?|billions?|trillions?|grand', deadline: 'by|before|until|next month',
+        unsupportedPeriod: 'years?|weeks?|days?|daily|weekly|yearly|annual(?:ly)?|per annum|/yr|/wk'
     },
     [LanguageEnum.DE]: {
         months: 'monat(?:e|en)?', monthly: 'im monat|pro monat|jeden monat|monatlich|/monat', money: 'leisten|kostet|preis|sparen|sparziel',
         dollars: ['dollar', 'dollars'],
-        scale: 'tausend|million(?:en)?|milliarden?', deadline: 'bis|jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich'
+        scale: 'tsd|mio|mrd|tausend|million(?:en)?|milliarden?', deadline: 'bis',
+        unsupportedPeriod: 'jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich|täglich'
     },
     [LanguageEnum.UK]: {
         months: 'місяц(?:ь|і|ів)', monthly: 'на місяць|щомісяця|кожного місяця|/міс', money: 'дозволити|коштує|ціна|заощадити|накопичити',
         dollars: ['долар', 'долари', 'доларів'],
-        scale: 'тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?', deadline: 'до|рік|роки|років|тижні|днів'
+        scale: 'к|тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?', deadline: 'до',
+        unsupportedPeriod: 'рік|роки|років|тиждень|тижні|тижнів|день|дні|днів|щодня|щотижня|щороку|щорічно'
     },
     [LanguageEnum.FR]: {
         months: 'mois', monthly: 'par mois|chaque mois|mensuellement|/mois', money: 'payer|permettre|prix|épargner|économiser',
         dollars: ['dollar', 'dollars'],
-        scale: 'mille|millions?|milliards?', deadline: "avant|ans?|années?|semaines?|jours?|d’ici|d'ici"
+        scale: 'mds?|mille|millions?|milliards?', deadline: "avant|d’ici|d'ici|jusqu’à|jusqu'à|jusqu’en|jusqu'en",
+        unsupportedPeriod: 'par an|chaque an|un an|ans|années?|semaines?|jours?|hebdomadaires?|annuellement|quotidiennement'
     },
     [LanguageEnum.ES]: {
         months: 'mes(?:es)?', monthly: 'al mes|por mes|cada mes|mensualmente|/mes', money: 'permitir|permitirme|cuesta|precio|ahorrar',
         dollars: ['dólar', 'dólares', 'dolar', 'dolares'],
-        scale: 'mil|millón|millones|billón|billones', deadline: 'antes de|para(?! (?:un|una|unos|unas) )|años?|semanas?|días?'
+        scale: 'mil|millón|millones|billón|billones', deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
+        unsupportedPeriod: 'años?|semanas?|días?|diari[oa]s?|diariamente|semanal(?:mente)?|anual(?:mente)?'
     }
 } satisfies Record<LanguageEnum, Record<string, string | readonly string[]>>;
 
@@ -42,8 +47,10 @@ const MONTHS = new RegExp(`^(?:${alternatives('months')})(?!\\p{L})`, 'iu');
 const MONTHLY = new RegExp(`^(?:${alternatives('monthly')})(?!\\p{L})`, 'iu');
 const MONTHLY_BEFORE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('monthly')})$`, 'iu');
 const MONEY_CONTEXT = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('money')})$`, 'iu');
-const SCALE = new RegExp(`^(?:\\p{Pd}\\s*)?(?:k|m|b|bn|mn|${alternatives('scale')})(?!\\p{L})`, 'iu');
-const DEADLINE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('deadline')})(?!\\p{L})`, 'iu');
+const SCALE = new RegExp(`^(?:\\p{Pd}\\s*)?(?:k|m|b|bn|mn|mm|mln|mill|${alternatives('scale')})(?!\\p{L})`, 'iu');
+const UNSUPPORTED_PERIOD = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('unsupportedPeriod')})(?!\\p{L})`, 'iu');
+const MONTHLY_PHRASE = new RegExp(`(?<!\\p{L})(?:${alternatives('monthly')})(?!\\p{L})`, 'giu');
+const DEADLINE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('deadline')}|${alternatives('months')})(?!\\p{L})`, 'iu');
 const SHORT_UNITS = new Map<string, string>([
     ['€', CurrencyEnum.EUR], ['$', CurrencyEnum.USD], ['US$', CurrencyEnum.USD], ['CA$', CurrencyEnum.CAD],
     ['£', CurrencyEnum.GBP], ['₴', CurrencyEnum.UAH], ['ГРН', CurrencyEnum.UAH], ['¥', CurrencyEnum.JPY]
@@ -96,7 +103,7 @@ const scenarioValues = (question: string, baseCurrency: string) => {
         return values;
     }
 
-    if (!/^[A-Z]{3}$/u.test(baseCurrency)) {
+    if (!/^[A-Z]{3}$/u.test(baseCurrency) || UNSUPPORTED_PERIOD.test(question)) {
         return null;
     }
 
@@ -104,6 +111,8 @@ const scenarioValues = (question: string, baseCurrency: string) => {
     const numbers = [...question.matchAll(numberPattern(units))].filter(
         match => isDefined(match[1]) || isDefined(match[3]) || !PRODUCT_PREFIX.test(question.slice(0, match.index))
     );
+
+    const hasMonthlyPhrase = question.search(MONTHLY_PHRASE) !== -1;
 
     for (const match of numbers) {
         const prefix = match.at(1);
@@ -123,7 +132,8 @@ const scenarioValues = (question: string, baseCurrency: string) => {
         }
 
         const months = !isDefined(unit) && MONTHS.test(after);
-        const amountKey = MONTHLY.test(after) || MONTHLY_BEFORE.test(before.trimEnd()) ? 'monthly' : 'amount';
+        const monthly = hasMonthlyPhrase && (numbers.length === 1 || MONTHLY.test(after) || MONTHLY_BEFORE.test(before.trimEnd()));
+        const amountKey = monthly ? 'monthly' : 'amount';
         const key = months ? 'months' : amountKey;
 
         if (values.has(key) || after.startsWith('%')) {
@@ -141,7 +151,7 @@ const scenarioValues = (question: string, baseCurrency: string) => {
         values.set(key, amount);
     }
 
-    return values;
+    return hasMonthlyPhrase && !values.has('monthly') ? null : values;
 };
 
 export const hasSupportedFinanceScenario = (
@@ -160,7 +170,11 @@ export const hasSupportedFinanceScenario = (
     }
 
     if (tool === FinanceChatToolEnum.MONEY_CHECK) {
-        return !values.has('monthly') && input['price'] === values.get('amount');
+        if (values.has('monthly')) {
+            return values.size === 1 && !isDefined(input['price']);
+        }
+
+        return input['price'] === values.get('amount');
     }
 
     return (
@@ -168,6 +182,6 @@ export const hasSupportedFinanceScenario = (
         input['target'] === values.get('amount') &&
         input['monthly'] === values.get('monthly') &&
         input['months'] === values.get('months') &&
-        (values.has('months') || !DEADLINE.test(ask.question))
+        (values.has('months') || !DEADLINE.test(ask.question.replaceAll(MONTHLY_PHRASE, ' ')))
     );
 };
