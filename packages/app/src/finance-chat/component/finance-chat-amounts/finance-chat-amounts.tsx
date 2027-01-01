@@ -6,7 +6,7 @@ import { Text, View } from 'react-native';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
-import { StatsSectionToggleRow } from '../../../@generic/component/stats-section-toggle-row/stats-section-toggle-row';
+import { Button } from '../../../@generic/component/button/button';
 import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatAmountRow } from '../finance-chat-amount-row/finance-chat-amount-row';
@@ -30,6 +30,7 @@ export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
     const visibleItems = isExpanded ? items : items.slice(0, MAX_ROWS);
     const toggleLabel = isExpanded ? t`Show less` : t({ message: plural(hiddenCount, { one: 'Show # more', other: 'Show # more' }) });
     const toggleTestID = isExpanded ? FinanceChatSelector.ShowLess : FinanceChatSelector.ShowMore;
+    const accessibilityState = { expanded: isExpanded };
     const handleToggle = () => void setIsExpanded(current => !current);
 
     return (
@@ -41,17 +42,25 @@ export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
             ) : null}
             {isDefined(total) ? (
                 <>
-                    <FinanceChatAmountRow row={total} symbol={symbol} />
+                    <FinanceChatAmountRow row={total} symbol={symbol} index={0} />
                     <Text className="text-secondary-foreground text-[13px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
                         <Trans>Categories with limits</Trans>
                     </Text>
                 </>
             ) : null}
             {visibleItems.map((row, index) => (
-                <FinanceChatAmountRow key={`${index}-${row.title}`} row={row} symbol={symbol} />
+                <FinanceChatAmountRow key={`${index}-${row.title}`} row={row} symbol={symbol} index={index + 1} />
             ))}
             {isPositiveNumber(hiddenCount) ? (
-                <StatsSectionToggleRow label={toggleLabel} testID={toggleTestID} onPress={handleToggle} />
+                <Button
+                    variant="default"
+                    className="min-h-[44px] border-0 bg-transparent py-md"
+                    content={toggleLabel}
+                    maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
+                    accessibilityState={accessibilityState}
+                    testID={toggleTestID}
+                    onPress={handleToggle}
+                />
             ) : null}
         </View>
     );
