@@ -179,10 +179,10 @@ async function openVoiceEntry(ctx: Ctx, modelTimeout: number): Promise<void> {
 }
 
 async function openFinanceChat(ctx: Ctx, modelTimeout: number): Promise<void> {
-    await open(ctx, 'budgie://settings/ai-features', 'AiFeaturesPage.isAiChatEnabled', 30_000);
+    await open(ctx, 'budgie://settings/ai-features', 'AiFeaturesPage.Container', 30_000);
     await b.scrollToCentre(ctx, 'AiFeaturesPage.isAiChatEnabled');
     await b.tapId(ctx, 'AiFeaturesPage.isAiChatEnabled');
-    await b.expectId(ctx, 'FinanceChat.Settings.ModelRow', 10_000);
+    await b.expectSwitch(ctx, b.byId(ctx.screen, 'AiFeaturesPage.isAiChatEnabled'), true, 10_000);
     await home(ctx);
     await b.expectId(ctx, 'ActionButton', 120_000);
     await t.openActionMenu(ctx);
