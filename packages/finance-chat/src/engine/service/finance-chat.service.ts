@@ -13,12 +13,14 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
 
+import { UNVALUED_ACCOUNTS_RESULT } from '../../tool/constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { formatFinanceResult } from '../../tool/utils/format-finance-result.util';
 import { formatFinanceStarterAnswer } from '../../tool/utils/format-finance-starter-answer.util';
 import { FINANCE_CHAT_LANGUAGE_NAME } from '../constant/finance-chat-language-name.constant';
 import { FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
 import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarification.constant';
+import { FinanceQuestionLanguage } from '../constant/finance-question-language.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
@@ -333,7 +335,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             const { previous, tool, parameters, language } = lookup;
             const scope = result.spendingScope;
 
-            if (isDefined(previous) && (!isDefined(result.note) || isDefined(scope)) && (
+            if (isDefined(previous) && result.note !== UNVALUED_ACCOUNTS_RESULT.note && (
                 scope?.kind !== previous.kind ||
                 !isPlainRecord(parameters.period) ||
                 scope.monthStart !== parameters.period['from'] ||
@@ -364,6 +366,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 Stream.concat(
                     Stream.fromArrayEffect(
                         tool.run(lookup.parameters).pipe(
+                            Effect.provideService(FinanceQuestionLanguage, lookup.language),
                             Effect.map(result => directEvents(lookup, result)),
                             Effect.catchTag('SchemaError', () => Effect.succeed([fallbackEvent]))
                         )

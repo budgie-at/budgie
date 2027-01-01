@@ -6,6 +6,8 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
+import { FinanceQuestionLanguage } from '../../engine/constant/finance-question-language.constant';
+
 import { FinanceChatHostConfig } from './finance-chat-host-config.service';
 
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
@@ -49,7 +51,7 @@ export class FinanceToolContextService extends Context.Service<FinanceToolContex
                     const now = yield* DateTime.nowAsDate;
                     const context: FinanceToolContextInterface = {
                         now,
-                        language: settings.language,
+                        language: (yield* FinanceQuestionLanguage) ?? settings.language,
                         instrumentId: instrument.id,
                         symbol: instrument.symbol,
                         currencyCode: instrument.code,

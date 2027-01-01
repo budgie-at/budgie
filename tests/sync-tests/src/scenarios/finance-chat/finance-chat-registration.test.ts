@@ -37,6 +37,18 @@ const translatedQuestions = (prompt: string) => {
     });
 };
 
+const ask = Effect.fnUntraced(function* (question: string, history: Parameters<typeof FinanceChatService.Service.ask>[0]['history'] = []) {
+    const service = yield* FinanceChatService;
+    const events = service.ask({ question, history, today: '2026-06-15', baseCurrency: 'EUR', language: LanguageEnum.EN });
+    const final = (yield* Stream.runCollect(events)).at(-1);
+
+    if (final?.type !== FinanceChatEventEnum.ANSWER_DONE) {
+        return yield* Effect.die('Expected a direct spending answer');
+    }
+
+    return { question, answer: final.text, sources: final.sources, spendingScope: final.sources[0]?.spendingScope };
+});
+
 describe('finance chat runtime registration', () => {
     freezeDateClock(FINANCE_NOW);
 
@@ -91,23 +103,11 @@ describe('finance chat runtime registration', () => {
     it.effect('chains verified monthly scopes and never switches an empty category to a same-named merchant', () =>
         Effect.gen(function* () {
             const { euroAccount, food, transport } = yield* seedFinanceSnapshotFixture();
-            const service = yield* FinanceChatService;
-            const ask = Effect.fnUntraced(function* (question: string, history: Parameters<typeof service.ask>[0]['history']) {
-                const events = service.ask({ question, history, today: '2026-06-15', baseCurrency: 'EUR' });
-                const final = (yield* Stream.runCollect(events)).at(-1);
-
-                if (final?.type !== FinanceChatEventEnum.ANSWER_DONE) {
-                    return yield* Effect.die('Expected a direct spending answer');
-                }
-
-                return { question, answer: final.text, sources: final.sources, spendingScope: final.sources[0]?.spendingScope };
-            });
-
             yield* spend(euroAccount.id, 95, 'Bakery', new Date(2026, 3, 10), { categoryId: food.id });
             yield* spend(euroAccount.id, 55, 'Lunch', new Date(2026, 2, 10), { categoryId: food.id });
             yield* spend(euroAccount.id, 999, 'Food', new Date(2026, 1, 10), { categoryId: transport.id });
 
-            const may = yield* ask('What did I spend on food last month?', []);
+            const may = yield* ask('What did I spend on food last month?');
             const april = yield* ask('And the month before?', [may]);
             const march = yield* ask('And the month before?', [may, april]);
             const february = yield* ask('And the month before?', [march]);
@@ -123,30 +123,64 @@ describe('finance chat runtime registration', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
-    it.effect.each([
-        { question: 'Скільки я витратив у ресторанах цього місяця?', name: 'Ресторани та кафе', amount: '€43,00', categoryId: 12, groupBy: 'CATEGORY' },
-        { question: 'Скільки я витратив в Ашані цього місяця?', name: 'Ашан', amount: '€17,00', categoryId: null, groupBy: 'MERCHANT' }
-    ])('resolves inflected Ukrainian names after a merchant preposition: $question', ({ question, name, amount, categoryId, groupBy }) =>
+    it.effect('clarifies an absent merchant on follow-up and still reports a missing rate for a verified match', () =>
         Effect.gen(function* () {
             const { euroAccount } = yield* seedFinanceSnapshotFixture();
-            yield* testDb.update(SettingsEntityTable).set({ language: LanguageEnum.UK });
-            yield* spend(euroAccount.id, 43, 'Bistro', juneAt(8), { categoryId: 12 });
             yield* spend(euroAccount.id, 17, 'Ашан', juneAt(9));
+            const june = yield* ask('Скільки я витратив в Ашані цього місяця?');
+            const missing = yield* ask('And the month before?', [june]);
 
-            const service = yield* FinanceChatService;
-            const events = yield* Stream.runCollect(service.ask({
-                history: [],
-                question,
-                today: '2026-06-15',
-                baseCurrency: 'EUR',
-                language: LanguageEnum.UK
-            }));
+            expect(june.answer).toContain('€17,00');
+            expect(june.spendingScope).toMatchObject({ groupBy: 'MERCHANT', filter: 'Ашан', categoryId: null });
+            expect(missing).toMatchObject({ sources: [], answer: 'Which month and spending should I look up?' });
 
-            expect(events.at(-1)).toMatchObject({
-                type: FinanceChatEventEnum.ANSWER_DONE,
-                text: expect.stringContaining(amount),
-                sources: [{ resolvedNames: [name], spendingScope: { categoryId, groupBy } }]
-            });
+            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ instrumentId: instrument.id });
+            yield* spend(wallet.id, 1, 'Ашан', new Date(2026, 4, 10));
+
+            const unvalued = yield* ask('And the month before?', [june]);
+
+            expect(unvalued.answer).toBe('Missing exchange rates.');
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('uses the question language for localized category names and groups in an English app', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+            yield* testDb.update(SettingsEntityTable).set({ language: LanguageEnum.EN });
+            const restaurants = yield* seed.category('Restaurants');
+            yield* spend(euroAccount.id, 43, 'Bistro', juneAt(8), { categoryId: 12 });
+            yield* spend(euroAccount.id, 88, 'Cafe', juneAt(10), { categoryId: restaurants.id });
+
+            for (const phrase of ['на ресторани', 'у ресторанах']) {
+                const result = yield* ask(`Скільки я витратив ${phrase} цього місяця?`);
+
+                expect(result.answer).toContain('€43,00');
+                expect(result.sources).toMatchObject([
+                    { resolvedNames: ['Ресторани та кафе'], spendingScope: { categoryId: 12, groupBy: 'CATEGORY' } }
+                ]);
+            }
+
+            const grouped = yield* ask('Скільки я витратив цього місяця?');
+            const english = yield* ask('How much did I spend on restaurants this month?');
+
+            expect(grouped.answer).toContain('Ресторани та кафе');
+            expect(english.answer).toContain('€88.00');
+            expect(english.spendingScope).toMatchObject({ categoryId: restaurants.id });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('clarifies rather than crossing from a localized category to a same-named merchant when the language changes', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+            yield* spend(euroAccount.id, 43, 'Bistro', juneAt(8), { categoryId: 12 });
+            yield* spend(euroAccount.id, 99, 'Ресторани та кафе', new Date(2026, 4, 10));
+
+            const june = yield* ask('Скільки я витратив на ресторани цього місяця?');
+            const may = yield* ask('And the month before?', [june]);
+
+            expect(june.spendingScope).toMatchObject({ categoryId: 12 });
+            expect(may).toMatchObject({ sources: [], answer: 'Which month and spending should I look up?' });
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -157,19 +191,12 @@ describe('finance chat runtime registration', () => {
             yield* spend(euroAccount.id, 270, 'Bistro', juneAt(8), { categoryId: restaurants.id });
             yield* spend(euroAccount.id, 20, 'Acme Restaurants', juneAt(9), { categoryId: food.id });
 
-            const service = yield* FinanceChatService;
-            const events = yield* Stream.runCollect(service.ask({
-                history: [],
-                question: 'How much did I spend at restaurants this month?',
-                today: '2026-06-15',
-                baseCurrency: 'EUR'
-            }));
+            const result = yield* ask('How much did I spend at restaurants this month?');
 
-            expect(events.at(-1)).toMatchObject({
-                type: FinanceChatEventEnum.ANSWER_DONE,
-                text: expect.stringContaining('€270.00'),
-                sources: [{ resolvedNames: ['Restaurants'], spendingScope: { categoryId: restaurants.id, groupBy: 'CATEGORY' } }]
-            });
+            expect(result.answer).toContain('€270.00');
+            expect(result.sources).toMatchObject([
+                { resolvedNames: ['Restaurants'], spendingScope: { categoryId: restaurants.id, groupBy: 'CATEGORY' } }
+            ]);
         }).pipe(Effect.provide(TestLayer))
     );
 
