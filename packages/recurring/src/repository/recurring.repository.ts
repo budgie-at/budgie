@@ -189,7 +189,10 @@ export class RecurringRepository extends Context.Service<RecurringRepository>()(
                         .select({
                             ...getTableColumns(RecurringSeriesEntityTable),
                             defaultAmount: sql<number>`${RecurringSeriesEntityTable.amount} * COALESCE(${rates.rate}, 1.0)`,
-                            hasRate: sql<boolean>`COALESCE(${rates.rate}, 0) > 0 OR (${RecurringSeriesEntityTable.instrumentId} IS NULL AND ${defaultInstrumentId} IS NOT NULL)`.mapWith(Boolean),
+                            hasRate:
+                                sql<boolean>`COALESCE(${rates.rate}, 0) > 0 OR (${RecurringSeriesEntityTable.instrumentId} IS NULL AND ${defaultInstrumentId} IS NOT NULL)`.mapWith(
+                                    Boolean
+                                ),
                             categoryTitle: sql<
                                 string | null
                             >`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`,

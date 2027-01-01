@@ -313,7 +313,11 @@ const trendAnswer = ({ get, result, rows, language }: ReturnType<typeof localize
     return `${answers[language]} ${current}`;
 };
 
-export const formatFinanceStarterAnswer = (tool: FinanceChatToolEnum, result: FinanceToolResultInterface, language: LanguageEnum): string | null => {
+export const formatFinanceStarterAnswer = (
+    tool: FinanceChatToolEnum,
+    result: FinanceToolResultInterface,
+    language: LanguageEnum
+): string | null => {
     const data = localizeFinanceResult(result, language);
 
     if (isDefined(data.missingRates)) {

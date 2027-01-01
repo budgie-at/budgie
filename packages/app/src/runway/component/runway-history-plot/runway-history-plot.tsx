@@ -59,13 +59,7 @@ export const RunwayHistoryPlot = ({ series, burn }: Props) => {
         <View className="relative w-full" style={CHART_ASPECT_STYLE}>
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="size-full">
                 <Svg width="100%" height="100%" viewBox={VIEW_BOX}>
-                    <StyledLine
-                        x1={0}
-                        y1={BASELINE_Y}
-                        x2={RUNWAY_HISTORY_PLOT_WIDTH}
-                        y2={BASELINE_Y}
-                        strokeClassName="accent-corner"
-                    />
+                    <StyledLine x1={0} y1={BASELINE_Y} x2={RUNWAY_HISTORY_PLOT_WIDTH} y2={BASELINE_Y} strokeClassName="accent-corner" />
                     {months.map(month => (
                         <RunwayHistoryBars
                             key={month.key}

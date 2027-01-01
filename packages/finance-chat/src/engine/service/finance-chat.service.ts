@@ -192,10 +192,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         const hasReadData = (result: FinanceToolResultInterface): boolean =>
             isNotEmptyArray(result.summary) || isDefined(result.resolvedPeriod) || isNotEmptyArray(result.resolvedNames);
 
-        const rejectArguments = Effect.fnUntraced(function* (
-            decodeFailures: Ref.Ref<number>,
-            tool: Option.Option<FinanceChatToolEnum>
-        ) {
+        const rejectArguments = Effect.fnUntraced(function* (decodeFailures: Ref.Ref<number>, tool: Option.Option<FinanceChatToolEnum>) {
             const failureCount = yield* Ref.updateAndGet(decodeFailures, count => count + 1);
 
             if (failureCount >= FINANCE_CHAT_MAX_TOOL_CALLS) {
@@ -290,9 +287,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
                     const clarify = yield* Ref.get(invalidScenario);
 
-                    yield* Queue.offer(output, clarify
-                        ? { type: FinanceChatEventEnum.ANSWER_DONE, text: scenarioClarification[language], sources: [] }
-                        : fallbackEvent);
+                    yield* Queue.offer(
+                        output,
+                        clarify
+                            ? { type: FinanceChatEventEnum.ANSWER_DONE, text: scenarioClarification[language], sources: [] }
+                            : fallbackEvent
+                    );
                     yield* Queue.end(output);
                 })
             );
@@ -321,9 +321,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 return Stream.succeed(fallbackEvent);
             }
 
-            const parameters = name === FinanceChatToolEnum.SPENDING_SUMMARY
-                ? { period: FinancePeriodEnum.THIS_MONTH, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE }
-                : {};
+            const parameters =
+                name === FinanceChatToolEnum.SPENDING_SUMMARY
+                    ? { period: FinancePeriodEnum.THIS_MONTH, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE }
+                    : {};
 
             return Stream.succeed<FinanceChatEvent>({ type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name }).pipe(
                 Stream.concat(

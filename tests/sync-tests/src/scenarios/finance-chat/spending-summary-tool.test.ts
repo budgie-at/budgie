@@ -3,7 +3,18 @@ import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, earn, financeToolTestLayer, freezeDateClock, juneAt, seed, seedFinanceSnapshotFixture, spend, testDb, toFieldRecord } from '../../harness';
+import {
+    FINANCE_NOW,
+    earn,
+    financeToolTestLayer,
+    freezeDateClock,
+    juneAt,
+    seed,
+    seedFinanceSnapshotFixture,
+    spend,
+    testDb,
+    toFieldRecord
+} from '../../harness';
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 

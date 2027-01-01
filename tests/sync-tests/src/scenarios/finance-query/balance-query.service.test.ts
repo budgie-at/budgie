@@ -68,7 +68,11 @@ describe('BalanceQueryService', () => {
             const home = yield* balances.getHomeAccountRows(euro.id);
             const accounts = yield* balanceQueryService.accounts(euro.id);
 
-            expect(home.find(row => row.account.id === wallet.id)).toMatchObject({ hasRate: false, isValued: true, convertedBalance: amount });
+            expect(home.find(row => row.account.id === wallet.id)).toMatchObject({
+                hasRate: false,
+                isValued: true,
+                convertedBalance: amount
+            });
             expect(accounts.find(account => account.id === wallet.id)).toMatchObject({ isValued: false, balance: amount });
         }).pipe(Effect.provide(TestLayer))
     );

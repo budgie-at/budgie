@@ -70,12 +70,14 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                         month =>
                             spendingQuery
                                 .checkedTotals({ ...filters, date: { from: month, to: endOfMonth(month) } }, context.instrumentId)
-                                .pipe(Effect.map(({ expense, income, expenseComplete, incomeComplete }) => ({
-                                    complete: expenseComplete && (!showIncome || incomeComplete),
-                                    month: format(month, 'yyyy-MM'),
-                                    expense,
-                                    income: showIncome ? income : 0
-                                }))),
+                                .pipe(
+                                    Effect.map(({ expense, income, expenseComplete, incomeComplete }) => ({
+                                        complete: expenseComplete && (!showIncome || incomeComplete),
+                                        month: format(month, 'yyyy-MM'),
+                                        expense,
+                                        income: showIncome ? income : 0
+                                    }))
+                                ),
                         { concurrency: 'unbounded' }
                     );
                 const tracked = yield* loadMonths(calendar, DEFAULT_TRANSACTION_FILTER, true);

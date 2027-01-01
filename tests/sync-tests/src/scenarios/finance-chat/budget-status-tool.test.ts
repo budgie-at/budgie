@@ -1,4 +1,12 @@
-import { AccountTypeEnum, BudgetKindEnum, BudgetLimitSourceEnum, InstrumentTypeEnum, RecurringCadenceUnitEnum, RecurringSeriesKindEnum, convertToMicroUnits } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    BudgetKindEnum,
+    BudgetLimitSourceEnum,
+    InstrumentTypeEnum,
+    RecurringCadenceUnitEnum,
+    RecurringSeriesKindEnum,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import { BudgetStatusTool } from '@budgie/finance-chat';
 import { RecurringService } from '@budgie/recurring';
 import { describe, expect, it } from '@effect/vitest';
@@ -47,7 +55,9 @@ describe('BUDGET_STATUS tool', () => {
             expect(summary['verdict']).toBe('within limit so far, too early to project');
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-30');
             expect(result.resolvedNames).toEqual(['Test budget']);
-            expect(result.rows.map(toFieldRecord)).toMatchObject([{ category: 'Food', limit: '€400.00', spent: '€130.00', left: '€270.00' }]);
+            expect(result.rows.map(toFieldRecord)).toMatchObject([
+                { category: 'Food', limit: '€400.00', spent: '€130.00', left: '€270.00' }
+            ]);
             expect(result.visual).toMatchObject({
                 rows: [
                     { title: 'Test budget', amount: 170_000_000, limit: 1_000_000_000 },

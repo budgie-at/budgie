@@ -66,7 +66,10 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                         { key: 'date', value: formatFinanceDay(transaction.operatedAt) },
                         { key: 'type', value: transaction.type.toLowerCase() },
                         { key: 'title', value: transaction.title },
-                        { key: 'category', value: transaction.categoryTitle ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language] },
+                        {
+                            key: 'category',
+                            value: transaction.categoryTitle ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language]
+                        },
                         {
                             key: 'amount',
                             value: context.formatAmount(transaction.amount, transaction.instrument.symbol, transaction.instrument.type)

@@ -2,7 +2,12 @@ import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/sha
 
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { isPlainRecord } from '../../engine/type-guard/is-plain-record.type-guard';
-import { FINANCE_TOOL_ACCOUNT_FLAG, FINANCE_TOOL_FLAG_SEPARATOR, FINANCE_TOOL_NOTE, FINANCE_TOOL_VALUE } from '../constant/finance-tool-text.constant';
+import {
+    FINANCE_TOOL_ACCOUNT_FLAG,
+    FINANCE_TOOL_FLAG_SEPARATOR,
+    FINANCE_TOOL_NOTE,
+    FINANCE_TOOL_VALUE
+} from '../constant/finance-tool-text.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 
 import { formatFinanceStarterAnswer } from './format-finance-starter-answer.util';
@@ -41,15 +46,23 @@ const unavailable = ({ note, rows, text }: ReturnType<typeof context>) => {
         case FINANCE_TOOL_NOTE.NO_ACCOUNTS:
             return text('No accounts.', 'Немає рахунків.', 'Keine Konten.', 'Aucun compte.', 'No hay cuentas.');
         case FINANCE_TOOL_NOTE.NO_RECURRING:
-            return text('No recurring bills.', 'Немає регулярних платежів.', 'Keine laufenden Zahlungen.', 'Aucun paiement récurrent.', 'Sin pagos periódicos.');
+            return text(
+                'No recurring bills.',
+                'Немає регулярних платежів.',
+                'Keine laufenden Zahlungen.',
+                'Aucun paiement récurrent.',
+                'Sin pagos periódicos.'
+            );
         case FINANCE_TOOL_NOTE.UNMATCHED_BUDGET:
         case FINANCE_TOOL_NOTE.UNMATCHED_FILTER:
             return text('No match found.', 'Збігів немає.', 'Kein Treffer.', 'Aucun résultat.', 'Sin coincidencias.');
         case FINANCE_TOOL_NOTE.AMBIGUOUS_NAME: {
-            const choices = rows.map(row => row('candidate')
-                .replace(/\(account\)$/u, `(${text('account', 'рахунок', 'Konto', 'compte', 'cuenta')})`)
-                .replace(/\(tag\)$/u, `(${text('tag', 'мітка', 'Tag', 'étiquette', 'etiqueta')})`)
-                .replace(/\(category\)$/u, `(${text('category', 'категорія', 'Kategorie', 'catégorie', 'categoría')})`));
+            const choices = rows.map(row =>
+                row('candidate')
+                    .replace(/\(account\)$/u, `(${text('account', 'рахунок', 'Konto', 'compte', 'cuenta')})`)
+                    .replace(/\(tag\)$/u, `(${text('tag', 'мітка', 'Tag', 'étiquette', 'etiqueta')})`)
+                    .replace(/\(category\)$/u, `(${text('category', 'категорія', 'Kategorie', 'catégorie', 'categoría')})`)
+            );
 
             return lines(text('Which one?', 'Який варіант?', 'Welcher Eintrag?', 'Quel choix ?', '¿Cuál?'), ...choices);
         }
@@ -76,15 +89,23 @@ const compare = ({ get, periods, rows, income, spent }: ReturnType<typeof contex
     const [current, previous] = periods;
     const percent = get('change_percent');
 
-    return get('current') && get('previous') && lines(
-        line(get('kind') === 'income' ? income : spent, change(get('change')), percent !== FINANCE_TOOL_VALUE.NO_PERCENT && percent),
-        line(current, get('current')),
-        line(previous, get('previous')),
-        ...rows.map(row => `${row('category')} ${change(row('change'))}`)
+    return (
+        get('current') &&
+        get('previous') &&
+        lines(
+            line(get('kind') === 'income' ? income : spent, change(get('change')), percent !== FINANCE_TOOL_VALUE.NO_PERCENT && percent),
+            line(current, get('current')),
+            line(previous, get('previous')),
+            ...rows.map(row => `${row('category')} ${change(row('change'))}`)
+        )
     );
 };
 
-const summary = ({ get, text, rows, period, starter, income, spent, result }: ReturnType<typeof context>, input: unknown, filtered: boolean) => {
+const summary = (
+    { get, text, rows, period, starter, income, spent, result }: ReturnType<typeof context>,
+    input: unknown,
+    filtered: boolean
+) => {
     const requestedGroupBy = isPlainRecord(input) ? input['groupBy'] : null;
     const group = get('group_by') || requestedGroupBy;
     const groups = new Map<unknown, string>([
@@ -93,18 +114,21 @@ const summary = ({ get, text, rows, period, starter, income, spent, result }: Re
         [FinanceGroupByEnum.MERCHANT, text('By merchant', 'За продавцями', 'Nach Händler', 'Par commerce', 'Por comercio')]
     ]);
     const category = text('By category', 'За категоріями', 'Nach Kategorie', 'Par catégorie', 'Por categoría');
-    const heading = filtered ? groups.get(group) : groups.get(group) ?? category;
+    const heading = filtered ? groups.get(group) : (groups.get(group) ?? category);
     const showGroups = isNotEmptyArray(rows) && (!filtered || rows.length > 1 || groups.has(requestedGroupBy));
 
     if (!isDefined(group) && !filtered && isDefined(result.topCategoryShare)) {
         return starter();
     }
 
-    return get('total') && lines(
-        line(get('kind') === 'income' ? income : spent, get('total'), period),
-        showGroups && heading,
-        showGroups && lines(...rows.slice(0, 5).map(row => line(row('name'), row('amount')))),
-        rows.length > 5 && '…'
+    return (
+        get('total') &&
+        lines(
+            line(get('kind') === 'income' ? income : spent, get('total'), period),
+            showGroups && heading,
+            showGroups && lines(...rows.slice(0, 5).map(row => line(row('name'), row('amount')))),
+            rows.length > 5 && '…'
+        )
     );
 };
 
@@ -161,7 +185,13 @@ const transactions = ({ rows, text, note, period, income, spent }: ReturnType<ty
 };
 
 const assets = ({ text, get, bank, saved }: ReturnType<typeof context>) => {
-    const active = text('Your active accounts', 'Ваші активні рахунки', 'Deine aktiven Konten', 'Vos comptes actifs', 'Tus cuentas activas');
+    const active = text(
+        'Your active accounts',
+        'Ваші активні рахунки',
+        'Deine aktiven Konten',
+        'Vos comptes actifs',
+        'Tus cuentas activas'
+    );
     const crypto = get('in_crypto', text('Crypto', 'Криптовалюта', 'Krypto', 'Crypto', 'Cripto'));
     const stocks = get('in_stocks', text('Stocks', 'Акції', 'Aktien', 'Actions', 'Acciones'));
 
@@ -182,7 +212,9 @@ const accounts = (data: ReturnType<typeof context>) => {
         [FINANCE_TOOL_ACCOUNT_FLAG.EXCLUDED_FROM_NET_WORTH, text('excluded', 'виключено', 'ausgenommen', 'exclu', 'excluida')]
     ]);
     const balances = rows.map(row => {
-        const markers = row('flags').split(FINANCE_TOOL_FLAG_SEPARATOR).map(flag => flags.get(flag));
+        const markers = row('flags')
+            .split(FINANCE_TOOL_FLAG_SEPARATOR)
+            .map(flag => flags.get(flag));
 
         return line(row('name'), row('balance'), row('inBase'), row('debt_outstanding', debt), ...markers);
     });
@@ -194,7 +226,13 @@ const coverage = ({ text, get, left, bank, saved }: ReturnType<typeof context>) 
     const price = text('Price', 'Ціна', 'Preis', 'Prix', 'Precio');
     const before = text('Before bills', 'До сплати рахунків', 'Vor Abzug der Rechnungen', 'Avant les factures', 'Antes de pagar facturas');
     const covered = text('Covered', 'Коштів вистачає', 'Gedeckt', 'Couvert', 'Cubierto');
-    const savings = text('Only with savings', 'Лише із заощадженнями', 'Nur mit Ersparnissen', 'Avec votre épargne uniquement', 'Solo con ahorros');
+    const savings = text(
+        'Only with savings',
+        'Лише із заощадженнями',
+        'Nur mit Ersparnissen',
+        'Avec votre épargne uniquement',
+        'Solo con ahorros'
+    );
     const short = text('Shortfall', 'Бракує', 'Fehlbetrag', 'Manque', 'Faltan');
 
     return lines(
@@ -208,7 +246,9 @@ const coverage = ({ text, get, left, bank, saved }: ReturnType<typeof context>) 
 };
 
 const runway = ({ get, text, note, months, bank }: ReturnType<typeof context>) => {
-    const scope = get('runway_scope') === FINANCE_TOOL_VALUE.RUNWAY_WITH_CRYPTO && text('incl. crypto', 'з крипто', 'inkl. Krypto', 'avec crypto', 'con cripto');
+    const scope =
+        get('runway_scope') === FINANCE_TOOL_VALUE.RUNWAY_WITH_CRYPTO &&
+        text('incl. crypto', 'з крипто', 'inkl. Krypto', 'avec crypto', 'con cripto');
     const loss = text('Without income', 'Без доходу', 'Ohne Einkommen', 'Sans revenu', 'Sin ingresos');
     const saved = text('with savings', 'із заощадженнями', 'inkl. Ersparnisse', 'épargne comprise', 'con ahorros');
     const excluded = text('without savings', 'без заощаджень', 'ohne Ersparnisse', 'hors épargne', 'sin ahorros');
@@ -229,7 +269,13 @@ const health = (data: ReturnType<typeof context>) => {
     const month = text('Monthly', 'За місяць', 'Monatlich', 'Par mois', 'Al mes');
     const debt = get('debts_owed', text('Debt', 'Борг', 'Schulden', 'Dettes', 'Deuda'));
     const after = text('After repayment', 'Після погашення', 'Nach Tilgung', 'Après remboursement', 'Tras pagar');
-    const grew = text('Last month vs prior 3-month average', 'Минулий місяць до середнього за попередні 3', 'Vormonat zum Schnitt der 3 Monate davor', 'Mois dernier vs moyenne des 3 précédents', 'Último mes frente a la media de los 3 anteriores');
+    const grew = text(
+        'Last month vs prior 3-month average',
+        'Минулий місяць до середнього за попередні 3',
+        'Vormonat zum Schnitt der 3 Monate davor',
+        'Mois dernier vs moyenne des 3 précédents',
+        'Último mes frente a la media de los 3 anteriores'
+    );
 
     return lines(
         assets(data),
@@ -247,22 +293,34 @@ const plan = ({ get, text, note, months, history }: ReturnType<typeof context>) 
     const reached = text('Target reached.', 'Мети досягнуто.', 'Ziel erreicht.', 'Objectif atteint.', 'Meta alcanzada.');
     const missing = get('missing', text('Still needed', 'Бракує', 'Fehlen', 'Manque', 'Faltan'));
     const none = text('No monthly surplus.', 'Немає залишку.', 'Kein Monatsplus.', 'Aucun surplus mensuel.', 'Sin excedente mensual.');
-    const surplus = text('Saving all surplus', 'Якщо відкладати весь залишок', 'Wenn du den gesamten Überschuss sparst', 'En épargnant tout le surplus', 'Ahorrando todo el excedente');
+    const surplus = text(
+        'Saving all surplus',
+        'Якщо відкладати весь залишок',
+        'Wenn du den gesamten Überschuss sparst',
+        'En épargnant tout le surplus',
+        'Ahorrando todo el excedente'
+    );
     const monthly = get('saved_per_month', text('Per month', 'На місяць', 'Pro Monat', 'Par mois', 'Al mes'));
     const required = get('required_per_month', text('Required monthly', 'На місяць треба', 'Monatssoll', 'Requis/mois', 'Cuota al mes'));
     const onTime = text('On time', 'Вчасно', 'Fristgerecht', 'À temps', 'A tiempo');
     const late = text('Late', 'Із запізненням', 'Zu spät', 'En retard', 'Tarde');
-    const duration = get('months_needed') === FINANCE_TOOL_VALUE.OVER_CENTURY
-        ? text('>100 years', '>100 років', '>100 Jahre', '>100 ans', '>100 años')
-        : months(get('months_needed'));
+    const duration =
+        get('months_needed') === FINANCE_TOOL_VALUE.OVER_CENTURY
+            ? text('>100 years', '>100 років', '>100 Jahre', '>100 ans', '>100 años')
+            : months(get('months_needed'));
 
-    return target && saved && lines(
-        line(target, saved, get('missing') === FINANCE_TOOL_VALUE.TARGET_REACHED ? reached : missing),
-        note === FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY && history,
-        note === FINANCE_TOOL_NOTE.NOTHING_LEFT_TO_SAVE && none,
-        note === FINANCE_TOOL_NOTE.ASSUMES_SAVING_SURPLUS && surplus,
-        monthly && line(monthly, duration, get('reached_in')),
-        get('deadline_months') && line(months(get('deadline_months')), required, get('meets_deadline') === FINANCE_TOOL_VALUE.YES ? onTime : late)
+    return (
+        target &&
+        saved &&
+        lines(
+            line(target, saved, get('missing') === FINANCE_TOOL_VALUE.TARGET_REACHED ? reached : missing),
+            note === FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY && history,
+            note === FINANCE_TOOL_NOTE.NOTHING_LEFT_TO_SAVE && none,
+            note === FINANCE_TOOL_NOTE.ASSUMES_SAVING_SURPLUS && surplus,
+            monthly && line(monthly, duration, get('reached_in')),
+            get('deadline_months') &&
+                line(months(get('deadline_months')), required, get('meets_deadline') === FINANCE_TOOL_VALUE.YES ? onTime : late)
+        )
     );
 };
 
@@ -293,7 +351,7 @@ export const formatFinanceResult = (
         [FinanceChatToolEnum.RECURRING_CHARGES]: () => recurring(data),
         [FinanceChatToolEnum.FIND_TRANSACTIONS]: () => transactions(data),
         [FinanceChatToolEnum.ACCOUNT_BALANCES]: () => accounts(data),
-        [FinanceChatToolEnum.MONEY_CHECK]: () => data.get('price') ? coverage(data) : health(data),
+        [FinanceChatToolEnum.MONEY_CHECK]: () => (data.get('price') ? coverage(data) : health(data)),
         [FinanceChatToolEnum.SAVINGS_PLAN]: () => plan(data)
     } satisfies Record<FinanceChatToolEnum, () => string | null>;
     const answer = answers[tool]();

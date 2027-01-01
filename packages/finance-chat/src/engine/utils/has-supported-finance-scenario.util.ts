@@ -11,38 +11,56 @@ import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.inte
 
 const TERMS = {
     [LanguageEnum.EN]: {
-        months: 'months?', monthly: 'a month|per month|each month|every month|monthly|/month', money: 'afford|costs?|price|save|saving|target',
+        months: 'months?',
+        monthly: 'a month|per month|each month|every month|monthly|/month',
+        money: 'afford|costs?|price|save|saving|target',
         dollars: ['dollar', 'dollars', 'buck', 'bucks'],
-        scale: 'thousands?|millions?|billions?|trillions?|grand', deadline: 'by|before|until|next month',
+        scale: 'thousands?|millions?|billions?|trillions?|grand',
+        deadline: 'by|before|until|next month',
         unsupportedPeriod: 'years?|weeks?|days?|daily|weekly|yearly|annual(?:ly)?|per annum|/yr|/wk'
     },
     [LanguageEnum.DE]: {
-        months: 'monat(?:e|en)?', monthly: 'im monat|pro monat|jeden monat|monatlich|/monat', money: 'leisten|kostet|preis|sparen|sparziel',
+        months: 'monat(?:e|en)?',
+        monthly: 'im monat|pro monat|jeden monat|monatlich|/monat',
+        money: 'leisten|kostet|preis|sparen|sparziel',
         dollars: ['dollar', 'dollars'],
-        scale: 'tsd|mio|mrd|tausend|million(?:en)?|milliarden?', deadline: 'bis',
+        scale: 'tsd|mio|mrd|tausend|million(?:en)?|milliarden?',
+        deadline: 'bis',
         unsupportedPeriod: 'jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich|täglich'
     },
     [LanguageEnum.UK]: {
-        months: 'місяц(?:ь|і|ів)', monthly: 'на місяць|щомісяця|кожного місяця|/міс', money: 'дозволити|коштує|ціна|заощадити|накопичити',
+        months: 'місяц(?:ь|і|ів)',
+        monthly: 'на місяць|щомісяця|кожного місяця|/міс',
+        money: 'дозволити|коштує|ціна|заощадити|накопичити',
         dollars: ['долар', 'долари', 'доларів'],
-        scale: 'к|тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?', deadline: 'до',
+        scale: 'к|тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?',
+        deadline: 'до',
         unsupportedPeriod: 'рік|роки|років|тиждень|тижні|тижнів|день|дні|днів|щодня|щотижня|щороку|щорічно'
     },
     [LanguageEnum.FR]: {
-        months: 'mois', monthly: 'par mois|chaque mois|mensuellement|/mois', money: 'payer|permettre|prix|épargner|économiser',
+        months: 'mois',
+        monthly: 'par mois|chaque mois|mensuellement|/mois',
+        money: 'payer|permettre|prix|épargner|économiser',
         dollars: ['dollar', 'dollars'],
-        scale: 'mds?|mille|millions?|milliards?', deadline: "avant|d’ici|d'ici|jusqu’à|jusqu'à|jusqu’en|jusqu'en",
+        scale: 'mds?|mille|millions?|milliards?',
+        deadline: "avant|d’ici|d'ici|jusqu’à|jusqu'à|jusqu’en|jusqu'en",
         unsupportedPeriod: 'par an|chaque an|un an|ans|années?|semaines?|jours?|hebdomadaires?|annuellement|quotidiennement'
     },
     [LanguageEnum.ES]: {
-        months: 'mes(?:es)?', monthly: 'al mes|por mes|cada mes|mensualmente|/mes', money: 'permitir|permitirme|cuesta|precio|ahorrar',
+        months: 'mes(?:es)?',
+        monthly: 'al mes|por mes|cada mes|mensualmente|/mes',
+        money: 'permitir|permitirme|cuesta|precio|ahorrar',
         dollars: ['dólar', 'dólares', 'dolar', 'dolares'],
-        scale: 'mil|millón|millones|billón|billones', deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
+        scale: 'mil|millón|millones|billón|billones',
+        deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
         unsupportedPeriod: 'años?|semanas?|días?|diari[oa]s?|diariamente|semanal(?:mente)?|anual(?:mente)?'
     }
 } satisfies Record<LanguageEnum, Record<string, string | readonly string[]>>;
 
-const alternatives = (key: Exclude<keyof typeof TERMS[LanguageEnum.EN], 'dollars'>) => Object.values(TERMS).map(words => words[key]).join('|');
+const alternatives = (key: Exclude<keyof (typeof TERMS)[LanguageEnum.EN], 'dollars'>) =>
+    Object.values(TERMS)
+        .map(words => words[key])
+        .join('|');
 const MONTHS = new RegExp(`^(?:${alternatives('months')})(?!\\p{L})`, 'iu');
 const MONTHLY = new RegExp(`^(?:${alternatives('monthly')})(?!\\p{L})`, 'iu');
 const MONTHLY_BEFORE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('monthly')})$`, 'iu');
@@ -52,8 +70,14 @@ const UNSUPPORTED_PERIOD = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('unsuppo
 const MONTHLY_PHRASE = new RegExp(`(?<!\\p{L})(?:${alternatives('monthly')})(?!\\p{L})`, 'giu');
 const DEADLINE = new RegExp(`(?:^|[^\\p{L}])(?:${alternatives('deadline')}|${alternatives('months')})(?!\\p{L})`, 'iu');
 const SHORT_UNITS = new Map<string, string>([
-    ['€', CurrencyEnum.EUR], ['$', CurrencyEnum.USD], ['US$', CurrencyEnum.USD], ['CA$', CurrencyEnum.CAD],
-    ['£', CurrencyEnum.GBP], ['₴', CurrencyEnum.UAH], ['ГРН', CurrencyEnum.UAH], ['¥', CurrencyEnum.JPY]
+    ['€', CurrencyEnum.EUR],
+    ['$', CurrencyEnum.USD],
+    ['US$', CurrencyEnum.USD],
+    ['CA$', CurrencyEnum.CAD],
+    ['£', CurrencyEnum.GBP],
+    ['₴', CurrencyEnum.UAH],
+    ['ГРН', CurrencyEnum.UAH],
+    ['¥', CurrencyEnum.JPY]
 ]);
 const CURRENCY_CODES = Object.values(CurrencyEnum).join('|');
 const PRODUCT_PREFIX = /(?:^|[^\p{L}\d])\p{Lu}{2,}$/u;
@@ -62,7 +86,12 @@ const localizedUnits = (currency: string, language: LanguageEnum, currencyDispla
     const formatter = new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay, maximumFractionDigits: 0 });
     const samples = currencyDisplay === 'name' ? [1, 2, 5] : [1];
 
-    return samples.map(count => formatter.formatToParts(count).find(part => part.type === 'currency')?.value.toUpperCase());
+    return samples.map(count =>
+        formatter
+            .formatToParts(count)
+            .find(part => part.type === 'currency')
+            ?.value.toUpperCase()
+    );
 };
 
 const currencyUnits = (currency: string) => {
@@ -90,10 +119,7 @@ const numberPattern = (units: ReadonlyMap<string, string>) => {
         .join('|');
     const currency = String.raw`(?:[a-z]{0,3}\p{Sc}|(?:${aliases}|${CURRENCY_CODES})(?!\p{L}))`;
 
-    return new RegExp(
-        String.raw`(?:(?<!\p{L})(${currency})\s*)?(\d+(?:(?:[.,'’]|\p{Zs}(?=\d{3}(?!\d)))\d+)*)(?:\s*(${currency}))?`,
-        'giu'
-    );
+    return new RegExp(String.raw`(?:(?<!\p{L})(${currency})\s*)?(\d+(?:(?:[.,'’]|\p{Zs}(?=\d{3}(?!\d)))\d+)*)(?:\s*(${currency}))?`, 'giu');
 };
 
 const scenarioValues = (question: string, baseCurrency: string) => {
@@ -122,12 +148,7 @@ const scenarioValues = (question: string, baseCurrency: string) => {
         const unit = (prefix ?? suffix)?.toUpperCase();
         const amount = parseFinanceNumber(match[2]);
 
-        if (
-            !isDefined(amount) ||
-            (isDefined(prefix) && isDefined(suffix)) ||
-            /[−+-]\s*$|[.,]$/u.test(before) ||
-            SCALE.test(after)
-        ) {
+        if (!isDefined(amount) || (isDefined(prefix) && isDefined(suffix)) || /[−+-]\s*$|[.,]$/u.test(before) || SCALE.test(after)) {
             return null;
         }
 

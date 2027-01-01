@@ -19,8 +19,8 @@ import {
     FINANCE_TOOL_UNTITLED
 } from '../constant/finance-tool-text.constant';
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
-import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
+import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { matchesFinanceName } from '../utils/matches-finance-name.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';

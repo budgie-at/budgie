@@ -47,7 +47,9 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                 }
 
                 const hasMonthlyRates = charges.every(charge => charge.hasRate);
-                const sortedCharges = hasMonthlyRates ? [...charges].sort((first, second) => second.monthlyEquivalent - first.monthlyEquivalent) : [];
+                const sortedCharges = hasMonthlyRates
+                    ? [...charges].sort((first, second) => second.monthlyEquivalent - first.monthlyEquivalent)
+                    : [];
                 const upcomingTotal = upcoming.reduce((sum, charge) => sum + charge.amount, 0);
                 const firstDue = upcoming.at(0);
                 const result: FinanceToolResultInterface = {
@@ -74,7 +76,12 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                         ? {
                               kind: FinanceChatVisualKindEnum.AMOUNTS,
                               symbol: context.symbol,
-                              rows: upcoming.map(charge => ({ title: charge.title, dueDate: charge.date, amount: charge.amount, limit: null }))
+                              rows: upcoming.map(charge => ({
+                                  title: charge.title,
+                                  dueDate: charge.date,
+                                  amount: charge.amount,
+                                  limit: null
+                              }))
                           }
                         : null
                 };

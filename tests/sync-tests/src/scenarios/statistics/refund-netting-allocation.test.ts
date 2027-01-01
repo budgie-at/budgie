@@ -91,7 +91,8 @@ describe('statistics refund netting allocation', () => {
 
             expect(complete).toMatchObject({ expense: 40 * PRECISION, expenseComplete: true, incomeComplete: true });
 
-            yield* testDb.update(TransactionEntryEntityTable)
+            yield* testDb
+                .update(TransactionEntryEntityTable)
                 .set({ baseInstrumentId: account.instrumentId, baseAmount: null })
                 .where(eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT));
 

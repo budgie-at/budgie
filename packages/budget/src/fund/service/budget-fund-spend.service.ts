@@ -85,11 +85,15 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
                         return false;
                     }
 
-                    return periodEntryIds.has(row.entryId) || fundWindows.some(window =>
-                        isPositiveNumber(window.fund.fundedAmount) &&
-                        window.fund.categoryId === row.categoryId &&
-                        row.operatedAt >= window.periodStart &&
-                        entries.some(entry => entry.categoryId === row.categoryId && entry.operatedAt < window.nextPeriodStart)
+                    return (
+                        periodEntryIds.has(row.entryId) ||
+                        fundWindows.some(
+                            window =>
+                                isPositiveNumber(window.fund.fundedAmount) &&
+                                window.fund.categoryId === row.categoryId &&
+                                row.operatedAt >= window.periodStart &&
+                                entries.some(entry => entry.categoryId === row.categoryId && entry.operatedAt < window.nextPeriodStart)
+                        )
                     );
                 })
                 .map(row => row.categoryId);

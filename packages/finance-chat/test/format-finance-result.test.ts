@@ -58,7 +58,9 @@ describe('finance tool answers', () => {
             summary: fields({ kind: 'income', total: '€220.00' }),
             rows: [fields({ name: '7-Eleven', amount: '€200.00' }), fields({ name: 'B2B', amount: '€20.00' })]
         });
-        const answer = formatFinanceResult(grouped, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, { groupBy: FinanceGroupByEnum.MERCHANT });
+        const answer = formatFinanceResult(grouped, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, {
+            groupBy: FinanceGroupByEnum.MERCHANT
+        });
 
         expect(answer).toContain('Income · €220.00');
         expect(answer).toContain('By merchant');
@@ -71,7 +73,9 @@ describe('finance tool answers', () => {
             summary: fields({ total: '€100', group_by: FinanceGroupByEnum.MERCHANT }),
             rows: [fields({ name: 'Cafe East', amount: '€75' }), fields({ name: 'Cafe West', amount: '€25' })]
         });
-        const answer = formatFinanceResult(result, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, { groupBy: FinanceGroupByEnum.CATEGORY });
+        const answer = formatFinanceResult(result, FinanceChatToolEnum.SPENDING_SUMMARY, LanguageEnum.EN, {
+            groupBy: FinanceGroupByEnum.CATEGORY
+        });
 
         expect(answer).toContain('By merchant\nCafe East · €75\nCafe West · €25');
         expect(answer).not.toContain('By category');
@@ -79,7 +83,13 @@ describe('finance tool answers', () => {
 
     it('pairs each comparison amount with the actual matched dates and signs the category changes', () => {
         const result = makeResult({
-            summary: fields({ kind: 'expense', current: '€300', previous: '€200', change: '€100 more than previous', change_percent: '+50%' }),
+            summary: fields({
+                kind: 'expense',
+                current: '€300',
+                previous: '€200',
+                change: '€100 more than previous',
+                change_percent: '+50%'
+            }),
             rows: [fields({ category: 'Route 66', current: '€10', previous: '€30', change: '€20 less than previous' })],
             periods: [
                 { from: new Date(2026, 5, 1), to: new Date(2026, 5, 15) },
@@ -203,9 +213,16 @@ describe('finance tool answers', () => {
     it('reports the debt scenario and no-income runway without recommendations or a perpetual forecast', () => {
         const result = makeResult({
             summary: fields({
-                net_worth: '€5,000', in_savings: '€6,500', in_bank_and_cash: '€2,500', debts_owed: '€4,000', left_if_debts_paid: '€5,000',
-                monthly_income: '€3,200', monthly_spending: '€2,000', monthly_left_over: '€1,200',
-                months_without_income: '4.5', months_without_income_or_savings: '1.3'
+                net_worth: '€5,000',
+                in_savings: '€6,500',
+                in_bank_and_cash: '€2,500',
+                debts_owed: '€4,000',
+                left_if_debts_paid: '€5,000',
+                monthly_income: '€3,200',
+                monthly_spending: '€2,000',
+                monthly_left_over: '€1,200',
+                months_without_income: '4.5',
+                months_without_income_or_savings: '1.3'
             }),
             rows: [fields({ grew: 'Restaurants', more: '€120' })],
             note: FINANCE_TOOL_NOTE.INCOME_COVERS_SPENDING
@@ -224,8 +241,11 @@ describe('finance tool answers', () => {
     it('localizes the date money runs out, both no-income estimates and the account scope in French', () => {
         const result = makeResult({
             summary: fields({
-                account_scope: 'active', months_money_lasts: '9.5', runs_out: '2027-01-03',
-                months_without_income: '4.5', months_without_income_or_savings: '1.3'
+                account_scope: 'active',
+                months_money_lasts: '9.5',
+                runs_out: '2027-01-03',
+                months_without_income: '4.5',
+                months_without_income_or_savings: '1.3'
             })
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.MONEY_CHECK, LanguageEnum.FR);
@@ -274,7 +294,9 @@ describe('finance tool answers', () => {
 
     it('explains the surplus assumption and suppresses English sentinels for completed goals', () => {
         const projected = makeResult({ summary: fields({ ...goal, ...timing }), note: FINANCE_TOOL_NOTE.ASSUMES_SAVING_SURPLUS });
-        const reached = makeResult({ summary: fields({ target: '€500', saved_now: '€600', missing: 'nothing, the target is already reached' }) });
+        const reached = makeResult({
+            summary: fields({ target: '€500', saved_now: '€600', missing: 'nothing, the target is already reached' })
+        });
 
         expect(formatFinanceResult(projected, FinanceChatToolEnum.SAVINGS_PLAN, LanguageEnum.FR)).toContain('tout le surplus');
         expect(formatFinanceResult(reached, FinanceChatToolEnum.SAVINGS_PLAN, LanguageEnum.ES)).toContain('Meta alcanzada.');
@@ -283,8 +305,12 @@ describe('finance tool answers', () => {
     it('reports complete-month averages and the recorded current month without mixing the two', () => {
         const result = makeResult({
             summary: fields({
-                average_spent_per_month: '€650', peak_month: '2026-05', peak_spent: '€650',
-                average_income_per_month: '€1,000', average_left_over_per_month: '€350', left_over_share: '35% of income'
+                average_spent_per_month: '€650',
+                peak_month: '2026-05',
+                peak_spent: '€650',
+                average_income_per_month: '€1,000',
+                average_left_over_per_month: '€350',
+                left_over_share: '35% of income'
             }),
             rows: [fields({ month: '2026-06', spent: '€199' }), fields({ month: '2026-05', spent: '€650' })]
         });

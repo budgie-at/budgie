@@ -1,11 +1,26 @@
-import { AccountTypeEnum, InstrumentTypeEnum, RecurringCadenceUnitEnum, RecurringSeriesKindEnum, convertToMicroUnits } from '@budgie/contracts';
+import {
+    AccountTypeEnum,
+    InstrumentTypeEnum,
+    RecurringCadenceUnitEnum,
+    RecurringSeriesKindEnum,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import { RecurringChargesTool } from '@budgie/finance-chat';
 import { ExchangeRateRepository } from '@budgie/market';
 import { RecurringService } from '@budgie/recurring';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seed, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend, toFieldRecord } from '../../harness';
+import {
+    FINANCE_NOW,
+    financeToolTestLayer,
+    freezeDateClock,
+    seed,
+    seedEuroHryvniaAccounts,
+    seedFinanceSnapshotFixture,
+    spend,
+    toFieldRecord
+} from '../../harness';
 
 const toolLayer = financeToolTestLayer(RecurringChargesTool.layer);
 

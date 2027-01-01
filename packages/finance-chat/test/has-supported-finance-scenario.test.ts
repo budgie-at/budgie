@@ -170,10 +170,13 @@ describe('hasSupportedFinanceScenario', () => {
         expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200 }, ask)).toBe(false);
     });
 
-    it.each(['by August', 'until August', 'in six months', 'by 2027-01-15', 'in 2 years'])('does not silently ignore or invent a duration for %s', deadline => {
-        const ask = { question: `Can I save €1,200 ${deadline}?`, baseCurrency: 'EUR' };
+    it.each(['by August', 'until August', 'in six months', 'by 2027-01-15', 'in 2 years'])(
+        'does not silently ignore or invent a duration for %s',
+        deadline => {
+            const ask = { question: `Can I save €1,200 ${deadline}?`, baseCurrency: 'EUR' };
 
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200 }, ask)).toBe(false);
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200, months: 2 }, ask)).toBe(false);
-    });
+            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200 }, ask)).toBe(false);
+            expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 1200, months: 2 }, ask)).toBe(false);
+        }
+    );
 });

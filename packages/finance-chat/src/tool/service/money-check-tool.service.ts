@@ -67,11 +67,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
             return isNumber(runway.computation.runwayMonths) ? null : FINANCE_TOOL_NOTE.INCOME_COVERS_SPENDING;
         };
 
-        const buildHistoryFields = (
-            runway: BalanceRunwayInterface,
-            savings: number,
-            context: FinanceToolContextInterface
-        ) => {
+        const buildHistoryFields = (runway: BalanceRunwayInterface, savings: number, context: FinanceToolContextInterface) => {
             const { burn, income, net, liquid, runwayMonths, runsOutAt } = runway.computation;
 
             if (!hasActivity(runway)) {
@@ -131,10 +127,11 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
             const lastMonth = startOfMonth(subMonths(context.now, 1));
             const tracked = yield* Effect.forEach(
                 Array.from({ length: usualMonths + 1 }, (_, index) => subMonths(lastMonth, index)),
-                month => spendingQuery.checkedTotals(
-                    { ...DEFAULT_TRANSACTION_FILTER, date: { from: month, to: endOfMonth(month) } },
-                    context.instrumentId
-                ),
+                month =>
+                    spendingQuery.checkedTotals(
+                        { ...DEFAULT_TRANSACTION_FILTER, date: { from: month, to: endOfMonth(month) } },
+                        context.instrumentId
+                    ),
                 { concurrency: 'unbounded' }
             );
 

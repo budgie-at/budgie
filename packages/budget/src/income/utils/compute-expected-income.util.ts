@@ -9,13 +9,11 @@ export const computeExpectedIncome = (
     rate: number | null
 ) => {
     const entries = months.flatMap(({ month, calendar }) =>
-        [...calendar.entriesByDay.values(), ...calendar.forecastedEntriesByDay.values()]
-            .flat()
-            .filter(entry => {
-                const entryTime = new Date(month.getFullYear(), month.getMonth(), entry.dayOfMonth).getTime();
+        [...calendar.entriesByDay.values(), ...calendar.forecastedEntriesByDay.values()].flat().filter(entry => {
+            const entryTime = new Date(month.getFullYear(), month.getMonth(), entry.dayOfMonth).getTime();
 
-                return entryTime >= window.periodStart.getTime() && entryTime < window.nextPeriodStart.getTime();
-            })
+            return entryTime >= window.periodStart.getTime() && entryTime < window.nextPeriodStart.getTime();
+        })
     );
 
     return {

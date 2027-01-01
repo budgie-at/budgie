@@ -1,11 +1,29 @@
-import { ComparePeriodsTool, FinanceChatVisualKindEnum, FindTransactionsTool, SpendingSummaryTool, SpendingTrendTool } from '@budgie/finance-chat';
+import {
+    ComparePeriodsTool,
+    FinanceChatVisualKindEnum,
+    FindTransactionsTool,
+    SpendingSummaryTool,
+    SpendingTrendTool
+} from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, juneAt, seed, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend, toFieldRecord } from '../../harness';
+import {
+    FINANCE_NOW,
+    financeToolTestLayer,
+    freezeDateClock,
+    juneAt,
+    seed,
+    seedEuroHryvniaAccounts,
+    seedFinanceSnapshotFixture,
+    spend,
+    toFieldRecord
+} from '../../harness';
 
-const toolLayer = financeToolTestLayer(Layer.mergeAll(SpendingTrendTool.layer, SpendingSummaryTool.layer, ComparePeriodsTool.layer, FindTransactionsTool.layer));
+const toolLayer = financeToolTestLayer(
+    Layer.mergeAll(SpendingTrendTool.layer, SpendingSummaryTool.layer, ComparePeriodsTool.layer, FindTransactionsTool.layer)
+);
 
 describe('SPENDING_TREND tool', () => {
     freezeDateClock(FINANCE_NOW);

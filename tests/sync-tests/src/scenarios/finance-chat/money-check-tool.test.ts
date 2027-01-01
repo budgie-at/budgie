@@ -133,7 +133,12 @@ describe('MONEY_CHECK tool', () => {
         Effect.gen(function* () {
             const tool = yield* MoneyCheckTool;
             const foreign = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
-            const wallet = yield* seed.account({ title: 'Wallet', type: AccountTypeEnum.BANK, instrumentId: foreign.id, includeInNetWorth: false });
+            const wallet = yield* seed.account({
+                title: 'Wallet',
+                type: AccountTypeEnum.BANK,
+                instrumentId: foreign.id,
+                includeInNetWorth: false
+            });
 
             yield* seedLedgerBalance(wallet.id, convertToMicroUnits(1));
 

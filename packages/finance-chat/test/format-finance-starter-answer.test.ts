@@ -18,11 +18,17 @@ describe('finance starter answers', () => {
         const category = formatFinanceStarterAnswer(
             FinanceChatToolEnum.SPENDING_SUMMARY,
             makeResult({
-                topCategoryShare: 49.90 / 69.90,
+                topCategoryShare: 49.9 / 69.9,
                 summary: [{ key: 'total', value: '€69.90' }],
                 rows: [
-                    [{ key: 'name', value: 'Transport' }, { key: 'amount', value: '€49.90' }],
-                    [{ key: 'name', value: 'Food' }, { key: 'amount', value: '€20.00' }]
+                    [
+                        { key: 'name', value: 'Transport' },
+                        { key: 'amount', value: '€49.90' }
+                    ],
+                    [
+                        { key: 'name', value: 'Food' },
+                        { key: 'amount', value: '€20.00' }
+                    ]
                 ]
             }),
             language
@@ -37,7 +43,12 @@ describe('finance starter answers', () => {
                     { key: 'due', value: '2026-06-18' },
                     { key: 'name', value: 'Internet' }
                 ],
-                rows: [[{ key: 'name', value: 'Gym' }, { key: 'per_month', value: '€10.00' }]]
+                rows: [
+                    [
+                        { key: 'name', value: 'Gym' },
+                        { key: 'per_month', value: '€10.00' }
+                    ]
+                ]
             }),
             language
         );
@@ -55,8 +66,8 @@ describe('finance starter answers', () => {
         );
 
         expect(category).toContain('Transport');
-        expect(category).toContain(`€${localized(language, 49.90)}`);
-        expect(category).toContain(`€${localized(language, 69.90)}`);
+        expect(category).toContain(`€${localized(language, 49.9)}`);
+        expect(category).toContain(`€${localized(language, 69.9)}`);
         expect(category).toContain(new Intl.NumberFormat(language, { style: 'percent' }).format(0.71));
         expect(category).not.toContain('Food');
 
@@ -73,12 +84,12 @@ describe('finance starter answers', () => {
         expect(bills).toContain('2');
         expect(bills).toContain('Internet');
         expect(bills).toContain('18');
-        expect(bills).toContain(`€${localized(language, 120.00)}`);
-        expect(bills).not.toContain(`€${localized(language, 10.00)}`);
+        expect(bills).toContain(`€${localized(language, 120.0)}`);
+        expect(bills).not.toContain(`€${localized(language, 10.0)}`);
         expect(bills).not.toContain('Gym');
         expect(trend).toContain(`€${localized(language, 49.38)}`);
         expect(trend).toContain(new Intl.DateTimeFormat(language, { month: 'long' }).format(new Date(2026, 2, 1)));
-        expect(trend).toContain(`€${localized(language, 10.00)}`);
+        expect(trend).toContain(`€${localized(language, 10.0)}`);
         expect(trend).toContain(`€${localized(language, 42.19)}`);
     });
 
@@ -103,7 +114,11 @@ describe('finance starter answers', () => {
     ])('explains a budget remainder of $left through the inclusive end date', ({ spent, status, left, text }) => {
         const result = makeResult({
             budgetPace: status,
-            summary: [{ key: 'limit', value: '€100.00' }, { key: 'spent', value: spent }, { key: 'left', value: left }],
+            summary: [
+                { key: 'limit', value: '€100.00' },
+                { key: 'spent', value: spent },
+                { key: 'left', value: left }
+            ],
             periods: [{ from: new Date(2026, 5, 1), to: new Date(2026, 5, 30) }]
         });
         const answer = formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, result, LanguageEnum.EN);
@@ -133,9 +148,9 @@ describe('finance starter answers', () => {
 
         expect(answer).toEqual(early);
         expect(answer?.indexOf(localized(language, 1806.73))).toBeLessThan(answer?.indexOf(localized(language, 1607.07)) ?? 0);
-        expect(answer).toContain(`$${localized(language, 2200.00)}`);
+        expect(answer).toContain(`$${localized(language, 2200.0)}`);
         expect(answer).toContain(`$${localized(language, 1607.07)}`);
-        expect(answer).toContain(`$${localized(language, 2000.00)}`);
+        expect(answer).toContain(`$${localized(language, 2000.0)}`);
         expect(answer).toContain(`$${localized(language, 399.66)}`);
         expect(answer).toContain(`$${localized(language, 1806.73)}`);
         expect(answer).toContain('31');
@@ -193,7 +208,12 @@ describe('finance starter answers', () => {
         const result = makeResult({
             topCategoryShare,
             summary: [{ key: 'total', value: '€100.00' }],
-            rows: [[{ key: 'name', value: 'Food' }, { key: 'amount', value: `€${amount}` }]]
+            rows: [
+                [
+                    { key: 'name', value: 'Food' },
+                    { key: 'amount', value: `€${amount}` }
+                ]
+            ]
         });
 
         expect(formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_SUMMARY, result, LanguageEnum.DE)).toContain(
@@ -204,7 +224,12 @@ describe('finance starter answers', () => {
     it('localizes known money fields without translating symbols, labels or the original evidence', () => {
         const result = makeResult({
             summary: [{ key: 'total', value: '$1,750.00' }],
-            rows: [[{ key: 'amount', value: '$1,650.50' }, { key: 'name', value: 'Studio 1,000.00' }]]
+            rows: [
+                [
+                    { key: 'amount', value: '$1,650.50' },
+                    { key: 'name', value: 'Studio 1,000.00' }
+                ]
+            ]
         });
         const answer = formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_SUMMARY, result, LanguageEnum.DE);
 
@@ -218,11 +243,20 @@ describe('finance starter answers', () => {
         const spending = makeResult({
             topCategoryShare: 0.5,
             summary: [{ key: 'total', value: '0.012340 BTC' }],
-            rows: [[{ key: 'name', value: 'Voyages' }, { key: 'amount', value: '0.006170 BTC' }]]
+            rows: [
+                [
+                    { key: 'name', value: 'Voyages' },
+                    { key: 'amount', value: '0.006170 BTC' }
+                ]
+            ]
         });
         const budget = makeResult({
             budgetPace: BudgetPaceStatusEnum.ON_TRACK,
-            summary: [{ key: 'limit', value: '€100' }, { key: 'spent', value: '€90' }, { key: 'left', value: '€10' }]
+            summary: [
+                { key: 'limit', value: '€100' },
+                { key: 'spent', value: '€90' },
+                { key: 'left', value: '€10' }
+            ]
         });
         const category = formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_SUMMARY, spending, LanguageEnum.FR);
         const status = formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, budget, LanguageEnum.FR);
@@ -243,10 +277,19 @@ describe('finance starter answers', () => {
             note: UNVALUED_ACCOUNTS_RESULT.note,
             budgetPace: BudgetPaceStatusEnum.ON_TRACK,
             summary: [
-                { key: 'limit', value: '€100' }, { key: 'spent', value: '€90' }, { key: 'left', value: '€10' },
-                { key: 'total', value: '€90' }, { key: 'due_count_next_14_days', value: '0' }
+                { key: 'limit', value: '€100' },
+                { key: 'spent', value: '€90' },
+                { key: 'left', value: '€10' },
+                { key: 'total', value: '€90' },
+                { key: 'due_count_next_14_days', value: '0' }
             ],
-            rows: [[{ key: 'name', value: 'Café' }, { key: 'amount', value: '€90' }, { key: 'spent', value: '€90' }]]
+            rows: [
+                [
+                    { key: 'name', value: 'Café' },
+                    { key: 'amount', value: '€90' },
+                    { key: 'spent', value: '€90' }
+                ]
+            ]
         });
 
         expect(formatFinanceStarterAnswer(tool, result, LanguageEnum.FR)).toBe('Taux manquants.');

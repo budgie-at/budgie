@@ -11,7 +11,12 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceBalanceQuery } from '../../query/service/finance-balance-query.service';
-import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE, FINANCE_TOOL_VALUE } from '../constant/finance-tool-text.constant';
+import {
+    FINANCE_TOOL_ARGUMENT,
+    FINANCE_TOOL_DESCRIPTION,
+    FINANCE_TOOL_NOTE,
+    FINANCE_TOOL_VALUE
+} from '../constant/finance-tool-text.constant';
 import { PositiveNumberArgumentSchema } from '../constant/positive-number-argument-schema.constant';
 import { SAVINGS_ACCOUNT_TYPES } from '../constant/savings-account-types.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
@@ -31,7 +36,9 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
             target: PositiveNumberArgumentSchema.annotate({ description: FINANCE_TOOL_ARGUMENT.TARGET }),
             monthly: Schema.optionalKey(PositiveNumberArgumentSchema.annotate({ description: FINANCE_TOOL_ARGUMENT.MONTHLY })),
             months: Schema.optionalKey(
-                Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: maxMonths })).annotate({ description: FINANCE_TOOL_ARGUMENT.MONTHS })
+                Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: maxMonths })).annotate({
+                    description: FINANCE_TOOL_ARGUMENT.MONTHS
+                })
             )
         });
 
@@ -94,8 +101,8 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
             Effect.fn('SavingsPlanTool.run')(function* (args: typeof argumentsSchema.Type) {
                 const context = yield* toolContextService.load();
                 const accounts = yield* balanceQuery.accounts(context.instrumentId);
-                const savings = accounts.filter(account =>
-                    account.isActive && !account.isSharedByOther && SAVINGS_ACCOUNT_TYPES.includes(account.type)
+                const savings = accounts.filter(
+                    account => account.isActive && !account.isSharedByOther && SAVINGS_ACCOUNT_TYPES.includes(account.type)
                 );
 
                 if (savings.some(account => account.balance !== 0 && !account.isValued)) {

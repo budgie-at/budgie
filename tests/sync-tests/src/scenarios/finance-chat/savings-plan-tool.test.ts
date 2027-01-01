@@ -18,7 +18,12 @@ const toolLayer = financeToolTestLayer(SavingsPlanTool.layer);
 
 const seedSavings = Effect.gen(function* () {
     const { euro } = yield* seedEuroHryvniaAccounts();
-    const savings = yield* seed.account({ title: 'Savings', type: AccountTypeEnum.SAVINGS, instrumentId: euro.id, includeInNetWorth: false });
+    const savings = yield* seed.account({
+        title: 'Savings',
+        type: AccountTypeEnum.SAVINGS,
+        instrumentId: euro.id,
+        includeInNetWorth: false
+    });
 
     yield* seedLedgerBalance(savings.id, convertToMicroUnits(6500));
 });

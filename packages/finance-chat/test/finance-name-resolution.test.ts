@@ -304,14 +304,21 @@ describe('SpendingSummaryTool merchant fallback', () => {
 
             expect(JSON.stringify(events)).not.toMatch(/recommend investing|999,999/u);
             expect(events.at(-1)).toMatchObject({ text: expect.stringContaining('No match found.') });
-            expect(result).toMatchObject({ note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER, resolvedNames: [], summary: [], rows: [], visual: null });
+            expect(result).toMatchObject({
+                note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER,
+                resolvedNames: [],
+                summary: [],
+                rows: [],
+                visual: null
+            });
             expect(JSON.stringify(result)).not.toContain(filter);
         }).pipe(Effect.provide(makeToolLayer({})))
     );
 
     it.effect('does not leak unrestricted merchants when a resolved account or tag has no transactions', () =>
         Effect.gen(function* () {
-            const merchantRow = () => Effect.succeed([{ id: null, title: 'Travel card', amount: 500_000_000, transactionCount: 3, isValued: true }]);
+            const merchantRow = () =>
+                Effect.succeed([{ id: null, title: 'Travel card', amount: 500_000_000, transactionCount: 3, isValued: true }]);
             const accountResult = yield* Effect.flatMap(SpendingSummaryTool, tool =>
                 tool.run({ period: 'THIS_MONTH', filter: 'Travel card' })
             ).pipe(Effect.provide(makeToolLayer({ accounts: [makeAccount(4, 'Travel card')], byMerchant: merchantRow })));

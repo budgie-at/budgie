@@ -10,10 +10,7 @@ import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
 import { parseFinanceNumber } from './parse-finance-number.util';
 
 const TOKEN_SEPARATOR_PATTERN = /[\s-]+/gu;
-const ZERO_ARG_TOOLS = new Set<FinanceChatToolEnum>([
-    FinanceChatToolEnum.RECURRING_CHARGES,
-    FinanceChatToolEnum.ACCOUNT_BALANCES
-]);
+const ZERO_ARG_TOOLS = new Set<FinanceChatToolEnum>([FinanceChatToolEnum.RECURRING_CHARGES, FinanceChatToolEnum.ACCOUNT_BALANCES]);
 const FILTER_ALIASES = ['category', 'tag', 'account', 'merchant', 'shop', 'name', 'keyword', 'search', 'query'] as const;
 const QUERY_ALIASES = ['filter', 'merchant', 'shop', 'name', 'keyword', 'search', 'title'] as const;
 const BUDGET_ALIASES = ['name', 'filter', 'category'] as const;

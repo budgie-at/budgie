@@ -76,7 +76,11 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
             return yield* findRate(defaultInstrumentId, budgetInstrumentId);
         });
 
-        const toRecurringCharges = (month: Date, calendar: RecurringCalendarDataInterface, rate: number | null): BudgetUpcomingChargeInterface[] =>
+        const toRecurringCharges = (
+            month: Date,
+            calendar: RecurringCalendarDataInterface,
+            rate: number | null
+        ): BudgetUpcomingChargeInterface[] =>
             [...calendar.forecastedEntriesByDay.values()].flat().map(entry => ({
                 date: new Date(month.getFullYear(), month.getMonth(), entry.dayOfMonth),
                 amount: Math.round(entry.latestAmount * (rate ?? 1)),

@@ -95,7 +95,13 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                                           amount: existing.amount + amount,
                                           transactionCount: existing.transactionCount + transactionCount
                                       }
-                                    : { id: null, title: isNotEmptyString(displayTitle) ? displayTitle : null, amount, transactionCount, isValued }
+                                    : {
+                                          id: null,
+                                          title: isNotEmptyString(displayTitle) ? displayTitle : null,
+                                          amount,
+                                          transactionCount,
+                                          isValued
+                                      }
                             );
                         });
 

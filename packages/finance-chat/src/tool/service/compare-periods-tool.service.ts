@@ -24,8 +24,8 @@ import {
     FINANCE_TOOL_VALUE
 } from '../constant/finance-tool-text.constant';
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
-import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
+import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
@@ -150,7 +150,10 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     rows: hasFilter
                         ? []
                         : buildMovers(currentGroups, previousGroups).map(mover => [
-                              { key: 'category', value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language] },
+                              {
+                                  key: 'category',
+                                  value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language]
+                              },
                               { key: 'current', value: context.formatAmount(mover.current) },
                               { key: 'previous', value: context.formatAmount(mover.previous) },
                               { key: 'change', value: formatChange(mover.current, mover.previous, context.formatAmount) }

@@ -21,7 +21,8 @@ export const buildAssetTotals = (
     { key: 'account_scope', value: 'active owned accounts, regardless of net worth settings' },
     ...ASSET_GROUPS.flatMap(({ key, types }) => {
         const missingRate = accounts.some(
-            account => types.includes(account.type) && !account.isSharedByOther && account.isActive && account.balance !== 0 && !account.isValued
+            account =>
+                types.includes(account.type) && !account.isSharedByOther && account.isActive && account.balance !== 0 && !account.isValued
         );
 
         return missingRate ? [] : [{ key, value: context.formatAmount(sumOwnAccounts(accounts, types)) }];

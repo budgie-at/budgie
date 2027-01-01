@@ -127,7 +127,9 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
             const outputs: string[] = [];
             const scripted = makeScriptedModel((_request, executeTool, attempt) =>
                 attempt === 1
-                    ? runToolCalls([invalid, invalid], executeTool, outputs).pipe(Stream.concat(Stream.fail(ChatContextExceededError.make())))
+                    ? runToolCalls([invalid, invalid], executeTool, outputs).pipe(
+                          Stream.concat(Stream.fail(ChatContextExceededError.make()))
+                      )
                     : runToolCalls([invalid, VALID_CALL], executeTool, outputs)
             );
 

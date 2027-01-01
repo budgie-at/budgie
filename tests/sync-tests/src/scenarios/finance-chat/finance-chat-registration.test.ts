@@ -56,7 +56,9 @@ describe('finance chat runtime registration', () => {
                     expect(question).toBe('Montrez-moi mes dépenses par mois.');
                 }
 
-                const events = yield* service.ask({ history: [], question, today: '2026-06-15', baseCurrency: 'EUR' }).pipe(Stream.runCollect);
+                const events = yield* service
+                    .ask({ history: [], question, today: '2026-06-15', baseCurrency: 'EUR' })
+                    .pipe(Stream.runCollect);
                 const final = events.at(-1);
 
                 expect(events).toMatchObject([

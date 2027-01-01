@@ -42,7 +42,10 @@ const calendarLabel = (value: Date | string, language: LanguageEnum, includeYear
 
 const periodLabels = (result: FinanceToolResultInterface, language: LanguageEnum) =>
     result.periods.map(({ from, to }) => {
-        const labels = [from, to].filter(isDefined).map(date => calendarLabel(date, language)).filter(isNotEmptyString);
+        const labels = [from, to]
+            .filter(isDefined)
+            .map(date => calendarLabel(date, language))
+            .filter(isNotEmptyString);
 
         return [...new Set(labels)].join(' – ');
     });
@@ -52,21 +55,27 @@ export const localizeFinanceResult = (result: FinanceToolResultInterface, langua
         words[LANGUAGE_INDEX[language]];
     const rateWarning = text('Missing exchange rates.', 'Бракує курсів.', 'Kurse fehlen.', 'Taux manquants.', 'Faltan tipos de cambio.');
     const missingRates = result.note === UNVALUED_ACCOUNTS_RESULT.note ? rateWarning : null;
-    const read = (fields: FinanceToolResultInterface['summary']) => (key: string, label = '') => {
-        const value = fields.find(field => field.key === key)?.value.trim().replaceAll(/\s+/gu, ' ') ?? '';
+    const read =
+        (fields: FinanceToolResultInterface['summary']) =>
+        (key: string, label = '') => {
+            const value =
+                fields
+                    .find(field => field.key === key)
+                    ?.value.trim()
+                    .replaceAll(/\s+/gu, ' ') ?? '';
 
-        if (!isNotEmptyString(value) || ['name', 'title', 'category', 'grew', 'candidate', 'due_count_next_14_days'].includes(key)) {
-            return value;
-        }
+            if (!isNotEmptyString(value) || ['name', 'title', 'category', 'grew', 'candidate', 'due_count_next_14_days'].includes(key)) {
+                return value;
+            }
 
-        if (['date', 'month', 'runs_out', 'reached_in', 'due', 'peak_month'].includes(key)) {
-            return calendarLabel(value, language, key !== 'due' && key !== 'peak_month');
-        }
+            if (['date', 'month', 'runs_out', 'reached_in', 'due', 'peak_month'].includes(key)) {
+                return calendarLabel(value, language, key !== 'due' && key !== 'peak_month');
+            }
 
-        const displayValue = key === 'months_money_lasts' ? value.replaceAll(FINANCE_TOOL_VALUE.MORE_THAN, '>') : value;
+            const displayValue = key === 'months_money_lasts' ? value.replaceAll(FINANCE_TOOL_VALUE.MORE_THAN, '>') : value;
 
-        return `${label} ${amount(displayValue, language)}`.trim();
-    };
+            return `${label} ${amount(displayValue, language)}`.trim();
+        };
 
     return {
         result,

@@ -509,19 +509,26 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     const amount = isExpense ? financeFields.expense : financeFields.income;
                     const isValued = isExpense ? financeFields.expenseComplete : financeFields.incomeComplete;
 
-                    return db.select({ title, amount, isValued, transactionCount: sql<number>`COUNT(DISTINCT transaction_id)` })
+                    return db
+                        .select({ title, amount, isValued, transactionCount: sql<number>`COUNT(DISTINCT transaction_id)` })
                         .from(entries)
                         .groupBy(title)
                         .having(or(ne(amount, 0), sql`NOT (${isValued})`))
                         .orderBy(desc(amount));
                 }),
 
-            getFinanceRunwaySeriesQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, months: number, isCryptoIncluded: boolean) =>
+            getFinanceRunwaySeriesQuery: (
+                filters: TransactionFilterInterface,
+                defaultInstrumentId: number,
+                months: number,
+                isCryptoIncluded: boolean
+            ) =>
                 Db.query(db => {
                     const where = buildRunwayWhere(filters, months, isCryptoIncluded);
                     const month = sql<string>`month`;
 
-                    return db.select({ month, ...financeFields })
+                    return db
+                        .select({ month, ...financeFields })
                         .from(buildFinanceEntries(db, defaultInstrumentId, where, { month: buildRunwayMonthSql().as('month') }))
                         .groupBy(month)
                         .orderBy(month);

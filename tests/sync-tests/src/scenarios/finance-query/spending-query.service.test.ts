@@ -41,7 +41,10 @@ describe('SpendingQueryService', () => {
             const wallet = yield* seed.account({ instrumentId: instrument.id });
 
             expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toEqual({
-                income: 0, expense: 0, incomeComplete: true, expenseComplete: true
+                income: 0,
+                expense: 0,
+                incomeComplete: true,
+                expenseComplete: true
             });
 
             yield* spend(euroAccount.id, 100, 'Known', juneAt(4));
@@ -57,7 +60,10 @@ describe('SpendingQueryService', () => {
             });
 
             expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toEqual({
-                income: convertToMicroUnits(30), expense: convertToMicroUnits(100), incomeComplete: true, expenseComplete: false
+                income: convertToMicroUnits(30),
+                expense: convertToMicroUnits(100),
+                incomeComplete: true,
+                expenseComplete: false
             });
 
             yield* earn(wallet.id, 300, 'Unvalued', juneAt(8));

@@ -97,11 +97,15 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 language
             );
             const titleById = new Map(titles.map(({ id, title }) => [id, title]));
-            const readUsedShare = ({ spent, limit }: BudgetProjectionScopeInterface): number => (isPositiveNumber(limit) ? spent / limit : 0);
+            const readUsedShare = ({ spent, limit }: BudgetProjectionScopeInterface): number =>
+                isPositiveNumber(limit) ? spent / limit : 0;
 
             return [...categories]
                 .sort((first, second) => readUsedShare(second) - readUsedShare(first))
-                .map(scope => ({ title: titleById.get(scope.categoryId) ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][language], scope }));
+                .map(scope => ({
+                    title: titleById.get(scope.categoryId) ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][language],
+                    scope
+                }));
         });
 
         return makeFinanceToolDefinition(
@@ -177,5 +181,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
         );
     })
 }) {
-    static readonly layer = Layer.effect(BudgetStatusTool, BudgetStatusTool.make).pipe(Layer.provide([FinanceToolContextService.layer, CategoryRepository.layer]));
+    static readonly layer = Layer.effect(BudgetStatusTool, BudgetStatusTool.make).pipe(
+        Layer.provide([FinanceToolContextService.layer, CategoryRepository.layer])
+    );
 }
