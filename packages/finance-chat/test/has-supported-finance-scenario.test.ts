@@ -9,6 +9,11 @@ const acceptsPrice = (question: string, price: number, baseCurrency = 'EUR') =>
 describe('hasSupportedFinanceScenario', () => {
     it.each([
         ['Can I afford 200?', 200],
+        ['Can I afford a one-time fee of €200?', 200],
+        ['Kann ich eine einmalige Gebühr von 200 € zahlen?', 200],
+        ['Чи можу я зробити одноразовий платіж у 200 €?', 200],
+        ['Puis-je faire un paiement unique de 200 € ?', 200],
+        ['¿Puedo pagar una cuota única de 200 €?', 200],
         ['Can I afford a €1,500 holiday in August?', 1500],
         ['Can I afford €1,500 in 6 months?', 1500],
         ['Kann ich mir ein Fahrrad für 800 € leisten?', 800],
@@ -62,6 +67,25 @@ describe('hasSupportedFinanceScenario', () => {
     ] as const)('matches the stated currency in %s only to its own base currency', (question, price, currency, foreign) => {
         expect(acceptsPrice(question, price, currency)).toBe(true);
         expect(acceptsPrice(question, price, foreign)).toBe(false);
+    });
+
+    it.each([
+        ['Can I afford a 500 dollar phone?', 'Can I afford a 500 Canadian dollar phone?', 'USD'],
+        ['Can I afford 500 dollars this month?', 'Can I afford 500 Canadian dollars this month?', 'USD'],
+        ['Kann ich mir ein Handy für 500 Franken kaufen?', 'Kann ich mir ein Handy für 500 CFA-Franken kaufen?', 'CHF'],
+        ['Чи можу я витратити 500 доларів цього місяця?', 'Чи можу я витратити 500 доларів Канади цього місяця?', 'USD'],
+        ['Puis-je payer 500 dollars ce mois-ci ?', 'Puis-je payer 500 dollars canadiens ce mois-ci ?', 'USD'],
+        ['¿Puedo pagar 500 dólares este mes?', '¿Puedo pagar 500 dólares canadienses este mes?', 'USD']
+    ] as const)('accepts ordinary wording in %s without dropping a foreign currency qualifier', (ordinary, foreign, baseCurrency) => {
+        expect(acceptsPrice(ordinary, 500, baseCurrency)).toBe(true);
+        expect(acceptsPrice(foreign, 500, baseCurrency)).toBe(false);
+    });
+
+    it('recognizes a savings duration question with a named Swiss franc target and no deadline', () => {
+        const ask = { question: 'Wie lange dauert es, bis ich 10.000 Franken gespart habe?', baseCurrency: 'CHF' };
+
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000 }, ask)).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 10000, months: 12 }, ask)).toBe(false);
     });
 
     it.each([
@@ -140,6 +164,26 @@ describe('hasSupportedFinanceScenario', () => {
     });
 
     it.each([
+        'Can I afford a monthly payment of €200?',
+        'Kann ich eine monatliche Rate von 200 € zahlen?',
+        'Kann ich eine tägliche Gebühr von 200 € zahlen?',
+        'Kann ich eine wöchentliche Rate von 200 € zahlen?',
+        'Kann ich eine vierteljährliche Gebühr von 200 € zahlen?',
+        'Kann ich eine jährliche Gebühr von 200 € zahlen?',
+        'Чи можу я робити щомісячний платіж у 200 €?',
+        'Чи можу я робити щоденний платіж у 200 €?',
+        'Чи можу я робити щотижневий платіж у 200 €?',
+        'Чи можу я робити щоквартальний платіж у 200 €?',
+        'Чи можу я робити щорічний платіж у 200 €?',
+        'Puis-je payer un abonnement mensuel de 200 € ?',
+        'Puis-je payer un tarif quotidien de 200 € ?',
+        'Puis-je payer un abonnement hebdomadaire de 200 € ?',
+        'Puis-je payer un abonnement trimestriel de 200 € ?',
+        'Puis-je payer un abonnement annuel de 200 € ?',
+        '¿Puedo pagar una cuota mensual de 200 €?',
+        '¿Puedo pagar una cuota diaria de 200 €?',
+        '¿Puedo pagar una cuota semanal de 200 €?',
+        '¿Puedo pagar una cuota anual de 200 €?',
         'Can I afford €200 quarterly?',
         'Can I afford €200 / quarter?',
         'Kann ich mir 200 € pro Quartal leisten?',
