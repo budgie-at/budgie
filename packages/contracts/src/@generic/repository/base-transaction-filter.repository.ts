@@ -4,6 +4,7 @@ import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { AccountAssociationEnum } from '../../account/enum/account-association.enum';
+import { AccountDebtTypeEnum } from '../../account/enum/account-debt-type.enum';
 import { AccountTypeEnum } from '../../account/enum/account-type.enum';
 import { AccountEntityTable } from '../../account/table/account-entity.table';
 import { DebtEventAssociationEnum } from '../../debt-event/enum/debt-event-association.enum';
@@ -155,6 +156,14 @@ class BaseTransactionFilterRepository {
         );
     }
 
+    buildNonInstallmentDebtPaymentCondition() {
+        return sql`NOT EXISTS (SELECT 1 FROM ${DebtEventEntityTable} INNER JOIN ${AccountEntityTable} ON ${AccountEntityTable.id} = ${DebtEventEntityTable.debtAccountId} WHERE ${and(
+            eq(DebtEventEntityTable.transactionId, TransactionEntityTable.id),
+            isNull(DebtEventEntityTable.deletedAt),
+            ne(AccountEntityTable.debtType, AccountDebtTypeEnum.INSTALLMENT)
+        )})`;
+    }
+
     isCategorizableTransactionType(type: TransactionTypeEnum): boolean {
         return BaseTransactionFilterRepository.CATEGORIZABLE_TYPES.includes(type);
     }
@@ -233,7 +242,8 @@ class BaseTransactionFilterRepository {
     private buildUncategorizedCondition() {
         return and(
             this.buildCategorizableTypeCondition(null),
-            sql`EXISTS (SELECT 1 FROM ${TransactionEntryEntityTable} INNER JOIN ${AccountEntityTable} ON ${AccountEntityTable.id} = ${TransactionEntryEntityTable.accountId} WHERE ${TransactionEntryEntityTable.transactionId} = ${TransactionEntityTable.id} AND ${this.buildUncategorizedEntryCondition()})`
+            sql`EXISTS (SELECT 1 FROM ${TransactionEntryEntityTable} INNER JOIN ${AccountEntityTable} ON ${AccountEntityTable.id} = ${TransactionEntryEntityTable.accountId} WHERE ${TransactionEntryEntityTable.transactionId} = ${TransactionEntityTable.id} AND ${this.buildUncategorizedEntryCondition()})`,
+            this.buildNonInstallmentDebtPaymentCondition()
         );
     }
 
