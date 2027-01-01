@@ -39,6 +39,7 @@ import { mockServer } from '../../harness/scenario/mock-server';
 import type { InstrumentMarketDataJobEntityInterface } from '@budgie/contracts';
 
 const drainDelayMs = 500;
+const storedDays = ['2026-01-14', '2026-01-15', '2026-01-16'];
 
 const buildMarketDataJob = (): InstrumentMarketDataJobEntityInterface => ({
     attempts: 1,
@@ -107,7 +108,7 @@ const seedHeldSplit = (storedPrice: number) =>
             .set({ baseInstrumentId: dollar.id, baseExchangeRate: 100, baseAmount: convertToMicroUnits(1000) })
             .where(eq(TransactionEntryEntityTable.transactionId, trade.id));
         yield* testDb.insert(InstrumentDailyMarketPriceEntityTable).values(
-            ['2026-01-14', '2026-01-15', '2026-01-16'].map(priceDate => ({
+            storedDays.map(priceDate => ({
                 instrumentId: stock.id,
                 quoteInstrumentId: dollar.id,
                 priceDate,
@@ -128,11 +129,39 @@ const seedHeldSplit = (storedPrice: number) =>
         return { accountId: account.id, dollarId: dollar.id, stockId: stock.id };
     });
 
+const buildChartResponse = (closes: readonly (number | null)[]) =>
+    HttpResponse.json({
+        chart: {
+            result: [
+                {
+                    meta: { currency: 'USD', regularMarketPrice: 25 },
+                    timestamp: storedDays.map(day => Date.parse(`${day}T14:30:00.000Z`) / 1000),
+                    indicators: { quote: [{ close: closes }], adjclose: [{ adjclose: closes }] }
+                }
+            ]
+        }
+    });
+
+const insertRefetch = (
+    instrumentId: number,
+    quoteInstrumentId: number,
+    values: Pick<typeof InstrumentMarketDataJobEntityTable.$inferInsert, 'status' | 'attempts'>
+) =>
+    testDb.insert(InstrumentMarketDataJobEntityTable).values({
+        ...values,
+        instrumentId,
+        quoteInstrumentId,
+        fromDate: '2026-01-14',
+        toDate: '2026-02-03',
+        isRefetch: true,
+        updatedAt: new Date()
+    });
+
 const readLiveAdjustments = (accountId: number) =>
     queryRows(
         testDb,
         `SELECT e.amount FROM transactions t JOIN transaction_entries e ON e.transaction_id = t.id
-        WHERE t.type = 'ADJUSTMENT' AND e.account_id = ${accountId} AND e.deleted_at IS NULL`
+        WHERE t.type = 'ADJUSTMENT' AND e.account_id = ${accountId} AND t.deleted_at IS NULL AND e.deleted_at IS NULL`
     );
 
 describe('market-data/historical-market-data-loader', () => {
@@ -247,32 +276,11 @@ describe('market-data/historical-market-data-loader', () => {
                         return HttpResponse.json({ chart: { result: null } });
                     }
 
-                    return HttpResponse.json({
-                        chart: {
-                            result: [
-                                {
-                                    meta: { currency: 'USD', regularMarketPrice: 25 },
-                                    timestamp: ['2026-01-14', '2026-01-15', '2026-01-16'].map(
-                                        day => Date.parse(`${day}T14:30:00.000Z`) / 1000
-                                    ),
-                                    indicators: { quote: [{ close: [25, 25, 25] }], adjclose: [{ adjclose: [25, 25, 25] }] }
-                                }
-                            ]
-                        }
-                    });
+                    return buildChartResponse([25, 25, 25]);
                 })
             );
             yield* TestClock.setTime(Date.now());
-            yield* testDb.insert(InstrumentMarketDataJobEntityTable).values({
-                instrumentId: stockId,
-                quoteInstrumentId: dollarId,
-                fromDate: '2026-01-14',
-                toDate: '2026-02-03',
-                status: InstrumentMarketDataJobStatusEnum.FAILED,
-                attempts: 3,
-                isRefetch: true,
-                updatedAt: new Date()
-            });
+            yield* insertRefetch(stockId, dollarId, { status: InstrumentMarketDataJobStatusEnum.FAILED, attempts: 3 });
 
             yield* historicalMarketDataDrainerService.scheduleDrain();
             yield* advanceScheduledDrain(drainDelayMs);
@@ -294,6 +302,37 @@ describe('market-data/historical-market-data-loader', () => {
             yield* advanceScheduledDrain(drainDelayMs);
 
             expect(chartRequests).toHaveLength(2);
+            expect(yield* readLiveAdjustments(accountId)).toEqual([{ amount: convertToMicroUnits(30) }]);
+        }).pipe(Effect.provide(TestClockLayer))
+    );
+
+    it.effect.each([
+        { name: 'keeps an existing split adjustment', closes: [25, null, 25], isApplied: true },
+        { name: 'keeps an existing split adjustment of the first purchase', closes: [null, null, 25], isApplied: true },
+        { name: 'applies a split', closes: [25, null, 25], isApplied: false },
+        { name: 'applies a split to the first purchase', closes: [null, null, 25], isApplied: false }
+    ])('$name when the refetch misses the close of the purchase day', ({ closes, isApplied }) =>
+        Effect.gen(function* () {
+            const historicalMarketDataDrainerService = yield* HistoricalMarketDataDrainerService;
+            const { accountId, dollarId, stockId } = yield* seedHeldSplit(isApplied ? 25 : 100);
+            const drain = historicalMarketDataDrainerService
+                .scheduleDrain()
+                .pipe(Effect.andThen(advanceScheduledDrain(drainDelayMs)), Effect.andThen(advanceScheduledDrain(drainDelayMs)));
+
+            mockServer.use(http.get('https://query1.finance.yahoo.com/v8/finance/chart/:symbol', () => buildChartResponse(closes)));
+            yield* TestClock.setTime(Date.now());
+
+            if (isApplied) {
+                yield* drain;
+                yield* testDb.update(InstrumentDailyMarketPriceEntityTable).set({ price: 100, adjustedPrice: 100 });
+            }
+
+            yield* insertRefetch(stockId, dollarId, { status: InstrumentMarketDataJobStatusEnum.PENDING });
+            yield* drain;
+
+            expect(yield* queryRows(testDb, 'SELECT status FROM instrument_market_data_jobs WHERE is_refetch = 1')).toEqual([
+                { status: InstrumentMarketDataJobStatusEnum.COMPLETED }
+            ]);
             expect(yield* readLiveAdjustments(accountId)).toEqual([{ amount: convertToMicroUnits(30) }]);
         }).pipe(Effect.provide(TestClockLayer))
     );

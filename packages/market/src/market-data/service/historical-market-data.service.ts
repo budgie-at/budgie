@@ -340,6 +340,28 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                 yield* transactionEntryBaseValuationRepository.rebaseSecurityTradeCosts(baseInstrument.id);
             });
 
+            const carryOverMissingPreSplitPrices = Effect.fnUntraced(function* (
+                job: InstrumentMarketDataJobEntityInterface,
+                prices: readonly InstrumentDailyMarketPriceCreateEntityInterface[],
+                splitDay: string
+            ) {
+                const fetchedDays = new Set(prices.map(price => price.priceDate));
+                const storedPrices = yield* instrumentDailyMarketPriceRepository.findInDateRange(
+                    job.instrumentId,
+                    job.quoteInstrumentId,
+                    job.fromDate,
+                    job.toDate
+                );
+
+                return storedPrices
+                    .filter(({ priceDate }) => priceDate < splitDay && !fetchedDays.has(priceDate))
+                    .flatMap(({ priceDate }) => {
+                        const nearestPrice = prices.findLast(price => price.priceDate < priceDate) ?? prices.at(0);
+
+                        return isDefined(nearestPrice) ? [{ ...nearestPrice, priceDate }] : [];
+                    });
+            });
+
             const storeEvents = Effect.fnUntraced(function* (
                 job: InstrumentMarketDataJobEntityInterface,
                 events: readonly InstrumentMarketEventCreateEntityInterface[],
@@ -457,7 +479,6 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     result: MarketDataJobResultInterface
                 ) {
                     const instrument = yield* instrumentRepository.findById(job.instrumentId);
-                    const writeRates = historicalExchangeRateRepository.bulkUpsert(result.rates);
                     const earliestPriceDate = yield* instrumentDailyMarketPriceRepository.findEarliestPriceDate(job.instrumentId);
                     const isFirstPriceBatch = !isDefined(earliestPriceDate) || earliestPriceDate >= job.fromDate;
                     const storedSplits = yield* instrumentMarketEventRepository.findSplits([job.instrumentId]);
@@ -470,6 +491,13 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                         .filter(splitDay => splitDay > job.fromDate)
                         .sort()
                         .at(-1);
+                    const carriedPrices = isDefined(latestSplitDay)
+                        ? yield* carryOverMissingPreSplitPrices(job, result.prices, latestSplitDay)
+                        : [];
+                    const writeRates = historicalExchangeRateRepository.bulkUpsert([
+                        ...result.rates,
+                        ...buildHistoricalRateInputs(carriedPrices)
+                    ]);
                     const revaluedJob = isDefined(latestSplitDay) ? { ...job, fromDate: latestSplitDay } : job;
                     const isRevaluedRangeEmpty = revaluedJob.fromDate > job.toDate;
                     const isJobUnsupported = result.unsupportedInstruments.some(unsupported => unsupported.id === job.instrumentId);
@@ -487,7 +515,7 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                     const markJob = isJobUnsupported ? instrumentMarketDataJobRepository.markUnsupported(job) : markFetched;
                     const writeData = Effect.all(
                         [
-                            instrumentDailyMarketPriceRepository.bulkUpsert(result.prices),
+                            instrumentDailyMarketPriceRepository.bulkUpsert([...result.prices, ...carriedPrices]),
                             job.isRefetch || isRevaluedRangeEmpty ? writeRates : revalueEntriesAround(revaluedJob, writeRates),
                             storeEvents(job, result.events ?? [], earliestPriceDate),
                             instrumentMarketDataJobRepository.enqueueMany(
