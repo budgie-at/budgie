@@ -18,7 +18,7 @@ import type { ColorPaletteVariant } from '../../../@generic/type/color-palette-v
 import type { RefObject } from 'react';
 
 interface Props {
-    readonly ref: RefObject<TransactionFieldIconRef | null>;
+    readonly ref?: RefObject<TransactionFieldIconRef | null>;
     readonly variant: ColorPaletteVariant;
     readonly isSplitActive: boolean;
 }

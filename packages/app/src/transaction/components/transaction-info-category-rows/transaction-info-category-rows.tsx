@@ -7,6 +7,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { isViewOnlyRow } from '../../../@generic/utils/is-view-only-row.util';
 import { getTransactionMccLabel } from '../../utils/get-transaction-mcc-label.util';
+import { isOneSidedTransfer } from '../../utils/is-one-sided-transfer.util';
 import { isUncategorizedTransaction } from '../../utils/is-uncategorized-transaction.util';
 import { TransactionInfoDebtRows } from '../transaction-info-debt-rows/transaction-info-debt-rows';
 import { TransactionInfoPageSelector } from '../transaction-info-page/transaction-info-page.selector';
@@ -26,7 +27,8 @@ export const TransactionInfoCategoryRows = ({ transaction }: Props) => {
     const isTransfer = transaction.type === TransactionTypeEnum.TRANSFER;
     const isSplit = !isTransfer && categoryEntries.length > 1;
     const isUncategorized = !isSplit && isUncategorizedTransaction(transaction);
-    const singleCategory = !isTransfer && !isSplit && isDefined(category) ? category : null;
+    const hasCategory = !isTransfer || isOneSidedTransfer(transaction);
+    const singleCategory = hasCategory && !isSplit && isDefined(category) ? category : null;
     const mccLabel = getTransactionMccLabel(transaction);
 
     return (

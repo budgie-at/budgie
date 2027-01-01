@@ -1,5 +1,5 @@
 import { TransactionCreateInputInterface, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
-import { buildTransferEntries, getTransactionFeeEntries } from '@budgie/ledger';
+import { getTransactionFeeEntries } from '@budgie/ledger';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { Ref, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
@@ -15,9 +15,11 @@ import { useKeypadInput } from '../../hook/use-keypad-input.hook';
 import { useQuickFormFee } from '../../hook/use-quick-form-fee.hook';
 import { useQuickFormModals } from '../../hook/use-quick-form-modals.hook';
 import { useQuickFormValidation } from '../../hook/use-quick-form-validation.hook';
+import { useStoredTransferSides } from '../../hook/use-stored-transfer-sides.hook';
 import { useTransactionKeypadEditing } from '../../hook/use-transaction-keypad-editing.hook';
 import { useTransferAccounts } from '../../hook/use-transfer-accounts.hook';
 import { applyTransferDestinationAmount } from '../../utils/apply-transfer-destination-amount.util';
+import { buildTransferFormEntries } from '../../utils/build-transfer-form-entries.util';
 import { computeTransferDisplay } from '../../utils/compute-transfer-display.util';
 import { formatKeypadAmount } from '../../utils/format-keypad-amount.util';
 import { ConversionRow } from '../conversion-row/conversion-row';
@@ -57,6 +59,8 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
     const { validateAndShake } = useQuickFormValidation();
     const { handleDatePress } = useQuickFormModals();
     const { fromAccountId, toAccountId, fromAccount, toAccount } = useTransferAccounts();
+    const { isOneSided, isIncomingHalf } = useStoredTransferSides();
+    const feeAccount = isIncomingHalf ? toAccount : fromAccount;
     const { isEditingAmount, toggleKeypad, startEditingAmount, dismissKeypad, amountAccessibilityHint } =
         useTransactionKeypadEditing(isNewTransaction);
 
@@ -69,7 +73,7 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
         setValue('amount', value, { shouldDirty: true });
     };
 
-    const feeInstrumentType = fromAccount?.instrument.type ?? defaultInstrument.type;
+    const feeInstrumentType = feeAccount?.instrument.type ?? defaultInstrument.type;
 
     const sourceKeypad = useKeypadInput({
         initialValue: getValues('amount'),
@@ -120,10 +124,10 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
 
     const fromCode = fromAccount?.instrument.code ?? '';
     const toCode = toAccount?.instrument.code ?? '';
-    const feeCurrencySymbol = fromAccount?.instrument.symbol ?? defaultInstrument.symbol;
+    const feeCurrencySymbol = feeAccount?.instrument.symbol ?? defaultInstrument.symbol;
 
     const { feeAmount, handleFeePress } = useQuickFormFee({
-        accountFieldName: 'fromAccountId',
+        accountFieldName: isIncomingHalf ? 'toAccountId' : 'fromAccountId',
         currencySymbol: feeCurrencySymbol,
         entries,
         transactionType: TransactionTypeEnum.TRANSFER,
@@ -135,7 +139,7 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
         sourceDisplayValue: sourceKeypad.displayValue,
         sourceNumericValue: sourceKeypad.numericValue,
         destinationDisplayValue: destinationKeypad.displayValue,
-        fromAccount,
+        fromAccount: fromAccount ?? feeAccount,
         toAccount,
         defaultSymbol: defaultInstrument.symbol,
         conversion,
@@ -209,27 +213,35 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
         const isValid = validateAndShake([
             { isValid: amount > 0, field: 'amount', message: t`Enter an amount`, shake: () => amountDisplayRef.current?.shake() },
             {
-                isValid: from > 0,
+                isValid: isOneSided || from > 0,
                 field: 'fromAccountId',
                 message: t`Choose both accounts`,
                 shake: () => transferAccountsRef.current?.shakeFrom()
             },
-            { isValid: to > 0, field: 'toAccountId', message: t`Choose both accounts`, shake: () => transferAccountsRef.current?.shakeTo() }
+            {
+                isValid: isOneSided || to > 0,
+                field: 'toAccountId',
+                message: t`Choose both accounts`,
+                shake: () => transferAccountsRef.current?.shakeTo()
+            }
         ]);
 
         if (!isValid) {
             return;
         }
 
-        setValue('exchangeRate', conversion.exchangeRate);
+        if ([from, to].every(isPositiveNumber)) {
+            setValue('exchangeRate', conversion.exchangeRate);
+        }
 
-        const transferEntries = applyTransferDestinationAmount(
-            buildTransferEntries({ fromAccountId: from, toAccountId: to, amount }),
+        const transferEntries = buildTransferFormEntries(
+            getValues('entries'),
+            { fromAccountId: from, toAccountId: to, amount },
             conversion.destinationAmount
         );
         const feeEntries = getTransactionFeeEntries(getValues('entries')).map(entry => ({
             ...entry,
-            accountId: from,
+            accountId: isIncomingHalf ? to : from,
             type: TransactionEntryTypeEnum.FEE
         }));
 
