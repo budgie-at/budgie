@@ -8295,6 +8295,10 @@ msgstr "перевитрата"
 msgid "Over"
 msgstr "Перевищено"
 
+#: src/runway/component/runway-verdict/runway-verdict.tsx
+msgid "Over 5 years left"
+msgstr "Вистачить на понад 5 років"
+
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx
 #: src/budget/constant/budget-pace-status-label.constant.ts
 msgid "Over budget"
@@ -10312,10 +10316,6 @@ msgstr "Ділить вашу суму на покупку та комісію"
 #: src/runway/component/runway-all-in-toggle/runway-all-in-toggle.tsx
 msgid "Spreads irregular costs across the months."
 msgstr "Розподіляє нерегулярні витрати на місяці."
-
-#: src/runway/component/runway-verdict/runway-verdict.tsx
-msgid "Stable"
-msgstr "Стабільно"
 
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Staking"

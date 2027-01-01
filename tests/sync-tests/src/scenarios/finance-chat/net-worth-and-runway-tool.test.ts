@@ -85,7 +85,7 @@ describe('NET_WORTH_AND_RUNWAY tool', () => {
             const lasting = yield* tool.run({});
 
             expect(toFieldRecord(lasting.summary)).not.toHaveProperty('runway_months');
-            expect(lasting.note).toBe('SPENDING_SLIGHTLY_ABOVE_INCOME_MONEY_LASTS_OVER_5_YEARS');
+            expect(lasting.note).toBe('SPENDING_ABOVE_INCOME_MONEY_LASTS_OVER_5_YEARS');
         }).pipe(Effect.provide(toolLayer))
     );
 });

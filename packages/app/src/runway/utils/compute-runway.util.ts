@@ -27,8 +27,8 @@ export const computeRunway = (params: ComputeRunwayParams): RunwayComputationInt
     const income = mean(typicalIncomes);
     const net = income - burn;
     const netSeries = typicalIncomes.map((amount, index) => amount - typicalExpenses[index]);
-    const monthsLeft = net < 0 ? Math.max(liquid, 0) / Math.abs(net) : null;
-    const runwayMonths = isDefined(monthsLeft) && monthsLeft <= MAX_FORESEEABLE_MONTHS ? monthsLeft : null;
+    const monthsLeft = net < 0 ? Math.max(liquid, 0) / Math.abs(net) : Infinity;
+    const runwayMonths = monthsLeft <= MAX_FORESEEABLE_MONTHS ? monthsLeft : null;
 
     return {
         burn,

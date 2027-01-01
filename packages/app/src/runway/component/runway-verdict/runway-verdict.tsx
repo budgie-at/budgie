@@ -19,7 +19,7 @@ export const RunwayVerdict = ({ computation }: Props) => {
     const { isPositive, monthsUsed, runwayMonths } = computation;
     const decliningStatus = isDefined(runwayMonths)
         ? ({ tone: 'destructive', label: t`Burning` } as const)
-        : ({ tone: 'warning', label: t`Stable` } as const);
+        : ({ tone: 'warning', label: t`Over 5 years left` } as const);
     const { tone, label } = isPositive ? ({ tone: 'positive', label: t`Growing` } as const) : decliningStatus;
     const basisLabel = t`Based on ${monthsUsed} months`;
 

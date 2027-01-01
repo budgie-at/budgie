@@ -3,6 +3,8 @@ import { cva } from 'class-variance-authority';
 import { Fragment } from 'react';
 import { View } from 'react-native';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { useIsAccessibilityTextSize } from '../../../@generic/hook/use-is-accessibility-text-size.hook';
 import { useRunwayAmountLabel } from '../../hook/use-runway-amount-label.hook';
 import { RunwaySelector } from '../../runway.selector';
@@ -30,8 +32,8 @@ export const RunwayFlowRow = ({ computation }: Props) => {
     const formatAmount = useRunwayAmountLabel();
     const isStacked = useIsAccessibilityTextSize();
 
-    const { burn, income, net } = computation;
-    const negativeOrNeutralVariant = Math.abs(net) <= NEUTRAL_NET_THRESHOLD ? 'warning' : 'destructive';
+    const { burn, income, net, runwayMonths } = computation;
+    const negativeOrNeutralVariant = isDefined(runwayMonths) ? 'destructive' : 'warning';
     const netVariant = net > NEUTRAL_NET_THRESHOLD ? 'positive' : negativeOrNeutralVariant;
     const netSign = net > NEUTRAL_NET_THRESHOLD ? '+' : '';
 

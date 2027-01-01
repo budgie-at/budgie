@@ -8295,6 +8295,10 @@ msgstr "de trop"
 msgid "Over"
 msgstr "Dépassé"
 
+#: src/runway/component/runway-verdict/runway-verdict.tsx
+msgid "Over 5 years left"
+msgstr "Plus de 5 ans restants"
+
 #: src/budget/components/budget-setup-progress-content/budget-setup-progress-content.tsx
 #: src/budget/constant/budget-pace-status-label.constant.ts
 msgid "Over budget"
@@ -10312,10 +10316,6 @@ msgstr "Répartit votre total entre l’achat et des frais"
 #: src/runway/component/runway-all-in-toggle/runway-all-in-toggle.tsx
 msgid "Spreads irregular costs across the months."
 msgstr "Répartit les dépenses irrégulières sur les mois."
-
-#: src/runway/component/runway-verdict/runway-verdict.tsx
-msgid "Stable"
-msgstr "Stable"
 
 #: src/yield/constant/yield-kind-label.constant.ts
 msgid "Staking"
