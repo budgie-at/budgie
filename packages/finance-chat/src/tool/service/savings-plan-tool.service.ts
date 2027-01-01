@@ -15,6 +15,7 @@ import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } fr
 import { PositiveNumberArgumentSchema } from '../constant/positive-number-argument-schema.constant';
 import { SAVINGS_ACCOUNT_TYPES } from '../constant/savings-account-types.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
+import { sumOwnAccounts } from '../utils/sum-own-accounts.util';
 
 import { FinanceToolContextService } from './finance-tool-context.service';
 
@@ -91,14 +92,14 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
                 const context = yield* toolContextService.load();
                 const accounts = yield* balanceQuery.accounts(context.instrumentId);
                 const savings = accounts.filter(account =>
-                    account.isActive && !account.isSharedByOther && account.includeInNetWorth && SAVINGS_ACCOUNT_TYPES.includes(account.type)
+                    account.isActive && !account.isSharedByOther && SAVINGS_ACCOUNT_TYPES.includes(account.type)
                 );
 
                 if (savings.some(account => account.balance !== 0 && !account.isValued)) {
                     return UNVALUED_ACCOUNTS_RESULT;
                 }
 
-                const saved = savings.reduce((sum, account) => sum + account.convertedBalance, 0);
+                const saved = sumOwnAccounts(savings, SAVINGS_ACCOUNT_TYPES);
                 const target = convertToMicroUnits(args.target);
                 const missing = Math.max(target - saved, 0);
                 const plan = yield* loadPlan(args, missing, context);

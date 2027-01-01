@@ -2,6 +2,7 @@ import {
     AccountTypeEnum,
     convertToMicroUnits,
     DEFAULT_TRANSACTION_FILTER,
+    isBorrowLikeDebtType,
     LIQUID_ACCOUNT_TYPES,
     SpendingKindEnum
 } from '@budgie/contracts';
@@ -74,6 +75,10 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
             }
 
             return [
+                {
+                    key: 'runway_scope',
+                    value: context.isRunwayCryptoIncluded ? 'active owned bank, cash and crypto accounts' : 'active owned bank and cash accounts'
+                },
                 { key: 'monthly_income', value: context.formatAmount(income) },
                 { key: 'monthly_spending', value: context.formatAmount(burn) },
                 { key: 'monthly_left_over', value: context.formatAmount(net) },
@@ -125,6 +130,19 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
 
         const loadGrownCategories = Effect.fnUntraced(function* (context: FinanceToolContextInterface) {
             const lastMonth = startOfMonth(subMonths(context.now, 1));
+            const tracked = yield* Effect.forEach(
+                Array.from({ length: usualMonths }, (_, index) => subMonths(lastMonth, index + 1)),
+                month => spendingQuery.totals(
+                    { ...DEFAULT_TRANSACTION_FILTER, date: { from: month, to: endOfMonth(month) } },
+                    context.instrumentId
+                ),
+                { concurrency: 'unbounded' }
+            );
+
+            if (tracked.some(({ income, expense }) => income === 0 && expense === 0)) {
+                return [];
+            }
+
             const loadRange = (from: Date, to: Date) =>
                 spendingQuery.byCategory(
                     SpendingKindEnum.EXPENSE,
@@ -160,7 +178,11 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                     ? activeAccounts.filter(account => paymentTypes.includes(account.type))
                     : accounts.filter(account => !account.isSharedByOther && (account.includeInNetWorth || account.isActive));
 
-                if (relevantAccounts.some(account => account.balance !== 0 && !account.isValued)) {
+                const missingRate = relevantAccounts.some(
+                    account => !account.isValued && (account.balance !== 0 || isPositiveNumber(account.debtOutstanding?.amount))
+                );
+
+                if (missingRate) {
                     return UNVALUED_ACCOUNTS_RESULT;
                 }
 
@@ -188,7 +210,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                     { concurrency: 'unbounded' }
                 );
                 const owed = activeAccounts
-                    .filter(account => account.type === AccountTypeEnum.DEBT && account.isValued && account.convertedBalance < 0)
+                    .filter(account => account.type === AccountTypeEnum.DEBT && account.isValued && isBorrowLikeDebtType(account.debtType))
                     .reduce((sum, account) => sum + (account.debtOutstanding?.convertedAmount ?? 0), 0);
                 const result: FinanceToolResultInterface = {
                     summary: [
@@ -203,7 +225,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                         ...buildHistoryFields(runway, savings, context)
                     ],
                     rows: grownCategories.map(({ title, amount, usual }) => [
-                        { key: 'grew', value: title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },
+                        { key: 'grew', value: title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language] },
                         { key: 'last_month', value: context.formatAmount(amount) },
                         { key: 'previous_three_month_average', value: context.formatAmount(usual) },
                         { key: 'more', value: context.formatAmount(amount - usual) }

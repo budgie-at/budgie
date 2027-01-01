@@ -1,8 +1,9 @@
+import { LanguageEnum, SettingsEntityTable } from '@budgie/contracts';
 import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seed, seedFinanceSnapshotFixture, toFieldRecord } from '../../harness';
+import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, juneAt, seed, seedFinanceSnapshotFixture, spend, testDb, toFieldRecord } from '../../harness';
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 
@@ -26,6 +27,25 @@ describe('SPENDING_SUMMARY tool', () => {
             expect(unmatched).toMatchObject({ rows: [], resolvedNames: [], resolvedPeriod: '2026-06-01..2026-06-30' });
             expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
             expect(unmatched.note).toBe('FILTER_NOT_FOUND');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('uses the same localized label for a missing category in the answer and chart', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+
+            yield* testDb.update(SettingsEntityTable).set({ language: LanguageEnum.DE });
+            yield* spend(euroAccount.id, 1000000, 'Misc', juneAt(9));
+
+            const result = yield* tool.run({ period: 'THIS_MONTH' });
+
+            expect(result.topCategoryShare).toBeCloseTo(1000000 / 1000170, 7);
+            expect(toFieldRecord(result.summary)['top_category_share']).toBe('>99.9%');
+            expect(toFieldRecord(result.rows[0])['name']).toBe('Ohne Kategorie');
+            expect(result.visual).toMatchObject({
+                rows: [{ title: 'Ohne Kategorie' }, { title: 'Food' }, { title: 'Transport' }]
+            });
         }).pipe(Effect.provide(toolLayer))
     );
 

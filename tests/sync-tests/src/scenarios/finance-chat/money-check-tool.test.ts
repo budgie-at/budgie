@@ -1,4 +1,4 @@
-import { AccountTypeEnum, convertToMicroUnits } from '@budgie/contracts';
+import { AccountDebtTypeEnum, AccountTypeEnum, convertToMicroUnits } from '@budgie/contracts';
 import { MoneyCheckTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as DateTime from 'effect/DateTime';
@@ -30,6 +30,7 @@ describe('MONEY_CHECK tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({
                 net_worth: '€100.00',
+                account_scope: 'active owned accounts, regardless of net worth settings',
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
@@ -79,6 +80,7 @@ describe('MONEY_CHECK tool', () => {
             const result = yield* tool.run({});
 
             expect(toFieldRecord(result.summary)).toMatchObject({
+                runway_scope: expect.stringContaining('active owned bank'),
                 months_money_lasts: '4.5',
                 months_without_income: '3.0',
                 months_without_income_or_savings: '3.0'
@@ -90,8 +92,8 @@ describe('MONEY_CHECK tool', () => {
     it.effect('withholds price checks if an active account cannot be valued', () =>
         Effect.gen(function* () {
             const tool = yield* MoneyCheckTool;
-            const { bitcoin } = yield* seedBitcoinCryptoAccount();
-            const wallet = yield* seed.account({ title: 'Wallet', type: AccountTypeEnum.BANK, instrumentId: bitcoin.id });
+            const foreign = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ title: 'Wallet', type: AccountTypeEnum.BANK, instrumentId: foreign.id, includeInNetWorth: false });
 
             yield* seedLedgerBalance(wallet.id, convertToMicroUnits(1));
 
@@ -99,6 +101,83 @@ describe('MONEY_CHECK tool', () => {
 
             expect(result.summary).toEqual([]);
             expect(result.note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('ignores a missing rate for a nonpayment account when checking a price', () =>
+        Effect.gen(function* () {
+            const tool = yield* MoneyCheckTool;
+            const { euro } = yield* seedBitcoinCryptoAccount(convertToMicroUnits(1));
+            const wallet = yield* seed.account({ title: 'Wallet', type: AccountTypeEnum.CASH, instrumentId: euro.id });
+
+            yield* seedLedgerBalance(wallet.id, convertToMicroUnits(500));
+
+            const result = yield* tool.run({ price: 250 });
+
+            expect(toFieldRecord(result.summary)).toMatchObject({ bank_and_cash_after: '€250.00' });
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('requires a tracked ledger in all three baseline months before reporting spending growth', () =>
+        Effect.gen(function* () {
+            const tool = yield* MoneyCheckTool;
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            const now = yield* DateTime.nowAsDate;
+            const month = (monthsAgo: number) => new Date(now.getFullYear(), now.getMonth() - monthsAgo, 10, 12);
+            const food = yield* seed.category('Food');
+
+            yield* spend(euroAccount.id, 100, 'Food', month(2), { categoryId: food.id });
+            yield* spend(euroAccount.id, 120, 'Food', month(1), { categoryId: food.id });
+
+            expect((yield* tool.run({})).rows).toEqual([]);
+
+            yield* earn(euroAccount.id, 500, 'Income', month(3));
+            yield* earn(euroAccount.id, 500, 'Income', month(4));
+
+            const result = yield* tool.run({});
+
+            expect(result.rows.map(toFieldRecord)).toEqual([
+                { grew: 'Food', last_month: '€120.00', previous_three_month_average: '€33.33', more: '€86.67' }
+            ]);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('uses active own balances and debts independently from the net worth setting', () =>
+        Effect.gen(function* () {
+            const tool = yield* MoneyCheckTool;
+            const { euro } = yield* seedEuroHryvniaAccounts();
+            const excluded = { instrumentId: euro.id, includeInNetWorth: false };
+            const wallet = yield* seed.account({ ...excluded, title: 'Cash', type: AccountTypeEnum.CASH });
+            const savings = yield* seed.account({ ...excluded, title: 'Deposit', type: AccountTypeEnum.DEPOSIT });
+
+            yield* seed.account({
+                ...excluded,
+                title: 'Loan',
+                type: AccountTypeEnum.DEBT,
+                debtType: AccountDebtTypeEnum.BORROW,
+                targetBalance: convertToMicroUnits(40)
+            });
+            yield* seed.account({
+                ...excluded,
+                title: 'Lent to Alex',
+                type: AccountTypeEnum.DEBT,
+                debtType: AccountDebtTypeEnum.LENT,
+                targetBalance: convertToMicroUnits(90)
+            });
+            yield* seedLedgerBalance(wallet.id, convertToMicroUnits(200));
+            yield* seedLedgerBalance(savings.id, convertToMicroUnits(100));
+
+            const price = yield* tool.run({ price: 250 });
+            const overview = yield* tool.run({});
+
+            expect(toFieldRecord(price.summary)).toMatchObject({ in_bank_and_cash: '€200.00', savings_after: '€50.00' });
+            expect(toFieldRecord(overview.summary)).toMatchObject({
+                net_worth: '€0.00',
+                in_bank_and_cash: '€200.00',
+                in_savings: '€100.00',
+                debts_owed: '€40.00',
+                left_if_debts_paid: '€260.00'
+            });
         }).pipe(Effect.provide(toolLayer))
     );
 

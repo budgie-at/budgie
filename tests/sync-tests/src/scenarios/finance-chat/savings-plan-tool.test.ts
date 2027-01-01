@@ -8,6 +8,7 @@ import {
     financeToolTestLayer,
     freezeDateClock,
     seed,
+    seedBitcoinCryptoAccount,
     seedEuroHryvniaAccounts,
     seedLedgerBalance,
     toFieldRecord
@@ -17,13 +18,28 @@ const toolLayer = financeToolTestLayer(SavingsPlanTool.layer);
 
 const seedSavings = Effect.gen(function* () {
     const { euro } = yield* seedEuroHryvniaAccounts();
-    const savings = yield* seed.account({ title: 'Savings', type: AccountTypeEnum.SAVINGS, instrumentId: euro.id });
+    const savings = yield* seed.account({ title: 'Savings', type: AccountTypeEnum.SAVINGS, instrumentId: euro.id, includeInNetWorth: false });
 
     yield* seedLedgerBalance(savings.id, convertToMicroUnits(6500));
 });
 
 describe('SAVINGS_PLAN tool', () => {
     freezeDateClock(FINANCE_NOW);
+
+    it.effect('withholds savings progress if an active deposit outside net worth has no conversion rate', () =>
+        Effect.gen(function* () {
+            const tool = yield* SavingsPlanTool;
+            const { bitcoin } = yield* seedBitcoinCryptoAccount();
+            const deposit = yield* seed.account({ type: AccountTypeEnum.DEPOSIT, instrumentId: bitcoin.id, includeInNetWorth: false });
+
+            yield* seedLedgerBalance(deposit.id, convertToMicroUnits(1));
+
+            const result = yield* tool.run({ target: 500, months: 3 });
+
+            expect(result.note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
+            expect(result.summary).toEqual([]);
+        }).pipe(Effect.provide(toolLayer))
+    );
 
     it.effect('says when the target is reached at a monthly amount', () =>
         Effect.gen(function* () {

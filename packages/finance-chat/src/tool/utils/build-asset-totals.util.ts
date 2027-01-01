@@ -1,7 +1,5 @@
 import { AccountTypeEnum, CRYPTO_ACCOUNT_TYPES, LIQUID_ACCOUNT_TYPES } from '@budgie/contracts';
 
-import { isPositiveNumber } from '@rnw-community/shared';
-
 import { SAVINGS_ACCOUNT_TYPES } from '../constant/savings-account-types.constant';
 
 import { sumOwnAccounts } from './sum-own-accounts.util';
@@ -19,16 +17,13 @@ const ASSET_GROUPS = [
 export const buildAssetTotals = (
     accounts: readonly BalanceAccountInterface[],
     context: Pick<FinanceToolContextInterface, 'formatAmount'>
-) =>
-    ASSET_GROUPS.map(({ key, types }) => {
-        const leftOutCount = accounts.filter(
-            account =>
-                types.includes(account.type) &&
-                !account.isSharedByOther &&
-                account.balance !== 0 &&
-                !(account.includeInNetWorth && account.isValued)
-        ).length;
-        const total = context.formatAmount(sumOwnAccounts(accounts, types));
+) => [
+    { key: 'account_scope', value: 'active owned accounts, regardless of net worth settings' },
+    ...ASSET_GROUPS.flatMap(({ key, types }) => {
+        const missingRate = accounts.some(
+            account => types.includes(account.type) && !account.isSharedByOther && account.isActive && account.balance !== 0 && !account.isValued
+        );
 
-        return { key, value: isPositiveNumber(leftOutCount) ? `${total}, not counting ${leftOutCount} more with a balance` : total };
-    });
+        return missingRate ? [] : [{ key, value: context.formatAmount(sumOwnAccounts(accounts, types)) }];
+    })
+];

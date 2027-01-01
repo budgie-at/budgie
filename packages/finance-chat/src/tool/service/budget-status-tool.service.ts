@@ -86,6 +86,10 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
             categories: readonly BudgetCategoryProjectionInterface[],
             language: LanguageEnum
         ) {
+            if (isEmptyArray(categories)) {
+                return [];
+            }
+
             const titles = yield* categoryRepository.findByIdsLocalized(
                 categories.map(({ categoryId }) => categoryId),
                 language
@@ -95,7 +99,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
 
             return [...categories]
                 .sort((first, second) => readUsedShare(second) - readUsedShare(first))
-                .map(scope => ({ title: titleById.get(scope.categoryId) ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY], scope }));
+                .map(scope => ({ title: titleById.get(scope.categoryId) ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][language], scope }));
         });
 
         return makeFinanceToolDefinition(

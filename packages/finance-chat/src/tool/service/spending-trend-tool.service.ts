@@ -22,7 +22,7 @@ import { FinanceNameResolverService } from './finance-name-resolver.service';
 import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
-import type { RunwaySeriesRowInterface } from '@budgie/contracts';
+import type { RunwaySeriesRowInterface, TransactionFilterInterface } from '@budgie/contracts';
 
 export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@budgie/finance-chat/SpendingTrendTool', {
     make: Effect.gen(function* () {
@@ -61,19 +61,28 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                     return buildUnmatchedFilterResult(outcome.unmatchedName, period);
                 }
 
-                const allMonths = yield* Effect.forEach(
-                    Array.from({ length: monthCount }, (_, index) => subMonths(currentMonth, monthCount - 1 - index)),
-                    month =>
-                        spendingQuery
-                            .totals({ ...outcome.filters, date: { from: month, to: endOfMonth(month) } }, context.instrumentId)
-                            .pipe(Effect.map((totals): RunwaySeriesRowInterface => ({ month: format(month, 'yyyy-MM'), ...totals }))),
-                    { concurrency: 'unbounded' }
-                );
-                const firstUsedIndex = allMonths.findIndex(({ income, expense }) => income !== 0 || expense !== 0);
-                const months = firstUsedIndex === -1 ? [] : allMonths.slice(firstUsedIndex);
+                const isWholeSpending = !isDefined(outcome.name);
+                const calendar = Array.from({ length: monthCount }, (_, index) => subMonths(currentMonth, monthCount - 1 - index));
+                const loadMonths = (calendarMonths: readonly Date[], filters: TransactionFilterInterface, showIncome: boolean) =>
+                    Effect.forEach(
+                        calendarMonths,
+                        month =>
+                            spendingQuery
+                                .totals({ ...filters, date: { from: month, to: endOfMonth(month) } }, context.instrumentId)
+                                .pipe(Effect.map(({ expense, income }): RunwaySeriesRowInterface => ({
+                                    month: format(month, 'yyyy-MM'),
+                                    expense,
+                                    income: showIncome ? income : 0
+                                }))),
+                        { concurrency: 'unbounded' }
+                    );
+                const tracked = yield* loadMonths(calendar, DEFAULT_TRANSACTION_FILTER, true);
+                const firstUsedIndex = tracked.findIndex(({ income, expense }) => income !== 0 || expense !== 0);
+                const start = firstUsedIndex < 0 ? calendar.length : firstUsedIndex;
+                const actualFrom = calendar.at(start) ?? from;
+                const months = isWholeSpending ? tracked.slice(start) : yield* loadMonths(calendar.slice(start), outcome.filters, false);
                 const fullMonths = months.slice(0, -1);
                 const peak = [...fullMonths].sort((first, second) => second.expense - first.expense).at(0);
-                const isWholeSpending = !isDefined(outcome.name);
                 const averageSpent = average(fullMonths.map(month => month.expense));
                 const averageIncome = average(fullMonths.map(month => month.income));
                 const averageSaved = averageIncome - averageSpent;
@@ -105,8 +114,8 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                               ]
                             : [])
                     ]),
-                    resolvedPeriod: period.label,
-                    periods: [{ from, to }],
+                    resolvedPeriod: formatFinancePeriodLabel(actualFrom, to),
+                    periods: [{ from: actualFrom, to }],
                     resolvedNames: [outcome.name].filter(isDefined),
                     note: isEmptyArray(months) ? FINANCE_TOOL_NOTE.NO_DATA : null,
                     visual: isEmptyArray(fullMonths)
@@ -114,7 +123,8 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                         : {
                               kind: FinanceChatVisualKindEnum.MONTHS,
                               symbol: context.symbol,
-                              months: isWholeSpending ? months : months.map(month => ({ ...month, income: 0 })),
+                              showIncome: isWholeSpending,
+                              months,
                               average: averageSpent
                           }
                 };

@@ -41,7 +41,7 @@ describe('finance chat runtime registration', () => {
     freezeDateClock(FINANCE_NOW);
 
     it.effect.each([
-        { prompt: 'What did I spend the most on this month?', tool: FinanceChatToolEnum.SPENDING_SUMMARY, facts: ['Food', 130, 170, '76%'] },
+        { prompt: 'What did I spend the most on this month?', tool: FinanceChatToolEnum.SPENDING_SUMMARY, facts: ['Food', 130, 170] },
         { prompt: 'Am I on budget?', tool: FinanceChatToolEnum.BUDGET_STATUS, facts: [170, 1000, 818] },
         { prompt: 'Which bills are coming up?', tool: FinanceChatToolEnum.RECURRING_CHARGES, facts: ['NETFLIX', 12] },
         { prompt: 'Show my spending by month.', tool: FinanceChatToolEnum.SPENDING_TREND, facts: [170, 260] }
@@ -68,6 +68,10 @@ describe('finance chat runtime registration', () => {
 
                     for (const fact of facts) {
                         expect(final.text).toContain(isString(fact) ? fact : `€${digits.format(fact)}`);
+                    }
+
+                    if (tool === FinanceChatToolEnum.SPENDING_SUMMARY) {
+                        expect(final.text).toContain(new Intl.NumberFormat(language, { style: 'percent' }).format(130 / 170));
                     }
 
                     answers.add(final.text);

@@ -1,4 +1,4 @@
-import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts';
+import { DEFAULT_TRANSACTION_FILTER, LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -21,6 +21,7 @@ import {
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
+import { formatFinanceCategoryShare } from '../utils/format-finance-category-share.util';
 import { matchesFinanceName } from '../utils/matches-finance-name.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -52,21 +53,14 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 (args.groupBy ?? FinanceGroupByEnum.CATEGORY) !== FinanceGroupByEnum.CATEGORY ||
                 isNotEmptyString(args.filter?.trim()) ||
                 !isDefined(largest) ||
-                !isPositiveNumber(total)
+                !isPositiveNumber(total) ||
+                !isPositiveNumber(largest.amount) ||
+                largest.amount > total
             ) {
-                return [];
+                return null;
             }
 
-            const smallestVisibleShare = 0.001;
-            const share = largest.amount / total;
-            const fractionDigits = Math.abs(share) < 0.1 ? 1 : 0;
-            const formatted = new Intl.NumberFormat('en-US', {
-                style: 'percent',
-                minimumFractionDigits: fractionDigits,
-                maximumFractionDigits: fractionDigits
-            }).format(share);
-
-            return [{ key: 'top_category_share', value: isPositiveNumber(share) && share < smallestVisibleShare ? '<0.1%' : formatted }];
+            return largest.amount / total;
         };
 
         const loadGroups = {
@@ -149,15 +143,23 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 const shownGroupBy = useMerchantGroups ? FinanceGroupByEnum.MERCHANT : groupBy;
                 const keptTotal = groups.reduce((sum, group) => sum + group.amount, 0);
                 const kindTotal = kind === SpendingKindEnum.EXPENSE ? totals.expense : totals.income;
-                const sortedGroups = [...groups].sort((first, second) => second.amount - first.amount);
+                const sortedGroups = [...groups]
+                    .sort((first, second) => second.amount - first.amount)
+                    .map(group => {
+                        const title = group.title?.trim();
+
+                        return { ...group, title: isNotEmptyString(title) ? title : FINANCE_TOOL_UNTITLED[shownGroupBy][context.language] };
+                    });
+                const share = topCategoryShare(args, sortedGroups, kindTotal);
                 const result: FinanceToolResultInterface = {
+                    ...(isDefined(share) && { topCategoryShare: share }),
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },
                         { key: 'total', value: context.formatAmount(useMerchantGroups ? keptTotal : kindTotal) },
-                        ...topCategoryShare(args, sortedGroups, kindTotal)
+                        ...(isDefined(share) ? [{ key: 'top_category_share', value: formatFinanceCategoryShare(share, LanguageEnum.EN) }] : [])
                     ],
                     rows: sortedGroups.map(group => [
-                        { key: 'name', value: group.title ?? FINANCE_TOOL_UNTITLED[shownGroupBy] },
+                        { key: 'name', value: group.title },
                         { key: 'amount', value: context.formatAmount(group.amount) },
                         { key: 'count', value: String(group.transactionCount) }
                     ]),

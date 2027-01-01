@@ -22,7 +22,7 @@ describe('SPENDING_TREND tool', () => {
             const result = yield* tool.run({});
             const categories = yield* summary.run({ period: 'THIS_MONTH' });
 
-            expect(result.resolvedPeriod).toBe('2026-01-01..2026-06-30');
+            expect(result.resolvedPeriod).toBe('2026-05-01..2026-06-30');
             expect(toFieldRecord(categories.summary)).toMatchObject({ total: '€270.00', top_category_share: '85%' });
             expect(toFieldRecord(categories.rows[0])).toMatchObject({ name: 'Food', amount: '€230.00' });
 
@@ -42,6 +42,7 @@ describe('SPENDING_TREND tool', () => {
             expect(result.visual).toEqual({
                 kind: FinanceChatVisualKindEnum.MONTHS,
                 symbol: '€',
+                showIncome: true,
                 average: 260_000_000,
                 months: [
                     { month: '2026-05', expense: 260_000_000, income: 3_000_000_000 },
@@ -63,6 +64,28 @@ describe('SPENDING_TREND tool', () => {
             expect(result.summary).toEqual([]);
             expect(result.visual).toBeNull();
             expect(result.rows.map(toFieldRecord)).toMatchObject([{ month: '2026-06', spent: '€100.00' }]);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('keeps zero months after the ledger starts even before the first matching category payment', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingTrendTool;
+            const { euroAccount, food } = yield* seedFinanceSnapshotFixture();
+
+            yield* spend(euroAccount.id, 150, 'Other', new Date(2026, 2, 10, 12), { categoryId: food.id });
+
+            const result = yield* tool.run({ filter: 'transport' });
+
+            expect(result.resolvedPeriod).toBe('2026-03-01..2026-06-30');
+            expect(result.periods).toEqual([{ from: new Date(2026, 2, 1), to: new Date(2026, 5, 30, 23, 59, 59, 999) }]);
+            expect(result.rows.map(toFieldRecord)).toEqual([
+                { month: '2026-06', spent: '€40.00' },
+                { month: '2026-05', spent: '€60.00' },
+                { month: '2026-04', spent: '€0.00' },
+                { month: '2026-03', spent: '€0.00' }
+            ]);
+            expect(toFieldRecord(result.summary)).toMatchObject({ full_months: '3', average_spent_per_month: '€20.00' });
+            expect(result.visual).toMatchObject({ showIncome: false, average: 20_000_000 });
         }).pipe(Effect.provide(toolLayer))
     );
 

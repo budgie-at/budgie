@@ -139,7 +139,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     rows: hasFilter
                         ? []
                         : buildMovers(currentGroups, previousGroups).map(mover => [
-                              { key: 'category', value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] },
+                              { key: 'category', value: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language] },
                               { key: 'current', value: context.formatAmount(mover.current) },
                               { key: 'previous', value: context.formatAmount(mover.previous) },
                               { key: 'change', value: formatChange(mover.current, mover.previous, context.formatAmount) }

@@ -1,3 +1,5 @@
+import { LanguageEnum } from '@budgie/contracts';
+
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 
@@ -12,7 +14,7 @@ export const FINANCE_TOOL_DESCRIPTION = {
     [FinanceChatToolEnum.RECURRING_CHARGES]:
         'All active subscriptions and recurring bills with their monthly cost, and the bills due in the next 14 days. Use it for subscriptions, bills and upcoming payments, not to find payments to one named shop.',
     [FinanceChatToolEnum.ACCOUNT_BALANCES]:
-        'The balance of each account and each debt, the total net worth and how much of it is in crypto, stocks, savings, bank and cash. Use it for how much money the user has or still owes.',
+        'The balance of each account and each debt, net worth according to the user’s settings, and active owned balances in crypto, stocks, savings, bank and cash. Use it for how much money the user has or still owes.',
     [FinanceChatToolEnum.MONEY_CHECK]:
         'The whole financial picture: net worth, savings, debts, monthly income, spending and what is left over, how long the money lasts, with and without income, and categories where spending grew. Use for job loss, debts, unusual spending and health checks. With a price, only compare current balances before bills, never recommend a purchase.',
     [FinanceChatToolEnum.SPENDING_TREND]:
@@ -47,7 +49,7 @@ export const FINANCE_TOOL_NOTE = {
     UNMATCHED_BUDGET: 'BUDGET_OR_CATEGORY_NOT_FOUND',
     NO_RECURRING: 'NO_ACTIVE_RECURRING_EXPENSES',
     NO_ACCOUNTS: 'NO_ACCOUNTS_FOUND',
-    BALANCES_ONLY: 'ACTIVE_BALANCES_IN_NET_WORTH_ONLY_BEFORE_BILLS_OR_OTHER_COMMITMENTS',
+    BALANCES_ONLY: 'ACTIVE_OWN_BALANCES_BEFORE_BILLS_OR_OTHER_COMMITMENTS',
     RUNWAY_NEEDS_HISTORY: 'INSUFFICIENT_HISTORY_FOR_RUNWAY',
     INCOME_COVERS_SPENDING: 'INCOME_COVERS_SPENDING_SO_MONEY_GROWS_WHILE_INCOME_CONTINUES',
     ASSUMES_SAVING_SURPLUS: 'ASSUMES_ALL_TYPICAL_MONTHLY_SURPLUS_IS_SAVED',
@@ -56,11 +58,35 @@ export const FINANCE_TOOL_NOTE = {
 } as const;
 
 export const FINANCE_TOOL_UNTITLED = {
-    [FinanceGroupByEnum.CATEGORY]: 'Uncategorized',
-    [FinanceGroupByEnum.MERCHANT]: 'Unknown merchant',
-    [FinanceGroupByEnum.ACCOUNT]: 'No account',
-    [FinanceGroupByEnum.TAG]: 'Untagged'
-} as const satisfies Record<FinanceGroupByEnum, string>;
+    [FinanceGroupByEnum.CATEGORY]: {
+        [LanguageEnum.EN]: 'Uncategorized',
+        [LanguageEnum.DE]: 'Ohne Kategorie',
+        [LanguageEnum.UK]: 'Без категорії',
+        [LanguageEnum.FR]: 'Sans catégorie',
+        [LanguageEnum.ES]: 'Sin categoría'
+    },
+    [FinanceGroupByEnum.MERCHANT]: {
+        [LanguageEnum.EN]: 'Unknown merchant',
+        [LanguageEnum.DE]: 'Unbekannter Händler',
+        [LanguageEnum.UK]: 'Невідомий продавець',
+        [LanguageEnum.FR]: 'Commerçant inconnu',
+        [LanguageEnum.ES]: 'Comercio desconocido'
+    },
+    [FinanceGroupByEnum.ACCOUNT]: {
+        [LanguageEnum.EN]: 'No account',
+        [LanguageEnum.DE]: 'Ohne Konto',
+        [LanguageEnum.UK]: 'Без рахунку',
+        [LanguageEnum.FR]: 'Sans compte',
+        [LanguageEnum.ES]: 'Sin cuenta'
+    },
+    [FinanceGroupByEnum.TAG]: {
+        [LanguageEnum.EN]: 'Untagged',
+        [LanguageEnum.DE]: 'Ohne Tag',
+        [LanguageEnum.UK]: 'Без мітки',
+        [LanguageEnum.FR]: 'Sans étiquette',
+        [LanguageEnum.ES]: 'Sin etiqueta'
+    }
+} as const satisfies Record<FinanceGroupByEnum, Record<LanguageEnum, string>>;
 
 export const FINANCE_TOOL_ACCOUNT_FLAG = {
     INACTIVE: 'inactive',

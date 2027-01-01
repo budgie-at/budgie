@@ -17,7 +17,8 @@ describe('finance starter answers', () => {
         const category = formatFinanceStarterAnswer(
             FinanceChatToolEnum.SPENDING_SUMMARY,
             makeResult({
-                summary: [{ key: 'total', value: '€69.90' }, { key: 'top_category_share', value: '71%' }],
+                topCategoryShare: 49.90 / 69.90,
+                summary: [{ key: 'total', value: '€69.90' }],
                 rows: [
                     [{ key: 'name', value: 'Transport' }, { key: 'amount', value: '€49.90' }],
                     [{ key: 'name', value: 'Food' }, { key: 'amount', value: '€20.00' }]
@@ -56,11 +57,11 @@ describe('finance starter answers', () => {
         expect(category).toContain('Transport');
         expect(category).toContain(`€${localized(language, 49.90)}`);
         expect(category).toContain(`€${localized(language, 69.90)}`);
-        expect(category).toContain('71%');
+        expect(category).toContain(new Intl.NumberFormat(language, { style: 'percent' }).format(0.71));
         expect(category).not.toContain('Food');
 
         if (language === LanguageEnum.DE) {
-            expect(category).toContain('71% deiner Gesamtausgaben');
+            expect(category).toContain('deiner Gesamtausgaben');
             expect(trend).toContain('abgeschlossenen Monaten');
             expect(trend).toContain('am höchsten');
         }
@@ -164,6 +165,25 @@ describe('finance starter answers', () => {
         });
 
         expect(formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, result, LanguageEnum.EN)).toContain(text);
+    });
+
+    it.each([
+        { topCategoryShare: 0.0002, displayed: '<0,1' },
+        { topCategoryShare: 0.056, displayed: '5,6' },
+        { topCategoryShare: 0.996, displayed: '99,6' },
+        { topCategoryShare: 0.9998, displayed: '>99,9' },
+        { topCategoryShare: 1, displayed: '100' }
+    ])('localizes a share of $topCategoryShare without rounding a partial share to 100%', ({ topCategoryShare, displayed }) => {
+        const amount = (topCategoryShare * 100).toFixed(2);
+        const result = makeResult({
+            topCategoryShare,
+            summary: [{ key: 'total', value: '€100.00' }],
+            rows: [[{ key: 'name', value: 'Food' }, { key: 'amount', value: `€${amount}` }]]
+        });
+
+        expect(formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_SUMMARY, result, LanguageEnum.DE)).toContain(
+            `Das sind ${displayed}\u00a0%`
+        );
     });
 
     it('localizes known money fields without translating symbols, labels or the original evidence', () => {

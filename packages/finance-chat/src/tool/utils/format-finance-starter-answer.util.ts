@@ -6,8 +6,9 @@ import { parseISO } from 'date-fns/parseISO';
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
-import { FINANCE_TOOL_NOTE, FINANCE_TOOL_UNTITLED } from '../constant/finance-tool-text.constant';
-import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
+
+import { formatFinanceCategoryShare } from './format-finance-category-share.util';
 
 import type { FinanceToolFieldInterface } from '../../engine/interface/finance-tool-field.interface';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
@@ -166,18 +167,6 @@ const budgetAnswer = (result: FinanceToolResultInterface, language: LanguageEnum
     return `${message[status]} ${message.details} ${impact}`;
 };
 
-const categoryTitle = (name: string, language: LanguageEnum): string => {
-    const untitled = {
-        [LanguageEnum.EN]: 'Uncategorized',
-        [LanguageEnum.UK]: 'Без категорії',
-        [LanguageEnum.DE]: 'Ohne Kategorie',
-        [LanguageEnum.FR]: 'Sans catégorie',
-        [LanguageEnum.ES]: 'Sin categoría'
-    } satisfies Record<LanguageEnum, string>;
-
-    return name === FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY] ? untitled[language] : name;
-};
-
 const categoryAnswer = (result: FinanceToolResultInterface, language: LanguageEnum): string | null => {
     if (result.note === FINANCE_TOOL_NOTE.NO_DATA) {
         const empty = {
@@ -193,15 +182,14 @@ const categoryAnswer = (result: FinanceToolResultInterface, language: LanguageEn
 
     const first = result.rows.at(0) ?? [];
     const amount = firstAmount(first, 'amount', language);
-    const name = firstValue(first, 'name').replaceAll(/\s+/gu, ' ');
+    const title = firstValue(first, 'name').replaceAll(/\s+/gu, ' ');
     const total = firstAmount(result.summary, 'total', language);
-    const share = firstValue(result.summary, 'top_category_share');
+    const share = isDefined(result.topCategoryShare) ? formatFinanceCategoryShare(result.topCategoryShare, language) : '';
 
-    if (!isNotEmptyString(amount) || !isNotEmptyString(name) || !isNotEmptyString(total)) {
+    if (!isNotEmptyString(amount) || !isNotEmptyString(title) || !isNotEmptyString(total)) {
         return null;
     }
 
-    const title = categoryTitle(name, language);
     const answers = {
         [LanguageEnum.EN]: isNotEmptyString(share)
             ? `${title} is your biggest category this month at ${amount}, or ${share} of your ${total} in spending.`
