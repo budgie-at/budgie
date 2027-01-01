@@ -5,6 +5,7 @@ import { LanguageEnum } from '@budgie/contracts';
 
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { FINANCE_TOOL_NOTE } from '../src/tool/constant/finance-tool-text.constant';
+import { UNVALUED_ACCOUNTS_RESULT } from '../src/tool/constant/unvalued-accounts-result.constant';
 import { formatFinanceStarterAnswer } from '../src/tool/utils/format-finance-starter-answer.util';
 
 import { makeResult } from './harness/finance-tool-fixture';
@@ -197,6 +198,44 @@ describe('finance starter answers', () => {
         expect(answer).toContain('$1.750,00');
         expect(answer).toContain('Studio 1,000.00');
         expect(result.summary[0].value).toBe('$1,750.00');
+    });
+
+    it('uses formal French and keeps the precision of quantities with a trailing symbol', () => {
+        const spending = makeResult({
+            topCategoryShare: 0.5,
+            summary: [{ key: 'total', value: '0.012340 BTC' }],
+            rows: [[{ key: 'name', value: 'Voyages' }, { key: 'amount', value: '0.006170 BTC' }]]
+        });
+        const budget = makeResult({
+            budgetPace: BudgetPaceStatusEnum.ON_TRACK,
+            summary: [{ key: 'limit', value: '€100' }, { key: 'spent', value: '€90' }, { key: 'left', value: '€10' }]
+        });
+        const category = formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_SUMMARY, spending, LanguageEnum.FR);
+        const status = formatFinanceStarterAnswer(FinanceChatToolEnum.BUDGET_STATUS, budget, LanguageEnum.FR);
+
+        expect(category).toContain('0,006170 BTC');
+        expect(category).toContain('vos dépenses totales de 0,012340 BTC');
+        expect(status).toContain('Vous restez dans votre budget');
+        expect(status).toContain('Vous avez dépensé €90 sur €100. Il vous reste €10.');
+    });
+
+    it.each([
+        FinanceChatToolEnum.SPENDING_SUMMARY,
+        FinanceChatToolEnum.SPENDING_TREND,
+        FinanceChatToolEnum.BUDGET_STATUS,
+        FinanceChatToolEnum.RECURRING_CHARGES
+    ])('prioritizes missing rates over partial starter data for %s', tool => {
+        const result = makeResult({
+            note: UNVALUED_ACCOUNTS_RESULT.note,
+            budgetPace: BudgetPaceStatusEnum.ON_TRACK,
+            summary: [
+                { key: 'limit', value: '€100' }, { key: 'spent', value: '€90' }, { key: 'left', value: '€10' },
+                { key: 'total', value: '€90' }, { key: 'due_count_next_14_days', value: '0' }
+            ],
+            rows: [[{ key: 'name', value: 'Café' }, { key: 'amount', value: '€90' }, { key: 'spent', value: '€90' }]]
+        });
+
+        expect(formatFinanceStarterAnswer(tool, result, LanguageEnum.FR)).toBe('Taux manquants.');
     });
 
     it('does not imply an average when only the current month is available', () => {
