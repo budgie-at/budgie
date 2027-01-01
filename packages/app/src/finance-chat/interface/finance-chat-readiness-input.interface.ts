@@ -9,5 +9,6 @@ export interface FinanceChatReadinessInputInterface {
     readonly chatStatus: AiSubsystemStatusEnum;
     readonly downloadStatus: AiModelDownloadStatusEnum;
     readonly isChatModelDownloaded: boolean;
+    readonly isChatModelStartOverdue: boolean;
     readonly appleAvailability: AppleIntelligenceAvailabilityInterface;
 }

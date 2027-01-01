@@ -99,9 +99,10 @@ export class TransferConsolidationService extends Context.Service<TransferConsol
                     const hasRefusedCandidate = result.found > result.consolidated;
                     const merged =
                         !isDefined(scope) && hasRefusedCandidate
-                            ? yield* consolidationCoordinatorService
-                                  .mergeLeftoverIncomes()
-                                  .pipe(Effect.tap(updateBalancesAfterConsolidation), rebuildBalancesOnError)
+                            ? yield* consolidationCoordinatorService.mergeLeftoverIncomes.pipe(
+                                  Effect.tap(updateBalancesAfterConsolidation),
+                                  rebuildBalancesOnError
+                              )
                             : 0;
 
                     return { found: result.found + merged, consolidated: result.consolidated + merged };

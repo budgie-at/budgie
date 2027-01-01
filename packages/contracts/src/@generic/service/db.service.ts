@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -16,6 +17,10 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
     static readonly TransactionBoundary = Context.Reference<TransactionBoundaryType>('@budgie/contracts/Db/TransactionBoundary', {
         defaultValue: () => effect => effect
     });
+
+    static readonly totalChanges = Db.query(db =>
+        db.get<{ readonly totalChanges: number }>(sql`SELECT total_changes() AS totalChanges`).pipe(Effect.map(row => row.totalChanges))
+    );
 
     private static replicaCursor = 0;
 

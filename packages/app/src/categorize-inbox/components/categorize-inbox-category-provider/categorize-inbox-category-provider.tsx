@@ -56,6 +56,9 @@ export const CategorizeInboxCategoryProvider = ({ params, children }: Props) => 
         );
     };
 
+    const hasPeriod = isDefined(params.startDate) || isDefined(params.endDate);
+    const emptyDescription = hasPeriod ? t`All payments in this period have a category.` : t`All your payments have a category.`;
+
     const strategy: CategorizeInboxStrategyInterface = {
         labelKind: CategorizeInboxLabelKindEnum.CATEGORY,
         labelsById,
@@ -64,7 +67,7 @@ export const CategorizeInboxCategoryProvider = ({ params, children }: Props) => 
         buildRuleActions: labelIds => ({ categoryId: labelIds.at(0) ?? null, tagIds: [] }),
         buildListRouteParams: filters => buildUncategorizedRouteParams(filters, AnalyticsTransactionsModeEnum.UNCATEGORIZED),
         pageTitle: t`Categorize`,
-        emptyDescription: t`All your payments have a category.`,
+        emptyDescription,
         moreLabels: t`More categories`,
         chooseLabel: t`Choose category`,
         writeFailed: t`Could not categorize transactions`,

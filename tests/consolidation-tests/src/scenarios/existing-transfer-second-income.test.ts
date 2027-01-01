@@ -4,11 +4,12 @@ import {
     ExternalSourceEnum,
     TransactionConsolidationTypeEnum,
     TransactionEntityTable,
+    TransactionEntryEntityTable,
     TransactionEntryTypeEnum
 } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
 import { isDefined } from '@rnw-community/shared';
@@ -179,6 +180,38 @@ layer(TestLayer)('consolidation/existing-transfer-second-income', it => {
 
             expect(yield* fetchParentId(second.id)).toBeNull();
             expect((yield* fetchLedgerBalances([fromAccount.id, toAccount.id])).map(([, amount]) => amount)).toEqual([-AMOUNT, 2 * AMOUNT]);
+        })
+    );
+
+    it.effect.each([
+        { name: 'bank transfer', externalSource: ExternalSourceEnum.MONOBANK, isLegRemoved: false },
+        { name: 'CSV transfer without its sending side', externalSource: ExternalSourceEnum.CSV, isLegRemoved: true }
+    ])('keeps an income on the sending card next to a $name to a hidden account', ({ externalSource, isLegRemoved }) =>
+        Effect.gen(function* () {
+            const { income, toAccount: card } = yield* seedOwnTransferAccounts;
+            const hidden = yield* testSeedService.account({ title: 'Hidden', type: AccountTypeEnum.BANK_SYNC, isActive: false });
+            const transfer = yield* seedDirectTransfer(card.id, hidden.id);
+            yield* testSeedService.updateTransaction(transfer.id, { externalSource });
+            if (isLegRemoved) {
+                yield* testDb
+                    .update(TransactionEntryEntityTable)
+                    .set({ deletedAt: OPERATED_AT })
+                    .where(
+                        and(eq(TransactionEntryEntityTable.transactionId, transfer.id), eq(TransactionEntryEntityTable.accountId, card.id))
+                    );
+            }
+            const received = yield* income('in-0', MINUTE);
+            yield* testSeedService.updateTransaction(received.id, {
+                externalSource: isLegRemoved ? ExternalSourceEnum.PRIVATBANK : ExternalSourceEnum.MONOBANK
+            });
+
+            yield* runConsolidation();
+
+            expect(yield* fetchParentId(received.id)).toBeNull();
+            expect((yield* fetchLedgerBalances([card.id, hidden.id])).map(([, amount]) => amount)).toEqual([
+                isLegRemoved ? AMOUNT : 0,
+                AMOUNT
+            ]);
         })
     );
 

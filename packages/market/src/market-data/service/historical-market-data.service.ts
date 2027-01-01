@@ -18,7 +18,7 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { getErrorMessage, isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
+import { getErrorMessage, isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { USDT_INSTRUMENT_CODE } from '../../@generic/constant/usdt-instrument-code.constant';
 import { fetchJson } from '../../@generic/utils/fetch-json.util';
@@ -480,9 +480,11 @@ export class HistoricalMarketDataService extends Context.Service<HistoricalMarke
                         isDefined(instrument) &&
                         instrument.type !== InstrumentTypeEnum.FIAT &&
                         isNotEmptyArray(result.prices);
-                    const markJob = isJobUnsupported
-                        ? instrumentMarketDataJobRepository.markUnsupported(job)
-                        : instrumentMarketDataJobRepository.markCompleted(job);
+                    const markFetched =
+                        job.isRefetch && isEmptyArray(result.prices)
+                            ? instrumentMarketDataJobRepository.markFailed(job, 'The refetch returned no prices')
+                            : instrumentMarketDataJobRepository.markCompleted(job);
+                    const markJob = isJobUnsupported ? instrumentMarketDataJobRepository.markUnsupported(job) : markFetched;
                     const writeData = Effect.all(
                         [
                             instrumentDailyMarketPriceRepository.bulkUpsert(result.prices),
