@@ -1,4 +1,4 @@
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { emptyFn, isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { MorphingSheetPresentationEnum } from '../../@generic/enum/morphing-sheet-presentation.enum';
 import { useGetAccountByIdQuery } from '../../account/query/use-get-account-by-id.query';
@@ -13,7 +13,7 @@ import type { VoiceReviewStepsConfigInterface } from '../interface/voice-review-
 
 export const useVoiceReviewSteps = (config: VoiceReviewStepsConfigInterface) => {
     const { review, originalText, onCommit } = config;
-    const { rows, setCategory } = review;
+    const { rows, isSaving, setCategory } = review;
     const navigation = useVoiceReviewStepNavigation(setCategory);
     const accountId = useSetting('defaultAccountId');
     const { account: accountWithInstrument } = useGetAccountByIdQuery(accountId ?? 0);
@@ -37,6 +37,7 @@ export const useVoiceReviewSteps = (config: VoiceReviewStepsConfigInterface) => 
     const steps = {
         [VoiceReviewStepEnum.REVIEW]: {
             presentation: MorphingSheetPresentationEnum.CARD,
+            ...(isSaving && { onBack: emptyFn }),
             content: (
                 <VoiceReviewStep
                     review={review}
