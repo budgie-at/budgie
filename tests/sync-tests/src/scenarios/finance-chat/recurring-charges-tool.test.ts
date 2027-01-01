@@ -1,10 +1,4 @@
-import {
-    AccountTypeEnum,
-    InstrumentTypeEnum,
-    RecurringCadenceUnitEnum,
-    RecurringSeriesKindEnum,
-    convertToMicroUnits
-} from '@budgie/contracts';
+import { InstrumentTypeEnum, RecurringCadenceUnitEnum, RecurringSeriesKindEnum, convertToMicroUnits } from '@budgie/contracts';
 import { RecurringChargesTool } from '@budgie/finance-chat';
 import { ExchangeRateRepository } from '@budgie/market';
 import { RecurringService } from '@budgie/recurring';
@@ -18,6 +12,7 @@ import {
     seed,
     seedEuroHryvniaAccounts,
     seedFinanceSnapshotFixture,
+    seedUnquotedWallet,
     spend,
     toFieldRecord
 } from '../../harness';
@@ -88,8 +83,7 @@ describe('RECURRING_CHARGES tool', () => {
             const recurringService = yield* RecurringService;
             const rates = yield* ExchangeRateRepository;
             const { euro } = yield* seedEuroHryvniaAccounts();
-            const foreign = yield* seed.instrument({ code: 'XFX', name: 'Unquoted currency', type: InstrumentTypeEnum.FIAT });
-            const wallet = yield* seed.account({ instrumentId: foreign.id, type: AccountTypeEnum.BANK });
+            const wallet = yield* seedUnquotedWallet();
 
             yield* Effect.forEach([0, 1, 2, 3, 4], month => spend(wallet.id, 500, 'NETFLIX', new Date(2026, month, 18, 12)));
             yield* recurringService.detect(FINANCE_NOW);
@@ -98,7 +92,7 @@ describe('RECURRING_CHARGES tool', () => {
 
             expect(missing).toMatchObject({ note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES', summary: [], rows: [], visual: null });
 
-            yield* rates.bulkUpsert([{ baseInstrumentId: foreign.id, quoteInstrumentId: euro.id, rate: 0.02, source: 'test' }]);
+            yield* rates.bulkUpsert([{ baseInstrumentId: wallet.instrumentId, quoteInstrumentId: euro.id, rate: 0.02, source: 'test' }]);
 
             const converted = yield* tool.run({});
 

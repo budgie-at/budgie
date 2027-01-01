@@ -18,6 +18,13 @@ import {
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 
+const seedMerchantSnapshotWithMissingRate = Effect.fnUntraced(function* () {
+    yield* seedFinanceSnapshotFixture();
+    const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+
+    return yield* seed.account({ instrumentId: instrument.id });
+});
+
 describe('SPENDING_SUMMARY tool', () => {
     freezeDateClock(FINANCE_NOW);
 
@@ -123,9 +130,7 @@ describe('SPENDING_SUMMARY tool', () => {
     it.effect('requires rates only for matched merchants, including a fallback from an empty category', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
-            yield* seedFinanceSnapshotFixture();
-            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
-            const wallet = yield* seed.account({ instrumentId: instrument.id });
+            const wallet = yield* seedMerchantSnapshotWithMissingRate();
 
             yield* spend(wallet.id, 200, 'Unknown quote', juneAt(8));
             yield* seed.category('Silpo');
@@ -155,9 +160,7 @@ describe('SPENDING_SUMMARY tool', () => {
     it.effect('keeps separately valued income merchants available when another income rate is missing', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
-            yield* seedFinanceSnapshotFixture();
-            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
-            const wallet = yield* seed.account({ instrumentId: instrument.id });
+            const wallet = yield* seedMerchantSnapshotWithMissingRate();
 
             yield* earn(wallet.id, 100, 'Bonus', juneAt(9));
 

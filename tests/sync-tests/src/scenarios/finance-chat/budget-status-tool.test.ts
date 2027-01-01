@@ -1,6 +1,5 @@
 import { BudgetPaceStatusEnum } from '@budgie/budget';
 import {
-    AccountTypeEnum,
     BudgetKindEnum,
     BudgetLimitSourceEnum,
     InstrumentTypeEnum,
@@ -23,17 +22,12 @@ import {
     seed,
     seedEuroHryvniaAccounts,
     seedFinanceSnapshotFixture,
+    seedUnquotedWallet,
     spend,
     toFieldRecord
 } from '../../harness';
 
 const toolLayer = financeToolTestLayer(BudgetStatusTool.layer);
-
-const seedUnquotedWallet = Effect.fnUntraced(function* () {
-    const foreign = yield* seed.instrument({ code: 'XFX', name: 'Unquoted currency', type: InstrumentTypeEnum.FIAT });
-
-    return yield* seed.account({ instrumentId: foreign.id, type: AccountTypeEnum.BANK });
-});
 
 describe('BUDGET_STATUS tool', () => {
     freezeDateClock(FINANCE_NOW);

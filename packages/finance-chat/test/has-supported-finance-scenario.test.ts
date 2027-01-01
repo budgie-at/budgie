@@ -6,6 +6,13 @@ import { hasSupportedFinanceScenario } from '../src/engine/utils/has-supported-f
 const acceptsPrice = (question: string, price: number, baseCurrency = 'EUR') =>
     hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, { price }, { question, baseCurrency });
 
+const expectRejectedOneTimeAmount = (question: string, amount: number) => {
+    expect(acceptsPrice(question, amount)).toBe(false);
+    expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: amount }, { question, baseCurrency: 'EUR' })).toBe(
+        false
+    );
+};
+
 describe('hasSupportedFinanceScenario', () => {
     it.each([
         ['Can I afford 200?', 200],
@@ -322,10 +329,7 @@ describe('hasSupportedFinanceScenario', () => {
         'Puis-je payer 200 € par an ?',
         '¿Puedo pagar 200 € cada semana?'
     ])('does not silently turn an unsupported recurring amount into a one-time amount in %s', question => {
-        const ask = { question, baseCurrency: 'EUR' };
-
-        expect(acceptsPrice(question, 200)).toBe(false);
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 200 }, ask)).toBe(false);
+        expectRejectedOneTimeAmount(question, 200);
     });
 
     it.each([
@@ -347,11 +351,8 @@ describe('hasSupportedFinanceScenario', () => {
         'Comment économiser 200 € de plus par mois ?',
         '¿Cómo ahorrar 200 € más al mes?'
     ])('allows a factual overview without treating the recurring change as a price or target in %s', question => {
-        const ask = { question, baseCurrency: 'EUR' };
-
-        expect(acceptsPrice(question, 200)).toBe(false);
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target: 200 }, ask)).toBe(false);
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, ask)).toBe(true);
+        expectRejectedOneTimeAmount(question, 200);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.MONEY_CHECK, {}, { question, baseCurrency: 'EUR' })).toBe(true);
     });
 
     it.each([

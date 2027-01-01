@@ -5,7 +5,6 @@ import {
     AccountDebtTypeEnum,
     AccountTypeEnum,
     HOUSEHOLD_SYNC_ZONE,
-    InstrumentTypeEnum,
     convertToMicroUnits
 } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
@@ -21,6 +20,7 @@ import {
     seedExchangeRate,
     seedLedgerBalance,
     seedRunwayHistory,
+    seedUnquotedWallet,
     testDb,
     TestLayer
 } from '../../harness';
@@ -59,8 +59,7 @@ describe('BalanceQueryService', () => {
             const balanceQueryService = yield* BalanceQueryService;
             const balances = yield* AccountBalanceRepository;
             const { euro } = yield* seedEuroHryvniaAccounts();
-            const foreign = yield* seed.instrument({ code: 'XFX', name: 'Unquoted currency', type: InstrumentTypeEnum.FIAT });
-            const wallet = yield* seed.account({ instrumentId: foreign.id, type: AccountTypeEnum.BANK });
+            const wallet = yield* seedUnquotedWallet();
             const amount = convertToMicroUnits(95);
 
             yield* seedLedgerBalance(wallet.id, amount);
