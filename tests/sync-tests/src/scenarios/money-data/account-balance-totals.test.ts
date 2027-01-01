@@ -214,8 +214,9 @@ describe('money-data/account-balance-totals', () => {
         Effect.gen(function* () {
             const cash = yield* seed.account({ title: 'cash', type: AccountTypeEnum.CASH });
             const debt = yield* seed.account({ title: 'debt', type: AccountTypeEnum.DEBT, targetBalance: 50 * PRECISION });
+            const balances = yield* AccountBalanceRepository;
             const readBalances = Effect.forEach([cash, debt], ({ id }) =>
-                Effect.map(fetchAccountBalance(id), amount => Number(amount) / PRECISION)
+                Effect.map(balances.getByAccountIds([id]), ([stored]) => stored.amount / PRECISION)
             );
             const income = createTransactionInput({
                 type: TransactionTypeEnum.INCOME,

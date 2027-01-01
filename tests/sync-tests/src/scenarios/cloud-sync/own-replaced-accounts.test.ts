@@ -359,10 +359,10 @@ it.effect('a debt is open again on every phone when the account of its repayment
         expect(
             yield* Effect.forEach(devices, ({ column }) =>
                 column<number>(
-                    "SELECT amount / 1000000 AS value FROM account_balances b INNER JOIN accounts a ON a.id = b.account_id WHERE a.title = 'debt'"
+                    "SELECT amount AS value FROM account_balances b INNER JOIN accounts a ON a.id = b.account_id WHERE a.title = 'debt'"
                 )
             )
-        ).toEqual(devices.map(() => [50]));
+        ).toEqual(devices.map(() => [convertToMicroUnits(50)]));
         yield* Effect.forEach(devices, ({ matchesLedger }) => matchesLedger);
     })
 );

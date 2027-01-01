@@ -115,8 +115,12 @@ const checkNotes = Effect.fnUntraced(function* (program: OwnProgramInterface, fi
 
 const checkPayments = Effect.fnUntraced(function* (program: OwnProgramInterface, { person, database }: OwnDevice, live: readonly string[]) {
     const lines = yield* queryRows<{ readonly name: string; readonly account: string; readonly isHidden: number }>(database, PAYMENTS);
-    const isLost = ({ account, isHidden }: (typeof lines)[number]) =>
-        live.includes(account) ? isHidden === 1 : live.includes(program.replaced.get(account) ?? '');
+    const endsLive = (account: string, path: readonly string[] = []): boolean => {
+        const next = program.replaced.get(account);
+
+        return live.includes(account) || (isDefined(next) && !path.includes(next) && endsLive(next, [...path, account]));
+    };
+    const isLost = ({ account, isHidden }: (typeof lines)[number]) => (live.includes(account) ? isHidden === 1 : endsLive(account));
 
     for (const [name, isKept] of [...program.payments].filter(([each]) => each.includes(`-${person}-`))) {
         const own = lines.filter(line => line.name === name);
