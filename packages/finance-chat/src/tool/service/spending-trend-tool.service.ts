@@ -113,15 +113,9 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                                   : [])
                           ]
                         : [],
-                    rows: [...months].reverse().map(({ month, expense, income }) => [
+                    rows: [...months].reverse().map(({ month, expense }) => [
                         { key: 'month', value: month },
-                        { key: 'spent', value: context.formatAmount(expense) },
-                        ...(isWholeSpending
-                            ? [
-                                  { key: 'income', value: context.formatAmount(income) },
-                                  { key: 'left_over', value: context.formatAmount(income - expense) }
-                              ]
-                            : [])
+                        { key: 'spent', value: context.formatAmount(expense) }
                     ]),
                     resolvedPeriod: formatFinancePeriodLabel(actualFrom, to),
                     periods: [{ from: actualFrom, to }],

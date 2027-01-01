@@ -156,12 +156,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 const shownScopes = isDefined(category) ? named : [{ title: budget.name, scope }, ...categories];
                 const result: FinanceToolResultInterface = {
                     budgetPace: scope.status,
-                    summary: [
-                        { key: 'budget', value: budget.name },
-                        ...(isDefined(category) ? [{ key: 'category', value: category.title }] : []),
-                        ...buildScopeFields(scope, format),
-                        { key: 'can_spend_per_day', value: format(scope.safePerDay) }
-                    ],
+                    summary: [...buildScopeFields(scope, format), { key: 'can_spend_per_day', value: format(scope.safePerDay) }],
                     rows: isDefined(category)
                         ? []
                         : categories.map(item => [{ key: 'category', value: item.title }, ...buildScopeFields(item.scope, format)]),

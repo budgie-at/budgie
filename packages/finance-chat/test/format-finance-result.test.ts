@@ -90,7 +90,7 @@ describe('finance tool answers', () => {
                 change: '€100 more than previous',
                 change_percent: '+50%'
             }),
-            rows: [fields({ category: 'Route 66', current: '€10', previous: '€30', change: '€20 less than previous' })],
+            rows: [fields({ category: 'Route 66', change: '€20 less than previous' })],
             periods: [
                 { from: new Date(2026, 5, 1), to: new Date(2026, 5, 15) },
                 { from: new Date(2026, 4, 1), to: new Date(2026, 4, 15) }

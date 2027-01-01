@@ -10,13 +10,7 @@ import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
-import {
-    FINANCE_TOOL_ARGUMENT,
-    FINANCE_TOOL_DESCRIPTION,
-    FINANCE_TOOL_NOTE,
-    FINANCE_TOOL_UNTITLED
-} from '../constant/finance-tool-text.constant';
-import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -66,10 +60,6 @@ export class FindTransactionsTool extends Context.Service<FindTransactionsTool>(
                         { key: 'date', value: formatFinanceDay(transaction.operatedAt) },
                         { key: 'type', value: transaction.type.toLowerCase() },
                         { key: 'title', value: transaction.title },
-                        {
-                            key: 'category',
-                            value: transaction.categoryTitle ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language]
-                        },
                         {
                             key: 'amount',
                             value: context.formatAmount(transaction.amount, transaction.instrument.symbol, transaction.instrument.type)

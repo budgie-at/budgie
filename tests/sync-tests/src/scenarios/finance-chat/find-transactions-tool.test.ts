@@ -18,7 +18,7 @@ const toolLayer = financeToolTestLayer(FindTransactionsTool.layer);
 describe('FIND_TRANSACTIONS tool', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect('finds a transaction by title with its category and no base amount in the base currency', () =>
+    it.effect('finds a transaction by title without a base amount in the base currency', () =>
         Effect.gen(function* () {
             const tool = yield* FindTransactionsTool;
             yield* seedFinanceSnapshotFixture();
@@ -27,7 +27,7 @@ describe('FIND_TRANSACTIONS tool', () => {
 
             expect(result.note).toBeNull();
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { date: '2026-06-05', type: 'expense', title: 'Silpo', category: 'Food', amount: '€120.00' }
+                { date: '2026-06-05', type: 'expense', title: 'Silpo', amount: '€120.00' }
             ]);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-30');
         }).pipe(Effect.provide(toolLayer))
@@ -45,7 +45,6 @@ describe('FIND_TRANSACTIONS tool', () => {
                     date: '2026-06-11',
                     type: 'expense',
                     title: 'Market',
-                    category: 'Food',
                     amount: `${hryvnia.symbol}500.00`,
                     inBase: '€10.00'
                 }

@@ -54,8 +54,8 @@ describe('SPENDING_TREND tool', () => {
                 left_over_share: '91% of income'
             });
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { month: '2026-06', spent: '€270.00', income: '€3,000.00', left_over: '€2,730.00' },
-                { month: '2026-05', spent: '€260.00', income: '€3,000.00', left_over: '€2,740.00' }
+                { month: '2026-06', spent: '€270.00' },
+                { month: '2026-05', spent: '€260.00' }
             ]);
             expect(result.visual).toEqual({
                 kind: FinanceChatVisualKindEnum.MONTHS,

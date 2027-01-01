@@ -47,7 +47,6 @@ describe('BUDGET_STATUS tool', () => {
             const summary = toFieldRecord(result.summary);
 
             expect(summary).toMatchObject({
-                budget: 'Test budget',
                 limit: '€1,000.00',
                 spent: '€170.00',
                 can_spend_per_day: '€51.13'
@@ -81,7 +80,8 @@ describe('BUDGET_STATUS tool', () => {
             expect(found.note).toBeNull();
             expect(missing.summary).toEqual([]);
             expect(missing.visual).toBeNull();
-            expect(toFieldRecord(category.summary)).toMatchObject({ category: 'Food', left: '€270.00', limit: '€400.00' });
+            expect(category.resolvedNames).toEqual(['Test budget', 'Food']);
+            expect(toFieldRecord(category.summary)).toMatchObject({ left: '€270.00', limit: '€400.00' });
             expect(category.visual).toMatchObject({ rows: [{ title: 'Food' }] });
             expect(category.note).toBeNull();
             expect(missing.note).toBe('BUDGET_OR_CATEGORY_NOT_FOUND');
@@ -128,7 +128,8 @@ describe('BUDGET_STATUS tool', () => {
             const food = yield* tool.run({ budget: 'Food' });
 
             expect(result).toMatchObject({ note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES', summary: [], rows: [], visual: null });
-            expect(toFieldRecord(food.summary)).toMatchObject({ category: 'Food', left: '€270.00' });
+            expect(food.resolvedNames).toEqual(['Test budget', 'Food']);
+            expect(toFieldRecord(food.summary)).toMatchObject({ left: '€270.00' });
         }).pipe(Effect.provide(toolLayer))
     );
 
