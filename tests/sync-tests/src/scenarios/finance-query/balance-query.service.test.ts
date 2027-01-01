@@ -1,6 +1,13 @@
 import { BalanceQueryService } from '@app/finance-query/service/balance-query.service';
 import { RUNWAY_MINIMUM_MONTHS } from '@app/runway/constant/runway-minimum-months.constant';
-import { AccountDebtTypeEnum, AccountTypeEnum, HOUSEHOLD_SYNC_ZONE, convertToMicroUnits } from '@budgie/contracts';
+import {
+    AccountBalanceRepository,
+    AccountDebtTypeEnum,
+    AccountTypeEnum,
+    HOUSEHOLD_SYNC_ZONE,
+    InstrumentTypeEnum,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -38,11 +45,31 @@ describe('BalanceQueryService', () => {
                 debtOutstanding: null
             });
             expect(byTitle.get('Hryvnia wallet')).toMatchObject({
+                isValued: true,
                 balance: convertToMicroUnits(1000),
                 convertedBalance: convertToMicroUnits(20),
                 instrument: { code: 'UAH' }
             });
             expect(byTitle.get('Hidden')).toMatchObject({ isActive: false, includeInNetWorth: false });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('distinguishes a missing fiat rate from the Home display fallback', () =>
+        Effect.gen(function* () {
+            const balanceQueryService = yield* BalanceQueryService;
+            const balances = yield* AccountBalanceRepository;
+            const { euro } = yield* seedEuroHryvniaAccounts();
+            const foreign = yield* seed.instrument({ code: 'XFX', name: 'Unquoted currency', type: InstrumentTypeEnum.FIAT });
+            const wallet = yield* seed.account({ instrumentId: foreign.id, type: AccountTypeEnum.BANK });
+            const amount = convertToMicroUnits(95);
+
+            yield* seedLedgerBalance(wallet.id, amount);
+
+            const home = yield* balances.getHomeAccountRows(euro.id);
+            const accounts = yield* balanceQueryService.accounts(euro.id);
+
+            expect(home.find(row => row.account.id === wallet.id)).toMatchObject({ hasRate: false, isValued: true, convertedBalance: amount });
+            expect(accounts.find(account => account.id === wallet.id)).toMatchObject({ isValued: false, balance: amount });
         }).pipe(Effect.provide(TestLayer))
     );
 
@@ -75,6 +102,7 @@ describe('BalanceQueryService', () => {
             const loan = accounts.find(account => account.id === debtAccount.id);
 
             expect(loan?.type).toBe(AccountTypeEnum.DEBT);
+            expect(loan?.debtType).toBe(AccountDebtTypeEnum.BORROW);
             expect(loan?.debtOutstanding).toEqual({ amount: convertToMicroUnits(300), convertedAmount: convertToMicroUnits(300) });
         }).pipe(Effect.provide(TestLayer))
     );
