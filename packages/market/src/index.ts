@@ -43,6 +43,7 @@ export type { YieldEstimatedFigureInterface } from './yield/interface/yield-esti
 export type { YieldCryptoRewardsInterface } from './yield/interface/yield-crypto-rewards.interface';
 export type { YieldVsRateInterface } from './yield/interface/yield-vs-rate.interface';
 
+export { SplitPriceRescaleService } from './market-data/service/split-price-rescale.service';
 export { YahooMarketDataService } from './market-data/service/yahoo-market-data.service';
 export type { YahooListingInterface } from './market-data/interface/yahoo-listing.interface';
 export { WealthSeriesService } from './wealth/service/wealth-series.service';

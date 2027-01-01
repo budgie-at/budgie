@@ -1,5 +1,7 @@
 import { TransactionEntryKindEnum } from '@budgie/contracts';
 
+import { UNVALUED_ENTRY } from '../constant/unvalued-entry.constant';
+
 import type { TransactionEntryCreateInputInterface, TransactionEntryTypeEnum } from '@budgie/contracts';
 
 export interface EntryWithLocalIdInterface extends TransactionEntryCreateInputInterface {
@@ -30,9 +32,7 @@ export const withEntryAmount = <TEntry extends TransactionEntryCreateInputInterf
         : {
               ...entry,
               amount,
-              baseInstrumentId: null,
-              baseExchangeRate: null,
-              baseAmount: null,
+              ...UNVALUED_ENTRY,
               quotedInstrumentId: null,
               quotedAmount: null,
               quotedUnitPrice: null

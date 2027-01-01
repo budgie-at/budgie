@@ -160,7 +160,10 @@ describe('account/own-transfer-repair', () => {
     ])('does not merge an untracked transfer $name before the untracked transfers are paired', ({ buildChange }) =>
         Effect.gen(function* () {
             const [sender, receiver] = [yield* seed.account(), yield* seed.account()];
-            const expense = yield* seed.bankPairExpense({ operatedAt, externalId: 'out-leg' }, { accountId: sender.id, amount: 50_000_000 });
+            const expense = yield* seed.bankPairExpense(
+                { operatedAt, externalId: 'out-leg' },
+                { accountId: sender.id, amount: 50_000_000 }
+            );
             const income = yield* seed.bankPairIncome(
                 { operatedAt: new Date(operatedAt.getTime() + 3 * 86_400_000), externalId: 'in-leg' },
                 { accountId: receiver.id, amount: 50_000_000 }

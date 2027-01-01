@@ -3,6 +3,7 @@ import {
     isNegativeAdjustmentTransaction,
     isPositiveAdjustmentTransaction,
     convertFromMicroUnits,
+    TransactionEntryTypeEnum,
     TransactionTypeEnum
 } from '@budgie/contracts';
 import { useContext } from 'react';
@@ -48,7 +49,9 @@ export const TransactionAmount = ({ transaction: fullTransaction, accountId = nu
         return null;
     }
 
-    const isInflow = getTransactionType(transaction) === TransactionTypeEnum.INCOME || isIncomingTransferHalf(transaction);
+    const isInflow =
+        sideEntry.type !== TransactionEntryTypeEnum.FEE &&
+        (getTransactionType(transaction) === TransactionTypeEnum.INCOME || isIncomingTransferHalf(transaction));
     const sideVariant = isEarnedIncomeTransaction(transaction) ? 'positive' : 'primary';
     const sign = isInflow ? '+' : '';
     const sideTestID =

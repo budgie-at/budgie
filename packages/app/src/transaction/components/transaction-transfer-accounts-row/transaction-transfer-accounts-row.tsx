@@ -28,6 +28,7 @@ interface Props {
     readonly children?: ReactNode;
 }
 
+// eslint-disable-next-line max-statements -- Form orchestration component with multiple hooks and handlers
 export const TransactionTransferAccountsRow = ({ ref, children }: Props) => {
     const { t } = useLingui();
     const [fromRowHeight, setFromRowHeight] = useState(0);

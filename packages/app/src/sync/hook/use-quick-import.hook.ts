@@ -96,7 +96,7 @@ export const useQuickImport = (config: QuickImportConfigInterface | null): Quick
                 ),
                 toastOnFailure(
                     t`Import failed`,
-                    t`Budgie can't read this file. Export the statement from your bank again and pick the new file.`
+                    t`Budgie can't import this file. Export the statement from your bank again and pick the new file.`
                 )
             )
         );

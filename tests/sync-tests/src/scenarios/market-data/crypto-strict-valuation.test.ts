@@ -24,7 +24,8 @@ import {
     InstrumentMarketEventRepository,
     InzhurPriceService,
     KlinesHistoryService,
-    MarketPricedRevaluationService
+    MarketPricedRevaluationService,
+    SplitPriceRescaleService
 } from '@budgie/market';
 import { afterEach, beforeEach, describe, expect, it, vi } from '@effect/vitest';
 import { and, eq } from 'drizzle-orm';
@@ -137,7 +138,8 @@ describe('market-data/crypto-strict-valuation', () => {
                     EntryBaseValuationService.layer,
                     InstrumentDailyMarketPriceRepository.layer,
                     FiatHistoryService.layer,
-                    InstrumentMarketEventRepository.layer
+                    InstrumentMarketEventRepository.layer,
+                    SplitPriceRescaleService.layer
                 ])
             );
 

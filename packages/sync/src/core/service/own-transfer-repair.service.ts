@@ -138,77 +138,83 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
             };
         };
 
-        const pairUntrackedTransfers = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
-            const instrumentIdByAccountId = new Map((yield* repository.findAccounts).map(account => [account.id, account.instrumentId]));
-            const legs = (yield* repository.findUntrackedTransfers(scope)).filter(isSingleEntry);
-            const horizonMs = 2 * enableBankingOwnTransferDetector.bookingHorizonMs;
-            const pool =
-                isDefined(scope) && isNotEmptyArray(legs)
-                    ? (yield* repository.findUntrackedTransfers({
-                          operatedAtFrom: DateTime.toDateUtc(DateTime.makeUnsafe(scope.operatedAtFrom.getTime() - horizonMs)),
-                          operatedAtTo: DateTime.toDateUtc(DateTime.makeUnsafe(scope.operatedAtTo.getTime() + horizonMs)),
-                          transactionIds: []
-                      })).filter(isSingleEntry)
-                    : legs;
-            const keyOf = (transaction: TransactionWithEntriesEntityInterface) => {
-                const [entry] = candidateEntries(transaction);
-                const instrumentId = instrumentIdByAccountId.get(entry.accountId);
-
-                return { entry, key: isDefined(instrumentId) ? `${instrumentId}:${entry.amount}` : null };
-            };
-            const indexed = pool.map(transaction => ({ transaction, ...keyOf(transaction) }));
-            const groups = new Map<string, typeof indexed>();
-            for (const item of indexed) {
-                if (isDefined(item.key)) {
-                    pushToMap(groups, item.key, item);
-                }
-            }
-            const findCounterparts = (leg: TransactionWithEntriesEntityInterface) => {
-                const { entry, key } = keyOf(leg);
-
-                return Effect.filter(
-                    (isDefined(key) ? (groups.get(key) ?? []) : [])
-                        .filter(
-                            other =>
-                                other.entry.type !== entry.type &&
-                                other.entry.accountId !== entry.accountId &&
-                                enableBankingOwnTransferDetector.pairsAcrossDays(leg, other.transaction)
-                        )
-                        .map(other => other.transaction),
-                    other => Effect.map(transactionRejectedGroupRepository.hasRejectedGroup([leg.id, other.id]), isRejected => !isRejected)
+        const pairUntrackedTransfers = Effect.fnUntraced(
+            function* (scope: ConsolidationScanScopeInterface | null) {
+                const instrumentIdByAccountId = new Map(
+                    (yield* repository.findAccounts).map(account => [account.id, account.instrumentId])
                 );
-            };
+                const legs = (yield* repository.findUntrackedTransfers(scope)).filter(isSingleEntry);
+                const horizonMs = 2 * enableBankingOwnTransferDetector.bookingHorizonMs;
+                const pool =
+                    isDefined(scope) && isNotEmptyArray(legs)
+                        ? (yield* repository.findUntrackedTransfers({
+                              operatedAtFrom: DateTime.toDateUtc(DateTime.makeUnsafe(scope.operatedAtFrom.getTime() - horizonMs)),
+                              operatedAtTo: DateTime.toDateUtc(DateTime.makeUnsafe(scope.operatedAtTo.getTime() + horizonMs)),
+                              transactionIds: []
+                          })).filter(isSingleEntry)
+                        : legs;
+                const keyOf = (transaction: TransactionWithEntriesEntityInterface) => {
+                    const [entry] = candidateEntries(transaction);
+                    const instrumentId = instrumentIdByAccountId.get(entry.accountId);
 
-            const consumed = new Set<number>();
-            const affectedAccountIds = new Set<number>();
-            let paired = 0;
-
-            for (const leg of legs) {
-                const [counterpart, ...others] = consumed.has(leg.id) ? [] : yield* findCounterparts(leg);
-
-                if (
-                    isDefined(counterpart) &&
-                    isEmptyArray(others) &&
-                    (yield* findCounterparts(counterpart)).length === 1 &&
-                    (yield* pair(leg, counterpart))
-                ) {
-                    consumed.add(counterpart.id);
-                    addAffectedAccountIds(affectedAccountIds, [
-                        candidateEntries(leg)[0].accountId,
-                        candidateEntries(counterpart)[0].accountId,
-                        leg.untrackedAccountId,
-                        counterpart.untrackedAccountId
-                    ]);
-                    paired += 1;
+                    return { entry, key: isDefined(instrumentId) ? `${instrumentId}:${entry.amount}` : null };
+                };
+                const indexed = pool.map(transaction => ({ transaction, ...keyOf(transaction) }));
+                const groups = new Map<string, typeof indexed>();
+                for (const item of indexed) {
+                    if (isDefined(item.key)) {
+                        pushToMap(groups, item.key, item);
+                    }
                 }
-            }
+                const findCounterparts = (leg: TransactionWithEntriesEntityInterface) => {
+                    const { entry, key } = keyOf(leg);
 
-            if (affectedAccountIds.size > 0) {
-                yield* balances.updateBalancesByAccountIds([...affectedAccountIds]);
-            }
+                    return Effect.filter(
+                        (isDefined(key) ? (groups.get(key) ?? []) : [])
+                            .filter(
+                                other =>
+                                    other.entry.type !== entry.type &&
+                                    other.entry.accountId !== entry.accountId &&
+                                    enableBankingOwnTransferDetector.pairsAcrossDays(leg, other.transaction)
+                            )
+                            .map(other => other.transaction),
+                        other =>
+                            Effect.map(transactionRejectedGroupRepository.hasRejectedGroup([leg.id, other.id]), isRejected => !isRejected)
+                    );
+                };
 
-            return paired;
-        }, effect => Db.transaction(effect));
+                const consumed = new Set<number>();
+                const affectedAccountIds = new Set<number>();
+                let paired = 0;
+
+                for (const leg of legs) {
+                    const [counterpart, ...others] = consumed.has(leg.id) ? [] : yield* findCounterparts(leg);
+
+                    if (
+                        isDefined(counterpart) &&
+                        isEmptyArray(others) &&
+                        (yield* findCounterparts(counterpart)).length === 1 &&
+                        (yield* pair(leg, counterpart))
+                    ) {
+                        consumed.add(counterpart.id);
+                        addAffectedAccountIds(affectedAccountIds, [
+                            candidateEntries(leg)[0].accountId,
+                            candidateEntries(counterpart)[0].accountId,
+                            leg.untrackedAccountId,
+                            counterpart.untrackedAccountId
+                        ]);
+                        paired += 1;
+                    }
+                }
+
+                if (affectedAccountIds.size > 0) {
+                    yield* balances.updateBalancesByAccountIds([...affectedAccountIds]);
+                }
+
+                return paired;
+            },
+            effect => Db.transaction(effect)
+        );
 
         const findDecisions = Effect.fnUntraced(function* (scope: ConsolidationScanScopeInterface | null) {
             const accounts = yield* repository.findAccounts;
@@ -385,9 +391,7 @@ export class OwnTransferRepairService extends Context.Service<OwnTransferRepairS
                     ...untrackedTransfers.flatMap(transaction => {
                         const account = accountsById.get(candidateEntries(transaction)[0].accountId);
 
-                        return isDefined(account)
-                            ? [{ transaction, account, matches: cardMatches(transaction), canFallback: false }]
-                            : [];
+                        return isDefined(account) ? [{ transaction, account, matches: cardMatches(transaction), canFallback: false }] : [];
                     }),
                     ...candidates
                 ],

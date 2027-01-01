@@ -2683,8 +2683,8 @@ msgstr "Budgie trae el último mes de historial y luego pide a Monobank las nuev
 
 #: src/sync/component/create-file-bank-account/create-file-bank-account.tsx
 #: src/sync/hook/use-quick-import.hook.ts
-msgid "Budgie can't read this file. Export the statement from your bank again and pick the new file."
-msgstr "Budgie no puede leer este archivo. Vuelve a exportar el extracto desde tu banco y elige el archivo nuevo."
+msgid "Budgie can't import this file. Export the statement from your bank again and pick the new file."
+msgstr "Budgie no puede importar este archivo. Vuelve a exportar el extracto desde tu banco y elige el archivo nuevo."
 
 #: src/auth/components/forgot-pin-sheet/forgot-pin-sheet.tsx
 msgid "Budgie can't reset your PIN"

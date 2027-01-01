@@ -1,3 +1,4 @@
+import { TransactionEntryTypeEnum } from '@budgie/contracts';
 import { useFormContext, useFormState } from 'react-hook-form';
 
 import { isDefined } from '@rnw-community/shared';
@@ -13,6 +14,12 @@ export const useStoredTransferSides = () => {
 
     return {
         isOneSided: isDefined(defaultValues) && isOneSidedTransfer(defaultValues),
-        isIncomingHalf: isDefined(defaultValues) && isIncomingTransferHalf(defaultValues)
+        storedFromAccountId: defaultValues?.fromAccountId ?? null,
+        isFeeOnDestination:
+            isDefined(defaultValues) &&
+            (isIncomingTransferHalf(defaultValues) ||
+                defaultValues.entries?.some(
+                    entry => entry?.type === TransactionEntryTypeEnum.FEE && entry.accountId === defaultValues.toAccountId
+                ) === true)
     };
 };

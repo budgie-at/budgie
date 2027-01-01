@@ -27,24 +27,20 @@ export const useRecurringSchedulePreview = (): string | null => {
         name: ['repeat', 'customInterval', 'customUnit', 'anchorDate', 'endMode', 'endsOn', 'endsAfterCount']
     });
 
-    const isIntervalValid = repeat !== RecurringRepeatChoiceEnum.CUSTOM || isPositiveNumber(customInterval);
-    const isCountValid = endMode !== RecurringEndModeEnum.AFTER_COUNT || isPositiveNumber(endsAfterCount);
+    const isScheduleValid =
+        (repeat !== RecurringRepeatChoiceEnum.CUSTOM || isPositiveNumber(customInterval)) &&
+        (endMode !== RecurringEndModeEnum.AFTER_COUNT || isPositiveNumber(endsAfterCount));
 
-    if (!isIntervalValid || !isCountValid) {
+    if (!isScheduleValid) {
         return null;
     }
 
     const schedule = resolveRecurringSchedule({ repeat, customInterval, customUnit, anchorDate, endMode, endsOn, endsAfterCount });
     const afterFirstPayment = addDays(schedule.anchorDate, 1);
-
-    if (isEmptyArray(nextOccurrences(schedule, afterFirstPayment, 1))) {
-        return t`Only one payment`;
-    }
-
     const upcoming = nextOccurrences(schedule, max([afterFirstPayment, now]), PREVIEW_COUNT + 1);
 
     if (isEmptyArray(upcoming)) {
-        return null;
+        return isEmptyArray(nextOccurrences(schedule, afterFirstPayment, 1)) ? t`Only one payment` : null;
     }
 
     const dates = upcoming.slice(0, PREVIEW_COUNT).map(formatMonthAndDay).join(', ');
