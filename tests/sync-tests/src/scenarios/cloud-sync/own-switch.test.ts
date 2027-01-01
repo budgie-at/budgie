@@ -1,3 +1,4 @@
+import { HouseholdShareService } from '@budgie/cloud-sync';
 import { HOUSEHOLD_SYNC_ZONE, PRECISION, SyncZoneRoleEnum } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -5,7 +6,7 @@ import * as Effect from 'effect/Effect';
 import { FakeCloudTransport } from '../../harness/cloud/fake-cloud-transport';
 import { openOwnDevices, settleOwnDevices } from '../../harness/cloud/own-devices';
 import { LIVE } from '../../harness/cloud/own-program-checks';
-import { prepareDevice, pullAll, uploadDevice } from '../../harness/cloud/share-harness';
+import { onShareDevice, prepareDevice, pullAll, uploadDevice } from '../../harness/cloud/share-harness';
 import { shareAccount } from '../../harness/cloud/share-tests-shared';
 
 import type { OwnDevice } from '../../harness/cloud/own-devices';
@@ -85,6 +86,16 @@ const openOldFamily = Effect.gen(function* () {
 });
 
 const switchFirst = (device: OwnDevice) => Effect.andThen(device.provide(device.switching.addToZone([])), device.publish());
+
+const addCategory = (device: OwnDevice, syncId: string, title: string, parentSyncId = '', zone = 'personal') =>
+    device.run(
+        `INSERT INTO categories (title, icon, sync_id, sync_zone, parent_id)
+        VALUES (?1, 'Wallet', ?2, ?4, (SELECT id FROM categories WHERE sync_id = ?3 AND sync_zone = ?4))`,
+        title,
+        syncId,
+        parentSyncId,
+        zone
+    );
 
 const zoneOf = (device: OwnDevice) => device.zone.changesSince(0).records;
 
@@ -238,6 +249,97 @@ it.effect('the switch keeps shared categories, tags and rules under the same ide
             `transaction_entries e INNER JOIN categories c ON c.id = e.category_id WHERE c.sync_id = 'shared-category'`,
             before
         );
+    })
+);
+
+it.effect('sharing and the switch keep categories with the same title under different parents apart', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, sync } = yield* openOldFamily;
+        const readLabels = (device: OwnDevice) =>
+            device.column<string>(`SELECT concat_ws(' ', t.external_id, parent.title, c.title) AS value FROM transaction_entries e
+                INNER JOIN transactions t ON t.id = COALESCE(e.original_transaction_id, e.transaction_id)
+                INNER JOIN categories c ON c.id = e.category_id INNER JOIN categories parent ON parent.id = c.parent_id
+            UNION ALL SELECT concat_ws(' ', l.limit_amount, parent.title, c.title) FROM budget_category_limits l
+                INNER JOIN categories c ON c.id = l.category_id INNER JOIN categories parent ON parent.id = c.parent_id ORDER BY 1`);
+        const limits = ['10 Car Insurance', '20 House Insurance'];
+        const labels = [...limits, 'a-expense Car Insurance', 'a-extra House Insurance', 'a-income House Insurance'];
+        const before = yield* balancesOf(phone);
+
+        for (const title of ['Car', 'House']) {
+            yield* addCategory(phone, title, title);
+            yield* addCategory(phone, `insurance-${title}`, 'Insurance', title);
+        }
+
+        for (const [externalId, title] of [
+            ['a-expense', 'Car'],
+            ['a-extra', 'House'],
+            ['a-income', 'House']
+        ]) {
+            yield* phone.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE sync_id = 'insurance-${title}')
+                WHERE COALESCE(original_transaction_id, transaction_id) = (SELECT id FROM transactions WHERE external_id = '${externalId}')`);
+        }
+
+        yield* phone.run(`INSERT INTO budgets (name, period, period_start_day, use_last_day_of_month, overall_limit, other_limit, instrument_id, sync_id)
+            VALUES ('Family', 'MONTHLY', 1, 0, 100, 10, 1, 'family-budget')`);
+        yield* phone.run(`INSERT INTO budget_category_limits (budget_id, category_id, limit_amount, sync_id)
+            SELECT b.id, c.id, CASE c.sync_id WHEN 'insurance-Car' THEN 10 ELSE 20 END, 'limit-' || c.sync_id FROM budgets b, categories c WHERE c.title = 'Insurance'`);
+
+        const [budgetId] = yield* phone.column<number>('SELECT id AS value FROM budgets');
+
+        yield* onShareDevice(
+            phone.database,
+            Effect.flatMap(HouseholdShareService, service => Effect.andThen(service.reconcile(), service.shareBudget(budgetId)))
+        );
+        yield* Effect.forEach([phone, tablet, partner], sync);
+        expect(yield* Effect.forEach([phone, tablet], readLabels)).toEqual([labels, labels]);
+        expect(yield* readLabels(partner)).toEqual([...limits, 'a-expense Car Insurance', 'a-extra House Insurance']);
+        yield* Effect.forEach([phone, partner], device =>
+            device.expectCount(`categories WHERE title = 'Insurance' AND is_default = 0 AND sync_zone = '${HOUSEHOLD_SYNC_ZONE}'`, 2)
+        );
+
+        yield* switchFirst(phone);
+        yield* switchNext(tablet);
+
+        for (const device of [phone, tablet]) {
+            expect(yield* readLabels(device)).toEqual(labels);
+            expect(yield* balancesOf(device)).toEqual(before);
+            yield* device.expectCount(`categories WHERE title = 'Insurance' AND is_default = 0`, 2);
+            yield* device.expectCount(`categories WHERE title IN ('Car', 'House')`, 2);
+        }
+    })
+);
+
+it.effect('the switch takes a shared category for an own one only when title and parent match', () =>
+    Effect.gen(function* () {
+        const { partner } = yield* openOldFamily;
+        const [seed] = yield* partner.column<string>('SELECT sync_id AS value FROM categories WHERE is_default = 1 ORDER BY id LIMIT 1');
+
+        yield* partner.run(
+            `INSERT INTO categories (title, icon, sync_id, sync_zone, is_default) SELECT title, icon, sync_id, 'household', 1 FROM categories WHERE sync_id = ?`,
+            seed
+        );
+
+        for (const [syncId, title, parent = '', zone = 'personal'] of [
+            ['food', 'Food'],
+            ['food-other', 'Other', 'food'],
+            ['home', 'Home'],
+            ['home-other', 'Other', 'home'],
+            ['seed-other', 'Other', seed],
+            ['other', 'Other'],
+            ['shared-home', 'Home', '', HOUSEHOLD_SYNC_ZONE],
+            ['shared-home-other', 'Other', 'shared-home', HOUSEHOLD_SYNC_ZONE],
+            ['shared-seed-other', 'Other', seed, HOUSEHOLD_SYNC_ZONE],
+            ['shared-other', 'Other', '', HOUSEHOLD_SYNC_ZONE]
+        ]) {
+            yield* addCategory(partner, syncId, title, parent, zone);
+        }
+
+        yield* partner.provide(partner.switching.addToZone([]));
+        expect(
+            yield* partner.column(`SELECT c.sync_id || ' < ' || COALESCE(parent.sync_id, '') AS value FROM categories c
+                LEFT JOIN categories parent ON parent.id = c.parent_id WHERE c.title = 'Other' AND c.is_default = 0 ORDER BY 1`)
+        ).toEqual(['food-other < food', 'shared-home-other < shared-home', 'shared-other < ', `shared-seed-other < ${seed}`]);
+        yield* partner.expectCount(`categories WHERE title = 'Home'`, 1);
     })
 );
 

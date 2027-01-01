@@ -20,10 +20,16 @@ const INTEGRATION_ACCOUNTS = `FROM accounts a INNER JOIN bank_integrations named
 const INTEGRATION_COPIES =
     'SELECT id FROM bank_integrations WHERE sync_id = (SELECT sync_id FROM bank_integrations WHERE id = ?1) AND id <> ?1';
 
+const isSameOwnTitle = (label: string, shared: string) =>
+    `${shared}.title = ${label}.title AND ${label}.is_default = 0 AND ${shared}.is_default = 0`;
+const hasSameParent = (label: string, shared: string) =>
+    `(${shared}.parent_id IS ${label}.parent_id OR EXISTS (SELECT 1 FROM categories parent INNER JOIN categories shared_parent
+        ON shared_parent.sync_id = parent.sync_id OR (${isSameOwnTitle('parent', 'shared_parent')})
+        WHERE parent.id = ${label}.parent_id AND shared_parent.id = ${shared}.parent_id))`;
 const isSameLabel = (label: string, shared: string, tableName: string) =>
     tableName === 'categories'
-        ? `(${shared}.sync_id = ${label}.sync_id OR (${shared}.title = ${label}.title AND ${shared}.deleted_at IS NULL
-            AND ${label}.is_default = 0 AND ${shared}.is_default = 0))`
+        ? `(${shared}.sync_id = ${label}.sync_id OR (${isSameOwnTitle(label, shared)} AND ${shared}.deleted_at IS NULL
+            AND ${hasSameParent(label, shared)}))`
         : `(${shared}.title = ${label}.title AND ${shared}.deleted_at IS NULL)`;
 const joinUnsent = (owner: string, changed: string) =>
     `INNER JOIN sync_outbox unsent ON unsent.sync_zone = ${owner}.sync_zone AND unsent.sync_id = ${owner}.sync_id
@@ -50,7 +56,7 @@ export const makeHouseholdLabelQueries = () => {
         execute,
         findLabeledRow: (tableName: string, id: number) =>
             select<HouseholdLabeledRowInterface>(
-                `SELECT id, sync_id AS syncId, sync_zone AS syncZone, ${tableName === 'categories' ? 'parent_id' : 'NULL'} AS parentId, ${tableName === 'categories' ? 'is_default' : '0'} AS isDefault, title
+                `SELECT id, sync_id AS syncId, sync_zone AS syncZone, ${tableName === 'categories' ? 'parent_id' : 'NULL'} AS parentId, ${tableName === 'categories' ? 'is_default' : '0'} AS isDefault
                     FROM "${tableName}" WHERE id = ?`,
                 [id]
             ).pipe(Effect.map(rows => rows.at(0) ?? null)),
@@ -132,10 +138,11 @@ export const makeHouseholdLabelQueries = () => {
                 zone,
                 syncId
             ]).pipe(Effect.map(rows => rows.at(0)?.id ?? null)),
-        findIdByTitle: (tableName: string, zone: string, title: string) =>
+        findSameLabelId: (tableName: string, zone: string, id: number) =>
             select<{ readonly id: number }>(
-                `SELECT id FROM "${tableName}" WHERE sync_zone = ? AND title = ? AND deleted_at IS NULL${tableName === 'categories' ? ' AND is_default = 0' : ''} ORDER BY id LIMIT 1`,
-                [zone, title]
+                `SELECT named.id AS id FROM "${tableName}" l INNER JOIN "${tableName}" named ON named.sync_zone = ?1 AND ${isSameLabel('l', 'named', tableName)}
+                    WHERE l.id = ?2 ORDER BY named.sync_id = l.sync_id DESC, named.id LIMIT 1`,
+                [zone, id]
             ).pipe(Effect.map(rows => rows.at(0)?.id ?? null)),
         setCategoryParent: (categoryId: number, parentId: number | null) =>
             execute(['categories'], `UPDATE categories SET parent_id = ? WHERE id = ?`, [parentId, categoryId]),

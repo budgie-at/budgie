@@ -87,9 +87,7 @@ export class HouseholdZoneMoveService extends Context.Service<HouseholdZoneMoveS
             }
 
             const isSeed = tableName === 'categories' && source.isDefault === 1;
-            const existingId = isSeed
-                ? yield* repository.findIdByIdentity(tableName, zone, source.syncId)
-                : yield* repository.findIdByTitle(tableName, zone, source.title);
+            const existingId = yield* repository.findSameLabelId(tableName, zone, id);
 
             if (isDefined(existingId)) {
                 memo.set(memoKey, existingId);
