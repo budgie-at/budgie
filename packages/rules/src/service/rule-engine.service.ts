@@ -20,7 +20,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
-import { RULE_BATCH_SIZE, RULE_SET_BATCH_SIZE } from '../constant/batch-processing.constant';
+import { RULE_BATCH_SIZE, RULE_MATCH_BATCH_SIZE, RULE_SET_BATCH_SIZE } from '../constant/batch-processing.constant';
 import { RuleRepository } from '../repository/rule.repository';
 import { TransactionRuleRepository } from '../repository/transaction-rule.repository';
 import { compileRule } from '../utils/compile-rule.util';
@@ -186,6 +186,17 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             return matchingRules;
         };
 
+        const matchInBatches = <Input, Output, E, R>(
+            inputs: readonly Input[],
+            matchBatch: (batch: readonly Input[]) => Effect.Effect<readonly Output[], E, R>
+        ) =>
+            Effect.map(
+                Effect.forEach(Arr.chunksOf(inputs, RULE_MATCH_BATCH_SIZE), (batch, index) =>
+                    index > 0 ? Effect.andThen(YIELD_TO_UI, matchBatch(batch)) : matchBatch(batch)
+                ),
+                Arr.flatten
+            );
+
         const findMatchingRulesByIndex = Effect.fnUntraced(function* (
             rules: RuleWithRelationsEntityInterface[],
             transactionInputs: TransactionCreateInputInterface[]
@@ -193,8 +204,15 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             const mccCodeMap = yield* buildMccCodeMapIfNeeded(rules, transactionInputs);
             const compiledRules = compileRulesWithEntities(rules);
 
-            return transactionInputs.map(input =>
-                matchCompiledRulesForSnapshot(compiledRules, prepareRuleEvaluationSnapshot(toRuleEvaluationInput(input, mccCodeMap)))
+            return yield* matchInBatches(transactionInputs, batch =>
+                Effect.sync(() =>
+                    batch.map(input =>
+                        matchCompiledRulesForSnapshot(
+                            compiledRules,
+                            prepareRuleEvaluationSnapshot(toRuleEvaluationInput(input, mccCodeMap))
+                        )
+                    )
+                )
             );
         });
 
@@ -266,30 +284,27 @@ export class RuleEngineService extends Context.Service<RuleEngineService>()('@bu
             const compiledRules = compileRulesWithEntities(allowedRules);
             const needsEntries = allowedRules.some(rule => doConditionsRequireEntries(rule.conditions));
 
-            if (needsEntries) {
-                const transactions = yield* transactionRepository.findVisibleByIdsWithEntries(transactionIds);
+            const matchBatch = (batchIds: readonly number[]) =>
+                needsEntries
+                    ? Effect.map(
+                          transactionRepository.findVisibleByIdsWithEntries(batchIds),
+                          Arr.map(transaction => ({
+                              transactionId: transaction.id,
+                              matchingRules: matchCompiledRulesForSnapshot(
+                                  compiledRules,
+                                  prepareRuleEvaluationSnapshot(convertTransactionForRuleEvaluation(transaction))
+                              )
+                          }))
+                      )
+                    : Effect.map(
+                          transactionRuleRepository.findLightweightByIds(batchIds),
+                          Arr.map(row => ({
+                              transactionId: row.id,
+                              matchingRules: matchCompiledRulesForSnapshot(compiledRules, prepareLightweightRuleSnapshot(row))
+                          }))
+                      );
 
-                yield* applyMatches(
-                    transactions.map(transaction => ({
-                        transactionId: transaction.id,
-                        matchingRules: matchCompiledRulesForSnapshot(
-                            compiledRules,
-                            prepareRuleEvaluationSnapshot(convertTransactionForRuleEvaluation(transaction))
-                        )
-                    }))
-                );
-
-                return;
-            }
-
-            const rows = yield* transactionRuleRepository.findLightweightByIds(transactionIds);
-
-            yield* applyMatches(
-                rows.map(row => ({
-                    transactionId: row.id,
-                    matchingRules: matchCompiledRulesForSnapshot(compiledRules, prepareLightweightRuleSnapshot(row))
-                }))
-            );
+            yield* Effect.flatMap(matchInBatches(transactionIds, matchBatch), applyMatches);
         });
 
         const applyCreateSafeRuleActionsToInput = (
