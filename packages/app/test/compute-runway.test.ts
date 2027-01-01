@@ -229,12 +229,17 @@ describe('computeRunway', () => {
     });
 
     [
-        { name: 'an unusual month just ended', nets: [-1000, 1200, -1600, -400, -1000, 8000], isAllIn: true },
-        { name: 'an unusual month leaves a full window', nets: [30_000, ...Array.from({ length: 24 }, () => -500)], isAllIn: true },
-        { name: 'a one-off becomes recurring', nets: [1, 1, 1, 1, 1001, 1001, 1001].map(income => income - 400), isAllIn: false }
-    ].forEach(({ name, nets, isAllIn }) => {
+        { name: 'an unusual month just ended', incomes: [1000, 3200, 400, 1600, 1000, 10_000], expense: 2000, isAllIn: true },
+        {
+            name: 'an unusual month leaves a full window',
+            incomes: [32_000, ...Array.from({ length: 24 }, () => 1500)],
+            expense: 2000,
+            isAllIn: true
+        },
+        { name: 'a one-off becomes recurring', incomes: [1, 1, 1, 1, 1001, 1001, 1001], expense: 400, isAllIn: false }
+    ].forEach(({ name, incomes, expense, isAllIn }) => {
         it(`does not jump on the first of a month when ${name}`, () => {
-            const series = nets.map((net, index) => ({ month: String(index), income: net + 2000, expense: 2000 }));
+            const series = incomes.map((income, index) => ({ month: String(index), income, expense }));
             const input = { liquid: LIQUID, irregularMonthlyAmounts: [], isAllIn };
             const before = computeRunway({
                 ...input,
