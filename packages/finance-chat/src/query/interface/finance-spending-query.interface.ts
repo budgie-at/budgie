@@ -38,6 +38,14 @@ export interface FinanceSpendingQueryInterface {
         filters: TransactionFilterInterface,
         defaultInstrumentId: number
     ) => Effect.Effect<readonly SpendingMerchantGroupInterface[], DbError, Db>;
+    readonly largestPurchase: (
+        filters: TransactionFilterInterface,
+        defaultInstrumentId: number
+    ) => Effect.Effect<
+        (Pick<SpendingTransactionInterface, 'title' | 'operatedAt' | 'amount'> & { readonly isValued: boolean }) | undefined,
+        DbError,
+        Db
+    >;
     readonly findTransactions: (
         query: TransactionTitleSearchQueryInterface
     ) => Effect.Effect<readonly SpendingTransactionInterface[], DbError, Db>;

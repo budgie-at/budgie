@@ -109,6 +109,9 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                     }
                 ),
 
+            largestPurchase: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Effect.map(statisticsRepository.getLargestPurchaseQuery(filters, defaultInstrumentId), rows => rows.at(0)),
+
             findTransactions: (query: TransactionTitleSearchQueryInterface) =>
                 Effect.map(statisticsRepository.findTransactionsByTitleQuery(query), (rows): readonly SpendingTransactionInterface[] =>
                     rows.map(row => ({
