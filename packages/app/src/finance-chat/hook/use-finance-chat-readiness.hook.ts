@@ -33,8 +33,7 @@ export const useFinanceChatReadiness = (): FinanceChatReadinessEnum => {
 
     const isAppActive = useAtomValue(appStateAtom) === 'active';
     const isChatModelWanted = isAiChatEnabled && model === AiLanguageModelEnum.QWEN_1_7B;
-    const isWaitingForStart =
-        isChatModelWanted && isAppActive && isChatModelDownloaded && !STARTED_CHAT_STATUSES.has(chatStatus);
+    const isWaitingForStart = isChatModelWanted && isAppActive && isChatModelDownloaded && !STARTED_CHAT_STATUSES.has(chatStatus);
     const isChatModelStartOverdue = useAtomValue(delayedFlagAtom([isWaitingForStart, CHAT_MODEL_START_GRACE_MS]));
 
     return getFinanceChatReadiness({

@@ -121,7 +121,7 @@ export class AiCoordinatorService extends Context.Service<AiCoordinatorService>(
                         yield* FiberHandle.clear(releaseTimer);
                         const { isSuspended } = appAtomRegistry.get(aiCoordinatorSnapshotAtom);
                         if (isSuspended) {
-                            yield* stopSubsystems();
+                            yield* logAndContinue(stopSubsystems());
                             patchAtom(aiCoordinatorSnapshotAtom, { isSuspended: false });
                         }
                         yield* Effect.forEach(drainers, drainer => drainer.schedule(), { discard: true });
