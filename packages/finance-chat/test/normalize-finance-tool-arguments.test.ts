@@ -8,7 +8,7 @@ import { normalizeFinanceToolArguments } from '../src/engine/utils/normalize-fin
 import { FinanceGroupByEnum } from '../src/tool/enum/finance-group-by.enum';
 
 describe('normalizeFinanceToolArguments', () => {
-    it.each([FinanceChatToolEnum.RECURRING_CHARGES, FinanceChatToolEnum.ACCOUNT_BALANCES, FinanceChatToolEnum.NET_WORTH_AND_RUNWAY])(
+    it.each([FinanceChatToolEnum.RECURRING_CHARGES, FinanceChatToolEnum.ACCOUNT_BALANCES])(
         'returns an empty object for zero-arg tool %s even when junk arguments are supplied',
         tool => {
             expect(normalizeFinanceToolArguments(tool, { period: 'THIS_MONTH', extra: 123 })).toEqual({});
@@ -16,6 +16,25 @@ describe('normalizeFinanceToolArguments', () => {
             expect(normalizeFinanceToolArguments(tool, null)).toEqual({});
         }
     );
+
+    it.each(['€1,500.99', '1.500,99 €', '1 500,99', '1500.99'])('reads a price written as %s', price => {
+        expect(normalizeFinanceToolArguments(FinanceChatToolEnum.MONEY_CHECK, { price })).toEqual({ price: 1500.99 });
+    });
+
+    it('keeps decimal commas and leaves invalid arguments for schema rejection', () => {
+        expect(normalizeFinanceToolArguments(FinanceChatToolEnum.SAVINGS_PLAN, { target: '10,000', monthly: '15,99' })).toEqual({
+            target: 10_000,
+            monthly: 15.99
+        });
+        expect(normalizeFinanceToolArguments(FinanceChatToolEnum.MONEY_CHECK, { price: 0 })).toEqual({ price: 0 });
+        const invalid = { monthly: '10 to 20', months: '€2', target: '5k' };
+
+        expect(normalizeFinanceToolArguments(FinanceChatToolEnum.SAVINGS_PLAN, invalid)).toEqual(invalid);
+    });
+
+    it('treats a filter for everything as no filter', () => {
+        expect(normalizeFinanceToolArguments(FinanceChatToolEnum.SPENDING_TREND, { category: 'all' })).toEqual({});
+    });
 
     it('returns non-plain-record inputs unchanged for parameterized tools', () => {
         expect(normalizeFinanceToolArguments(FinanceChatToolEnum.SPENDING_SUMMARY, null)).toBeNull();

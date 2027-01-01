@@ -152,7 +152,8 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                         { from: previousFull.from, to: previousTo }
                     ],
                     resolvedNames: [currentOutcome.name].filter(isDefined),
-                    note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : null
+                    note: isTruncated ? FINANCE_TOOL_NOTE.PREVIOUS_PERIOD_TRUNCATED : null,
+                    visual: null
                 };
 
                 return result;

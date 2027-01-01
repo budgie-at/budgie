@@ -12,5 +12,6 @@ export const buildUnmatchedFilterResult = (
     resolvedPeriod: period.label,
     periods: [{ from: period.from, to: period.to }],
     resolvedNames: [],
-    note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER
+    note: FINANCE_TOOL_NOTE.UNMATCHED_FILTER,
+    visual: null
 });

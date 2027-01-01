@@ -8,6 +8,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw
 
 import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
+import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import {
@@ -121,24 +122,31 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 const shownGroupBy = useMerchantGroups ? FinanceGroupByEnum.MERCHANT : groupBy;
                 const keptTotal = groups.reduce((sum, group) => sum + group.amount, 0);
                 const kindTotal = kind === SpendingKindEnum.EXPENSE ? totals.expense : totals.income;
+                const sortedGroups = [...groups].sort((first, second) => second.amount - first.amount);
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },
                         { key: 'total', value: context.formatAmount(useMerchantGroups ? keptTotal : kindTotal) }
                     ],
-                    rows: [...groups]
-                        .sort((first, second) => second.amount - first.amount)
-                        .map(group => [
-                            { key: 'name', value: group.title ?? FINANCE_TOOL_UNTITLED[shownGroupBy] },
-                            { key: 'amount', value: context.formatAmount(group.amount) },
-                            { key: 'count', value: String(group.transactionCount) }
-                        ]),
+                    rows: sortedGroups.map(group => [
+                        { key: 'name', value: group.title ?? FINANCE_TOOL_UNTITLED[shownGroupBy] },
+                        { key: 'amount', value: context.formatAmount(group.amount) },
+                        { key: 'count', value: String(group.transactionCount) }
+                    ]),
                     resolvedPeriod: period.label,
                     periods: [{ from: period.from, to: period.to }],
                     resolvedNames: isFallbackMerchant
                         ? [filterText].filter(isDefined)
                         : [outcome.name, isMerchantFilter ? merchantText : null].filter(isDefined),
-                    note: isNotEmptyArray(groups) ? null : FINANCE_TOOL_NOTE.NO_DATA
+                    note: isNotEmptyArray(groups) ? null : FINANCE_TOOL_NOTE.NO_DATA,
+                    visual:
+                        sortedGroups.length > 1
+                            ? {
+                                  kind: FinanceChatVisualKindEnum.AMOUNTS,
+                                  symbol: context.symbol,
+                                  rows: sortedGroups.map(group => ({ title: group.title, amount: group.amount, limit: null }))
+                              }
+                            : null
                 };
 
                 return result;

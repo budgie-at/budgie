@@ -8,5 +8,6 @@ export const buildUnresolvedNameResult = (candidateTitles: readonly string[]): F
     resolvedPeriod: null,
     periods: [],
     resolvedNames: [],
-    note: FINANCE_TOOL_NOTE.AMBIGUOUS_NAME
+    note: FINANCE_TOOL_NOTE.AMBIGUOUS_NAME,
+    visual: null
 });

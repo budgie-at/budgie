@@ -81,7 +81,8 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                     resolvedPeriod: null,
                     periods: [],
                     resolvedNames: [],
-                    note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS
+                    note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS,
+                    visual: null
                 };
 
                 return result;

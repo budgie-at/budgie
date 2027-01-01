@@ -7,5 +7,6 @@ export interface FinanceToolContextInterface {
     readonly symbol: string;
     readonly currencyCode: string;
     readonly isRunwayCryptoIncluded: boolean;
+    readonly formatPlanAmount: (microUnits: number) => string;
     readonly formatAmount: (microUnits: number, symbol?: string, instrumentType?: InstrumentTypeEnum | null) => string;
 }

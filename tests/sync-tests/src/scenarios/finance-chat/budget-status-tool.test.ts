@@ -32,26 +32,37 @@ describe('BUDGET_STATUS tool', () => {
                 spent: '€170.00',
                 can_spend_per_day: '€51.13'
             });
-            expect(summary).not.toHaveProperty('pace');
+            expect(summary['verdict']).toBe('within limit so far, too early to project');
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-30');
             expect(result.resolvedNames).toEqual(['Test budget']);
-            expect(result.rows).toEqual([]);
+            expect(result.rows.map(toFieldRecord)).toMatchObject([{ category: 'Food', limit: '€400.00', spent: '€130.00', left: '€270.00' }]);
+            expect(result.visual).toMatchObject({
+                rows: [
+                    { title: 'Test budget', amount: 170_000_000, limit: 1_000_000_000 },
+                    { title: 'Food', amount: 130_000_000, limit: 400_000_000 }
+                ]
+            });
             expect(result.note).toBeNull();
         }).pipe(Effect.provide(toolLayer))
     );
 
-    it.effect('finds a budget by part of its name and shows the main budget when no name matches', () =>
+    it.effect('isolates a named category and withholds main totals when a budget or category is missing', () =>
         Effect.gen(function* () {
             const tool = yield* BudgetStatusTool;
             yield* seedFinanceSnapshotFixture();
 
             const found = yield* tool.run({ budget: 'test' });
             const missing = yield* tool.run({ budget: 'monthly' });
+            const category = yield* tool.run({ budget: 'food' });
 
             expect(found.resolvedNames).toEqual(['Test budget']);
             expect(found.note).toBeNull();
-            expect(toFieldRecord(missing.summary)).toMatchObject({ budget: 'Test budget', limit: '€1,000.00' });
-            expect(missing.note).toBe('BUDGET_NAME_NOT_FOUND_SHOWING_MAIN');
+            expect(missing.summary).toEqual([]);
+            expect(missing.visual).toBeNull();
+            expect(toFieldRecord(category.summary)).toMatchObject({ category: 'Food', left: '€270.00', limit: '€400.00' });
+            expect(category.visual).toMatchObject({ rows: [{ title: 'Food' }] });
+            expect(category.note).toBeNull();
+            expect(missing.note).toBe('BUDGET_OR_CATEGORY_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))
     );
 

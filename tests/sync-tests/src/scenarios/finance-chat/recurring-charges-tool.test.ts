@@ -16,9 +16,17 @@ describe('RECURRING_CHARGES tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(toFieldRecord(result.summary)).toEqual({ monthly_total: '€12.00', count: '1' });
+            expect(toFieldRecord(result.summary)).toEqual({
+                monthly_total: '€12.00',
+                count: '1',
+                due_count_next_14_days: '1',
+                due_total: '€12.00',
+                due: '2026-06-18',
+                amount: '€12.00',
+                name: 'NETFLIX'
+            });
             expect(result.rows.map(toFieldRecord)).toEqual([
-                { name: 'NETFLIX', amount: '€12.00', per_month: '€12.00', interval: '1', unit: 'month', next: '2026-05-18' }
+                { name: 'NETFLIX', amount: '€12.00', per_month: '€12.00', interval: '1', unit: 'month' }
             ]);
             expect(result.resolvedPeriod).toBeNull();
         }).pipe(Effect.provide(toolLayer))
@@ -30,7 +38,7 @@ describe('RECURRING_CHARGES tool', () => {
 
             const result = yield* tool.run({});
 
-            expect(toFieldRecord(result.summary)).toEqual({ monthly_total: '$0.00', count: '0' });
+            expect(toFieldRecord(result.summary)).toEqual({ monthly_total: '$0.00', count: '0', due_count_next_14_days: '0', due_total: '$0.00' });
             expect(result.rows).toEqual([]);
             expect(result.note).toBe('NO_ACTIVE_RECURRING_EXPENSES');
         }).pipe(Effect.provide(toolLayer))
