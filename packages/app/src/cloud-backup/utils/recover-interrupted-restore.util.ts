@@ -7,6 +7,7 @@ import { isDefined, isEmptyArray } from '@rnw-community/shared';
 import { DATABASE_DIRECTORY } from '../../@generic/drizzle/constant/database-directory.constant';
 import { DB_NAME } from '../../@generic/drizzle/constant/db-name.constant';
 import { DatabaseOpenError } from '../../@generic/drizzle/error/database-open.error';
+import { deleteDatabaseFiles } from '../../@generic/drizzle/utils/delete-database-files.util';
 import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
 import { RESTORE_SAFETY_COPY_LIFETIME_MILLISECONDS } from '../constant/restore-safety-copy-lifetime.constant';
 import { RESTORE_SAFETY_FILES } from '../constant/restore-safety-files.constant';
@@ -41,9 +42,8 @@ export const recoverInterruptedRestore = Effect.gen(function* () {
 
         if (hasPending && !database.exists && hasSafetyCopy) {
             const recovering = new File(DATABASE_DIRECTORY, RESTORE_SAFETY_FILES.recovering);
-            [recovering, new File(DATABASE_DIRECTORY, `${DB_NAME}-wal`), new File(DATABASE_DIRECTORY, `${DB_NAME}-shm`)].forEach(
-                deleteIfExists
-            );
+            deleteIfExists(recovering);
+            deleteDatabaseFiles(database.uri);
             yield* Effect.tryPromise({ try: () => safetyCopy.copy(recovering), catch: cause => DatabaseOpenError.make({ cause }) });
             yield* Effect.tryPromise({ try: () => recovering.move(database), catch: cause => DatabaseOpenError.make({ cause }) });
         }

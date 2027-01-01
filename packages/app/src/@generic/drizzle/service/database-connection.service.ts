@@ -66,9 +66,27 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 catch: cause => DatabaseOpenError.make({ cause })
             });
 
-        const recoverMissingDatabase = (swapBackupName: string | null) =>
+        const restoreBackup = (backupName: string) =>
+            Effect.forEach(
+                ['-wal', '-shm', '-journal', ''],
+                suffix => {
+                    const backup = new File(DATABASE_DIRECTORY, `${backupName}${suffix}`);
+
+                    return backup.exists ? restoreAsLiveDatabase(backup, suffix) : Effect.void;
+                },
+                { discard: true }
+            );
+
+        const failOpen = (cause: unknown) => Effect.fail(DatabaseOpenError.make({ cause }));
+        const recoverDatabase = (swapBackupName: string | null) =>
             Effect.gen(function* () {
-                if (new File(DATABASE_DIRECTORY, DB_NAME).exists || !DATABASE_DIRECTORY.exists) {
+                const liveDatabase = new File(DATABASE_DIRECTORY, DB_NAME);
+                if (isDefined(swapBackupName) && !liveDatabase.exists && new File(DATABASE_DIRECTORY, swapBackupName).exists) {
+                    yield* restoreBackup(swapBackupName);
+                }
+
+                yield* recoverInterruptedRestore.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
+                if (liveDatabase.exists || !DATABASE_DIRECTORY.exists) {
                     return;
                 }
 
@@ -81,24 +99,14 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                     .sort((left, right) => right - left)
                     .map(movedAt => `${REPLACED_DATABASE_PREFIX}${movedAt}`)
                     .at(0);
-                const backupName = [swapBackupName, `${DB_NAME}.bak`, newestMovedAside]
+                const backupName = [`${DB_NAME}.bak`, newestMovedAside]
                     .filter(isDefined)
                     .find(name => new File(DATABASE_DIRECTORY, name).exists);
 
-                if (!isDefined(backupName)) {
-                    return;
+                if (isDefined(backupName)) {
+                    yield* restoreBackup(backupName);
                 }
-
-                yield* Effect.forEach(
-                    ['-wal', '-shm', '-journal', ''],
-                    suffix => {
-                        const backup = new File(DATABASE_DIRECTORY, `${backupName}${suffix}`);
-
-                        return backup.exists ? restoreAsLiveDatabase(backup, suffix) : Effect.void;
-                    },
-                    { discard: true }
-                );
-            }).pipe(Effect.catchDefect(cause => Effect.fail(DatabaseOpenError.make({ cause }))));
+            }).pipe(Effect.catchDefect(failOpen));
 
         const openConnections = (databaseKey: string | null, connectionScope: Scope.Scope) =>
             Effect.gen(function* () {
@@ -114,15 +122,26 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
         }
 
         const isLiveBeforeRecovery = new File(DATABASE_DIRECTORY, DB_NAME).exists;
-        const [pendingSwap, storedKey] = yield* Effect.all([databaseSwapService.read, readDatabaseKey], { concurrency: 'unbounded' });
+        const [swap, storedKey] = yield* Effect.all([databaseSwapService.read, readDatabaseKey], { concurrency: 'unbounded' });
+        const pendingSwap =
+            !isLiveBeforeRecovery && swap?.wasOriginalMissing === true
+                ? yield* databaseSwapService.end.pipe(Effect.catchDefect(failOpen), Effect.as(null))
+                : swap;
 
-        yield* recoverInterruptedRestore.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
-        yield* recoverMissingDatabase(pendingSwap?.backupName ?? null);
+        yield* recoverDatabase(pendingSwap?.backupName ?? null);
 
         const finishedSwap =
-            isLiveBeforeRecovery && isDefined(pendingSwap) && new File(DATABASE_DIRECTORY, pendingSwap.backupName).exists
+            isLiveBeforeRecovery &&
+            isDefined(pendingSwap) &&
+            (pendingSwap.wasOriginalMissing === true || new File(DATABASE_DIRECTORY, pendingSwap.backupName).exists)
                 ? pendingSwap
                 : null;
+        const discardSwap = databaseSwapService.end.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
+
+        if (isDefined(pendingSwap) && !isDefined(finishedSwap)) {
+            yield* discardSwap;
+        }
+
         const openWithStoredKey = openConnections(storedKey, scope);
         const { writer, readerPrimary, readerSecondary, databaseKey } = yield* isDefined(finishedSwap)
             ? Effect.flatMap(Scope.fork(scope), swapScope =>
@@ -132,11 +151,11 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
 
         if (isDefined(finishedSwap) && databaseKey === finishedSwap.key) {
             if (finishedSwap.isImport || databaseKey !== storedKey) {
-                yield* databaseSwapService.commit(finishedSwap);
+                yield* databaseSwapService.commit(finishedSwap).pipe(Effect.catchDefect(failOpen));
             }
             yield* databaseSwapService.cleanup(finishedSwap);
-        } else if (isDefined(pendingSwap)) {
-            yield* databaseSwapService.end.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
+        } else if (isDefined(finishedSwap)) {
+            yield* discardSwap;
         }
 
         yield* applyPragmas(writer, [

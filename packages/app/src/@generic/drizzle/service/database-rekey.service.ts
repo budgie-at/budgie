@@ -15,7 +15,6 @@ import { isDefined } from '@rnw-community/shared';
 
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
 import { DATABASE_LOCATION } from '../constant/database-location.constant';
-import { DB_NAME } from '../constant/db-name.constant';
 import { REPLACED_DATABASE_PREFIX } from '../constant/replaced-database-prefix.constant';
 import { DatabaseLifecycleOperationEnum } from '../enum/database-lifecycle-operation.enum';
 import { deleteDatabaseFiles } from '../utils/delete-database-files.util';
@@ -115,9 +114,6 @@ export class DatabaseRekeyService extends Context.Service<DatabaseRekeyService>(
                 cleanup: databaseSwapService.cleanup(swap),
                 end: databaseSwapService.end
             });
-            yield* Effect.sync(() => {
-                deleteDatabaseFiles(new File(DATABASE_DIRECTORY, `${DB_NAME}.bak`).uri);
-            }).pipe(Effect.catchDefect(() => Effect.void));
         }, Effect.uninterruptible);
 
         const exportFromDatabaseFile = Effect.fn('DatabaseRekeyService.exportFromDatabaseFile')(function* (

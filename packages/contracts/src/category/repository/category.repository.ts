@@ -133,7 +133,7 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
 
                         return db
                             .delete(CategoryEntityTable)
-                            .where(and(eq(CategoryEntityTable.id, id), notExists(linkedEntries)))
+                            .where(and(eq(CategoryEntityTable.id, id), isOwnRow(CategoryEntityTable), notExists(linkedEntries)))
                             .returning({ id: CategoryEntityTable.id });
                     });
 
@@ -172,11 +172,13 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                 fromCategoryId: number,
                 toCategoryId: number
             ) {
+                const { id, syncZone, deletedAt } = CategoryEntityTable;
+                const { categoryId, syncZone: entryZone } = TransactionEntryEntityTable;
                 const categories = yield* Db.query(db =>
                     db
-                        .select({ syncZone: CategoryEntityTable.syncZone })
+                        .select({ syncZone })
                         .from(CategoryEntityTable)
-                        .where(and(inArray(CategoryEntityTable.id, [fromCategoryId, toCategoryId]), isNull(CategoryEntityTable.deletedAt)))
+                        .where(and(inArray(id, [fromCategoryId, toCategoryId]), isOwnRow(CategoryEntityTable), isNull(deletedAt)))
                 );
 
                 if (categories.length !== 2 || categories[0].syncZone !== categories[1].syncZone) {
@@ -187,7 +189,7 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                     db
                         .update(TransactionEntryEntityTable)
                         .set({ categoryId: toCategoryId })
-                        .where(eq(TransactionEntryEntityTable.categoryId, fromCategoryId))
+                        .where(and(eq(categoryId, fromCategoryId), eq(entryZone, categories[0].syncZone)))
                 );
             }),
             truncateOwnCustom: Db.query(db =>

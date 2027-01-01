@@ -14,7 +14,6 @@ import { DatabaseLifecycleService } from '../src/@generic/drizzle/service/databa
 import { DatabaseRekeyService } from '../src/@generic/drizzle/service/database-rekey.service';
 import { resolveBackupFile } from '../src/@generic/drizzle/utils/resolve-backup-file.util';
 import { restoreDatabaseFromPickedBackup } from '../src/@generic/drizzle/utils/restore-database-from-picked-backup.util';
-import { cloudSyncStateStoreLayer } from '../src/cloud-sync/layer/cloud-sync-state-store.layer';
 import { DatabaseImportService } from '../src/import/service/database-import.service';
 
 import { resetStorage, storage } from './fixture/expo-file-system-fake';
@@ -25,7 +24,8 @@ import { inertDbLayer } from './fixture/inert-db-layer';
 const backup = vi.hoisted(() => ({
     lastCreatedAt: 0,
     quickCheck: vi.fn<(sql: string) => readonly unknown[]>(),
-    zipSuffix: '',
+    databasePath: 'folder/backup.db',
+    relatedPath: '',
     sidecarSize: 1,
     unzip: vi.fn(() => Promise.resolve())
 }));
@@ -52,8 +52,7 @@ vi.mock('../src/@generic/drizzle/utils/open-sqlite-client.util', async () => {
 });
 vi.mock('../src/@generic/drizzle/utils/read-database-key.util', () => import('./fixture/backup-file-fake'));
 vi.mock('react-native-zip-archive', () => ({
-    listContents: () =>
-        Promise.resolve([{ path: 'folder/backup.db' }, { path: `folder/backup.db${backup.zipSuffix}`, size: backup.sidecarSize }]),
+    listContents: () => Promise.resolve([{ path: backup.databasePath }, { path: backup.relatedPath, size: backup.sidecarSize }]),
     unzip: backup.unzip
 }));
 vi.mock('../src/@generic/utils/reload-app.util', () => import('./fixture/reload-app-fake'));
@@ -80,7 +79,7 @@ vi.mock('expo-file-system', async () => {
 
             open() {
                 return {
-                    readBytes: () => Promise.resolve(isNotEmptyString(backup.zipSuffix) ? [0x50, 0x4b, 0x03, 0x04] : []),
+                    readBytes: () => Promise.resolve(isNotEmptyString(backup.relatedPath) ? [0x50, 0x4b, 0x03, 0x04] : []),
                     close: emptyFn
                 };
             }
@@ -103,7 +102,8 @@ describe('restore candidate validation', () => {
     beforeEach(() => {
         resetStorage();
         secrets.clear();
-        backup.zipSuffix = '';
+        backup.databasePath = 'folder/backup.db';
+        backup.relatedPath = '';
         backup.sidecarSize = 1;
         backup.unzip.mockClear();
         backup.lastCreatedAt = newestCreatedAt;
@@ -150,7 +150,7 @@ describe('restore candidate validation', () => {
 
     it.effect.each(['-wal', '-journal'])('extracts the database from a ZIP with an empty %s file', suffix =>
         Effect.gen(function* () {
-            backup.zipSuffix = suffix;
+            backup.relatedPath = `folder/backup.db${suffix}`;
             backup.sidecarSize = 0;
             yield* resolveBackupFile('backup');
 
@@ -158,14 +158,50 @@ describe('restore candidate validation', () => {
         }).pipe(Effect.scoped)
     );
 
-    it.effect.each(['-wal', '-journal'])('refuses a ZIP that would extract a database without its %s file', suffix =>
+    it.effect('keeps the original ZIP selector when the database path has redundant separators', () =>
         Effect.gen(function* () {
-            backup.zipSuffix = suffix;
+            backup.databasePath = './folder//.\\backup.db';
+            backup.relatedPath = '__MACOSX/._backup.db';
+
+            expect(yield* resolveBackupFile('backup')).toBe('cache/backup-extract-0/folder/backup.db');
+            expect(backup.unzip).toHaveBeenCalledWith('backup', 'cache/backup-extract-0', [backup.databasePath]);
+        }).pipe(Effect.scoped)
+    );
+
+    it.effect.each([
+        'folder/backup.db-wal',
+        'folder/backup.db-journal',
+        './folder/backup.db-wal',
+        'folder//backup.db-journal',
+        'folder\\backup.db-wal',
+        'folder/./backup.db-journal'
+    ])('refuses a ZIP that would extract a database without %s', path =>
+        Effect.gen(function* () {
+            backup.relatedPath = path;
             const service = yield* DatabaseImportService;
 
             expect(yield* Effect.flip(service.canOpenBackup('backup', null))).toMatchObject({ _tag: 'DatabaseIntegrityError' });
+            expect(backup.unzip).not.toHaveBeenCalled();
             expect(Object.fromEntries(storage.files)).toEqual({ 'documents/SQLite/budgie.db': 'database', backup: 'backup' });
         }).pipe(Effect.provide([importLayer, Reactivity.layer]))
+    );
+
+    it.effect.each([
+        'folder/backup.db',
+        './folder//backup.db',
+        'folder\\backup.db\\child',
+        'other.db',
+        'folder/../folder/backup.db-wal',
+        '..\\folder\\backup.db-journal',
+        '/folder/backup.db-wal',
+        'C:\\folder\\backup.db-journal'
+    ])('rejects unsafe or ambiguous archive entry %s before extraction', path =>
+        Effect.gen(function* () {
+            backup.relatedPath = path;
+
+            expect(yield* Effect.flip(resolveBackupFile('backup'))).toMatchObject({ _tag: 'DatabaseIntegrityError' });
+            expect(backup.unzip).not.toHaveBeenCalled();
+        }).pipe(Effect.scoped)
     );
 
     it.effect('refuses a raw backup with a nonempty rollback journal before staging', () =>
@@ -206,6 +242,8 @@ describe('restore candidate validation', () => {
                 expect(storage.files.get('documents/SQLite/budgie.db-journal')).toBe('live-journal');
             } else {
                 yield* restoreDatabaseFromPickedBackup();
+                expect(secrets.has('database_swap')).toBe(false);
+                expect(storage.files.get('documents/SQLite/budgie.db.unopenable-0')).toBe('database');
                 expect(storage.files.get('documents/SQLite/budgie.db.unopenable-0-wal')).toBe('live-wal');
                 expect(storage.files.get('documents/SQLite/budgie.db.unopenable-0-journal')).toBe('live-journal');
                 expect(storage.files.has('documents/SQLite/budgie.db-journal')).toBe(false);
@@ -215,7 +253,7 @@ describe('restore candidate validation', () => {
             expect(backup.quickCheck).toHaveBeenCalledWith('PRAGMA quick_check(1)');
             expect(storage.files.get('documents/SQLite/budgie.db')).toBe(invalid ? 'database' : 'backup+changes');
             expect([...storage.files.keys()].some(path => path.includes('restore-probe'))).toBe(false);
-        }).pipe(Effect.scoped, Effect.provide([cloudSyncStateStoreLayer, Reactivity.layer]))
+        }).pipe(Effect.scoped, Effect.provide(importDependenciesLayer))
     );
 
     it.effect.each(['budgie.db-journal', 'restore-probe.db', 'missing probe'])(
@@ -243,7 +281,7 @@ describe('restore candidate validation', () => {
                 expect(backup.quickCheck).toHaveBeenCalledTimes(1);
                 expect(Object.fromEntries(storage.files)).toEqual(original);
                 expect(Object.fromEntries(secrets)).toEqual({ user_pin: 'previous-pin' });
-            }).pipe(Effect.provide([cloudSyncStateStoreLayer, Reactivity.layer]))
+            }).pipe(Effect.provide(importDependenciesLayer))
     );
 
     it.effect('is refused before an iCloud backup is converted', () =>
@@ -263,6 +301,6 @@ describe('restore candidate validation', () => {
 
             expect(error).toMatchObject({ _tag: 'UnsupportedBackupError', isFromNewerVersion: true });
             expect(storage.files.get('documents/SQLite/budgie.db')).toBe('database');
-        }).pipe(Effect.provide([cloudSyncStateStoreLayer, Reactivity.layer]))
+        }).pipe(Effect.provide(importDependenciesLayer))
     );
 });

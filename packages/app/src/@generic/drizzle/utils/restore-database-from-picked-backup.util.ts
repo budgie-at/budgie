@@ -6,10 +6,11 @@ import { File } from 'expo-file-system';
 
 import { isNotEmptyString } from '@rnw-community/shared';
 
-import { IMPORTED_CLOUD_SYNC_STATE } from '../../../cloud-sync/constant/imported-cloud-sync-state.constant';
 import { reloadApp } from '../../utils/reload-app.util';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
+import { DB_NAME } from '../constant/db-name.constant';
 import { UNOPENABLE_DATABASE_PREFIX } from '../constant/unopenable-database-prefix.constant';
+import { DatabaseSwapService } from '../service/database-swap.service';
 
 import { readDatabaseKey } from './read-database-key.util';
 import { replaceDatabaseFiles } from './replace-database-files.util';
@@ -19,6 +20,8 @@ import { verifyStagedDatabase } from './verify-staged-database.util';
 const probeDatabaseName = 'restore-probe.db';
 
 const replaceDatabaseFromUri = Effect.fn('restoreDatabaseFromPickedBackup.replaceDatabaseFromUri')(function* (sourceUri: string) {
+    const databaseSwapService = yield* DatabaseSwapService;
+    yield* databaseSwapService.ensureIdle;
     yield* stageBackupFile(sourceUri, probeDatabaseName);
     const databaseKey = yield* readDatabaseKey;
     yield* verifyStagedDatabase(probeDatabaseName, databaseKey);
@@ -26,13 +29,21 @@ const replaceDatabaseFromUri = Effect.fn('restoreDatabaseFromPickedBackup.replac
     const cloudSyncStateStore = yield* CloudSyncStateStore;
     const previousState = yield* cloudSyncStateStore.read;
     const probePath = new File(DATABASE_DIRECTORY, probeDatabaseName).uri;
-    const unopenablePath = new File(DATABASE_DIRECTORY, `${UNOPENABLE_DATABASE_PREFIX}${yield* Clock.currentTimeMillis}`).uri;
+    const backupName = `${UNOPENABLE_DATABASE_PREFIX}${yield* Clock.currentTimeMillis}`;
+    const swap = {
+        key: databaseKey,
+        backupName,
+        isImport: true,
+        ...(!new File(DATABASE_DIRECTORY, DB_NAME).exists && { wasOriginalMissing: true })
+    };
 
-    yield* cloudSyncStateStore.update(IMPORTED_CLOUD_SYNC_STATE).pipe(
-        Effect.andThen(replaceDatabaseFiles(probePath, unopenablePath)),
-        Effect.onError(() => cloudSyncStateStore.update(previousState)),
-        Effect.uninterruptible
-    );
+    yield* replaceDatabaseFiles(probePath, new File(DATABASE_DIRECTORY, backupName).uri, {
+        begin: databaseSwapService.begin(swap),
+        commit: databaseSwapService.commit(swap),
+        rollback: cloudSyncStateStore.update(previousState),
+        cleanup: databaseSwapService.cleanup(swap),
+        end: databaseSwapService.end
+    }).pipe(Effect.uninterruptible);
 }, Effect.scoped);
 
 export const restoreDatabaseFromPickedBackup = Effect.fn('restoreDatabaseFromPickedBackup')(function* () {

@@ -14,6 +14,8 @@ import { PIN_SECURE_STORE_OPTIONS } from '../../../auth/constant/pin-secure-stor
 import { IMPORTED_CLOUD_SYNC_STATE } from '../../../cloud-sync/constant/imported-cloud-sync-state.constant';
 import { cloudSyncStateStoreLayer } from '../../../cloud-sync/layer/cloud-sync-state-store.layer';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
+import { DB_NAME } from '../constant/db-name.constant';
+import { REPLACED_DATABASE_PREFIX } from '../constant/replaced-database-prefix.constant';
 import { DatabaseIntegrityError } from '../error/database-integrity.error';
 import { deleteDatabaseFiles } from '../utils/delete-database-files.util';
 import { persistDatabaseKey } from '../utils/persist-database-key.util';
@@ -25,7 +27,8 @@ export class DatabaseSwapService extends Context.Service<DatabaseSwapService>()(
         const DatabaseSwapSchema = Schema.Struct({
             key: Schema.NullOr(Schema.String),
             backupName: Schema.String,
-            isImport: Schema.Boolean
+            isImport: Schema.Boolean,
+            wasOriginalMissing: Schema.optionalKey(Schema.Boolean)
         });
         const DatabaseSwapJsonSchema = Schema.fromJsonString(DatabaseSwapSchema);
         const read = Effect.promise(() => SecureStore.getItemAsync(swapKey, PIN_SECURE_STORE_OPTIONS)).pipe(
@@ -53,13 +56,17 @@ export class DatabaseSwapService extends Context.Service<DatabaseSwapService>()(
 
                 if (swap.isImport) {
                     yield* cloudSyncStateStore.update(IMPORTED_CLOUD_SYNC_STATE);
+                    yield* begin({ ...swap, isImport: false });
                 }
             }),
             cleanup: Effect.fn('DatabaseSwapService.cleanup')(
                 function* (swap: typeof DatabaseSwapSchema.Type) {
                     yield* Effect.sync(() => {
-                        deleteDatabaseFiles(new File(DATABASE_DIRECTORY, swap.backupName).uri);
-                    }).pipe(Effect.tapDefect(() => (swap.isImport ? begin({ ...swap, isImport: false }) : Effect.void)));
+                        deleteDatabaseFiles(new File(DATABASE_DIRECTORY, `${DB_NAME}.bak`).uri);
+                        if (swap.backupName.startsWith(REPLACED_DATABASE_PREFIX)) {
+                            deleteDatabaseFiles(new File(DATABASE_DIRECTORY, swap.backupName).uri);
+                        }
+                    });
                     yield* end;
                 },
                 effect => logAndContinue(effect)
