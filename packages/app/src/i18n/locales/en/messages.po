@@ -5459,6 +5459,10 @@ msgstr "Exchange rate: {rateLabel}"
 msgid "excl. distributions"
 msgstr "excl. distributions"
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Expected in the next 14 days"
+msgstr "Expected in the next 14 days"
+
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 msgid "Expected income"
@@ -7130,10 +7134,6 @@ msgstr "Monthly average"
 #: src/budget/constant/budget-period-title-label.constant.ts
 msgid "Monthly budget"
 msgstr "Monthly budget"
-
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
-msgid "Monthly equivalents"
-msgstr "Monthly equivalents"
 
 #: src/runway/component/runway-history-chart/runway-history-chart.tsx
 msgid "Monthly history"

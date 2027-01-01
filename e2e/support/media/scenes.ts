@@ -634,6 +634,7 @@ export const SCENES: Readonly<Record<string, Scene>> = {
             await b.expectId(ctx, 'FinanceChat.EmptyState', 10_000);
         }
     },
+    'finance-chat-categories-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 0, 'Amounts.SPENDING_SUMMARY') },
     'finance-chat-answer-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 1, 'Amounts.BUDGET_STATUS') },
     'finance-chat-bills-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 2, 'Amounts.RECURRING_CHARGES') },
     'finance-chat-months-1': { smoke: false, run: ctx => showFinanceChatAnswer(ctx, 3, 'Months') },

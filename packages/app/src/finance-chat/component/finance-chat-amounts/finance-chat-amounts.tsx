@@ -25,7 +25,7 @@ export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
         <View className="mt-[12px] gap-y-md" testID={FinanceChatSelector.Amounts(tool)}>
             {tool === FinanceChatToolEnum.RECURRING_CHARGES ? (
                 <Text className="text-secondary-foreground text-[13px]" maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
-                    <Trans>Monthly equivalents</Trans>
+                    <Trans>Expected in the next 14 days</Trans>
                 </Text>
             ) : null}
             {rows.slice(0, MAX_ROWS).map((row, index) => (

@@ -5458,6 +5458,10 @@ msgstr "Wechselkurs: {rateLabel}"
 msgid "excl. distributions"
 msgstr "ohne Ausschüttungen"
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Expected in the next 14 days"
+msgstr "In den nächsten 14 Tagen erwartet"
+
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 msgid "Expected income"
@@ -7129,10 +7133,6 @@ msgstr "Monatsdurchschnitt"
 #: src/budget/constant/budget-period-title-label.constant.ts
 msgid "Monthly budget"
 msgstr "Monatsbudget"
-
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
-msgid "Monthly equivalents"
-msgstr "Umgerechnet pro Monat"
 
 #: src/runway/component/runway-history-chart/runway-history-chart.tsx
 msgid "Monthly history"

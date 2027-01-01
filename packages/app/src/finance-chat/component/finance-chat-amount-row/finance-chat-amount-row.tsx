@@ -8,6 +8,7 @@ import { ProtectedText } from '../../../@generic/component/protected-text/protec
 import { BudgetLimitBar } from '../../../budget/components/budget-limit-bar/budget-limit-bar';
 import { BudgetNamedProgressRowHeader } from '../../../budget/components/budget-named-progress-row-header/budget-named-progress-row-header';
 import { useDisplayFormatDigits } from '../../../i18n/hook/use-display-format-digits.hook';
+import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 
 import type { FinanceChatVisualAmountInterface } from '@budgie/finance-chat';
 
@@ -19,6 +20,7 @@ interface Props {
 export const FinanceChatAmountRow = ({ row, symbol }: Props) => {
     const { t } = useLingui();
     const formatDigits = useDisplayFormatDigits();
+    const { formatMonthAndDay } = useFormatDate();
 
     const title = row.title ?? t`Other`;
 
@@ -35,9 +37,12 @@ export const FinanceChatAmountRow = ({ row, symbol }: Props) => {
 
     return (
         <View className="flex-row items-baseline justify-between gap-x-md">
-            <Text numberOfLines={1} className="shrink text-sm font-medium text-primary">
+            <Text numberOfLines={1} className="flex-1 text-sm font-medium text-primary">
                 {title}
             </Text>
+            {isDefined(row.dueDate) ? (
+                <Text className="text-sm text-secondary-foreground">{formatMonthAndDay(row.dueDate)}</Text>
+            ) : null}
             <ProtectedText className="text-sm font-semibold tabular-nums text-primary">
                 {formatDigits(convertFromMicroUnits(row.amount), symbol)}
             </ProtectedText>

@@ -5458,6 +5458,10 @@ msgstr "Taux de change : {rateLabel}"
 msgid "excl. distributions"
 msgstr "hors distributions"
 
+#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+msgid "Expected in the next 14 days"
+msgstr "Paiements prévus dans les 14 prochains jours"
+
 #: src/budget/components/budget-limit-source-field/budget-limit-source-field.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 msgid "Expected income"
@@ -7129,10 +7133,6 @@ msgstr "Moyenne mensuelle"
 #: src/budget/constant/budget-period-title-label.constant.ts
 msgid "Monthly budget"
 msgstr "Budget mensuel"
-
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
-msgid "Monthly equivalents"
-msgstr "Équivalents mensuels"
 
 #: src/runway/component/runway-history-chart/runway-history-chart.tsx
 msgid "Monthly history"
