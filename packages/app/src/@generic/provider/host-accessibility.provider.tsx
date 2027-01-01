@@ -11,7 +11,7 @@ export const HostAccessibilityProvider = ({ children }: PropsWithChildren) => {
 
     return (
         <HostAccessibilityContext value={hostAccessibility}>
-            <View className="flex-1" accessibilityElementsHidden={isNotEmptyArray(layers)}>
+            <View className="flex-1" collapsable={false} accessibilityElementsHidden={isNotEmptyArray(layers)}>
                 {children}
             </View>
         </HostAccessibilityContext>

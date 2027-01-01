@@ -13,7 +13,7 @@ export default function CategoryFormModal() {
     };
 
     return (
-        <View className="flex-1" accessibilityElementsHidden={isCovered}>
+        <View className="flex-1" collapsable={false} accessibilityElementsHidden={isCovered}>
             <CategoryForm
                 category={currentParams?.category}
                 defaultTitle={currentParams?.defaultTitle}

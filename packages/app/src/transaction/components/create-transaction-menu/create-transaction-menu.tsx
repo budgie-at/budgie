@@ -270,7 +270,7 @@ export const CreateTransactionMenu = ({ isOpen, onClose, triggerRef, accountId, 
                         />
                     </CreateMenuReveal>
 
-                    <View className={closeButtonClassName}>
+                    <View className={closeButtonClassName} collapsable={false}>
                         <CreateMenuCloseButton progress={progress} onPress={handleDismiss} />
                     </View>
                 </View>

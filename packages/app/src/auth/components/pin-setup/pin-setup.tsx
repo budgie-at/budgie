@@ -64,7 +64,7 @@ export const PinSetup = ({ mode }: Props) => {
                 <View className="size-[40px]" />
             </View>
 
-            <View className="flex-1 px-5xl" accessibilityElementsHidden={state.isSealing}>
+            <View className="flex-1 px-5xl" collapsable={false} accessibilityElementsHidden={state.isSealing}>
                 {isBiometricStep ? (
                     <BiometricConfiguration isLoading={state.isLoading} error={state.error} onSubmit={saveAndContinue} />
                 ) : (
