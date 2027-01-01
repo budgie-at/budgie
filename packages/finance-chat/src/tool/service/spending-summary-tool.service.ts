@@ -79,22 +79,6 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             ) => Effect.Effect<readonly SpendingGroupInterface[], DbError, Db>
         >;
 
-        const loadFilteredMerchants = (
-            kind: SpendingKindEnum,
-            filters: TransactionFilterInterface,
-            context: FinanceToolContextInterface,
-            searchText: string | null | undefined
-        ) =>
-            loadGroups[FinanceGroupByEnum.MERCHANT](kind, filters, context).pipe(
-                Effect.map(merchants => {
-                    const matches = isNotEmptyString(searchText)
-                        ? merchants.filter(group => isDefined(group.title) && matchesFinanceName(group.title, searchText))
-                        : merchants;
-
-                    return matches.every(group => group.isValued) ? matches : null;
-                })
-            );
-
         const loadBreakdown = Effect.fnUntraced(function* (
             args: typeof argumentsSchema.Type,
             context: FinanceToolContextInterface,
@@ -106,6 +90,32 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             const filterText = args.filter?.trim();
             const merchantText = groupBy === FinanceGroupByEnum.MERCHANT ? filterText : outcome.unmatchedName;
             const isMerchantFilter = isNotEmptyString(merchantText);
+            const loadFilteredMerchants = (filters: TransactionFilterInterface, searchText: string | null | undefined) =>
+                loadGroups[FinanceGroupByEnum.MERCHANT](kind, filters, context).pipe(
+                    Effect.map(merchants => {
+                        const needle = searchText?.toLocaleLowerCase();
+
+                        if (groupBy === FinanceGroupByEnum.MERCHANT && isNotEmptyString(needle)) {
+                            const exact = merchants.find(group => group.title?.toLocaleLowerCase() === needle);
+
+                            if (isDefined(exact)) {
+                                return exact.isValued ? [exact] : null;
+                            }
+                        }
+
+                        const matches = merchants.filter(group => {
+                            if (!isNotEmptyString(needle)) {
+                                return true;
+                            }
+
+                            return groupBy === FinanceGroupByEnum.MERCHANT
+                                ? group.title?.toLocaleLowerCase().includes(needle)
+                                : isDefined(group.title) && matchesFinanceName(group.title, needle);
+                        });
+
+                        return matches.every(group => group.isValued) ? matches : null;
+                    })
+                );
             const merchantBreakdown = (groups: readonly SpendingGroupInterface[]) => ({
                 groups,
                 kind,
@@ -114,7 +124,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             });
 
             if (groupBy === FinanceGroupByEnum.MERCHANT || isMerchantFilter) {
-                const merchants = yield* loadFilteredMerchants(kind, outcome.filters, context, merchantText);
+                const merchants = yield* loadFilteredMerchants(outcome.filters, merchantText);
 
                 return isDefined(merchants) ? merchantBreakdown(merchants) : null;
             }
@@ -130,7 +140,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             if (isNotEmptyArray(outcome.filters.categoryIds) && isEmptyArray(groups)) {
-                const merchants = yield* loadFilteredMerchants(kind, periodFilters, context, filterText);
+                const merchants = yield* loadFilteredMerchants(periodFilters, filterText);
 
                 if (!isDefined(merchants)) {
                     return null;

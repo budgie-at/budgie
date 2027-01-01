@@ -173,6 +173,25 @@ describe('SPENDING_SUMMARY tool', () => {
         }).pipe(Effect.provide(toolLayer))
     );
 
+    it.effect('sums the entire year for the exact merchant before considering partial matches', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+
+            for (let day = 1; day <= 11; day += 1) {
+                yield* spend(euroAccount.id, 5, 'Starbucks', new Date(2026, 0, day, 12));
+            }
+            yield* spend(euroAccount.id, 900, 'Starbucks Express', juneAt(9));
+            yield* spend(euroAccount.id, 800, 'Starbuck', juneAt(10));
+
+            const result = yield* tool.run({ period: 'THIS_YEAR', groupBy: 'MERCHANT', filter: ' starbucks ' });
+
+            expect(result.resolvedNames).toEqual(['Starbucks']);
+            expect(toFieldRecord(result.summary)['total']).toBe('€55.00');
+            expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Starbucks', amount: '€55.00' }]);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
     it.effect('reports the sum of multiple matching merchants without repeating their names in the source', () =>
         Effect.gen(function* () {
             const tool = yield* SpendingSummaryTool;
