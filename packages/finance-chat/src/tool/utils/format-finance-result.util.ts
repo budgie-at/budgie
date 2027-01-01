@@ -94,8 +94,9 @@ const budget = ({ get, text, rows, starter, left }: ReturnType<typeof context>) 
     const daily = text('Per day', 'На день', 'Pro Tag', 'Par jour', 'Al día');
     const over = text('Over limit', 'Ліміт перевищено', 'Über dem Limit', 'Limite dépassée', 'Límite superado');
     const forecast = text('Projected excess', 'Прогноз перевитрати', 'Prognose über Limit', 'Dépassement prévu', 'Exceso previsto');
+    const overPace: string = BudgetPaceStatusEnum.OVER;
     const risks = rows.map(row => {
-        const warning = row('pace') === String(BudgetPaceStatusEnum.OVER) ? over : row('projected_over', forecast);
+        const warning = row('pace') === overPace ? over : row('projected_over', forecast);
 
         return warning && line(row('category'), warning, row('left', left));
     });
