@@ -11,6 +11,7 @@ import { cn } from '../../../@generic/utils/cn.util';
 import { useFormatDigits } from '../../../i18n/hook/use-format-digits.hook';
 import { RUNWAY_MINIMUM_MONTHS } from '../../constant/runway-minimum-months.constant';
 import { RunwaySelector } from '../../runway.selector';
+import { splitRunwayDuration } from '../../utils/split-runway-duration.util';
 
 import type { RunwayComputationInterface } from '../../interface/runway-computation.interface';
 
@@ -43,8 +44,9 @@ export const RunwayPill = ({ computation, currencySymbol, isAmountProtected }: P
 
     const handlePress = () => void router.push('/analytics?tab=runway');
     const formattedNet = formatDigits(convertFromMicroUnits(computation.net), currencySymbol);
-    const formattedMonths = formatDigits(Math.round(computation.runwayMonths ?? 0));
-    const label = computation.isPositive ? t`+${formattedNet} / mo` : t`≈ ${formattedMonths} mo`;
+    const { isInYears, value: duration } = splitRunwayDuration(computation.runwayMonths ?? 0);
+    const durationLabel = isInYears ? t`Over ${duration} yr left` : t`≈ ${duration} mo`;
+    const label = computation.isPositive ? t`+${formattedNet} / mo` : durationLabel;
     const displayLabel = isAmountProtected ? PROTECTED_AMOUNT_PLACEHOLDER : label;
     const { pillClassName, labelClassName, icon } = computation.isPositive ? GROWING_VARIANT : BURNING_VARIANT;
     const accessibilityLabel = isAmountProtected ? t`Runway` : label;
