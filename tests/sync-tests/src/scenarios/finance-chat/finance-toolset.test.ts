@@ -28,7 +28,7 @@ const stubModel: FinanceChatModelInterface = {
             executeTool(FinanceChatToolEnum.SPENDING_SUMMARY, '{"period":"THIS_MONTH"}').pipe(
                 Effect.tap(output => Effect.sync(() => outputs.push(output)))
             )
-        ).pipe(Stream.concat(Stream.make({ type: FinanceChatEventEnum.ANSWER_DONE as const, text: 'You spent €170.00.' })));
+        );
     },
     countTokens: text => Effect.succeed(Math.ceil(text.length / 3))
 };

@@ -53,8 +53,6 @@ export const textSnapshot = (text: string): FinanceChatModelEvent => ({ type: Fi
 
 const toolStarted = (tool: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.TOOL_STARTED, tool });
 
-export const answerDone = (text: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.ANSWER_DONE, text });
-
 export const makeTurn = (index: number, answer = `a${index}`): FinanceChatTurnInterface => ({
     question: `q${index}`,
     answer
@@ -111,9 +109,9 @@ export const runToolCalls = (calls: readonly ToolCallInterface[], executeTool: F
     );
 
 export const makeToolCallingRespond =
-    (calls: readonly ToolCallInterface[], answer: string, outputs: string[]): RespondType =>
+    (calls: readonly ToolCallInterface[], outputs: string[]): RespondType =>
     (_request, executeTool) =>
-        runToolCalls(calls, executeTool, outputs).pipe(Stream.concat(Stream.make(textSnapshot(answer), answerDone(answer))));
+        runToolCalls(calls, executeTool, outputs);
 
 export const makeServiceLayer = (scripted: ScriptedModelType, tools: readonly FinanceToolDefinitionInterface[]) =>
     FinanceChatService.layer.pipe(Layer.provide([scripted.layer, Layer.succeed(FinanceToolset, tools)]));

@@ -13,7 +13,6 @@ import { UnsupportedLanguageError } from '../src/engine/error/unsupported-langua
 
 import {
     advance,
-    answerDone,
     ASK_INPUT,
     makeScriptedModel,
     makeTurn,
@@ -86,7 +85,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
                     ? Stream.make(textSnapshot('Draft from the first attempt')).pipe(
                           Stream.concat(Stream.fail(ChatContextExceededError.make()))
                       )
-                    : Stream.make(answerDone('ok'))
+                    : Stream.empty
             );
 
             const events = yield* runAsk(scripted, [], { ...ASK_INPUT, history: [1, 2, 3, 4].map(index => makeTurn(index)) });
@@ -143,7 +142,7 @@ layer(TestDbLayer)('FinanceChatService errors', it => {
     );
 
     it.effect.each([
-        { name: 'empty', tail: Stream.make(answerDone('')) },
+        { name: 'empty', tail: Stream.empty },
         { name: 'blocked', tail: Stream.never },
         { name: 'failed', tail: Stream.fail(ChatGuardrailError.make()) }
     ])('ends the turn before the adapter tail can run: %s', ({ tail }) =>

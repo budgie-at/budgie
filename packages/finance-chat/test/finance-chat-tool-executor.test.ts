@@ -26,7 +26,7 @@ const runCalls = (calls: readonly ToolCallInterface[], runCount = { value: 0 }) 
             return makeResult();
         })
     );
-    const scripted = makeScriptedModel(makeToolCallingRespond(calls, 'done', outputs));
+    const scripted = makeScriptedModel(makeToolCallingRespond(calls, outputs));
 
     return runAsk(scripted, [tool, RECURRING_TOOL]).pipe(Effect.map(events => ({ events, outputs, runCount })));
 };

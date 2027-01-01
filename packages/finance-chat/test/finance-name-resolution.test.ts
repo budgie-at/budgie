@@ -303,7 +303,7 @@ describe('SpendingSummaryTool merchant fallback', () => {
             const result = yield* tool.run(input);
             const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
             const calls = [{ name: tool.name, argumentsJson: yield* encode(input) }];
-            const events = yield* runAsk(makeScriptedModel(makeToolCallingRespond(calls, filter, [])), [tool]);
+            const events = yield* runAsk(makeScriptedModel(makeToolCallingRespond(calls, [])), [tool]);
 
             expect(yield* encode(events)).not.toMatch(/recommend investing|999,999/u);
             const final = events.at(-1);

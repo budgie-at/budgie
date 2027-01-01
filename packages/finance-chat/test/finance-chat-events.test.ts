@@ -11,7 +11,6 @@ import { FinanceChatVisualKindEnum } from '../src/engine/enum/finance-chat-visua
 import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
 
 import {
-    answerDone,
     ASK_INPUT,
     makeScriptedModel,
     makeSource,
@@ -32,7 +31,7 @@ const runBudgetStarter = (question: string, result: FinanceToolResultInterface) 
         const tool = makeFinanceToolDefinition(FinanceChatToolEnum.BUDGET_STATUS, 'Budget', Schema.Struct({}), () =>
             Effect.succeed(result)
         );
-        const scripted = makeScriptedModel(() => Stream.make(answerDone('You spend $246.58 per day.')));
+        const scripted = makeScriptedModel(() => Stream.empty);
         const events = yield* runAsk(scripted, [tool, RECURRING_TOOL], { ...ASK_INPUT, question });
 
         expect(scripted.requests).toEqual([]);
@@ -160,7 +159,11 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             });
             const events = yield* runBudgetStarter('Am I over budget?', result);
 
-            expect(events.at(-1)).toMatchObject(answerDone(`${verdict} You’ve spent ${spent} of €100.00.${balance}`));
+            expect(events.at(-1)).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: `${verdict} You’ve spent ${spent} of €100.00.${balance}`,
+                sources: [{ tool: FinanceChatToolEnum.BUDGET_STATUS }]
+            });
         })
     );
 
@@ -178,11 +181,11 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             });
             const events = yield* runBudgetStarter('Am I on budget?', result);
 
-            expect(events.at(-1)).toMatchObject(
-                answerDone(
-                    'With $2,399.66 in expected bills, you’d be $1,806.73 over budget by January 31. You’ve spent $1,607.07 of $2,200.00.'
-                )
-            );
+            expect(events.at(-1)).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: 'With $2,399.66 in expected bills, you’d be $1,806.73 over budget by January 31. You’ve spent $1,607.07 of $2,200.00.',
+                sources: [{ tool: FinanceChatToolEnum.BUDGET_STATUS }]
+            });
         })
     );
 
@@ -215,7 +218,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
     it.effect('leaves custom budget questions available to the model', () =>
         Effect.gen(function* () {
-            const scripted = makeScriptedModel(() => Stream.make(answerDone('Which budget?')));
+            const scripted = makeScriptedModel(() => Stream.empty);
 
             yield* runAsk(scripted, [RECURRING_TOOL], { ...ASK_INPUT, question: 'Am I on budget for my holiday?' });
 
@@ -227,7 +230,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         'discards every model snapshot and falls back without a lookup: %s',
         answer =>
             Effect.gen(function* () {
-                const scripted = makeScriptedModel(() => Stream.make(textSnapshot(answer), answerDone(answer)));
+                const scripted = makeScriptedModel(() => Stream.make(textSnapshot(answer)));
 
                 expect(yield* runAsk(scripted, [])).toEqual([{ type: FinanceChatEventEnum.ANSWER_FALLBACK }]);
             })
@@ -249,7 +252,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                     })
             );
             const calls = [100, 200, 1500].map(price => ({ name: FinanceChatToolEnum.MONEY_CHECK, argumentsJson: `{"price":${price}}` }));
-            const scripted = makeScriptedModel(makeToolCallingRespond(calls, 'Price: €1,500.', outputs));
+            const scripted = makeScriptedModel(makeToolCallingRespond(calls, outputs));
             yield* runAsk(scripted, [tool], {
                 ...ASK_INPUT,
                 question: 'What about 1.500,00 €?',
@@ -269,7 +272,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 Effect.die(new Error('An ambiguous price must not reach the balance query'))
             );
             const call = { name: tool.name, argumentsJson: '{"price":900}' };
-            const scripted = makeScriptedModel(makeToolCallingRespond([call], 'Covered.', []));
+            const scripted = makeScriptedModel(makeToolCallingRespond([call], []));
             const events = yield* runAsk(scripted, [tool], { ...ASK_INPUT, question: 'Can I afford an iPhone 17 for €900?' });
 
             expect(events.at(-1)).toEqual({
@@ -290,7 +293,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 () => Effect.succeed(makeResult({ summary: [{ key: 'saved_per_month', value: '€100' }] }))
             );
             const call = { name: FinanceChatToolEnum.SAVINGS_PLAN, argumentsJson: '{"target":1200,"months":12}' };
-            const scripted = makeScriptedModel(makeToolCallingRespond([call], 'Save €100 a month.', outputs));
+            const scripted = makeScriptedModel(makeToolCallingRespond([call], outputs));
             const events = yield* runAsk(scripted, [tool], {
                 ...ASK_INPUT,
                 question: 'Wie lange dauert es, 1.200 € zu sparen?',
@@ -311,7 +314,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     it.effect('keeps verified data out of model responses and strips control tokens from source labels', () =>
         Effect.gen(function* () {
             const outputs: string[] = [];
-            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], 'done', outputs));
+            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], outputs));
 
             const tool = makeSpendingTool(() =>
                 Effect.succeed(
@@ -334,7 +337,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     it.effect('fails the stream with DbError when a tool fails', () =>
         Effect.gen(function* () {
             const failure = DbError.make({ cause: 'boom' });
-            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], 'done', []));
+            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], []));
 
             const error = yield* runAskFailure(scripted, [makeSpendingTool(() => failure)]);
 
@@ -345,7 +348,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
     it.effect('runs tools against the Db provided to ask', () =>
         Effect.gen(function* () {
             const callerDb = yield* Db;
-            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], 'done', []));
+            const scripted = makeScriptedModel(makeToolCallingRespond([VALID_CALL], []));
             const tool = makeSpendingTool(() =>
                 Effect.map(Db, toolDb => makeResult({ resolvedNames: [toolDb === callerDb ? 'same-db' : 'other-db'] }))
             );
