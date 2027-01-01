@@ -118,7 +118,34 @@ describe('todayAtom', () => {
             setSystemTime(new Date(2027, 0, 1, 9, 0));
             appState.emit('active');
             yield* settle;
-            expect(registry.get(todayAtom)).toEqual(new Date(2027, 0, 1, 9, 0));
+            expect(registry.get(todayAtom).date).toEqual(new Date(2027, 0, 1, 9, 0));
+        })
+    );
+
+    it.live('changes the date when a new time zone moves the local day', () =>
+        Effect.gen(function* () {
+            yield* Effect.acquireRelease(
+                Effect.sync(() => void setSystemTime(new Date('2027-01-01T04:30:00Z'))),
+                () =>
+                    Effect.sync(() => {
+                        process.env.TZ = 'America/New_York';
+                        setSystemTime();
+                    })
+            );
+
+            const registry = AtomRegistry.make();
+            yield* Effect.acquireRelease(
+                Effect.sync(() => registry.mount(todayAtom)),
+                unmount => Effect.sync(unmount)
+            );
+            yield* settle;
+            const first = registry.get(todayAtom);
+
+            process.env.TZ = 'Europe/London';
+            setSystemTime(new Date('2027-01-01T04:45:00Z'));
+            appState.emit('active');
+            yield* settle;
+            expect(registry.get(todayAtom)).not.toBe(first);
         })
     );
 });
