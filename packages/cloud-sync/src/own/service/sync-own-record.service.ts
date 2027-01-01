@@ -62,7 +62,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const batchSize = 500;
         const sharingRecordType = 'Sharing';
         const accountType: string = SyncRecordTypeEnum.ACCOUNT;
-        const linkedUnits = new Set<string>([SYNC_UNIT.CORE, SYNC_UNIT.CATEGORY, SYNC_UNIT.INTO]);
+        const linkedUnits = new Set<string>([SYNC_UNIT.CORE, SYNC_UNIT.CATEGORY, SYNC_UNIT.INTO, SYNC_UNIT.GONE]);
         const userUnits = new Set<string>([SYNC_UNIT.GONE, SYNC_UNIT.INTO, ...Object.keys(SYNC_CLAIM_NAMES)]);
 
         const pickLaterSyncUnits = (doc: SyncDocType, other: SyncDocType): SyncDocType =>
@@ -83,7 +83,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
         const isSameSyncUnit = (unit: string, value: EncodedSyncFieldsType = {}, other: EncodedSyncFieldsType = {}): boolean =>
             unit === SYNC_UNIT.GONE
-                ? isDefined(value['deletedAt']) === isDefined(other['deletedAt'])
+                ? isDefined(value['deletedAt']) === isDefined(other['deletedAt']) &&
+                  (value['isRemoved'] !== true || other['isRemoved'] === true)
                 : Equal.equals(toComparable(value), toComparable(other));
 
         const readLimitChoice = (value: EncodedSyncFieldsType) => [
@@ -188,9 +189,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
         const findNeighbours = Effect.fnUntraced(function* (recordType: SyncAggregateRecordType, syncIds: readonly string[]) {
             const links = recordType === SyncRecordTypeEnum.TRANSACTION ? yield* docRepository.findLinks(syncIds) : [];
             const linked = [...new Set([...syncIds, ...links.flatMap(({ source, parent }) => [source, parent])])];
-            const { docs } = yield* docRepository.findGroup(linked);
+            const { docs, accounts } = yield* docRepository.findGroup(linked);
 
-            return { syncIds: [...new Set([...linked, ...docs.keys()])], links, docs };
+            return { syncIds: [...new Set([...linked, ...docs.keys()])], links, docs, accounts };
         });
 
         const findWholeGroup = Effect.fnUntraced(function* (recordType: SyncAggregateRecordType, start: readonly string[]) {
@@ -248,7 +249,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
 
             const now = yield* Clock.currentTimeMillis;
             const device = yield* getDevice;
-            const { syncIds, links, docs } = yield* findWholeGroup(
+            const { syncIds, links, docs, accounts } = yield* findWholeGroup(
                 recordType,
                 batch.map(({ syncId }) => syncId)
             );
@@ -268,11 +269,21 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const missing = yield* docRepository.findMissingIds(
                 pending.flatMap(({ syncId }) => Object.values(project(syncId)).flatMap(listSyncReferences))
             );
+            const readArchiveDate = (line: EncodedSyncFieldsType) =>
+                Number(accounts.get(`${line['accountSyncId']}`)?.[SYNC_UNIT.GONE]?.[0]['deletedAt']);
             const readUnits = (syncId: string, row: SyncRowStateInterface) => {
-                const doc = docs.get(syncId);
+                const doc = docs.get(syncId) ?? {};
                 const expected = project(syncId);
                 const waitingSources = graph.listSources(syncId).filter(source => held.has(source) && !row.sources.includes(source));
-                const isMerge = isDefined(doc?.[SYNC_UNIT.CORE]) ? isNotEmptyArray(listMergeSources(doc)) : !row.isFold;
+                const isMerge = isDefined(doc[SYNC_UNIT.CORE]) ? isNotEmptyArray(listMergeSources(doc)) : !row.isFold;
+                const isRemoved =
+                    recordType === SyncRecordTypeEnum.TRANSACTION &&
+                    isDefined(row.fields['deletedAt']) &&
+                    isDefined(expected[SYNC_UNIT.GONE]?.['deletedAt']) === isSyncDocGone(doc) &&
+                    doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] !== true &&
+                    !readSyncLines(row.fields['entries']).some(
+                        line => isDefined(line['deletedAt']) && !(Number(row.fields['deletedAt']) < readArchiveDate(line))
+                    );
                 const units = {
                     ...Object.fromEntries(
                         Object.entries(expected)
@@ -282,7 +293,8 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     ...splitSyncUnits(recordType, row.fields, {
                         type: row.type,
                         sources: isMerge ? [...row.sources, ...waitingSources] : []
-                    })
+                    }),
+                    ...(isRemoved && { [SYNC_UNIT.GONE]: { deletedAt: row.fields['deletedAt'], isRemoved } })
                 };
 
                 return Object.fromEntries(
@@ -298,6 +310,21 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                         return [unit, isSameWaitingParent ? expected[unit] : kept];
                     })
                 );
+            };
+            const isArchivedWithAccount = (line: EncodedSyncFieldsType) => Number(line['deletedAt']) >= readArchiveDate(line);
+            const omitArchive = (edit: SyncDocType): SyncDocType => {
+                const { [SYNC_UNIT.CORE]: core, [SYNC_UNIT.GONE]: gone, ...units } = edit;
+                const lines = readSyncLines(core?.[0]['entries']);
+                const isHidden = lines.some(isArchivedWithAccount) && lines.every(line => isDefined(line['deletedAt']));
+                const entries = lines.map(line => omitSyncFields(line, isArchivedWithAccount(line) ? ['deletedAt'] : []));
+
+                return isDefined(core) && isHidden
+                    ? {
+                          ...units,
+                          [SYNC_UNIT.CORE]: [{ ...core[0], entries: JSON.stringify(entries) }, core[1]],
+                          ...(gone?.[0]['isRemoved'] === true && { [SYNC_UNIT.GONE]: gone })
+                      }
+                    : edit;
             };
             const listChangedUnits = (syncId: string, actual: Readonly<Record<string, EncodedSyncFieldsType>>) => {
                 const marked = docs.has(syncId) ? marks.get(syncId) : [];
@@ -329,20 +356,16 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                     const isUser =
                         recordType !== SyncRecordTypeEnum.TRANSACTION ||
                         actual['updatedBy']?.['updatedBy'] === TransactionUpdatedByEnum.USER;
-                    const isEmptied = recordType === SyncRecordTypeEnum.TRANSACTION && !isDefined(actual[SYNC_UNIT.CORE]['entries']);
-                    const signed = Object.fromEntries(
-                        listChangedUnits(syncId, actual).map(([unit, value]) => [
-                            unit,
-                            unit === SYNC_UNIT.GONE && isEmptied && isDefined(value['deletedAt']) ? { ...value, isRemoved: true } : value
-                        ])
-                    );
+                    const changed = Object.fromEntries(listChangedUnits(syncId, actual));
 
-                    edits.set(syncId, pickLaterSyncUnits(stampSyncUnits(signed, doc, { isUser, now, device }), doc));
+                    edits.set(syncId, pickLaterSyncUnits(stampSyncUnits(changed, doc, { isUser, now, device }), doc));
                 } else if (marks.has(syncId) && docs.has(syncId) && doc[SYNC_UNIT.GONE]?.[0]['isRemoved'] !== true) {
-                    edits.set(
-                        syncId,
-                        stampSyncUnits({ [SYNC_UNIT.GONE]: { deletedAt: now, isRemoved: true } }, doc, { isUser: true, now, device })
-                    );
+                    const removed = {
+                        [SYNC_UNIT.GONE]: { deletedAt: now, isRemoved: true },
+                        ...(!isSyncDocGone(doc) && isDefined(doc['parentSyncId']) && { parentSyncId: {} })
+                    };
+
+                    edits.set(syncId, stampSyncUnits(removed, doc, { isUser: true, now, device }));
                 }
             }
 
@@ -365,7 +388,7 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const edited = mergeEdits();
             const editedGraph = buildSyncMergeGraph(edited);
 
-            yield* saveWaiting(recordType, edits);
+            yield* saveWaiting(recordType, new Map([...edits].map(([syncId, edit]) => [syncId, omitArchive(edit)])));
             yield* markRepository.forgetChanges(PERSONAL_SYNC_ZONE, readable);
             yield* pendingRepository.removePendingBatch(
                 readable
@@ -427,9 +450,9 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
             const previous = [...waiting, ...own];
             const changedIds = [...new Set([...syncIds, ...previous.map(({ doc }) => getMergeParent(doc)).filter(isDefined)])];
             const touched = [...changedIds, ...(yield* docRepository.findDebtEventIds(changedIds))];
-            const wasGone = new Map(own.map(({ syncId, doc }) => [syncId, isSyncDocGone(doc)]));
-            const isForAllCopies = ({ syncId, recordType, doc }: SyncStoredDocInterface) =>
-                recordType === sharingRecordType || (recordType === accountType && wasGone.get(syncId) !== isSyncDocGone(doc));
+            const endedIds = records
+                .filter(({ recordType, doc }) => recordType === accountType && isDefined(doc[SYNC_UNIT.GONE]))
+                .map(({ syncId }) => syncId);
             const confirmed = new Map(records.map(({ syncId, doc }) => [syncId, doc]));
             const open = waiting.map(row => ({
                 ...row,
@@ -444,14 +467,14 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 SyncDocStoreEnum.WAITING,
                 open.filter(({ doc }) => isNotEmptyArray(Object.keys(doc)))
             );
-            yield* records.some(isForAllCopies)
+            yield* isNotEmptyArray(endedIds) || records.some(({ recordType }) => recordType === sharingRecordType)
                 ? markRepository.markAllCopies
                 : markRepository.markCopies([
                       ...touched,
                       ...(yield* docRepository.findClaims(claims, [SyncDocStoreEnum.OWN])).map(({ syncId }) => syncId)
                   ]);
 
-            return { touched, claims };
+            return { touched, claims, endedIds };
         });
 
         return {
@@ -460,8 +483,10 @@ export class SyncOwnRecordService extends Context.Service<SyncOwnRecordService>(
                 yield* Db.transaction(
                     Effect.gen(function* () {
                         const unreadable = yield* absorb();
-                        const { touched, claims } = yield* confirm(records);
-                        const projected = yield* projectClaimants(claims, touched);
+                        const { touched, claims, endedIds } = yield* confirm(records);
+                        const named = isNotEmptyArray(endedIds) ? yield* docRepository.findNamingAccounts(endedIds) : [];
+                        const debtEventIds = yield* docRepository.findDebtEventIds(named);
+                        const projected = yield* projectClaimants(claims, [...touched, ...named, ...debtEventIds]);
 
                         yield* rowWriter.write(PERSONAL_SYNC_ZONE, projected, new Set(unreadable));
                     })

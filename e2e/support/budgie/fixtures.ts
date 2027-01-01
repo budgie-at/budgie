@@ -74,6 +74,7 @@ const androidOwn = (path: string): string =>
 async function prepareAndroid(api: SimlockApi, leaseId: string): Promise<string> {
     await mustExec(api, leaseId, ['root'], undefined, 'adb');
     await mustExec(api, leaseId, ['wait-for-device'], undefined, 'adb');
+    await androidShell(api, leaseId, `date @${Math.floor(Date.now() / 1000)}`);
     await androidShell(
         api,
         leaseId,

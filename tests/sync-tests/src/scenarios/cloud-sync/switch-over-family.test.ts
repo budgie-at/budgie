@@ -332,16 +332,16 @@ it.effect('sharing all accounts covers the accounts of that moment', () =>
     })
 );
 
-it.effect('a new account under a shared one is shared without a question', () =>
+it.effect('sharing an account asks nothing about the account it replaced', () =>
     Effect.gen(function* () {
         const { phone } = yield* openFamily;
-        const [parentId] = yield* phone.column<number>(
-            `SELECT id AS value FROM accounts WHERE external_id = 'mono-from' AND sync_zone = 'personal'`
-        );
-        const child = yield* phone.seed.account({ title: 'Child', parentId });
+        const card = yield* phone.seed.account({ title: 'Card' });
+        const replaced = yield* phone.seed.account({ title: 'Replaced', parentId: card.id });
 
-        yield* sharing(phone, service => service.shareAccountsWithConfirmation([child.id], Effect.die('asked')));
-        expect((yield* sharing(phone, service => service.findAccountShareStatus(child.id))).state).toBe(SHARED_BY_ME);
+        yield* phone.run('UPDATE accounts SET deleted_at = 1 WHERE id = ?', replaced.id);
+        yield* sharing(phone, service => service.shareAccountsWithConfirmation([card.id], Effect.die('asked')));
+        expect((yield* sharing(phone, service => service.findAccountShareStatus(card.id))).state).toBe(SHARED_BY_ME);
+        expect((yield* sharing(phone, service => service.findAccountShareStatus(replaced.id))).state).toBe(PRIVATE);
     })
 );
 

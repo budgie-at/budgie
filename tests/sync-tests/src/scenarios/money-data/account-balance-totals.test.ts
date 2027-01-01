@@ -11,15 +11,18 @@ import {
     SettingsEntityTable,
     SyncModeEnum,
     InstrumentTypeEnum,
-    TransactionEntryEntityTable
+    TransactionEntryEntityTable,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum
 } from '@budgie/contracts';
-import { AccountBalanceIncrementalService } from '@budgie/ledger';
+import { AccountBalanceIncrementalService, createTransactionInput, TransactionService } from '@budgie/ledger';
 import { ExchangeRateRepository } from '@budgie/market';
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 
-import { requireInstrument, seed, seedDailyPrice, testDb, TestLayer } from '../../harness';
+import { VoiceReviewBatchCreateService } from '../../../../../packages/app/src/ai/service/voice-review-batch-create.service';
+import { fetchAccountBalance, requireInstrument, seed, seedDailyPrice, testDb, TestLayer } from '../../harness';
 
 const OPERATED_AT = new Date('2026-06-02T12:00:00.000Z');
 
@@ -76,6 +79,7 @@ const seedMix = Effect.gen(function* () {
     const delta = yield* seedStored({ ...inEuro, title: 'delta', type: AccountTypeEnum.SAVINGS }, 50);
     yield* seedEntry(delta.id, 20, later);
     yield* seedEntry(delta.id, 600, later, now);
+    yield* (yield* AccountBalanceIncrementalService).updateBalancesByAccountIds([delta.id]);
     const coinSync = yield* seed.account({ title: 'coin sync', instrumentId: coin.id, type: AccountTypeEnum.CRYPTO_SYNC });
     yield* balances.upsert({ accountId: coinSync.id, amount: 2 * PRECISION });
     yield* seedEntry(coinSync.id, 9, later);
@@ -117,14 +121,14 @@ const seedMix = Effect.gen(function* () {
     yield* seedStored({ ...inEuro, title: 'inactive', isActive: false }, 11);
     yield* seedStored({ ...inEuro, title: 'excluded', includeInNetWorth: false }, 13);
 
-    return { euro, delta };
+    return euro;
 });
 
 describe('money-data/account-balance-totals', () => {
     it.effect('values every kind of account in the home rows and totals', () =>
         Effect.gen(function* () {
             const balances = yield* AccountBalanceRepository;
-            const { euro, delta } = yield* seedMix;
+            const euro = yield* seedMix;
             const rows = yield* balances.getHomeAccountRows(euro.id);
             const totalOfType = (type: AccountTypeEnum) =>
                 balances.getTotalByAccountType(euro.id, type).pipe(Effect.map(([row]) => row.total / PRECISION));
@@ -188,8 +192,67 @@ describe('money-data/account-balance-totals', () => {
                     totalOfType
                 )
             ).toStrictEqual([143, 100, 837, 70, 30, 20, 40]);
+        }).pipe(Effect.provide(TestLayer))
+    );
 
-            yield* (yield* AccountBalanceIncrementalService).updateBalancesByAccountIds([delta.id]);
+    it.effect('counts an entry stamped ahead of the device clock once', () =>
+        Effect.gen(function* () {
+            const balances = yield* AccountBalanceRepository;
+            const euro = yield* requireInstrument(CurrencyEnum.EUR);
+            const account = yield* seed.account({ title: 'ahead', instrumentId: euro.id, type: AccountTypeEnum.CASH });
+
+            yield* seedEntry(account.id, 100, new Date(Date.now() + 86_400_000));
+            yield* (yield* AccountBalanceIncrementalService).updateBalancesByAccountIds([account.id]);
+
+            const [row] = yield* balances.getNetWorthAccountBalances(euro.id);
+
+            expect([yield* fetchAccountBalance(account.id), row.balance].map(amount => Number(amount) / PRECISION)).toEqual([100, 100]);
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('stores the new balances after new payments, also of the debt that an income repays', () =>
+        Effect.gen(function* () {
+            const cash = yield* seed.account({ title: 'cash', type: AccountTypeEnum.CASH });
+            const debt = yield* seed.account({ title: 'debt', type: AccountTypeEnum.DEBT, targetBalance: 50 * PRECISION });
+            const balances = yield* AccountBalanceRepository;
+            const readBalances = Effect.forEach([cash, debt], ({ id }) =>
+                Effect.map(balances.getByAccountIds([id]), ([stored]) => stored.amount / PRECISION)
+            );
+            const income = createTransactionInput({
+                type: TransactionTypeEnum.INCOME,
+                fromAccountId: null,
+                toAccountId: cash.id,
+                exchangeRate: 1,
+                amount: 5,
+                entries: [
+                    {
+                        accountId: cash.id,
+                        amount: 5,
+                        type: TransactionEntryTypeEnum.DEBIT,
+                        categoryId: null,
+                        mccCategoryId: null,
+                        externalId: null
+                    }
+                ]
+            });
+
+            yield* testDb.insert(DebtEventEntityTable).values({
+                debtAccountId: debt.id,
+                direction: DebtEventDirectionEnum.OPEN,
+                source: DebtEventSourceEnum.OPENING,
+                amount: 50 * PRECISION
+            });
+            yield* (yield* AccountBalanceIncrementalService).updateBalancesByAccountIds([debt.id]);
+            yield* (yield* TransactionService).bulkCreate([{ ...income, debtAccountId: debt.id }]);
+            expect(yield* readBalances).toEqual([5, 45]);
+
+            yield* Effect.flatMap(VoiceReviewBatchCreateService, service =>
+                service.create(
+                    [{ id: 'voice', amount: 2, currency: null, description: 'Lunch', accountId: cash.id, categoryId: 1 }],
+                    cash.id
+                )
+            ).pipe(Effect.provide(VoiceReviewBatchCreateService.layer));
+            expect(yield* readBalances).toEqual([3, 45]);
         }).pipe(Effect.provide(TestLayer))
     );
 });

@@ -1,3 +1,4 @@
+import { resolveSyncAccounts } from '@budgie/cloud-sync';
 import * as Schema from 'effect/Schema';
 
 import { isDefined, isNotEmptyArray, isString } from '@rnw-community/shared';
@@ -9,6 +10,18 @@ import type { SyncStoredCopyInterface } from '@budgie/cloud-sync';
 const decodeEntryLines = Schema.decodeUnknownSync(
     Schema.fromJsonString(Schema.Array(Schema.Struct({ accountSyncId: Schema.NullOr(Schema.String) })))
 );
+
+const findDoc = (program: OwnProgramInterface, person: string, syncId: string) => {
+    const stored = [...(program.zones.get(person)?.records ?? [])].map(([id, { record }]) => ({ id, ...record }));
+    const accounts = new Map(stored.filter(({ recordType }) => recordType === 'Account').map(({ id, doc }) => [id, doc]));
+    const wanted = stored.filter(({ id }) => id === syncId);
+
+    return resolveSyncAccounts(
+        new Map(wanted.map(({ id, doc }) => [id, doc])),
+        new Map(wanted.map(({ id, recordType }) => [id, recordType])),
+        accounts
+    ).get(syncId);
+};
 
 const isAccountOpen = (program: OwnProgramInterface, zone: FamilyZone, record: SyncStoredCopyInterface, accountSyncId: string) => {
     if (program.isLate) {
@@ -22,7 +35,7 @@ const isAccountOpen = (program: OwnProgramInterface, zone: FamilyZone, record: S
     return (
         member === zone.records.get(`${person}/member`)?.record.copy.member &&
         own?.get('sharing')?.record.doc[accountSyncId]?.[0]['member'] === member &&
-        !isDefined(own.get(accountSyncId)?.record.doc['GONE']?.[0]['deletedAt'])
+        !isDefined(findDoc(program, person, accountSyncId)?.['GONE']?.[0]['deletedAt'])
     );
 };
 
@@ -33,7 +46,7 @@ const checkTransaction = (
     isOpen: (accountSyncId: string | null) => boolean
 ) => {
     const [person] = record.name.split('/');
-    const doc = program.zones.get(person)?.records.get(record.name.slice(2))?.record.doc;
+    const doc = findDoc(program, person, record.name.slice(2));
     const lines = decodeEntryLines(`${value['entries']}`);
     const all = decodeEntryLines(`${doc?.['CORE']?.[0]['entries'] ?? '[]'}`);
 
@@ -45,7 +58,7 @@ const checkTransaction = (
         program.flag('private text is published', record.name, value);
     }
 
-    if (!program.isLate && isDefined(doc?.['GONE']?.[0]['deletedAt'])) {
+    if (!program.isLate && doc?.['GONE']?.[0]['isRemoved'] === true) {
         program.flag('something deleted is published', record.name);
     }
 };

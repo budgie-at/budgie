@@ -27,14 +27,6 @@ export const AccountEntityRelations = defineRelationsPart(
                 from: relation.AccountEntityTable.id,
                 to: relation.DebtEventEntityTable.debtAccountId
             }),
-            [AccountAssociationEnum.SUB_ACCOUNTS]: relation.many.AccountEntityTable({
-                from: relation.AccountEntityTable.id,
-                to: relation.AccountEntityTable.parentId
-            }),
-            [AccountAssociationEnum.PARENT]: relation.one.AccountEntityTable({
-                from: relation.AccountEntityTable.parentId,
-                to: relation.AccountEntityTable.id
-            }),
             [AccountAssociationEnum.INSTRUMENT]: relation.one.InstrumentEntityTable({
                 from: relation.AccountEntityTable.instrumentId,
                 to: relation.InstrumentEntityTable.id,

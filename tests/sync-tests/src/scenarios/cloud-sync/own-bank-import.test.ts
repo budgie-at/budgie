@@ -6,7 +6,7 @@ import { openOwnFamily } from '../../harness/cloud/own-devices';
 import type { OwnDevice } from '../../harness/cloud/own-devices';
 
 const PAYMENT = `SELECT json_array(t.type, t.comment, t.deleted_at IS NOT NULL, t.to_account_id IS NOT NULL, e.category_id, e.category_source, e.amount) AS value
-    FROM transactions t INNER JOIN transaction_entries e ON e.transaction_id = t.id WHERE t.external_id = 'both' ORDER BY e.id`;
+    FROM transactions t LEFT JOIN transaction_entries e ON e.transaction_id = t.id WHERE t.external_id = 'both' ORDER BY e.id`;
 const LINES = `transaction_entries WHERE transaction_id = (SELECT id FROM transactions WHERE external_id = 'both')`;
 
 const EDITS: Readonly<Record<string, (device: OwnDevice) => Effect.Effect<unknown, unknown>>> = {
@@ -16,7 +16,7 @@ const EDITS: Readonly<Record<string, (device: OwnDevice) => Effect.Effect<unknow
     'a suggested category': device =>
         device.edit(`UPDATE transaction_entries SET category_id = 3, category_source = 'AI' WHERE id IN (SELECT id FROM ${LINES})`),
     'the other account': device => device.convertExpense('both'),
-    'a deletion': device => device.edit(`UPDATE transactions SET deleted_at = 5, updated_by = 'user' WHERE external_id = 'both'`)
+    'a deletion': device => device.remove('both')
 };
 
 const importPayment = (device: OwnDevice) =>

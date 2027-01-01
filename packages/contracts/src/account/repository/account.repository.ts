@@ -1,4 +1,4 @@
-import { and, count, eq, getTableColumns, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
+import { and, count, eq, getTableColumns, inArray, isNotNull, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -157,7 +157,9 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         .returning()
                 ).pipe(Effect.map(([account]) => account)),
             archiveById: (id: number) =>
-                Db.query(db => db.update(AccountEntityTable).set({ deletedAt: new Date() }).where(eq(AccountEntityTable.id, id))),
+                Db.query(db =>
+                    db.update(AccountEntityTable).set({ parentId: null, deletedAt: new Date() }).where(eq(AccountEntityTable.id, id))
+                ),
             restoreById: (id: number) =>
                 Db.query(db =>
                     db
@@ -167,7 +169,24 @@ export class AccountRepository extends Context.Service<AccountRepository>()('@bu
                         .returning({ id: AccountEntityTable.id })
                 ),
             findExternal: Db.query(db => db.query.AccountEntityTable.findMany({ where: { RAW: isOwnRow, isExternal: true } })),
-            deleteById: (id: number) => Db.query(db => db.delete(AccountEntityTable).where(eq(AccountEntityTable.id, id))),
+            replaceById: (id: number, survivorId: number) =>
+                Db.query(db =>
+                    db
+                        .update(AccountEntityTable)
+                        .set({ parentId: survivorId, deletedAt: new Date(), externalId: null, iban: null, integrationId: null })
+                        .where(eq(AccountEntityTable.id, id))
+                ),
+            deleteById: (id: number) =>
+                Db.query(db =>
+                    db
+                        .delete(AccountEntityTable)
+                        .where(
+                            or(
+                                eq(AccountEntityTable.id, id),
+                                and(eq(AccountEntityTable.parentId, id), isNotNull(AccountEntityTable.deletedAt))
+                            )
+                        )
+                ),
             getAllActiveAccounts: Db.query(db => db.select().from(AccountEntityTable).where(isNull(AccountEntityTable.deletedAt))),
             findOwnActiveAccounts: Db.query(db =>
                 db.query.AccountEntityTable.findMany({ where: { RAW: isOwnRow, deletedAt: { isNull: true } } })

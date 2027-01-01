@@ -20,7 +20,7 @@ import { TRANSACTION_BATCH_SIZE } from '../constant/transaction-batch-size.const
 import { ImportedTransactionRefreshModeEnum } from '../enum/imported-transaction-refresh-mode.enum';
 import { ImportedBatchPartitionInterface } from '../interface/imported-batch-partition.interface';
 import { ImportedUpdateParamInterface } from '../interface/imported-update-param.interface';
-import { getEntryAccountIds } from '../utils/get-entry-account-ids.util';
+import { getInputAccountIds } from '../utils/get-input-account-ids.util';
 import { stampForDeferredEmbedding } from '../utils/stamp-for-deferred-embedding.util';
 
 import { ImportedBatchNormalizerService } from './imported-batch-normalizer.service';
@@ -31,7 +31,6 @@ import { TransactionDepositSafetyService } from './transaction-deposit-safety.se
 
 import type { ImportedBatchPreparationInterface } from '../interface/imported-batch-preparation.interface';
 import type { ImportedUpsertResultInterface } from '../interface/imported-upsert-result.interface';
-import type { TransactionImportOptionsInterface } from '../interface/transaction-import-options.interface';
 import type {
     TransactionCreateInputInterface,
     TransactionEntityInterface,
@@ -271,12 +270,14 @@ export class TransactionImportService extends Context.Service<TransactionImportS
         const updateImportedTransactions = Effect.fnUntraced(function* (
             updateParams: readonly ImportedUpdateParamInterface[],
             refilledTransactions: TransactionEntityInterface[],
-            rematchTransactions: TransactionEntityInterface[]
+            rematchTransactions: TransactionEntityInterface[],
+            accountIds: Set<number>
         ) {
             const existingTransactionsMap = yield* getTransactionsMap(updateParams.map(({ transactionId }) => transactionId));
             const existingTransactions = [...existingTransactionsMap.values()];
 
             yield* transactionDepositSafetyService.assertNoDepositExpenseInputs(existingTransactions);
+            existingTransactions.flatMap(({ entries }) => entries).forEach(({ accountId }) => accountIds.add(accountId));
 
             const liveEntryTransactionIds = yield* transactionEntryRepository.findTransactionIdsWithLiveEntries([
                 ...existingTransactionsMap.keys()
@@ -334,19 +335,18 @@ export class TransactionImportService extends Context.Service<TransactionImportS
         });
 
         const processImportedBatchInner = Effect.fnUntraced(function* (
-            batch: TransactionCreateInputInterface[],
-            existingTransactionIdMap: Map<string, number>,
+            partition: ImportedBatchPartitionInterface,
             refilledTransactions: TransactionEntityInterface[],
-            rematchTransactions: TransactionEntityInterface[]
+            rematchTransactions: TransactionEntityInterface[],
+            accountIds: Set<number>
         ) {
-            const partition = partitionImportedBatch(batch, existingTransactionIdMap);
-
             yield* transactionDepositSafetyService.assertNoDepositExpenseInputs(partition.newInputs);
 
             const updatedTransactionsMap = yield* updateImportedTransactions(
                 partition.updateParams,
                 refilledTransactions,
-                rematchTransactions
+                rematchTransactions,
+                accountIds
             );
             const createdTransactions = yield* transactionBatchCreateService.create(
                 partition.newInputs.map(input => ({
@@ -367,9 +367,7 @@ export class TransactionImportService extends Context.Service<TransactionImportS
         });
 
         const bulkUpsertPreparedImported = Effect.fn('TransactionImportService.bulkUpsertPreparedImported')(
-            function* (prepared: ImportedBatchPreparationInterface, options: TransactionImportOptionsInterface = {}) {
-                const batchSize = options.batchSize ?? TRANSACTION_BATCH_SIZE;
-                const shouldUpdateBalances = options.shouldUpdateBalances ?? true;
+            function* (prepared: ImportedBatchPreparationInterface) {
                 const refilledTransactions: TransactionEntityInterface[] = [];
                 const rematchTransactions: TransactionEntityInterface[] = [];
 
@@ -378,13 +376,19 @@ export class TransactionImportService extends Context.Service<TransactionImportS
                 }
 
                 const stampedInputs = stampForDeferredEmbedding(prepared.transactionInputs);
+                const accountIds = new Set(getInputAccountIds(stampedInputs));
 
-                const transactions = yield* processInputWithBatches(stampedInputs, batchSize, batch =>
-                    processImportedBatchInner(batch, prepared.externalIdMap, refilledTransactions, rematchTransactions)
+                const transactions = yield* processInputWithBatches(stampedInputs, TRANSACTION_BATCH_SIZE, batch =>
+                    processImportedBatchInner(
+                        partitionImportedBatch(batch, prepared.externalIdMap),
+                        refilledTransactions,
+                        rematchTransactions,
+                        accountIds
+                    )
                 );
 
-                if (shouldUpdateBalances && isNotEmptyArray(transactions)) {
-                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds(getEntryAccountIds(stampedInputs));
+                if (isNotEmptyArray(transactions)) {
+                    yield* accountBalanceIncrementalService.updateBalancesByAccountIds([...accountIds]);
                 }
 
                 return { transactions, refilledTransactions, rematchTransactions } satisfies ImportedUpsertResultInterface;

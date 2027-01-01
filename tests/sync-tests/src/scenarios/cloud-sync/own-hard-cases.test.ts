@@ -258,7 +258,7 @@ it.effect('a payment edited on one phone while the other deletes its account end
         const payments = `SELECT t.external_id || ' ' || e.amount AS value FROM transactions t
             LEFT JOIN transaction_entries e ON e.transaction_id = t.id WHERE t.external_id <> 'tx-expense' AND t.deleted_at IS NULL ORDER BY 1`;
 
-        expect(yield* phone.column(payments)).toEqual([`tx-income ${AMOUNT}`, `tx-offline ${AMOUNT}`]);
+        expect(yield* phone.column(payments)).toEqual([`tx-income ${AMOUNT}`]);
         expect(yield* tablet.column(payments)).toEqual(yield* phone.column(payments));
     })
 );

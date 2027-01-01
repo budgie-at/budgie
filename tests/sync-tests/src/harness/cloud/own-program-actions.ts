@@ -28,6 +28,8 @@ type OwnAction = (turn: OwnTurnInterface) => Effect.Effect<unknown, unknown>;
 
 const ARCHIVED = `SELECT id, sync_id AS syncId FROM accounts WHERE sync_zone = 'personal' AND deleted_at IS NOT NULL ORDER BY sync_id`;
 
+const CARDS = `SELECT id, sync_id AS syncId FROM accounts WHERE sync_zone = 'personal' AND deleted_at IS NULL AND title LIKE 'card-%' ORDER BY title DESC`;
+
 const nothing = () => Effect.succeed('');
 
 const onAccount =
@@ -160,6 +162,35 @@ const archiveAction = Effect.fnUntraced(function* ({ program, device, accounts, 
     return target?.syncId;
 });
 
+const openCard = Effect.fnUntraced(function* ({ program, device, step }: OwnTurnInterface) {
+    const title = `card-${device.name}-${step}`;
+    const { id, syncId } = yield* device.seed.account({ title, externalId: title });
+
+    yield* device.run('UPDATE accounts SET title_search = lower(title)');
+    yield* createOwnPayment(program, device, id, 5, step * 7200 + 5_000_000, false);
+
+    return syncId;
+});
+
+const replaceAction = Effect.fnUntraced(function* (turn: OwnTurnInterface) {
+    const { program, device, account } = turn;
+    const [card] = yield* queryRows<OwnAccountInterface>(device.database, CARDS);
+
+    if (!isDefined(card) || !isDefined(account) || card.id === account.id) {
+        return yield* openCard(turn);
+    }
+
+    const count = yield* device.replaceAccount(card.syncId, account.syncId);
+    const left = yield* queryRows<OwnAccountInterface>(device.database, ARCHIVED);
+
+    for (const { id, syncId } of left.filter(each => each.id === card.id || each.id === account.id)) {
+        program.dropped.add(syncId);
+        program.replaced.set(syncId, id === card.id ? account.syncId : card.syncId);
+    }
+
+    return [card.syncId, account.syncId, count];
+});
+
 const undoAction = Effect.fnUntraced(function* ({ device, shown }: OwnTurnInterface) {
     const merge = shown.find(({ mergeType }) => isDefined(mergeType));
 
@@ -219,11 +250,37 @@ const textAction = onPayment(
             program.notes.set(payment.syncId, [...others, `${device.name}-${step}`]);
         }
 
+        const countDeletions = Effect.andThen(
+            device.provide(device.own.absorb()),
+            device.column<number>(`SELECT COUNT(*) AS value FROM sync_record WHERE payload LIKE '%"isRemoved":true%'`)
+        );
+        const [before] = yield* countDeletions;
+
         yield* run(turn, `UPDATE transactions SET comment = ?, updated_by = 'user' WHERE id = ?`, `${device.name}-${step}`, payment.id);
+
+        const [after] = yield* countDeletions;
+
+        if (after > before) {
+            program.flag('a comment deleted a payment', payment.syncId);
+        }
 
         return payment.syncId;
     })
 );
+
+const glimpseAction = Effect.fnUntraced(function* (turn: OwnTurnInterface) {
+    const { program, device } = turn;
+    const other = program.devices.find(({ person, name }) => person === device.person && name !== device.name);
+
+    if (isDefined(other)) {
+        yield* other.match;
+        yield* other.publish();
+    }
+
+    yield* device.fetchOwn(1 + Math.floor(program.random() * 6));
+
+    return yield* textAction(turn);
+});
 
 const receiptAction = onPayment(
     Effect.fnUntraced(function* (turn: OwnTurnInterface, { id, syncId }: OwnPaymentInterface) {
@@ -270,6 +327,10 @@ const deleteAction = onPayment(
     Effect.fnUntraced(function* (turn: OwnTurnInterface, payment: OwnPaymentInterface) {
         markDirtyMerge(turn, payment);
         yield* turn.device.onServices(Effect.flatMap(TransactionService, service => service.deleteById(payment.id)));
+
+        if (isDefined(payment.externalId) && !isDefined(payment.mergeType)) {
+            turn.program.payments.set(payment.externalId, false);
+        }
 
         return payment.syncId;
     })
@@ -405,7 +466,7 @@ const joinAction = Effect.fnUntraced(function* ({ program, device }: OwnTurnInte
 
 const loseAction = ({ program }: OwnTurnInterface) =>
     Effect.sync(() => {
-        const { devices, notes, pick, random } = program;
+        const { devices, notes, payments, pick, random } = program;
 
         if (random() >= 0.3 || devices.length !== 5) {
             return '';
@@ -415,6 +476,7 @@ const loseAction = ({ program }: OwnTurnInterface) =>
 
         devices.splice(devices.indexOf(lost), 1);
         notes.clear();
+        payments.clear();
 
         return lost.name;
     });
@@ -434,10 +496,12 @@ export const OWN_ACTIONS: Readonly<Record<string, OwnAction>> = {
     match: matchAction,
     dropAccount: dropAccountAction,
     archive: archiveAction,
+    replace: replaceAction,
     undo: undoAction,
     refund: refundAction,
     double: doubleAction,
     text: textAction,
+    glimpse: glimpseAction,
     receipt: receiptAction,
     category: categoryAction,
     delete: deleteAction,

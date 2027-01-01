@@ -126,6 +126,7 @@ export { SyncSwitchService } from './own/service/sync-switch.service';
 export { SyncSwitchStopEnum } from './own/enum/sync-switch-stop.enum';
 export { SyncSwitchStoppedError } from './own/error/sync-switch-stopped.error';
 export { SyncFamilyCopyService } from './own/service/sync-family-copy.service';
+export { resolveSyncAccounts } from './own/utils/resolve-sync-accounts.util';
 export type { SyncStoredDocInterface } from './own/interface/sync-stored-doc.interface';
 export type { SyncStoredCopyInterface } from './own/interface/sync-stored-copy.interface';
 export { SyncAutomationService } from './automation/service/sync-automation.service';

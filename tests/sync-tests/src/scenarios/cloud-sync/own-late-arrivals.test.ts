@@ -1,10 +1,11 @@
 import { PRECISION } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as TestClock from 'effect/testing/TestClock';
 
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { openOwnFamily } from '../../harness/cloud/own-devices';
-import { expectNeverPublished, foldBothWays } from '../../harness/cloud/own-steps';
+import { deliver, expectNeverPublished, foldBothWays, syncIdOf, unseenBy } from '../../harness/cloud/own-steps';
 
 const EXPENSE = `(SELECT id FROM transactions WHERE external_id = 'tx-expense')`;
 const TAGS = 'SELECT g.title AS value FROM transaction_tags t INNER JOIN tags g ON g.id = t.tag_id ORDER BY 1';
@@ -34,6 +35,66 @@ it.effect('an edit of a payment whose new private account has not arrived publis
         yield* expectNeverPublished(published, settle, 'secret');
         yield* phone.expectBalances([-AMOUNT, AMOUNT]);
         expect(yield* tablet.state).toEqual(yield* phone.state);
+    })
+);
+
+it.effect('a comment on a payment of a transfer that arrived in part keeps the transfer', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+        const income = yield* syncIdOf(phone, 'tx-income');
+
+        yield* phone.insertMerge('transfer', 'tx-expense', 'tx-income');
+        yield* phone.publish();
+        yield* deliver(
+            tablet,
+            unseenBy(phone, tablet).filter(({ syncId }) => syncId !== income)
+        );
+        yield* tablet.edit(`UPDATE transactions SET comment = 'rent', updated_by = 'user' WHERE external_id = 'tx-expense'`);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* settle;
+        yield* phone.expectCount("transactions WHERE sync_id = 'transfer' AND deleted_at IS NULL", 1);
+        expect(yield* tablet.state).toEqual(yield* phone.state);
+    })
+);
+
+it.effect('touching a deleted payment does not date its deletion again', () =>
+    Effect.gen(function* () {
+        const { phone, settle } = yield* openOwnFamily;
+        const expense = yield* syncIdOf(phone, 'tx-expense');
+        const readGone = () => phone.zone.records.get(expense)?.record.doc['GONE'];
+
+        yield* phone.remove('tx-expense');
+        yield* settle;
+
+        const gone = readGone();
+
+        yield* phone.edit(`UPDATE transactions SET comment = 'rent', updated_by = 'user' WHERE external_id = 'tx-expense'`);
+        yield* settle;
+        expect(gone?.[0]['isRemoved']).toBe(true);
+        expect(readGone()).toEqual(gone);
+    })
+);
+
+it.effect('a debt link made on both phones goes back to the one that was edited last', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, settle } = yield* openOwnFamily;
+        const link = (syncId: string) =>
+            `INSERT INTO debt_events (debt_account_id, transaction_id, direction, source, amount, sync_id, sync_zone)
+            SELECT account_id, transaction_id, 'OPEN', 'TRANSFER', 1, '${syncId}', 'personal' FROM transaction_entries WHERE transaction_id = ${EXPENSE}`;
+
+        yield* phone.run(link('link-1'));
+        yield* phone.publish();
+        yield* TestClock.adjust(5000);
+        yield* tablet.run(link('link-2'));
+        yield* tablet.sync;
+        yield* tablet.expectCount("debt_events WHERE sync_id = 'link-2' AND deleted_at IS NULL", 1);
+        yield* TestClock.adjust(5000);
+        yield* phone.run("UPDATE debt_events SET amount = 2 WHERE sync_id = 'link-1'");
+        yield* settle;
+
+        for (const { column } of [phone, tablet]) {
+            expect(yield* column('SELECT sync_id AS value FROM debt_events WHERE deleted_at IS NULL')).toEqual(['link-1']);
+        }
     })
 );
 

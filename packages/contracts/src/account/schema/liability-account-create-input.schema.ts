@@ -12,7 +12,6 @@ export const LiabilityAccountCreateInputSchema = Schema.Struct({
     currentBalance: Schema.Finite,
     externalSource: Schema.Enum(ExternalSourceEnum).pipe(Schema.NullOr, Schema.optional),
     externalId: Schema.String.pipe(Schema.NullOr, Schema.optional),
-    parentId: OptionalNullablePositiveNumberSchema,
     iban: AccountIbanSchema.pipe(Schema.NullOr, Schema.optional),
     integrationId: OptionalNullablePositiveNumberSchema,
     interestRate: NonNegativeNumberSchema.pipe(Schema.NullOr, Schema.optional)

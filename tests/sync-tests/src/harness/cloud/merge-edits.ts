@@ -5,11 +5,12 @@ import {
     AccountArchiveService,
     CategoryService,
     LedgerWorkload,
+    TransactionDebtSettlementService,
     TransactionService,
     TransactionTransferService,
     TransferConsolidationService
 } from '@budgie/ledger';
-import { transferConsolidationBankFlowLayer } from '@budgie/sync';
+import { AccountReissueMergeService, transferConsolidationBankFlowLayer } from '@budgie/sync';
 import { expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -40,7 +41,11 @@ const LIVE_ENTRIES_OF_DELETED = `transaction_entries e INNER JOIN transactions t
 const LIVE_MERGES = `transactions WHERE consolidation_type IS NOT NULL AND consolidation_parent_transaction_id IS NULL AND deleted_at IS NULL`;
 
 const mergeServices = Layer.mergeAll(
+    AccountReissueMergeService.layer.pipe(
+        Layer.provide(Layer.succeed(LedgerWorkload, LedgerWorkload.of({ runForeground: effect => effect })))
+    ),
     TransactionService.layer,
+    TransactionDebtSettlementService.layer,
     TransactionTransferService.layer,
     TransactionRepository.layer,
     CategoryService.layer,
@@ -131,11 +136,11 @@ export const editsOf = (database: DB) => {
                     : seed.bankPairExpense(transaction, { accountId: yield* accountId(), amount, mccCategoryId });
                 yield* refresh;
             }),
-        convertExpense: (externalId: string) =>
+        convertExpense: (externalId: string, account = 'mono-to') =>
             Effect.gen(function* () {
                 const input = {
                     id: yield* idOf(`transactions WHERE external_id = '${externalId}'`),
-                    accountId: yield* accountId('mono-to'),
+                    accountId: yield* accountId(account),
                     customExchangeRate: 0,
                     feeEntries: []
                 };
@@ -290,6 +295,22 @@ export const editsOf = (database: DB) => {
                 yield* run('UPDATE transactions SET from_account_id = ?1 WHERE from_account_id = ?2', ...ids);
                 yield* run('UPDATE transactions SET to_account_id = ?1 WHERE to_account_id = ?2', ...ids);
                 yield* edit('UPDATE transaction_entries SET account_id = ?1 WHERE account_id = ?2', ...ids);
+            }),
+        replaceAccount: (from: string, to: string) =>
+            Effect.gen(function* () {
+                for (const syncId of [from, to]) {
+                    const id = yield* idOf(`accounts WHERE sync_id = '${syncId}'`);
+
+                    yield* run("UPDATE accounts SET iban = 'UA213223130000026007233566001' WHERE id = ?", id);
+                    yield* run('DELETE FROM bank_syncs WHERE account_id = ?', id);
+                    yield* seed.sync({ accountId: id });
+                }
+
+                const count = yield* onServices(Effect.flatMap(AccountReissueMergeService, service => service.mergeReissuedAccounts()));
+
+                yield* run('UPDATE accounts SET iban = NULL');
+
+                return count;
             }),
         deleteCategory: (title: string) =>
             Effect.flatMap(idOf(`categories WHERE title = '${title}'`), id =>

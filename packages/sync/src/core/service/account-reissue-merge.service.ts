@@ -379,7 +379,7 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
                 );
                 yield* dropReplacedSyncAdjustments(liveAccountId, archivedAccountId);
                 yield* reassignReferences(archivedAccountId, liveAccountId);
-                yield* accountRepository.deleteById(liveAccountId);
+                yield* accountRepository.replaceById(liveAccountId, archivedAccountId);
                 yield* accountRepository.updateById(archivedAccountId, {
                     externalSource,
                     integrationId: candidate.integrationId,
@@ -413,7 +413,7 @@ export class AccountReissueMergeService extends Context.Service<AccountReissueMe
                 const mergedTitle = resolveMergedTitle(candidate);
 
                 yield* reassignReferences(predecessorAccountId, successorAccountId);
-                yield* accountRepository.deleteById(successorAccountId);
+                yield* accountRepository.replaceById(successorAccountId, predecessorAccountId);
 
                 if (isDefined(candidate.predecessorExternalId) && candidate.predecessorExternalId !== candidate.externalId) {
                     yield* accountRepository.addExternalIdAlias(candidate.predecessorExternalId, predecessorAccountId);

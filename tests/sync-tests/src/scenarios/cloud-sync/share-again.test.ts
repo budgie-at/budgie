@@ -48,9 +48,9 @@ const deliveries: readonly { readonly name: string; readonly isRenamed: boolean;
 const onOwner = <A, E>(effect: Effect.Effect<A, E, Db | AccountService | BudgetService | CategoryService>) =>
     effect.pipe(Effect.provide(appLayer), Effect.provideService(Db, testDb));
 
-const createWallet = (title: string, parentId: number | null) =>
+const createWallet = (title: string) =>
     Effect.flatMap(AccountService, service =>
-        service.create({ title, type: AccountTypeEnum.CASH, icon: UserIconNameEnum.Wallet, instrumentId: 1, currentBalance: 0, parentId })
+        service.create({ title, type: AccountTypeEnum.CASH, icon: UserIconNameEnum.Wallet, instrumentId: 1, currentBalance: 0 })
     );
 
 const shareBudgetOfGroceries = (name: string) =>
@@ -113,9 +113,11 @@ describe('cloud-sync/sharing a record again after its deletion', () => {
         it.effect.each(deliveries)('keeps the parent of an account that arrives before it $name', ({ isRenamed, delivery }) =>
             Effect.gen(function* () {
                 const { member, clouds, send, exchange } = yield* startSharing;
-                const parent = yield* onOwner(createWallet('Joint', null));
+                const parent = yield* onOwner(createWallet('Joint'));
 
-                yield* onOwner(createWallet('Card', parent.id));
+                const card = yield* onOwner(createWallet('Card'));
+
+                yield* testDb.update(AccountEntityTable).set({ parentId: parent.id }).where(eq(AccountEntityTable.id, card.id));
                 yield* uploadDevice(testDb, clouds);
                 yield* shareAndUpload(testDb, clouds, parent.id);
                 yield* send();

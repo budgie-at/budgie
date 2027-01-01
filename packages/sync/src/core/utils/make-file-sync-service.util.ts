@@ -1,6 +1,6 @@
 import { buildConsolidationScopeFromTransactions } from '@budgie/consolidation';
 import { AccountRepository, BankIntegrationRepository, Db, SyncModeEnum, SyncRepository } from '@budgie/contracts';
-import { AccountBalanceIncrementalService, TransactionImportService, TransactionService } from '@budgie/ledger';
+import { TransactionImportService, TransactionService } from '@budgie/ledger';
 import { RuleEngineService } from '@budgie/rules';
 import { millisecondsInSecond } from 'date-fns/constants';
 import * as Effect from 'effect/Effect';
@@ -33,7 +33,6 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
     const accountRepository = yield* AccountRepository;
     const bankIntegrationRepository = yield* BankIntegrationRepository;
     const syncRepository = yield* SyncRepository;
-    const accountBalanceIncrementalService = yield* AccountBalanceIncrementalService;
     const transactionImportService = yield* TransactionImportService;
     const transactionService = yield* TransactionService;
     const syncOperationMetadataService = yield* SyncOperationMetadataService;
@@ -141,11 +140,7 @@ export const makeFileSyncService = Effect.fnUntraced(function* (definition: File
             transactions: upsertedTransactions,
             refilledTransactions,
             rematchTransactions
-        } = yield* transactionImportService.bulkUpsertPreparedImported(prepared, { shouldUpdateBalances: false });
-
-        if (isNotEmptyArray(upsertedTransactions)) {
-            yield* accountBalanceIncrementalService.updateBalancesByAccountIds([account.id]);
-        }
+        } = yield* transactionImportService.bulkUpsertPreparedImported(prepared);
 
         const newTransactions = upsertedTransactions.filter(wasNotPreviouslyImported);
         const inputsByExternalId = new Map(prepared.transactionInputs.map(input => [input.externalId, input]));
