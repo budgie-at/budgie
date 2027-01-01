@@ -21,9 +21,9 @@ export const RunwayVerdictFigure = ({ computation }: Props) => {
     const formatWholeDigits = useFormatDigits(0);
 
     const { isPositive, net, runwayMonths } = computation;
-    const netAmount = convertFromMicroUnits(net);
+    const netAmount = Math.abs(convertFromMicroUnits(net));
     const monthsLeft = Math.round(runwayMonths ?? 0);
-    const netPrefix = isPositive ? '+' : '';
+    const netPrefix = isPositive ? '+' : '−';
     const figureProps = isDefined(runwayMonths)
         ? {
               amount: monthsLeft,
