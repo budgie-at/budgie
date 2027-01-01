@@ -1785,10 +1785,10 @@ const generatePassiveIncomeFixtures = () => {
             (5008, 507, NULL, 'CREDIT', 520000000, 1, 1, 1, 520000000),
             (5008, 506, NULL, 'DEBIT', 520000000, 1, 1, 1, 520000000),
             (5009, 505, NULL, 'DEBIT', 100000000, 1, 1, 10, 1000000000);
-        WITH RECURSIVE days(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM days WHERE n < 90)
+        WITH RECURSIVE days(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM days WHERE n < 90)
         INSERT INTO transactions (${transactionColumns})
-        SELECT 6000 + n, 'INCOME', 'ETH staking reward', ${noonAgo('n')}, 501, NULL, 1, 'binance:eth-staking:e2e-' || n, 'STAKING', NULL FROM days;
-        WITH RECURSIVE days(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM days WHERE n < 90)
+        SELECT 6000 + n, 'INCOME', 'ETH staking reward', MIN(${noonAgo('n')}, unixepoch('now')), 501, NULL, 1, 'binance:eth-staking:e2e-' || n, 'STAKING', NULL FROM days;
+        WITH RECURSIVE days(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM days WHERE n < 90)
         INSERT INTO transaction_entries (${entryColumns})
         SELECT 6000 + n, 501, NULL, 'DEBIT', 1000, 1, 1, CASE WHEN n BETWEEN 10 AND 13 THEN NULL ELSE 2000 END, 2000000 FROM days;
         WITH RECURSIVE weeks(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM weeks WHERE n < 12)
