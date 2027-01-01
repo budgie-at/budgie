@@ -2,7 +2,7 @@ import { SpendingSummaryTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seed, seedFinanceSnapshotFixture, toFieldRecord } from '../../harness';
+import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, seed, seedFinanceSnapshotFixture, spend, toFieldRecord } from '../../harness';
 
 const toolLayer = financeToolTestLayer(SpendingSummaryTool.layer);
 
@@ -70,6 +70,28 @@ describe('SPENDING_SUMMARY tool', () => {
                 expect.arrayContaining([{ candidate: 'Food (category)' }, { candidate: 'Food delivery (category)' }])
             );
             expect(ambiguous.resolvedPeriod).toBe('2026-06-01..2026-06-30');
+            expect(ambiguous.note).toBe('AMBIGUOUS_FILTER_ASK_USER');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('offers only the three most used of four matching categories, most used first', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+            yield* seed.category('Food delivery');
+            const court = yield* seed.category('Food court');
+            const truck = yield* seed.category('Food truck');
+            for (const categoryId of [court.id, court.id, court.id, court.id, truck.id, truck.id, truck.id, truck.id, truck.id]) {
+                yield* spend(euroAccount.id, 1, 'Snack', FINANCE_NOW, { categoryId });
+            }
+
+            const ambiguous = yield* tool.run({ period: 'THIS_MONTH', filter: 'foo' });
+
+            expect(ambiguous.rows.map(toFieldRecord)).toEqual([
+                { candidate: 'Food truck (category)' },
+                { candidate: 'Food court (category)' },
+                { candidate: 'Food (category)' }
+            ]);
             expect(ambiguous.note).toBe('AMBIGUOUS_FILTER_ASK_USER');
         }).pipe(Effect.provide(toolLayer))
     );

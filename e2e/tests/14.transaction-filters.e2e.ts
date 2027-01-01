@@ -16,6 +16,9 @@ const ALL = [
     'E2E_Missing_Rate_Expense'
 ] as const;
 
+const CATEGORY_SEARCH = 'TransactionFilters.CategorySearchInput';
+const categoryOption = (name: string) => `TransactionFilters.CategoryOption.${name}`;
+
 test('14 transaction filters', { tags: ['transactions'] }, async ({ budgie }) => {
     const ctx = budgie.ctx;
     const { screen } = ctx;
@@ -158,6 +161,46 @@ test('14 transaction filters', { tags: ['transactions'] }, async ({ budgie }) =>
         await back('TransactionFilters.ClearAllButton');
         await clearAll();
         await b.expectId(ctx, 'TransactionCard.Label.E2E_Filter_Income', 5_000);
+    });
+
+    await b.phase('category filter: usage order, search, selection across queries', async () => {
+        const expense = categoryOption('E2E Filter Expense Category');
+        const income = categoryOption('E2E Filter Income Category');
+        const missingRate = categoryOption('E2E Missing Rate Category');
+        const search = async (query: string) => {
+            await b.fillId(ctx, CATEGORY_SEARCH, query);
+            await id(CATEGORY_SEARCH).press('Enter');
+        };
+        const ranked = (...options: string[]) =>
+            b.expectReadingOrder(
+                ctx,
+                options.map(option => `${option}.Label`)
+            );
+
+        await m.revealChip(ctx, 'TransactionFilters.AmountChip', 'TransactionFilters.CategoryChip', 'right');
+        const chip = await b.settledBounds(ctx, 'TransactionFilters.CategoryChip');
+        await screen.tapAt({ x: chip.x + chip.width / 2, y: chip.y + chip.height / 2 });
+        await b.expectId(ctx, CATEGORY_SEARCH, 5_000);
+        await ranked(expense, income, missingRate, categoryOption('Housing & Utilities'));
+        await search('zzzz');
+        await b.expectText(ctx, 'No categories found');
+        await b.expectNoId(ctx, expense);
+        await search('Income');
+        await b.tapId(ctx, income);
+        await search('Missing');
+        await b.tapId(ctx, missingRate);
+        await b.clearSearch(ctx, CATEGORY_SEARCH);
+        await id(CATEGORY_SEARCH).press('Enter');
+        await ranked(income, missingRate, expense);
+        await expect(id('TransactionFilters.CategoryApplyButton')).toHaveText('Show 2 categories');
+        await b.tapId(ctx, 'TransactionFilters.CategoryApplyButton');
+        await shown('E2E_Filter_Income', 'E2E_Missing_Rate_Expense');
+        await hidden('E2E_Filter_Expense', 'E2E_Filter_Transfer');
+        await counter('2 transactions');
+        await m.revealChip(ctx, 'TransactionFilters.AmountChip', 'TransactionFilters.ClearAllButton', 'left');
+        await b.expectId(ctx, 'TransactionFilters.ClearAllButton');
+        await clearAll();
+        await shown('E2E_Filter_Expense', 'E2E_Filter_Income', 'E2E_Filter_Transfer');
     });
 
     await b.phase('category and tag filters', async () => {

@@ -3,6 +3,7 @@ import {
     asc,
     count,
     countDistinct,
+    desc,
     eq,
     getTableColumns,
     inArray,
@@ -250,30 +251,28 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                       )
                     : baseFilter;
 
-                return Db.query(db => {
-                    const entryCounts = db.$with('category_entry_counts').as(
-                        db
-                            .select({
-                                categoryId: TransactionEntryEntityTable.categoryId,
-                                entryCount: count(TransactionEntryEntityTable.id).as('entry_count')
-                            })
-                            .from(TransactionEntryEntityTable)
-                            .where(and(isNull(TransactionEntryEntityTable.deletedAt), isNotNull(TransactionEntryEntityTable.categoryId)))
-                            .groupBy(TransactionEntryEntityTable.categoryId)
-                    );
-
-                    return db
-                        .with(entryCounts)
+                return Db.query(db =>
+                    db
                         .select({
                             ...getTableColumns(CategoryEntityTable),
                             title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`
                         })
                         .from(CategoryEntityTable)
                         .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(language))
-                        .leftJoin(entryCounts, eq(CategoryEntityTable.id, entryCounts.categoryId))
                         .where(searchFilter)
-                        .orderBy(sql`COALESCE(${entryCounts.entryCount}, 0) DESC`, asc(CategoryEntityTable.id));
-                });
+                        .orderBy(
+                            desc(
+                                db.$count(
+                                    TransactionEntryEntityTable,
+                                    and(
+                                        eq(TransactionEntryEntityTable.categoryId, CategoryEntityTable.id),
+                                        isNull(TransactionEntryEntityTable.deletedAt)
+                                    )
+                                )
+                            ),
+                            asc(CategoryEntityTable.id)
+                        )
+                );
             },
             count: (includeDefault: boolean) =>
                 Db.query(db =>

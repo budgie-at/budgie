@@ -7,6 +7,9 @@ import { test } from '../support/budgie/test.ts';
 import * as t from '../support/budgie/transactions.ts';
 
 const COFFEE = 'CategorizeInboxGroupRow.EXPENSE|e2e confident coffee||';
+const MOST_USED_CARDS = ['Groceries', 'Restaurants & Cafes', 'Housing & Utilities'].map(
+    name => `CategoryPickerBottomSheet.Card.${name}.Label`
+);
 
 for (const dismissKeyboard of [false, true]) {
     test(
@@ -20,6 +23,12 @@ for (const dismissKeyboard of [false, true]) {
             await b.tapId(ctx, COFFEE);
             await b.tapText(ctx, 'More categories');
             await b.expectSettledId(ctx, 'CategoryPickerBottomSheet.Input');
+            await b.expectReadingOrder(ctx, MOST_USED_CARDS);
+            await b.fillId(ctx, 'CategoryPickerBottomSheet.Input', 'zzzz');
+            await expect(ctx.screen.getByRole('button', { name: /zzzz/u })).toBeVisible();
+            await b.expectNoId(ctx, 'CategoryPickerBottomSheet.Card.Groceries');
+            await b.clearSearch(ctx, 'CategoryPickerBottomSheet.Input');
+            await b.expectReadingOrder(ctx, MOST_USED_CARDS);
             await b.fillId(ctx, 'CategoryPickerBottomSheet.Input', 'Grocer');
             if (dismissKeyboard) {
                 await b.done(ctx);
