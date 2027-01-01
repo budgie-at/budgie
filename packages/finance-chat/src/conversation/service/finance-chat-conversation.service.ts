@@ -134,12 +134,13 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     if (
                         message.kind !== FinanceChatMessageKindEnum.ASSISTANT ||
                         message.isPartial ||
-                        previous?.kind !== FinanceChatMessageKindEnum.USER
+                        index === 0 ||
+                        previous.kind !== FinanceChatMessageKindEnum.USER
                     ) {
                         return [];
                     }
 
-                    const spendingScope = index === messages.length - 1 ? message.sources.at(0)?.spendingScope : undefined;
+                    const spendingScope = index === messages.length - 1 ? message.sources.at(0)?.spendingScope : null;
 
                     return [{ question: previous.text, answer: message.text, ...(isDefined(spendingScope) && { spendingScope }) }];
                 });

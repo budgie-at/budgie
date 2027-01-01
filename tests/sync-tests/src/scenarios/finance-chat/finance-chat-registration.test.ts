@@ -46,7 +46,7 @@ const ask = Effect.fnUntraced(function* (question: string, history: Parameters<t
         return yield* Effect.die('Expected a direct spending answer');
     }
 
-    return { question, answer: final.text, sources: final.sources, spendingScope: final.sources[0]?.spendingScope };
+    return { question, answer: final.text, sources: final.sources, spendingScope: final.sources.at(0)?.spendingScope };
 });
 
 describe('finance chat runtime registration', () => {
