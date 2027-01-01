@@ -3,6 +3,7 @@ import { vi } from 'bun:test';
 import { CloudSyncService } from '@budgie/cloud-sync';
 import { Db } from '@budgie/contracts';
 import { TransferConsolidationDrainerService } from '@budgie/sync';
+import * as SqliteClient from '@effect/sql-sqlite-react-native/SqliteClient';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
@@ -121,6 +122,16 @@ describe('database lifecycle cloud sync', () => {
             yield* harness.replace(false).pipe(Effect.provide([harness.lifecycleLayer, inertDbLayer]));
 
             expect(harness.events).toEqual(['close']);
+        })
+    );
+    it.effect('blocks the JavaScript thread while it replaces the database, so no payment is saved into the old file', () =>
+        Effect.gen(function* () {
+            const { lifecycleLayer } = makeHarness(false);
+            const work = Effect.map(Effect.service(SqliteClient.AsyncQuery), isAsync => void expect(isAsync).toBe(false));
+
+            yield* Effect.flatMap(DatabaseLifecycleService, lifecycle => lifecycle.run(DatabaseLifecycleOperationEnum.REKEY, work)).pipe(
+                Effect.provide([lifecycleLayer, inertDbLayer])
+            );
         })
     );
 });

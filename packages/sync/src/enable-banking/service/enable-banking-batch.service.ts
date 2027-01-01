@@ -153,9 +153,7 @@ export class EnableBankingBatchService extends Context.Service<EnableBankingBatc
                                 prepared.postCreateIndexes.map(index => createdTransactions[index]?.id).filter(isDefined),
                                 prepared.postCreateIndexes.map(index => prepared.transactionInputs[index]).filter(isDefined)
                             ),
-                            isDefined(consolidationScope)
-                                ? syncWorkload.enqueueTransferConsolidation(consolidationScope)
-                                : Effect.void
+                            isDefined(consolidationScope) ? syncWorkload.enqueueTransferConsolidation(consolidationScope) : Effect.void
                         )
                     );
                 })
