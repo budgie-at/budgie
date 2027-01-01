@@ -24,8 +24,8 @@ export const FinanceChatMonths = ({ visual }: Props) => {
         return null;
     }
 
-    const series = showIncome ? months : months.map(({ month, expense }) => ({ month, expense, income: null }));
     const hasIncome = showIncome && months.some(month => isPositiveNumber(month.income));
+    const series = hasIncome ? months : months.map(({ month, expense }) => ({ month, expense, income: null }));
     const legendItems = [
         { label: t`Expenses`, swatchClassName: 'h-2 w-2 rounded-xxs bg-primary' },
         ...(hasIncome ? [{ label: t`Income`, swatchClassName: 'h-2 w-2 rounded-xxs bg-primary/45' }] : []),

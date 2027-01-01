@@ -113,6 +113,7 @@ const makeSeriesItem = (overrides: Partial<RecurringSeriesListItemInterface> = {
     nextDate: new Date(2026, 10, 10),
     amount: 15 * PRECISION,
     nativeAmount: 15 * PRECISION,
+    hasRate: true,
     monthlyEquivalent: 15 * PRECISION,
     alert: null,
     priceChange: null,

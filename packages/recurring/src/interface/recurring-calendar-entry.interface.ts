@@ -10,6 +10,7 @@ export interface RecurringCalendarEntryInterface {
     readonly categoryIcon: UserIconType | null;
     readonly title: string;
     readonly latestAmount: number;
+    readonly hasRate: boolean;
     readonly latestTransactionId: number | null;
     readonly dayOfMonth: number;
     readonly periodDays: number;

@@ -46,6 +46,7 @@ export const buildReadModels = (
             reminderDaysBefore: null,
             confidence: series.confidence,
             defaultAmount: series.nativeAmount,
+            hasRate: true,
             categoryTitle: null,
             categoryIcon: null
         },

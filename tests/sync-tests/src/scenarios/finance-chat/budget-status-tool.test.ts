@@ -1,4 +1,6 @@
+import { InstrumentTypeEnum, RecurringCadenceUnitEnum, RecurringSeriesKindEnum, convertToMicroUnits } from '@budgie/contracts';
 import { BudgetStatusTool } from '@budgie/finance-chat';
+import { RecurringService } from '@budgie/recurring';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
@@ -7,6 +9,7 @@ import {
     FINANCE_NOW,
     financeToolTestLayer,
     freezeDateClock,
+    seed,
     seedEuroHryvniaAccounts,
     seedFinanceSnapshotFixture,
     toFieldRecord
@@ -81,6 +84,32 @@ describe('BUDGET_STATUS tool', () => {
                 expect.arrayContaining([{ candidate: 'Trip' }, { candidate: 'Trip extras' }])
             );
             expect(exact.resolvedNames).toEqual(['Trip']);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('withholds projections affected by an unpriced bill and keeps unrelated category limits', () =>
+        Effect.gen(function* () {
+            const tool = yield* BudgetStatusTool;
+            const recurringService = yield* RecurringService;
+            const { transport } = yield* seedFinanceSnapshotFixture();
+            const foreign = yield* seed.instrument({ code: 'XFX', name: 'Unquoted currency', type: InstrumentTypeEnum.FIAT });
+
+            yield* recurringService.createManual({
+                kind: RecurringSeriesKindEnum.EXPENSE,
+                title: 'Travel pass',
+                amount: convertToMicroUnits(500),
+                categoryId: transport.id,
+                instrumentId: foreign.id,
+                cadenceUnit: RecurringCadenceUnitEnum.MONTH,
+                cadenceInterval: 1,
+                anchorDate: new Date(2026, 4, 21)
+            });
+
+            const result = yield* tool.run({});
+            const food = yield* tool.run({ budget: 'Food' });
+
+            expect(result).toMatchObject({ note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES', summary: [], rows: [], visual: null });
+            expect(toFieldRecord(food.summary)).toMatchObject({ category: 'Food', left: '€270.00' });
         }).pipe(Effect.provide(toolLayer))
     );
 

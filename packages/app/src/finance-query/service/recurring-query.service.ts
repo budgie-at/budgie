@@ -31,7 +31,8 @@ export class RecurringQueryService extends Context.Service<RecurringQueryService
                         [...calendar.forecastedEntriesByDay.values()].flat().map(entry => ({
                             date: new Date(month.getFullYear(), month.getMonth(), entry.dayOfMonth),
                             title: entry.title,
-                            amount: entry.latestAmount
+                            amount: entry.latestAmount,
+                            hasRate: entry.hasRate
                         }))
                     )
                     .filter(charge => charge.date >= today && charge.date < until)

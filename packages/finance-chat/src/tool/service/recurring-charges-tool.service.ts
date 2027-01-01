@@ -11,6 +11,7 @@ import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceRecurringQuery } from '../../query/service/finance-recurring-query.service';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
+import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 
 import { FinanceToolContextService } from './finance-tool-context.service';
@@ -42,11 +43,17 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                     [recurringQuery.charges(context.now), recurringQuery.upcoming(context.now, upcomingDays)],
                     { concurrency: 'unbounded' }
                 );
-                const sortedCharges = [...charges].sort((first, second) => second.monthlyEquivalent - first.monthlyEquivalent);
+
+                if (upcoming.some(charge => !charge.hasRate)) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
+                const hasMonthlyRates = charges.every(charge => charge.hasRate);
+                const sortedCharges = hasMonthlyRates ? [...charges].sort((first, second) => second.monthlyEquivalent - first.monthlyEquivalent) : [];
                 const upcomingTotal = upcoming.reduce((sum, charge) => sum + charge.amount, 0);
                 const result: FinanceToolResultInterface = {
                     summary: [
-                        { key: 'monthly_total', value: context.formatAmount(summary.committedMonthly) },
+                        ...(hasMonthlyRates ? [{ key: 'monthly_total', value: context.formatAmount(summary.committedMonthly) }] : []),
                         { key: 'count', value: String(summary.committedCount) },
                         { key: 'due_count_next_14_days', value: String(upcoming.length) },
                         { key: 'due_total', value: context.formatAmount(upcomingTotal) },
@@ -69,7 +76,7 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                     resolvedPeriod: null,
                     periods: [],
                     resolvedNames: [],
-                    note: buildNote(charges.length, summary.hasAveragedBills),
+                    note: hasMonthlyRates ? buildNote(charges.length, summary.hasAveragedBills) : FINANCE_TOOL_NOTE.MISSING_MONTHLY_RATES,
                     visual: isNotEmptyArray(upcoming)
                         ? {
                               kind: FinanceChatVisualKindEnum.AMOUNTS,

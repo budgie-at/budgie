@@ -7,4 +7,5 @@ export interface BudgetUpcomingChargeInterface {
     readonly title: string;
     readonly source: BudgetCommittedSourceInterface;
     readonly cadenceDays: number;
+    readonly hasRate?: boolean;
 }

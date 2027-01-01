@@ -15,8 +15,10 @@ import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
     FINANCE_TOOL_NOTE,
-    FINANCE_TOOL_UNTITLED
+    FINANCE_TOOL_UNTITLED,
+    FINANCE_TOOL_VALUE
 } from '../constant/finance-tool-text.constant';
+import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnresolvedNameResult } from '../utils/build-unresolved-name-result.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
@@ -65,7 +67,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
             const verdicts = {
                 [BudgetPaceStatusEnum.ON_TRACK]: 'on track',
                 [BudgetPaceStatusEnum.AHEAD]: 'projected to go over',
-                [BudgetPaceStatusEnum.OVER]: 'already over the limit',
+                [BudgetPaceStatusEnum.OVER]: FINANCE_TOOL_VALUE.BUDGET_OVER,
                 [BudgetPaceStatusEnum.TOO_EARLY]: 'within limit so far, too early to project'
             } satisfies Record<BudgetPaceStatusEnum, string>;
 
@@ -137,6 +139,14 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 }
 
                 const category = named.at(0);
+                const missingChargeRate = projection.upcomingCharges.some(
+                    charge => charge.hasRate === false && (!isDefined(category) || charge.categoryId === category.scope.categoryId)
+                );
+
+                if (missingChargeRate || (!isDefined(category) && projection.hasExpectedIncomeRate === false)) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
                 const scope = category?.scope ?? projection.overall;
                 const shownScopes = isDefined(category) ? named : [{ title: budget.name, scope }, ...categories];
                 const result: FinanceToolResultInterface = {
