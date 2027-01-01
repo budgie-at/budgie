@@ -1,13 +1,15 @@
 import { vi } from 'bun:test';
 
 import { ConsolidationCoordinatorService } from '@budgie/consolidation';
-import { TransactionEntryEntityTable, TransactionTypeEnum } from '@budgie/contracts';
+import { TransactionEntityTable, TransactionEntryEntityTable, TransactionTypeEnum } from '@budgie/contracts';
 import { TransactionTransferService } from '@budgie/ledger';
 import { expect, layer } from '@effect/vitest';
-import { eq } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import * as Clock from 'effect/Clock';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { seedNestedChainReclaimFixture } from '../harness/chain-reclaim-fixture';
 import { fetchLedgerBalances } from '../harness/consolidation-revert-audit';
@@ -16,13 +18,22 @@ import { rebuildStoredBalances, testDb, TestLayer, testQueryService, testSeedSer
 
 const HOUR = 60 * MINUTE;
 
-const mergeWithChangeAfterMatch = Effect.fnUntraced(function* <E, R>(change: Effect.Effect<unknown, E, R>) {
+const findMerged = testDb
+    .select({ id: TransactionEntityTable.id })
+    .from(TransactionEntityTable)
+    .where(isNotNull(TransactionEntityTable.consolidationParentTransactionId));
+
+const mergeWithChangeAfterMatch = Effect.fnUntraced(function* <E, R>(change: Effect.Effect<unknown, E, R>, isAfterFirstBatch = false) {
     const coordinator = yield* ConsolidationCoordinatorService;
     const clock = yield* Clock.Clock;
     const changeOnce = yield* Effect.cached(Effect.orDie(Effect.provideContext(change, yield* Effect.context<R>())));
 
+    const changeWhenDue = Effect.flatMap(Effect.orDie(findMerged), merged =>
+        !isAfterFirstBatch || isNotEmptyArray(merged) ? changeOnce : Effect.void
+    );
+
     yield* Effect.acquireRelease(
-        Effect.sync(() => vi.spyOn(clock, 'sleep').mockReturnValue(changeOnce)),
+        Effect.sync(() => vi.spyOn(clock, 'sleep').mockReturnValue(changeWhenDue)),
         sleep => Effect.sync(() => void sleep.mockRestore())
     );
 
@@ -164,7 +175,10 @@ layer(ScenarioLayer)('consolidation/source-changed-after-match', it => {
         })
     );
 
-    it.effect('checks the later batches of a long list again too', () =>
+    it.effect.each([
+        { moment: 'before the first batch', isAfterFirstBatch: false },
+        { moment: 'after the first batch', isAfterFirstBatch: true }
+    ])('checks the later batches of a long list again when a payment changes $moment', ({ isAfterFirstBatch }) =>
         Effect.gen(function* () {
             const { allBalances, cash, expense, income } = yield* seedAccounts;
             const pairs = yield* Effect.forEach(
@@ -174,7 +188,9 @@ layer(ScenarioLayer)('consolidation/source-changed-after-match', it => {
             const incomeIds = pairs.map(([, { id }]) => id);
             const lastIncomeId = Math.max(...incomeIds);
 
-            yield* mergeWithChangeAfterMatch(convertByHand(lastIncomeId, cash.id));
+            const result = yield* mergeWithChangeAfterMatch(convertByHand(lastIncomeId, cash.id), isAfterFirstBatch);
+
+            expect(result).toMatchObject({ consolidated: 25 });
             expect(yield* allBalances).toEqual([-26 * AMOUNT, 26 * AMOUNT, -AMOUNT]);
         })
     );
