@@ -12,7 +12,6 @@ import { File } from 'expo-file-system';
 import { getErrorMessage, isDefined } from '@rnw-community/shared';
 
 import { recoverInterruptedRestore } from '../../../cloud-backup/utils/recover-interrupted-restore.util';
-import { deleteIfExists } from '../../utils/delete-if-exists.util';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
 import { DB_NAME } from '../constant/db-name.constant';
 import { REPLACED_DATABASE_PREFIX } from '../constant/replaced-database-prefix.constant';
@@ -91,7 +90,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 }
 
                 yield* Effect.forEach(
-                    ['-wal', '-shm', ''],
+                    ['-wal', '-shm', '-journal', ''],
                     suffix => {
                         const backup = new File(DATABASE_DIRECTORY, `${backupName}${suffix}`);
 
@@ -107,7 +106,7 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 const openReader = openSqliteClient(DB_NAME, databaseKey, false).pipe(Scope.provide(connectionScope));
                 const [readerPrimary, readerSecondary] = yield* Effect.all([openReader, openReader], { concurrency: 'unbounded' });
 
-                return [writer, readerPrimary, readerSecondary] as const;
+                return { writer, readerPrimary, readerSecondary, databaseKey };
             });
 
         if (!DATABASE_DIRECTORY.exists) {
@@ -125,23 +124,18 @@ export class DatabaseConnectionService extends Context.Service<DatabaseConnectio
                 ? pendingSwap
                 : null;
         const openWithStoredKey = openConnections(storedKey, scope);
-        const [writer, readerPrimary, readerSecondary] = yield* isDefined(finishedSwap)
+        const { writer, readerPrimary, readerSecondary, databaseKey } = yield* isDefined(finishedSwap)
             ? Effect.flatMap(Scope.fork(scope), swapScope =>
                   openConnections(finishedSwap.key, swapScope).pipe(Effect.onError(() => Scope.close(swapScope, Exit.void)))
-              ).pipe(
-                  Effect.tap(() => databaseSwapService.commit(finishedSwap)),
-                  Effect.tap(() =>
-                      Effect.sync(() => {
-                          ['', '-wal', '-shm'].forEach(suffix => {
-                              deleteIfExists(new File(DATABASE_DIRECTORY, `${finishedSwap.backupName}${suffix}`));
-                          });
-                      })
-                  ),
-                  Effect.catchTags({ DatabaseOpenError: () => openWithStoredKey })
-              )
+              ).pipe(Effect.catchTags({ DatabaseOpenError: () => openWithStoredKey }))
             : openWithStoredKey;
 
-        if (isDefined(pendingSwap)) {
+        if (isDefined(finishedSwap) && databaseKey === finishedSwap.key) {
+            if (finishedSwap.isImport || databaseKey !== storedKey) {
+                yield* databaseSwapService.commit(finishedSwap);
+            }
+            yield* databaseSwapService.cleanup(finishedSwap);
+        } else if (isDefined(pendingSwap)) {
             yield* databaseSwapService.end.pipe(Effect.catchDefect(defect => Effect.logError(defect)));
         }
 

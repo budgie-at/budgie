@@ -21,6 +21,7 @@ import { REPLACED_DATABASE_PREFIX } from '../drizzle/constant/replaced-database-
 import { UNOPENABLE_DATABASE_PREFIX } from '../drizzle/constant/unopenable-database-prefix.constant';
 import { DatabaseLifecycleOperationEnum } from '../drizzle/enum/database-lifecycle-operation.enum';
 import { DatabaseLifecycleService } from '../drizzle/service/database-lifecycle.service';
+import { deleteDatabaseFiles } from '../drizzle/utils/delete-database-files.util';
 import { reloadApp } from '../utils/reload-app.util';
 
 export class AppResetService extends Context.Service<AppResetService>()('@budgie/app/AppResetService', {
@@ -34,18 +35,6 @@ export class AppResetService extends Context.Service<AppResetService>()('@budgie
         const enableBankingSecureStore = yield* EnableBankingSecureStore;
         const cloudSyncStateStore = yield* CloudSyncStateStore;
         const databasePath = new File(DATABASE_DIRECTORY, DB_NAME).uri;
-
-        const deleteFileIfExists = (file: File): void => {
-            if (file.exists) {
-                file.delete();
-            }
-        };
-
-        const deleteDatabaseFiles = (path: string): void => {
-            deleteFileIfExists(new File(path));
-            deleteFileIfExists(new File(`${path}-wal`));
-            deleteFileIfExists(new File(`${path}-shm`));
-        };
 
         const runAllAndFailWithFirstError = Effect.fnUntraced(function* <E, R>(steps: Effect.Effect<void, E, R>[]) {
             const exits = yield* Effect.forEach(steps, step => Effect.exit(step));

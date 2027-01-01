@@ -1,6 +1,7 @@
 /* oxlint-disable lingui/no-unlocalized-strings */
 import { Db, makeEffectSqliteClientDatabase, SettingsCreateEntityInterface, SettingsRepository } from '@budgie/contracts';
 import { withReplicas } from 'drizzle-orm/sqlite-core/effect';
+import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import { identity } from 'effect/Function';
@@ -15,11 +16,16 @@ import { isDefined } from '@rnw-community/shared';
 import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
 import { DATABASE_LOCATION } from '../constant/database-location.constant';
 import { DB_NAME } from '../constant/db-name.constant';
+import { REPLACED_DATABASE_PREFIX } from '../constant/replaced-database-prefix.constant';
+import { DatabaseLifecycleOperationEnum } from '../enum/database-lifecycle-operation.enum';
+import { deleteDatabaseFiles } from '../utils/delete-database-files.util';
 import { openSqliteClient } from '../utils/open-sqlite-client.util';
 import { persistDatabaseKey } from '../utils/persist-database-key.util';
 import { readDatabaseKey } from '../utils/read-database-key.util';
 import { readLastMigrationCreatedAt } from '../utils/read-last-migration-created-at.util';
+import { replaceDatabaseFiles } from '../utils/replace-database-files.util';
 import { verifyBackupVersion } from '../utils/verify-backup-version.util';
+import { verifyStagedDatabase } from '../utils/verify-staged-database.util';
 
 import { DatabaseLifecycleService } from './database-lifecycle.service';
 import { DatabaseSwapService } from './database-swap.service';
@@ -34,30 +40,10 @@ export class DatabaseRekeyService extends Context.Service<DatabaseRekeyService>(
         const reactivity = yield* Reactivity.Reactivity;
         const copySemaphore = yield* Semaphore.make(1);
 
-        const deleteFileIfExists = (uri: string): void => {
-            const file = new File(uri);
-
-            if (file.exists) {
-                file.delete();
-            }
-        };
-
-        const deleteDatabaseFiles = (databaseUri: string): void => {
-            deleteFileIfExists(databaseUri);
-            deleteFileIfExists(`${databaseUri}-wal`);
-            deleteFileIfExists(`${databaseUri}-shm`);
-        };
-
         const RandomKeyRowsSchema = Schema.NonEmptyArray(Schema.Struct({ key: Schema.String }));
         const escapeSqlString = (value: string): string => value.replaceAll("'", "''");
         const tempDatabaseName = 'auth-migration.db';
         const tempDatabaseUri = new File(DATABASE_DIRECTORY, tempDatabaseName).uri;
-        const destinationUri = new File(DATABASE_DIRECTORY, DB_NAME).uri;
-        const backupUri = `${destinationUri}.bak`;
-
-        const moveFile = Effect.fnUntraced(function* (sourceUri: string, targetUri: string) {
-            yield* Effect.promise(() => new File(sourceUri).move(new File(targetUri)));
-        });
 
         const exportEncryptedCopy = Effect.fn('DatabaseRekeyService.exportEncryptedCopy')(
             function* (destinationPath: string, key: string | null, scrubStatements: readonly string[] = []) {
@@ -103,36 +89,36 @@ export class DatabaseRekeyService extends Context.Service<DatabaseRekeyService>(
 
         const prepare = Effect.fn('DatabaseRekeyService.prepare')(function* (params: RekeyParamsInterface) {
             deleteDatabaseFiles(tempDatabaseUri);
-            deleteDatabaseFiles(backupUri);
             yield* exportEncryptedCopy(`${DATABASE_LOCATION}/${tempDatabaseName}`, params.nextKey);
 
             if (isDefined(params.nextSettings)) {
                 yield* updateMigratedDatabaseSettings(tempDatabaseName, params.nextKey, params.nextSettings);
             }
+
+            yield* verifyStagedDatabase(tempDatabaseName, params.nextKey, DatabaseLifecycleOperationEnum.REKEY).pipe(
+                Effect.provideService(Reactivity.Reactivity, reactivity)
+            );
         });
 
-        const commit = Effect.fn('DatabaseRekeyService.commit')(function* (nextKey: string | null, onCommit: Effect.Effect<void>) {
-            yield* databaseSwapService.begin({ key: nextKey, backupName: `${DB_NAME}.bak`, isImport: false });
-            yield* databaseLifecycleService.close();
-            deleteFileIfExists(`${destinationUri}-wal`);
-            deleteFileIfExists(`${destinationUri}-shm`);
-            if (new File(destinationUri).exists) {
-                yield* moveFile(destinationUri, backupUri);
-            }
-            yield* moveFile(tempDatabaseUri, destinationUri);
-            yield* onCommit;
-            yield* databaseSwapService.end;
-            deleteDatabaseFiles(backupUri);
-        });
+        const commit = Effect.fn('DatabaseRekeyService.commit')(function* (
+            nextKey: string | null,
+            onCommit: Effect.Effect<void>,
+            rollback: Effect.Effect<void>
+        ) {
+            const backupName = `${REPLACED_DATABASE_PREFIX}${yield* Clock.currentTimeMillis}`;
+            const swap = { key: nextKey, backupName, isImport: false };
 
-        const restoreBackupDatabase = Effect.fn('DatabaseRekeyService.restoreBackupDatabase')(function* () {
-            if (!new File(backupUri).exists) {
-                return;
-            }
-
-            deleteDatabaseFiles(destinationUri);
-            yield* moveFile(backupUri, destinationUri);
-        });
+            yield* replaceDatabaseFiles(tempDatabaseUri, new File(DATABASE_DIRECTORY, backupName).uri, {
+                begin: databaseSwapService.begin(swap).pipe(Effect.andThen(databaseLifecycleService.close())),
+                commit: onCommit,
+                rollback,
+                cleanup: databaseSwapService.cleanup(swap),
+                end: databaseSwapService.end
+            });
+            yield* Effect.sync(() => {
+                deleteDatabaseFiles(new File(DATABASE_DIRECTORY, `${DB_NAME}.bak`).uri);
+            }).pipe(Effect.catchDefect(() => Effect.void));
+        }, Effect.uninterruptible);
 
         const exportFromDatabaseFile = Effect.fn('DatabaseRekeyService.exportFromDatabaseFile')(function* (
             sourceName: string,
@@ -167,19 +153,11 @@ export class DatabaseRekeyService extends Context.Service<DatabaseRekeyService>(
                 yield* updateMigratedDatabaseSettings(targetName, target.key, target.settings);
             }),
             rekey: Effect.fn('DatabaseRekeyService.rekey')(function* (params: RekeyParamsInterface, onCommit: Effect.Effect<void>) {
+                yield* databaseSwapService.ensureIdle;
                 const previousKey = yield* readDatabaseKey;
 
                 yield* prepare(params).pipe(
-                    Effect.andThen(
-                        commit(params.nextKey, onCommit).pipe(
-                            Effect.onError(() =>
-                                persistDatabaseKey(previousKey).pipe(
-                                    Effect.andThen(restoreBackupDatabase()),
-                                    Effect.andThen(databaseSwapService.end)
-                                )
-                            )
-                        )
-                    ),
+                    Effect.andThen(commit(params.nextKey, onCommit, persistDatabaseKey(previousKey))),
                     Effect.ensuring(
                         Effect.sync(() => {
                             deleteDatabaseFiles(tempDatabaseUri);

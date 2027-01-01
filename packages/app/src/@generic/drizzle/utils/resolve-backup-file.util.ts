@@ -7,6 +7,7 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { toNativePath } from '../../utils/to-native-path.util';
 import { BackupArchiveMissingDatabaseError } from '../error/backup-archive-missing-database.error';
+import { DatabaseIntegrityError } from '../error/database-integrity.error';
 import { InsufficientStorageError } from '../error/insufficient-storage.error';
 import { UnsupportedBackupError } from '../error/unsupported-backup.error';
 
@@ -28,6 +29,12 @@ const isZipFile = Effect.fn('resolveBackupFile.isZipFile')(function* (sourceUri:
 
 export const resolveBackupFile = Effect.fn('resolveBackupFile')(function* (sourceUri: string) {
     if (!(yield* isZipFile(sourceUri))) {
+        const journal = new File(`${sourceUri}-journal`);
+
+        if (journal.exists && isPositiveNumber(journal.size)) {
+            return yield* DatabaseIntegrityError.make();
+        }
+
         return sourceUri;
     }
 
@@ -62,6 +69,14 @@ export const resolveBackupFile = Effect.fn('resolveBackupFile')(function* (sourc
 
     if (!isDefined(databaseEntry)) {
         return yield* BackupArchiveMissingDatabaseError.make();
+    }
+
+    const hasRequiredSidecar = entries.some(
+        ({ size, path }) => size !== 0 && (path === `${databaseEntry.path}-wal` || path === `${databaseEntry.path}-journal`)
+    );
+
+    if (hasRequiredSidecar) {
+        return yield* DatabaseIntegrityError.make();
     }
 
     const hasAmbiguousEntries =

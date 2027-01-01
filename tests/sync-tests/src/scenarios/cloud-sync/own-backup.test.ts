@@ -55,11 +55,20 @@ it.effect('a backup holds my data without the payments of the family and without
     Effect.gen(function* () {
         const phone = yield* openCouple;
         const mine = yield* phone.column(MY_ACCOUNTS);
+        const entries = `SELECT json_array(id, amount) AS value FROM transaction_entries WHERE sync_zone = 'personal' ORDER BY id`;
+        const before = yield* phone.column(entries);
+
+        expect(before).toHaveLength(1);
+        yield* phone.run(`INSERT INTO categories (title, icon, sync_id, sync_zone) VALUES ('Shared', 'Wallet', 'shared', 'b')`);
+        yield* phone.run(`UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE sync_id = 'shared' AND sync_zone = 'b')
+            WHERE sync_zone = 'personal'`);
 
         yield* phone.run(`INSERT INTO sync_pending (record_type, sync_zone, sync_id, missing_record_type, missing_sync_id, payload)
             VALUES ('Rule', 'personal', 'waiting', 'categories', 'unknown', '{}')`);
         yield* Effect.forEach(PREPARE_COPY, statement => phone.run(statement.replaceAll('migrated.', '')));
         yield* Effect.forEach(FOREIGN, table => phone.expectCount(`${table} WHERE sync_zone NOT IN ('personal', 'household')`, 0));
+        expect(yield* phone.column(entries)).toEqual(before);
+        yield* phone.expectCount('transaction_entries WHERE category_id IS NULL', 1);
         yield* phone.expectCount('transactions', 1);
         yield* phone.expectCount('sync_pending', 0);
         yield* phone.expectCount('pragma_foreign_key_check', 0);

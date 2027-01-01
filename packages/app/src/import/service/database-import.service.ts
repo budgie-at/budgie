@@ -9,20 +9,25 @@ import { File } from 'expo-file-system';
 import { isNotEmptyArray } from '@rnw-community/shared';
 
 import { DATABASE_DIRECTORY } from '../../@generic/drizzle/constant/database-directory.constant';
-import { DB_NAME } from '../../@generic/drizzle/constant/db-name.constant';
 import { REPLACED_DATABASE_PREFIX } from '../../@generic/drizzle/constant/replaced-database-prefix.constant';
 import { DatabaseLifecycleOperationEnum } from '../../@generic/drizzle/enum/database-lifecycle-operation.enum';
 import { DatabaseLifecycleService } from '../../@generic/drizzle/service/database-lifecycle.service';
 import { DatabaseSwapService } from '../../@generic/drizzle/service/database-swap.service';
 import { openSqliteClient } from '../../@generic/drizzle/utils/open-sqlite-client.util';
 import { readLastMigrationCreatedAt } from '../../@generic/drizzle/utils/read-last-migration-created-at.util';
-import { resolveBackupFile } from '../../@generic/drizzle/utils/resolve-backup-file.util';
+import { replaceDatabaseFiles } from '../../@generic/drizzle/utils/replace-database-files.util';
+import { stageBackupFile } from '../../@generic/drizzle/utils/stage-backup-file.util';
 import { verifyBackupVersion } from '../../@generic/drizzle/utils/verify-backup-version.util';
+import { verifyStagedDatabase } from '../../@generic/drizzle/utils/verify-staged-database.util';
 import { reloadApp } from '../../@generic/utils/reload-app.util';
 import { AiEmbeddingStatusService } from '../../ai/service/ai-embedding-status.service';
 import { AiStorageReplacementService } from '../../ai/service/ai-storage-replacement.service';
 import { AuthService } from '../../auth/service/auth.service';
 import { cloudSyncStateStoreLayer } from '../../cloud-sync/layer/cloud-sync-state-store.layer';
+
+import type { Db } from '@budgie/contracts';
+import type { Scope } from 'effect/Scope';
+import type { SqlError } from 'effect/sql/SqlError';
 
 export class DatabaseImportService extends Context.Service<DatabaseImportService>()('@budgie/app/DatabaseImportService', {
     make: Effect.gen(function* () {
@@ -36,20 +41,6 @@ export class DatabaseImportService extends Context.Service<DatabaseImportService
         const probeDatabaseName = 'import-probe.db';
         const tempDatabaseName = 'import-temp.db';
         const tempPath = new File(DATABASE_DIRECTORY, tempDatabaseName).uri;
-
-        const deleteFileIfExists = (path: string): void => {
-            const file = new File(path);
-
-            if (file.exists) {
-                file.delete();
-            }
-        };
-
-        const deleteDatabaseFiles = (path: string): void => {
-            deleteFileIfExists(`${path}-wal`);
-            deleteFileIfExists(`${path}-shm`);
-            deleteFileIfExists(path);
-        };
 
         const readProbeDatabase = Effect.fn('DatabaseImportService.readProbeDatabase')(function* (backupPin: string | null) {
             const probeClient = yield* openSqliteClient(probeDatabaseName, backupPin);
@@ -65,116 +56,61 @@ export class DatabaseImportService extends Context.Service<DatabaseImportService
             return true;
         }, Effect.scoped);
 
-        const copyFileIfExists = Effect.fnUntraced(function* (sourcePath: string, destinationPath: string) {
-            const sourceFile = new File(sourcePath);
-
-            if (sourceFile.exists) {
-                yield* Effect.promise(() => sourceFile.copy(new File(destinationPath)));
-            }
-        });
-
-        const moveDatabaseFiles = (sourcePath: string, destinationPath: string, suffixes: readonly string[]) =>
-            Effect.forEach(
-                suffixes,
-                suffix => {
-                    const sourceFile = new File(`${sourcePath}${suffix}`);
-
-                    return sourceFile.exists ? Effect.promise(() => sourceFile.move(new File(`${destinationPath}${suffix}`))) : Effect.void;
-                },
-                { discard: true }
-            );
-
-        const foldIntoSingleFile = Effect.fn('DatabaseImportService.foldIntoSingleFile')(function* (backupPin: string | null) {
-            yield* openSqliteClient(tempDatabaseName, backupPin).pipe(
-                Effect.flatMap(client => client`PRAGMA journal_mode = DELETE`.raw),
-                Effect.scoped,
-                Effect.provideService(Reactivity.Reactivity, reactivity),
-                Effect.orDie
-            );
-
-            if (new File(`${tempPath}-wal`).exists) {
-                return yield* Effect.die(new Error('The backup WAL was not folded into the import copy'));
-            }
-        });
-
-        const replaceFromUri = Effect.fn('DatabaseImportService.replaceFromUri')(function* (sourceUri: string, backupPin: string | null) {
-            const destinationPath = new File(DATABASE_DIRECTORY, DB_NAME).uri;
-            const movedAsideAt = yield* Clock.currentTimeMillis;
-            const swap = { key: backupPin, backupName: `${REPLACED_DATABASE_PREFIX}${movedAsideAt}`, isImport: true };
-            const replacedPath = new File(DATABASE_DIRECTORY, swap.backupName).uri;
+        const replaceDatabase = Effect.fn('DatabaseImportService.replaceDatabase')(function* (
+            backupPin: string | null,
+            rollback: Effect.Effect<void>
+        ) {
+            const backupName = `${REPLACED_DATABASE_PREFIX}${yield* Clock.currentTimeMillis}`;
+            const swap = { key: backupPin, backupName, isImport: true };
 
             yield* aiStorageReplacementService.pauseLongLivedRuntime();
-            deleteDatabaseFiles(tempPath);
-            yield* Effect.promise(() => new File(sourceUri).copy(new File(tempPath)));
-            yield* copyFileIfExists(`${sourceUri}-wal`, `${tempPath}-wal`);
-            yield* foldIntoSingleFile(backupPin);
-            yield* databaseSwapService.begin(swap);
-            yield* databaseLifecycleService.close();
-            yield* moveDatabaseFiles(destinationPath, replacedPath, ['', '-wal', '-shm']).pipe(
-                Effect.andThen(
-                    Effect.promise(() => new File(tempPath).move(new File(destinationPath))).pipe(
-                        Effect.andThen(databaseSwapService.commit(swap)),
-                        Effect.onError(() =>
-                            Effect.sync(() => {
-                                deleteDatabaseFiles(destinationPath);
-                            })
-                        )
-                    )
-                ),
-                Effect.onError(() => moveDatabaseFiles(replacedPath, destinationPath, ['-wal', '-shm', '']))
-            );
-            yield* databaseSwapService.end.pipe(
-                Effect.andThen(
-                    Effect.sync(() => {
-                        deleteDatabaseFiles(replacedPath);
-                    })
-                ),
-                Effect.catchDefect(() => Effect.void)
-            );
-        });
+            yield* replaceDatabaseFiles(tempPath, new File(DATABASE_DIRECTORY, backupName).uri, {
+                begin: databaseSwapService.begin(swap).pipe(Effect.andThen(databaseLifecycleService.close())),
+                commit: databaseSwapService.commit(swap),
+                rollback,
+                cleanup: databaseSwapService.cleanup(swap),
+                end: databaseSwapService.end
+            });
+        }, Effect.uninterruptible);
 
-        const runImport = Effect.fn('DatabaseImportService.runImport')(function* (pickedUri: string, backupPin: string | null) {
-            const sourceUri = yield* resolveBackupFile(pickedUri);
+        const runImport = Effect.fn('DatabaseImportService.runImport')(function* (
+            pickedUri: string,
+            backupPin: string | null,
+            beforeSwap: Effect.Effect<void, SqlError, Db | Scope>
+        ) {
+            yield* databaseSwapService.ensureIdle;
+            yield* stageBackupFile(pickedUri, tempDatabaseName);
+            yield* verifyStagedDatabase(tempDatabaseName, backupPin).pipe(Effect.provideService(Reactivity.Reactivity, reactivity));
+
             const previousPin = yield* authService.getPin();
             const previousState = yield* cloudSyncStateStore.read;
 
-            yield* replaceFromUri(sourceUri, backupPin).pipe(
-                Effect.onError(() =>
-                    cloudSyncStateStore
-                        .update(previousState)
-                        .pipe(
-                            Effect.andThen(authService.persistPin(previousPin)),
-                            Effect.andThen(new File(DATABASE_DIRECTORY, DB_NAME).exists ? databaseSwapService.end : Effect.void),
-                            Effect.orDie
-                        )
-                ),
-                Effect.ensuring(Effect.sync(() => void deleteDatabaseFiles(tempPath)))
+            yield* beforeSwap;
+            yield* replaceDatabase(
+                backupPin,
+                cloudSyncStateStore.update(previousState).pipe(Effect.andThen(authService.persistPin(previousPin)))
             );
         }, Effect.scoped);
 
         return {
-            importFromUri: Effect.fn('DatabaseImportService.importFromUri')(function* (sourceUri: string, backupPin: string | null) {
+            importFromUri: Effect.fn('DatabaseImportService.importFromUri')(function* (
+                sourceUri: string,
+                backupPin: string | null,
+                beforeSwap: Effect.Effect<void, SqlError, Db | Scope> = Effect.void
+            ) {
                 yield* databaseLifecycleService.run(
                     DatabaseLifecycleOperationEnum.IMPORT,
-                    runImport(sourceUri, backupPin).pipe(Effect.andThen(aiEmbeddingStatusService.forgetModel), Effect.andThen(reloadApp))
+                    runImport(sourceUri, backupPin, beforeSwap).pipe(
+                        Effect.andThen(aiEmbeddingStatusService.forgetModel),
+                        Effect.andThen(reloadApp)
+                    )
                 );
             }),
             canOpenBackup: Effect.fn('DatabaseImportService.canOpenBackup')(function* (sourceUri: string, backupPin: string | null) {
-                const probePath = new File(DATABASE_DIRECTORY, probeDatabaseName).uri;
-
-                deleteDatabaseFiles(probePath);
-
-                return yield* resolveBackupFile(sourceUri).pipe(
-                    Effect.tap(backupUri => Effect.promise(() => new File(backupUri).copy(new File(probePath)))),
-                    Effect.flatMap(backupUri => copyFileIfExists(`${backupUri}-wal`, `${probePath}-wal`)),
+                return yield* stageBackupFile(sourceUri, probeDatabaseName).pipe(
                     Effect.andThen(readProbeDatabase(backupPin)),
                     Effect.scoped,
-                    Effect.catchTags({ DatabaseOpenError: () => Effect.succeed(false), SqlError: () => Effect.succeed(false) }),
-                    Effect.ensuring(
-                        Effect.sync(() => {
-                            deleteDatabaseFiles(probePath);
-                        })
-                    )
+                    Effect.catchTags({ DatabaseOpenError: () => Effect.succeed(false), SqlError: () => Effect.succeed(false) })
                 );
             })
         };

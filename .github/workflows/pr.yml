@@ -26,53 +26,81 @@ jobs:
             e2e-scripts: ${{ steps.gate.outputs.e2e-scripts }}
             ios-farm-lane: ${{ steps.gate.outputs.ios-farm-lane }}
         steps:
-            - name: Compute mobile-impact gate
+            - name: Check migration history and compute mobile impact
               id: gate
               uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
               with:
                   script: |
-                      let mobile = true;
-                      let e2eScripts = true;
-
-                      try {
-                        const files = await github.paginate(github.rest.pulls.listFiles, {
-                          owner: context.repo.owner,
-                          repo: context.repo.repo,
-                          pull_number: context.issue.number,
-                          per_page: 100,
-                        });
-                        const mobileSuiteExempt = files.length > 0 && files.every(({ filename }) =>
-                          filename.startsWith('packages/landing/') ||
-                          filename.startsWith('docs/') ||
-                          filename.endsWith('.md') ||
-                          filename === 'LICENSE' ||
-                          filename === '.gitattributes' ||
-                          filename === '.gitignore' ||
-                          filename === '.editorconfig' ||
-                          filename === '.github/CODEOWNERS' ||
-                          filename === '.github/dependabot.yml' ||
-                          filename.startsWith('e2e/media/') ||
-                          filename.startsWith('e2e/support/media/') ||
-                          filename === 'e2e/media.config.ts' ||
-                          filename.startsWith('tests/app-tests/fixtures/screenshots/') ||
-                          filename.startsWith('packages/app/fastlane/') ||
-                          filename === '.github/landing-media.config.json' ||
-                          filename === '.github/store-screenshots.config.json' ||
-                          filename === 'tests/app-tests/scripts/seed-screenshot-scene.sh' ||
-                          filename === 'tests/app-tests/scripts/capture-store-screenshots.sh' ||
-                          (filename.startsWith('tests/app-tests/scripts/') &&
-                            (/^test-|media|compose/.test(filename.slice('tests/app-tests/scripts/'.length))))
-                        );
-                        mobile = !mobileSuiteExempt;
-                        e2eScripts = files.length === 0 || files.some(({ filename }) =>
-                          /^(e2e|scripts|tests\/app-tests|packages\/app\/fastlane|packages\/app\/assets\/fonts)\//.test(filename) ||
-                          /^packages\/app\/src\/.*\.selector\.ts$/.test(filename) ||
-                          /^\.github\/(scripts\/|actions\/|workflows\/pr\.yml$|(landing-media|store-screenshots)\.config\.json$)/.test(filename)
-                        );
-                        core.info(`Inspected ${files.length} changed files; mobile affected: ${mobile}; e2e scripts affected: ${e2eScripts}`);
-                      } catch (error) {
-                        core.warning(`Could not inspect PR files; defaulting to mobile=true: ${error.message}`);
+                      const files = await github.paginate(github.rest.pulls.listFiles, {
+                        ...context.repo,
+                        pull_number: context.issue.number,
+                        per_page: 100,
+                      });
+                      const pull = context.payload.pull_request;
+                      if (files.length !== pull.changed_files) {
+                        throw new Error(`Incomplete PR file list (${files.length} of ${pull.changed_files}).`);
                       }
+
+                      const migration = /^packages\/app\/drizzle\/([^/]+)\/migration\.sql$/;
+                      const added = [];
+                      for (const { filename, previous_filename, status } of files) {
+                        const match = migration.exec(filename);
+                        if (migration.test(previous_filename) || (match && status !== 'added')) {
+                          throw new Error(`Migration history is immutable. Add a new migration instead of changing ${previous_filename ?? filename}.`);
+                        }
+                        if (match) {
+                          added.push(match[1]);
+                        }
+                      }
+                      if (added.length > 0) {
+                        const { data } = await github.rest.repos.getContent({
+                          ...context.repo,
+                          path: 'packages/app/drizzle/latest-migration.json',
+                          ref: pull.base.ref,
+                        });
+                        const { name } = JSON.parse(Buffer.from(data.content, 'base64').toString('utf8'));
+                        const timestamp = folder => {
+                          if (typeof folder !== 'string' || !/^\d{14}_.+/.test(folder)) {
+                            throw new Error(`Invalid migration name: ${folder}`);
+                          }
+                          return folder.slice(0, 14);
+                        };
+                        for (const folder of added) {
+                          if (timestamp(folder) <= timestamp(name)) {
+                            throw new Error(`Migration ${folder} must be newer than ${name} on ${pull.base.ref}.`);
+                          }
+                        }
+                      }
+
+                      const mobileSuiteExempt = files.length > 0 && files.every(({ filename }) =>
+                        filename.startsWith('packages/landing/') ||
+                        filename.startsWith('docs/') ||
+                        filename.endsWith('.md') ||
+                        filename === 'LICENSE' ||
+                        filename === '.gitattributes' ||
+                        filename === '.gitignore' ||
+                        filename === '.editorconfig' ||
+                        filename === '.github/CODEOWNERS' ||
+                        filename === '.github/dependabot.yml' ||
+                        filename.startsWith('e2e/media/') ||
+                        filename.startsWith('e2e/support/media/') ||
+                        filename === 'e2e/media.config.ts' ||
+                        filename.startsWith('tests/app-tests/fixtures/screenshots/') ||
+                        filename.startsWith('packages/app/fastlane/') ||
+                        filename === '.github/landing-media.config.json' ||
+                        filename === '.github/store-screenshots.config.json' ||
+                        filename === 'tests/app-tests/scripts/seed-screenshot-scene.sh' ||
+                        filename === 'tests/app-tests/scripts/capture-store-screenshots.sh' ||
+                        (filename.startsWith('tests/app-tests/scripts/') &&
+                          (/^test-|media|compose/.test(filename.slice('tests/app-tests/scripts/'.length))))
+                      );
+                      const mobile = !mobileSuiteExempt;
+                      const e2eScripts = files.length === 0 || files.some(({ filename }) =>
+                        /^(e2e|scripts|tests\/app-tests|packages\/app\/fastlane|packages\/app\/assets\/fonts)\//.test(filename) ||
+                        /^packages\/app\/src\/.*\.selector\.ts$/.test(filename) ||
+                        /^\.github\/(scripts\/|actions\/|workflows\/pr\.yml$|(landing-media|store-screenshots)\.config\.json$)/.test(filename)
+                      );
+                      core.info(`Inspected ${files.length} changed files; mobile affected: ${mobile}; e2e scripts affected: ${e2eScripts}`);
 
                       core.setOutput('mobile', mobile ? 'true' : 'false');
                       core.setOutput('e2e-scripts', e2eScripts ? 'true' : 'false');

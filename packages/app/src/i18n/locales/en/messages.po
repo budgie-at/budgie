@@ -2366,6 +2366,7 @@ msgstr "Back"
 msgid "Back up"
 msgstr "Back up"
 
+#: src/import/hook/use-import-error-handlers.hook.ts
 #: src/settings/components/backup-row/backup-row.tsx
 msgid "Backup file"
 msgstr "Backup file"
@@ -3989,6 +3990,8 @@ msgstr "Could not restore from iCloud"
 msgid "Could not restore recurring payment."
 msgstr "Could not restore recurring payment."
 
+#: src/@generic/component/database-restore-screen/database-restore-screen.tsx
+#: src/import/component/import-backup-pin/import-backup-pin.tsx
 #: src/import/hook/use-restore-backup.hook.ts
 msgid "Could not restore this backup"
 msgstr "Could not restore this backup"

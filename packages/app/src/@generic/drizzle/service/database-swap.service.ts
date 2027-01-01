@@ -1,14 +1,21 @@
 import { CloudSyncStateStore } from '@budgie/cloud-sync';
+import { logAndContinue } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
+import { File } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { PIN_SECURE_STORE_OPTIONS } from '../../../auth/constant/pin-secure-store-options.constant';
 import { IMPORTED_CLOUD_SYNC_STATE } from '../../../cloud-sync/constant/imported-cloud-sync-state.constant';
 import { cloudSyncStateStoreLayer } from '../../../cloud-sync/layer/cloud-sync-state-store.layer';
+import { DATABASE_DIRECTORY } from '../constant/database-directory.constant';
+import { DatabaseIntegrityError } from '../error/database-integrity.error';
+import { deleteDatabaseFiles } from '../utils/delete-database-files.util';
 import { persistDatabaseKey } from '../utils/persist-database-key.util';
 
 export class DatabaseSwapService extends Context.Service<DatabaseSwapService>()('@budgie/app/DatabaseSwapService', {
@@ -21,16 +28,26 @@ export class DatabaseSwapService extends Context.Service<DatabaseSwapService>()(
             isImport: Schema.Boolean
         });
         const DatabaseSwapJsonSchema = Schema.fromJsonString(DatabaseSwapSchema);
+        const read = Effect.promise(() => SecureStore.getItemAsync(swapKey, PIN_SECURE_STORE_OPTIONS)).pipe(
+            Effect.map(value => Option.getOrNull(Option.flatMap(Option.fromNullOr(value), Schema.decodeOption(DatabaseSwapJsonSchema))))
+        );
+        const begin = Effect.fn('DatabaseSwapService.begin')(function* (swap: typeof DatabaseSwapSchema.Type) {
+            const encodedSwap = yield* Schema.encodeEffect(DatabaseSwapJsonSchema)(swap).pipe(Effect.orDie);
+
+            yield* Effect.promise(() => SecureStore.setItemAsync(swapKey, encodedSwap, PIN_SECURE_STORE_OPTIONS));
+        });
+        const end = Effect.promise(() => SecureStore.deleteItemAsync(swapKey, PIN_SECURE_STORE_OPTIONS));
 
         return {
-            read: Effect.promise(() => SecureStore.getItemAsync(swapKey, PIN_SECURE_STORE_OPTIONS)).pipe(
-                Effect.map(value => Option.getOrNull(Option.flatMap(Option.fromNullOr(value), Schema.decodeOption(DatabaseSwapJsonSchema))))
-            ),
-            begin: Effect.fn('DatabaseSwapService.begin')(function* (swap: typeof DatabaseSwapSchema.Type) {
-                const encodedSwap = yield* Schema.encodeEffect(DatabaseSwapJsonSchema)(swap).pipe(Effect.orDie);
+            read,
+            ensureIdle: Effect.gen(function* () {
+                const pendingSwap = yield* read;
 
-                yield* Effect.promise(() => SecureStore.setItemAsync(swapKey, encodedSwap, PIN_SECURE_STORE_OPTIONS));
+                if (isDefined(pendingSwap)) {
+                    return yield* DatabaseIntegrityError.make();
+                }
             }),
+            begin,
             commit: Effect.fn('DatabaseSwapService.commit')(function* (swap: typeof DatabaseSwapSchema.Type) {
                 yield* persistDatabaseKey(swap.key);
 
@@ -38,7 +55,16 @@ export class DatabaseSwapService extends Context.Service<DatabaseSwapService>()(
                     yield* cloudSyncStateStore.update(IMPORTED_CLOUD_SYNC_STATE);
                 }
             }),
-            end: Effect.promise(() => SecureStore.deleteItemAsync(swapKey, PIN_SECURE_STORE_OPTIONS))
+            cleanup: Effect.fn('DatabaseSwapService.cleanup')(
+                function* (swap: typeof DatabaseSwapSchema.Type) {
+                    yield* Effect.sync(() => {
+                        deleteDatabaseFiles(new File(DATABASE_DIRECTORY, swap.backupName).uri);
+                    }).pipe(Effect.tapDefect(() => (swap.isImport ? begin({ ...swap, isImport: false }) : Effect.void)));
+                    yield* end;
+                },
+                effect => logAndContinue(effect)
+            ),
+            end
         };
     })
 }) {

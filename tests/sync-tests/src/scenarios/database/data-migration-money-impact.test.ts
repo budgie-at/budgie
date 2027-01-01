@@ -154,6 +154,7 @@ describe.runIf(isNotEmptyArray(dataMigrations))('database/data-migration-money-i
             const ledgerBefore = yield* accountBalanceRepository.getLedgerBalances(accountIds);
 
             yield* applyMigration(migrationName);
+            expect(yield* testDb.$client`PRAGMA foreign_key_check`).toEqual([]);
             yield* transferConsolidationService.consolidate(null);
             yield* accountBalanceIncrementalService.updateAllBalances(false);
 

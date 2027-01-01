@@ -6,6 +6,8 @@ import {
     CategorySourceEnum,
     Db,
     ExternalSourceEnum,
+    HOUSEHOLD_SYNC_ZONE,
+    LanguageEnum,
     PRECISION,
     TagSourceEnum,
     TransactionEntryKindEnum,
@@ -227,6 +229,60 @@ describe('ledger', () => {
                 { tagId: addedTag.id, source: TagSourceEnum.USER }
             ]);
         }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rejects a stale category deletion without losing its translation or entry, then merges it', () =>
+        Effect.gen(function* () {
+            const database = yield* Db;
+            const fixtures = yield* seed;
+            const service = yield* CategoryService;
+            const repository = yield* CategoryRepository;
+            const source = yield* fixtures.category('Source');
+            const target = yield* fixtures.category('Target');
+            const account = yield* fixtures.account({ type: AccountTypeEnum.CASH });
+
+            yield* database.$client.unsafe('INSERT INTO default_category_translations (category_id, language, title) VALUES (?, ?, ?)', [
+                source.id,
+                LanguageEnum.EN,
+                'Translated'
+            ]);
+            expect(yield* service.countTransactionEntries(source.id)).toBe(0);
+            yield* fixtures.manualExpense({ accountId: account.id, amount: PRECISION, operatedAt, categoryId: source.id });
+
+            expect((yield* Effect.flip(service.deleteById(source.id)))._tag).toBe('DbError');
+            expect(yield* repository.findById(source.id, LanguageEnum.EN)).toMatchObject([{ title: 'Translated' }]);
+            expect(yield* service.countTransactionEntries(source.id)).toBe(1);
+
+            yield* service.mergeInto(source.id, target.id);
+            expect(yield* repository.findById(source.id, LanguageEnum.EN)).toEqual([]);
+            expect(yield* service.countTransactionEntries(target.id)).toBe(1);
+            yield* database.$client.unsafe('UPDATE transaction_entries SET deleted_at = 1 WHERE category_id = ?', [target.id]);
+            expect((yield* Effect.flip(service.deleteById(target.id)))._tag).toBe('DbError');
+            expect(yield* service.countTransactionEntries(target.id)).toBe(1);
+            expect(yield* database.$client.unsafe('PRAGMA foreign_key_check')).toEqual([]);
+        }).pipe(Effect.provide([TestLayer, CategoryService.layer, CategoryRepository.layer]))
+    );
+
+    it.effect('requires two distinct active categories in one zone even when the source has no entries', () =>
+        Effect.gen(function* () {
+            const database = yield* Db;
+            const fixtures = yield* seed;
+            const service = yield* CategoryService;
+            const source = yield* fixtures.category('Source');
+            const target = yield* fixtures.category('Target');
+
+            expect((yield* Effect.flip(service.mergeInto(source.id, source.id)))._tag).toBe('DbError');
+            expect((yield* Effect.flip(service.mergeInto(source.id, -1)))._tag).toBe('DbError');
+            yield* database.$client.unsafe('UPDATE categories SET deleted_at = 1 WHERE id = ?', [target.id]);
+            expect((yield* Effect.flip(service.mergeInto(source.id, target.id)))._tag).toBe('DbError');
+            yield* database.$client.unsafe('UPDATE categories SET deleted_at = NULL, sync_zone = ? WHERE id = ?', [
+                HOUSEHOLD_SYNC_ZONE,
+                target.id
+            ]);
+            expect((yield* Effect.flip(service.mergeInto(source.id, target.id)))._tag).toBe('DbError');
+            yield* service.deleteById(source.id);
+            expect((yield* Effect.flip(service.deleteById(source.id)))._tag).toBe('DbError');
+        }).pipe(Effect.provide(Layer.merge(TestLayer, CategoryService.layer)))
     );
 
     it.effect('rolls back the entry reassignment when merging a category fails to delete the source', () =>

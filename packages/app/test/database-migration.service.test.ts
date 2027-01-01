@@ -1,5 +1,5 @@
 import { beforeEach, vi } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -97,10 +97,33 @@ describe('DatabaseMigrationService', () => {
 
     it('keeps latest-migration.json synchronized with drizzle/migrations.js', () => {
         const drizzleRoot = join(import.meta.dirname, '../drizzle');
-        const names = [...readFileSync(join(drizzleRoot, 'migrations.js'), 'utf8').matchAll(/"(\d{14}_[^"]+)"\s*:/gu)]
-            .map(match => match[1])
+        const names = readdirSync(drizzleRoot, { withFileTypes: true })
+            .filter(
+                entry =>
+                    entry.isDirectory() && lstatSync(join(drizzleRoot, entry.name, 'migration.sql'), { throwIfNoEntry: false })?.isFile()
+            )
+            .map(entry => entry.name)
             .sort();
+        const source = readFileSync(join(drizzleRoot, 'migrations.js'), 'utf8').replaceAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, ' ');
+        const imports = Array.from(source.matchAll(/\bimport\s+([\w$]+)\s+from\s+['"]\.\/([^/'"]+)\/migration\.sql['"]/gu));
+        const foldersByAlias = new Map(imports.map(([, alias, folder]) => [alias, folder] as const));
+        const migrations = /\bmigrations\s*:\s*\{([^}]*)\}/u.exec(source)?.[1] ?? '';
+        const registrations = Array.from(migrations.matchAll(/['"]([^'"]+)['"]\s*:\s*([\w$]+)/gu));
         const expectedName = names.at(-1) ?? '';
+
+        expect(imports).toHaveLength(names.length);
+        expect([...foldersByAlias.values()].sort()).toEqual(names);
+        expect(registrations.map(([, name, alias]) => [name, foldersByAlias.get(alias)])).toEqual(names.map(name => [name, name]));
+
+        let previousTimestamp = 0;
+        for (const name of names) {
+            expect(name).toMatch(/^\d{14}_.+/u);
+            const timestamp = formatToMillis(name.slice(0, 14));
+
+            expect(new Date(timestamp).toISOString().replaceAll(/\D/gu, '').slice(0, 14)).toBe(name.slice(0, 14));
+            expect(timestamp).toBeGreaterThan(previousTimestamp);
+            previousTimestamp = timestamp;
+        }
 
         expect(latestMigration.name).toBe(expectedName);
         expect(latestMigration.createdAt).toBe(formatToMillis(expectedName.slice(0, 14)));

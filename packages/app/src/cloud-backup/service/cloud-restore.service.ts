@@ -1,7 +1,9 @@
 import { SettingsRepository } from '@budgie/contracts';
 import * as Arr from 'effect/Array';
+import * as Cause from 'effect/Cause';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import { File } from 'expo-file-system';
 
@@ -9,8 +11,8 @@ import { isNotEmptyString } from '@rnw-community/shared';
 
 import { DATABASE_DIRECTORY } from '../../@generic/drizzle/constant/database-directory.constant';
 import { DatabaseRekeyService } from '../../@generic/drizzle/service/database-rekey.service';
+import { deleteDatabaseFiles } from '../../@generic/drizzle/utils/delete-database-files.util';
 import { readDatabaseKey } from '../../@generic/drizzle/utils/read-database-key.util';
-import { deleteIfExists } from '../../@generic/utils/delete-if-exists.util';
 import { reloadApp } from '../../@generic/utils/reload-app.util';
 import { DatabaseImportService } from '../../import/service/database-import.service';
 import { RESTORE_SAFETY_FILES } from '../constant/restore-safety-files.constant';
@@ -32,13 +34,18 @@ export class CloudRestoreService extends Context.Service<CloudRestoreService>()(
         const databaseFile = (name: string): File => new File(DATABASE_DIRECTORY, name);
 
         const deleteStagingFiles = (): void => {
-            deleteIfExists(databaseFile(RESTORE_SAFETY_FILES.source));
-            deleteIfExists(databaseFile(RESTORE_SAFETY_FILES.target));
+            deleteDatabaseFiles(databaseFile(RESTORE_SAFETY_FILES.source).uri);
+            deleteDatabaseFiles(databaseFile(RESTORE_SAFETY_FILES.target).uri);
         };
 
         const createSafetyCopy = Effect.fn('CloudRestoreService.createSafetyCopy')(function* (currentKey: string | null) {
             yield* writeRestoreSafetyCopy(currentKey).pipe(Effect.provideService(DatabaseRekeyService, databaseRekeyService));
             databaseFile(RESTORE_SAFETY_FILES.pending).create({ overwrite: true });
+            yield* Effect.addFinalizer(exit =>
+                Exit.isFailure(exit) && Cause.hasFails(exit.cause) && exit.cause.reasons.every(Cause.isFailReason)
+                    ? Effect.sync(discardRestoreSafetyCopy)
+                    : Effect.void
+            );
         });
 
         return {
@@ -83,11 +90,9 @@ export class CloudRestoreService extends Context.Service<CloudRestoreService>()(
                         return yield* CloudBackupUnreadableError.make({});
                     }
 
-                    yield* createSafetyCopy(targetKey).pipe(
-                        Effect.andThen(databaseImportService.importFromUri(targetUri, targetKey)),
-                        Effect.tapError(() => Effect.sync(discardRestoreSafetyCopy)),
-                        Effect.tapDefect(() => reloadApp)
-                    );
+                    yield* databaseImportService
+                        .importFromUri(targetUri, targetKey, createSafetyCopy(targetKey))
+                        .pipe(Effect.tapDefect(() => reloadApp));
                 },
                 Effect.ensuring(Effect.sync(deleteStagingFiles))
             )

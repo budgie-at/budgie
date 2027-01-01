@@ -23,6 +23,10 @@ export class Directory {
             .map(uri => new File(uri));
     }
 
+    delete() {
+        storage.files.delete(this.uri);
+    }
+
     create(options?: { overwrite?: boolean; idempotent?: boolean; intermediates?: boolean }) {
         if (this.exists && !options?.idempotent && !options?.overwrite) {
             throw new Error('EEXIST');

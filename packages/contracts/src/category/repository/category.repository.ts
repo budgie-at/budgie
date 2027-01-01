@@ -20,10 +20,11 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { TRANSLATION_RESET } from '../../@generic/constant/translation-reset.constant';
 import { LanguageEnum } from '../../@generic/enum/language.enum';
+import { DbError } from '../../@generic/error/db.error';
 import { transactionFilters } from '../../@generic/repository/base-transaction-filter.repository';
 import { Db } from '../../@generic/service/db.service';
 import { buildCategoryTranslationJoinCondition } from '../../@generic/utils/build-category-translation-join-condition.util';
@@ -124,7 +125,21 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
             deleteById: Effect.fn('CategoryRepository.deleteById')(
                 function* (id: number) {
                     yield* deleteLearnedById(id);
-                    yield* Db.query(db => db.delete(CategoryEntityTable).where(eq(CategoryEntityTable.id, id)));
+                    const deleted = yield* Db.query(db => {
+                        const linkedEntries = db
+                            .select({ id: TransactionEntryEntityTable.id })
+                            .from(TransactionEntryEntityTable)
+                            .where(eq(TransactionEntryEntityTable.categoryId, id));
+
+                        return db
+                            .delete(CategoryEntityTable)
+                            .where(and(eq(CategoryEntityTable.id, id), notExists(linkedEntries)))
+                            .returning({ id: CategoryEntityTable.id });
+                    });
+
+                    if (isEmptyArray(deleted)) {
+                        return yield* DbError.make({ cause: 'Category is missing or still in use' });
+                    }
                 },
                 effect => Db.transaction(effect)
             ),
@@ -153,13 +168,28 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                     )
                     .groupBy(TransactionEntryEntityTable.categoryId)
             ),
-            reassignTransactionEntries: (fromCategoryId: number, toCategoryId: number) =>
-                Db.query(db =>
+            reassignTransactionEntries: Effect.fn('CategoryRepository.reassignTransactionEntries')(function* (
+                fromCategoryId: number,
+                toCategoryId: number
+            ) {
+                const categories = yield* Db.query(db =>
+                    db
+                        .select({ syncZone: CategoryEntityTable.syncZone })
+                        .from(CategoryEntityTable)
+                        .where(and(inArray(CategoryEntityTable.id, [fromCategoryId, toCategoryId]), isNull(CategoryEntityTable.deletedAt)))
+                );
+
+                if (categories.length !== 2 || categories[0].syncZone !== categories[1].syncZone) {
+                    return yield* DbError.make({ cause: 'Merging requires two active categories in the same zone' });
+                }
+
+                return yield* Db.query(db =>
                     db
                         .update(TransactionEntryEntityTable)
                         .set({ categoryId: toCategoryId })
                         .where(eq(TransactionEntryEntityTable.categoryId, fromCategoryId))
-                ),
+                );
+            }),
             truncateOwnCustom: Db.query(db =>
                 db.delete(CategoryEntityTable).where(
                     and(

@@ -7,12 +7,15 @@ import * as Reactivity from 'effect/reactivity/Reactivity';
 
 import { inertSqlClient } from './inert-sql-client';
 
-export const inertDbLayer = Layer.effect(
-    Db,
-    Effect.gen(function* () {
-        const client = yield* inertSqlClient;
-        const database = yield* makeEffectSqliteClientDatabase(client, { runQuery: identity });
+export const makeInertDbLayer = (sqlClient: typeof inertSqlClient) =>
+    Layer.effect(
+        Db,
+        Effect.gen(function* () {
+            const client = yield* sqlClient;
+            const database = yield* makeEffectSqliteClientDatabase(client, { runQuery: identity });
 
-        return withReplicas(database, [database]);
-    })
-).pipe(Layer.provide(Reactivity.layer));
+            return withReplicas(database, [database]);
+        })
+    ).pipe(Layer.provide(Reactivity.layer));
+
+export const inertDbLayer = makeInertDbLayer(inertSqlClient);
