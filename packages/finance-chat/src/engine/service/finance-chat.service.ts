@@ -340,7 +340,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 result.note !== UNVALUED_ACCOUNTS_RESULT.note &&
                 (scope?.kind !== previous.kind ||
                     !isPlainRecord(parameters.period) ||
-                    scope.monthStart !== parameters.period['from'] ||
+                    !('from' in parameters.period) ||
+                    scope.monthStart !== parameters.period.from ||
                     scope.groupBy !== previous.groupBy ||
                     scope.categoryId !== previous.categoryId ||
                     scope.accountId !== previous.accountId ||
