@@ -32,19 +32,26 @@ const TERMS = {
         scale: 'tsd|mio|mrd|tausend|million(?:en)?|milliarden?',
         deadline: 'bis',
         arrival: 'wie viele monate|bis (?:ich|wir)(?= (?:\\p{Sc}|\\d))',
-        unsupportedPeriod: 'jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich|täglich|quartal(?:e|en|s)?|quartalsweise|vierteljährlich'
+        unsupportedPeriod:
+            'jahr(?:e|en)?|wochen?|tag(?:e|en)?|jährlich|wöchentlich|täglich|quartal(?:e|en|s)?|quartalsweise|vierteljährlich'
     },
     [LanguageEnum.UK]: {
         months: 'місяц(?:ь|і|ів)',
         monthly: 'на місяць|щомісяця|кожного місяця|/місяць|/міс',
         monthlyRequest: 'скільки(?: мені)?(?: потрібно| треба| слід)?(?: відкладати| заощаджувати)?',
         money: 'дозволити|коштує|ціна|заощадити|накопичити',
-        currencyWords: { USD: ['долар', 'долари', 'доларів'], UAH: ['гривня', 'гривні', 'гривень', 'гривню'], GBP: ['фунт', 'фунти', 'фунтів'], JPY: ['єна', 'єни', 'єн'] },
+        currencyWords: {
+            USD: ['долар', 'долари', 'доларів'],
+            UAH: ['гривня', 'гривні', 'гривень', 'гривню'],
+            GBP: ['фунт', 'фунти', 'фунтів'],
+            JPY: ['єна', 'єни', 'єн']
+        },
         currencyContext: 'за|на|для|до',
         scale: 'к|тис|тисяч[аі]?|млн|млрд|мільйон(?:и|ів)?|мільярд(?:и|ів)?',
         deadline: 'до',
         arrival: 'скільки місяців',
-        unsupportedPeriod: 'рік|роки|років|тиждень|тижні|тижнів|день|дні|днів|щодня|щотижня|щороку|щорічно|квартал(?:и|ів)?|щокварталу|щоквартально'
+        unsupportedPeriod:
+            'рік|роки|років|тиждень|тижні|тижнів|день|дні|днів|щодня|щотижня|щороку|щорічно|квартал(?:и|ів)?|щокварталу|щоквартально'
     },
     [LanguageEnum.FR]: {
         months: 'mois',
@@ -56,7 +63,8 @@ const TERMS = {
         scale: 'mds?|mille|millions?|milliards?',
         deadline: "avant|d’ici|d'ici|jusqu’à|jusqu'à|jusqu’en|jusqu'en",
         arrival: 'combien de mois',
-        unsupportedPeriod: 'par an|chaque an|un an|ans|années?|semaines?|jours?|hebdomadaires?|annuellement|quotidiennement|trimestres?|trimestriel(?:le)?s?|trimestriellement'
+        unsupportedPeriod:
+            'par an|chaque an|un an|ans|années?|semaines?|jours?|hebdomadaires?|annuellement|quotidiennement|trimestres?|trimestriel(?:le)?s?|trimestriellement'
     },
     [LanguageEnum.ES]: {
         months: 'mes(?:es)?',
@@ -68,7 +76,8 @@ const TERMS = {
         scale: 'mil|millón|millones|billón|billones',
         deadline: 'hasta|antes de|para(?! (?:un|una|unos|unas) )',
         arrival: 'cuántos meses|para ahorrar',
-        unsupportedPeriod: 'años?|semanas?|días?|diari[oa]s?|diariamente|semanal(?:mente)?|anual(?:mente)?|trimestres?|trimestral(?:es|mente)?'
+        unsupportedPeriod:
+            'años?|semanas?|días?|diari[oa]s?|diariamente|semanal(?:mente)?|anual(?:mente)?|trimestres?|trimestral(?:es|mente)?'
     }
 } satisfies Record<LanguageEnum, Record<string, string | Partial<Record<CurrencyEnum, readonly string[]>>>>;
 

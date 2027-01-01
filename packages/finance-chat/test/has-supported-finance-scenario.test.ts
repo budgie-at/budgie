@@ -80,7 +80,9 @@ describe('hasSupportedFinanceScenario', () => {
         ['Wie kann ich 500 Franken in 12 Monaten sparen?', 'CHF', 500],
         ['Can I save 500 pounds in 12 months?', 'GBP', 500]
     ] as const)('keeps the duration after a named currency in %s', (question, baseCurrency, target) => {
-        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target, months: 12 }, { question, baseCurrency })).toBe(true);
+        expect(hasSupportedFinanceScenario(FinanceChatToolEnum.SAVINGS_PLAN, { target, months: 12 }, { question, baseCurrency })).toBe(
+            true
+        );
     });
 
     it('keeps a price before a calendar date without inventing a savings deadline', () => {
