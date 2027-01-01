@@ -19,7 +19,8 @@ const TERMS = {
         foreignQualifier: 'canadian|australian|new zealand|hong kong|singapore|taiwanese|egyptian|lebanese|syrian|sudanese|cfa',
         scale: 'thousands?|millions?|billions?|trillions?|grand',
         deadline: 'by|before|until|next month',
-        arrival: "how many months|what month|(?:until|before) (?:i|we)(?:['’]ve saved| (?:have|reach|save|can save))|by (?:saving|putting away)",
+        arrival:
+            "how many months|what month|(?:until|before) (?:i|we)(?:['’]ve saved| (?:have|reach|save|can save))|by (?:saving|putting away)",
         period: 'years?|weeks?|days?|quarters?|yr|wk',
         term: 'for|over',
         rate: 'per',
