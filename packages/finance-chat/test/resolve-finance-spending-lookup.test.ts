@@ -40,6 +40,7 @@ describe('direct spending lookups', () => {
         ['What did I spend on food last month?', 'food'],
         ['What did I spend on Apple Store last month?', 'Apple Store'],
         ['What did I spend on 7-Eleven last month?', '7-Eleven'],
+        ['What did I spend on IT Services last month?', 'IT Services'],
         ['¿Cuánto gasté en TotalEnergies el mes pasado?', 'TotalEnergies'],
         ['How much did I spend on restaurants last month?', 'restaurants'],
         ['Скільки я витратив на ресторани минулого місяця?', 'ресторани'],
@@ -136,6 +137,18 @@ describe('direct spending lookups', () => {
             });
         }
     );
+
+    it.each([
+        'How much did I spend on it last month?',
+        'How much did I spend on those this year?',
+        'Скільки я витратила на це минулого місяця?',
+        'Wie viel habe ich letzten Monat für diese ausgegeben?',
+        'Combien ai-je dépensé pour ça le mois dernier ?',
+        '¿Cuánto gasté en esto el mes pasado?',
+        '¿Cuánto gasté en eso el mes pasado?'
+    ])('leaves references to the model with the previous spending scope for %s', question => {
+        expect(lookup(question, january)).toBeNull();
+    });
 
     it('does not trust prose or skip over a later turn without a verified monthly scope', () => {
         const first = { question: 'What did I spend on food last month?', answer: '€500', spendingScope: january };
