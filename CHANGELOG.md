@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.211.2](https://github.com/budgie-at/budgie/compare/v6.211.1...v6.211.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **cloud-sync:** stop the app freezing while iCloud sync catches up ([#2648](https://github.com/budgie-at/budgie/issues/2648)) ([e73b703](https://github.com/budgie-at/budgie/commit/e73b703e97cfa2962a1d89645ef824a4d805b706))
+* correct balances and counts, and free stuck screens ([#2644](https://github.com/budgie-at/budgie/issues/2644)) ([06ab368](https://github.com/budgie-at/budgie/commit/06ab36838ef4852712baf866a532f3206818fbba))
+* keep the runway forecast steady when a month changes ([#2645](https://github.com/budgie-at/budgie/issues/2645)) ([08b714c](https://github.com/budgie-at/budgie/commit/08b714c85ae87b3f6099fa859aa96f8deedf6c18))
+
 ## [6.211.1](https://github.com/budgie-at/budgie/compare/v6.211.0...v6.211.1) (2027-01-01)
 
 
