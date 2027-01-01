@@ -35,8 +35,7 @@ describe('MONEY_CHECK tool', () => {
                 in_crypto: '€0.00',
                 in_stocks: '€0.00',
                 in_savings: '€0.00',
-                in_bank_and_cash: '€100.00',
-                months_money_lasts: 'unknown, there is not enough history yet to calculate it'
+                in_bank_and_cash: '€100.00'
             });
             expect(result.note).toBe('INSUFFICIENT_HISTORY_FOR_RUNWAY');
         }).pipe(Effect.provide(toolLayer))

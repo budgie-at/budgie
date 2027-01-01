@@ -71,7 +71,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
             const { burn, income, net, liquid, runwayMonths, runsOutAt } = runway.computation;
 
             if (!hasActivity(runway)) {
-                return [{ key: 'months_money_lasts', value: 'unknown, there is not enough history yet to calculate it' }];
+                return [];
             }
 
             return [

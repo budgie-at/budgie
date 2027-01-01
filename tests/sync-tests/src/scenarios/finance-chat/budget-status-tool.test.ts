@@ -1,3 +1,4 @@
+import { BudgetPaceStatusEnum } from '@budgie/budget';
 import {
     AccountTypeEnum,
     BudgetKindEnum,
@@ -51,11 +52,11 @@ describe('BUDGET_STATUS tool', () => {
                 spent: '€170.00',
                 can_spend_per_day: '€51.13'
             });
-            expect(summary['verdict']).toBe('within limit so far, too early to project');
+            expect(result.budgetPace).toBe(BudgetPaceStatusEnum.TOO_EARLY);
             expect(result.resolvedPeriod).toBe('2026-06-01..2026-06-30');
             expect(result.resolvedNames).toEqual(['Test budget']);
             expect(result.rows.map(toFieldRecord)).toMatchObject([
-                { category: 'Food', limit: '€400.00', spent: '€130.00', left: '€270.00' }
+                { category: 'Food', pace: BudgetPaceStatusEnum.TOO_EARLY, limit: '€400.00', spent: '€130.00', left: '€270.00' }
             ]);
             expect(result.visual).toMatchObject({
                 rows: [

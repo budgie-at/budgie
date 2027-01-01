@@ -57,7 +57,6 @@ export const FINANCE_TOOL_NOTE = {
 } as const;
 
 export const FINANCE_TOOL_VALUE = {
-    BUDGET_OVER: 'already over the limit',
     CHANGE_SAME: 'same as previous',
     CHANGE_LESS: 'less than previous',
     CHANGE_MORE: 'more than previous',

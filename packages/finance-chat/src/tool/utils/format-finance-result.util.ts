@@ -1,3 +1,5 @@
+import { BudgetPaceStatusEnum } from '@budgie/budget';
+
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
@@ -93,7 +95,7 @@ const budget = ({ get, text, rows, starter, left }: ReturnType<typeof context>) 
     const over = text('Over limit', 'Ліміт перевищено', 'Über dem Limit', 'Limite dépassée', 'Límite superado');
     const forecast = text('Projected excess', 'Прогноз перевитрати', 'Prognose über Limit', 'Dépassement prévu', 'Exceso previsto');
     const risks = rows.map(row => {
-        const warning = row('verdict') === FINANCE_TOOL_VALUE.BUDGET_OVER ? over : row('projected_over', forecast);
+        const warning = row('pace') === String(BudgetPaceStatusEnum.OVER) ? over : row('projected_over', forecast);
 
         return warning && line(row('category'), warning, row('left', left));
     });
@@ -189,7 +191,7 @@ const runway = ({ get, text, note, months, bank }: ReturnType<typeof context>) =
     const excluded = text('without savings', 'без заощаджень', 'ohne Ersparnisse', 'hors épargne', 'sin ahorros');
     const lasts = text('At current income', 'З поточним доходом', 'Mit Einkommen', 'Avec revenus', 'Con ingresos');
     const covered = text('Income covers spending.', 'Доходу досить.', 'Einkommen reicht.', 'Revenus suffisants.', 'Ingresos suficientes.');
-    const duration = note === FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY ? '' : get('months_money_lasts');
+    const duration = get('months_money_lasts');
 
     return lines(
         get('months_without_income') && line(loss, saved, months(get('months_without_income')), scope),

@@ -140,7 +140,11 @@ describe('finance tool answers', () => {
             budgetPace: BudgetPaceStatusEnum.AHEAD,
             resolvedNames: ['Home 2'],
             summary: fields({ limit: '€500', spent: '€300', left: '€200', projected_over: '€19', can_spend_per_day: '€10' }),
-            rows: [fields({ category: 'Meals', projected_over: '€25', left: '€5', verdict: 'projected to go over' })]
+            rows: [
+                fields({ category: 'Meals', projected_over: '€25', left: '€5', pace: BudgetPaceStatusEnum.AHEAD }),
+                fields({ category: 'Travel', left: '-€8', pace: BudgetPaceStatusEnum.OVER }),
+                fields({ category: 'Bills', left: '€15', pace: BudgetPaceStatusEnum.ON_TRACK })
+            ]
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.BUDGET_STATUS, LanguageEnum.UK);
 
@@ -148,8 +152,9 @@ describe('finance tool answers', () => {
         expect(answer).toContain('перевищити бюджет на €19');
         expect(answer).toContain('€200');
         expect(answer).toContain('На день €10');
-        expect(answer).toContain('Meals');
-        expect(answer).toContain('€25');
+        expect(answer).toContain('Meals · Прогноз перевитрати €25');
+        expect(answer).toContain('Travel · Ліміт перевищено');
+        expect(answer).not.toContain('Bills');
     });
 
     it('keeps the coming bill separate from the monthly equivalent and flags estimates', () => {
@@ -253,15 +258,14 @@ describe('finance tool answers', () => {
         expect(answer).toContain('Sans revenu · hors épargne · 1,3 mois');
     });
 
-    it('does not present a missing estimate as a duration or translate the tool’s placeholder literally', () => {
+    it('explains missing history without presenting a duration', () => {
         const result = makeResult({
-            summary: fields({ net_worth: '€800', months_money_lasts: 'unknown, there is not enough history yet to calculate it' }),
+            summary: fields({ net_worth: '€800' }),
             note: FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY
         });
         const answer = formatFinanceResult(result, FinanceChatToolEnum.MONEY_CHECK, LanguageEnum.FR);
 
-        expect(answer).toContain('Historique insuffisant.');
-        expect(answer).not.toMatch(/unknown|mois/u);
+        expect(answer).toBe('Patrimoine net €800\nHistorique insuffisant.');
     });
 
     it('shows the competing names and their source in the app language', () => {

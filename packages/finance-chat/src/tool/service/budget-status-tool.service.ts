@@ -15,8 +15,7 @@ import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
     FINANCE_TOOL_NOTE,
-    FINANCE_TOOL_UNTITLED,
-    FINANCE_TOOL_VALUE
+    FINANCE_TOOL_UNTITLED
 } from '../constant/finance-tool-text.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
@@ -63,26 +62,16 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
             return isNotEmptyArray(exact) ? exact : statuses.filter(status => status.budget.name.toLowerCase().includes(needle));
         });
 
-        const buildScopeFields = (scope: BudgetProjectionScopeInterface, format: (amount: number) => string) => {
-            const verdicts = {
-                [BudgetPaceStatusEnum.ON_TRACK]: 'on track',
-                [BudgetPaceStatusEnum.AHEAD]: 'projected to go over',
-                [BudgetPaceStatusEnum.OVER]: FINANCE_TOOL_VALUE.BUDGET_OVER,
-                [BudgetPaceStatusEnum.TOO_EARLY]: 'within limit so far, too early to project'
-            } satisfies Record<BudgetPaceStatusEnum, string>;
-
-            return [
-                { key: 'limit', value: format(scope.limit) },
-                { key: 'spent', value: format(scope.spent) },
-                ...(isPositiveNumber(scope.upcoming) ? [{ key: 'upcoming', value: format(scope.upcoming) }] : []),
-                ...(isPositiveNumber(scope.reserved) ? [{ key: 'reserved', value: format(scope.reserved) }] : []),
-                { key: 'left', value: format(scope.free) },
-                { key: 'verdict', value: verdicts[scope.status] },
-                ...(scope.status === BudgetPaceStatusEnum.AHEAD && isDefined(scope.projectedOver)
-                    ? [{ key: 'projected_over', value: format(scope.projectedOver) }]
-                    : [])
-            ];
-        };
+        const buildScopeFields = (scope: BudgetProjectionScopeInterface, format: (amount: number) => string) => [
+            { key: 'limit', value: format(scope.limit) },
+            { key: 'spent', value: format(scope.spent) },
+            ...(isPositiveNumber(scope.upcoming) ? [{ key: 'upcoming', value: format(scope.upcoming) }] : []),
+            ...(isPositiveNumber(scope.reserved) ? [{ key: 'reserved', value: format(scope.reserved) }] : []),
+            { key: 'left', value: format(scope.free) },
+            ...(scope.status === BudgetPaceStatusEnum.AHEAD && isDefined(scope.projectedOver)
+                ? [{ key: 'projected_over', value: format(scope.projectedOver) }]
+                : [])
+        ];
 
         const loadCategoryScopes = Effect.fnUntraced(function* (
             categories: readonly BudgetCategoryProjectionInterface[],
@@ -159,7 +148,11 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                     summary: [...buildScopeFields(scope, format), { key: 'can_spend_per_day', value: format(scope.safePerDay) }],
                     rows: isDefined(category)
                         ? []
-                        : categories.map(item => [{ key: 'category', value: item.title }, ...buildScopeFields(item.scope, format)]),
+                        : categories.map(({ title, scope: categoryScope }) => [
+                              { key: 'category', value: title },
+                              { key: 'pace', value: categoryScope.status },
+                              ...buildScopeFields(categoryScope, format)
+                          ]),
                     resolvedPeriod: formatFinancePeriodLabel(window.periodStart, getInclusiveEnd(window.nextPeriodStart)),
                     periods: [{ from: window.periodStart, to: getInclusiveEnd(window.nextPeriodStart) }],
                     resolvedNames: [budget.name, category?.title].filter(isDefined),
