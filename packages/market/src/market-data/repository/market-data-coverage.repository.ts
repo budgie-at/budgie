@@ -4,8 +4,7 @@ import {
     InstrumentMarketDataJobEntityTable,
     InstrumentMarketDataJobStatusEnum
 } from '@budgie/contracts';
-import { and, eq, gte, inArray, isNull, lte, max, notExists, or } from 'drizzle-orm';
-import { QueryBuilder, alias } from 'drizzle-orm/sqlite-core';
+import { and, eq, inArray, isNull, max, or } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -13,28 +12,13 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
+import { buildUnrecoveredFailureCondition } from '../utils/build-unrecovered-failure-condition.util';
+
 export class MarketDataCoverageRepository extends Context.Service<MarketDataCoverageRepository>()(
     '@budgie/market/MarketDataCoverageRepository',
     {
         make: Effect.sync(() => {
-            const recoveringRefetch = alias(InstrumentMarketDataJobEntityTable, 'recovering_refetch');
-            const isUnrecoveredFailure = notExists(
-                new QueryBuilder()
-                    .select({ id: recoveringRefetch.id })
-                    .from(recoveringRefetch)
-                    .where(
-                        and(
-                            eq(recoveringRefetch.instrumentId, InstrumentMarketDataJobEntityTable.instrumentId),
-                            eq(recoveringRefetch.quoteInstrumentId, InstrumentMarketDataJobEntityTable.quoteInstrumentId),
-                            eq(recoveringRefetch.isRefetch, true),
-                            eq(recoveringRefetch.status, InstrumentMarketDataJobStatusEnum.COMPLETED),
-                            lte(recoveringRefetch.fromDate, InstrumentMarketDataJobEntityTable.fromDate),
-                            gte(recoveringRefetch.toDate, InstrumentMarketDataJobEntityTable.toDate),
-                            gte(recoveringRefetch.completedAt, InstrumentMarketDataJobEntityTable.updatedAt),
-                            isNull(recoveringRefetch.deletedAt)
-                        )
-                    )
-            );
+            const unrecoveredFailureCondition = buildUnrecoveredFailureCondition();
 
             return {
                 findUncompletedRefetches: (instrumentIds: readonly number[]) =>
@@ -54,10 +38,7 @@ export class MarketDataCoverageRepository extends Context.Service<MarketDataCove
                                             InstrumentMarketDataJobStatusEnum.PENDING,
                                             InstrumentMarketDataJobStatusEnum.RUNNING
                                         ]),
-                                        and(
-                                            eq(InstrumentMarketDataJobEntityTable.status, InstrumentMarketDataJobStatusEnum.FAILED),
-                                            isUnrecoveredFailure
-                                        )
+                                        unrecoveredFailureCondition
                                     ),
                                     isNull(InstrumentMarketDataJobEntityTable.deletedAt)
                                 )
