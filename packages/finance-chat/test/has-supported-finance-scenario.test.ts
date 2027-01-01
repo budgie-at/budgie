@@ -75,8 +75,9 @@ describe('hasSupportedFinanceScenario', () => {
         ['USD', '$', 'CAD'],
         ['EUR', '€', 'PEN'],
         ['USD', '$', 'CUP'],
-        ['EUR', '€', 'ALL']
-    ] as const)('rejects foreign codes for %s (%s) when the price specifies %s', (baseCurrency, baseCurrencySymbol, foreign) => {
+        ['EUR', '€', 'ALL'],
+        ['ZAR', 'R', 'R$']
+    ] as const)('rejects foreign units for %s (%s) when the price specifies %s', (baseCurrency, baseCurrencySymbol, foreign) => {
         for (const price of [`${foreign} 200`, `200 ${foreign}`]) {
             const ask = { question: `Can I afford ${price}?`, baseCurrency, baseCurrencySymbol };
 
