@@ -34,7 +34,8 @@ import { FinanceToolContextService } from './finance-tool-context.service';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
 import type { ResolvedFinancePeriodInterface } from '../interface/resolved-finance-period.interface';
-import type { Db, DbError, SpendingGroupInterface, TransactionFilterInterface } from '@budgie/contracts';
+import type { FinanceFilterOutcome } from '../type/finance-filter-outcome.type';
+import type { Db, DbError, SpendingGroupInterface, SpendingMerchantGroupInterface, TransactionFilterInterface } from '@budgie/contracts';
 
 export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()('@budgie/finance-chat/SpendingSummaryTool', {
     make: Effect.gen(function* () {
@@ -103,17 +104,41 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                           : group.title?.toLocaleLowerCase().includes(needle);
                   });
 
-            return {
-                isResolved: true as const,
-                groups,
-                kind,
-                isExact: isDefined(exact),
-                groupBy: FinanceGroupByEnum.MERCHANT,
-                name: groups.length === 1 && isNotEmptyString(needle) ? groups[0].title : null,
-                filters: periodFilters,
-                total: groups.every(group => group.isValued) ? groups.reduce((sum, group) => sum + group.amount, 0) : null
-            };
+            return { isExact: isDefined(exact), groups };
         });
+
+        const merchantBreakdown = (
+            args: typeof argumentsSchema.Type,
+            filters: TransactionFilterInterface,
+            groups: readonly SpendingMerchantGroupInterface[]
+        ) => ({
+            isResolved: true as const,
+            groups,
+            kind: args.kind ?? SpendingKindEnum.EXPENSE,
+            groupBy: FinanceGroupByEnum.MERCHANT,
+            name: groups.length === 1 && isNotEmptyString(args.filter?.trim()) ? groups[0].title : null,
+            filters,
+            total: groups.every(group => group.isValued) ? groups.reduce((sum, group) => sum + group.amount, 0) : null
+        });
+
+        const merchantsMatchingWordStart = (
+            outcome: FinanceFilterOutcome,
+            groups: readonly SpendingMerchantGroupInterface[],
+            needle: string
+        ) => {
+            if (!outcome.isResolved || !isNotEmptyArray(outcome.filters.categoryIds) || !isNotEmptyString(outcome.name)) {
+                return [];
+            }
+
+            const category = outcome.name.toLowerCase();
+            const startsWord = (title: string) => title.split(/[^\p{L}\p{N}]+/u).some(word => word.startsWith(needle));
+
+            if (!category.includes(needle) || startsWord(category)) {
+                return [];
+            }
+
+            return groups.filter(group => isNotEmptyString(group.title) && startsWord(group.title.toLowerCase()));
+        };
 
         const loadBreakdown = Effect.fnUntraced(function* (
             args: typeof argumentsSchema.Type,
@@ -124,19 +149,26 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             const filter = args.filter?.trim();
             const periodFilters = { ...DEFAULT_TRANSACTION_FILTER, date: { from: period.from, to: period.to } };
 
-            const merchants = args.groupBy === FinanceGroupByEnum.MERCHANT ? yield* loadMerchants(args, periodFilters, context) : null;
+            const explicitMerchants =
+                args.groupBy === FinanceGroupByEnum.MERCHANT ? yield* loadMerchants(args, periodFilters, context) : null;
 
-            if (isDefined(merchants) && (merchants.isExact || !isNotEmptyString(filter))) {
-                return merchants;
+            if (isDefined(explicitMerchants) && (explicitMerchants.isExact || !isNotEmptyString(filter))) {
+                return merchantBreakdown(args, periodFilters, explicitMerchants.groups);
             }
 
             const outcome = yield* nameResolverService.resolveFilters(filter ?? null, periodFilters, context.language);
 
-            if (!isDefined(merchants) && isNotEmptyString(filter) && !outcome.isExact) {
-                const fallback = yield* loadMerchants(args, periodFilters, context);
+            if (isNotEmptyString(filter) && !outcome.isExact) {
+                const merchants = explicitMerchants ?? (yield* loadMerchants(args, periodFilters, context));
 
-                if (fallback.isExact || (outcome.isResolved && isNotEmptyString(outcome.unmatchedName))) {
-                    return fallback;
+                if (merchants.isExact || (outcome.isResolved && isNotEmptyString(outcome.unmatchedName))) {
+                    return merchantBreakdown(args, periodFilters, merchants.groups);
+                }
+
+                const preferred = merchantsMatchingWordStart(outcome, merchants.groups, filter.toLowerCase());
+
+                if (isNotEmptyArray(preferred)) {
+                    return merchantBreakdown(args, periodFilters, preferred);
                 }
             }
 
@@ -147,8 +179,8 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 };
             }
 
-            if (isDefined(merchants) && !isNotEmptyArray(outcome.filters.categoryIds)) {
-                return merchants;
+            if (isDefined(explicitMerchants) && !isNotEmptyArray(outcome.filters.categoryIds)) {
+                return merchantBreakdown(args, periodFilters, explicitMerchants.groups);
             }
 
             const groupBy =

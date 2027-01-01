@@ -184,6 +184,47 @@ describe('finance chat runtime registration', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('prefers a SPAR receipt over a substring of Ersparnisse for both German prepositions', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+            const title = 'SPAR DANKT 0815 GRAZ 8010 040';
+            yield* spend(euroAccount.id, 23, title, juneAt(9));
+            yield* spend(euroAccount.id, 81, 'INTERSPAR GRAZ', juneAt(10));
+            yield* spend(euroAccount.id, 12, title, new Date(2026, 4, 8));
+
+            const savings = yield* ask('Wie viel habe ich diesen Monat für Ersparnisse ausgegeben?');
+
+            expect(savings.spendingScope).toMatchObject({ categoryId: 18, filter: 'Ersparnisse' });
+
+            for (const preposition of ['bei', 'für']) {
+                const june = yield* ask(`Wie viel habe ich diesen Monat ${preposition} Spar ausgegeben?`);
+                const may = yield* ask('Und im Monat davor?', [june]);
+
+                expect(june.answer).toContain('€23,00');
+                expect(june.spendingScope).toMatchObject({ groupBy: 'MERCHANT', filter: title, categoryId: null });
+                expect(may.answer).toContain('€12,00');
+                expect(may.spendingScope).toMatchObject({ monthStart: '2026-05-01', groupBy: 'MERCHANT', filter: title });
+            }
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('keeps word-start and inflected category matches ahead of partial merchants', () =>
+        Effect.gen(function* () {
+            const { euroAccount, food } = yield* seedFinanceSnapshotFixture();
+            yield* spend(euroAccount.id, 37, 'Bistro', juneAt(8), { categoryId: 12 });
+            yield* spend(euroAccount.id, 90, 'Acme Restaurants', juneAt(9), { categoryId: food.id });
+            yield* spend(euroAccount.id, 30, 'Ресторанах Києва', juneAt(10), { categoryId: food.id });
+
+            const english = yield* ask('How much did I spend at restaurants this month?');
+            const ukrainian = yield* ask('Скільки я витратив у ресторанах цього місяця?');
+
+            expect(english.answer).toContain('€37.00');
+            expect(english.spendingScope).toMatchObject({ categoryId: 12, filter: 'Restaurants & Cafes' });
+            expect(ukrainian.answer).toContain('€37,00');
+            expect(ukrainian.spendingScope).toMatchObject({ categoryId: 12, filter: 'Ресторани та кафе' });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('prefers the Restaurants category over a partial merchant match for “at restaurants”', () =>
         Effect.gen(function* () {
             const { euroAccount, food } = yield* seedFinanceSnapshotFixture();
