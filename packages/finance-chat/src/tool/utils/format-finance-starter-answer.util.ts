@@ -1,6 +1,5 @@
 import { BudgetPaceStatusEnum } from '@budgie/budget';
 import { LanguageEnum } from '@budgie/contracts';
-import { isValid } from 'date-fns/isValid';
 
 import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
@@ -11,7 +10,7 @@ import { localizeFinanceResult } from './localize-finance-result.util';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 
-const budgetDeductions = ({ get, language }: ReturnType<typeof localizeFinanceResult>): string => {
+const budgetDeductions = ({ get, language }: ReturnType<typeof localizeFinanceResult>) => {
     const upcoming = get('upcoming');
     const reserved = get('reserved');
     const messages = {
@@ -22,19 +21,18 @@ const budgetDeductions = ({ get, language }: ReturnType<typeof localizeFinanceRe
         [LanguageEnum.ES]: [`${upcoming} en pagos previstos`, `${reserved} en reservas`, ' y ']
     } satisfies Record<LanguageEnum, readonly [string, string, string]>;
     const [bills, reserves, separator] = messages[language];
+    const hasReserves = isNotEmptyString(reserved);
+    const deductions = [isNotEmptyString(upcoming) && bills, hasReserves && reserves].filter(isNotEmptyString).join(separator);
 
-    return [isNotEmptyString(upcoming) && bills, isNotEmptyString(reserved) && reserves].filter(isNotEmptyString).join(separator);
+    return { deductions, hasReserves };
 };
 
 const budgetRemainder = (left: string, data: ReturnType<typeof localizeFinanceResult>) => {
-    const { get, result, language } = data;
     const short = left.startsWith('-');
     const amount = short ? left.slice(1) : left;
-    const end = result.periods.at(0)?.to;
-    const date = isDefined(end) && isValid(end) ? new Intl.DateTimeFormat(language, { month: 'long', day: 'numeric' }).format(end) : null;
-    const deductions = budgetDeductions(data);
+    const date = data.periodEnd();
+    const { deductions, hasReserves } = budgetDeductions(data);
     const hasDeductions = isNotEmptyString(deductions);
-    const hasReserves = isNotEmptyString(get('reserved'));
     const billsOverBudget = short && hasDeductions && !hasReserves;
     const messages = {
         [LanguageEnum.EN]: [
@@ -55,7 +53,7 @@ const budgetRemainder = (left: string, data: ReturnType<typeof localizeFinanceRe
             `${hasDeductions ? `Mit ${deductions}` : 'Damit'} bleiben im Budget ${amount} übrig`,
             hasReserves
                 ? `Mit ${deductions} würden im Budget ${amount} fehlen`
-                : `Mit ${deductions} lägst du${isDefined(date) ? ` am ${date}` : ''} ${amount} über dem Budget`,
+                : `Mit ${deductions} lägst du${isNotEmptyString(date) ? ` am ${date}` : ''} ${amount} über dem Budget`,
             `Du hast das Budget um ${amount} überschritten`,
             billsOverBudget ? '' : ` bis zum ${date}`
         ],
@@ -72,40 +70,13 @@ const budgetRemainder = (left: string, data: ReturnType<typeof localizeFinanceRe
             ` hasta el ${date}`
         ]
     } satisfies Record<LanguageEnum, readonly [string, string, string, string]>;
-    const [remaining, shortfall, exceeded, horizon] = messages[language];
+    const [remaining, shortfall, exceeded, horizon] = messages[data.language];
     const deficit = hasDeductions ? shortfall : exceeded;
 
-    return { impact: `${short ? deficit : remaining}${isDefined(date) ? horizon : ''}.`, hasDeductions };
+    return { impact: `${short ? deficit : remaining}${isNotEmptyString(date) ? horizon : ''}.`, hasDeductions };
 };
 
-const budgetAnswer = (data: ReturnType<typeof localizeFinanceResult>): string | null => {
-    const { get, result, language } = data;
-    const spent = get('spent');
-    const limit = get('limit');
-    const left = get('left');
-    const projectedOver = get('projected_over');
-    const status = result.budgetPace;
-
-    if (result.note === FINANCE_TOOL_NOTE.NO_BUDGET) {
-        const missing = {
-            [LanguageEnum.EN]: 'There’s no active main budget to check.',
-            [LanguageEnum.UK]: 'Немає активного основного бюджету для перевірки.',
-            [LanguageEnum.DE]: 'Es gibt kein aktives Hauptbudget.',
-            [LanguageEnum.FR]: 'Aucun budget principal n’est actif.',
-            [LanguageEnum.ES]: 'No hay un presupuesto principal activo.'
-        } satisfies Record<LanguageEnum, string>;
-
-        return missing[language];
-    }
-
-    if (!isDefined(status) || !isNotEmptyString(spent) || !isNotEmptyString(limit) || !isNotEmptyString(left)) {
-        return null;
-    }
-
-    if (status === BudgetPaceStatusEnum.AHEAD && !isNotEmptyString(projectedOver)) {
-        return null;
-    }
-
+const budgetMessages = (language: LanguageEnum, spent: string, limit: string, projectedOver: string) => {
     const messages = {
         [LanguageEnum.EN]: {
             details: `You’ve spent ${spent} of ${limit}.`,
@@ -143,88 +114,78 @@ const budgetAnswer = (data: ReturnType<typeof localizeFinanceResult>): string | 
             [BudgetPaceStatusEnum.TOO_EARLY]: 'Por ahora estás dentro del presupuesto, pero es pronto para hacer una previsión.'
         }
     } satisfies Record<LanguageEnum, Record<BudgetPaceStatusEnum | 'details', string>>;
-    const message = messages[language];
+
+    return messages[language];
+};
+
+const budgetAnswer = (data: ReturnType<typeof localizeFinanceResult>): string | null => {
+    const { get, result, language } = data;
+    const status = result.budgetPace;
+    const left = get('left');
+    const spent = get('spent');
+    const limit = get('limit');
+    const projectedOver = get('projected_over');
+
+    if (
+        !isDefined(status) ||
+        !isNotEmptyString(left) ||
+        !isNotEmptyString(spent) ||
+        !isNotEmptyString(limit) ||
+        (status === BudgetPaceStatusEnum.AHEAD && !isNotEmptyString(projectedOver))
+    ) {
+        return null;
+    }
+
+    const message = budgetMessages(language, spent, limit, projectedOver);
     const { impact, hasDeductions } = budgetRemainder(left, data);
+    const alreadyOver = status === BudgetPaceStatusEnum.OVER && hasDeductions;
 
-    if (left.startsWith('-') && status !== BudgetPaceStatusEnum.AHEAD) {
-        const alreadyOver = status === BudgetPaceStatusEnum.OVER && hasDeductions;
-
-        return [alreadyOver && message[status], impact, message.details].filter(isNotEmptyString).join(' ');
-    }
-
-    return `${message[status]} ${message.details} ${impact}`;
+    return left.startsWith('-') && status !== BudgetPaceStatusEnum.AHEAD
+        ? [alreadyOver && message[status], impact, message.details].filter(isNotEmptyString).join(' ')
+        : `${message[status]} ${message.details} ${impact}`;
 };
 
-const formatFinanceCategoryShare = (share: number, language: LanguageEnum): string => {
-    const minimum = 0.001;
-    const maximum = 1 - minimum;
-    const precision = share < 0.1 || share > 0.99 ? 1 : 0;
-    const formatter = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: precision });
-
-    if (share < minimum) {
-        return `<${formatter.format(minimum)}`;
-    }
-
-    return share > maximum && share < 1 ? `>${formatter.format(maximum)}` : formatter.format(share);
-};
-
-const categoryAnswer = ({ get, result, rows, language }: ReturnType<typeof localizeFinanceResult>): string | null => {
-    if (result.note === FINANCE_TOOL_NOTE.NO_DATA) {
-        const empty = {
-            [LanguageEnum.EN]: 'There’s no spending recorded this month.',
-            [LanguageEnum.UK]: 'Цього місяця витрат ще не зафіксовано.',
-            [LanguageEnum.DE]: 'Für diesen Monat sind keine Ausgaben erfasst.',
-            [LanguageEnum.FR]: 'Aucune dépense enregistrée ce mois-ci.',
-            [LanguageEnum.ES]: 'No hay gastos registrados este mes.'
-        } satisfies Record<LanguageEnum, string>;
-
-        return empty[language];
-    }
-
+const categoryAnswer = ({ get, rows, categoryShare, text }: ReturnType<typeof localizeFinanceResult>): string | null => {
     const first = rows.at(0);
     const amount = first?.('amount');
     const title = first?.('name');
     const total = get('total');
-    const share = isDefined(result.topCategoryShare) ? formatFinanceCategoryShare(result.topCategoryShare, language) : '';
+    const share = categoryShare();
 
     if (!isNotEmptyString(amount) || !isNotEmptyString(title) || !isNotEmptyString(total)) {
         return null;
     }
 
-    const answers = {
-        [LanguageEnum.EN]: isNotEmptyString(share)
-            ? `${title} is your biggest category this month at ${amount}, or ${share} of your ${total} in spending.`
-            : `${title} is your biggest category this month at ${amount}. Total spending is ${total}.`,
-        [LanguageEnum.UK]: isNotEmptyString(share)
-            ? `Найбільше витрат цього місяця в категорії «${title}» — ${amount}. Це ${share} від загальної суми витрат ${total}.`
-            : `Найбільше витрат цього місяця в категорії «${title}» — ${amount}. Загалом витрачено ${total}.`,
-        [LanguageEnum.DE]: isNotEmptyString(share)
-            ? `Diesen Monat hast du mit ${amount} am meisten für „${title}“ ausgegeben. Das sind ${share} deiner Gesamtausgaben von ${total}.`
-            : `Diesen Monat hast du mit ${amount} am meisten für „${title}“ ausgegeben. Insgesamt waren es ${total}.`,
-        [LanguageEnum.FR]: isNotEmptyString(share)
-            ? `Ce mois-ci, « ${title} » arrive en tête avec ${amount}, soit ${share} de vos dépenses totales de ${total}.`
-            : `Ce mois-ci, « ${title} » arrive en tête avec ${amount} sur un total de ${total}.`,
-        [LanguageEnum.ES]: isNotEmptyString(share)
-            ? `Este mes, la categoría con más gasto es «${title}», con ${amount}. Es el ${share} del gasto total de ${total}.`
-            : `Este mes, la categoría con más gasto es «${title}», con ${amount} de un total de ${total}.`
-    } satisfies Record<LanguageEnum, string>;
+    if (isNotEmptyString(share)) {
+        return text(
+            `${title} is your biggest category this month at ${amount}, or ${share} of your ${total} in spending.`,
+            `Найбільше витрат цього місяця в категорії «${title}» — ${amount}. Це ${share} від загальної суми витрат ${total}.`,
+            `Diesen Monat hast du mit ${amount} am meisten für „${title}“ ausgegeben. Das sind ${share} deiner Gesamtausgaben von ${total}.`,
+            `Ce mois-ci, « ${title} » arrive en tête avec ${amount}, soit ${share} de vos dépenses totales de ${total}.`,
+            `Este mes, la categoría con más gasto es «${title}», con ${amount}. Es el ${share} del gasto total de ${total}.`
+        );
+    }
 
-    return answers[language];
+    return text(
+        `${title} is your biggest category this month at ${amount}. Total spending is ${total}.`,
+        `Найбільше витрат цього місяця в категорії «${title}» — ${amount}. Загалом витрачено ${total}.`,
+        `Diesen Monat hast du mit ${amount} am meisten für „${title}“ ausgegeben. Insgesamt waren es ${total}.`,
+        `Ce mois-ci, « ${title} » arrive en tête avec ${amount} sur un total de ${total}.`,
+        `Este mes, la categoría con más gasto es «${title}», con ${amount} de un total de ${total}.`
+    );
 };
 
-const billsAnswer = ({ get, language }: ReturnType<typeof localizeFinanceResult>): string | null => {
+const billsAnswer = ({ get, text }: ReturnType<typeof localizeFinanceResult>): string | null => {
     const count = get('due_count_next_14_days');
 
     if (count === '0') {
-        const empty = {
-            [LanguageEnum.EN]: 'No recurring bills are expected in the next 14 days.',
-            [LanguageEnum.UK]: 'У найближчі 14 днів не очікується регулярних платежів.',
-            [LanguageEnum.DE]: 'In den nächsten 14 Tagen werden keine regelmäßigen Zahlungen erwartet.',
-            [LanguageEnum.FR]: 'Aucune facture récurrente prévue dans les 14 prochains jours.',
-            [LanguageEnum.ES]: 'No hay pagos periódicos previstos en los próximos 14 días.'
-        } satisfies Record<LanguageEnum, string>;
-
-        return empty[language];
+        return text(
+            'No recurring bills are expected in the next 14 days.',
+            'У найближчі 14 днів не очікується регулярних платежів.',
+            'In den nächsten 14 Tagen werden keine regelmäßigen Zahlungen erwartet.',
+            'Aucune facture récurrente prévue dans les 14 prochains jours.',
+            'No hay pagos periódicos previstos en los próximos 14 días.'
+        );
     }
 
     const total = get('due_total');
@@ -235,65 +196,26 @@ const billsAnswer = ({ get, language }: ReturnType<typeof localizeFinanceResult>
         return null;
     }
 
-    const single = count === '1';
-    const answers = {
-        [LanguageEnum.EN]: single
-            ? `${count} recurring bill is expected in the next 14 days, ${total} for ${name} on ${due}.`
-            : `${count} recurring bills totaling ${total} are expected in the next 14 days. First up is ${name} on ${due}.`,
-        [LanguageEnum.UK]: single
-            ? `У найближчі 14 днів очікується один регулярний платіж — ${total} за ${name} ${due}.`
-            : `Очікувана сума платежів за наступні 14 днів — ${total} (усього ${count}). Перший — ${name}, ${due}.`,
-        [LanguageEnum.DE]: single
-            ? `In den nächsten 14 Tagen wird ${count} Zahlung erwartet, ${total} für ${name} am ${due}.`
-            : `In den nächsten 14 Tagen werden ${count} Zahlungen über insgesamt ${total} erwartet. Als Erstes steht ${name} am ${due} an.`,
-        [LanguageEnum.FR]: single
-            ? `Dans les 14 prochains jours, ${count} paiement est prévu pour ${name}, soit ${total} le ${due}.`
-            : `${count} paiements sont prévus dans les 14 prochains jours pour un total de ${total}. Le premier concerne ${name} le ${due}.`,
-        [LanguageEnum.ES]: single
-            ? `Se prevé ${count} pago en los próximos 14 días, de ${total} por ${name} el ${due}.`
-            : `Se prevén ${count} pagos por un total de ${total} en los próximos 14 días. El primero es ${name}, el ${due}.`
-    } satisfies Record<LanguageEnum, string>;
+    if (count === '1') {
+        return text(
+            `${count} recurring bill is expected in the next 14 days, ${total} for ${name} on ${due}.`,
+            `У найближчі 14 днів очікується один регулярний платіж — ${total} за ${name} ${due}.`,
+            `In den nächsten 14 Tagen wird ${count} Zahlung erwartet, ${total} für ${name} am ${due}.`,
+            `Dans les 14 prochains jours, ${count} paiement est prévu pour ${name}, soit ${total} le ${due}.`,
+            `Se prevé ${count} pago en los próximos 14 días, de ${total} por ${name} el ${due}.`
+        );
+    }
 
-    return answers[language];
+    return text(
+        `${count} recurring bills totaling ${total} are expected in the next 14 days. First up is ${name} on ${due}.`,
+        `Очікувана сума платежів за наступні 14 днів — ${total} (усього ${count}). Перший — ${name}, ${due}.`,
+        `In den nächsten 14 Tagen werden ${count} Zahlungen über insgesamt ${total} erwartet. Als Erstes steht ${name} am ${due} an.`,
+        `${count} paiements sont prévus dans les 14 prochains jours pour un total de ${total}. Le premier concerne ${name} le ${due}.`,
+        `Se prevén ${count} pagos por un total de ${total} en los próximos 14 días. El primero es ${name}, el ${due}.`
+    );
 };
 
-const currentMonthAnswer = (spent: string, language: LanguageEnum): string => {
-    const answers = {
-        [LanguageEnum.EN]: `${spent} is recorded for this month.`,
-        [LanguageEnum.UK]: `За цей місяць зафіксовано витрат на ${spent}.`,
-        [LanguageEnum.DE]: `Für diesen Monat sind ${spent} erfasst.`,
-        [LanguageEnum.FR]: `Les dépenses enregistrées ce mois-ci s’élèvent à ${spent}.`,
-        [LanguageEnum.ES]: `Este mes hay ${spent} en gastos registrados.`
-    } satisfies Record<LanguageEnum, string>;
-
-    return answers[language];
-};
-
-const trendAnswer = ({ get, result, rows, language }: ReturnType<typeof localizeFinanceResult>): string | null => {
-    if (result.note === FINANCE_TOOL_NOTE.NO_DATA) {
-        const empty = {
-            [LanguageEnum.EN]: 'No transactions were recorded in the last six months.',
-            [LanguageEnum.UK]: 'За останні шість місяців немає записів про операції.',
-            [LanguageEnum.DE]: 'In den letzten sechs Monaten wurden keine Transaktionen erfasst.',
-            [LanguageEnum.FR]: 'Aucune opération enregistrée au cours des six derniers mois.',
-            [LanguageEnum.ES]: 'No hay transacciones registradas en los últimos seis meses.'
-        } satisfies Record<LanguageEnum, string>;
-
-        return empty[language];
-    }
-
-    const spent = rows.at(0)?.('spent');
-
-    if (!isNotEmptyString(spent)) {
-        return null;
-    }
-
-    const current = currentMonthAnswer(spent, language);
-
-    if (result.rows.length === 1) {
-        return current;
-    }
-
+const completedMonths = ({ get, text }: ReturnType<typeof localizeFinanceResult>) => {
     const average = get('average_spent_per_month');
     const peak = get('peak_spent');
     const month = get('peak_month');
@@ -302,15 +224,38 @@ const trendAnswer = ({ get, result, rows, language }: ReturnType<typeof localize
         return null;
     }
 
-    const answers = {
-        [LanguageEnum.EN]: `Among full months, ${month} had the highest spending at ${peak}. The average for those months was ${average}.`,
-        [LanguageEnum.UK]: `Найбільші витрати за повний місяць — ${peak} (${month}). У середньому — ${average} на місяць.`,
-        [LanguageEnum.DE]: `Von den abgeschlossenen Monaten waren die Ausgaben im ${month} mit ${peak} am höchsten. Der Monatsdurchschnitt lag bei ${average}.`,
-        [LanguageEnum.FR]: `Sur les mois complets, le maximum est atteint en ${month} avec ${peak}. La moyenne est de ${average}.`,
-        [LanguageEnum.ES]: `Entre los meses completos, ${month} tuvo el mayor gasto, con ${peak}. La media fue de ${average}.`
-    } satisfies Record<LanguageEnum, string>;
+    return text(
+        `Among full months, ${month} had the highest spending at ${peak}. The average for those months was ${average}.`,
+        `Найбільші витрати за повний місяць — ${peak} (${month}). У середньому — ${average} на місяць.`,
+        `Von den abgeschlossenen Monaten waren die Ausgaben im ${month} mit ${peak} am höchsten. Der Monatsdurchschnitt lag bei ${average}.`,
+        `Sur les mois complets, le maximum est atteint en ${month} avec ${peak}. La moyenne est de ${average}.`,
+        `Entre los meses completos, ${month} tuvo el mayor gasto, con ${peak}. La media fue de ${average}.`
+    );
+};
 
-    return `${answers[language]} ${current}`;
+const trendAnswer = (data: ReturnType<typeof localizeFinanceResult>): string | null => {
+    const { rows, text } = data;
+    const spent = rows.at(0)?.('spent');
+
+    if (!isNotEmptyString(spent)) {
+        return null;
+    }
+
+    const current = text(
+        `${spent} is recorded for this month.`,
+        `За цей місяць зафіксовано витрат на ${spent}.`,
+        `Für diesen Monat sind ${spent} erfasst.`,
+        `Les dépenses enregistrées ce mois-ci s’élèvent à ${spent}.`,
+        `Este mes hay ${spent} en gastos registrados.`
+    );
+
+    if (rows.length === 1) {
+        return current;
+    }
+
+    const previous = completedMonths(data);
+
+    return isDefined(previous) ? `${previous} ${current}` : null;
 };
 
 export const formatFinanceStarterAnswer = (
@@ -319,9 +264,10 @@ export const formatFinanceStarterAnswer = (
     language: LanguageEnum
 ): string | null => {
     const data = localizeFinanceResult(result, language);
+    const notice = data.starterNotice(tool);
 
-    if (isDefined(data.missingRates)) {
-        return data.missingRates;
+    if (isDefined(notice)) {
+        return notice;
     }
 
     switch (tool) {
@@ -333,7 +279,11 @@ export const formatFinanceStarterAnswer = (
             return billsAnswer(data);
         case FinanceChatToolEnum.SPENDING_TREND:
             return trendAnswer(data);
-        default:
+        case FinanceChatToolEnum.COMPARE_PERIODS:
+        case FinanceChatToolEnum.FIND_TRANSACTIONS:
+        case FinanceChatToolEnum.ACCOUNT_BALANCES:
+        case FinanceChatToolEnum.MONEY_CHECK:
+        case FinanceChatToolEnum.SAVINGS_PLAN:
             return null;
     }
 };

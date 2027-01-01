@@ -21,68 +21,10 @@ const lines = (...parts: readonly unknown[]) => parts.filter(isNotEmptyString).j
 
 const context = (result: FinanceToolResultInterface, tool: FinanceChatToolEnum, language: LanguageEnum) => {
     const data = localizeFinanceResult(result, language);
-    const { text } = data;
-    const bank = text('Bank & cash', 'Банк і готівка', 'Bank und Bargeld', 'Banque et espèces', 'Banco y efectivo');
-    const saved = text('Savings', 'Заощадження', 'Ersparnisse', 'Épargne', 'Ahorros');
-    const income = text('Income', 'Доходи', 'Einnahmen', 'Revenus', 'Ingresos');
-    const spent = text('Spending', 'Витрати', 'Ausgaben', 'Dépenses', 'Gastos');
-    const left = text('Left over', 'Залишок', 'Übrig', 'Solde', 'Saldo');
-    const months = (duration: string) => {
-        const unit = duration === '1' ? text('month', 'міс.', 'Monat', 'mois', 'mes') : text('months', 'міс.', 'Monate', 'mois', 'meses');
-
-        return `${duration} ${unit}`;
-    };
-    const history = text('Insufficient history.', 'Бракує історії.', 'Zu wenig Daten.', 'Historique insuffisant.', 'Falta historial.');
     const periods = data.periodLabels();
     const starter = () => formatFinanceStarterAnswer(tool, result, language);
 
-    return { ...data, bank, saved, income, spent, left, months, history, note: result.note, period: periods.join(' · '), periods, starter };
-};
-
-const unavailable = ({ note, rows, text }: ReturnType<typeof context>) => {
-    switch (note) {
-        case FINANCE_TOOL_NOTE.NO_DATA:
-            return text('No matching transactions.', 'Немає таких операцій.', 'Keine Treffer.', 'Aucun résultat.', 'Sin coincidencias.');
-        case FINANCE_TOOL_NOTE.NO_ACCOUNTS:
-            return text('No accounts.', 'Немає рахунків.', 'Keine Konten.', 'Aucun compte.', 'No hay cuentas.');
-        case FINANCE_TOOL_NOTE.NO_RECURRING:
-            return text(
-                'No recurring bills.',
-                'Немає регулярних платежів.',
-                'Keine laufenden Zahlungen.',
-                'Aucun paiement récurrent.',
-                'Sin pagos periódicos.'
-            );
-        case FINANCE_TOOL_NOTE.UNMATCHED_BUDGET:
-        case FINANCE_TOOL_NOTE.UNMATCHED_FILTER:
-            return text('No match found.', 'Збігів немає.', 'Kein Treffer.', 'Aucun résultat.', 'Sin coincidencias.');
-        case FINANCE_TOOL_NOTE.AMBIGUOUS_NAME: {
-            const choices = rows.map(row =>
-                row('candidate')
-                    .replace(/\(account\)$/u, `(${text('account', 'рахунок', 'Konto', 'compte', 'cuenta')})`)
-                    .replace(/\(tag\)$/u, `(${text('tag', 'мітка', 'Tag', 'étiquette', 'etiqueta')})`)
-                    .replace(/\(category\)$/u, `(${text('category', 'категорія', 'Kategorie', 'catégorie', 'categoría')})`)
-            );
-
-            return lines(text('Which one?', 'Який варіант?', 'Welcher Eintrag?', 'Quel choix ?', '¿Cuál?'), ...choices);
-        }
-        default:
-            return null;
-    }
-};
-
-const change = (value: string) => {
-    if (value === FINANCE_TOOL_VALUE.CHANGE_SAME) {
-        return '=';
-    }
-
-    const { CHANGE_MORE, CHANGE_LESS } = FINANCE_TOOL_VALUE;
-
-    if (value.endsWith(CHANGE_MORE)) {
-        return `+${value.slice(0, -CHANGE_MORE.length).trimEnd()}`;
-    }
-
-    return value.endsWith(CHANGE_LESS) ? `−${value.slice(0, -CHANGE_LESS.length).trimEnd()}` : '';
+    return { ...data, ...data.labels(), note: result.note, period: periods.join(' · '), periods, starter };
 };
 
 const compare = ({ get, periods, rows, income, spent }: ReturnType<typeof context>) => {
@@ -93,10 +35,10 @@ const compare = ({ get, periods, rows, income, spent }: ReturnType<typeof contex
         get('current') &&
         get('previous') &&
         lines(
-            line(get('kind') === 'income' ? income : spent, change(get('change')), percent !== FINANCE_TOOL_VALUE.NO_PERCENT && percent),
+            line(get('kind') === 'income' ? income : spent, get('change'), percent !== FINANCE_TOOL_VALUE.NO_PERCENT && percent),
             line(current, get('current')),
             line(previous, get('previous')),
-            ...rows.map(row => `${row('category')} ${change(row('change'))}`)
+            ...rows.map(row => `${row('category')} ${row('change')}`)
         )
     );
 };
@@ -136,7 +78,7 @@ const trend = ({ get, text, rows, starter, income, spent, left }: ReturnType<typ
     const average = text('Monthly averages', 'У середньому за місяць', 'Monatsmittel', 'Moyennes mensuelles', 'Medias mensuales');
     const earnings = get('average_income_per_month', income);
     const remainder = get('average_left_over_per_month', left);
-    const share = get('left_over_share').split(' ')[0];
+    const [share] = get('left_over_share').split(' ');
     const ofIncome = text('of income', 'доходу', 'des Einkommens', 'des revenus', 'de los ingresos');
 
     return lines(
@@ -184,14 +126,7 @@ const transactions = ({ rows, text, note, period, income, spent }: ReturnType<ty
     return isNotEmptyArray(rows) ? lines(period, ...items, note === FINANCE_TOOL_NOTE.MORE_MATCHES && extra) : null;
 };
 
-const assets = ({ text, get, bank, saved }: ReturnType<typeof context>) => {
-    const active = text(
-        'Your active accounts',
-        'Ваші активні рахунки',
-        'Deine aktiven Konten',
-        'Vos comptes actifs',
-        'Tus cuentas activas'
-    );
+const assets = ({ text, get, bank, saved, active }: ReturnType<typeof context>) => {
     const crypto = get('in_crypto', text('Crypto', 'Криптовалюта', 'Krypto', 'Crypto', 'Cripto'));
     const stocks = get('in_stocks', text('Stocks', 'Акції', 'Aktien', 'Actions', 'Acciones'));
 
@@ -336,7 +271,7 @@ export const formatFinanceResult = (
         return data.missingRates;
     }
 
-    const empty = unavailable(data);
+    const empty = data.unavailable();
     const names = result.resolvedNames.join(' · ').replaceAll(/\s+/gu, ' ');
 
     if (isDefined(empty)) {
@@ -351,7 +286,7 @@ export const formatFinanceResult = (
         [FinanceChatToolEnum.RECURRING_CHARGES]: () => recurring(data),
         [FinanceChatToolEnum.FIND_TRANSACTIONS]: () => transactions(data),
         [FinanceChatToolEnum.ACCOUNT_BALANCES]: () => accounts(data),
-        [FinanceChatToolEnum.MONEY_CHECK]: () => (data.get('price') ? coverage(data) : health(data)),
+        [FinanceChatToolEnum.MONEY_CHECK]: () => (isNotEmptyString(data.get('price')) ? coverage(data) : health(data)),
         [FinanceChatToolEnum.SAVINGS_PLAN]: () => plan(data)
     } satisfies Record<FinanceChatToolEnum, () => string | null>;
     const answer = answers[tool]();

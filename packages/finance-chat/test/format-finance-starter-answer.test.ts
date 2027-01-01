@@ -13,6 +13,34 @@ import { makeResult } from './harness/finance-tool-fixture';
 const localized = (language: LanguageEnum, amount: number) =>
     new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
 
+const wording = {
+    [LanguageEnum.EN]: {
+        category: 'of your €69.90 in spending',
+        trend: /The average for those months was €42\.19\./u,
+        shortfall: 'your budget would fall short by'
+    },
+    [LanguageEnum.UK]: {
+        category: 'від загальної суми витрат',
+        trend: /Найбільші витрати за повний місяць/u,
+        shortfall: 'у бюджеті бракуватиме'
+    },
+    [LanguageEnum.DE]: {
+        category: 'deiner Gesamtausgaben',
+        trend: /abgeschlossenen Monaten.*am höchsten/u,
+        shortfall: 'Rücklagen von $399,66 würden im Budget $1.806,73 fehlen'
+    },
+    [LanguageEnum.FR]: {
+        category: 'de vos dépenses totales',
+        trend: /Sur les mois complets/u,
+        shortfall: 'il manquerait'
+    },
+    [LanguageEnum.ES]: {
+        category: 'del gasto total',
+        trend: /Entre los meses completos/u,
+        shortfall: 'faltarían'
+    }
+} satisfies Record<LanguageEnum, { readonly category: string; readonly trend: RegExp; readonly shortfall: string }>;
+
 describe('finance starter answers', () => {
     it.each(Object.values(LanguageEnum))('uses only the first category, first scheduled payment and computed averages in %s', language => {
         const category = formatFinanceStarterAnswer(
@@ -71,16 +99,8 @@ describe('finance starter answers', () => {
         expect(category).toContain(new Intl.NumberFormat(language, { style: 'percent' }).format(0.71));
         expect(category).not.toContain('Food');
 
-        if (language === LanguageEnum.DE) {
-            expect(category).toContain('deiner Gesamtausgaben');
-            expect(trend).toContain('abgeschlossenen Monaten');
-            expect(trend).toContain('am höchsten');
-        }
-
-        if (language === LanguageEnum.EN) {
-            expect(trend).toContain('The average for those months was €42.19.');
-        }
-
+        expect(category).toContain(wording[language].category);
+        expect(trend).toMatch(wording[language].trend);
         expect(bills).toContain('2');
         expect(bills).toContain('Internet');
         expect(bills).toContain('18');
@@ -155,9 +175,7 @@ describe('finance starter answers', () => {
         expect(answer).toContain(`$${localized(language, 1806.73)}`);
         expect(answer).toContain('31');
 
-        if (language === LanguageEnum.DE) {
-            expect(answer).toContain('Rücklagen von $399,66 würden im Budget $1.806,73 fehlen');
-        }
+        expect(answer).toContain(wording[language].shortfall);
     });
 
     it('dates the projected German overage only when the period end is known', () => {
@@ -217,7 +235,7 @@ describe('finance starter answers', () => {
         });
 
         expect(formatFinanceStarterAnswer(FinanceChatToolEnum.SPENDING_SUMMARY, result, LanguageEnum.DE)).toContain(
-            `Das sind ${displayed}\u00a0%`
+            `Das sind ${displayed}\u00A0%`
         );
     });
 
