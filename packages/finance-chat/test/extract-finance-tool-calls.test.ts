@@ -2,8 +2,6 @@ import { describe, expect, it } from '@effect/vitest';
 
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { extractFinanceToolCalls } from '../src/engine/utils/extract-finance-tool-calls.util';
-import { isPendingFinanceToolCallStream } from '../src/engine/utils/is-pending-finance-tool-call-stream.util';
-import { isRawFinanceToolCallOutput } from '../src/engine/utils/is-raw-finance-tool-call-output.util';
 import { stripFinanceChatThinking } from '../src/engine/utils/strip-finance-chat-thinking.util';
 
 const ALLOWED_TOOLS = Object.values(FinanceChatToolEnum);
@@ -15,46 +13,6 @@ describe('stripFinanceChatThinking', () => {
         expect(stripFinanceChatThinking('<think>still reasoning without closing tag')).toBe('');
         expect(stripFinanceChatThinking('Hello <think>trailing')).toBe('Hello ');
         expect(stripFinanceChatThinking('Plain answer')).toBe('Plain answer');
-    });
-});
-
-describe('isPendingFinanceToolCallStream', () => {
-    it('flags pending JSON, fences, tags and embedded tool calls', () => {
-        expect(isPendingFinanceToolCallStream('{')).toBe(true);
-        expect(isPendingFinanceToolCallStream('  {"name": "MONEY_CHECK"}')).toBe(true);
-        expect(isPendingFinanceToolCallStream('<')).toBe(true);
-        expect(isPendingFinanceToolCallStream('<tool_')).toBe(true);
-        expect(isPendingFinanceToolCallStream('<tool_call>{"name": "ACCOUNT_BALANCES"}')).toBe(true);
-        expect(isPendingFinanceToolCallStream('```json\n{"name": "SPENDING_SUMMARY"}')).toBe(true);
-        expect(isPendingFinanceToolCallStream('`')).toBe(true);
-        expect(isPendingFinanceToolCallStream('[{"name": "ACCOUNT_BALANCES"}]')).toBe(true);
-        expect(isPendingFinanceToolCallStream('<think>done</think> {"name": "MONEY_CHECK"}')).toBe(true);
-        expect(isPendingFinanceToolCallStream('Let me check {"name": "ACCOUNT_BALANCES"}')).toBe(true);
-        expect(isPendingFinanceToolCallStream('Let me check {"arguments":{}, "name": "ACCOUNT_BALANCES"}')).toBe(true);
-        expect(isPendingFinanceToolCallStream('Let me check {"parameters":{}')).toBe(true);
-        expect(isPendingFinanceToolCallStream('Checking "tool_call" now')).toBe(true);
-    });
-
-    it('allows normal prose and empty stripped thinking', () => {
-        expect(isPendingFinanceToolCallStream('<think>only thinking')).toBe(false);
-        expect(isPendingFinanceToolCallStream('You spent 120 € this month.')).toBe(false);
-        expect(isPendingFinanceToolCallStream('Ви витратили 1 200 грн за цей місяць.')).toBe(false);
-    });
-});
-
-describe('isRawFinanceToolCallOutput', () => {
-    it('detects tagged, object, array and reordered JSON tool-call payloads', () => {
-        expect(isRawFinanceToolCallOutput('{"name":"MONEY_CHECK"}')).toBe(true);
-        expect(isRawFinanceToolCallOutput('[{"name":"MONEY_CHECK","arguments":{}}]')).toBe(true);
-        expect(isRawFinanceToolCallOutput('Let me check {"arguments":{},"name":"ACCOUNT_BALANCES"}')).toBe(true);
-        expect(isRawFinanceToolCallOutput('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>')).toBe(true);
-        expect(isRawFinanceToolCallOutput('{"function":{"name":"SPENDING_SUMMARY"}}')).toBe(true);
-    });
-
-    it('allows ordinary prose including bracketed account names', () => {
-        expect(isRawFinanceToolCallOutput('[Main] has €170.00.')).toBe(false);
-        expect(isRawFinanceToolCallOutput('You spent 120 € this month.')).toBe(false);
-        expect(isRawFinanceToolCallOutput('<think>only thinking</think>')).toBe(false);
     });
 });
 

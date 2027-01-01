@@ -48,11 +48,8 @@ export { FinanceToolset } from './engine/service/finance-toolset.service';
 
 export { estimateFinanceChatTokens } from './engine/utils/estimate-finance-chat-tokens.util';
 export { extractFinanceToolCalls } from './engine/utils/extract-finance-tool-calls.util';
-export { isPendingFinanceToolCallStream } from './engine/utils/is-pending-finance-tool-call-stream.util';
-export { isRawFinanceToolCallOutput } from './engine/utils/is-raw-finance-tool-call-output.util';
 export { normalizeFinanceToolArguments } from './engine/utils/normalize-finance-tool-arguments.util';
 export { runFinanceToolCalls } from './engine/utils/run-finance-tool-calls.util';
-export { stripFinanceChatThinking } from './engine/utils/strip-finance-chat-thinking.util';
 
 export { FinanceBalanceQuery } from './query/service/finance-balance-query.service';
 export { FinanceBudgetStatusQuery } from './query/service/finance-budget-status-query.service';
