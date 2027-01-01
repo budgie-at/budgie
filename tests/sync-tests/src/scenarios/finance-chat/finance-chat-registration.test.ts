@@ -208,6 +208,38 @@ describe('finance chat runtime registration', () => {
         }).pipe(Effect.provide(TestLayer))
     );
 
+    it.effect('does not substitute savings or INTERSPAR for an absent SPAR receipt', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+            const question = 'Wie viel habe ich diesen Monat bei Spar ausgegeben?';
+            yield* spend(euroAccount.id, 200, 'Reserve', juneAt(9), { categoryId: 18 });
+
+            const absent = yield* ask(question);
+            yield* spend(euroAccount.id, 81, 'INTERSPAR GRAZ', juneAt(10));
+            const repeated = yield* ask(question, [absent]);
+
+            expect(absent.answer).toContain('Kein Treffer.');
+            expect(repeated.answer).toBe(absent.answer);
+            expect(repeated.spendingScope).toBeUndefined();
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('prefers an explicit Travelex receipt over the Travel category stem', () =>
+        Effect.gen(function* () {
+            const { euroAccount, food } = yield* seedFinanceSnapshotFixture();
+            yield* spend(euroAccount.id, 200, 'Train', juneAt(8), { categoryId: 29 });
+            yield* spend(euroAccount.id, 19, 'TRAVELEX LONDON 12', juneAt(9), { categoryId: food.id });
+
+            const receipt = yield* ask('How much did I spend at Travelex this month?');
+            const travel = yield* ask('How much did I spend at Travel this month?');
+
+            expect(receipt.answer).toContain('€19.00');
+            expect(receipt.spendingScope).toMatchObject({ groupBy: 'MERCHANT', filter: 'TRAVELEX LONDON 12' });
+            expect(travel.answer).toContain('€200.00');
+            expect(travel.spendingScope).toMatchObject({ categoryId: 29, filter: 'Travel' });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
     it.effect('keeps word-start and inflected category matches ahead of partial merchants', () =>
         Effect.gen(function* () {
             const { euroAccount, food } = yield* seedFinanceSnapshotFixture();

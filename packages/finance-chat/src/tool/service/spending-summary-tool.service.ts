@@ -124,20 +124,24 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
         const merchantsMatchingWordStart = (
             outcome: FinanceFilterOutcome,
             groups: readonly SpendingMerchantGroupInterface[],
-            needle: string
+            needle: string,
+            explicit: boolean
         ) => {
             if (!outcome.isResolved || !isNotEmptyArray(outcome.filters.categoryIds) || !isNotEmptyString(outcome.name)) {
-                return [];
+                return null;
             }
 
             const category = outcome.name.toLowerCase();
             const startsWord = (title: string) => title.split(/[^\p{L}\p{N}]+/u).some(word => word.startsWith(needle));
+            const explicitLatinWord = explicit && /^\p{Script=Latin}+$/u.test(needle);
 
-            if (!category.includes(needle) || startsWord(category)) {
-                return [];
+            if (startsWord(category) || (!category.includes(needle) && !explicitLatinWord)) {
+                return null;
             }
 
-            return groups.filter(group => isNotEmptyString(group.title) && startsWord(group.title.toLowerCase()));
+            const matches = groups.filter(group => isNotEmptyString(group.title) && startsWord(group.title.toLowerCase()));
+
+            return explicitLatinWord || isNotEmptyArray(matches) ? matches : null;
         };
 
         const loadBreakdown = Effect.fnUntraced(function* (
@@ -165,9 +169,9 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     return merchantBreakdown(args, periodFilters, merchants.groups);
                 }
 
-                const preferred = merchantsMatchingWordStart(outcome, merchants.groups, filter.toLowerCase());
+                const preferred = merchantsMatchingWordStart(outcome, merchants.groups, filter.toLowerCase(), isDefined(explicitMerchants));
 
-                if (isNotEmptyArray(preferred)) {
+                if (isDefined(preferred)) {
                     return merchantBreakdown(args, periodFilters, preferred);
                 }
             }
