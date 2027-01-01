@@ -2,5 +2,6 @@ import type { RunwayComputationInterface } from '../../runway/interface/runway-c
 
 export interface FinanceQueryBalanceRunwayInterface {
     readonly computation: RunwayComputationInterface;
+    readonly isValued: boolean;
     readonly hasEnoughHistory: boolean;
 }

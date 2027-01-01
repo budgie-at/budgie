@@ -12,10 +12,10 @@ import type {
 import type * as Effect from 'effect/Effect';
 
 export interface FinanceSpendingQueryInterface {
-    readonly totals: (
+    readonly checkedTotals: (
         filters: TransactionFilterInterface,
         defaultInstrumentId: number
-    ) => Effect.Effect<SpendingTotalsInterface, DbError, Db>;
+    ) => Effect.Effect<SpendingTotalsInterface & { readonly incomeComplete: boolean; readonly expenseComplete: boolean }, DbError, Db>;
     readonly byCategory: (
         kind: SpendingKindEnum,
         filters: TransactionFilterInterface,

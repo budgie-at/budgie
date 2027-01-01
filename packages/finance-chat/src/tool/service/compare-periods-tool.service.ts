@@ -20,10 +20,12 @@ import {
     FINANCE_TOOL_DESCRIPTION,
     FINANCE_TOOL_NOTE,
     FINANCE_TOOL_PERIOD_VERSUS,
-    FINANCE_TOOL_UNTITLED
+    FINANCE_TOOL_UNTITLED,
+    FINANCE_TOOL_VALUE
 } from '../constant/finance-tool-text.constant';
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
@@ -74,8 +76,8 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
 
         const formatChange = (current: number, previous: number, formatAmount: (amount: number) => string): string =>
             current === previous
-                ? 'same as previous'
-                : `${formatAmount(Math.abs(current - previous))} ${current < previous ? 'less' : 'more'} than previous`;
+                ? FINANCE_TOOL_VALUE.CHANGE_SAME
+                : `${formatAmount(Math.abs(current - previous))} ${current < previous ? FINANCE_TOOL_VALUE.CHANGE_LESS : FINANCE_TOOL_VALUE.CHANGE_MORE}`;
 
         const resolveToDate = (period: FinancePeriod, now: Date) => {
             const resolved = resolveFinancePeriod(period, now);
@@ -108,26 +110,35 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 }
 
                 if (isDefined(currentOutcome.unmatchedName)) {
-                    return buildUnmatchedFilterResult(currentOutcome.unmatchedName, current);
+                    return buildUnmatchedFilterResult(current);
                 }
 
                 const previousFilters = { ...currentOutcome.filters, date: { from: previousFull.from, to: previousTo } };
                 const hasFilter = isDefined(currentOutcome.name);
                 const [currentTotals, previousTotals, currentGroups, previousGroups] = yield* Effect.all(
                     [
-                        spendingQuery.totals(currentOutcome.filters, context.instrumentId),
-                        spendingQuery.totals(previousFilters, context.instrumentId),
+                        spendingQuery.checkedTotals(currentOutcome.filters, context.instrumentId),
+                        spendingQuery.checkedTotals(previousFilters, context.instrumentId),
                         spendingQuery.byCategory(kind, currentOutcome.filters, context.instrumentId, context.language),
                         spendingQuery.byCategory(kind, previousFilters, context.instrumentId, context.language)
                     ],
                     { concurrency: 'unbounded' }
                 );
-                const currentAmount = kind === SpendingKindEnum.EXPENSE ? currentTotals.expense : currentTotals.income;
-                const previousAmount = kind === SpendingKindEnum.EXPENSE ? previousTotals.expense : previousTotals.income;
+                const isExpense = kind === SpendingKindEnum.EXPENSE;
+                const complete = isExpense
+                    ? currentTotals.expenseComplete && previousTotals.expenseComplete
+                    : currentTotals.incomeComplete && previousTotals.incomeComplete;
+
+                if (!complete) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
+                const currentAmount = isExpense ? currentTotals.expense : currentTotals.income;
+                const previousAmount = isExpense ? previousTotals.expense : previousTotals.income;
                 const delta = currentAmount - previousAmount;
                 const percentText = isPositiveNumber(previousAmount)
                     ? `${percentFormat.format(Math.round((delta / previousAmount) * 100))}%`
-                    : 'n/a';
+                    : FINANCE_TOOL_VALUE.NO_PERCENT;
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'kind', value: kind.toLowerCase() },

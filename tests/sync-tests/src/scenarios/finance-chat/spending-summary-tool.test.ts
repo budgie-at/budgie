@@ -25,7 +25,7 @@ describe('SPENDING_SUMMARY tool', () => {
             ]);
             expect(result).toMatchObject({ resolvedPeriod: '2026-06-01..2026-06-30', resolvedNames: [], note: null });
             expect(unmatched).toMatchObject({ rows: [], resolvedNames: [], resolvedPeriod: '2026-06-01..2026-06-30' });
-            expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
+            expect(unmatched.summary).toEqual([]);
             expect(unmatched.note).toBe('FILTER_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))
     );
@@ -58,7 +58,7 @@ describe('SPENDING_SUMMARY tool', () => {
             const unmatched = yield* tool.run({ period: 'THIS_MONTH', kind: 'INCOME', filter: 'biggest expenses' });
 
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'income', total: '€3,000.00' });
-            expect(toFieldRecord(unmatched.summary)).toEqual({ filter: 'no match for "biggest expenses"' });
+            expect(unmatched.summary).toEqual([]);
             expect(unmatched.rows).toEqual([]);
             expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00', count: '1' }]);
         }).pipe(Effect.provide(toolLayer))
@@ -104,8 +104,23 @@ describe('SPENDING_SUMMARY tool', () => {
 
             expect(toFieldRecord(result.summary)['total']).toBe('€120.00');
             expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Silpo', amount: '€120.00', count: '1' }]);
-            expect(result.resolvedNames).toEqual(['silpo']);
+            expect(result.resolvedNames).toEqual(['Silpo']);
             expect(byCategory).toEqual(result);
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('reports the sum of multiple matching merchants without repeating their names in the source', () =>
+        Effect.gen(function* () {
+            const tool = yield* SpendingSummaryTool;
+            const { euroAccount } = yield* seedFinanceSnapshotFixture();
+
+            yield* spend(euroAccount.id, 30, 'Silpo Express', juneAt(14));
+
+            const result = yield* tool.run({ period: 'THIS_MONTH', filter: 'silpo' });
+
+            expect(result.resolvedNames).toEqual([]);
+            expect(toFieldRecord(result.summary)).toMatchObject({ group_by: 'MERCHANT', total: '€150.00' });
+            expect(result.rows.map(row => toFieldRecord(row)['name'])).toEqual(['Silpo', 'Silpo Express']);
         }).pipe(Effect.provide(toolLayer))
     );
 

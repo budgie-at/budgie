@@ -36,6 +36,9 @@ export class SpendingQueryService extends Context.Service<SpendingQueryService>(
                 return totals;
             }),
 
+            checkedTotals: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Effect.map(statisticsRepository.getFinanceTotalsQuery(filters, defaultInstrumentId), ([row]) => row),
+
             byCategory: (
                 kind: SpendingKindEnum,
                 filters: TransactionFilterInterface,

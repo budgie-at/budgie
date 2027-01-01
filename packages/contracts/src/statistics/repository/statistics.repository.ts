@@ -391,6 +391,40 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
             );
         };
 
+        const buildFinanceEntries = (db: DB, defaultInstrumentId: number, where: SQL | undefined, month: SQL<string> | null) => {
+            const missingRefundRate = sql<number>`CASE
+                WHEN ${TransactionEntityTable.consolidationType} = ${TransactionConsolidationTypeEnum.REFUND}
+                    AND ${TransactionEntryEntityTable.type} = ${TransactionEntryTypeEnum.CREDIT}
+                    AND ${transactionFilters.buildNonDebtAccountCondition()}
+                THEN EXISTS (
+                    SELECT 1 FROM transaction_entries related
+                    INNER JOIN accounts related_account ON related_account.id = related.account_id
+                    WHERE related.transaction_id = ${TransactionEntryEntityTable.transactionId}
+                      AND related.deleted_at IS NULL
+                      AND ((related.original_transaction_id IS NULL AND related.type = ${TransactionEntryTypeEnum.CREDIT})
+                        OR (related.original_transaction_id IS NOT NULL AND related.type = ${TransactionEntryTypeEnum.DEBIT}))
+                      AND ${buildCorrelatedEntryBaseValueSql(defaultInstrumentId, 'related', 'related_account')} IS NULL
+                ) ELSE 0 END`;
+            const entries = buildLedgerEntriesQuery(db, {
+                ...(isDefined(month) && { month: month.as('month') }),
+                income: buildIncomeEntryValueSql(defaultInstrumentId).as('income'),
+                expense: buildExpenseEntryValueSql(defaultInstrumentId).as('expense'),
+                missingRefundRate: missingRefundRate.as('missing_refund_rate')
+            })
+                .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
+                .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
+                .where(where);
+
+            return sql`(WITH valued_entries AS MATERIALIZED (${entries.getSQL()}) SELECT * FROM valued_entries)`;
+        };
+
+        const financeFields = {
+            income: sql<number>`COALESCE(SUM(income), 0)`,
+            expense: sql<number>`COALESCE(SUM(expense), 0)`,
+            incomeComplete: sql<boolean>`COUNT(income) = COUNT(*)`.mapWith(Boolean),
+            expenseComplete: sql<boolean>`COUNT(expense) = COUNT(*) AND COALESCE(MAX(missing_refund_rate), 0) = 0`.mapWith(Boolean)
+        };
+
         const buildRunwayDriverSeriesBaseQuery = (
             db: DB,
             idColumn: typeof CategoryEntityTable.id | typeof TagEntityTable.id,
@@ -454,6 +488,22 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         orderBy: (transaction, { desc: descFn }) => [descFn(transaction.operatedAt), descFn(transaction.id)],
                         limit
                     });
+                }),
+
+            getFinanceTotalsQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
+                Db.query(db =>
+                    db.select(financeFields).from(buildFinanceEntries(db, defaultInstrumentId, buildStatisticsLedgerWhere(filters), null))
+                ),
+
+            getFinanceRunwaySeriesQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, months: number, isCryptoIncluded: boolean) =>
+                Db.query(db => {
+                    const where = buildRunwayWhere(filters, months, isCryptoIncluded);
+                    const month = sql<string>`month`;
+
+                    return db.select({ month, ...financeFields })
+                        .from(buildFinanceEntries(db, defaultInstrumentId, where, buildRunwayMonthSql()))
+                        .groupBy(month)
+                        .orderBy(month);
                 }),
 
             getTotalIncomeAndExpenseQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>
@@ -667,7 +717,8 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                             comment: TransactionEntityTable.comment,
                             operatedAt: TransactionEntityTable.operatedAt,
                             amount: sql<number>`SUM(${TransactionEntryEntityTable.amount})`.as('amount'),
-                            baseAmount: sql<number>`SUM(${buildEntryBaseValueSql(defaultInstrumentId)})`.as('base_amount'),
+                            baseAmount: sql<number | null>`CASE WHEN COUNT(${buildEntryBaseValueSql(defaultInstrumentId)}) = COUNT(*)
+                                THEN SUM(${buildEntryBaseValueSql(defaultInstrumentId)}) END`.as('base_amount'),
                             instrumentId: InstrumentEntityTable.id,
                             instrumentCode: InstrumentEntityTable.code,
                             instrumentSymbol: InstrumentEntityTable.symbol,

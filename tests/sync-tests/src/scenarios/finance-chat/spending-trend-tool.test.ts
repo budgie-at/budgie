@@ -1,11 +1,11 @@
-import { FinanceChatVisualKindEnum, SpendingSummaryTool, SpendingTrendTool } from '@budgie/finance-chat';
+import { ComparePeriodsTool, FinanceChatVisualKindEnum, FindTransactionsTool, SpendingSummaryTool, SpendingTrendTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, juneAt, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend, toFieldRecord } from '../../harness';
+import { FINANCE_NOW, financeToolTestLayer, freezeDateClock, juneAt, seed, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend, toFieldRecord } from '../../harness';
 
-const toolLayer = financeToolTestLayer(Layer.merge(SpendingTrendTool.layer, SpendingSummaryTool.layer));
+const toolLayer = financeToolTestLayer(Layer.mergeAll(SpendingTrendTool.layer, SpendingSummaryTool.layer, ComparePeriodsTool.layer, FindTransactionsTool.layer));
 
 describe('SPENDING_TREND tool', () => {
     freezeDateClock(FINANCE_NOW);
@@ -49,6 +49,41 @@ describe('SPENDING_TREND tool', () => {
                     { month: '2026-06', expense: 270_000_000, income: 3_000_000_000 }
                 ]
             });
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('suppresses partial aggregates while keeping native transaction amounts and fully valued filters', () =>
+        Effect.gen(function* () {
+            const trend = yield* SpendingTrendTool;
+            const summary = yield* SpendingSummaryTool;
+            const compare = yield* ComparePeriodsTool;
+            const transactions = yield* FindTransactionsTool;
+            const { transport } = yield* seedFinanceSnapshotFixture();
+            const instrument = yield* seed.instrument({ code: 'XTS', name: 'Test currency', symbol: 'X' });
+            const wallet = yield* seed.account({ instrumentId: instrument.id });
+
+            yield* spend(wallet.id, 200, 'Unknown quote', juneAt(8), { categoryId: transport.id });
+
+            const results = yield* Effect.all([
+                trend.run({}),
+                trend.run({ filter: 'Transport' }),
+                summary.run({ period: 'THIS_MONTH' }),
+                summary.run({ period: 'THIS_MONTH', groupBy: 'MERCHANT', filter: 'Unknown quote' }),
+                compare.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH' })
+            ]);
+
+            for (const result of results) {
+                expect(result).toMatchObject({ summary: [], rows: [], visual: null, note: 'CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES' });
+            }
+
+            const filtered = yield* trend.run({ filter: 'Food' });
+            const income = yield* summary.run({ period: 'THIS_MONTH', kind: 'INCOME' });
+            const matches = yield* transactions.run({ period: 'THIS_MONTH', query: 'Unknown quote' });
+
+            expect(toFieldRecord(filtered.rows[0])).toMatchObject({ spent: '€130.00' });
+            expect(toFieldRecord(income.summary)).toMatchObject({ total: '€3,000.00' });
+            expect(toFieldRecord(matches.rows[0])).toMatchObject({ amount: 'X200.00' });
+            expect(toFieldRecord(matches.rows[0])).not.toHaveProperty('inBase');
         }).pipe(Effect.provide(toolLayer))
     );
 

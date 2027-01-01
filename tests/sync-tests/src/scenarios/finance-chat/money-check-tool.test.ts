@@ -1,8 +1,9 @@
 import { AccountDebtTypeEnum, AccountTypeEnum, convertToMicroUnits } from '@budgie/contracts';
-import { MoneyCheckTool } from '@budgie/finance-chat';
+import { MoneyCheckTool, SavingsPlanTool } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as DateTime from 'effect/DateTime';
 import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
 
 import {
     earn,
@@ -16,7 +17,7 @@ import {
     toFieldRecord
 } from '../../harness';
 
-const toolLayer = financeToolTestLayer(MoneyCheckTool.layer);
+const toolLayer = financeToolTestLayer(Layer.merge(MoneyCheckTool.layer, SavingsPlanTool.layer));
 
 describe('MONEY_CHECK tool', () => {
     it.effect('reports net worth and says the runway needs more history on an empty database', () =>
@@ -38,6 +39,45 @@ describe('MONEY_CHECK tool', () => {
                 months_money_lasts: 'unknown, there is not enough history yet to calculate it'
             });
             expect(result.note).toBe('INSUFFICIENT_HISTORY_FOR_RUNWAY');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('does not claim income covers expenses when all recorded activity is zero', () =>
+        Effect.gen(function* () {
+            const tool = yield* MoneyCheckTool;
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            const now = yield* DateTime.nowAsDate;
+
+            yield* spend(euroAccount.id, 0, 'No charge', new Date(now.getFullYear(), now.getMonth() - 4, 12, 12));
+
+            const result = yield* tool.run({});
+
+            expect(result.note).toBe('INSUFFICIENT_HISTORY_FOR_RUNWAY');
+            expect(toFieldRecord(result.summary)).not.toHaveProperty('monthly_left_over');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('withholds runway and inferred saving rates when unvalued ledger entries cancel in the account balance', () =>
+        Effect.gen(function* () {
+            const tool = yield* MoneyCheckTool;
+            const savings = yield* SavingsPlanTool;
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            const currency = yield* seed.instrument({ code: 'XTS', name: 'Unquoted', symbol: 'X' });
+            const wallet = yield* seed.account({ instrumentId: currency.id, type: AccountTypeEnum.BANK });
+            const now = yield* DateTime.nowAsDate;
+            const date = new Date(now.getFullYear(), now.getMonth() - 1, 7, 12);
+
+            yield* seedRunwayHistory(euroAccount.id);
+            yield* earn(wallet.id, 200, 'Deposit', date);
+            yield* spend(wallet.id, 200, 'Purchase', date);
+
+            const overview = yield* tool.run({});
+            const inferred = yield* savings.run({ target: 2000 });
+            const explicit = yield* savings.run({ target: 2000, monthly: 500 });
+
+            expect(overview.note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
+            expect(inferred.note).toBe('CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES');
+            expect(toFieldRecord(explicit.summary)).toMatchObject({ months_needed: '4' });
         }).pipe(Effect.provide(toolLayer))
     );
 

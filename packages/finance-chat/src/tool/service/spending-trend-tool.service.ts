@@ -15,6 +15,7 @@ import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
+import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 
@@ -22,7 +23,7 @@ import { FinanceNameResolverService } from './finance-name-resolver.service';
 import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
-import type { RunwaySeriesRowInterface, TransactionFilterInterface } from '@budgie/contracts';
+import type { TransactionFilterInterface } from '@budgie/contracts';
 
 export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@budgie/finance-chat/SpendingTrendTool', {
     make: Effect.gen(function* () {
@@ -58,7 +59,7 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                 }
 
                 if (isDefined(outcome.unmatchedName)) {
-                    return buildUnmatchedFilterResult(outcome.unmatchedName, period);
+                    return buildUnmatchedFilterResult(period);
                 }
 
                 const isWholeSpending = !isDefined(outcome.name);
@@ -68,8 +69,9 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                         calendarMonths,
                         month =>
                             spendingQuery
-                                .totals({ ...filters, date: { from: month, to: endOfMonth(month) } }, context.instrumentId)
-                                .pipe(Effect.map(({ expense, income }): RunwaySeriesRowInterface => ({
+                                .checkedTotals({ ...filters, date: { from: month, to: endOfMonth(month) } }, context.instrumentId)
+                                .pipe(Effect.map(({ expense, income, expenseComplete, incomeComplete }) => ({
+                                    complete: expenseComplete && (!showIncome || incomeComplete),
                                     month: format(month, 'yyyy-MM'),
                                     expense,
                                     income: showIncome ? income : 0
@@ -77,10 +79,16 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                         { concurrency: 'unbounded' }
                     );
                 const tracked = yield* loadMonths(calendar, DEFAULT_TRANSACTION_FILTER, true);
-                const firstUsedIndex = tracked.findIndex(({ income, expense }) => income !== 0 || expense !== 0);
+                const firstUsedIndex = tracked.findIndex(({ income, expense, complete }) => !complete || income !== 0 || expense !== 0);
                 const start = firstUsedIndex < 0 ? calendar.length : firstUsedIndex;
                 const actualFrom = calendar.at(start) ?? from;
-                const months = isWholeSpending ? tracked.slice(start) : yield* loadMonths(calendar.slice(start), outcome.filters, false);
+                const selected = isWholeSpending ? tracked.slice(start) : yield* loadMonths(calendar.slice(start), outcome.filters, false);
+
+                if (selected.some(row => !row.complete)) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
+                const months = selected.map(({ month, income, expense }) => ({ month, income, expense }));
                 const fullMonths = months.slice(0, -1);
                 const peak = [...fullMonths].sort((first, second) => second.expense - first.expense).at(0);
                 const averageSpent = average(fullMonths.map(month => month.expense));

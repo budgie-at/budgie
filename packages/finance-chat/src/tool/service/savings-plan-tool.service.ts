@@ -11,11 +11,10 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceBalanceQuery } from '../../query/service/finance-balance-query.service';
-import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
+import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE, FINANCE_TOOL_VALUE } from '../constant/finance-tool-text.constant';
 import { PositiveNumberArgumentSchema } from '../constant/positive-number-argument-schema.constant';
 import { SAVINGS_ACCOUNT_TYPES } from '../constant/savings-account-types.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
-import { sumOwnAccounts } from '../utils/sum-own-accounts.util';
 
 import { FinanceToolContextService } from './finance-tool-context.service';
 
@@ -51,6 +50,10 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
             const specified = isDefined(args.monthly) ? convertToMicroUnits(args.monthly) : required;
             const runway = isDefined(specified) ? null : yield* balanceQuery.runway(context.instrumentId, context.isRunwayCryptoIncluded);
 
+            if (isDefined(runway) && !runway.isValued) {
+                return null;
+            }
+
             if (isDefined(runway) && !runway.hasEnoughHistory) {
                 return { fields: [], note: FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY };
             }
@@ -70,11 +73,11 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
                         ? [
                               { key: 'deadline_months', value: String(args.months) },
                               { key: 'required_per_month', value: context.formatPlanAmount(required) },
-                              { key: 'meets_deadline', value: months <= args.months ? 'yes' : 'no' }
+                              { key: 'meets_deadline', value: months <= args.months ? FINANCE_TOOL_VALUE.YES : 'no' }
                           ]
                         : []),
                     ...(months > maxMonths
-                        ? [{ key: 'months_needed', value: 'more than 100 years' }]
+                        ? [{ key: 'months_needed', value: FINANCE_TOOL_VALUE.OVER_CENTURY }]
                         : [
                               { key: 'months_needed', value: String(months) },
                               { key: 'reached_in', value: format(addMonths(context.now, months), 'yyyy-MM') }
@@ -99,15 +102,19 @@ export class SavingsPlanTool extends Context.Service<SavingsPlanTool>()('@budgie
                     return UNVALUED_ACCOUNTS_RESULT;
                 }
 
-                const saved = sumOwnAccounts(savings, SAVINGS_ACCOUNT_TYPES);
+                const saved = savings.reduce((sum, account) => sum + account.convertedBalance, 0);
                 const target = convertToMicroUnits(args.target);
                 const missing = Math.max(target - saved, 0);
                 const plan = yield* loadPlan(args, missing, context);
+                if (!isDefined(plan)) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
                 const result: FinanceToolResultInterface = {
                     summary: [
                         { key: 'target', value: context.formatPlanAmount(target) },
                         { key: 'saved_now', value: context.formatPlanAmount(saved) },
-                        { key: 'missing', value: missing === 0 ? 'nothing, the target is already reached' : context.formatPlanAmount(missing) },
+                        { key: 'missing', value: missing === 0 ? FINANCE_TOOL_VALUE.TARGET_REACHED : context.formatPlanAmount(missing) },
                         ...plan.fields
                     ],
                     rows: [],

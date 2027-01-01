@@ -61,7 +61,7 @@ export class BalanceQueryService extends Context.Service<BalanceQueryService>()(
             runway: Effect.fn('BalanceQueryService.runway')(function* (defaultInstrumentId: number, isCryptoIncluded: boolean) {
                 const [seriesRows, liquidRows] = yield* Effect.all(
                     [
-                        statisticsRepository.getRunwaySeriesQuery(
+                        statisticsRepository.getFinanceRunwaySeriesQuery(
                             DEFAULT_TRANSACTION_FILTER,
                             defaultInstrumentId,
                             RUNWAY_WINDOW_MONTHS,
@@ -81,6 +81,7 @@ export class BalanceQueryService extends Context.Service<BalanceQueryService>()(
                 });
                 const runway: FinanceQueryBalanceRunwayInterface = {
                     computation,
+                    isValued: seriesRows.every(row => row.incomeComplete && row.expenseComplete),
                     hasEnoughHistory: computation.monthsUsed >= RUNWAY_MINIMUM_MONTHS
                 };
 

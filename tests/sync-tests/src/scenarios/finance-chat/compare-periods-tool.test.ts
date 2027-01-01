@@ -80,7 +80,7 @@ describe('COMPARE_PERIODS tool', () => {
 
             const result = yield* tool.run({ period: 'THIS_MONTH', previousPeriod: 'LAST_MONTH', filter: 'nonexistent' });
 
-            expect(toFieldRecord(result.summary)).toEqual({ filter: 'no match for "nonexistent"' });
+            expect(result.summary).toEqual([]);
             expect(result.rows).toEqual([]);
             expect(result.note).toBe('FILTER_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))

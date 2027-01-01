@@ -2,5 +2,6 @@ import type { BalanceRunwayComputationInterface } from './balance-runway-computa
 
 export interface BalanceRunwayInterface {
     readonly computation: BalanceRunwayComputationInterface;
+    readonly isValued: boolean;
     readonly hasEnoughHistory: boolean;
 }

@@ -24,7 +24,8 @@ import {
     FINANCE_TOOL_ARGUMENT,
     FINANCE_TOOL_DESCRIPTION,
     FINANCE_TOOL_NOTE,
-    FINANCE_TOOL_UNTITLED
+    FINANCE_TOOL_UNTITLED,
+    FINANCE_TOOL_VALUE
 } from '../constant/finance-tool-text.constant';
 import { PositiveNumberArgumentSchema } from '../constant/positive-number-argument-schema.constant';
 import { SAVINGS_ACCOUNT_TYPES } from '../constant/savings-account-types.constant';
@@ -55,29 +56,32 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
 
         const formatRatio = (amount: number, perMonth: number): string => (Math.max(amount, 0) / perMonth).toFixed(1);
 
-        const buildNote = ({ hasEnoughHistory, computation }: BalanceRunwayInterface): string | null => {
-            if (!hasEnoughHistory) {
+        const hasActivity = ({ hasEnoughHistory, computation }: BalanceRunwayInterface) =>
+            hasEnoughHistory && (computation.income !== 0 || computation.burn !== 0);
+
+        const buildNote = (runway: BalanceRunwayInterface): string | null => {
+            if (!hasActivity(runway)) {
                 return FINANCE_TOOL_NOTE.RUNWAY_NEEDS_HISTORY;
             }
 
-            return isNumber(computation.runwayMonths) ? null : FINANCE_TOOL_NOTE.INCOME_COVERS_SPENDING;
+            return isNumber(runway.computation.runwayMonths) ? null : FINANCE_TOOL_NOTE.INCOME_COVERS_SPENDING;
         };
 
         const buildHistoryFields = (
-            { computation, hasEnoughHistory }: BalanceRunwayInterface,
+            runway: BalanceRunwayInterface,
             savings: number,
             context: FinanceToolContextInterface
         ) => {
-            const { burn, income, net, liquid, runwayMonths, runsOutAt } = computation;
+            const { burn, income, net, liquid, runwayMonths, runsOutAt } = runway.computation;
 
-            if (!hasEnoughHistory) {
+            if (!hasActivity(runway)) {
                 return [{ key: 'months_money_lasts', value: 'unknown, there is not enough history yet to calculate it' }];
             }
 
             return [
                 {
                     key: 'runway_scope',
-                    value: context.isRunwayCryptoIncluded ? 'active owned bank, cash and crypto accounts' : 'active owned bank and cash accounts'
+                    value: context.isRunwayCryptoIncluded ? FINANCE_TOOL_VALUE.RUNWAY_WITH_CRYPTO : 'active owned bank and cash accounts'
                 },
                 { key: 'monthly_income', value: context.formatAmount(income) },
                 { key: 'monthly_spending', value: context.formatAmount(burn) },
@@ -87,7 +91,7 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                     ? [
                           {
                               key: 'months_money_lasts',
-                              value: `${isDefined(runsOutAt) ? '' : 'more than '}${formatRatio(runwayMonths, 1)}`
+                              value: `${isDefined(runsOutAt) ? '' : FINANCE_TOOL_VALUE.MORE_THAN}${formatRatio(runwayMonths, 1)}`
                           }
                       ]
                     : []),
@@ -131,13 +135,17 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
         const loadGrownCategories = Effect.fnUntraced(function* (context: FinanceToolContextInterface) {
             const lastMonth = startOfMonth(subMonths(context.now, 1));
             const tracked = yield* Effect.forEach(
-                Array.from({ length: usualMonths }, (_, index) => subMonths(lastMonth, index + 1)),
-                month => spendingQuery.totals(
+                Array.from({ length: usualMonths + 1 }, (_, index) => subMonths(lastMonth, index)),
+                month => spendingQuery.checkedTotals(
                     { ...DEFAULT_TRANSACTION_FILTER, date: { from: month, to: endOfMonth(month) } },
                     context.instrumentId
                 ),
                 { concurrency: 'unbounded' }
             );
+
+            if (tracked.some(month => !month.expenseComplete)) {
+                return null;
+            }
 
             if (tracked.some(({ income, expense }) => income === 0 && expense === 0)) {
                 return [];
@@ -209,6 +217,11 @@ export class MoneyCheckTool extends Context.Service<MoneyCheckTool>()('@budgie/f
                     ],
                     { concurrency: 'unbounded' }
                 );
+
+                if (!runway.isValued || !isDefined(grownCategories)) {
+                    return UNVALUED_ACCOUNTS_RESULT;
+                }
+
                 const owed = activeAccounts
                     .filter(account => account.type === AccountTypeEnum.DEBT && account.isValued && isBorrowLikeDebtType(account.debtType))
                     .reduce((sum, account) => sum + (account.debtOutstanding?.convertedAmount ?? 0), 0);
