@@ -110,7 +110,7 @@ const mapMessage = (
 
     switch (financeMessage.kind) {
         case FinanceChatMessageKindEnum.USER: {
-            return { ...base, text: financeMessage.text, user: USER_CHAT_ACTOR, testID: FinanceChatSelector.UserRow };
+            return { ...base, text: financeMessage.text, user: USER_CHAT_ACTOR, isAmountText: true, testID: FinanceChatSelector.UserRow };
         }
         case FinanceChatMessageKindEnum.ASSISTANT: {
             return {

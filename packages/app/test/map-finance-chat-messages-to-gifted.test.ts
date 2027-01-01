@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'bun:test';
 
 import { AiLanguageModelEnum } from '@budgie/contracts';
-import { FinanceChatFailureEnum, FinanceChatMessageKindEnum } from '@budgie/finance-chat';
+import { FinanceChatFailureEnum, FinanceChatMessageKindEnum, FinanceChatToolEnum, FinanceChatVisualKindEnum } from '@budgie/finance-chat';
 
 import { ASSISTANT_CHAT_ACTOR, USER_CHAT_ACTOR } from '../src/finance-chat/constant/finance-chat-actor.constant';
 import { FINANCE_CHAT_SUGGESTIONS } from '../src/finance-chat/constant/finance-chat-text.constant';
@@ -44,12 +44,31 @@ describe('mapFinanceChatMessagesToGifted', () => {
             user: USER_CHAT_ACTOR,
             testID: FinanceChatSelector.UserRow,
             sources: [],
-            isAmountText: false,
+            isAmountText: true,
             isStreaming: false,
             isPartial: false
         });
         expect(result[1]).toMatchObject({ text: '$42.00', user: ASSISTANT_CHAT_ACTOR, testID: FinanceChatSelector.AssistantRow });
         expect(result[0]).toMatchObject({ text: 'Now using Budgie Lite', system: true, isAmountText: false });
+    });
+
+    it('keeps a budget table on its protected answer while a follow-up streams', () => {
+        const visual = {
+            kind: FinanceChatVisualKindEnum.AMOUNTS,
+            symbol: '€',
+            rows: [{ title: 'Food', amount: 25_000_000, limit: 30_000_000 }]
+        } as const;
+        const sources = [{ tool: FinanceChatToolEnum.BUDGET_STATUS, resolvedPeriod: null, resolvedNames: [], periods: [], visual }];
+        const messages: readonly FinanceChatMessage[] = [
+            { kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'm1', text: '€5 left.', sources, isPartial: false },
+            { kind: FinanceChatMessageKindEnum.USER, id: 'm2', text: 'Can I spend €10?' }
+        ];
+
+        const [streaming, question, answer] = mapFinanceChatMessagesToGifted(messages, { ...context, isAnswering: true });
+
+        expect(streaming.sources).toEqual([]);
+        expect(question).toMatchObject({ isAmountText: true, sources: [] });
+        expect(answer).toMatchObject({ isAmountText: true, sources });
     });
 
     it('returns an empty array for empty input', () => {

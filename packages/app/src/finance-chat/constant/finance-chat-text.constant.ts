@@ -10,7 +10,9 @@ export const FINANCE_CHAT_TOOL_LABEL: Record<FinanceChatToolEnum, MessageDescrip
     [FinanceChatToolEnum.BUDGET_STATUS]: msg`Budgets`,
     [FinanceChatToolEnum.RECURRING_CHARGES]: msg`Recurring charges`,
     [FinanceChatToolEnum.ACCOUNT_BALANCES]: msg`Account balances`,
-    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: msg`Net worth and runway`
+    [FinanceChatToolEnum.MONEY_CHECK]: msg`Financial overview`,
+    [FinanceChatToolEnum.SPENDING_TREND]: msg`Spending by month`,
+    [FinanceChatToolEnum.SAVINGS_PLAN]: msg`Savings`
 };
 
 export const FINANCE_CHAT_TOOL_PROGRESS: Record<FinanceChatToolEnum, MessageDescriptor> = {
@@ -20,7 +22,9 @@ export const FINANCE_CHAT_TOOL_PROGRESS: Record<FinanceChatToolEnum, MessageDesc
     [FinanceChatToolEnum.BUDGET_STATUS]: msg`Checking your budgets…`,
     [FinanceChatToolEnum.RECURRING_CHARGES]: msg`Looking at recurring charges…`,
     [FinanceChatToolEnum.ACCOUNT_BALANCES]: msg`Checking your balances…`,
-    [FinanceChatToolEnum.NET_WORTH_AND_RUNWAY]: msg`Calculating your net worth…`
+    [FinanceChatToolEnum.MONEY_CHECK]: msg`Checking your finances…`,
+    [FinanceChatToolEnum.SPENDING_TREND]: msg`Comparing monthly spending…`,
+    [FinanceChatToolEnum.SAVINGS_PLAN]: msg`Calculating your savings plan…`
 };
 
 export const FINANCE_CHAT_FAILURE_MESSAGE: Record<FinanceChatFailureEnum, MessageDescriptor> = {
@@ -59,6 +63,6 @@ export const getFinanceChatModelSwitchMessage = (modelName: string): MessageDesc
 export const FINANCE_CHAT_SUGGESTIONS: readonly MessageDescriptor[] = [
     msg`What did I spend the most on this month?`,
     msg`Am I on budget?`,
-    msg`What subscriptions do I pay for?`,
-    msg`What is my net worth?`
+    msg`Which bills are coming up?`,
+    msg`Show my spending by month.`
 ];

@@ -221,7 +221,7 @@ describe('LlamaFinanceChatAdapter', () => {
                 tools: [
                     ...REQUEST.tools,
                     {
-                        name: FinanceChatToolEnum.NET_WORTH_AND_RUNWAY,
+                        name: FinanceChatToolEnum.MONEY_CHECK,
                         description: 'Net worth and runway.',
                         parameters: { type: 'object', properties: {}, additionalProperties: false }
                     }
@@ -229,7 +229,7 @@ describe('LlamaFinanceChatAdapter', () => {
             };
             const { executed, collect } = runRespond(
                 [
-                    answerStep('{"name": "NET_WORTH_AND_RUNWAY"}'),
+                    answerStep('{"name": "MONEY_CHECK"}'),
                     answerStep('<tool_call>{"name":"SPENDING_SUMMARY"}</tool_call>'),
                     answerStep('Your net worth is €5,000 and you spent €170.00.')
                 ],
@@ -240,7 +240,7 @@ describe('LlamaFinanceChatAdapter', () => {
             const events = yield* collect;
 
             expect(executed).toEqual([
-                { name: FinanceChatToolEnum.NET_WORTH_AND_RUNWAY, argumentsJson: '{}' },
+                { name: FinanceChatToolEnum.MONEY_CHECK, argumentsJson: '{}' },
                 { name: FinanceChatToolEnum.SPENDING_SUMMARY, argumentsJson: '{}' }
             ]);
             expect(events.at(-1)).toEqual({

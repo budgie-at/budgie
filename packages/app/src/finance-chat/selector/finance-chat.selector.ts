@@ -10,6 +10,8 @@ export const FinanceChatSelector = {
     UserRow: 'FinanceChat.Row.User',
     AssistantRow: 'FinanceChat.Row.Assistant',
     Sources: 'FinanceChat.Sources',
+    Months: 'FinanceChat.Months',
+    Amounts: 'FinanceChat.Amounts',
     ToolProgress: 'FinanceChat.ToolProgress',
     StreamingRow: 'FinanceChat.Row.Streaming',
     FallbackRow: 'FinanceChat.Row.Fallback',
