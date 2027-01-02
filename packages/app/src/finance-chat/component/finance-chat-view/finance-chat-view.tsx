@@ -76,7 +76,12 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
     const [, hapticImpact] = useVibration();
     const { messagesContainerRef, handleMessageLayout, handleListLayout, handleScrollBeginDrag } = useFinanceChatScroll();
     const keyboardAvoidingViewProps = { keyboardVerticalOffset: contentTopOffset };
-    const listProps = { ...LIST_PROPS, onLayout: handleListLayout, onScrollBeginDrag: handleScrollBeginDrag };
+    const listProps = {
+        ...LIST_PROPS,
+        ref: messagesContainerRef,
+        onLayout: handleListLayout,
+        onScrollBeginDrag: handleScrollBeginDrag
+    };
 
     const renderMessage = (messageProps: MessageProps<FinanceGiftedMessageInterface>) => (
         <FinanceChatMessageRow messageProps={messageProps} onLayout={handleMessageLayout} />
@@ -96,7 +101,6 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
                 messages={giftedMessages}
                 user={USER_CHAT_ACTOR}
                 colorScheme={theme}
-                messagesContainerRef={messagesContainerRef}
                 disableKeyboardProvider
                 isAlignedTop
                 isDayAnimationEnabled={false}

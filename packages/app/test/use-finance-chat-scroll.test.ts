@@ -9,6 +9,7 @@ import { readTestAtom } from './fixture/create-test-atom-runtime';
 
 import type { FinanceChatMessage } from '@budgie/finance-chat';
 
+const addKeyboardListener = vi.fn((_event: string, _listener: () => void) => ({ remove: vi.fn() }));
 const hookState: { current: unknown }[] = [];
 let hookIndex = 0;
 const useTestRef = (initial: unknown) => {
@@ -32,12 +33,14 @@ vi.mock('react', () => ({
         }
     }
 }));
+vi.mock('react-native-keyboard-controller', () => ({ KeyboardEvents: { addListener: addKeyboardListener } }));
 vi.mock('@effect/atom-react/Hooks', () => ({ useAtomValue: readTestAtom }));
 vi.mock('../src/@generic/hook/use-reduced-motion.hook', () => ({ useReducedMotion: () => false }));
 
 import { useFinanceChatScroll } from '../src/finance-chat/hook/use-finance-chat-scroll.hook';
 
 const LIST_HEIGHT = 500;
+const BOTTOM_INSET = 34;
 const scrollToOffset = vi.fn();
 const question: FinanceChatMessage = { kind: FinanceChatMessageKindEnum.USER, id: 'question', text: 'Why am I saving less?' };
 const source = { tool: FinanceChatToolEnum.COMPARE_PERIODS, resolvedPeriod: null, periods: [], resolvedNames: [], visual: null };
@@ -64,20 +67,27 @@ const openChat = (messages: readonly FinanceChatMessage[], listHeight = LIST_HEI
     scrollToOffset.mockClear();
 };
 
+const openKeyboard = () => {
+    addKeyboardListener.mock.calls.filter(([event]) => event === 'keyboardWillShow').forEach(([, listener]) => void listener());
+};
+
 describe('useFinanceChatScroll', () => {
     beforeEach(() => {
         hookState.length = 0;
+        addKeyboardListener.mockClear();
     });
 
-    it('opens a new overlong insight at its top, once', () => {
+    it('opens a new overlong insight at its top and keeps it there while the answer grows', () => {
         openChat([question]);
 
-        const { handleMessageLayout } = render([question, insight]);
+        const { handleMessageLayout, handleScrollBeginDrag } = render([question, insight]);
 
         handleMessageLayout('answer', 800);
         handleMessageLayout('answer', 900);
+        handleScrollBeginDrag();
+        handleMessageLayout('answer', 950);
 
-        expect(scrollToOffset.mock.calls).toEqual([[{ offset: 310, animated: false }]]);
+        expect(scrollToOffset.mock.calls).toEqual([[{ offset: 310, animated: false }], [{ offset: 410, animated: false }]]);
     });
 
     it('keeps an insight that fits at the end of the chat', () => {
@@ -87,17 +97,18 @@ describe('useFinanceChatScroll', () => {
         expect(scrollToOffset.mock.calls).toEqual([[{ offset: 0, animated: true }]]);
     });
 
-    it('follows the closing keyboard until the reader drags', () => {
+    it('follows the closing keyboard and the returning bottom inset until the reader drags', () => {
         openChat([question], 200);
 
         const { handleMessageLayout, handleScrollBeginDrag, resizeList } = render([question, insight]);
 
         handleMessageLayout('answer', 800);
+        resizeList(LIST_HEIGHT + BOTTOM_INSET);
         resizeList(LIST_HEIGHT);
         handleScrollBeginDrag();
         resizeList(600);
 
-        expect(scrollToOffset.mock.calls.map(([{ offset }]) => offset)).toEqual([610, 310]);
+        expect(scrollToOffset.mock.calls.map(([{ offset }]) => offset)).toEqual([610, 276, 310]);
     });
 
     it('leaves the position alone when the keyboard opens and closes again', () => {
@@ -107,6 +118,8 @@ describe('useFinanceChatScroll', () => {
 
         handleMessageLayout('answer', 800);
         scrollToOffset.mockClear();
+        openKeyboard();
+        resizeList(LIST_HEIGHT + BOTTOM_INSET);
         resizeList(200);
         resizeList(LIST_HEIGHT);
 

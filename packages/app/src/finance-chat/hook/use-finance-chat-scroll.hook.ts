@@ -1,6 +1,7 @@
 import { FinanceChatMessageKindEnum, financeChatMessagesAtom } from '@budgie/finance-chat';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useEffect, useRef } from 'react';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -36,6 +37,14 @@ export const useFinanceChatScroll = () => {
         }
     }, [latestMessageId, isInsight, isReducedMotion]);
 
+    useEffect(() => {
+        const subscription = KeyboardEvents.addListener('keyboardWillShow', () => {
+            answerHeightRef.current = null;
+        });
+
+        return () => void subscription.remove();
+    }, []);
+
     const alignAnswer = () => {
         if (isDefined(answerHeightRef.current)) {
             const offset = Math.max(answerHeightRef.current + ANSWER_TOP_GAP - listHeightRef.current, 0);
@@ -45,7 +54,9 @@ export const useFinanceChatScroll = () => {
     };
 
     const handleMessageLayout = (messageId: FinanceGiftedMessageInterface['_id'], height: number) => {
-        if (isInsight && messageId === latestMessageId && messageId !== alignedMessageIdRef.current) {
+        const isNewAnswer = messageId !== alignedMessageIdRef.current;
+
+        if (isInsight && messageId === latestMessageId && (isNewAnswer || isDefined(answerHeightRef.current))) {
             alignedMessageIdRef.current = latestMessageId;
             answerHeightRef.current = height;
             alignAnswer();
@@ -53,13 +64,7 @@ export const useFinanceChatScroll = () => {
     };
 
     const handleListLayout = (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => {
-        const { height } = event.nativeEvent.layout;
-
-        if (height < listHeightRef.current) {
-            answerHeightRef.current = null;
-        }
-
-        listHeightRef.current = height;
+        listHeightRef.current = event.nativeEvent.layout.height;
         alignAnswer();
     };
 
