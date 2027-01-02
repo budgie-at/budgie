@@ -179,7 +179,6 @@ const splitBeforeMerge = (before: readonly string[], after: readonly string[]) =
     expected: [`${LUNCH} TRANSFER_PAIR`, 'tx-income TRANSFER_PAIR'],
     balances: [-AMOUNT, AMOUNT]
 });
-const isUploadFirst = ({ isUploadedFirst }: RowInterface) => isUploadedFirst;
 const twoCurrencies = {
     ...topUp,
     seed: (phone: Edits) =>
@@ -757,14 +756,11 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         edit: tablet => tablet.save('top-up', { amounts: [7, 7] }, 60),
         move: replaceAccount('mono-new', 'mono-to')
     },
-    'split before a merge, none shared': {
-        ...splitBeforeMerge([], []),
-        isKnownGap: ({ delivery, isUploadedFirst }) => isUploadedFirst || (delivery.chunkSize === 1 && !isDefined(delivery.order))
-    },
+    'split before a merge, none shared': splitBeforeMerge([], []),
     'split before a merge, new shared': splitBeforeMerge([], ['mono-new']),
     'split before a merge, old shared': splitBeforeMerge(['mono-from'], []),
-    'split before a merge, both old shared': { ...splitBeforeMerge(['mono-from', 'mono-to'], []), isKnownGap: isUploadFirst },
-    'split before a merge, old + new shared': { ...splitBeforeMerge(['mono-from'], ['mono-new']), isKnownGap: isUploadFirst },
+    'split before a merge, both old shared': splitBeforeMerge(['mono-from', 'mono-to'], []),
+    'split before a merge, old + new shared': splitBeforeMerge(['mono-from'], ['mono-new']),
     'split before a merge, only shared': {
         ...splitBeforeMerge([], []),
         move: phone => Effect.andThen(phone.consolidate, share('mono-from', 'mono-to')(phone)),
@@ -787,7 +783,7 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         read: `SELECT t.external_id || ' ' || a.external_id AS value FROM transaction_entries e
             INNER JOIN transactions t ON t.id = e.transaction_id INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
         expected: [`${LUNCH} mono-new`, 'tx-income mono-to'],
-        isKnownGap: isUploadFirst
+        isKnownGap: ({ isUploadedFirst }) => isUploadedFirst
     },
     'split of a moved expense, new shared': {
         ...splitAgainstMove,
