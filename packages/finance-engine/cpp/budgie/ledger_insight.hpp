@@ -122,7 +122,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
                 if (utf8_casefold(trim(line.tx->title)) == filter)
                     return notice(
                         "That name matches both a merchant and an expense category. I can’t calculate this cut.");
-                if (line.category == name)
+                if (line.category == found.front().key)
                     selected += line.net;
             }
         auto data = actual(current);

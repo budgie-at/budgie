@@ -11,12 +11,15 @@ struct Account {
     std::string name, type;
     int64_t balance_minor = 0;
     bool active = true, owned = true, in_net_worth = true;
-    std::string currency = {}, debt_type = {};
+    std::string currency = {}, debt_type = {}, key = {}, unit = {};
+    int64_t balance = 0, outstanding = 0, converted_outstanding = 0;
+    bool runway = false;
 };
 struct Split {
     std::string category;
     int64_t amount_minor = 0;
     double rate = 0;
+    int64_t micro = 0, base = -1;
 };
 struct Transaction {
     std::string id, date, kind, account, title, category;
@@ -26,6 +29,8 @@ struct Transaction {
     std::vector<Split> splits = {};
     double rate = 0;
     std::string comment = {};
+    int64_t time = 0;
+    std::vector<Split> refunds = {};
     int64_t net_minor() const { return amount_minor - refund_minor; }
 };
 struct Budget {
@@ -34,6 +39,7 @@ struct Budget {
     std::map<std::string, int64_t> limits = {};
     bool paused = false;
     std::string start = {}, end = {}, tag = {};
+    Json projection = {};
 };
 struct RecurringItem {
     std::string name;
@@ -44,6 +50,8 @@ struct RecurringItem {
     int interval = 1;
     std::string category = {}, end = {}, currency = {};
     int64_t amount_minor = 0;
+    int64_t micro = 0;
+    bool valued = true;
 };
 struct Household {
     std::string id, locale, as_of, currency;
@@ -54,6 +62,15 @@ struct Household {
     std::map<std::string, double> rates = {};
     std::map<std::string, std::string> parents = {};
     std::string symbol = {};
+    std::map<std::string, std::string> titles = {};
+    std::vector<std::string> categories = {}, tags = {};
+    Json forecast = {};
+    bool show_cents = true, runway_crypto = false;
+    double day_fraction = .5;
+    std::string title(const std::string &key) const {
+        auto it = titles.find(key);
+        return it == titles.end() ? key : it->second;
+    }
 };
 inline int64_t json_to_minor(const Json &number) { return std::llround(number.dval * 100); }
 inline Household household_from_json(const Json &j) {
@@ -69,12 +86,43 @@ inline Household household_from_json(const Json &j) {
     for (const auto &[child, parent] : field(j, "parents").oval)
         h.parents[child] = parent.sval;
     const auto enabled = [](const Json &a, const char *key) { return !a.find(key) || a.at(key).bval; };
-    for (const auto &a : field(j, "accounts").aval)
-        h.accounts.push_back({a.at("name").sval, utf8_casefold(a.at("type").sval), a.at("balance_minor").ival,
+    h.show_cents = enabled(j, "showCents");
+    h.runway_crypto = field(j,"runwayCrypto").bval;
+    if (j.find("dayFraction"))
+        h.day_fraction = j.at("dayFraction").dval;
+    h.forecast = field(j, "forecast");
+    for (const auto &c : field(j, "categories").aval) {
+        const auto key = c.at("key").sval;
+        h.titles[key] = c.at("name").sval;
+        if (enabled(c,"searchable")) h.categories.push_back(key);
+    }
+    for (const auto &t : field(j, "tags").aval) {
+        const auto key = t.at("key").sval;
+        h.titles[key] = t.at("name").sval;
+        h.tags.push_back(key);
+    }
+    for (const auto &a : field(j, "accounts").aval) {
+        h.accounts.push_back({a.at("name").sval, utf8_casefold(a.at("type").sval), field(a,"balance_minor").ival,
                               enabled(a, "active"), enabled(a, "owned"), enabled(a, "in_net_worth"),
                               field(a, "currency").sval, field(a, "debt_type").sval});
+        auto &account = h.accounts.back();
+        account.key = a.find("key") ? a.at("key").sval : account.name;
+        if (a.find("key")) h.titles[account.key] = account.name;
+        account.balance = a.find("balance_micro") ? a.at("balance_micro").ival : account.balance_minor * 10000;
+        account.outstanding = a.find("outstanding") ? a.at("outstanding").ival : std::abs(account.balance);
+        account.converted_outstanding = a.find("convertedOutstanding") ? a.at("convertedOutstanding").ival : -1;
+        account.unit = field(a, "unit").sval;
+        account.runway = field(a, "runway").bval;
+    }
+    const auto split = [](const Json &s) {
+        return Split{ledger::field(s,"category").sval, ledger::field(s,"amount_minor").ival,
+            ledger::field(s,"rate").dval, ledger::field(s,"amount_micro").ival,
+            ledger::field(s,"base").is_number() ? s.at("base").ival : -1};
+    };
     for (const auto &t : field(j, "transactions").aval) {
+        
         Transaction tx;
+        tx.time = field(t,"time").ival;
         tx.id = field(t, "id").sval;
         tx.date = t.at("date").sval;
         tx.kind = t.at("kind").sval;
@@ -89,11 +137,14 @@ inline Household household_from_json(const Json &j) {
         for (const auto &tag : field(t, "tags").aval)
             tx.tags.push_back(tag.sval);
         for (const auto &s : field(t, "splits").aval)
-            tx.splits.push_back({field(s, "category").sval, s.at("amount_minor").ival, field(s, "rate").dval});
-        h.transactions.push_back(tx);
+            tx.splits.push_back(split(s));
+        for (const auto &s : field(t,"refunds").aval)
+            tx.refunds.push_back(split(s));
+        h.transactions.push_back(std::move(tx));
     }
     for (const auto &b : field(j, "budgets").aval) {
-        Budget budget{b.at("name").sval, field(b, "category").sval, b.at("limit_minor").ival};
+        Budget budget{b.at("name").sval, field(b, "category").sval, field(b,"limit_minor").ival};
+        budget.projection = field(b,"projection");
         for (const auto &[name, limit] : field(b, "limits").oval)
             budget.limits[name] = limit.ival;
         budget.paused = field(b, "paused").bval;
@@ -103,12 +154,14 @@ inline Household household_from_json(const Json &j) {
         h.budgets.push_back(budget);
     }
     for (const auto &r : field(j, "recurring").aval) {
-        RecurringItem item{r.at("name").sval, field(r, "monthly_minor").ival, r.at("due").sval, enabled(r, "active")};
+        RecurringItem item{r.at("name").sval, field(r, "monthly_minor").ival, field(r,"due").sval, enabled(r, "active")};
         if (r.find("cadence"))
             item.cadence = r.at("cadence").sval;
         if (r.find("interval"))
             item.interval = int(r.at("interval").ival);
         item.amount_minor = field(r, "amount_minor").ival;
+        item.micro = field(r,"amount_micro").ival;
+        item.valued = enabled(r,"valued");
         item.currency = field(r, "currency").sval;
         item.category = field(r, "category").sval;
         item.end = field(r, "end").sval;
@@ -123,6 +176,11 @@ using std::vector;
 using Money = int64_t;
 constexpr Money cent = 10000;
 inline Json minor(double micro) { return Json::integer(std::llround(micro / cent)); }
+inline Json display(const Household &h, double micro) {
+    if (h.show_cents || (std::abs(micro) >= 5000 && std::abs(micro) < 995000))
+        return minor(micro);
+    return Json::integer(std::llround(micro / 1000000) * 100);
+}
 inline Json number(double value) {
     char buffer[64];
     auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
@@ -173,6 +231,7 @@ struct Line {
     string category;
     Money native, gross, net, budget;
     bool valued;
+    const Household *household;
 };
 inline vector<Line> entries(const Household &h) {
     vector<Line> lines;
@@ -180,7 +239,7 @@ inline vector<Line> entries(const Household &h) {
         if (t.kind != "INCOME" && t.kind != "EXPENSE")
             continue;
         auto account =
-            std::find_if(h.accounts.begin(), h.accounts.end(), [&](const Account &a) { return a.name == t.account; });
+            std::find_if(h.accounts.begin(), h.accounts.end(), [&](const Account &a) { return a.key == t.account; });
         if (account == h.accounts.end() || account->type == "debt")
             continue;
         const auto fx = rate(h, account->currency);
@@ -192,24 +251,28 @@ inline vector<Line> entries(const Household &h) {
         bool complete = true;
         for (const auto &s : splits) {
             auto exchange = s.rate > 0 ? s.rate : fx;
-            Money raw = s.amount_minor * cent;
-            Money amount = std::llround(std::llround(raw * exchange) / double(cent)) * cent;
+            Money raw = s.micro ? s.micro : s.amount_minor * cent;
+            Money amount = std::llround((s.base >= 0 ? s.base : std::llround(raw * exchange)) / double(cent)) * cent;
             native += raw;
             total += amount;
             complete = complete && exchange > 0;
             lines.push_back(
-                {&t, &*account, Date::parse(t.date).serial(), s.category, raw, amount, amount, 0, exchange > 0});
+                {&t, &*account, Date::parse(t.date).serial(), s.category, raw, amount, amount, 0, exchange > 0, &h});
         }
         Money cumulative = 0, prior = 0;
         auto refund = std::llround(t.refund_minor * cent * (t.rate > 0 ? t.rate : fx));
+        for (const auto &s : t.refunds) {
+            refund += s.base >= 0 ? s.base : std::llround(s.micro * fx);
+            complete &= s.base >= 0 || fx > 0;
+        }
         for (size_t i = begin; i < lines.size(); ++i) {
             auto &line = lines[i];
-            if (t.refund_minor && total) {
+            if ((t.refund_minor || !t.refunds.empty()) && total) {
                 cumulative += line.gross;
                 Money subtotal = std::llround((cumulative - double(refund) * cumulative / total) / cent) * cent;
                 line.net = subtotal - prior;
                 prior = subtotal;
-                line.valued = complete && (t.rate > 0 || fx > 0);
+                line.valued = complete && (!t.refunds.empty() || t.rate > 0 || fx > 0);
             }
             Money discount = native ? Money((long double)t.refund_minor * cent * line.native / native) : 0;
             line.budget = std::llround((line.native - discount) * (fx > 0 ? fx : 1));

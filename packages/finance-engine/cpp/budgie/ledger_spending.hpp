@@ -41,14 +41,14 @@ inline bool matches(const string &name, const string &needle) {
     return !search.empty();
 }
 struct Match {
-    string source, name;
+    string source, name, key = {};
     bool accepts(const Line &line) const {
         if (source == "category")
-            return name == line.category;
+            return key == line.category;
         if (source == "account")
-            return name == line.account->name;
+            return key == line.account->key;
         if (source == "tag")
-            return tagged(*line.tx, name);
+            return tagged(*line.tx, key);
         return true;
     }
 };
@@ -86,22 +86,27 @@ inline vector<Match> resolve(const Household &h, const string &needle) {
     for (const auto &r : h.recurring)
         add(categories, r.category);
     for (const auto &a : h.accounts)
-        accounts.push_back(a.name);
+        accounts.push_back(a.key);
+    if (!h.titles.empty()) {
+        categories = h.categories;
+        tags = h.tags;
+    }
     std::stable_sort(categories.begin(), categories.end(),
                      [&](const string &a, const string &b) { return counts[a] > counts[b]; });
     vector<Match> exact, partial;
     auto search = [&](const string &source, const vector<string> &names) {
         vector<Match> direct, stems;
-        for (const auto &name : names) {
+        for (const auto &key : names) {
+            auto name = h.title(key);
             string lower = utf8_casefold(name);
             if (lower == needle)
-                exact.push_back({source, name});
+                exact.push_back({source, name, key});
             else if (lower.find(needle) != string::npos)
-                direct.push_back({source, name});
+                direct.push_back({source, name, key});
             else if (matches(name, needle)) {
                 for (const auto &w : words(needle))
                     if (stem(w) != w && lower.find(stem(w)) != string::npos) {
-                        stems.push_back({source, name});
+                        stems.push_back({source, name, key});
                         break;
                     }
             }
@@ -134,6 +139,7 @@ struct Group {
     string title;
     Money amount = 0;
     bool valued = true;
+    string key = {};
 };
 inline vector<Group> groups(const vector<Line> &lines, Range range, const string &kind, const Match &match,
                             const string &by, bool &complete, Money &sum) {
@@ -146,7 +152,8 @@ inline vector<Group> groups(const vector<Line> &lines, Range range, const string
         complete &= line.valued;
         auto add = [&](const string &key) {
             auto &g = raw[key];
-            g.title = key;
+            g.key = key;
+            g.title = by == "MERCHANT" ? key : line.household->title(key);
             g.amount += line.net;
             g.valued &= line.valued;
         };
@@ -220,6 +227,7 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
     std::stable_sort(hits.begin(), hits.end(), [&](const Hit &a, const Hit &b) {
         if (largest && a.amount != b.amount)
             return a.amount > b.amount;
+        if (a.tx->time != b.tx->time) return a.tx->time > b.tx->time;
         return a.tx->date > b.tx->date;
     });
     Json result = facts();
@@ -242,9 +250,14 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
         Json row = Json::object({{"date", Json::str(t.date)},
                                  {"type", Json::str(utf8_casefold(t.kind))},
                                  {"title", Json::str(name)},
-                                 {"amount_minor", minor(hit.amount)}});
+                                 {"amount_minor", display(h, hit.amount)}});
+        if (!largest && !hit.account->unit.empty()) {
+            row.oval.erase("amount_minor");
+            row["amount_micro"] = Json::integer(hit.amount);
+            row["unit"] = Json::str(hit.account->unit);
+        }
         if (!largest && hit.valued && !hit.account->currency.empty() && hit.account->currency != h.currency)
-            row["inBase_minor"] = minor(hit.base);
+            row["inBase_minor"] = display(h, hit.base);
         result["rows"].aval.push_back(row);
     }
     if (result.at("rows").aval.empty())
@@ -277,7 +290,7 @@ inline Json trend(const Household &h, const vector<Line> &lines, Date now, Match
         string month = now.shift(m).iso().substr(0, 7);
         months.aval.push_back(Json::object(
             {{"month", Json::str(month)}, {"expense", Json::integer(expense)}, {"income", Json::integer(earned)}}));
-        result["rows"].aval.push_back(Json::object({{"month", Json::str(month)}, {"spent_minor", minor(expense)}}));
+        result["rows"].aval.push_back(Json::object({{"month", Json::str(month)}, {"spent_minor", display(h, expense)}}));
         if (m < 0) {
             if (peak_month.empty() || expense > peak) {
                 peak = expense;
@@ -293,12 +306,12 @@ inline Json trend(const Household &h, const vector<Line> &lines, Date now, Match
         result["note"] = Json::str("NO_MATCHING_TRANSACTIONS");
     if (rows.size() > 1) {
         double count = rows.size() - 1, avg = spent / count, earned = income / count;
-        result["average_spent_per_month_minor"] = minor(avg);
+        result["average_spent_per_month_minor"] = display(h, avg);
         result["peak_month"] = Json::str(peak_month);
-        result["peak_spent_minor"] = minor(peak);
+        result["peak_spent_minor"] = display(h, peak);
         if (match.name.empty()) {
-            result["average_income_per_month_minor"] = minor(earned);
-            result["average_left_over_per_month_minor"] = minor(earned - avg);
+            result["average_income_per_month_minor"] = display(h, earned);
+            result["average_left_over_per_month_minor"] = display(h, earned - avg);
             if (earned > 0)
                 result["left_over_share"] =
                     Json::str(std::to_string(int(std::floor((earned - avg) / earned * 100 + .5))) + "% of income");
@@ -392,6 +405,7 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
     }
     scope["by"] = Json::str(by);
     scope["source"] = Json::str(match.source);
+    if (!match.key.empty()) scope["key"] = Json::str(match.key);
     if (!match.name.empty()) {
         result["names"] = Json::array({Json::str(match.name)});
         scope["filter"] = Json::str(match.name);
@@ -409,9 +423,9 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         if (!complete)
             return unvalued();
         result["periods"].aval.push_back(previous.json());
-        result["current_minor"] = minor(sum);
-        result["previous_minor"] = minor(prior);
-        result["change_minor"] = minor(sum - prior);
+        result["current_minor"] = display(h, sum);
+        result["previous_minor"] = display(h, prior);
+        result["change_minor"] = display(h, sum - prior);
         auto percent = prior > 0 ? Money(std::floor(double(sum - prior) / prior * 100 + .5)) : 0;
         string digits = std::to_string(std::abs(percent));
         for (int i = int(digits.size()) - 3; i > 0; i -= 3)
@@ -424,9 +438,9 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         if (match.name.empty()) {
             for (auto &g : before) {
                 auto it = std::find_if(selected.begin(), selected.end(),
-                                       [&](const Group &other) { return other.title == g.title; });
+                                       [&](const Group &other) { return other.key == g.key; });
                 if (it == selected.end())
-                    selected.push_back({g.title, -g.amount});
+                    selected.push_back({g.title, -g.amount, true, g.key});
                 else
                     it->amount -= g.amount;
             }
@@ -436,13 +450,13 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
                 if (g.amount && result.at("rows").aval.size() < 4)
                     result["rows"].aval.push_back(
                         Json::object({{"category", Json::str(g.title.empty() ? localized(h, "CATEGORY") : g.title)},
-                                      {"change_minor", minor(g.amount)}}));
+                                      {"change_minor", display(h, g.amount)}}));
         }
         return result;
     }
     if (merchant && !needle.empty())
         result["group_by"] = Json::str("MERCHANT");
-    result["total_minor"] = minor(sum);
+    result["total_minor"] = display(h, sum);
     if (selected.empty())
         result["note"] = Json::str("NO_MATCHING_TRANSACTIONS");
     Json visual = amounts(h);
@@ -451,7 +465,7 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         string title = trim(g.title);
         if (title.empty())
             title = localized(h, by);
-        result["rows"].aval.push_back(Json::object({{"name", Json::str(title)}, {"amount_minor", minor(g.amount)}}));
+        result["rows"].aval.push_back(Json::object({{"name", Json::str(title)}, {"amount_minor", display(h, g.amount)}}));
         visual["rows"].aval.push_back(visual_row(title, g.amount));
     }
     if (selected.size() > 1 || (by == "CATEGORY" && !selected.empty()))

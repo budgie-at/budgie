@@ -14,7 +14,7 @@ inline Json execute(const Household &h, const RequestContext *context, const str
     if (!tools.count(tool))
         return reject("UNKNOWN_TOOL");
     auto args = normalize(tool, input);
-    if (context && !supported(*context, tool, args))
+    if (context && !context->direct && !supported(*context, tool, args))
         return reject("UNSUPPORTED_SCENARIO");
     auto invalid = reject("INVALID_ARGUMENTS");
     if (!args.is_object())

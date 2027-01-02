@@ -10,7 +10,7 @@ inline Runway runway(const vector<Line> &lines, Date now) {
     Runway r;
     map<int, std::pair<Money, Money>> history;
     for (auto &line : lines) {
-        if (!line.account->active || !liquid(line.account->type))
+        if (!line.account->active || (!liquid(line.account->type) && !line.account->runway))
             continue;
         auto date = Date::from(line.day);
         int m = (date.year - now.year) * 12 + date.month - now.month;
@@ -109,13 +109,13 @@ inline Json history(Json result, const Household &h, const vector<Line> &lines, 
         vector<std::pair<string, double>> growth;
         for (auto &g : recent)
             for (auto &p : before)
-                if (g.title == p.title && p.amount > 0 && g.amount > p.amount / 3. * 1.1)
+                if (g.key == p.key && p.amount > 0 && g.amount > p.amount / 3. * 1.1)
                     growth.emplace_back(g.title, g.amount - p.amount / 3.);
         std::stable_sort(growth.begin(), growth.end(), [](auto &a, auto &b) { return a.second > b.second; });
         for (size_t i = 0; i < growth.size() && i < 3; i++)
             result["rows"].aval.push_back(
                 Json::object({{"grew", Json::str(growth[i].first.empty() ? localized(h, "CATEGORY") : growth[i].first)},
-                              {"more_minor", minor(growth[i].second)}}));
+                              {"more_minor", display(h, growth[i].second)}}));
     }
     if (!r.enough || (!r.income && !r.burn)) {
         result["note"] = Json::str("INSUFFICIENT_HISTORY_FOR_RUNWAY");
@@ -126,17 +126,17 @@ inline Json history(Json result, const Household &h, const vector<Line> &lines, 
         s << std::fixed << std::setprecision(1) << std::max(n, 0.);
         return s.str();
     };
-    result["runway_scope"] = Json::str("active owned bank and cash accounts");
-    result["monthly_income_minor"] = minor(r.income);
-    result["monthly_spending_minor"] = minor(r.burn);
-    result["monthly_left_over_minor"] = minor(r.income - r.burn);
+    result["runway_scope"] = Json::str(h.runway_crypto ? "active owned bank, cash and crypto accounts" : "active owned bank and cash accounts");
+    result["monthly_income_minor"] = display(h, r.income);
+    result["monthly_spending_minor"] = display(h, r.burn);
+    result["monthly_left_over_minor"] = display(h, r.income - r.burn);
     if (r.income >= r.burn)
         result["note"] = Json::str("INCOME_COVERS_SPENDING_SO_MONEY_GROWS_WHILE_INCOME_CONTINUES");
     else {
         double months = std::round(std::max<Money>(cash, 0) / (r.burn - r.income) * 1e6) / 1e6;
         result["months_money_lasts"] = Json::str(months > 60 ? "more than 60.0" : ratio(months));
         if (months <= 60)
-            result["runs_out"] = Json::str(Date::from(now.serial() + int(.5 + months * 30.4375)).iso());
+            result["runs_out"] = Json::str(Date::from(now.serial() + int(h.day_fraction + months * 30.4375)).iso());
     }
     if (r.burn > 0) {
         result["months_without_income"] = Json::str(ratio((cash + savings) / r.burn));
@@ -160,8 +160,8 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
     vector<Row> rows;
     for (const auto &a : h.accounts) {
         double fx = rate(h, a.currency);
-        Money value = std::llround(a.balance_minor * (fx ? fx : 1)) * cent;
-        bool missing = !fx && a.balance_minor;
+        Money value = std::llround((a.balance / double(cent)) * (fx ? fx : a.unit.empty() ? 1 : 0)) * cent;
+        bool missing = !fx && a.balance;
         string group = liquid(a.type)                                  ? "in_bank_and_cash"
                        : a.type == "savings" || a.type == "deposit"    ? "in_savings"
                        : a.type == "stocks"                            ? "in_stocks"
@@ -181,7 +181,7 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
                 }
                 if (a.type == "debt" &&
                     (a.debt_type == "BORROW" || a.debt_type == "INSTALLMENT" || (a.debt_type.empty() && value < 0)))
-                    debt += std::abs(value);
+                    debt += a.converted_outstanding >= 0 ? a.converted_outstanding : std::abs(value);
             }
             if (missing && !account &&
                 (saving  ? a.active && group == "in_savings"
@@ -190,9 +190,14 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
                 return unvalued();
         }
         if (account) {
-            Json row = Json::object({{"name", Json::str(a.name)}, {"balance_minor", Json::integer(a.balance_minor)}});
+            Json row = Json::object({{"name", Json::str(a.name)}, {"balance_minor", display(h, a.balance)}});
+            if (!a.unit.empty()) {
+                row.oval.erase("balance_minor");
+                row["balance_micro"] = Json::integer(a.balance);
+                row["unit"] = Json::str(a.unit);
+            }
             if (fx && !a.currency.empty() && a.currency != h.currency)
-                row["inBase_minor"] = minor(value);
+                row["inBase_minor"] = display(h, value);
             string flags;
             auto flag = [&](const string &name) {
                 if (!flags.empty())
@@ -210,7 +215,7 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
             if (!flags.empty())
                 row["flags"] = Json::str(flags);
             if (a.type == "debt")
-                row["debt_outstanding_minor"] = Json::integer(std::abs(a.balance_minor));
+                row["debt_outstanding_minor"] = display(h, a.outstanding);
             rows.push_back({a.active, std::abs(value), a.type, row});
         }
     }
@@ -231,14 +236,14 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
         return result;
     }
     if (!incomplete.count("net_worth"))
-        result["net_worth_minor"] = minor(worth);
+        result["net_worth_minor"] = display(h, worth);
     if (account && rows.empty()) {
         result["note"] = Json::str("NO_ACCOUNTS_FOUND");
         return result;
     }
     for (auto &[key, value] : totals)
         if (!incomplete.count(key))
-            result[key + "_minor"] = minor(value);
+            result[key + "_minor"] = display(h, value);
     if (account) {
         std::stable_sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) {
             if (a.active != b.active)
@@ -252,9 +257,9 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
         return result;
     }
     if (debt) {
-        result["debts_owed_minor"] = minor(debt);
-        result["left_if_debts_paid_minor"] = minor(cash + saved - debt);
+        result["debts_owed_minor"] = display(h, debt);
+        result["left_if_debts_paid_minor"] = display(h, cash + saved - debt);
     }
-    return history(result, h, lines, now, cash, saved);
+    return history(result, h, lines, now, cash + (h.runway_crypto ? totals["in_crypto"] : 0), saved);
 }
 }
