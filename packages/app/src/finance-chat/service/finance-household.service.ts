@@ -270,8 +270,9 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 (yield* instrumentRepository.findById(settings.defaultInstrumentId ?? DEFAULT_INSTRUMENT.id)) ?? DEFAULT_INSTRUMENT;
             const locale = language ?? settings.language;
             const visible = yield* balances.accounts(base.id);
-            const runwayMonths = yield* statistics.getFinanceRunwayMonthsQuery(
+            const runway = yield* statistics.getFinanceRunwaySeriesQuery(
                 DEFAULT_TRANSACTION_FILTER,
+                base.id,
                 RUNWAY_WINDOW_MONTHS,
                 settings.isRunwayCryptoIncluded
             );
@@ -354,7 +355,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 showCents: settings.showCents,
                 roundHalfEven: formatter.format(evenCentTie) === '1.12',
                 runwayCrypto: settings.isRunwayCryptoIncluded,
-                runwayMonths: runwayMonths.map(row => row.month),
+                runwayMonths: runway.map(row => row.month),
 
                 categories: [...searchable, ...otherCategories].map((row, index) => ({
                     key: category(row.id),

@@ -566,16 +566,6 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         .orderBy(desc(amount));
                 }),
 
-            getFinanceRunwayMonthsQuery: (filters: TransactionFilterInterface, months: number, isCryptoIncluded: boolean) =>
-                Db.query(db =>
-                    db
-                        .selectDistinct({ month: buildRunwayMonthSql() })
-                        .from(TransactionEntryEntityTable)
-                        .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
-                        .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                        .where(buildRunwayWhere(filters, months, isCryptoIncluded))
-                ),
-
             getFinanceRunwaySeriesQuery: (
                 filters: TransactionFilterInterface,
                 defaultInstrumentId: number,
