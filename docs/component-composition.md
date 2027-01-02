@@ -103,15 +103,17 @@ Menu items whose action opens another modal/sheet must defer the action until th
 
 The owner approved the `SAVINGS` mode on 2 January 2027 ("Yes, add the interactive savings mode"). Its rules:
 
-- Each point carries a `readout` with the month and the signed amount that the answer text shows. The chip prints it unchanged, so a later currency, cents or language setting cannot change an old answer. The screen reader says a deficit in words (“minus €50.00”), because a leading hyphen can go unspoken.
+- Each point carries a `readout` with the month and the amount that the answer text shows. The chip prints it unchanged, so a later currency, cents or language setting cannot change an old answer. The screen reader says a deficit in words (“minus €50.00”), because a leading hyphen can go unspoken.
 - The label of an unfinished month says so, and it is the end label at rest. Its line stays solid, because the month to date is an actual amount and not an estimate.
+- The cursor, the date and amount, and the dimmed part of the line are all drawn from the committed `selectedIndex`, so one frame never mixes two months. The other modes keep the cursor on the UI thread, because they have far more points.
+- The answer text above the chart already starts with “Actual savings”, so the chart adds no caption. Its screen reader label still names it.
 - The plot spans at least one typical month of savings, so small differences stay small. The zero line appears when the series crosses zero.
 - The caller unmounts the chart while amounts are hidden, and shows text alone when a month is missing.
 
 ```tsx
 <CurrencyMarketChart
     prices={[
-        { price: 145.02, priceDate: '2026-05-01', readout: { label: 'May 2026', value: '+€145.02' } },
+        { price: 145.02, priceDate: '2026-05-01', readout: { label: 'May 2026', value: '€145.02' } },
         {
             price: -50,
             priceDate: '2026-06-01',

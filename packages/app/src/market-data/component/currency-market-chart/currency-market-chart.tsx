@@ -8,6 +8,7 @@ import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/fo
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { MARKET_CHART_HEIGHTS } from '../../constant/market-chart-heights.constant';
+import { MARKET_CHART_NO_INDEX } from '../../constant/market-chart-no-index.constant';
 import { MARKET_CHART_TIMELINE_HEIGHT } from '../../constant/market-chart-timeline-height.constant';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
 import { useMarketChartAccessibility } from '../../hook/use-market-chart-accessibility.hook';
@@ -88,6 +89,7 @@ export const CurrencyMarketChart = ({
     const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
     const isSavings = valueKind === MarketChartValueKindEnum.SAVINGS;
+    const committedIndex = isSavings ? (selectedIndex ?? MARKET_CHART_NO_INDEX) : null;
     const { activeTone, futureTone, isRangeNeutral, futureOpacity } = useMarketChartTone(
         prices,
         selectedIndex,
@@ -114,15 +116,23 @@ export const CurrencyMarketChart = ({
                         geometry={geometry}
                         valueKind={valueKind}
                         activeIndex={activeIndex}
+                        committedIndex={committedIndex}
                         svgTheme={svgTheme}
                     />
 
                     {isNetWorth ? null : (
-                        <CurrencyMarketChartDateChip activeIndex={activeIndex} xs={geometry.xs} chartWidth={width} point={chipPoint} />
+                        <CurrencyMarketChartDateChip
+                            activeIndex={activeIndex}
+                            committedIndex={committedIndex}
+                            xs={geometry.xs}
+                            chartWidth={width}
+                            point={chipPoint}
+                        />
                     )}
 
                     <CurrencyMarketChartCursor
                         activeIndex={activeIndex}
+                        committedIndex={committedIndex}
                         xs={geometry.xs}
                         ys={geometry.ys}
                         dotClassName={activeTone.dotClassName}

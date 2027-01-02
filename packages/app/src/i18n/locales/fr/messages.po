@@ -1542,10 +1542,6 @@ msgstr "Actives"
 msgid "Active budget"
 msgstr "Budget actif"
 
-#: src/finance-chat/component/finance-chat-savings/finance-chat-savings.tsx
-msgid "Actual savings"
-msgstr "Épargne réelle"
-
 #: src/market-data/hook/use-market-chart-accessibility.hook.ts
 msgid "Actual savings chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
 msgstr "Graphique de l’épargne réelle, {rangeLabel}, de {fromLabel} à {toLabel}, plus haut {highLabel}, plus bas {lowLabel}"

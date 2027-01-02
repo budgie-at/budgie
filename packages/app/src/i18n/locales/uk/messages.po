@@ -1542,10 +1542,6 @@ msgstr "Активні"
 msgid "Active budget"
 msgstr "Активний бюджет"
 
-#: src/finance-chat/component/finance-chat-savings/finance-chat-savings.tsx
-msgid "Actual savings"
-msgstr "Фактичні заощадження"
-
 #: src/market-data/hook/use-market-chart-accessibility.hook.ts
 msgid "Actual savings chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
 msgstr "Графік фактичних заощаджень, {rangeLabel}, від {fromLabel} до {toLabel}, максимум {highLabel}, мінімум {lowLabel}"
