@@ -401,7 +401,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 ...(isDefined(purchase) && {
                     purchase: {
                         date: formatFinanceDay(purchase.operatedAt),
-                        title: purchase.title || FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.MERCHANT][context.language],
+                        title: purchase.title.trim() || FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.MERCHANT][context.language],
                         amount: purchase.amount
                     }
                 })

@@ -317,6 +317,7 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,sync_zone) VALUES(3,'Guest','guest','shared:other')");
     yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1005,'Décor','décor','Home')");
     if (seed === 1) {
+        yield* Db.unsafeRead("UPDATE transactions SET title='  Twin A  ' WHERE id=57");
         yield* Db.unsafeRead("UPDATE transaction_entries SET amount=300000000 WHERE transaction_id=52 AND type='FEE'");
         yield* Db.unsafeRead(
             "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(57,'FEE',2,100000000,1001)"
