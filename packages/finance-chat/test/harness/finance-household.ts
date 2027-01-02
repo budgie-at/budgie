@@ -470,6 +470,11 @@ const seedPortfolio = Effect.fnUntraced(function* (seed: number, clock: Date, ba
         );
         yield* Db.unsafeRead('UPDATE budget_sinking_funds SET funded_amount=68000000,repeat_every_months=3,due_at=?', [getUnixTime(clock)]);
     }
+    if (seed === 7) {
+        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=3 WHERE id=61');
+        yield* Db.unsafeRead('UPDATE transactions SET to_account_id=11 WHERE id=161');
+        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=CASE type WHEN 'CREDIT' THEN 3 ELSE 11 END WHERE transaction_id=61");
+    }
     if (seed === 7 || seed === 105) {
         yield* Db.unsafeRead(
             "UPDATE recurring_series SET instrument_id=9003,cadence_unit='MONTH',anchor_date=? WHERE merchant_key='bill'",

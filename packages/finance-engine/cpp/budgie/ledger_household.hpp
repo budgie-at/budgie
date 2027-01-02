@@ -369,6 +369,7 @@ struct Line {
     Money native, gross, net, budget;
     bool valued;
     const Household *household;
+    bool gross_valued = valued;
 };
 inline vector<Line> entries(const Household &h, bool confirmed = false) {
     vector<Line> lines;

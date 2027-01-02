@@ -255,7 +255,7 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
         auto &hit = hits.back();
         hit.amount += largest ? line.net : line.native;
         hit.base += line.gross;
-        hit.valued &= line.valued;
+        hit.valued &= line.gross_valued;
     }
     std::reverse(hits.begin(), hits.end());
     std::stable_sort(hits.begin(), hits.end(), [&](const Hit &a, const Hit &b) {
