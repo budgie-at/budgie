@@ -1,11 +1,11 @@
-import { TransactionCreateInputInterface } from '@budgie/contracts';
+import { TransactionCreateInputInterface, TransactionEntryWithRelationsEntityInterface } from '@budgie/contracts';
 import { useAtomValue } from '@effect/atom-react/Hooks';
 import { useLingui } from '@lingui/react/macro';
 import { Ref, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
-import { useFormContext, useFormState, useWatch } from 'react-hook-form';
+import { useFormContext, useFormState } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { emptyFn, isPositiveNumber } from '@rnw-community/shared';
 
 import { ColorPaletteVariant } from '../../../@generic/type/color-palette-variant.type';
 import { defaultInstrumentAtom } from '../../../settings/constants/settings-atoms.constant';
@@ -43,6 +43,7 @@ interface Props {
     readonly ref?: Ref<SimpleQuickFormRefInterface>;
     readonly variant: ColorPaletteVariant;
     readonly initialDestinationAmount?: number;
+    readonly storedEntries?: readonly TransactionEntryWithRelationsEntityInterface[];
     readonly isSubmitting?: boolean;
     readonly isNewTransaction?: boolean;
     readonly onSubmit: () => void;
@@ -59,7 +60,7 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
     const { validateAndShake } = useQuickFormValidation();
     const { handleDatePress } = useQuickFormModals();
     const accounts = useTransferAccounts();
-    const { fromAccountId, toAccountId, fromAccount, toAccount } = accounts;
+    const { fromAccount, toAccount } = accounts;
     const { isOneSided, isIncoming } = useStoredTransferSides();
     const { isEditingAmount, toggleKeypad, startEditingAmount, dismissKeypad, amountAccessibilityHint } =
         useTransactionKeypadEditing(isNewTransaction);
@@ -67,13 +68,11 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
     const [isEditingDestination, setIsEditingDestination] = useState(false);
     const fromInstrumentId = fromAccount?.instrumentId ?? 0;
     const toInstrumentId = toAccount?.instrumentId ?? 0;
-    const entries = useWatch({ control, name: 'entries' });
+    const fees = useTransferFees({ accounts, isIncoming, storedEntries: props.storedEntries, defaultInstrument, variant });
 
     const handleSourceAmountChange = (value: number) => {
         setValue('amount', value, { shouldDirty: true });
     };
-
-    const fees = useTransferFees({ accounts, isIncoming, entries, defaultInstrument, variant });
 
     const sourceKeypad = useKeypadInput({
         initialValue: getValues('amount'),
@@ -132,7 +131,7 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
         destinationDisplayValue: destinationKeypad.displayValue,
         fromAccount,
         toAccount,
-        defaultSymbol: fees[0].currencySymbol,
+        defaultSymbol: (isIncoming ? toAccount : fromAccount)?.instrument.symbol ?? defaultInstrument.symbol,
         conversion,
         sendingLabel: t`Sending ${fromCode}`,
         receivingLabel: t`Receiving ${toCode}`
@@ -187,7 +186,7 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
         }
     };
 
-    useImperativeHandle(ref, () => ({ openFee: fees[0].onPress }));
+    useImperativeHandle(ref, () => ({ openFee: fees[0]?.onPress ?? emptyFn }));
     const message = t`Choose both accounts`;
     const confirmLabel = isEditingDestination ? t`Done` : t`Save`;
 
@@ -198,14 +197,29 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
             return;
         }
 
-        const amount = getValues('amount');
+        const { amount, fromAccountId, toAccountId, entries: currentEntries } = getValues();
         const from = fromAccountId ?? 0;
         const to = toAccountId ?? 0;
 
         const isValid = validateAndShake([
-            { isValid: amount > 0, field: 'amount', message: t`Enter an amount`, shake: () => amountDisplayRef.current?.shake() },
-            { isValid: isOneSided || from > 0, field: 'fromAccountId', message, shake: () => transferAccountsRef.current?.shakeFrom() },
-            { isValid: isOneSided || to > 0, field: 'toAccountId', message, shake: () => transferAccountsRef.current?.shakeTo() }
+            {
+                isValid: isPositiveNumber(amount) && amount === sourceKeypad.numericValue,
+                field: 'amount',
+                message: t`Enter an amount`,
+                shake: () => amountDisplayRef.current?.shake()
+            },
+            {
+                isValid: fromAccountId === (fromAccount?.id ?? null) && (isPositiveNumber(from) || isIncoming),
+                field: 'fromAccountId',
+                message,
+                shake: () => transferAccountsRef.current?.shakeFrom()
+            },
+            {
+                isValid: toAccountId === (toAccount?.id ?? null) && (isPositiveNumber(to) || (isOneSided && !isIncoming)),
+                field: 'toAccountId',
+                message,
+                shake: () => transferAccountsRef.current?.shakeTo()
+            }
         ]);
 
         if (!isValid) {
@@ -218,8 +232,8 @@ export const TransferQuickForm = ({ ref, ...props }: Props) => {
 
         const transfer = { fromAccountId: from, toAccountId: to, amount };
         const transferEntries = [
-            ...buildTransferFormEntries(isNewTransaction ? [] : entries, transfer, conversion.destinationAmount),
-            ...buildTransferFeeEntries(entries, transfer)
+            ...buildTransferFormEntries(isNewTransaction ? [] : currentEntries, transfer, conversion.destinationAmount),
+            ...buildTransferFeeEntries(currentEntries, transfer)
         ];
 
         setValue('entries', transferEntries, { shouldValidate: false });

@@ -1,14 +1,21 @@
-import { Db, ExternalSourceEnum, TransactionCreateInputInterface, TransactionCreateInputSchema } from '@budgie/contracts';
-import { ReceiptMatchInputInterface, TransactionService } from '@budgie/ledger';
+import {
+    Db,
+    ExternalSourceEnum,
+    TransactionCreateInputInterface,
+    TransactionCreateInputSchema,
+    TransactionTypeEnum
+} from '@budgie/contracts';
+import { ReceiptMatchInputInterface, TransactionService, hasIncompleteTransferEntries } from '@budgie/ledger';
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { i18n } from '@lingui/core';
 import { useLingui } from '@lingui/react/macro';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import { NotificationFeedbackType } from 'expo-haptics';
+import { useLayoutEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { useScreenFlight } from '../../@generic/hook/use-screen-flight.hook';
 import { useVibration } from '../../@generic/hook/use-vibration.hook';
@@ -55,7 +62,9 @@ const updateTransactionEffect = (
                 : brokerageService.reconcileFunding(brokerageFundingTitle, accountIds);
 
         yield* Db.transaction(
-            transactionService.updateById(id, data).pipe(Effect.andThen(attachReceipt(receipt, id)), Effect.andThen(fundingEffect))
+            transactionService
+                .updateById(id, data, transaction.entries)
+                .pipe(Effect.andThen(attachReceipt(receipt, id)), Effect.andThen(fundingEffect))
         );
         yield* scheduleRecurringRefresh(RecurringRefreshModeEnum.RECENT);
     });
@@ -69,9 +78,16 @@ export const useUpdateTransactionForm = ({
     onAfterSubmit
 }: UseTransactionFormConfig) => {
     const { t } = useLingui();
+    const transfer = useRef({ original: transaction.type === TransactionTypeEnum.TRANSFER ? transaction : null, unsafe: false });
     const deleteTransaction = useDeleteTransaction();
     const { finishWhenFocused, run } = useScreenFlight();
     const [hapticNotification] = useVibration();
+
+    useLayoutEffect(() => {
+        const { original } = transfer.current;
+        transfer.current.unsafe ||=
+            hasIncompleteTransferEntries(transaction) || (isDefined(original) && transaction.entries.length !== original.entries.length);
+    }, [transaction]);
 
     const form = useForm({
         mode: 'onSubmit',
@@ -89,7 +105,11 @@ export const useUpdateTransactionForm = ({
 
     const handleSubmit = (data: TransactionCreateInputInterface) =>
         run(
-            updateTransactionEffect(id, transaction, data, receipt).pipe(
+            Effect.suspend(() =>
+                transfer.current.unsafe
+                    ? Effect.die(new Error(t`Wrong or missing account`))
+                    : updateTransactionEffect(id, transfer.current.original ?? transaction, data, receipt)
+            ).pipe(
                 Effect.tap(() =>
                     Effect.sync(() => {
                         onAfterSubmit?.(data);
@@ -113,6 +133,6 @@ export const useUpdateTransactionForm = ({
     return {
         form,
         handleDelete,
-        handleSubmit: form.handleSubmit(handleSubmit)
+        handleSubmit: () => form.handleSubmit(handleSubmit)()
     };
 };

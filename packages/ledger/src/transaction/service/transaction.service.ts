@@ -18,6 +18,7 @@ import {
     matchSavedRows
 } from '@budgie/contracts';
 import { EntryBaseValuationService } from '@budgie/market';
+import { t } from '@lingui/core/macro';
 import * as Arr from 'effect/Array';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -30,6 +31,8 @@ import { processInputWithBatches } from '../../@generic/utils/process-input-with
 import { AccountBalanceIncrementalService } from '../../account/service/account-balance-incremental.service';
 import { TRANSACTION_BATCH_SIZE } from '../constant/transaction-batch-size.constant';
 import { getInputAccountIds } from '../utils/get-input-account-ids.util';
+import { getTransactionFeeEntries } from '../utils/get-transaction-fee-entries.util';
+import { hasIncompleteTransferEntries } from '../utils/has-incomplete-transfer-entries.util';
 import { isSameLedgerEntry } from '../utils/is-same-ledger-entry.util';
 import { stampForDeferredEmbedding } from '../utils/stamp-for-deferred-embedding.util';
 import { transactionMapEntryInputToCreateEntity } from '../utils/transaction-map-entry-input-to-create-entity.util';
@@ -226,6 +229,34 @@ export class TransactionService extends Context.Service<TransactionService>()('@
             return { existing, foreignLeg: isForeignLeg ? existing : void 0 };
         });
 
+        const assertTransferUpdateSafe = Effect.fnUntraced(function* (
+            existing: TransactionWithEntriesEntityInterface,
+            input: TransactionUpdateServiceInputInterface,
+            originalEntries?: TransactionUpdateServiceInputInterface['entries']
+        ) {
+            const { type = existing.type, fromAccountId = existing.fromAccountId, toAccountId = existing.toAccountId, entries } = input;
+            if (
+                hasIncompleteTransferEntries(existing) ||
+                (isDefined(originalEntries) && hasIncompleteTransferEntries({ ...existing, entries: originalEntries })) ||
+                hasIncompleteTransferEntries({ type, fromAccountId, toAccountId, entries }) ||
+                (yield* transactionRepository.hasArchivedLedgerEntry(existing.id))
+            ) {
+                return yield* Effect.die(new Error(t`Wrong or missing account`));
+            }
+
+            const originalFees = getTransactionFeeEntries(originalEntries ?? entries);
+            for (const fee of getTransactionFeeEntries(existing.entries)) {
+                if (fee.accountId !== existing.fromAccountId && fee.accountId !== existing.toAccountId) {
+                    const index = originalFees.findIndex(entry => isSameLedgerEntry(fee, entry));
+
+                    if (index === -1) {
+                        return yield* Effect.die(new Error(t`Wrong or missing account`));
+                    }
+                    originalFees.splice(index, 1);
+                }
+            }
+        });
+
         const resolveYieldPatch = Effect.fnUntraced(function* (
             existing: TransactionWithEntriesEntityInterface | undefined,
             input: Omit<TransactionUpdateServiceInputInterface, 'entries' | 'tagIds'>
@@ -332,11 +363,22 @@ export class TransactionService extends Context.Service<TransactionService>()('@
                 effect => Db.transaction(effect)
             ),
             updateById: Effect.fn('TransactionService.updateById')(
-                function* (id: number, input: TransactionUpdateServiceInputInterface) {
+                function* (
+                    id: number,
+                    input: TransactionUpdateServiceInputInterface,
+                    originalEntries?: TransactionUpdateServiceInputInterface['entries']
+                ) {
                     const { existing: existingTransaction, foreignLeg } = yield* findForUserEdit(id);
 
                     if (isDefined(foreignLeg)) {
                         return foreignLeg;
+                    }
+
+                    if (
+                        isDefined(existingTransaction) &&
+                        (existingTransaction.type === TransactionTypeEnum.TRANSFER || input.type === TransactionTypeEnum.TRANSFER)
+                    ) {
+                        yield* assertTransferUpdateSafe(existingTransaction, input, originalEntries);
                     }
 
                     yield* transactionDepositSafetyService.assertNoDepositExpenseInputs([

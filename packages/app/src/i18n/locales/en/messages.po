@@ -12332,6 +12332,8 @@ msgstr "Works in English and Apple-supported languages; other languages need Bud
 msgid "Works on any phone"
 msgstr "Works on any phone"
 
+#: ../ledger/src/transaction/service/transaction.service.ts
+#: src/transaction/hook/use-update-transaction-form.hook.ts
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Wrong or missing account"
 msgstr "Wrong or missing account"

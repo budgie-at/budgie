@@ -58,6 +58,7 @@ export const UpdateTransferTransaction = ({ transaction, openFeeOnMount }: Updat
                     ref={formRef}
                     variant="default"
                     initialDestinationAmount={initialDestinationAmount}
+                    storedEntries={transaction.entries}
                     onSubmit={handleSubmit}
                     isNewTransaction={false}
                     {...(isConsolidated && { onConsolidationPress: () => void openConsolidationSource({ transactionId: transaction.id }) })}

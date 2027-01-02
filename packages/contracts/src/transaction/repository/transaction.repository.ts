@@ -737,6 +737,19 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     })
                 ),
 
+            hasArchivedLedgerEntry: (transactionId: number) =>
+                Db.query(db =>
+                    db.query.TransactionEntryEntityTable.findFirst({
+                        columns: { id: true },
+                        where: {
+                            transactionId,
+                            originalTransactionId: { isNull: true },
+                            deletedAt: { isNotNull: true },
+                            [TransactionEntryAssociationEnum.ACCOUNT]: { deletedAt: { isNotNull: true } }
+                        }
+                    })
+                ).pipe(Effect.map(isDefined)),
+
             truncateOwn: Db.query(db => db.delete(TransactionEntityTable).where(isOwnRow(TransactionEntityTable))),
 
             reconcileTrades: Effect.fn('TransactionRepository.reconcileTrades')(function* (accountIds: readonly number[]) {

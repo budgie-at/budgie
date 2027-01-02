@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from 'bun:test';
 
-import { CategorySourceEnum, CurrencyEnum, TransactionEntryTypeEnum, TransactionTypeEnum } from '@budgie/contracts';
+import {
+    CategorySourceEnum,
+    CurrencyEnum,
+    InstrumentTypeEnum,
+    PERSONAL_SYNC_ZONE,
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum
+} from '@budgie/contracts';
 
+import { useTransferFees } from '../src/transaction/hook/use-transfer-fees.hook';
 import { applyTransferDestinationAmount } from '../src/transaction/utils/apply-transfer-destination-amount.util';
 import { buildTransferFeeEntries } from '../src/transaction/utils/build-transfer-fee-entries.util';
 import { buildTransferFormEntries } from '../src/transaction/utils/build-transfer-form-entries.util';
@@ -18,7 +26,12 @@ import { buildIncomingTransaction } from './fixture/build-incoming-transaction';
 
 import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
 
+const { watchEntries, openFee } = vi.hoisted(() => ({ watchEntries: vi.fn(), openFee: vi.fn() }));
+
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
+vi.mock('@lingui/react/macro', () => ({ useLingui: () => ({ t: (parts: TemplateStringsArray) => parts.join('') }) }));
+vi.mock('react-hook-form', () => ({ useFormContext: () => ({ getValues: vi.fn() }), useWatch: watchEntries }));
+vi.mock('../src/@generic/hook/use-open-modal/use-open-modal.hook', () => ({ useOpenModal: () => openFee }));
 
 const account = buildAccount();
 const incoming = buildIncomingTransaction(account, { type: TransactionTypeEnum.TRANSFER });
@@ -105,7 +118,8 @@ describe('fees on transfer accounts', () => {
     it.each([
         { name: 'both sides', fees: [sending, receiving], saved: [3, 4] },
         { name: 'the receiving side', fees: [receiving], saved: [4] },
-        { name: 'the sending side', fees: [sending], saved: [3] }
+        { name: 'the sending side', fees: [sending], saved: [3] },
+        { name: 'a third account', fees: [{ ...sending, accountId: 5 }], saved: [5] }
     ])('keeps a fee on $name there and values it again', ({ fees, saved }) => {
         const entries = [...principal, ...fees.map(fee => ({ ...fee, baseInstrumentId: 3, baseExchangeRate: 1, baseAmount: 9 }))];
         const built = buildTransferFeeEntries(entries, { fromAccountId: 3, toAccountId: 4 });
@@ -115,6 +129,43 @@ describe('fees on transfer accounts', () => {
 
     it('keeps the fee of a new transfer on the sender', () => {
         expect(buildTransferFeeEntries([sending], swapped)).toMatchObject([{ accountId: 2, amount: 2 }]);
+    });
+
+    it.each([
+        { half: 'outgoing', transaction: outgoing, sides: { fromAccountId: 3, toAccountId: 0 } },
+        { half: 'incoming', transaction: incoming, sides: { fromAccountId: 0, toAccountId: 4 } }
+    ])('edits a third-account fee in its own currency on the $half half', ({ transaction, sides }) => {
+        const wallet = buildAccount({
+            id: 5,
+            syncZone: PERSONAL_SYNC_ZONE,
+            instrumentId: 5,
+            instrument: { ...account.instrument, id: 5, type: InstrumentTypeEnum.CRYPTO, code: 'USDT', symbol: 'USDT' }
+        });
+        const fee = { ...sending, accountId: wallet.id };
+        const entries = [...convertTransactionToInput(transaction).entries, fee];
+
+        watchEntries.mockReturnValueOnce(entries);
+        openFee.mockClear();
+
+        const [field] = useTransferFees({
+            accounts: transaction,
+            isIncoming: transaction === incoming,
+            storedEntries: [...transaction.entries, { account: wallet }],
+            defaultInstrument: account.instrument,
+            variant: 'default'
+        });
+
+        expect(field).toMatchObject({ amount: 2, currencySymbol: 'USDT', instrumentType: InstrumentTypeEnum.CRYPTO });
+        field.onPress();
+        expect(openFee).toHaveBeenCalledWith(
+            expect.objectContaining({ accountId: wallet.id, currencySymbol: 'USDT', entry: fee }),
+            expect.anything()
+        );
+
+        const edited = replaceTransferFee(entries, field.index, fee.accountId, [{ ...fee, amount: 3 }]);
+
+        expect(buildTransferFeeEntries(edited, sides)).toMatchObject([{ accountId: wallet.id, amount: 3 }]);
+        expect(buildTransferFeeEntries(edited, swapped)).toMatchObject([{ accountId: wallet.id, amount: 3 }]);
     });
 
     it.each([
