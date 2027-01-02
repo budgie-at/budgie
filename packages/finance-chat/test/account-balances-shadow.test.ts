@@ -37,7 +37,10 @@ it.effect('observes malformed and normalized balance calls without waiting for t
         const config = Layer.succeed(FinanceChatHostConfig, {
             defaultInstrument: { id: 1, symbol: '€', code: 'EUR' },
             defaultDecimalPlaces: 2,
-            observeTool: observation => Queue.offer(captured, observation).pipe(Effect.andThen(Effect.never))
+            observeTool: observation =>
+                Queue.offer(captured, observation).pipe(
+                    Effect.andThen(observation.result === FinanceToolRejectionEnum.INVALID_ARGUMENTS ? Effect.void : Effect.never)
+                )
         });
         const toolset = Layer.effect(
             FinanceToolset,
