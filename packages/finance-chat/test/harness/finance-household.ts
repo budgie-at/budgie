@@ -408,19 +408,25 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     }
     if (seed === 6) {
         const now = getUnixTime(clock);
-        yield* Db.unsafeRead(`INSERT INTO accounts(id,title,title_search,type,nature,instrument_id,include_in_net_worth,parent_id,deleted_at)
+        yield* Db.unsafeRead(
+            `INSERT INTO accounts(id,title,title_search,type,nature,instrument_id,include_in_net_worth,parent_id,deleted_at)
             VALUES(21,'Fund','fund','STOCKS','ASSET',?,0,NULL,NULL),(22,'Linked','linked','CASH','ASSET',?,1,1,NULL),
-            (23,'Removed','removed','CASH','ASSET',?,1,NULL,1)`, [base,base,base]);
+            (23,'Removed','removed','CASH','ASSET',?,1,NULL,1)`,
+            [base, base, base]
+        );
         yield* Db.unsafeRead('INSERT INTO account_balances(account_id,amount) VALUES(21,19000000),(22,10000000),(23,99000000)');
-        yield* Db.unsafeRead(`INSERT INTO transactions(id,type,title,operated_at,from_account_id,to_account_id,exchange_rate) VALUES
+        yield* Db.unsafeRead(
+            `INSERT INTO transactions(id,type,title,operated_at,from_account_id,to_account_id,exchange_rate) VALUES
             (80,'INCOME','Dividend',?,NULL,1,1),(81,'INCOME','Borrowed',?,NULL,2,1),
             (82,'EXPENSE','Instalment',?,1,NULL,1),(83,'DEBT','Settlement',?,1,5,1),
             (84,'ADJUSTMENT','Reconcile',?,1,NULL,1),(85,'EXPENSE','Removed purchase',?,1,NULL,1),
             (86,'EXPENSE','Deleted account',?,23,NULL,1),(87,'EXPENSE','Child',?,22,NULL,1),
-            (88,'EXPENSE','Before sync',?,4,NULL,1),(89,'EXPENSE','',?,1,NULL,1)`, Array.from({length:10},()=>now));
+            (88,'EXPENSE','Before sync',?,4,NULL,1),(89,'EXPENSE','',?,1,NULL,1)`,
+            Array.from({ length: 10 }, () => now)
+        );
         yield* Db.unsafeRead("UPDATE transactions SET fund_account_id=21,yield_kind='DISTRIBUTION' WHERE id=80");
         yield* Db.unsafeRead("UPDATE transactions SET needs_embedding=1,comment='Pending comment' WHERE id=89");
-        yield* Db.unsafeRead("UPDATE transactions SET consolidation_parent_transaction_id=88 WHERE id=87");
+        yield* Db.unsafeRead('UPDATE transactions SET consolidation_parent_transaction_id=88 WHERE id=87');
         yield* Db.unsafeRead("UPDATE transactions SET consolidation_type='MANUAL_EXPENSE_DUPLICATE' WHERE id=88");
         yield* Db.unsafeRead(`INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES
             (80,'DEBIT',1,22000000,1003),(81,'DEBIT',2,37000000,1003),(82,'CREDIT',1,33000000,1001),
@@ -429,66 +435,131 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
             (88,'CREDIT',4,79000000,1003),(89,'CREDIT',1,89000000,NULL),(89,'CREDIT',1,34000000,200000),
             (89,'CREDIT',1,35000000,300000)`);
         yield* Db.unsafeRead('UPDATE transaction_entries SET deleted_at=1 WHERE transaction_id=85');
-        yield* Db.unsafeRead("INSERT INTO transaction_entries(transaction_id,type,account_id,amount,kind) VALUES(82,'DEBIT',10,33000000,'DEBT_SETTLEMENT')");
-        yield* Db.unsafeRead(`INSERT INTO debt_events(debt_account_id,transaction_id,direction,source,operated_at,amount,deleted_at) VALUES
+        yield* Db.unsafeRead(
+            "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,kind) VALUES(82,'DEBIT',10,33000000,'DEBT_SETTLEMENT')"
+        );
+        yield* Db.unsafeRead(
+            `INSERT INTO debt_events(debt_account_id,transaction_id,direction,source,operated_at,amount,deleted_at) VALUES
             (5,81,'OPEN','INCOME_ATTACHMENT',?,37000000,NULL),(5,83,'CLOSE','TRANSFER',?,44000000,NULL),
-            (10,82,'CLOSE','TRANSFER',?,33000000,NULL),(5,80,'OPEN','MANUAL',?,22000000,1)`,[now,now,now,now]);
+            (10,82,'CLOSE','TRANSFER',?,33000000,NULL),(5,80,'OPEN','MANUAL',?,22000000,1)`,
+            [now, now, now, now]
+        );
         yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,deleted_at) VALUES(4,'Archived tag','archived tag',1)");
         yield* Db.unsafeRead('INSERT INTO transaction_tags(transaction_id,tag_id) VALUES(88,4),(88,1),(89,2)');
         yield* Db.unsafeRead('UPDATE categories SET deleted_at=1 WHERE id=1004');
-        yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1006,'North fares','north fares','Home'),(1007,'South fares','south fares','Home')");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET category_id=1007 WHERE transaction_id=84");
+        yield* Db.unsafeRead(
+            "INSERT INTO categories(id,title,title_search,icon) VALUES(1006,'North fares','north fares','Home'),(1007,'South fares','south fares','Home')"
+        );
+        yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=1007 WHERE transaction_id=84');
     }
     yield* seedBudgets(base, clock, seed);
     if (seed === 6) {
         yield* Db.unsafeRead("UPDATE budgets SET limit_source='INCOME_RECEIVED' WHERE id=1");
         yield* Db.unsafeRead('UPDATE accounts SET installment_count=6 WHERE id=10');
-        yield* Db.unsafeRead("INSERT INTO debt_events(debt_account_id,direction,source,operated_at,amount) VALUES(10,'OPEN','OPENING',?,300000000)",[getUnixTime(addDays(clock,-34))]);
-        yield* Db.unsafeRead("UPDATE debt_events SET deleted_at=1 WHERE transaction_id=82");
-        yield* Db.unsafeRead("UPDATE accounts SET target_base_instrument_id=?,target_base_amount=290000000,target_base_exchange_rate=1 WHERE id=9",[base]);
-        yield* Db.unsafeRead("UPDATE debt_events SET base_instrument_id=?,base_amount=36000000,base_exchange_rate=1 WHERE transaction_id=81",[base]);
+        yield* Db.unsafeRead(
+            "INSERT INTO debt_events(debt_account_id,direction,source,operated_at,amount) VALUES(10,'OPEN','OPENING',?,300000000)",
+            [getUnixTime(addDays(clock, -34))]
+        );
+        yield* Db.unsafeRead(
+            "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,kind) VALUES(58,'DEBIT',10,46000000,'DEBT_SETTLEMENT')"
+        );
+        yield* Db.unsafeRead("UPDATE transactions SET external_source='MONOBANK' WHERE id=82");
+        yield* Db.unsafeRead(
+            'UPDATE accounts SET target_base_instrument_id=?,target_base_amount=290000000,target_base_exchange_rate=1 WHERE id=9',
+            [base]
+        );
+        yield* Db.unsafeRead(
+            'UPDATE debt_events SET base_instrument_id=?,base_amount=36000000,base_exchange_rate=1 WHERE transaction_id=81',
+            [base]
+        );
     }
     if (seed === 215) {
         const now = getUnixTime(clock);
         const [foreign] = yield* Db.unsafeRead<{ readonly id: number }>("SELECT id FROM instruments WHERE code='CHF'");
         yield* Db.unsafeRead("UPDATE accounts SET type='DEPOSIT' WHERE id=3");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET base_instrument_id=?,base_amount=1234555,base_exchange_rate=NULL WHERE transaction_id=53",[base]);
+        yield* Db.unsafeRead(
+            'UPDATE transaction_entries SET base_instrument_id=?,base_amount=1234555,base_exchange_rate=NULL WHERE transaction_id=53',
+            [base]
+        );
         yield* Db.unsafeRead("UPDATE accounts SET type='CRYPTO_SYNC' WHERE id=7");
         yield* Db.unsafeRead("UPDATE accounts SET type='BANK_SYNC',external_id='synthetic',external_source='MONOBANK' WHERE id=1");
         yield* Db.unsafeRead("UPDATE accounts SET external_id='synthetic',external_source='MONOBANK' WHERE id=8");
-        yield* Db.unsafeRead("INSERT INTO bank_syncs(account_id,provider,mode,setup_balance) VALUES(1,'MONOBANK','BACKWARD',90123456),(2,'MONOBANK','FORWARD',94567890)");
-        yield* Db.unsafeRead("INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate,created_at,deleted_at) VALUES(?,?,1.1,1,NULL),(?,?,1.2,2,NULL)",[base,foreign.id,foreign.id,base]);
+        yield* Db.unsafeRead(
+            "INSERT INTO bank_syncs(account_id,provider,mode,setup_balance) VALUES(1,'MONOBANK','BACKWARD',90123456),(2,'MONOBANK','FORWARD',94567890)"
+        );
+        yield* Db.unsafeRead(
+            'INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate,created_at,deleted_at) VALUES(?,?,1.1,1,NULL),(?,?,1.2,2,NULL)',
+            [base, foreign.id, foreign.id, base]
+        );
         yield* Db.unsafeRead("UPDATE transactions SET to_account_id=3,yield_kind='INTEREST' WHERE id=53");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=3 WHERE transaction_id=53");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET base_instrument_id=?,base_amount=NULL,base_exchange_rate=1.2 WHERE transaction_id=57",[base]);
-        yield* Db.unsafeRead("UPDATE accounts SET instrument_id=? WHERE id=8",[foreign.id]);
-        yield* Db.unsafeRead("UPDATE transactions SET from_account_id=7 WHERE id=56");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=7,base_instrument_id=?,base_amount=4000000 WHERE transaction_id=56",[base]);
-        yield* Db.unsafeRead("UPDATE transactions SET from_account_id=8 WHERE id=57");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=8 WHERE transaction_id=57");
+        yield* Db.unsafeRead('UPDATE transaction_entries SET account_id=3 WHERE transaction_id=53');
+        yield* Db.unsafeRead(
+            'UPDATE transaction_entries SET base_instrument_id=?,base_amount=NULL,base_exchange_rate=1.2 WHERE transaction_id=57',
+            [base]
+        );
+        yield* Db.unsafeRead('UPDATE accounts SET instrument_id=? WHERE id=8', [foreign.id]);
+        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=7 WHERE id=56');
+        yield* Db.unsafeRead(
+            'UPDATE transaction_entries SET account_id=7,base_instrument_id=?,base_amount=4000000 WHERE transaction_id=56',
+            [base]
+        );
+        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=8 WHERE id=57');
+        yield* Db.unsafeRead('UPDATE transaction_entries SET account_id=8 WHERE transaction_id=57');
         yield* Db.unsafeRead("UPDATE budgets SET period='MONTHLY',use_last_day_of_month=1,limit_source='INCOME_EXPECTED' WHERE id=1");
-        yield* Db.unsafeRead("UPDATE budgets SET deleted_at=1 WHERE id=2");
-        yield* Db.unsafeRead("UPDATE budgets SET instrument_id=? WHERE name='Festival'",[foreign.id]);
-        yield* Db.unsafeRead("UPDATE budget_category_limits SET deleted_at=1 WHERE category_id=1002");
+        yield* Db.unsafeRead('UPDATE budgets SET deleted_at=1 WHERE id=2');
+        yield* Db.unsafeRead("UPDATE budgets SET instrument_id=? WHERE name='Festival'", [foreign.id]);
+        yield* Db.unsafeRead('UPDATE budget_category_limits SET deleted_at=1 WHERE category_id=1002');
         yield* Db.unsafeRead("UPDATE recurring_series SET cadence_interval=2 WHERE merchant_key='bill'");
-        yield* Db.unsafeRead(`INSERT INTO recurring_series(merchant_key,kind,period_days,amount,status,user_state,title,last_seen_at,source,cadence_unit,cadence_interval,anchor_date,instrument_id,category_id,ends_at,deleted_at)
+        yield* Db.unsafeRead(
+            `INSERT INTO recurring_series(merchant_key,kind,period_days,amount,status,user_state,title,last_seen_at,source,cadence_unit,cadence_interval,anchor_date,instrument_id,category_id,ends_at,deleted_at)
             VALUES('wage','INCOME',30,120000000,'ACTIVE','CONFIRMED','Salary',?,'MANUAL','MONTH',1,?,?,1003,NULL,NULL),
             ('club','EXPENSE',365,155555555,'ACTIVE','CONFIRMED','Club',?,'MANUAL','YEAR',1,?,?,1002,NULL,NULL),
             ('ended','EXPENSE',30,60000000,'ENDED','CONFIRMED','Ended',?,'MANUAL','MONTH',1,?,?,1001,?,NULL),
             ('dismissed','EXPENSE',7,70000000,'ACTIVE','DISMISSED','Dismissed',?,'MANUAL','WEEK',1,?,?,1001,NULL,NULL),
             ('removed','EXPENSE',7,80000000,'ACTIVE','CONFIRMED','Deleted',?,'MANUAL','WEEK',1,?,?,1001,NULL,1)`,
-            [now,now,base, now,now,foreign.id, now,now,base,now-1, now,now,base, now,now,base]);
+            [now, now, base, now, now, foreign.id, now, now, base, now - 1, now, now, base, now, now, base]
+        );
     }
     if (seed === 270) {
-        yield* Db.unsafeRead("INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate) SELECT ?,id,1.12 FROM instruments WHERE code='CHF'",[base]);
-        yield* Db.unsafeRead("INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate,deleted_at) SELECT id,?,1.3,1 FROM instruments WHERE code='CHF'",[base]);
-        yield* Db.unsafeRead("UPDATE transactions SET from_account_id=7 WHERE id=58");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=7 WHERE transaction_id=58");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=3 WHERE original_transaction_id=163");
-        yield* Db.unsafeRead("UPDATE transactions SET to_account_id=3 WHERE id=163");
-        yield* Db.unsafeRead("UPDATE transactions SET operated_at=? WHERE id=58",[getUnixTime(addDays(startOfMonth(clock),-2))]);
-        yield* Db.unsafeRead("UPDATE accounts SET include_in_net_worth=0 WHERE id=2");
+        yield* Db.unsafeRead(
+            "INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate) SELECT ?,id,1.12 FROM instruments WHERE code='CHF'",
+            [base]
+        );
+        yield* Db.unsafeRead(
+            "INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate,deleted_at) SELECT id,?,1.3,1 FROM instruments WHERE code='CHF'",
+            [base]
+        );
+        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=7 WHERE id=58');
+        yield* Db.unsafeRead('UPDATE transaction_entries SET account_id=7 WHERE transaction_id=58');
+        yield* Db.unsafeRead('UPDATE transaction_entries SET account_id=3 WHERE original_transaction_id=163');
+        yield* Db.unsafeRead('UPDATE transactions SET to_account_id=3 WHERE id=163');
+        yield* Db.unsafeRead('UPDATE transactions SET operated_at=? WHERE id=58', [getUnixTime(addDays(startOfMonth(clock), -2))]);
+        yield* Db.unsafeRead('INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate) VALUES(9002,?,1.4)', [base]);
+        yield* Db.unsafeRead('UPDATE accounts SET include_in_net_worth=0 WHERE id=2');
+        yield* Db.unsafeRead("UPDATE settings SET cloud_user_record_name='owner'");
+        yield* Db.unsafeRead("UPDATE accounts SET sync_id='joint' WHERE id=4");
+        yield* Db.unsafeRead(`INSERT INTO sync_record(sync_zone,sync_id,record_type,payload) VALUES
+            ('household','joint','Account','{"encryptedFields":{"ownerId":"owner"}}'),
+            ('FAMILY','owner/member','Member','{"member":"family"}'),
+            ('OWN','sharing','Sharing','{"bank":[{"member":"family"}]}')`);
+        yield* Db.unsafeRead("UPDATE accounts SET sync_id='bank' WHERE id=1");
         yield* Db.unsafeRead("UPDATE budgets SET sync_zone='household' WHERE id=1");
+    }
+    if (seed === 3) {
+        yield* Db.unsafeRead('DELETE FROM account_balances WHERE account_id=2');
+        yield* Db.unsafeRead(
+            'UPDATE historical_exchange_rates SET source_instrument_id=target_instrument_id,target_instrument_id=source_instrument_id'
+        );
+        yield* Db.unsafeRead(
+            "INSERT INTO bank_syncs(account_id,provider,mode,setup_balance,deleted_at) VALUES(2,'MONOBANK','BACKWARD',123000000,1)"
+        );
+        yield* Db.unsafeRead('UPDATE budget_sinking_funds SET funded_amount=68000000,repeat_every_months=3,due_at=?', [getUnixTime(clock)]);
+    }
+    if (seed === 7 || seed === 105) {
+        yield* Db.unsafeRead(
+            "UPDATE recurring_series SET instrument_id=9003,cadence_unit='MONTH',anchor_date=? WHERE merchant_key='bill'",
+            [getUnixTime(addDays(clock, seed === 7 ? 2 : 17))]
+        );
     }
     yield* detection.detect(clock);
 });

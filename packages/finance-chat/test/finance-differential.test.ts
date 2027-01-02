@@ -279,7 +279,9 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
     return [
         ...Object.values(FinanceChatToolEnum).map(tool => call(tool)),
         ...groups.map(groupBy => call('SPENDING_SUMMARY', { groupBy, period: 'THIS_YEAR' })),
-        ...['Joint', 'Closed', 'Guest', 'Lending', 'Borrowing', 'Archived tag', 'Linked', 'Removed', 'fares'].map(filter => call('SPENDING_SUMMARY', { filter })),
+        ...['Joint', 'Closed', 'Guest', 'Lending', 'Borrowing', 'Archived tag', 'Linked', 'Removed', 'fares'].map(filter =>
+            call('SPENDING_SUMMARY', { filter })
+        ),
         ...filters.map(filter => call('SPENDING_SUMMARY', { filter })),
         ...periods.map(period => call('SPENDING_SUMMARY', { period, groupBy: groups[random(4)] })),
         ...['Festival', 'Future', 'Ended'].map(budget => call('BUDGET_STATUS', { budget })),
@@ -404,6 +406,24 @@ const batch = Effect.fnUntraced(function* (seed: number) {
         expect(household.accounts.find(account => account.name === 'Loan')?.convertedOutstanding).toBeCloseTo(281142371.1);
         const refresh = yield* RecurringRefreshService;
         yield* Effect.all([refresh.refresh(clock), households.snapshot(clock, null)], { concurrency: 'unbounded' });
+    }
+    if (seed === 6) {
+        expect(household.accounts.find(account => account.name === 'Removed')?.ledgerOnly).toBe(true);
+        expect(
+            household.budgets.find(plan => plan.projection.main)?.projection.entries.some(entry => entry.source === 'INSTALLMENT:10')
+        ).toBe(true);
+        expect(household.transactions.find(item => item.id === '82')?.transferAccounts).toContain('a10');
+        expect(household.transactions.find(item => item.id === '58')?.transferAccounts).toContain('a10');
+    }
+    if (seed === 215) {
+        expect(household.accounts.find(account => account.key === 'a1')?.balance_micro).toBe(90123456);
+        expect(household.accounts.find(account => account.key === 'a8')?.ledgerOnly).toBe(true);
+        expect(household.recurring.some(item => item.name === 'Club' && item.active)).toBe(true);
+        expect(household.recurring.some(item => item.name === 'Deleted')).toBe(false);
+    }
+    if (seed === 270) {
+        expect(household.runwayMonths).toContain(format(new Date(clock.getFullYear(), clock.getMonth() - 10, 5), 'yyyy-MM'));
+        expect(household.accounts.find(account => account.name === 'Joint')?.owned).toBe(true);
     }
     if (seed !== 0) {
         expect({ seed, detected: household.recurring.some(item => item.name === 'STREAMBOX') }).toEqual({ seed, detected: true });

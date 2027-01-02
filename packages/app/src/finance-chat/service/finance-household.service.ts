@@ -34,7 +34,7 @@ import { RecurringRefreshService, RecurringService } from '@budgie/recurring';
 import { addDays } from 'date-fns/addDays';
 import { eachMonthOfInterval } from 'date-fns/eachMonthOfInterval';
 import { format } from 'date-fns/format';
-import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -84,10 +84,12 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     .selectDistinct({ id: entry.transactionId, account: entry.accountId })
                     .from(entry)
                     .innerJoin(transaction, eq(transaction.id, entry.transactionId))
-                    .where(and(
-                        transactionFilters.buildLedgerEntryCondition(),
-                        sql`${entry.accountId} IS NOT ${transaction.fromAccountId} AND ${entry.accountId} IS NOT ${transaction.toAccountId}`
-                    ))
+                    .where(
+                        and(
+                            transactionFilters.buildLedgerEntryCondition(),
+                            sql`${entry.accountId} IS NOT ${transaction.fromAccountId} AND ${entry.accountId} IS NOT ${transaction.toAccountId}`
+                        )
+                    )
             );
             const entryAccounts = groupBy(additionalAccounts, item => item.id);
             const rows = yield* Db.query(db =>
@@ -282,7 +284,10 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                         debtType: AccountEntityTable.debtType,
                         isActive: AccountEntityTable.isActive,
                         deletedAt: AccountEntityTable.deletedAt,
-                        searchable: sql<boolean>`${and(isOwnRow(AccountEntityTable), isNull(AccountEntityTable.parentId), isNull(AccountEntityTable.deletedAt))}`.mapWith(Boolean),
+                        searchable:
+                            sql<boolean>`${and(isOwnRow(AccountEntityTable), isNull(AccountEntityTable.parentId), isNull(AccountEntityTable.deletedAt))}`.mapWith(
+                                Boolean
+                            ),
                         instrument: { id: currency.id, type: currency.type, code: currency.code, symbol: currency.symbol }
                     })
                     .from(AccountEntityTable)
@@ -292,14 +297,16 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             const searchableAccounts = new Set(catalog.filter(account => account.searchable).map(account => account.id));
             const accounts = [
                 ...visible,
-                ...catalog.filter(account => !visibleIds.has(account.id)).map(account => ({
-                    ...account,
-                    balance: 0,
-                    isActive: account.isActive && !isDefined(account.deletedAt),
-                    includeInNetWorth: false,
-                    isSharedByOther: true,
-                    debtOutstanding: null
-                }))
+                ...catalog
+                    .filter(account => !visibleIds.has(account.id))
+                    .map(account => ({
+                        ...account,
+                        balance: 0,
+                        isActive: account.isActive && !isDefined(account.deletedAt),
+                        includeInNetWorth: false,
+                        isSharedByOther: true,
+                        debtOutstanding: null
+                    }))
             ];
             const searchable = yield* categoryRepository.findBySearchQuery('', true, locale);
             const otherCategories = yield* Db.query(db =>
@@ -311,7 +318,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     })
                     .from(CategoryEntityTable)
                     .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(locale))
-                    .where(not(buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)))
+                    .where(sql`NOT (${buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)})`)
             );
             const tags = yield* Db.query(db =>
                 db
