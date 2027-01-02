@@ -12,7 +12,8 @@ struct Account {
     int64_t balance_minor = 0;
     bool active = true, owned = true, in_net_worth = true;
     std::string currency = {}, debt_type = {}, key = name, unit = {};
-    int64_t balance = balance_minor * 10000, outstanding = 0, converted_outstanding = 0;
+    int64_t balance = balance_minor * 10000, outstanding = 0;
+    double converted_outstanding = -1;
     bool runway = false, searchable = true;
     double balance_rate = -1, ledger_rate = -1;
 };
@@ -94,10 +95,13 @@ inline Household household_from_json(const Json &j) {
         return value.dval;
     };
     double exposure = 0;
+    auto track = [&](double amount) {
+        exposure += std::abs(amount);
+        require(exposure <= 9007199254740991.);
+    };
     auto money = [&](const Json &value, double scale = 1.) {
         require(value.is_null() || value.is_int());
-        exposure += std::abs(value.dval) * scale;
-        require(exposure <= 9007199254740991.);
+        track(value.dval * scale);
         return value.ival;
     };
     Household h;
@@ -156,7 +160,11 @@ inline Household household_from_json(const Json &j) {
         account.balance =
             a.find("balance_micro") ? money(a.at("balance_micro"), balanceRate) : account.balance_minor * 10000;
         account.outstanding = a.find("outstanding") ? money(a.at("outstanding")) : std::abs(account.balance);
-        account.converted_outstanding = a.find("convertedOutstanding") ? money(a.at("convertedOutstanding")) : -1;
+        if (const auto *converted = a.find("convertedOutstanding")) {
+            require(converted->is_number() && converted->dval >= 0);
+            track(converted->dval);
+            account.converted_outstanding = converted->dval;
+        }
         account.unit = field(a, "unit").sval;
         if (a.find("balanceRate"))
             account.balance_rate = a.at("balanceRate").dval;

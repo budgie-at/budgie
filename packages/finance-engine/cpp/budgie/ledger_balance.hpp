@@ -160,7 +160,8 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
     bool account = tool == "ACCOUNT_BALANCES", saving = tool == "SAVINGS_PLAN",
          price = args.find("price") && tool == "MONEY_CHECK";
     Json result = facts();
-    Money worth = 0, debt = 0;
+    Money worth = 0;
+    double debt = 0;
     map<string, Money> totals = {{"in_crypto", 0}, {"in_stocks", 0}, {"in_bank_and_cash", 0}, {"in_savings", 0}};
     std::set<string> incomplete;
     struct Row {

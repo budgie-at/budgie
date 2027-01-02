@@ -373,6 +373,7 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     const household = yield* households.snapshot(clock, null).pipe(Effect.map(Option.fromNullOr), Effect.map(Option.getOrThrow));
     expect(yield* Db.totalChanges).toBe(before);
     if (seed === 1) {
+        expect(household.accounts.find(account => account.name === 'Loan')?.convertedOutstanding).toBeCloseTo(281142371.1);
         const refresh = yield* RecurringRefreshService;
         yield* Effect.all([refresh.refresh(clock), households.snapshot(clock, null)], { concurrency: 'unbounded' });
     }

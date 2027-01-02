@@ -287,6 +287,11 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     const missing = seed % 7 === 0;
 
     yield* seedAccounts(base, clock, missing, random);
+    if (seed === 1 || seed === 5) {
+        yield* Db.unsafeRead(
+            "UPDATE accounts SET instrument_id=(SELECT id FROM instruments WHERE code='CHF'),target_balance=CASE id WHEN 5 THEN 300010000 ELSE 300095644 END WHERE id IN (5,10)"
+        );
+    }
     if (seed === 2) {
         yield* Db.unsafeRead('UPDATE accounts SET instrument_id=9003 WHERE id=5');
         yield* Db.unsafeRead('UPDATE account_balances SET amount=0 WHERE account_id=5');
