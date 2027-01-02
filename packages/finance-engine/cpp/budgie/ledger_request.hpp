@@ -455,6 +455,7 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         return before ? text.substr(pos) : text.substr(0, pos);
     };
     map<string, double> values;
+    size_t consumed = 0;
     for (size_t i = 0; i < original.size();) {
         auto digit = [&](size_t pos) { return pos < original.size() && std::isdigit((unsigned char)original[pos]); };
         if (!digit(i)) {
@@ -469,7 +470,7 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         const auto value = parse_amount(original.substr(start, i - start));
         auto left = original.substr(0, start);
         auto right = original.substr(i);
-        auto prefix = match_unit(trim(left), true), suffix = match_unit(trim(right), false);
+        auto prefix = match_unit(trim(left.substr(consumed)), true), suffix = match_unit(trim(right), false);
         if (prefix.empty() && suffix.empty()) {
             size_t p = start, capitals = 0;
             while (p) {
@@ -490,8 +491,11 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
             return false;
         if (!prefix.empty())
             left.resize(left.find_last_not_of(' ') + 1 - prefix.size());
-        if (!suffix.empty())
-            right = trim(right).substr(suffix.size());
+        if (!suffix.empty()) {
+            i = original.find_first_not_of(' ', i) + suffix.size();
+            right = original.substr(i);
+        }
+        consumed = i;
         const auto unit = utf8_lower(prefix.empty() ? suffix : prefix);
         auto before = utf8_lower(trim(left)), after = utf8_lower(trim(right));
         if (!std::isfinite(value) || (!left.empty() && (left.back() == '.' || left.back() == ',')) ||

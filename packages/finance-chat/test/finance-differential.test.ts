@@ -220,6 +220,20 @@ const checkScenarios = (binary: string) => {
             { tool: FinanceChatToolEnum.SAVINGS_PLAN, input: { target: amount, months: 12 } }
         ].map(request => ({ ...request, ...ask }));
     });
+    for (const [question, input] of [
+        ['Save 100 € 12 months', { target: 100, months: 12 }],
+        ['Save 100 € 50 monthly', { target: 100, monthly: 50 }]
+    ] as const) {
+        cases.push({
+            question,
+            input,
+            tool: FinanceChatToolEnum.SAVINGS_PLAN,
+            baseCurrency: 'EUR',
+            baseCurrencySymbol: '€',
+            currencyUnits: getFinanceCurrencyUnits('EUR'),
+            clock: '2026-03-19'
+        });
+    }
     const output = spawnSync(binary, ['--scenario'], { input: [...cases.map(item => encode(item)), ''].join('\n'), encoding: 'utf8' });
     expect(output.status).toBe(0);
     const answers = output.stdout.trim().split('\n');
