@@ -27,7 +27,7 @@ inline vector<string> words(const string &s) {
     size_t pos = 0;
     uint32_t c = 0;
     while (utf8_next(s, pos, c)) {
-        if ((c < 128 && std::isalnum(c)) || (c >= 192 && c < 0x2000))
+        if (is_unicode_letter_or_number(c))
             utf8_append(word, c);
         else if (!word.empty()) {
             result.push_back(word);

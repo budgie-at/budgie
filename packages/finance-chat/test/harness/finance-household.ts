@@ -563,5 +563,8 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
 
     yield* seedBudgets(base, clock, seed);
     yield* seedPortfolio(seed, clock, base);
+    if (seed === 4) {
+        yield* Db.unsafeRead("UPDATE transactions SET title=CASE id WHEN 57 THEN 'Coffee Central 東京' ELSE 'Coffee Central London' END WHERE id IN (57,58)");
+    }
     yield* detection.detect(clock);
 });

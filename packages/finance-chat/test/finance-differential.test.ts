@@ -314,6 +314,7 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
         call('SPENDING_SUMMARY', { filter: 'Loan', kind: 'INCOME' }),
         call('SPENDING_SUMMARY', { filter: 'Instalments' }),
         call('FIND_TRANSACTIONS', { query: 'Pending' }),
+        call('SPENDING_SUMMARY', { filter: 'Coffee 東京' }),
         call('FIND_TRANSACTIONS', { query: 'MiXeD' }),
         call('BUDGET_STATUS', { budget: 'Plan' }),
         call('BUDGET_STATUS', { budget: 'Food' }),
