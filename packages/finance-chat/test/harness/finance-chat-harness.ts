@@ -37,7 +37,7 @@ export type RespondType = (
 
 export const ASK_INPUT: FinanceChatAskInterface = {
     history: [],
-    question: 'How much did I spend on food in October?',
+    question: 'What was my food spending in October?',
     today: '2025-11-28',
     baseCurrency: 'EUR'
 };

@@ -3,4 +3,4 @@ import type { FinanceSpendingScopeInterface } from './finance-spending-scope.int
 
 export type FinanceChatScope =
     | { readonly spendingScope?: FinanceSpendingScopeInterface; readonly insightScope?: never }
-    | { readonly spendingScope?: never; readonly insightScope: FinanceInsightScopeInterface };
+    | { readonly spendingScope?: never; readonly insightScope?: FinanceInsightScopeInterface };

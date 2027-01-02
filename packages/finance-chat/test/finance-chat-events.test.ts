@@ -5,9 +5,12 @@ import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
+import { FINANCE_INSIGHT_CLARIFICATION } from '../src/engine/constant/finance-insight-clarification.constant';
+import { FinanceInsightRequest } from '../src/engine/constant/finance-insight-request.constant';
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { FinanceChatVisualKindEnum } from '../src/engine/enum/finance-chat-visual-kind.enum';
+import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
 import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
 
 import {
@@ -40,6 +43,37 @@ const runBudgetStarter = (question: string, result: FinanceToolResultInterface) 
     });
 
 layer(TestDbLayer)('FinanceChatService events', it => {
+    it.effect('never replaces missing direct savings text with a broader trend or model answer', () =>
+        Effect.gen(function* () {
+            const tool = makeFinanceToolDefinition(FinanceChatToolEnum.SPENDING_TREND, 'Trend', Schema.Struct({}), () =>
+                Effect.gen(function* () {
+                    expect(yield* FinanceInsightRequest).toEqual({ kind: FinanceInsightKindEnum.HISTORY, today: ASK_INPUT.today });
+
+                    return makeResult();
+                })
+            );
+            const scripted = makeScriptedModel(() => Stream.empty);
+            const events = yield* runAsk(scripted, [tool], { ...ASK_INPUT, question: 'Show my savings over the last six months' });
+
+            expect(scripted.requests).toEqual([]);
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name, insightKind: FinanceInsightKindEnum.HISTORY },
+                { type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text: FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN] }
+            ]);
+            expect(yield* FinanceInsightRequest).toBeNull();
+        })
+    );
+
+    it.effect('asks for a complete scenario before invoking any tool or model', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(() => Stream.empty);
+            const events = yield* runAsk(scripted, [], { ...ASK_INPUT, question: 'What if I cut restaurants by a third?' });
+
+            expect(scripted.requests).toEqual([]);
+            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text: FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN] }]);
+        })
+    );
+
     it.effect('ends on the first breakdown and attaches only its matching visual', () =>
         Effect.gen(function* () {
             const tool = makeSpendingTool(({ groupBy }) =>
