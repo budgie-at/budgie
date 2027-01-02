@@ -215,8 +215,11 @@ inline Household household_from_json(const Json &j) {
         tx.amount_minor = money(field(t, "amount_minor"), 10000 * rate, field(t, "splits").aval.empty());
         tx.refund_minor = money(field(t, "refund_minor"), 10000 * rate);
         require(tx.amount_minor >= 0 && tx.refund_minor >= 0);
-        for (const auto &tag : field(t, "tags").aval)
+        std::set<std::string_view> tags;
+        for (const auto &tag : field(t, "tags").aval) {
+            require(tag.is_string() && tags.insert(tag.sval).second);
             tx.tags.push_back(tag.sval);
+        }
         for (const auto &s : field(t, "splits").aval)
             tx.splits.push_back(split(s, rate));
         for (const auto &s : field(t, "refunds").aval)

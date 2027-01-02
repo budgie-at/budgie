@@ -45,6 +45,7 @@ int main(int argc, char **argv) {
           R"("accounts":[{"name":"Bank","type":"bank","balance_minor":9223372036854775807}])",
           R"("accounts":[{"name":"Bank","type":"bank","balance_micro":-9223372036854775808}])",
           R"("accounts":[{"key":"a","name":"One","type":"bank","ledgerRate":123},{"key":"a","name":"Two","type":"bank","ledgerRate":1}])",
+          R"("transactions":[{"date":"2026-03-19","kind":"EXPENSE","account":"Bank","amount_minor":42,"tags":["t1","t1"]}])",
           R"("rates":{"BTC":1000000000001})",
           R"("accounts":[{"name":"Bank","type":"bank","balance_micro":9007199254740992}])",
           R"("rates":{"USD":1e300})", R"("rates":{"USD":-1})",
