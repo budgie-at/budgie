@@ -1,0 +1,8 @@
+{
+    "name": "@budgie/finance-engine",
+    "private": true,
+    "description": "Portable C++17 finance tools for Budgie and offline training",
+    "scripts": {
+        "test": "sh tests/run.sh"
+    }
+}

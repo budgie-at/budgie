@@ -284,6 +284,9 @@
         "typescript": "npm:@typescript/typescript6@6.0.2",
       },
     },
+    "packages/finance-engine": {
+      "name": "@budgie/finance-engine",
+    },
     "packages/import-export": {
       "name": "@budgie/import-export",
       "dependencies": {
@@ -842,6 +845,8 @@
     "@budgie/contracts": ["@budgie/contracts@workspace:packages/contracts"],
 
     "@budgie/finance-chat": ["@budgie/finance-chat@workspace:packages/finance-chat"],
+
+    "@budgie/finance-engine": ["@budgie/finance-engine@workspace:packages/finance-engine"],
 
     "@budgie/import-export": ["@budgie/import-export@workspace:packages/import-export"],
 

@@ -17,6 +17,7 @@ export type { FinanceChatMessage } from './conversation/type/finance-chat-messag
 
 export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';
+export { FinanceToolRejectionEnum } from './engine/enum/finance-tool-rejection.enum';
 export { FinanceInsightKindEnum } from './engine/enum/finance-insight-kind.enum';
 export { FinanceGroupByEnum } from './tool/enum/finance-group-by.enum';
 export { FinanceChatVisualKindEnum } from './engine/enum/finance-chat-visual-kind.enum';
@@ -63,6 +64,7 @@ export { FinanceRecurringQuery } from './query/service/finance-recurring-query.s
 export type { FinanceSpendingFiltersInterface } from './query/interface/finance-spending-filters.interface';
 export { FinanceSpendingQuery } from './query/service/finance-spending-query.service';
 
+export type { FinanceToolObservationInterface } from './tool/interface/finance-tool-observation.interface';
 export { financeToolsetLayer } from './tool/layer/finance-toolset.layer';
 
 export { AccountBalancesTool } from './tool/service/account-balances-tool.service';

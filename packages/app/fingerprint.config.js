@@ -86,6 +86,7 @@ const config = {
     ],
     extraSources: [
         ...androidModuleSources,
+        { type: 'dir', filePath: '../finance-engine/cpp', reasons: ['finance-engine'] },
         {
             type: 'dir',
             filePath: 'app-intents',

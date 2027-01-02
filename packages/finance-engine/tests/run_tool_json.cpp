@@ -1,0 +1,70 @@
+#include "budgie/run_tool_json.hpp"
+#include "budgie/action_spec.hpp"
+
+#include <cassert>
+#include <chrono>
+#include <iostream>
+
+int main() {
+    const auto tools = budgie::Json::parse(R"([{"name":"ACCOUNT_BALANCES","parameters":{"properties":{}}}])");
+    const auto labels = budgie::Json::parse(R"(["Home","Food"])");
+    assert(budgie::action_grammar(tools, labels) ==
+           budgie::action_grammar(tools, budgie::Json::parse(R"(["Food","Home","Food"])")));
+
+    const std::string prefix = R"({
+        "action":{"tool":"ACCOUNT_BALANCES","arguments":{}},
+        "context":{"question":"Net worth?","baseCurrency":"EUR","baseCurrencySymbol":"€","clock":"2026-12-17","insight":null},
+        "household":{"id":"fixture","locale":"en",
+        "accounts":[
+            {"name":"München","type":"bank","balance_minor":2010,"active":true,"owned":true,"in_net_worth":true},
+            {"name":"Debt","type":"debt","balance_minor":-321,"active":false,"owned":true,"in_net_worth":true},
+            {"name":"Shared","type":"cash","balance_minor":800,"active":true,"owned":false,"in_net_worth":true},
+            {"name":"Excluded","type":"savings","balance_minor":500,"active":true,"owned":true,"in_net_worth":false}
+        ],"budgets":[],"recurring":[],"transactions":[)";
+    const std::string suffix = "]}}";
+    const auto measure = [](const std::string& request) {
+        const auto start = std::chrono::steady_clock::now();
+        const auto response = budgie::run_tool_json(request);
+        const auto elapsed = std::chrono::steady_clock::now() - start;
+        const auto facts = budgie::Json::parse(response);
+        assert(facts.at("asOf").sval == "2026-12-17");
+        assert(facts.at("currency").sval == "EUR");
+        assert(facts.at("aggregation").sval == "NET_WORTH");
+        assert(facts.at("accounts").dump() == R"(["München","Debt"])");
+        assert(facts.at("periods").aval.empty());
+        assert(facts.at("resolvedPeriod").is_null());
+        assert(facts.at("net_worth_minor").is_int());
+        assert(facts.at("net_worth_minor").ival == 1689);
+        std::cout << request.size() << " bytes, "
+                  << std::chrono::duration<double, std::milli>(elapsed).count() << " ms\n";
+    };
+
+    measure(prefix + suffix);
+    std::string large = prefix;
+    for (int index = 0; index < 20000; ++index) {
+        if (index != 0) {
+            large += ',';
+        }
+        large += R"({"date":"2026-12-01","kind":"EXPENSE","account":"München","title":"Coffee","category":"Food","tags":[],"amount_minor":320,"refund_minor":0,"id":")";
+        large += std::to_string(index) + "\"}";
+    }
+    large += suffix;
+    measure(large);
+
+    const auto rejection = [](const std::string& action) {
+        const auto request = R"({"household":{},"context":{"question":"Can I afford €10?","baseCurrency":"EUR","baseCurrencySymbol":"€","clock":"2026-12-17"},"action":)" + action + "}";
+        return budgie::Json::parse(budgie::run_tool_json(request)).at("rejection").sval;
+    };
+    assert(rejection(R"({"tool":"ACCOUNT_BALANCES","argumentsJson":"{"})") == "INVALID_ARGUMENTS");
+    assert(rejection(R"({"tool":"UNKNOWN","arguments":{}})") == "UNKNOWN_TOOL");
+    assert(rejection(R"({"tool":"MONEY_CHECK","arguments":{"price":11}})") == "UNSUPPORTED_SCENARIO");
+    assert(rejection(R"({"tool":"SPENDING_TREND","arguments":{"filter":5}})") == "INVALID_ARGUMENTS");
+
+    for (const auto* invalid : {"{", "{}", R"({"tool":"ACCOUNT_BALANCES","arguments":[]})"}) {
+        try {
+            budgie::run_tool_json(invalid);
+            return 1;
+        } catch (const std::exception&) {
+        }
+    }
+}

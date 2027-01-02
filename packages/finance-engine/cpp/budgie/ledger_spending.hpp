@@ -1,0 +1,464 @@
+#pragma once
+#include "budgie/ledger_household.hpp"
+
+namespace budgie::ledger {
+inline vector<string> words(const string &s) {
+    vector<string> result;
+    string word;
+    size_t pos = 0;
+    uint32_t c = 0;
+    while (utf8_next(s, pos, c)) {
+        if ((c < 128 && std::isalnum(c)) || (c >= 192 && c < 0x2000))
+            utf8_append(word, c);
+        else if (!word.empty()) {
+            result.push_back(word);
+            word.clear();
+        }
+    }
+    if (!word.empty())
+        result.push_back(word);
+    return result;
+}
+inline string stem(const string &s) {
+    vector<size_t> positions;
+    size_t pos = 0;
+    uint32_t c;
+    while (utf8_next(s, pos, c))
+        positions.push_back(pos);
+    return positions.size() < 5 ? s : s.substr(0, positions[std::max<size_t>(4, positions.size() - 2) - 1]);
+}
+inline bool matches(const string &name, const string &needle) {
+    auto lower = utf8_casefold(name);
+    if (lower.find(needle) != string::npos)
+        return true;
+    auto tokens = words(lower), search = words(needle);
+    for (const auto &w : search) {
+        auto prefix = stem(w);
+        if (std::none_of(tokens.begin(), tokens.end(),
+                         [&](const string &t) { return t.find(w) != string::npos || t.find(prefix) == 0; }))
+            return false;
+    }
+    return !search.empty();
+}
+struct Match {
+    string source, name;
+    bool accepts(const Line &line) const {
+        if (source == "category")
+            return name == line.category;
+        if (source == "account")
+            return name == line.account->name;
+        if (source == "tag")
+            return tagged(*line.tx, name);
+        return true;
+    }
+};
+inline vector<Match> resolve(const Household &h, const string &needle) {
+    if (needle.empty())
+        return {};
+    vector<string> categories, tags, accounts;
+    map<string, int> counts;
+    auto add = [](vector<string> &list, const string &name) {
+        if (!name.empty() && std::find(list.begin(), list.end(), name) == list.end())
+            list.push_back(name);
+    };
+    for (const auto &[child, parent] : h.parents) {
+        add(categories, parent);
+        add(categories, child);
+    }
+    for (const auto &t : h.transactions) {
+        if (t.splits.empty()) {
+            add(categories, t.category);
+            counts[t.category]++;
+        }
+        for (const auto &s : t.splits) {
+            add(categories, s.category);
+            counts[s.category]++;
+        }
+        for (const auto &tag : t.tags)
+            add(tags, tag);
+    }
+    for (const auto &b : h.budgets) {
+        add(categories, b.category);
+        add(tags, b.tag);
+        for (const auto &limit : b.limits)
+            add(categories, limit.first);
+    }
+    for (const auto &r : h.recurring)
+        add(categories, r.category);
+    for (const auto &a : h.accounts)
+        accounts.push_back(a.name);
+    std::stable_sort(categories.begin(), categories.end(),
+                     [&](const string &a, const string &b) { return counts[a] > counts[b]; });
+    vector<Match> exact, partial;
+    auto search = [&](const string &source, const vector<string> &names) {
+        vector<Match> direct, stems;
+        for (const auto &name : names) {
+            string lower = utf8_casefold(name);
+            if (lower == needle)
+                exact.push_back({source, name});
+            else if (lower.find(needle) != string::npos)
+                direct.push_back({source, name});
+            else if (matches(name, needle)) {
+                for (const auto &w : words(needle))
+                    if (stem(w) != w && lower.find(stem(w)) != string::npos) {
+                        stems.push_back({source, name});
+                        break;
+                    }
+            }
+        }
+        if (partial.empty())
+            partial = direct.empty() ? stems : direct;
+    };
+    search("category", categories);
+    search("tag", tags);
+    search("account", accounts);
+    return exact.empty() ? partial : exact;
+}
+inline Json ambiguous(Json result, const vector<string> &names) {
+    result["error"] = Json::str("AMBIGUOUS_FILTER_ASK_USER");
+    for (size_t i = 0; i < names.size() && i < 3; i++)
+        result["rows"].aval.push_back(Json::object({{"candidate", Json::str(names[i])}}));
+    return result;
+}
+inline string localized(const Household &h, const string &key) {
+    static const map<string, vector<string>> names = {
+        {"CATEGORY", {"Uncategorized", "Ohne Kategorie", "Без категорії", "Sans catégorie", "Sin categoría"}},
+        {"TAG", {"Untagged", "Ohne Tag", "Без мітки", "Sans étiquette", "Sin etiqueta"}},
+        {"MERCHANT",
+         {"Unknown merchant", "Unbekannter Händler", "Невідомий продавець", "Commerçant inconnu",
+          "Comercio desconocido"}},
+        {"other", {"Other", "Sonstiges", "Інше", "Autres", "Otros"}}};
+    return names.at(key)[h.locale == "de" ? 1 : h.locale == "uk" ? 2 : h.locale == "fr" ? 3 : h.locale == "es" ? 4 : 0];
+}
+struct Group {
+    string title;
+    Money amount = 0;
+    bool valued = true;
+};
+inline vector<Group> groups(const vector<Line> &lines, Range range, const string &kind, const Match &match,
+                            const string &by, bool &complete, Money &sum) {
+    map<string, Group> raw;
+    for (const auto &line : lines) {
+        auto &t = *line.tx;
+        if (!range.contains(line.day) || t.kind != kind || !match.accepts(line))
+            continue;
+        sum += line.net;
+        complete &= line.valued;
+        auto add = [&](const string &key) {
+            auto &g = raw[key];
+            g.title = key;
+            g.amount += line.net;
+            g.valued &= line.valued;
+        };
+        if (by == "TAG" && !t.tags.empty()) {
+            for (const auto &tag : t.tags)
+                add(tag);
+        } else if (by == "ACCOUNT")
+            add(t.account);
+        else if (by == "CATEGORY")
+            add(line.category);
+        else if (by == "MERCHANT")
+            add(t.title.empty() ? t.comment : t.title);
+        else
+            add("");
+    }
+    vector<Group> sorted;
+    for (const auto &pair : raw)
+        if (pair.second.amount || by == "MERCHANT")
+            sorted.push_back(pair.second);
+    if (by == "MERCHANT")
+        std::reverse(sorted.begin(), sorted.end());
+    auto descending = [](const Group &a, const Group &b) { return a.amount > b.amount; };
+    std::stable_sort(sorted.begin(), sorted.end(), descending);
+    if (by != "MERCHANT")
+        return sorted;
+    vector<Group> merged;
+    for (auto g : sorted) {
+        g.title = trim(g.title);
+        auto it = std::find_if(merged.begin(), merged.end(),
+                               [&](const Group &m) { return utf8_casefold(g.title) == utf8_casefold(m.title); });
+        if (it == merged.end())
+            merged.push_back(g);
+        else {
+            it->amount += g.amount;
+            it->valued &= g.valued;
+        }
+    }
+    std::stable_sort(merged.begin(), merged.end(), descending);
+    return merged;
+}
+inline Json find_transactions(const Household &h, const vector<Line> &lines, const Json &args, Range range) {
+    bool largest = field(args, "largest").bval;
+    auto query = field(args, "query").sval;
+    int limit = largest ? 1 : args.find("limit") ? int(args.at("limit").ival) : 5;
+    struct Hit {
+        const Transaction *tx;
+        const Account *account;
+        Money amount = 0, base = 0;
+        bool valued = true;
+    };
+    vector<Hit> hits;
+    for (const auto &line : lines) {
+        auto &t = *line.tx;
+        if (!range.contains(line.day))
+            continue;
+        if (largest) {
+            if (t.kind != "EXPENSE")
+                continue;
+            if (!line.valued)
+                return unvalued();
+        } else if (!icontains_utf8(t.title, query) && !icontains_utf8(t.comment, query))
+            continue;
+        if (hits.empty() || hits.back().tx != &t)
+            hits.push_back({&t, line.account});
+        auto &hit = hits.back();
+        hit.amount += largest ? line.net : line.native;
+        hit.base += line.gross;
+        hit.valued &= line.valued;
+    }
+    std::reverse(hits.begin(), hits.end());
+    std::stable_sort(hits.begin(), hits.end(), [&](const Hit &a, const Hit &b) {
+        if (largest && a.amount != b.amount)
+            return a.amount > b.amount;
+        return a.tx->date > b.tx->date;
+    });
+    Json result = facts();
+    result["periods"] = Json::array({range.json()});
+    for (const auto &hit : hits) {
+        if (largest && hit.amount <= 0)
+            continue;
+        if (int(result.at("rows").aval.size()) >= limit) {
+            if (!largest)
+                result["note"] = Json::str("MORE_TRANSACTIONS_AVAILABLE");
+            break;
+        }
+        auto &t = *hit.tx;
+        string name = t.title.empty() ? t.comment : t.title;
+        if (largest) {
+            name = trim(name);
+            if (name.empty())
+                name = localized(h, "MERCHANT");
+        }
+        Json row = Json::object({{"date", Json::str(t.date)},
+                                 {"type", Json::str(utf8_casefold(t.kind))},
+                                 {"title", Json::str(name)},
+                                 {"amount_minor", minor(hit.amount)}});
+        if (!largest && hit.valued && !hit.account->currency.empty() && hit.account->currency != h.currency)
+            row["inBase_minor"] = minor(hit.base);
+        result["rows"].aval.push_back(row);
+    }
+    if (result.at("rows").aval.empty())
+        result["note"] = Json::str("NO_MATCHING_TRANSACTIONS");
+    return result;
+}
+inline Json trend(const Household &h, const vector<Line> &lines, Date now, Match match, Json result) {
+    Json months = Json::array();
+    Money spent = 0, income = 0, peak = 0;
+    string peak_month;
+    for (int m = -5; m <= 0; ++m) {
+        auto range = month_range(now, m);
+        Money expense = 0, earned = 0, allExpense = 0, allIncome = 0;
+        bool activity = false;
+        for (const auto &l : lines)
+            if (range.contains(l.day)) {
+                bool credit = l.tx->kind == "EXPENSE";
+                (credit ? allExpense : allIncome) += l.net;
+                activity |= !l.valued;
+                if (!match.accepts(l) || (!credit && !match.name.empty()))
+                    continue;
+                if (!l.valued)
+                    return unvalued();
+                (credit ? expense : earned) += l.net;
+            }
+        if (months.aval.empty() && !activity && !allIncome && !allExpense)
+            continue;
+        if (months.aval.empty())
+            result["periods"] = Json::array({month_range(now, m, 1 - m).json()});
+        string month = now.shift(m).iso().substr(0, 7);
+        months.aval.push_back(Json::object(
+            {{"month", Json::str(month)}, {"expense", Json::integer(expense)}, {"income", Json::integer(earned)}}));
+        result["rows"].aval.push_back(Json::object({{"month", Json::str(month)}, {"spent_minor", minor(expense)}}));
+        if (m < 0) {
+            if (peak_month.empty() || expense > peak) {
+                peak = expense;
+                peak_month = month;
+            }
+            spent += expense;
+            income += earned;
+        }
+    }
+    auto &rows = result["rows"].aval;
+    std::reverse(rows.begin(), rows.end());
+    if (rows.empty())
+        result["note"] = Json::str("NO_MATCHING_TRANSACTIONS");
+    if (rows.size() > 1) {
+        double count = rows.size() - 1, avg = spent / count, earned = income / count;
+        result["average_spent_per_month_minor"] = minor(avg);
+        result["peak_month"] = Json::str(peak_month);
+        result["peak_spent_minor"] = minor(peak);
+        if (match.name.empty()) {
+            result["average_income_per_month_minor"] = minor(earned);
+            result["average_left_over_per_month_minor"] = minor(earned - avg);
+            if (earned > 0)
+                result["left_over_share"] =
+                    Json::str(std::to_string(int(std::floor((earned - avg) / earned * 100 + .5))) + "% of income");
+        }
+        result["visual"] = Json::object({{"kind", Json::str("MONTHS")},
+                                         {"months", months},
+                                         {"symbol", Json::str(symbol(h))},
+                                         {"average", number(avg)},
+                                         {"showIncome", Json::boolean(match.name.empty())}});
+    }
+    return result;
+}
+inline Json spending(const Household &h, const vector<Line> &lines, Date now, const string &tool, const Json &args,
+                     Range range, Range previous, Json &scope) {
+    bool compare = tool == "COMPARE_PERIODS", summary = tool == "SPENDING_SUMMARY";
+    string kind = field(args, "kind").sval == "INCOME" ? "INCOME" : "EXPENSE";
+    string by = summary && args.find("groupBy") ? args.at("groupBy").sval : "CATEGORY";
+    auto needle = utf8_casefold(field(args, "filter").sval);
+    auto candidates = resolve(h, needle);
+    Json result = facts();
+    result["periods"] = Json::array({range.json()});
+    scope["filter"] = Json::str(needle);
+    scope["kind"] = Json::str(kind);
+    scope["by"] = Json::str(by);
+    Match match = candidates.empty() ? Match{} : candidates.front();
+    bool explicitMerchant = by == "MERCHANT", merchant = false, complete = true;
+    vector<Group> selected;
+    Money sum = 0;
+    if (summary && (explicitMerchant || (!needle.empty() && utf8_casefold(match.name) != needle))) {
+        Money unused = 0;
+        bool valued = true;
+        auto all = groups(lines, range, kind, {}, "MERCHANT", valued, unused);
+        bool exact = false;
+        for (auto &g : all) {
+            string name = utf8_casefold(g.title);
+            if (!needle.empty() && name == needle) {
+                selected = {g};
+                exact = true;
+                break;
+            }
+            bool stems = !explicitMerchant || needle.find_first_of("\xd0\xd1") != string::npos;
+            if (needle.empty() ? g.amount != 0 || !g.valued
+                : stems        ? matches(name, needle)
+                               : name.find(needle) != string::npos)
+                selected.push_back(g);
+        }
+        merchant =
+            exact || candidates.empty() || (explicitMerchant && candidates.size() == 1 && match.source != "category");
+        if (!merchant && candidates.size() == 1 && match.source == "category" && utf8_casefold(match.name) != needle) {
+            auto starts = [&](const string &title) {
+                for (auto &w : words(utf8_casefold(title)))
+                    if (w.find(needle) == 0)
+                        return true;
+                return false;
+            };
+            bool latin = explicitMerchant &&
+                         std::all_of(needle.begin(), needle.end(), [](unsigned char c) { return std::isalpha(c); });
+            if (!starts(match.name) && (icontains_utf8(match.name, needle) || latin)) {
+                selected.erase(
+                    std::remove_if(selected.begin(), selected.end(), [&](const Group &g) { return !starts(g.title); }),
+                    selected.end());
+                merchant = latin || !selected.empty();
+            }
+        }
+        if (merchant) {
+            by = "MERCHANT";
+            if (!needle.empty() && selected.empty()) {
+                result["error"] = Json::str("FILTER_NOT_FOUND");
+                return result;
+            }
+            match = {"merchant", !needle.empty() && selected.size() == 1 ? selected.front().title : ""};
+            for (const auto &g : selected) {
+                sum += g.amount;
+                complete &= g.valued;
+            }
+        }
+    }
+    if (!merchant) {
+        if (candidates.size() > 1) {
+            vector<string> names;
+            for (const auto &c : candidates)
+                names.push_back(c.name + " (" + c.source + ")");
+            return ambiguous(result, names);
+        }
+        if (!needle.empty() && candidates.empty()) {
+            result["error"] = Json::str("FILTER_NOT_FOUND");
+            return result;
+        }
+        if (explicitMerchant)
+            by = "CATEGORY";
+    }
+    scope["by"] = Json::str(by);
+    scope["source"] = Json::str(match.source);
+    if (!match.name.empty()) {
+        result["names"] = Json::array({Json::str(match.name)});
+        scope["filter"] = Json::str(match.name);
+    }
+    if (tool == "SPENDING_TREND")
+        return trend(h, lines, now, match, result);
+    if (!merchant)
+        selected = groups(lines, range, kind, match, by, complete, sum);
+    if (!complete)
+        return unvalued();
+    result["kind"] = Json::str(utf8_casefold(kind));
+    if (compare) {
+        Money prior = 0;
+        auto before = groups(lines, previous, kind, match, by, complete, prior);
+        if (!complete)
+            return unvalued();
+        result["periods"].aval.push_back(previous.json());
+        result["current_minor"] = minor(sum);
+        result["previous_minor"] = minor(prior);
+        result["change_minor"] = minor(sum - prior);
+        auto percent = prior > 0 ? Money(std::floor(double(sum - prior) / prior * 100 + .5)) : 0;
+        string digits = std::to_string(std::abs(percent));
+        for (int i = int(digits.size()) - 3; i > 0; i -= 3)
+            digits.insert(i, ",");
+        result["change_percent"] = Json::str(prior > 0 ? (percent > 0   ? "+"
+                                                          : percent < 0 ? "-"
+                                                                        : "") +
+                                                             digits + "%"
+                                                       : "n/a");
+        if (match.name.empty()) {
+            for (auto &g : before) {
+                auto it = std::find_if(selected.begin(), selected.end(),
+                                       [&](const Group &other) { return other.title == g.title; });
+                if (it == selected.end())
+                    selected.push_back({g.title, -g.amount});
+                else
+                    it->amount -= g.amount;
+            }
+            std::stable_sort(selected.begin(), selected.end(),
+                             [](const Group &a, const Group &b) { return std::abs(a.amount) > std::abs(b.amount); });
+            for (const auto &g : selected)
+                if (g.amount && result.at("rows").aval.size() < 4)
+                    result["rows"].aval.push_back(
+                        Json::object({{"category", Json::str(g.title.empty() ? localized(h, "CATEGORY") : g.title)},
+                                      {"change_minor", minor(g.amount)}}));
+        }
+        return result;
+    }
+    if (merchant && !needle.empty())
+        result["group_by"] = Json::str("MERCHANT");
+    result["total_minor"] = minor(sum);
+    if (selected.empty())
+        result["note"] = Json::str("NO_MATCHING_TRANSACTIONS");
+    Json visual = amounts(h);
+    visual["total"] = Json::integer(sum);
+    for (auto &g : selected) {
+        string title = trim(g.title);
+        if (title.empty())
+            title = localized(h, by);
+        result["rows"].aval.push_back(Json::object({{"name", Json::str(title)}, {"amount_minor", minor(g.amount)}}));
+        visual["rows"].aval.push_back(visual_row(title, g.amount));
+    }
+    if (selected.size() > 1 || (by == "CATEGORY" && !selected.empty()))
+        result["visual"] = visual;
+    if (by == "CATEGORY" && kind == "EXPENSE" && needle.empty() && field(args, "period").sval == "THIS_MONTH" &&
+        sum > 0 && !selected.empty() && selected.front().amount > 0 && selected.front().amount <= sum)
+        result["topCategoryShare"] = number(double(selected.front().amount) / sum);
+    return result;
+}
+}

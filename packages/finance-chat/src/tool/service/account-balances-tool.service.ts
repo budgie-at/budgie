@@ -16,6 +16,7 @@ import {
 } from '../constant/finance-tool-text.constant';
 import { buildAssetTotals } from '../utils/build-asset-totals.util';
 
+import { FinanceChatHostConfig } from './finance-chat-host-config.service';
 import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
@@ -25,6 +26,7 @@ import type { BalanceAccountInterface } from '@budgie/contracts';
 export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()('@budgie/finance-chat/AccountBalancesTool', {
     make: Effect.gen(function* () {
         const balanceQuery = yield* FinanceBalanceQuery;
+        const { observeTool } = yield* FinanceChatHostConfig;
         const toolContextService = yield* FinanceToolContextService;
 
         const buildRow = (account: BalanceAccountInterface, context: FinanceToolContextInterface) => {
@@ -84,7 +86,17 @@ export class AccountBalancesTool extends Context.Service<AccountBalancesTool>()(
                     periods: [],
                     resolvedNames: [],
                     note: isNotEmptyArray(accounts) ? null : FINANCE_TOOL_NOTE.NO_ACCOUNTS,
-                    visual: null
+                    visual: null,
+                    ...(isDefined(observeTool) &&
+                        !missingRate && {
+                            balanceSnapshot: {
+                                now: context.now,
+                                currencyCode: context.currencyCode,
+                                language: context.language,
+                                accounts,
+                                netWorth
+                            }
+                        })
                 };
 
                 return result;

@@ -1,0 +1,208 @@
+#pragma once
+#include "budgie/ledger_spending.hpp"
+
+namespace budgie::ledger {
+inline string month_name(Date d) {
+    static constexpr const char *names[] = {"January", "February", "March",     "April",   "May",      "June",
+                                            "July",    "August",   "September", "October", "November", "December"};
+    return names[d.month - 1];
+}
+inline string label(Range range) {
+    auto a = Date::from(range.first), b = Date::from(range.last);
+    auto short_day = [](Date d) { return month_name(d).substr(0, 3) + " " + std::to_string(d.day); };
+    string value = short_day(a);
+    if (a.year != b.year)
+        value += ", " + std::to_string(a.year);
+    if (range.first != range.last)
+        value += " – " + (a.month == b.month && a.year == b.year ? std::to_string(b.day) : short_day(b));
+    return value + ", " + std::to_string(b.year);
+}
+struct Actual {
+    Money income = 0, expense = 0;
+    bool valued = true, active = false;
+    Money savings() const { return income - expense; }
+};
+inline Json insight(const Household &h, const vector<Line> &lines, Date now, const string &tool, const Json &args,
+                    const Json &request, Range current, Range prior) {
+    auto notice = [](const string &text) {
+        Json result = facts();
+        result["insightText"] = Json::str(text);
+        return result;
+    };
+    auto clarify = notice("Please ask the full question again with the month or months. For a spending cut, include "
+                          "one category and the percentage to reduce it by.");
+    auto incomplete = notice("Some amounts could not be valued. I can’t calculate savings reliably.");
+    auto kind = field(request, "kind").sval;
+    if (field(request, "today").sval != now.iso() || field(args, "kind").sval == "INCOME")
+        return clarify;
+    auto actual = [&](Range range) {
+        Actual a;
+        for (auto &line : lines)
+            if (range.contains(line.day)) {
+                a.active = true;
+                a.valued &=
+                    line.account->currency.empty() || line.account->currency == h.currency || line.tx->rate > 0 ||
+                    (!line.tx->splits.empty() &&
+                     std::all_of(line.tx->splits.begin(), line.tx->splits.end(), [](auto &s) { return s.rate > 0; }));
+                (line.tx->kind == "EXPENSE" ? a.expense : a.income) += line.net;
+            }
+        return a;
+    };
+    auto money = [&](Money amount, bool sign = false) {
+        Money cents = std::abs(amount) / cent;
+        string integer = std::to_string(cents / 100);
+        for (int i = int(integer.size()) - 3; i > 0; i -= 3)
+            integer.insert(i, ",");
+        return (amount < 0           ? "-"
+                : sign && amount > 0 ? "+"
+                                     : "") +
+               symbol(h) + integer + "." + std::to_string(100 + cents % 100).substr(1);
+    };
+    Json result = facts(), visual = amounts(h);
+    visual["currencyCode"] = Json::str(h.currency);
+    auto row = [&](const string &title, Money value, bool sign = false) {
+        auto item = visual_row(title, value);
+        item["formatted"] = Json::str(money(value, sign));
+        visual["rows"].aval.push_back(item);
+    };
+    if (tool == "SPENDING_TREND") {
+        if (kind != "HISTORY" || args.find("filter"))
+            return clarify;
+        current.last = now.serial();
+        string heading = "Actual savings (income minus spending)\n" + label(current) + " · " + h.currency;
+        if (field(request, "afterCut").bval)
+            heading += "\nExcludes the hypothetical cut.";
+        string text = heading;
+        Json points = Json::array();
+        for (int m = -5; m <= 0; ++m) {
+            auto range = month_range(now, m);
+            bool partial = range.last > now.serial();
+            if (partial)
+                range.last = now.serial();
+            auto data = actual(range);
+            if (!data.valued)
+                return incomplete;
+            auto date = Date::from(range.first);
+            string title = month_name(date) + " " + std::to_string(date.year) + (partial ? " (month to date)" : "");
+            text += "\n" + title + " · " + (data.active ? money(data.savings()) : "No activity recorded");
+            if (data.active)
+                points.aval.push_back(Json::object({{"date", Json::str(date.iso())},
+                                                    {"label", Json::str(title)},
+                                                    {"amount", Json::integer(data.savings())},
+                                                    {"formatted", Json::str(money(data.savings()))},
+                                                    {"partial", Json::boolean(partial)}}));
+        }
+        if (!points.aval.empty())
+            result["periods"] = Json::array({current.json()});
+        if (points.aval.size() == 6)
+            result["visual"] = Json::object({{"kind", Json::str("SAVINGS")},
+                                             {"symbol", Json::str(symbol(h))},
+                                             {"summary", Json::str(heading)},
+                                             {"points", points}});
+        result["insightText"] = Json::str(text);
+        return result;
+    }
+    if (tool == "SPENDING_SUMMARY") {
+        auto percent = field(request, "percent").ival;
+        auto filter = utf8_casefold(field(args, "filter").sval);
+        current.last = std::min(current.last, now.serial());
+        if (kind != "CUT" || percent < 1 || percent > 100 || filter.empty() ||
+            (args.find("groupBy") && args.at("groupBy").sval != "CATEGORY") || current.first > current.last ||
+            Date::from(current.first).day != 1 ||
+            current.last != std::min(month_range(Date::from(current.first)).last, now.serial()))
+            return clarify;
+        auto found = resolve(h, filter);
+        if (found.size() != 1 || found.front().source != "category" || utf8_casefold(found.front().name) != filter)
+            return notice(
+                "I couldn’t identify one expense category. Repeat the question with the exact category name.");
+        string name = found.front().name;
+        Money selected = 0;
+        for (auto &line : lines)
+            if (current.contains(line.day) && line.tx->kind == "EXPENSE") {
+                if (utf8_casefold(trim(line.tx->title)) == filter)
+                    return notice(
+                        "That name matches both a merchant and an expense category. I can’t calculate this cut.");
+                if (line.category == name)
+                    selected += line.net;
+            }
+        auto data = actual(current);
+        if (!data.valued)
+            return incomplete;
+        if (selected <= 0)
+            return notice(label(current) + "\n" + name + "\nNo net spending to reduce.");
+        Money reduction = std::llround(double(selected / cent) * percent / 100) * cent, net = data.savings(),
+              projected = net + reduction;
+        string scenario = std::to_string(percent) + "% less spending on " + name + ", all else unchanged.";
+        string text =
+            reduction
+                ? "You would save " + money(reduction) + " more, bringing net savings to " + money(projected) + "."
+                : "After rounding, the cut would add " + money(0) + ". Net savings would stay at " + money(net) + ".";
+        result["insightText"] =
+            Json::str(text + "\n" + scenario + "\n\n" + label(current) + "\nOriginal category spending · " +
+                      money(selected) + "\nActual savings · " + money(net));
+        result["names"] = Json::array({Json::str(name)});
+        result["periods"] = Json::array({current.json()});
+        visual["tableSummary"] = Json::str(scenario + "\n" + label(current) + " · " + h.currency);
+        row("Original category spending", selected);
+        row("Actual savings", net);
+        row("Additional savings", reduction, true);
+        row("Hypothetical savings", projected);
+        result["visual"] = visual;
+        return result;
+    }
+    if ((kind != "CHANGE" && kind != "NOTABLE") || args.find("filter") || current.unit != 1 || prior.unit != 1 ||
+        current.first == prior.first || current.last > now.serial() || prior.last > now.serial())
+        return clarify;
+    auto a = actual(current), b = actual(prior);
+    if (!a.valued || !b.valued)
+        return incomplete;
+    if (!a.active || !b.active)
+        return notice(string("No comparison possible. No income or spending recorded") +
+                      (a.active ? "" : "\n" + label(current)) + (b.active ? "" : "\n" + label(prior)));
+    Money income = a.income - b.income, expense = a.expense - b.expense, delta = income - expense;
+    bool deficit = a.savings() < 0 || b.savings() < 0,
+         unequal = current.last - current.first != prior.last - prior.first;
+    bool same = current.incomplete && !unequal && Date::from(prior.first).shift(1).serial() == current.first;
+    auto change = [&](Money n) {
+        return n ? (n > 0 ? " rose by " : " fell by ") + money(std::abs(n)) : string(" was unchanged");
+    };
+    string text = !income && !expense ? "Net savings, income and spending were unchanged"
+                  : !delta            ? "Net savings stayed the same"
+                  : deficit           ? "Net savings" + change(delta)
+                                      : "You saved " + money(std::abs(delta)) + (delta > 0 ? " more" : " less");
+    if (same)
+        text += deficit || !delta ? " compared with the same period last month" : " than at this point last month";
+    if (income || expense)
+        text += ". Income" + change(income) + " and spending" + change(expense);
+    text += ".\n\nSavings\n" + label(current) + " · " + money(a.savings()) + "\n" + label(prior) + " · " +
+            money(b.savings());
+    string length = unequal ? "\nThe periods cover different numbers of days." : "";
+    text += length;
+    Json scope = Json::object();
+    auto movers = spending(h, lines, now, tool, args, current, prior, scope);
+    if (!field(movers, "rows").aval.empty())
+        text += "\n\nLargest spending changes by category";
+    for (auto &item : field(movers, "rows").aval)
+        text += "\n" + item.at("category").sval + " · " + money(item.at("change_minor").ival * cent, true);
+    if (kind == "NOTABLE") {
+        auto purchase = find_transactions(h, lines, Json::object({{"largest", Json::boolean(true)}}), current);
+        for (auto &item : field(purchase, "rows").aval) {
+            auto d = Date::parse(item.at("date").sval);
+            text += "\nLargest purchase after refunds (included in spending)\n" + month_name(d) + " " +
+                    std::to_string(d.day) + ", " + std::to_string(d.year) + " · " + item.at("title").sval + " · " +
+                    money(item.at("amount_minor").ival * cent);
+        }
+    } else {
+        visual["tableSummary"] = Json::str("Savings · " + h.currency + length);
+        row(label(current), a.savings());
+        row(label(prior), b.savings());
+        row("Change in savings", delta, true);
+        row("Change in income", income, true);
+        row("Change in spending", expense, true);
+        result["visual"] = visual;
+    }
+    result["periods"] = Json::array({current.json(), prior.json()});
+    result["insightText"] = Json::str(text);
+    return result;
+}
+}

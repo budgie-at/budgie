@@ -15,6 +15,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isString } 
 
 import { UNVALUED_ACCOUNTS_RESULT } from '../../tool/constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
+import { FinanceChatHostConfig } from '../../tool/service/finance-chat-host-config.service';
 import { formatFinanceResult } from '../../tool/utils/format-finance-result.util';
 import { formatFinanceStarterAnswer } from '../../tool/utils/format-finance-starter-answer.util';
 import { FINANCE_CHAT_LANGUAGE_NAME } from '../constant/finance-chat-language-name.constant';
@@ -27,6 +28,7 @@ import { FINANCE_TABLE_CLARIFICATION } from '../constant/finance-table-clarifica
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
+import { FinanceToolRejectionEnum } from '../enum/finance-tool-rejection.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
@@ -42,6 +44,7 @@ import { resolveFinanceTableRequest } from '../utils/resolve-finance-table-reque
 import { FinanceChatModel } from './finance-chat-model.service';
 import { FinanceToolset } from './finance-toolset.service';
 
+import type { FinanceToolObservationInterface } from '../../tool/interface/finance-tool-observation.interface';
 import type { FinanceInsightKindEnum } from '../enum/finance-insight-kind.enum';
 import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.interface';
 import type { FinanceChatError } from '../interface/finance-chat-error.type';
@@ -60,6 +63,9 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
     make: Effect.gen(function* () {
         const model = yield* FinanceChatModel;
         const definitions = yield* FinanceToolset;
+        const layerScope = yield* Effect.scope;
+        const hostConfig = yield* Effect.serviceOption(FinanceChatHostConfig);
+        const observeTool = Option.getOrUndefined(hostConfig)?.observeTool;
 
         const scenarioClarification = {
             [LanguageEnum.EN]: currency =>
@@ -254,6 +260,34 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             ];
         };
 
+        const observeCall = (ask: FinanceChatAskInterface) =>
+            Effect.fnUntraced(function* (
+                tool: string,
+                input: FinanceToolObservationInterface['input'],
+                result: FinanceToolObservationInterface['result']
+            ) {
+                if (isDefined(observeTool) && (isString(result) || isDefined(result.balanceSnapshot))) {
+                    const insight = yield* FinanceInsightRequest;
+                    const { question, today, baseCurrency, baseCurrencySymbol } = ask;
+
+                    yield* Effect.forkIn(
+                        Effect.suspend(() =>
+                            observeTool({
+                                tool,
+                                input,
+                                result,
+                                question,
+                                today,
+                                baseCurrency,
+                                insight,
+                                ...(isDefined(baseCurrencySymbol) && { baseCurrencySymbol })
+                            })
+                        ),
+                        layerScope
+                    );
+                }
+            });
+
         const runAttempt = (
             request: FinanceChatRequestInterface,
             input: FinanceChatAskInterface,
@@ -263,6 +297,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 Effect.gen(function* () {
                     const decodeFailures = yield* Ref.make(0);
                     const language = input.language ?? LanguageEnum.EN;
+                    const observe = observeCall(input);
                     const execute: FinanceToolExecutor = Effect.fnUntraced(function* (name: string, argumentsJson: string) {
                         const definition = definitionsByName.get(name);
                         const requiredTool = yield* Ref.get(rejectedScenario);
@@ -274,6 +309,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         const rejection = rejectArguments(decodeFailures, Option.fromNullishOr(definition?.name));
 
                         if (!isDefined(definition)) {
+                            yield* observe(name, { arguments: {} }, FinanceToolRejectionEnum.UNKNOWN_TOOL);
+
                             return yield* rejection;
                         }
 
@@ -284,6 +321,8 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         const raw = decodeJson(isNotEmptyString(argumentsJson.trim()) ? argumentsJson : '{}');
 
                         if (Option.isNone(raw)) {
+                            yield* observe(tool, { argumentsJson }, FinanceToolRejectionEnum.INVALID_ARGUMENTS);
+
                             return yield* rejection;
                         }
 
@@ -291,6 +330,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
                         if (!hasSupportedFinanceScenario(tool, normalized, input)) {
                             yield* Ref.set(rejectedScenario, tool);
+                            yield* observe(tool, { arguments: normalized }, FinanceToolRejectionEnum.UNSUPPORTED_SCENARIO);
 
                             return yield* rejection;
                         }
@@ -298,6 +338,12 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         const outcome = yield* definition.run(normalized).pipe(
                             Effect.asSome,
                             Effect.catchTag('SchemaError', () => Effect.succeedNone)
+                        );
+
+                        yield* observe(
+                            tool,
+                            { arguments: normalized },
+                            Option.getOrUndefined(outcome) ?? FinanceToolRejectionEnum.INVALID_ARGUMENTS
                         );
 
                         if (Option.isNone(outcome)) {
