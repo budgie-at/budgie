@@ -1,4 +1,4 @@
-import { AccountTypeEnum, convertToMicroUnits, LanguageEnum } from '@budgie/contracts';
+import { LanguageEnum } from '@budgie/contracts';
 import { FinanceChatToolEnum, FinanceToolRejectionEnum } from '@budgie/finance-chat';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -8,12 +8,37 @@ import * as Schema from 'effect/Schema';
 import { NativeCallError } from '../src/@generic/error/native-call.error';
 import { FinanceEngineNative } from '../src/finance-chat/service/finance-engine-native.service';
 import { FinanceEngineService } from '../src/finance-chat/service/finance-engine.service';
+import { FinanceHouseholdService } from '../src/finance-chat/service/finance-household.service';
+import { compareFinanceFacts } from '../src/finance-chat/utils/compare-finance-facts.util';
+import { prepareFinanceComparison } from '../src/finance-chat/utils/prepare-finance-comparison.util';
 
+import { inertDbLayer } from './fixture/inert-db-layer';
+
+import type { FinanceHousehold } from '../src/finance-chat/interface/finance-household.type';
 import type { FinanceToolObservationInterface } from '@budgie/finance-chat';
 
-const observation: FinanceToolObservationInterface = {
+const household: FinanceHousehold = {
+    currency: 'EUR',
+    symbol: '€',
+    locale: LanguageEnum.EN,
+    showCents: true,
+    runwayCrypto: false,
+    dayFraction: 0,
+    accounts: [],
+    categories: [],
+    parents: {},
+    tags: [],
+    transactions: [],
+    budgets: [],
+    recurring: [],
+    forecast: []
+};
+const call: FinanceToolObservationInterface = {
     tool: FinanceChatToolEnum.ACCOUNT_BALANCES,
     input: { arguments: {} },
+    direct: false,
+    language: null,
+    clock: new Date(2026, 11, 17, 23),
     question: 'Net worth?',
     today: '2026-12-17',
     baseCurrency: 'EUR',
@@ -21,140 +46,71 @@ const observation: FinanceToolObservationInterface = {
     insight: null,
     result: {
         summary: [{ key: 'net_worth', value: '-€3.21' }],
-        rows: [],
+        rows: [
+            [
+                { key: 'name', value: '€4.00' },
+                { key: 'balance', value: '-€3.21' }
+            ]
+        ],
         resolvedPeriod: null,
         periods: [],
         resolvedNames: [],
         note: null,
-        visual: null,
-        balanceSnapshot: {
-            currencyCode: 'EUR',
-            language: LanguageEnum.DE,
-            now: new Date(2026, 11, 17, 23),
-            netWorth: convertToMicroUnits(-3.21),
-            accounts: [
-                {
-                    type: AccountTypeEnum.DEBT,
-                    isActive: true,
-                    isSharedByOther: false,
-                    includeInNetWorth: true,
-                    convertedBalance: convertToMicroUnits(-3.21)
-                },
-                {
-                    type: AccountTypeEnum.BANK,
-                    isActive: false,
-                    isSharedByOther: true,
-                    includeInNetWorth: false,
-                    convertedBalance: convertToMicroUnits(10)
-                }
-            ]
-        }
+        visual: null
     }
 };
-
 const facts = {
-    tool: observation.tool,
+    tool: call.tool,
     aggregation: 'NET_WORTH',
     currency: 'EUR',
-    asOf: observation.today,
-    accounts: ['0'],
+    asOf: call.today,
+    accounts: [],
     resolvedPeriod: null,
     names: [],
     periods: [],
-    net_worth_minor: -321
+    net_worth_minor: -321,
+    rows: [{ name: '€4.00', balance_minor: -321 }]
 };
-const rejection = { tool: observation.tool, rejection: FinanceToolRejectionEnum.INVALID_ARGUMENTS };
-const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
-const compare = (native: FinanceEngineNative['Service'], call = observation) =>
-    Effect.flatMap(FinanceEngineService, engine => engine.compareTool(call)).pipe(
-        Effect.provide(FinanceEngineService.layer.pipe(Layer.provide(Layer.succeed(FinanceEngineNative, native))))
-    );
 
 describe('finance engine shadow', () => {
-    it.effect('uses normalized arguments, caller context and anonymous base-currency minor units', () =>
+    it.effect('checks the complete balance facts, scope, rows, rejection and unexpected keys', () =>
         Effect.gen(function* () {
-            const matches = yield* compare(request =>
-                Effect.gen(function* () {
-                    const payload = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(request).pipe(Effect.orDie);
+            const { request, expected } = prepareFinanceComparison(call, household);
+            const projected = yield* Schema.decodeUnknownEffect(Schema.JsonObject)(expected);
 
-                    expect(payload).toEqual({
-                        action: { tool: FinanceChatToolEnum.ACCOUNT_BALANCES, arguments: {} },
-                        context: {
-                            question: observation.question,
-                            baseCurrency: 'EUR',
-                            baseCurrencySymbol: '€',
-                            clock: observation.today,
-                            insight: null
-                        },
-                        household: {
-                            id: 'shadow',
-                            locale: 'de',
-                            accounts: [
-                                { name: '0', type: 'debt', active: true, owned: true, in_net_worth: true, balance_minor: -321 },
-                                { name: '1', type: 'bank', active: false, owned: false, in_net_worth: false, balance_minor: 1000 }
-                            ],
-                            transactions: [],
-                            budgets: [],
-                            recurring: []
-                        }
-                    });
-
-                    return encode(facts);
-                })
-            );
-
-            expect(matches).toBe(true);
+            expect(request.context.clock).toMatch(/^2026-12-17T23:/u);
+            expect(projected).toEqual(facts);
+            expect(compareFinanceFacts(projected, facts, household)).toEqual([]);
+            for (const [key, value] of Object.entries(facts)) {
+                expect(compareFinanceFacts(projected, { ...facts, [key]: [value] }, household)).toEqual([key]);
+            }
+            expect(compareFinanceFacts(projected, { ...facts, 'private title': 1 }, household)).toEqual(['unexpected']);
+            const rejected = prepareFinanceComparison({ ...call, result: FinanceToolRejectionEnum.INVALID_ARGUMENTS }, household);
+            expect(rejected.expected).toEqual({ tool: call.tool, rejection: 'INVALID_ARGUMENTS', error: 'INVALID_ARGUMENTS' });
         })
     );
 
-    it.effect.each([
-        { net_worth_minor: -320 },
-        { accounts: ['1'] },
-        { asOf: '2026-12-18' },
-        { currency: 'USD' },
-        { aggregation: 'TOTAL' },
-        { resolvedPeriod: 'LAST_MONTH' },
-        { periods: [['2026-12-01', observation.today]] },
-        { names: ['Other'] }
-    ])('detects changed facts or scope %j', difference =>
-        Effect.gen(function* () {
-            expect(yield* compare(() => Effect.succeed(encode({ ...facts, ...difference })))).toBe(false);
+    it.effect('compares localized insight amounts even when prose differs', () =>
+        Effect.sync(() => {
+            const expected = { insightText: 'Restbetrag -€1.234,56' };
+            const locale = { ...household, locale: LanguageEnum.DE };
+
+            expect(compareFinanceFacts(expected, { insightText: 'Remaining -€1,234.56' }, locale)).toEqual([]);
+            expect(compareFinanceFacts(expected, { insightText: 'Remaining -€1,234.55' }, locale)).toEqual(['insightText']);
         })
-    );
-
-    it.effect('distinguishes rejection from an accepted call in both directions', () =>
-        Effect.gen(function* () {
-            const invalid: FinanceToolObservationInterface = {
-                ...observation,
-                result: FinanceToolRejectionEnum.INVALID_ARGUMENTS,
-                input: { argumentsJson: '{' }
-            };
-
-            expect(yield* compare(() => Effect.succeed(encode(rejection)), invalid)).toBe(true);
-            expect(yield* compare(() => Effect.succeed(encode(facts)), invalid)).toBe(false);
-            expect(yield* compare(() => Effect.succeed(encode(rejection)))).toBe(false);
-            expect(
-                yield* compare(() => Effect.succeed(encode(rejection)), {
-                    ...invalid,
-                    result: FinanceToolRejectionEnum.UNSUPPORTED_SCENARIO
-                })
-            ).toBe(false);
-        })
-    );
-
-    it.effect.each(['{', '{}', encode({ ...facts, net_worth_minor: 1.5 }), encode({ ...facts, net_worth_minor: '-321' })])(
-        'rejects invalid facts %s',
-        response =>
-            Effect.gen(function* () {
-                expect(yield* Effect.flip(compare(() => Effect.succeed(response)))).toMatchObject({ _tag: 'SchemaError' });
-            })
     );
 
     it.effect('preserves a native failure for the app edge', () =>
         Effect.gen(function* () {
             const failure = NativeCallError.make({ cause: new Error('Unavailable') });
+            const engine = yield* FinanceEngineService.make.pipe(
+                Effect.provide([
+                    Layer.succeed(FinanceEngineNative, () => Effect.fail(failure)),
+                    Layer.succeed(FinanceHouseholdService, { snapshot: () => Effect.succeed(household) })
+                ])
+            );
 
-            expect(yield* Effect.flip(compare(() => Effect.fail(failure)))).toBe(failure);
-        })
+            expect(yield* Effect.flip(engine.compareTool(call))).toBe(failure);
+        }).pipe(Effect.provide(inertDbLayer))
     );
 });

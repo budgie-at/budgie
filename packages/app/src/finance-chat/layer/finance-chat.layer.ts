@@ -38,10 +38,7 @@ const financeChatHostConfigLayer = isDefined(nativeModule)
           Effect.map(FinanceEngineService, engine => ({
               ...hostConfig,
               observeTool: (observation: FinanceToolObservationInterface) =>
-                  engine.compareTool(observation).pipe(
-                      Effect.flatMap(matches => (matches ? Effect.void : Effect.logWarning('Finance tool shadow mismatch'))),
-                      Effect.catchCause(() => Effect.logWarning('Finance tool shadow comparison failed'))
-                  )
+                  engine.compareTool(observation).pipe(Effect.catchCause(() => Effect.logWarning('Finance tool shadow comparison failed')))
           }))
       ).pipe(
           Layer.provide(FinanceEngineService.layer),

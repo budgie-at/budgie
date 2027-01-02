@@ -452,6 +452,7 @@ export type { RunwaySeriesRowInterface } from './runway/interface/runway-series-
 export type { RunwayDriverSeriesRowInterface } from './runway/interface/runway-driver-series-row.interface';
 
 export { LIQUID_ACCOUNT_TYPES } from './account/constant/liquid-account-types.constant';
+export { buildConversionRateSql } from './@generic/utils/build-conversion-rate-sql.util';
 export { getExchangeRateWithHistoricalFallbackSql } from './@generic/utils/get-exchange-rate-sql.util';
 export { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from './account/constant/bank-authoritative-account-types.constant';
 export { CRYPTO_ACCOUNT_TYPES } from './account/constant/crypto-account-types.constant';

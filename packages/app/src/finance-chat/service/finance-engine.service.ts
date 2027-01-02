@@ -1,81 +1,51 @@
-import { convertFromMicroUnits } from '@budgie/contracts';
-import { format } from 'date-fns/format';
+import { FinanceChatToolEnum } from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
+import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import { isDefined, isString } from '@rnw-community/shared';
+import { isEmptyArray } from '@rnw-community/shared';
+
+import { compareFinanceFacts } from '../utils/compare-finance-facts.util';
+import { prepareFinanceComparison } from '../utils/prepare-finance-comparison.util';
 
 import { FinanceEngineNative } from './finance-engine-native.service';
+import { FinanceHouseholdService } from './finance-household.service';
 
 import type { FinanceToolObservationInterface } from '@budgie/finance-chat';
 
 export class FinanceEngineService extends Context.Service<FinanceEngineService>()('@budgie/app/FinanceEngineService', {
     make: Effect.gen(function* () {
         const runTool = yield* FinanceEngineNative;
+        const households = yield* FinanceHouseholdService;
         const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-        const outcome = Schema.Union([
-            Schema.Struct({ tool: Schema.String, rejection: Schema.String }),
-            Schema.Struct({ tool: Schema.String, accepted: Schema.Literal(true) }),
-            Schema.Struct({
-                tool: Schema.String,
-                aggregation: Schema.String,
-                currency: Schema.String,
-                asOf: Schema.String,
-                accounts: Schema.Array(Schema.String),
-                resolvedPeriod: Schema.NullOr(Schema.String),
-                periods: Schema.Array(Schema.Unknown),
-                names: Schema.Array(Schema.String),
-                net_worth_minor: Schema.Int
-            })
-        ]);
-        const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(outcome), { onExcessProperty: 'error' });
-        const equivalent = Schema.toEquivalence(outcome);
-        const minorUnits = (amount: number) => Math.round(convertFromMicroUnits(amount) * 100);
+        const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));
+        const tools = new Set<string>(Object.values(FinanceChatToolEnum));
 
         return {
             compareTool: Effect.fn('FinanceEngineService.compareTool')(function* (observation: FinanceToolObservationInterface) {
-                const { tool, input, question, today, baseCurrency, baseCurrencySymbol, insight, result } = observation;
-                const snapshot = isString(result) ? null : result.balanceSnapshot;
-                const accounts = (snapshot?.accounts ?? []).map((account, index) => ({
-                    name: String(index),
-                    type: account.type.toLowerCase(),
-                    active: account.isActive,
-                    owned: !account.isSharedByOther,
-                    in_net_worth: account.includeInNetWorth,
-                    balance_minor: minorUnits(account.convertedBalance)
-                }));
-                const request = yield* encode({
-                    action: { tool, ...input },
-                    context: { question, baseCurrency, baseCurrencySymbol: baseCurrencySymbol ?? null, clock: today, insight },
-                    household: { id: 'shadow', locale: snapshot?.language, accounts, transactions: [], budgets: [], recurring: [] }
-                });
-                const actual = yield* runTool(request).pipe(Effect.flatMap(decode));
+                const [snapshotTime, household] = yield* Effect.timed(households.snapshot(observation.clock, observation.language));
+                const { request, expected } = prepareFinanceComparison(observation, household);
+                const [engineTime, actual] = yield* encode(request).pipe(Effect.flatMap(runTool), Effect.flatMap(decode), Effect.timed);
+                const projected = yield* Schema.decodeUnknownEffect(Schema.JsonObject)(expected);
+                const differences = compareFinanceFacts(projected, actual, household);
+                const matches = isEmptyArray(differences);
 
-                if (isString(result)) {
-                    return equivalent(actual, { tool, rejection: result });
-                }
-
-                return (
-                    isDefined(snapshot) &&
-                    !isDefined(result.spendingScope) &&
-                    !isDefined(result.insightScope) &&
-                    equivalent(actual, {
-                        tool,
-                        aggregation: 'NET_WORTH',
-                        currency: snapshot.currencyCode,
-                        asOf: format(snapshot.now, 'yyyy-MM-dd'),
-                        accounts: accounts.filter(account => account.owned && account.in_net_worth).map(account => account.name),
-                        resolvedPeriod: result.resolvedPeriod,
-                        periods: result.periods,
-                        names: result.resolvedNames,
-                        net_worth_minor: minorUnits(snapshot.netWorth)
+                yield* (matches ? Effect.logDebug('Finance tool shadow match') : Effect.logWarning('Finance tool shadow mismatch')).pipe(
+                    Effect.annotateLogs({
+                        tool: tools.has(observation.tool) ? observation.tool : 'UNKNOWN',
+                        snapshotMs: Duration.toMillis(snapshotTime),
+                        engineMs: Duration.toMillis(engineTime),
+                        transactionCount: household.transactions.length,
+                        ...(!matches && { differences })
                     })
                 );
             })
         };
     })
 }) {
-    static readonly layer = Layer.effect(FinanceEngineService, FinanceEngineService.make);
+    static readonly layer = Layer.effect(FinanceEngineService, FinanceEngineService.make).pipe(
+        Layer.provide(FinanceHouseholdService.layer)
+    );
 }

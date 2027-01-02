@@ -2,7 +2,6 @@ import type { FinanceToolRejectionEnum } from '../../engine/enum/finance-tool-re
 import type { FinanceChatAskInterface } from '../../engine/interface/finance-chat-ask.interface';
 import type { FinanceInsightRequestType } from '../../engine/interface/finance-insight-request.type';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
-
 import type { LanguageEnum } from '@budgie/contracts';
 
 export interface FinanceToolObservationInterface extends Pick<

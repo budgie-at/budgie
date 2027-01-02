@@ -1,0 +1,327 @@
+import { BudgetRepository, getInclusiveEnd } from '@budgie/budget';
+import {
+    AccountEntityTable,
+    BudgetKindEnum,
+    CategoryEntityTable,
+    CRYPTO_ACCOUNT_TYPES,
+    Db,
+    DefaultCategoryTranslationEntityTable,
+    InstrumentEntityTable,
+    InstrumentRepository,
+    InstrumentTypeEnum,
+    RecurringSeriesKindEnum,
+    SettingsRepository,
+    TagEntityTable,
+    TransactionEntityTable,
+    TransactionEntryEntityTable,
+    TransactionEntryTypeEnum,
+    TransactionTagsEntityTable,
+    TransactionTypeEnum,
+    buildCategoryTranslationJoinCondition,
+    buildConversionRateSql,
+    buildSpendingEntryCondition,
+    getExchangeRateWithHistoricalFallbackSql,
+    PERSONAL_SYNC_ZONE,
+    transactionFilters
+} from '@budgie/contracts';
+import { RecurringService } from '@budgie/recurring';
+import { addDays } from 'date-fns/addDays';
+import { eachMonthOfInterval } from 'date-fns/eachMonthOfInterval';
+import { format } from 'date-fns/format';
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+
+import { groupBy } from '../../@generic/utils/group-by.util';
+import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
+import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
+
+import type { BudgetCommittedSourceInterface } from '@budgie/budget';
+import type { LanguageEnum } from '@budgie/contracts';
+
+export class FinanceHouseholdService extends Context.Service<FinanceHouseholdService>()('@budgie/app/FinanceHouseholdService', {
+    make: Effect.gen(function* () {
+        const settingsRepository = yield* SettingsRepository;
+        const instrumentRepository = yield* InstrumentRepository;
+        const balances = yield* BalanceQueryService;
+        const budgets = yield* BudgetRepository;
+        const projections = yield* BudgetProjectionService;
+        const recurring = yield* RecurringService;
+        const day = (date: Date) => format(date, 'yyyy-MM-dd');
+        const category = (id: number | null) => (isDefined(id) ? `c${id}` : '');
+        const source = (value: BudgetCommittedSourceInterface | null) => (isDefined(value) ? `${value.kind}:${value.id}` : '');
+        const units = new Set([InstrumentTypeEnum.CRYPTO, InstrumentTypeEnum.EQUITY, InstrumentTypeEnum.ETF, InstrumentTypeEnum.FUND]);
+        const currency = alias(InstrumentEntityTable, 'finance_currency');
+        const currencyId = sql.raw('finance_currency.id');
+        const original = alias(TransactionEntityTable, 'finance_original');
+        const entry = TransactionEntryEntityTable;
+        const transaction = TransactionEntityTable;
+
+        const readTransactions = Effect.fnUntraced(function* (baseId: number) {
+            const links = yield* Db.query(db =>
+                db
+                    .select({ id: TransactionTagsEntityTable.transactionId, tag: TransactionTagsEntityTable.tagId })
+                    .from(TransactionTagsEntityTable)
+            );
+            const tags = groupBy(links, link => link.id);
+            const rows = yield* Db.query(db =>
+                db
+                    .select({
+                        id: transaction.id,
+                        title: transaction.title,
+                        comment: transaction.comment,
+                        date: transaction.operatedAt,
+                        kind: transaction.type,
+                        account: entry.accountId,
+                        category: entry.categoryId,
+                        amount: entry.amount,
+                        original: entry.originalTransactionId,
+                        refundDate: original.operatedAt,
+                        type: entry.type,
+                        baseId: entry.baseInstrumentId,
+                        base: entry.baseAmount,
+                        rate: entry.baseExchangeRate
+                    })
+                    .from(transaction)
+                    .innerJoin(entry, eq(entry.transactionId, transaction.id))
+                    .innerJoin(AccountEntityTable, eq(entry.accountId, AccountEntityTable.id))
+                    .leftJoin(original, eq(original.id, entry.originalTransactionId))
+                    .where(
+                        and(
+                            transactionFilters.buildVisibleTransactionCondition(),
+                            transactionFilters.buildNonDebtAccountCondition(),
+                            ne(transaction.type, TransactionTypeEnum.ADJUSTMENT),
+                            or(
+                                and(
+                                    transactionFilters.buildPrimaryLedgerEntryCondition(),
+                                    buildSpendingEntryCondition(),
+                                    or(
+                                        transactionFilters.buildExpenseAnalyticsEntryCondition(),
+                                        eq(transaction.type, TransactionTypeEnum.INCOME)
+                                    )
+                                ),
+                                and(
+                                    transactionFilters.buildRefundAwareLedgerEntryCondition(),
+                                    isNotNull(entry.originalTransactionId),
+                                    isNull(entry.deletedAt),
+                                    eq(entry.type, TransactionEntryTypeEnum.DEBIT)
+                                )
+                            )
+                        )
+                    )
+                    .orderBy(transaction.id, entry.id)
+            );
+            const split = (row: (typeof rows)[number]) => ({
+                category: category(row.category),
+                amount_micro: row.amount,
+                ...(isDefined(row.refundDate) && { day: day(row.refundDate) }),
+                ...(row.baseId === baseId && { base: row.base, rate: row.rate })
+            });
+
+            return [
+                ...groupBy(rows, row => (row.type === TransactionEntryTypeEnum.FEE ? `fee:${row.id}:${row.account}` : row.id)).values()
+            ].map(group => {
+                const [first] = group;
+
+                return {
+                    id: String(first.id),
+                    date: day(first.date),
+                    time: first.date.getTime(),
+                    kind: first.type === TransactionEntryTypeEnum.FEE ? TransactionTypeEnum.EXPENSE : first.kind,
+                    ...(first.type === TransactionEntryTypeEnum.FEE && { fee: true }),
+                    account: `a${first.account}`,
+                    title: first.title,
+                    comment: first.comment,
+                    tags: tags.get(first.id)?.map(link => `t${link.tag}`) ?? [],
+                    splits: group.filter(row => !isDefined(row.original)).map(split),
+                    refunds: group.filter(row => isDefined(row.original)).map(split)
+                };
+            });
+        });
+
+        const readBudgets = Effect.fnUntraced(function* (clock: Date, baseId: number) {
+            const main = yield* budgets.findMain;
+            const plans = yield* budgets.findAllMain;
+            const events = yield* budgets.findActiveEvents(clock);
+            const active = [...plans, ...events.filter(event => !isDefined(event.startsAt) || event.startsAt <= clock)];
+
+            return yield* Effect.forEach(
+                active.filter(plan => isPositiveNumber(plan.instrumentId)),
+                Effect.fnUntraced(function* (plan) {
+                    const { input, hasIncomeRates, unvaluedCategoryIds } = yield* projections.loadInputs(plan, clock);
+                    const instrument = yield* instrumentRepository.findById(plan.instrumentId);
+                    const from = day(input.periodStart);
+                    const to = day(getInclusiveEnd(input.nextPeriodStart));
+
+                    return {
+                        id: plan.id,
+                        name: plan.name,
+                        ...(plan.kind === BudgetKindEnum.EVENT && { start: from, end: to }),
+                        projection: {
+                            from,
+                            to,
+                            main: main?.id === plan.id,
+                            base: baseId === plan.instrumentId,
+                            symbol: instrument?.symbol ?? DEFAULT_INSTRUMENT.symbol,
+                            hasIncomeRates,
+                            missing: unvaluedCategoryIds.map(category),
+                            overallLimit: input.overallLimit,
+                            otherLimit: input.otherLimit,
+                            limits: input.categoryLimits.map(limit => ({
+                                category: category(limit.categoryId),
+                                amount: limit.limitAmount
+                            })),
+                            entries: input.entries.map(item => ({
+                                category: category(item.categoryId),
+                                amount: item.amount,
+                                day: day(item.operatedAt),
+                                source: source(item.committedSource)
+                            })),
+                            charges: input.upcomingCharges.map(item => ({
+                                category: category(item.categoryId),
+                                amount: item.amount,
+                                day: day(item.date),
+                                source: source(item.source),
+                                cadence: item.cadenceDays,
+                                valued: item.hasRate !== false
+                            })),
+                            reservations: input.reservations.map(item => ({ category: category(item.categoryId), amount: item.amount }))
+                        }
+                    };
+                })
+            );
+        });
+
+        const readRecurring = Effect.fnUntraced(function* (clock: Date) {
+            const series = yield* recurring.listSeries(clock);
+            const months = eachMonthOfInterval({ start: clock, end: addDays(clock, 14) });
+            const calendars = yield* Effect.forEach(months, month => recurring.calendar(month.getFullYear(), month.getMonth(), clock));
+
+            return {
+                recurring: series
+                    .filter(item => item.kind === RecurringSeriesKindEnum.EXPENSE)
+                    .map(item => ({
+                        name: item.title,
+                        active: item.isActive,
+                        amount_micro: item.amount,
+                        valued: item.hasRate,
+                        cadence: item.cadenceUnit,
+                        interval: item.cadenceInterval,
+                        category: category(item.categoryId)
+                    })),
+                forecast: calendars.flatMap((calendar, index) =>
+                    [...calendar.forecastedEntriesByDay.values()].flat().map(item => ({
+                        date: day(new Date(months[index].getFullYear(), months[index].getMonth(), item.dayOfMonth)),
+                        name: item.title,
+                        amount: item.latestAmount,
+                        valued: item.hasRate
+                    }))
+                )
+            };
+        });
+
+        const read = Effect.fnUntraced(function* (clock: Date, language: LanguageEnum | null) {
+            const settings = yield* settingsRepository.getSettings();
+            const base =
+                (yield* instrumentRepository.findById(settings.defaultInstrumentId ?? DEFAULT_INSTRUMENT.id)) ?? DEFAULT_INSTRUMENT;
+            const locale = language ?? settings.language;
+            const accounts = yield* balances.accounts(base.id);
+            const categories = yield* Db.query(db =>
+                db
+                    .select({
+                        id: CategoryEntityTable.id,
+                        parent: CategoryEntityTable.parentId,
+                        title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`,
+                        searchable:
+                            sql<boolean>`(${eq(CategoryEntityTable.syncZone, PERSONAL_SYNC_ZONE)} AND NOT ${CategoryEntityTable.isSystemCategory})`.mapWith(
+                                Boolean
+                            )
+                    })
+                    .from(CategoryEntityTable)
+                    .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(locale))
+                    .where(isNull(CategoryEntityTable.deletedAt))
+            );
+            const tags = yield* Db.query(db =>
+                db
+                    .select({ id: TagEntityTable.id, name: TagEntityTable.title })
+                    .from(TagEntityTable)
+                    .where(isNull(TagEntityTable.deletedAt))
+            );
+            const rates = yield* Db.query(db =>
+                db
+                    .select({
+                        id: currency.id,
+                        rate: getExchangeRateWithHistoricalFallbackSql(base.id, currencyId),
+                        ledger: buildConversionRateSql(base.id, currencyId)
+                    })
+                    .from(currency)
+                    .where(
+                        inArray(
+                            currency.id,
+                            accounts.map(account => account.instrument.id)
+                        )
+                    )
+            );
+            const ratesById = new Map(rates.map(row => [row.id, row]));
+            const minutes = 60;
+            const hours = 24;
+
+            return {
+                currency: base.code,
+                symbol: base.symbol,
+                locale,
+                showCents: settings.showCents,
+                runwayCrypto: settings.isRunwayCryptoIncluded,
+                dayFraction: (clock.getHours() + clock.getMinutes() / minutes + clock.getSeconds() / minutes / minutes) / hours,
+
+                categories: categories.map(row => ({ key: category(row.id), name: row.title, searchable: row.searchable })),
+                parents: Object.fromEntries(
+                    categories.filter(row => isDefined(row.parent)).map(row => [category(row.id), category(row.parent)])
+                ),
+                tags: tags.map(tag => ({ key: `t${tag.id}`, name: tag.name })),
+                accounts: accounts.map(account => ({
+                    key: `a${account.id}`,
+                    name: account.title,
+                    type: account.type,
+                    currency: account.instrument.code,
+                    ...(account.instrument.id !== base.id && {
+                        balanceRate: ratesById.get(account.instrument.id)?.rate ?? null,
+                        ledgerRate: ratesById.get(account.instrument.id)?.ledger ?? null
+                    }),
+                    balance_micro: account.balance,
+                    active: account.isActive,
+                    owned: !account.isSharedByOther,
+                    in_net_worth: account.includeInNetWorth,
+                    debt_type: account.debtType,
+                    runway: settings.isRunwayCryptoIncluded && CRYPTO_ACCOUNT_TYPES.includes(account.type),
+                    ...(units.has(account.instrument.type) && { unit: account.instrument.symbol }),
+                    ...(isDefined(account.debtOutstanding) && {
+                        outstanding: account.debtOutstanding.amount,
+                        convertedOutstanding: account.debtOutstanding.convertedAmount
+                    })
+                })),
+                transactions: yield* readTransactions(base.id),
+                budgets: yield* readBudgets(clock, base.id),
+                ...(yield* readRecurring(clock))
+            };
+        });
+
+        return { snapshot: (clock: Date, language: LanguageEnum | null) => Db.transaction(read(clock, language)) };
+    })
+}) {
+    static readonly layer = Layer.effect(FinanceHouseholdService, FinanceHouseholdService.make).pipe(
+        Layer.provide([
+            SettingsRepository.layer,
+            InstrumentRepository.layer,
+            BalanceQueryService.layer,
+            BudgetRepository.layer,
+            BudgetProjectionService.layer,
+            RecurringService.layer
+        ])
+    );
+}

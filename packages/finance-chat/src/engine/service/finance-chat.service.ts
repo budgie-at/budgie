@@ -261,49 +261,54 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             ];
         };
 
-        const observeCall = (ask: FinanceChatAskInterface, clock: Date, lookup?: FinanceDirectLookupInterface) =>
-            Effect.fnUntraced(function* (
-                tool: string,
-                input: FinanceToolObservationInterface['input'],
-                result: FinanceToolObservationInterface['result']
-            ) {
-                if (isDefined(observeTool)) {
-                    const insight = lookup?.insight ?? (yield* FinanceInsightRequest);
-                    const language = lookup?.language ?? (yield* FinanceQuestionLanguage);
-                    const { question, today, baseCurrency, baseCurrencySymbol } = ask;
+        const observeCall =
+            (ask: FinanceChatAskInterface, pending: FinanceToolObservationInterface[]) =>
+            (clock: Date, lookup?: FinanceDirectLookupInterface) =>
+                Effect.fnUntraced(function* (
+                    tool: string,
+                    input: FinanceToolObservationInterface['input'],
+                    result: FinanceToolObservationInterface['result']
+                ) {
+                    if (isDefined(observeTool)) {
+                        const { question, today, baseCurrency, baseCurrencySymbol } = ask;
 
-                    yield* Effect.forkIn(
-                        Effect.suspend(() =>
-                            observeTool({
-                                clock,
-                                language,
-                                direct: isDefined(lookup),
-                                tool,
-                                input,
-                                result,
-                                question,
-                                today,
-                                baseCurrency,
-                                insight,
-                                ...(isDefined(baseCurrencySymbol) && { baseCurrencySymbol })
-                            })
-                        ),
-                        layerScope
-                    );
-                }
-            });
+                        pending.push({
+                            clock,
+                            language: lookup?.language ?? (yield* FinanceQuestionLanguage),
+                            direct: isDefined(lookup),
+                            tool,
+                            input,
+                            result,
+                            question,
+                            today,
+                            baseCurrency,
+                            insight: lookup?.insight ?? (yield* FinanceInsightRequest),
+                            ...(isDefined(baseCurrencySymbol) && { baseCurrencySymbol })
+                        });
+                    }
+                });
+
+        const observePending = (pending: FinanceToolObservationInterface[]) =>
+            isDefined(observeTool) && isNotEmptyArray(pending)
+                ? Effect.forkIn(
+                      Effect.forEach(pending, observation => observeTool(observation), { concurrency: 'unbounded', discard: true }),
+                      layerScope
+                  ).pipe(Effect.asVoid)
+                : Effect.void;
 
         const runAttempt = (
             request: FinanceChatRequestInterface,
             input: FinanceChatAskInterface,
-            rejectedScenario: Ref.Ref<FinanceChatToolEnum | null>
+            rejectedScenario: Ref.Ref<FinanceChatToolEnum | null>,
+            observe: ReturnType<typeof observeCall>
         ) =>
             Stream.callback<FinanceChatEvent, FinanceChatError, Db>(output =>
                 Effect.gen(function* () {
                     const decodeFailures = yield* Ref.make(0);
                     const language = input.language ?? LanguageEnum.EN;
                     const execute: FinanceToolExecutor = Effect.fnUntraced(function* (name: string, argumentsJson: string) {
-                        const observe = observeCall(input, yield* DateTime.nowAsDate);
+                        const clock = yield* DateTime.nowAsDate;
+                        const record = observe(clock);
                         const definition = definitionsByName.get(name);
                         const requiredTool = yield* Ref.get(rejectedScenario);
 
@@ -314,7 +319,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         const rejection = rejectArguments(decodeFailures, Option.fromNullishOr(definition?.name));
 
                         if (!isDefined(definition)) {
-                            yield* observe(name, { arguments: {} }, FinanceToolRejectionEnum.UNKNOWN_TOOL);
+                            yield* record(name, { arguments: {} }, FinanceToolRejectionEnum.UNKNOWN_TOOL);
 
                             return yield* rejection;
                         }
@@ -326,7 +331,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         const raw = decodeJson(isNotEmptyString(argumentsJson.trim()) ? argumentsJson : '{}');
 
                         if (Option.isNone(raw)) {
-                            yield* observe(tool, { argumentsJson }, FinanceToolRejectionEnum.INVALID_ARGUMENTS);
+                            yield* record(tool, { argumentsJson }, FinanceToolRejectionEnum.INVALID_ARGUMENTS);
 
                             return yield* rejection;
                         }
@@ -335,7 +340,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
 
                         if (!hasSupportedFinanceScenario(tool, normalized, input)) {
                             yield* Ref.set(rejectedScenario, tool);
-                            yield* observe(tool, { arguments: normalized }, FinanceToolRejectionEnum.UNSUPPORTED_SCENARIO);
+                            yield* record(tool, { arguments: normalized }, FinanceToolRejectionEnum.UNSUPPORTED_SCENARIO);
 
                             return yield* rejection;
                         }
@@ -345,7 +350,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                             Effect.catchTag('SchemaError', () => Effect.succeedNone)
                         );
 
-                        yield* observe(
+                        yield* record(
                             tool,
                             { arguments: normalized },
                             Option.getOrUndefined(outcome) ?? FinanceToolRejectionEnum.INVALID_ARGUMENTS
@@ -485,10 +490,14 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 : [table];
         };
 
-        const answerDirect = (lookup: FinanceDirectLookupInterface, ask: FinanceChatAskInterface, table = false) => {
+        const answerDirect = (
+            lookup: FinanceDirectLookupInterface,
+            observe: ReturnType<typeof observeCall>,
+            table?: FinanceChatAskInterface
+        ) => {
             const tool = definitionsByName.get(lookup.tool);
             const { insight } = lookup;
-            const unsupported = table ? clarifyPeriod(FINANCE_TABLE_CLARIFICATION[lookup.language]) : fallbackEvent;
+            const unsupported = isDefined(table) ? clarifyPeriod(FINANCE_TABLE_CLARIFICATION[lookup.language]) : fallbackEvent;
             const failure = isDefined(insight) ? clarifyPeriod(FINANCE_INSIGHT_CLARIFICATION[lookup.language]) : unsupported;
 
             if (!isDefined(tool)) {
@@ -506,19 +515,20 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 Stream.concat(
                     Stream.fromArrayEffect(
                         Effect.gen(function* () {
-                            const observe = observeCall(ask, yield* DateTime.nowAsDate, lookup);
+                            const clock = yield* DateTime.nowAsDate;
+                            const record = observe(clock, lookup);
                             const outcome = yield* read.pipe(
                                 Effect.provideService(FinanceQuestionLanguage, lookup.language),
                                 Effect.catchTag('SchemaError', () => Effect.succeed(FinanceToolRejectionEnum.INVALID_ARGUMENTS))
                             );
 
-                            yield* observe(tool.name, { arguments: lookup.parameters }, outcome);
+                            yield* record(tool.name, { arguments: lookup.parameters }, outcome);
 
                             if (isString(outcome)) {
                                 return [failure];
                             }
 
-                            return table ? tableEvents(lookup, outcome, ask) : directEvents(lookup, outcome);
+                            return isDefined(table) ? tableEvents(lookup, outcome, table) : directEvents(lookup, outcome);
                         })
                     )
                 )
@@ -546,23 +556,28 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         };
 
         const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {
+            const pending = yield* Effect.acquireRelease(
+                Effect.sync((): FinanceToolObservationInterface[] => []),
+                observePending
+            );
+            const observe = observeCall(input, pending);
             const table = resolveFinanceTableRequest(input, resolveDirect);
 
             if (isDefined(table)) {
-                return 'type' in table ? Stream.succeed(table) : answerDirect(table, input, true);
+                return 'type' in table ? Stream.succeed(table) : answerDirect(table, observe, input);
             }
 
             const lookup = resolveDirect(input);
 
             if (isDefined(lookup)) {
-                return isString(lookup) ? Stream.succeed(clarifyPeriod(lookup)) : answerDirect(lookup, input);
+                return isString(lookup) ? Stream.succeed(clarifyPeriod(lookup)) : answerDirect(lookup, observe);
             }
 
             const profile = yield* model.profile;
             const turns = yield* trimHistory(input.history, profile);
             const rejectedScenario = yield* Ref.make<FinanceChatToolEnum | null>(null);
             const attempt = (attemptTurns: readonly FinanceChatTurnInterface[]) =>
-                runAttempt(buildRequest(input, profile, attemptTurns), input, rejectedScenario);
+                runAttempt(buildRequest(input, profile, attemptTurns), input, rejectedScenario, observe);
 
             return attempt(turns).pipe(
                 Stream.catchTag('ChatContextExceededError', error =>
