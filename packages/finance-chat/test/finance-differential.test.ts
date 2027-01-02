@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { convertToMicroUnits, Db } from '@budgie/contracts';
+import { convertToMicroUnits, Db, LanguageEnum } from '@budgie/contracts';
 import { RecurringRefreshService } from '@budgie/recurring';
 import { expect, it } from '@effect/vitest';
+import { addDays } from 'date-fns/addDays';
 import { format } from 'date-fns/format';
-import { getUnixTime } from 'date-fns/getUnixTime';
 import * as Config from 'effect/Config';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
@@ -25,6 +25,7 @@ import { prepareFinanceComparison } from '../../app/src/finance-chat/utils/prepa
 import { FinanceInsightRequest } from '../src/engine/constant/finance-insight-request.constant';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
+import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';
 import { FinanceToolRejectionEnum } from '../src/engine/enum/finance-tool-rejection.enum';
 import { FinanceToolset } from '../src/engine/service/finance-toolset.service';
 import { hasSupportedFinanceScenario } from '../src/engine/utils/has-supported-finance-scenario.util';
@@ -57,37 +58,82 @@ const compile = Effect.fnUntraced(function* (benchmark: boolean) {
             })
     );
     const binary = join(directory, 'engine');
-    const result = spawnSync(
-        compiler,
-        ['-std=c++17', '-Wall', '-Wextra', '-Werror', benchmark ? '-O2' : '-O0', '-Icpp', 'tests/run_tool_json.cpp', '-o', binary],
-        { cwd: join(import.meta.dirname, '../../finance-engine'), encoding: 'utf8' }
+    const compilation = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+            Bun.spawn(
+                [
+                    compiler,
+                    '-std=c++17',
+                    '-Wall',
+                    '-Wextra',
+                    '-Werror',
+                    benchmark ? '-O2' : '-O0',
+                    '-Icpp',
+                    'tests/run_tool_json.cpp',
+                    '-o',
+                    binary
+                ],
+                { cwd: join(import.meta.dirname, '../../finance-engine'), stderr: 'inherit' }
+            )
+        ),
+        child =>
+            Effect.sync(() => {
+                if (child.exitCode === null) {
+                    child.kill();
+                }
+            })
     );
 
-    expect({ status: result.status, errors: result.stderr }).toEqual({ status: 0, errors: '' });
-
-    return binary;
+    return { binary, exit: Effect.promise(() => compilation.exited) };
 });
 
-const calls = (today: string, symbol: string, random: (limit: number) => number) => {
+const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit: number) => number) => {
     const call = (
         tool: string,
         input: unknown = {},
         question = 'Report my finances',
         insight: FinanceInsightRequestType | null = null
     ) => ({ tool, input, question, insight });
+    const today = format(clock, 'yyyy-MM-dd');
     const price = random(900) + 1;
     const target = random(2000) + 100;
     const groups = ['CATEGORY', 'ACCOUNT', 'MERCHANT', 'TAG'];
     const filters = ['Food', 'Travel', 'Work', 'Bank', 'Unknown', 'Market', 'Safe'];
-    const periods = ['THIS_MONTH', 'LAST_MONTH', 'THIS_YEAR', 'LAST_QUARTER', 'THIS_WEEK', { period: 'LAST_N_DAYS', days: 1 + random(90) }];
+    const periods = Object.values(FinancePeriodEnum).map(period =>
+        period === FinancePeriodEnum.LAST_N_DAYS ? { period, days: 1 + random(366) } : period
+    );
+    const range = { from: format(addDays(clock, -random(120)), 'yyyy-MM-dd'), to: today };
+    const months = 1 + random(23);
+    const scenarios: Record<LanguageEnum, readonly string[]> = {
+        [LanguageEnum.EN]: ['Can I afford', 'Save', 'in', 'months'],
+        [LanguageEnum.FR]: ['Puis-je payer', 'Épargner', 'en', 'mois'],
+        [LanguageEnum.UK]: ['Чи можу я дозволити собі', 'Накопичити', 'за', 'місяців'],
+        [LanguageEnum.DE]: ['Kann ich mir das leisten', 'Sparen', 'in', 'Monaten'],
+        [LanguageEnum.ES]: ['¿Puedo pagar', 'Ahorrar', 'en', 'meses']
+    };
+    const [buy, save, within, duration] = scenarios[locale];
+    const other = Object.values(scenarios)[random(Object.values(scenarios).length)];
 
     return [
         ...Object.values(FinanceChatToolEnum).map(tool => call(tool)),
         ...groups.map(groupBy => call('SPENDING_SUMMARY', { groupBy, period: 'THIS_YEAR' })),
         ...filters.map(filter => call('SPENDING_SUMMARY', { filter })),
-        ...Array.from({ length: 6 }, () =>
+        ...periods.map(period => call('SPENDING_SUMMARY', { period, groupBy: groups[random(4)] })),
+        ...['Festival', 'Future', 'Ended'].map(budget => call('BUDGET_STATUS', { budget })),
+        ...[1, 8].map(limit => call('FIND_TRANSACTIONS', { period: range, query: 'demo', limit })),
+        call('FIND_TRANSACTIONS', { query: 'MiXeD', period: range }),
+        call('SPENDING_SUMMARY', { period: range, filter: 'MiXeD Markt 🛒' }),
+        call('SPENDING_SUMMARY', { period: range, groupBy: 'TAG', kind: 'INCOME' }),
+        call('SPENDING_SUMMARY', { period: range, filter: 'Food' }),
+        call('COMPARE_PERIODS', { period: range, previousPeriod: periods[random(periods.length)] }),
+        call('SPENDING_SUMMARY', { period: { from: today, to: format(addDays(clock, 1), 'yyyy-MM-dd') } }),
+        call('MONEY_CHECK', { price }, `${other[0]} ${symbol}${price + 1}?`),
+        call('MONEY_CHECK', { price }, `${buy} ${symbol}${price}?`),
+        call('SAVINGS_PLAN', { target, months }, `${save} ${symbol}${target} ${within} ${months} ${duration}`),
+        ...Array.from({ length: 4 }, () =>
             call('SPENDING_SUMMARY', {
-                period: periods[random(periods.length)],
+                period: random(2) ? periods[random(periods.length)] : range,
+                filter: filters[random(filters.length)],
                 groupBy: groups[random(groups.length)],
                 kind: random(2) ? 'EXPENSE' : 'INCOME'
             })
@@ -120,14 +166,49 @@ const batch = Effect.fnUntraced(function* (seed: number) {
 
         return Math.floor((state / 4294967296) * limit);
     };
-    const clock = new Date(2026, 2, 19, (seed * 7) % 24, random(60), random(60));
+    const dates = [
+        '2025-02-28',
+        '2024-02-29',
+        '2025-01-01',
+        '2024-12-31',
+        '2024-03-31',
+        '2024-04-01',
+        '2024-03-10',
+        '2024-11-03',
+        '2025-06-30'
+    ];
+    const date = dates.at(seed);
+    const minutes = random(60);
+    const seconds = random(60);
+    const clock = isDefined(date) ? new Date(`${date}T00:00:00`) : addDays(new Date(2024, 0, 1), random(731));
+    clock.setHours((seed * 7) % 24, minutes, seconds);
+    if (seed === 5) {
+        const originalFormatter = Intl.NumberFormat;
+        yield* Effect.addFinalizer(() =>
+            Effect.sync(() => {
+                Intl.NumberFormat = originalFormatter;
+            })
+        );
+        Intl.NumberFormat = new Proxy(originalFormatter, {
+            construct(target, [locales, options]: ConstructorParameters<typeof Intl.NumberFormat>) {
+                return new target(locales, { ...options, roundingMode: 'halfEven' });
+            }
+        });
+    }
+    const original = Reflect.get(DatabaseSync.prototype, 'prepare');
+    yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+            DatabaseSync.prototype.prepare = original;
+        })
+    );
+    DatabaseSync.prototype.prepare = function prepare(query) {
+        return original.call(this, query.replaceAll("'now'", `'${clock.toISOString()}'`));
+    };
     const today = format(clock, 'yyyy-MM-dd');
 
     yield* TestClock.setTime(clock.getTime());
-    const [sqlite] = yield* Db.unsafeRead<{ readonly day: string }>("SELECT date(?, 'unixepoch','localtime') AS day", [
-        getUnixTime(new Date(2026, 1, 28, 23))
-    ]);
-    expect(sqlite.day).toBe('2026-02-28');
+    const [sqlite] = yield* Db.unsafeRead<{ readonly day: string }>("SELECT date('now','localtime') AS day");
+    expect(sqlite.day).toBe(today);
     yield* seedFinanceHousehold(seed, clock, random);
     const households = yield* FinanceHouseholdService;
     const household = yield* households.snapshot(clock, null);
@@ -138,14 +219,14 @@ const batch = Effect.fnUntraced(function* (seed: number) {
         const plan = household.budgets.find(item => item.projection.main);
         expect(plan?.projection.otherLimit).toBe(convertToMicroUnits(130));
         expect(plan?.projection.reservations.length).toBeGreaterThan(0);
-        expect(plan?.projection.from).toBe('2026-03-12');
+        expect(plan?.projection.from).toBe('2024-03-12');
         expect(household.accounts.find(item => item.name === 'Safe')?.balanceRate).toBe(0.93711);
     }
     const tools = yield* FinanceToolset;
     const definitions = new Map<string, (typeof tools)[number]>(tools.map(item => [item.name, item]));
 
     return yield* Effect.forEach(
-        calls(today, household.symbol, random),
+        calls(clock, household.symbol, household.locale, random),
         Effect.fnUntraced(function* ({ tool, input, question, insight }) {
             const definition = definitions.get(tool);
             const args = isDefined(definition) ? normalizeFinanceToolArguments(definition.name, input) : input;
@@ -218,23 +299,11 @@ it.effect(
         Effect.gen(function* () {
             const extra = yield* Config.String('BUDGIE_FINANCE_SEEDS').pipe(Config.withDefault(''));
             const benchmark = yield* Config.Int('BUDGIE_FINANCE_BENCH').pipe(Config.withDefault(0));
-            const binary = yield* compile(benchmark === 1);
-            const seeds = [0, 1, 2, 3, 4, 5, 6, ...extra.split(',').filter(isNotEmptyString).map(Number)];
-            const original = Reflect.get(DatabaseSync.prototype, 'prepare');
-
-            yield* Effect.addFinalizer(() =>
-                Effect.sync(() => {
-                    DatabaseSync.prototype.prepare = original;
-                })
-            );
-            DatabaseSync.prototype.prepare = function prepare(query) {
-                return original.call(this, query.replaceAll("'now'", "'2026-03-19T16:00:00Z'"));
-            };
-            if (benchmark === 1) {
-                yield* measure(binary).pipe(Effect.provide([TestDbLayer, FinanceHouseholdService.layer]), TestClock.withLive);
-            }
+            const { binary, exit } = yield* compile(benchmark === 1);
+            const seeds = [0, 1, 2, 3, 4, 5, 6, 7, 105, 143, 215, 270, ...extra.split(',').filter(isNotEmptyString).map(Number)];
             const batches = yield* Effect.forEach(seeds, seed =>
                 batch(seed).pipe(
+                    Effect.scoped,
                     Effect.provide([
                         toolsLayer,
                         TestDbLayer,
@@ -244,6 +313,10 @@ it.effect(
                     ])
                 )
             );
+            expect(yield* exit).toBe(0);
+            if (benchmark === 1) {
+                yield* measure(binary).pipe(Effect.provide([TestDbLayer, FinanceHouseholdService.layer]), TestClock.withLive);
+            }
             const cases = batches.flat();
             const successes = cases.filter(item => !('rejection' in item.expected));
             expect(new Set(successes.map(item => item.request.action.tool)).size).toBe(Object.values(FinanceChatToolEnum).length);
@@ -266,10 +339,10 @@ it.effect(
                 const differences = compareFinanceFacts(projected, actual, request.household);
 
                 if (differences.length > 0) {
-                    failures.push(encode({ seed, action: request.action, differences, expected, actual }));
+                    failures.push(encode({ seed, index, tool: request.action.tool, insight: request.context.insight?.kind, differences }));
                 }
             }
             expect(failures).toEqual([]);
         }).pipe(Effect.scoped),
-    60000
+    180000
 );

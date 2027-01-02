@@ -1,7 +1,9 @@
 import { Db, LanguageEnum, convertToMicroUnits } from '@budgie/contracts';
 import { RecurringRefreshService } from '@budgie/recurring';
 import { addDays } from 'date-fns/addDays';
+import { format } from 'date-fns/format';
 import { getUnixTime } from 'date-fns/getUnixTime';
+import { startOfMonth } from 'date-fns/startOfMonth';
 import * as Effect from 'effect/Effect';
 
 const configure = Effect.fnUntraced(function* (seed: number) {
@@ -23,33 +25,38 @@ const configure = Effect.fnUntraced(function* (seed: number) {
     return base.id;
 });
 
-const seedAccounts = Effect.fnUntraced(function* (base: number, random: (limit: number) => number) {
+const seedAccounts = Effect.fnUntraced(function* (base: number, clock: Date, missing: boolean, random: (limit: number) => number) {
+    const past = (days: number) => format(addDays(clock, -days), 'yyyy-MM-dd');
     const [foreign] = yield* Db.unsafeRead<{ readonly id: number }>("SELECT id FROM instruments WHERE code='CHF'");
 
     yield* Db.unsafeRead(
-        "INSERT INTO historical_exchange_rates(source_instrument_id,target_instrument_id,rate_date,rate) VALUES(?,?,'2025-01-03',0.7841),(?,?,'2026-02-01',0.93711)",
-        [foreign.id, base, foreign.id, base]
+        'INSERT INTO historical_exchange_rates(source_instrument_id,target_instrument_id,rate_date,rate) VALUES(?,?,?,0.7841),(?,?,?,0.93711)',
+        [foreign.id, base, past(400), foreign.id, base, past(35)]
     );
     yield* Db.unsafeRead(
         "INSERT INTO instruments(id,type,name,code,symbol,quote_instrument_id) VALUES(9001,'EQUITY','Example','TST','TST',?),(9002,'CRYPTO','Coin','COI','COI',?)",
         [base, base]
     );
     yield* Db.unsafeRead(
-        "INSERT INTO instrument_daily_market_prices(instrument_id,quote_instrument_id,price_date,price,source) VALUES(9001,?,'2026-03-01',53.124,'test'),(9002,?,'2026-03-01',910.189,'test')",
-        [base, base]
+        "INSERT INTO instrument_daily_market_prices(instrument_id,quote_instrument_id,price_date,price,source) VALUES(9001,?,?,53.124,'test'),(9002,?,?,910.189,'test')",
+        [base, past(5), base, past(5)]
     );
+    yield* Db.unsafeRead("INSERT INTO instruments(id,type,name,code,symbol) VALUES(9003,'FIAT','No quote','XTS','XTS')");
     const accounts = [
         ['Bank', 'BANK', base],
         ['Bank', 'BANK', base],
         ['Safe', 'SAVINGS', foreign.id],
         ['Joint', 'CASH', base],
-        ['Loan', 'DEBT', base],
+        ['Loan', 'DEBT', base, 'BORROW', -300],
         ['Shares', 'STOCKS', 9001],
         ['Wallet', 'CRYPTO', 9002],
-        ['Closed', 'CASH', base]
+        ['Closed', 'CASH', base],
+        ['Lent', 'DEBT', base, 'LENT', 75],
+        ['Instalments', 'DEBT', base, 'INSTALLMENT', -300],
+        ...(missing ? [['Unpriced', 'BANK', 9003] as const] : [])
     ] as const;
 
-    for (const [index, [name, type, instrument]] of accounts.entries()) {
+    for (const [index, [name, type, instrument, debtType = 'BORROW', balance = 0]] of accounts.entries()) {
         yield* Db.unsafeRead(
             'INSERT INTO accounts(id,title,title_search,type,nature,instrument_id,is_active,sync_zone,debt_type,target_balance) VALUES(?,?,?,?,?,?,?,?,?,?)',
             [
@@ -57,17 +64,17 @@ const seedAccounts = Effect.fnUntraced(function* (base: number, random: (limit: 
                 name,
                 name.toLowerCase(),
                 type,
-                type === 'DEBT' ? 'LIABILITY' : 'ASSET',
+                type === 'DEBT' && debtType !== 'LENT' ? 'LIABILITY' : 'ASSET',
                 instrument,
                 Number(index !== 7),
                 index === 3 ? 'household' : 'personal',
-                'BORROW',
+                debtType,
                 type === 'DEBT' ? convertToMicroUnits(300) : 0
             ]
         );
         yield* Db.unsafeRead('INSERT OR REPLACE INTO account_balances(account_id,amount) VALUES(?,?)', [
             index + 1,
-            index === 4 ? convertToMicroUnits(-300) : random(350000000)
+            type === 'DEBT' ? convertToMicroUnits(balance) : random(350000000)
         ]);
     }
 });
@@ -80,6 +87,17 @@ const seedBudgets = Effect.fnUntraced(function* (base: number, clock: Date, seed
         VALUES(1,'Plan','MAIN',?,?,0,?,500000000,100000000,?,400,'SURPLUS'),(2,'Plan','MAIN','MONTHLY',1,0,NULL,200000000,0,?,200,'NONE')`,
         [period, period === 'MONTHLY' ? 12 : 3, getUnixTime(addDays(clock, -30)), base, base]
     );
+    for (const [name, offset] of [
+        ['Festival', -7],
+        ['Future', 7],
+        ['Ended', -35]
+    ] as const) {
+        yield* Db.unsafeRead(
+            `INSERT INTO budgets(name,kind,period,period_start_day,use_last_day_of_month,overall_limit,other_limit,instrument_id,tag_id,starts_at,ends_at)
+            VALUES(?,'EVENT','MONTHLY',1,0,290000000,0,?,1,?,?)`,
+            [name, base, getUnixTime(addDays(clock, offset)), getUnixTime(addDays(clock, offset + 14))]
+        );
+    }
     yield* Db.unsafeRead(
         'INSERT INTO budget_category_limits(budget_id,category_id,limit_amount) VALUES(1,1001,50000000),(1,1002,20000000)'
     );
@@ -97,6 +115,14 @@ const seedBudgets = Effect.fnUntraced(function* (base: number, clock: Date, seed
         VALUES('bill','EXPENSE',7,7123456,'ACTIVE','CONFIRMED','Bill',?,'MANUAL','WEEK',1,?,?,1002)`,
         [getUnixTime(clock), getUnixTime(addDays(clock, 2)), base]
     );
+    if (seed === 1 || seed === 5) {
+        yield* Db.unsafeRead(
+            `INSERT INTO recurring_series(merchant_key,kind,period_days,amount,status,user_state,title,last_seen_at,source,cadence_unit,cadence_interval,anchor_date,instrument_id,category_id)
+            VALUES('half-cent','EXPENSE',30,1125000,'ACTIVE','CONFIRMED','Half cent',?,'MANUAL','MONTH',1,?,?,1002)`,
+            [getUnixTime(clock), getUnixTime(addDays(clock, 17)), base]
+        );
+        yield* Db.unsafeRead('UPDATE account_balances SET amount = 1125000 WHERE account_id=2');
+    }
 });
 
 const seedTransactions = Effect.fnUntraced(function* (clock: Date, seed: number, random: (limit: number) => number, base: number) {
@@ -107,7 +133,9 @@ const seedTransactions = Effect.fnUntraced(function* (clock: Date, seed: number,
     for (let id = 1; id <= 45; id += 1) {
         const repeated = id <= 6;
         const offset = id <= 12 ? Number(id === 7) : -random(150);
-        const date = repeated ? new Date(clock.getFullYear(), clock.getMonth() - id, 22, 12) : addDays(clock, offset);
+        const date = repeated
+            ? new Date(clock.getFullYear(), clock.getMonth() - id + Number(clock.getDate() > 22), 22, 12)
+            : addDays(clock, offset);
         const account = id <= 12 ? 1 : 1 + random(4);
         const title = repeated ? 'STREAMBOX' : ['Market', 'Taxi', 'Cafe', 'Rent'][random(4)];
         const income = id > 12 && random(4) === 0;
@@ -158,14 +186,71 @@ const seedTransactions = Effect.fnUntraced(function* (clock: Date, seed: number,
     }
 });
 
+const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, seed: number) {
+    const now = getUnixTime(clock);
+    yield* Db.unsafeRead(
+        `INSERT INTO transactions(id,type,title,comment,operated_at,from_account_id,to_account_id,exchange_rate,sync_zone) VALUES
+        (51,'TRANSFER','Own transfer','demo',?,1,2,1,'personal'),
+        (52,'TRANSFER','FX transfer','demo',?,1,3,1.3,'personal'),
+        (53,'INCOME','Café ÉTÉ ☕','demo',?,NULL,1,1,'personal'),
+        (54,'EXPENSE','СпіЛьне 🍐','demo',?,4,NULL,1,'household'),
+        (55,'EXPENSE','Micro','demo',?,1,NULL,1,'personal'),
+        (56,'EXPENSE','MiXeD Markt 🛒','demo',?,2,NULL,1,'personal'),
+        (57,'EXPENSE','Twin A','demo',?,2,NULL,1,'personal'),
+        (58,'EXPENSE','Twin B','demo',?,1,NULL,1,'personal')`,
+        Array.from({ length: 8 }, () => now)
+    );
+    yield* Db.unsafeRead(
+        `INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id,sync_zone) VALUES
+        (51,'CREDIT',1,20000000,NULL,'personal'),(51,'DEBIT',2,20000000,NULL,'personal'),
+        (52,'CREDIT',1,10000000,NULL,'personal'),(52,'DEBIT',3,13000000,NULL,'personal'),(52,'FEE',1,1111111,1002,'personal'),
+        (53,'DEBIT',1,?,1003,'personal'),(54,'CREDIT',4,9700000,1003,'household'),
+        (55,'CREDIT',1,1,1001,'personal'),(56,'CREDIT',2,5115000,NULL,'personal'),
+        (57,'CREDIT',2,46000000,1001,'personal'),(58,'CREDIT',1,46000000,1002,'personal')`,
+        [convertToMicroUnits(seed % 3 === 0 ? 3000000 : 180)]
+    );
+    yield* Db.unsafeRead('INSERT INTO transaction_tags(transaction_id,tag_id) VALUES(53,1),(54,2),(56,1),(57,1),(58,2)');
+    if (missing) {
+        yield* Db.unsafeRead(
+            "INSERT INTO transactions(id,type,title,comment,operated_at,from_account_id,exchange_rate) VALUES(59,'EXPENSE','No rate','demo',?,11,1)",
+            [now]
+        );
+        yield* Db.unsafeRead(
+            "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(59,'CREDIT',11,23670000,1001)"
+        );
+    }
+    for (const [id, refund] of [
+        [61, 13],
+        [62, 21],
+        [63, 7]
+    ] as const) {
+        const date = id === 63 ? getUnixTime(addDays(startOfMonth(clock), -1)) : now;
+        yield* Db.unsafeRead(
+            "INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate,consolidation_type) VALUES(?,'EXPENSE','Shop',?,1,1,'REFUND')",
+            [id, date]
+        );
+        yield* Db.unsafeRead(
+            "INSERT INTO transactions(id,type,title,operated_at,to_account_id,exchange_rate,consolidation_parent_transaction_id) VALUES(?,'INCOME','Refund',?,1,1,?)",
+            [id + 100, now, id]
+        );
+        yield* Db.unsafeRead(
+            "INSERT INTO transaction_entries(type,account_id,category_id,transaction_id,amount,original_transaction_id) VALUES('CREDIT',1,1001,?,13000000,NULL),('DEBIT',1,1001,?,?,?)",
+            [id, id, convertToMicroUnits(refund), id + 100]
+        );
+    }
+});
+
 export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, clock: Date, random: (limit: number) => number) {
     const base = yield* configure(seed);
 
     if (seed === 0) {
         return;
     }
-    yield* seedAccounts(base, random);
+    const missing = seed % 7 === 0;
+
+    yield* seedAccounts(base, clock, missing, random);
     yield* seedTransactions(clock, seed, random, base);
+    yield* seedEdges(clock, missing, seed);
     yield* seedBudgets(base, clock, seed);
     const detection = yield* RecurringRefreshService;
     yield* detection.detect(clock);
