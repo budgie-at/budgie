@@ -490,15 +490,15 @@ const measure = Effect.fnUntraced(function* (binary: string) {
 
 const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));
 const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+const extraSeeds = (process.env['BUDGIE_FINANCE_SEEDS'] ?? '').split(',').filter(isNotEmptyString).map(Number);
 
 it.effect(
     'matches native finance facts on seeded migrated households',
     () =>
         Effect.gen(function* () {
-            const extra = yield* Config.String('BUDGIE_FINANCE_SEEDS').pipe(Config.withDefault(''));
             const benchmark = yield* Config.Int('BUDGIE_FINANCE_BENCH').pipe(Config.withDefault(0));
             const { binary, exit } = yield* compile(benchmark === 1);
-            const seeds = [0, 1, 2, 3, 4, 5, 6, 7, 105, 143, 215, 270, ...extra.split(',').filter(isNotEmptyString).map(Number)];
+            const seeds = [0, 1, 2, 3, 4, 5, 6, 7, 105, 143, 215, 270, ...extraSeeds];
             const batches = yield* Effect.forEach(seeds, seed =>
                 batch(seed).pipe(
                     Effect.scoped,
@@ -549,5 +549,5 @@ it.effect(
             }
             expect({ failures, scenarios: checkScenarios(binary) }).toEqual({ failures: [], scenarios: [] });
         }).pipe(Effect.scoped),
-    180000
+    180000 + extraSeeds.length * 3000
 );
