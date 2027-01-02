@@ -261,7 +261,7 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
     }
     if (!selected->valued)
         return unvalued();
-    int elapsed = now.serial() - range.first + 1, left = range.last - now.serial() + 1;
+    int elapsed = now.serial() - range.first + 1, left = std::max(1, range.last - now.serial() + 1);
     result["periods"] = Json::array({range.json()});
     result["names"] = Json::array({Json::str(b->name)});
     selected->write(h, result, elapsed, left, true);

@@ -80,14 +80,36 @@ struct Household {
 inline int64_t json_to_minor(const Json &number) { return std::llround(number.dval * 100); }
 inline Household household_from_json(const Json &j) {
     using ledger::field;
+    auto require = [](bool valid) {
+        if (!valid)
+            throw std::invalid_argument("Invalid finance household");
+    };
+    auto date = [&](const Json &value) {
+        const auto day = ledger::Date::parse(value.sval);
+        require(day.year >= 100 && day.year <= 9999);
+        return value.sval;
+    };
+    auto exchange = [&](const Json &value) {
+        require(value.is_null() || (value.is_number() && value.dval >= 0 && value.dval <= 1e9));
+        return value.dval;
+    };
+    double exposure = 0;
+    auto money = [&](const Json &value, double scale = 1.) {
+        require(value.is_null() || value.is_int());
+        exposure += std::abs(value.dval) * scale;
+        require(exposure <= 9007199254740991.);
+        return value.ival;
+    };
     Household h;
     h.id = field(j, "id").sval;
     h.locale = field(j, "locale").sval;
-    h.as_of = j.at("as_of").sval;
+    h.as_of = date(field(j, "as_of"));
     h.currency = j.at("currency").sval;
     h.symbol = field(j, "symbol").sval;
     for (const auto &[currency, rate] : field(j, "rates").oval)
-        h.rates[currency] = rate.dval;
+        h.rates[currency] = exchange(rate);
+    auto fx = [&](const std::string &code) { return h.rates.count(code) ? std::max(1., h.rates.at(code)) : 1.; };
+    std::map<std::string, double> account_rates;
     for (const auto &[child, parent] : field(j, "parents").oval)
         h.parents[child] = parent.sval;
     const auto enabled = [](const Json &a, const char *key) { return !a.find(key) || a.at(key).bval; };
@@ -96,9 +118,17 @@ inline Household household_from_json(const Json &j) {
     h.runway_crypto = field(j, "runwayCrypto").bval;
     if (j.find("dayFraction"))
         h.day_fraction = j.at("dayFraction").dval;
-    for (const auto &change : field(j, "runwayCalendar").aval)
+    require(h.day_fraction >= 0 && h.day_fraction <= 1);
+    for (const auto &change : field(j, "runwayCalendar").aval) {
+        require(change.at("day").ival >= 0 && change.at("day").ival <= 1830 &&
+                std::abs(change.at("elapsed").dval) < 2e11);
         h.runway_calendar.emplace_back(change.at("day").ival, change.at("elapsed").ival);
+    }
     h.forecast = field(j, "forecast");
+    for (const auto &item : h.forecast.aval) {
+        date(field(item, "date"));
+        money(field(item, "amount"));
+    }
     for (const auto &c : field(j, "categories").aval) {
         const auto key = c.at("key").sval;
         h.titles[key] = c.at("name").sval;
@@ -113,30 +143,36 @@ inline Household household_from_json(const Json &j) {
         h.tags.push_back(key);
     }
     for (const auto &a : field(j, "accounts").aval) {
-        h.accounts.push_back({a.at("name").sval, utf8_casefold(a.at("type").sval), field(a, "balance_minor").ival,
-                              enabled(a, "active"), enabled(a, "owned"), enabled(a, "in_net_worth"),
-                              field(a, "currency").sval, field(a, "debt_type").sval});
+        auto balanceRate = std::max(exchange(field(a, "balanceRate")), fx(field(a, "currency").sval));
+        h.accounts.push_back({a.at("name").sval, utf8_casefold(a.at("type").sval),
+                              money(field(a, "balance_minor"), 10000 * balanceRate), enabled(a, "active"),
+                              enabled(a, "owned"), enabled(a, "in_net_worth"), field(a, "currency").sval,
+                              field(a, "debt_type").sval});
         auto &account = h.accounts.back();
         account.key = a.find("key") ? a.at("key").sval : account.name;
         if (a.find("key"))
             h.titles[account.key] = account.name;
-        account.balance = a.find("balance_micro") ? a.at("balance_micro").ival : account.balance_minor * 10000;
-        account.outstanding = a.find("outstanding") ? a.at("outstanding").ival : std::abs(account.balance);
-        account.converted_outstanding = a.find("convertedOutstanding") ? a.at("convertedOutstanding").ival : -1;
+        account.balance =
+            a.find("balance_micro") ? money(a.at("balance_micro"), balanceRate) : account.balance_minor * 10000;
+        account.outstanding = a.find("outstanding") ? money(a.at("outstanding")) : std::abs(account.balance);
+        account.converted_outstanding = a.find("convertedOutstanding") ? money(a.at("convertedOutstanding")) : -1;
         account.unit = field(a, "unit").sval;
         if (a.find("balanceRate"))
             account.balance_rate = a.at("balanceRate").dval;
         if (a.find("ledgerRate"))
-            account.ledger_rate = a.at("ledgerRate").dval;
+            account.ledger_rate = exchange(a.at("ledgerRate"));
+        account_rates[account.key] = std::max(account.ledger_rate, fx(account.currency));
         account.runway = field(a, "runway").bval;
     }
-    const auto split = [](const Json &s) {
+    const auto split = [&](const Json &s, double rate) {
+        rate = std::max(rate, exchange(field(s, "rate")));
+        require(field(s, "amount_minor").dval >= 0 && field(s, "amount_micro").dval >= 0);
         return Split{ledger::field(s, "category").sval,
-                     ledger::field(s, "amount_minor").ival,
+                     money(field(s, "amount_minor"), 10000 * rate),
                      ledger::field(s, "rate").dval,
-                     ledger::field(s, "amount_micro").ival,
-                     ledger::field(s, "base").is_number() ? s.at("base").ival : -1,
-                     field(s, "day").sval};
+                     money(field(s, "amount_micro"), rate),
+                     ledger::field(s, "base").is_number() ? money(s.at("base")) : -1,
+                     s.find("day") ? date(s.at("day")) : ""};
     };
     for (const auto &t : field(j, "transactions").aval) {
 
@@ -146,44 +182,68 @@ inline Household household_from_json(const Json &j) {
             tx.transfer_accounts.push_back(account.sval);
         tx.time = field(t, "time").ival;
         tx.id = field(t, "id").sval;
-        tx.date = t.at("date").sval;
+        tx.date = date(field(t, "date"));
         tx.kind = t.at("kind").sval;
         tx.account = t.at("account").sval;
         tx.title = field(t, "title").sval;
         tx.category = field(t, "category").sval;
         tx.mcc = field(t, "mcc").sval;
         tx.comment = field(t, "comment").sval;
-        tx.amount_minor = field(t, "amount_minor").ival;
-        tx.refund_minor = field(t, "refund_minor").ival;
-        tx.rate = field(t, "rate").dval;
+        tx.rate = exchange(field(t, "rate"));
+        auto rate = std::max({1., tx.rate, account_rates[tx.account]});
+        tx.amount_minor = money(field(t, "amount_minor"), 10000 * rate);
+        tx.refund_minor = money(field(t, "refund_minor"), 10000 * rate);
+        require(tx.amount_minor >= 0 && tx.refund_minor >= 0);
         for (const auto &tag : field(t, "tags").aval)
             tx.tags.push_back(tag.sval);
         for (const auto &s : field(t, "splits").aval)
-            tx.splits.push_back(split(s));
+            tx.splits.push_back(split(s, rate));
         for (const auto &s : field(t, "refunds").aval)
-            tx.refunds.push_back(split(s));
+            tx.refunds.push_back(split(s, rate));
         h.transactions.push_back(std::move(tx));
     }
     for (const auto &b : field(j, "budgets").aval) {
-        Budget budget{b.at("name").sval, field(b, "category").sval, field(b, "limit_minor").ival};
+        Budget budget{b.at("name").sval, field(b, "category").sval, money(field(b, "limit_minor"), 10000)};
         budget.projection = field(b, "projection");
         for (const auto &[name, limit] : field(b, "limits").oval)
-            budget.limits[name] = limit.ival;
+            budget.limits[name] = money(limit, 10000);
+        const auto &projection = budget.projection;
+        if (projection.is_object()) {
+            require(date(field(projection, "from")) <= date(field(projection, "to")));
+            money(field(projection, "overallLimit"));
+            money(field(projection, "otherLimit"));
+            for (auto key : {"limits", "entries", "charges", "reservations"})
+                for (const auto &row : field(projection, key).aval) {
+                    money(field(row, "amount"));
+                    if (row.find("day"))
+                        date(row.at("day"));
+                }
+        }
         budget.paused = field(b, "paused").bval;
         budget.start = field(b, "start").sval;
         budget.end = field(b, "end").sval;
+        if (!budget.end.empty())
+            require(date(field(b, "start")) <= date(field(b, "end")));
         budget.tag = field(b, "tag").sval;
         h.budgets.push_back(budget);
     }
     for (const auto &r : field(j, "recurring").aval) {
-        RecurringItem item{r.at("name").sval, field(r, "monthly_minor").ival, field(r, "due").sval,
+        const auto scale = 10000 * fx(field(r, "currency").sval);
+        if (!field(r, "due").sval.empty())
+            date(r.at("due"));
+        if (!field(r, "end").sval.empty())
+            date(r.at("end"));
+        RecurringItem item{r.at("name").sval, money(field(r, "monthly_minor"), scale), field(r, "due").sval,
                            enabled(r, "active")};
         if (r.find("cadence"))
             item.cadence = r.at("cadence").sval;
-        if (r.find("interval"))
-            item.interval = int(r.at("interval").ival);
-        item.amount_minor = field(r, "amount_minor").ival;
-        item.micro = field(r, "amount_micro").ival;
+        if (r.find("interval")) {
+            auto interval = r.at("interval").ival;
+            require(interval >= 1 && interval <= 1200);
+            item.interval = int(interval);
+        }
+        item.amount_minor = money(field(r, "amount_minor"), scale);
+        item.micro = money(field(r, "amount_micro"));
         item.valued = enabled(r, "valued");
         item.currency = field(r, "currency").sval;
         item.category = field(r, "category").sval;

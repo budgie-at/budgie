@@ -39,6 +39,30 @@ int main(int argc, char **argv) {
             std::cout << budgie::run_tool_json(line) << '\n';
         return std::cin.eof() ? 0 : 1;
     }
+    for (const auto *invalid :
+         {R"("as_of":"2026-02-29")",
+          R"("accounts":[{"name":"Bank","type":"bank","balance_minor":9223372036854775807}])",
+          R"("accounts":[{"name":"Bank","type":"bank","balance_micro":-9223372036854775808}])",
+          R"("rates":{"USD":1e300})", R"("rates":{"USD":-1})",
+          R"("transactions":[{"kind":"EXPENSE","date":"2026-03-19","account":"Bank","amount_minor":1000000000000}])",
+          R"("recurring":[{"name":"Bill","interval":0}])", R"("recurring":[{"name":"Bill","interval":1201}])",
+          R"("recurring":[{"name":"Bill","interval":9223372036854775807}])",
+          R"("recurring":[{"name":"Bill","due":"2026-13-01"}])",
+          R"("budgets":[{"name":"Plan","projection":{"from":"2026-01-01","to":"2026-02-30"}}])"}) {
+        auto data = budgie::Json::parse(std::string("{") + invalid + "}");
+        if (!data.find("as_of"))
+            data["as_of"] = budgie::Json::str("2026-03-19");
+        data["currency"] = budgie::Json::str("EUR");
+        try {
+            budgie::household_from_json(data);
+            return 1;
+        } catch (const std::invalid_argument &error) {
+            assert(std::string(error.what()) == "Invalid finance household");
+        }
+    }
+    const auto boundary = budgie::household_from_json(budgie::Json::parse(
+        R"({"as_of":"2024-02-29","currency":"EUR","recurring":[{"name":"Bill","interval":1200}]})"));
+    assert(boundary.recurring.front().interval == 1200);
     const std::string prefix = R"({
         "action":{"tool":"ACCOUNT_BALANCES","arguments":{}},
         "context":{"question":"Net worth?","baseCurrency":"EUR","baseCurrencySymbol":"€","clock":"2026-12-17","insight":null},

@@ -332,7 +332,7 @@ inline Json trend(const Household &h, const vector<Line> &lines, Date now, Match
             result["average_left_over_per_month_minor"] = display(h, earned - avg);
             if (earned > 0)
                 result["left_over_share"] =
-                    Json::str(std::to_string(int(std::floor((earned - avg) / earned * 100 + .5))) + "% of income");
+                    Json::str(std::to_string(Money(std::floor((earned - avg) / earned * 100 + .5))) + "% of income");
         }
         result["visual"] = Json::object({{"kind", Json::str("MONTHS")},
                                          {"months", months},
