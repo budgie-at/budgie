@@ -65,6 +65,18 @@ int main(int argc, char **argv) {
     const auto boundary = budgie::household_from_json(budgie::Json::parse(
         R"({"as_of":"2024-02-29","currency":"EUR","recurring":[{"name":"Bill","interval":1200}]})"));
     assert(boundary.recurring.front().interval == 1200);
+    const auto context = budgie::request_context_from_json(budgie::Json::parse(
+        R"({"question":"Report","baseCurrency":"EUR","clock":"2024-02-29","direct":true})"));
+    const auto price = budgie::Json::parse(R"({"tool":"MONEY_CHECK","arguments":{"price":10}})");
+    const auto spending = budgie::Json::parse(R"({"tool":"SPENDING_SUMMARY","arguments":{}})");
+    const auto same = [&](const budgie::Json &gold, const char *predicted) {
+        return budgie::same_outcome(boundary, context, gold, budgie::Json::parse(predicted));
+    };
+    assert(same(spending, R"({"tool":"SPENDING_SUMMARY","arguments":{"period":"current month"}})"));
+    assert(!same(spending, R"({"tool":"SPENDING_SUMMARY","arguments":{"period":"LAST_MONTH"}})"));
+    assert(same(price, R"({"tool":"MONEY_CHECK","arguments":{"price":"€10"}})"));
+    assert(!same(price, R"({"tool":"MONEY_CHECK","arguments":{"price":11}})"));
+    assert(!same(price, R"({"tool":"MONEY_CHECK","arguments":{"price":-1}})"));
     const std::string prefix = R"({
         "action":{"tool":"ACCOUNT_BALANCES","arguments":{}},
         "context":{"question":"Net worth?","baseCurrency":"EUR","baseCurrencySymbol":"€","clock":"2026-12-17","insight":null},
