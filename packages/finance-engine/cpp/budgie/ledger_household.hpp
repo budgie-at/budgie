@@ -161,7 +161,7 @@ inline Household household_from_json(const Json &j) {
             account.balance_rate = a.at("balanceRate").dval;
         if (a.find("ledgerRate"))
             account.ledger_rate = exchange(a.at("ledgerRate"));
-        account_rates[account.key] = std::max(account.ledger_rate, fx(account.currency));
+        require(account_rates.emplace(account.key, std::max(account.ledger_rate, fx(account.currency))).second);
         account.runway = field(a, "runway").bval;
     }
     const auto split = [&](const Json &s, double rate) {

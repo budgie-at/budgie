@@ -44,6 +44,7 @@ int main(int argc, char **argv) {
          {R"("as_of":"2026-02-29")",
           R"("accounts":[{"name":"Bank","type":"bank","balance_minor":9223372036854775807}])",
           R"("accounts":[{"name":"Bank","type":"bank","balance_micro":-9223372036854775808}])",
+          R"("accounts":[{"key":"a","name":"One","type":"bank","ledgerRate":123},{"key":"a","name":"Two","type":"bank","ledgerRate":1}])",
           R"("rates":{"USD":1e300})", R"("rates":{"USD":-1})",
           R"("transactions":[{"kind":"EXPENSE","date":"2026-03-19","account":"Bank","amount_minor":1000000000000}])",
           R"("recurring":[{"name":"Bill","interval":0}])", R"("recurring":[{"name":"Bill","interval":1201}])",
