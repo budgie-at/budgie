@@ -473,7 +473,9 @@ const seedPortfolio = Effect.fnUntraced(function* (seed: number, clock: Date, ba
     if (seed === 7) {
         yield* Db.unsafeRead('UPDATE transactions SET from_account_id=3 WHERE id=61');
         yield* Db.unsafeRead('UPDATE transactions SET to_account_id=11 WHERE id=161');
-        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=CASE type WHEN 'CREDIT' THEN 3 ELSE 11 END WHERE transaction_id=61");
+        yield* Db.unsafeRead(
+            "UPDATE transaction_entries SET account_id=CASE type WHEN 'CREDIT' THEN 3 ELSE 11 END WHERE transaction_id=61"
+        );
     }
     if (seed === 7 || seed === 105) {
         yield* Db.unsafeRead(
@@ -577,7 +579,9 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead('UPDATE transaction_entries SET id=100000-id WHERE transaction_id IN (10,11,51,52,57,61,62,63)');
     }
     if (seed === 4) {
-        yield* Db.unsafeRead("UPDATE transactions SET title=CASE id WHEN 57 THEN 'Coffee Central 東京' ELSE 'Coffee Central London' END WHERE id IN (57,58)");
+        yield* Db.unsafeRead(
+            "UPDATE transactions SET title=CASE id WHEN 57 THEN 'Coffee Central 東京' ELSE 'Coffee Central London' END WHERE id IN (57,58)"
+        );
     }
     yield* detection.detect(clock);
 });
