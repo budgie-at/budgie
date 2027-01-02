@@ -281,7 +281,9 @@ const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, se
         'L’Atelier',
         "L'Atelier",
         'ŻÓŁĆ ŠŽ',
-        'żółć šž'
+        'żółć šž',
+        'Cafe',
+        'Cafe\u00a0'
     ].entries()) {
         yield* Db.unsafeRead(
             "INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) VALUES(?,'EXPENSE',?,?,1,1)",

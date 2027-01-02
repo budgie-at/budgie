@@ -49,10 +49,10 @@ inline string clean_spacing(const string &value, bool normalize_minus = true) {
     size_t i = 0;
     uint32_t cp;
     while (utf8_next(value, i, cp))
-        utf8_append(result, is_unicode_space(cp) || (cp >= 0x2000 && cp <= 0x200a) ? ' '
-                            : cp == 0x2019                                         ? '\''
-                            : normalize_minus && cp == 0x2212                      ? '-'
-                                                                                   : cp);
+        utf8_append(result, is_unicode_space(cp)              ? ' '
+                            : cp == 0x2019                    ? '\''
+                            : normalize_minus && cp == 0x2212 ? '-'
+                                                             : cp);
     return result;
 }
 inline double parse_amount(const string &value, bool currency = false) {

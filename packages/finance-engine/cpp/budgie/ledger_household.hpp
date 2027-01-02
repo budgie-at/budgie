@@ -300,8 +300,15 @@ inline Json number(double value) {
     return Json::floating(value, string(buffer, result.ptr));
 }
 inline string trim(const string &s) {
-    size_t start = s.find_first_not_of(" \t\r\n");
-    return start == string::npos ? "" : s.substr(start, s.find_last_not_of(" \t\r\n") - start + 1);
+    size_t start = 0, end = 0, pos = 0;
+    uint32_t cp;
+    while (utf8_next(s, pos, cp)) {
+        if (!is_unicode_space(cp))
+            end = pos;
+        else if (!end)
+            start = pos;
+    }
+    return end ? s.substr(start, end - start) : "";
 }
 inline string symbol(const Household &h) {
     if (!h.symbol.empty())

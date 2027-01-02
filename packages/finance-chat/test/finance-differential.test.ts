@@ -110,6 +110,7 @@ const checkScenarios = (binary: string) => {
             '€1,00,000',
             '€200 — million',
             'Can I afford €200‒million?',
+            'Can I afford €200\u205fmillion?',
             'Can I afford €200−million?',
             'Can I afford €200-—million?',
             '€200⸺ million',
