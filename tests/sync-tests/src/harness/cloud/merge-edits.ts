@@ -1,5 +1,6 @@
 import { buildTransferFeeEntries } from '@app/transaction/utils/build-transfer-fee-entries.util';
 import { buildTransferFormEntries } from '@app/transaction/utils/build-transfer-form-entries.util';
+import { withEntryAmount } from '@app/transaction/utils/entry-with-local-id.util';
 import { assertStoredBalancesMatchLedger, TestSeedService } from '@budgie-at/test-kit';
 import { P2pTransferTitleResolver, RefundConsolidationService, UnconsolidationService } from '@budgie/consolidation';
 import { CategorySourceEnum, convertFromMicroUnits, Db, ExternalSourceEnum, PRECISION, TransactionRepository } from '@budgie/contracts';
@@ -378,6 +379,20 @@ export const editsOf = (database: DB) => {
                 onServices(Effect.flatMap(TransactionService, service => service.deleteById(id)))
             ),
         comment: (externalId: string) => run(`UPDATE transactions SET comment = 'lunch' WHERE external_id = ?`, externalId),
+        editQuotedAmount: Effect.gen(function* () {
+            const id = yield* idOf('transactions');
+
+            yield* onServices(
+                Effect.gen(function* () {
+                    const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
+                    const [entry] = entries;
+                    const edited = withEntryAmount({ ...entry, amount: convertFromMicroUnits(entry.amount) }, 7);
+
+                    expect(entry.quotedAmount).toBe(AMOUNT);
+                    yield* (yield* TransactionService).updateById(id, { entries: [edited], tagIds: [] });
+                })
+            );
+        }),
         editAmount: (externalId: string, amount = EDITED_AMOUNT) =>
             edit(`UPDATE transaction_entries SET amount = ? WHERE ${entriesOf(externalId)}`, amount),
         save: (

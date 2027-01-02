@@ -1,13 +1,5 @@
 import { buildPrimaryEntry } from '@app/transaction/utils/build-primary-entry.util';
-import { withEntryAmount } from '@app/transaction/utils/entry-with-local-id.util';
-import {
-    CategorySourceEnum,
-    convertFromMicroUnits,
-    PRECISION,
-    SYNC_SHARING_ID,
-    TransactionEntryTypeEnum,
-    TransactionRepository
-} from '@budgie/contracts';
+import { CategorySourceEnum, PRECISION, SYNC_SHARING_ID, TransactionEntryTypeEnum } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
@@ -258,17 +250,7 @@ for (const hasOperation of [true, false]) {
 
             yield* settle;
 
-            const [id] = yield* tablet.column<number>('SELECT id AS value FROM transactions');
-
-            yield* tablet.onServices(
-                Effect.gen(function* () {
-                    const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
-                    const [entry] = entries;
-                    const edited = withEntryAmount({ ...entry, amount: convertFromMicroUnits(entry.amount) }, 7);
-
-                    yield* (yield* TransactionService).updateById(id, { entries: [edited], tagIds: [] });
-                })
-            );
+            yield* tablet.editQuotedAmount;
             yield* tablet.provide(tablet.own.absorb());
             yield* TestClock.adjust(1000);
             yield* phone.save('bank', { account: 'Spare A' }, 0);

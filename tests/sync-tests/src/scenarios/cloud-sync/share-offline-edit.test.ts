@@ -1,24 +1,18 @@
 import { buildPrimaryEntry } from '@app/transaction/utils/build-primary-entry.util';
-import { withEntryAmount } from '@app/transaction/utils/entry-with-local-id.util';
-import { makeTestDbLayer, TestSeedService } from '@budgie-at/test-kit';
+import { TestSeedService } from '@budgie-at/test-kit';
 import { HouseholdShareService, SYNC_RECORD_SCHEMA_VERSION, SyncApplyService, SyncUploadService } from '@budgie/cloud-sync';
 import {
     BudgetCategoryLimitEntityTable,
-    convertFromMicroUnits,
-    Db,
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     PRECISION,
     RuleActionTypeEnum,
     SyncZoneRoleEnum,
-    TransactionEntryTypeEnum,
-    TransactionRepository
+    TransactionEntryTypeEnum
 } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
-import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
-import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
 import { isDefined } from '@rnw-community/shared';
@@ -30,7 +24,6 @@ import {
     GROCERIES_ID,
     onShareDevice,
     OPERATED_AT,
-    prepareDevice,
     pullHousehold,
     pullZones,
     shareAccount,
@@ -42,11 +35,13 @@ import {
 import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
 import { syncBoth } from '../../harness/cloud/share-harness';
+import { startHouseholdWithMember } from '../../harness/cloud/share-tests-shared';
 import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
 import type { FakeCloudDeliveryOptionsInterface } from '../../harness/cloud/fake-cloud-delivery-options.interface';
 import type { SyncApplyBatchInterface } from '@budgie/cloud-sync';
+import type { Db } from '@budgie/contracts';
 
 type Edits = ReturnType<typeof editsOf>;
 type Step = (device: Edits, database?: typeof testDb) => Effect.Effect<unknown, unknown, Db>;
@@ -441,22 +436,7 @@ const movedEdits: Readonly<Record<string, CaseInterface>> = {
                 )
             ),
         moveBefore: share('mono-from'),
-        edit: (tablet, database = testDb) =>
-            Effect.gen(function* () {
-                const [id] = yield* readsOf(database).column<number>('SELECT id AS value FROM transactions');
-
-                yield* tablet.onServices(
-                    Effect.gen(function* () {
-                        const [{ entries }] = yield* (yield* TransactionRepository).findByIds([id]);
-
-                        const [entry] = entries;
-                        const edited = withEntryAmount({ ...entry, amount: convertFromMicroUnits(entry.amount) }, 7);
-
-                        expect(entry.quotedAmount).toBe(AMOUNT);
-                        yield* (yield* TransactionService).updateById(id, { tagIds: [], entries: [edited] });
-                    })
-                );
-            }),
+        edit: tablet => tablet.editQuotedAmount,
         move: replaceAccount(),
         read: `SELECT (e.amount / ${PRECISION}) || '' AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id
             WHERE a.external_id = 'mono-new' AND e.quoted_instrument_id IS NULL AND e.quoted_amount IS NULL AND e.quoted_unit_price IS NULL`,
@@ -911,6 +891,17 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         balances: []
     }
 };
+
+const recordDelivery = Effect.gen(function* () {
+    const service = yield* SyncApplyService;
+
+    return {
+        apply: (records: SyncApplyBatchInterface['records']) => service.apply({ records, deletions: [] }, true),
+        complete: (zones: readonly string[]) => service.applyAwaited(zones, result => Effect.sync(() => void expectNoRejections([result]))),
+        service
+    };
+});
+
 const expectNoSharedPayment = (database: typeof testDb) =>
     onShareDevice(
         database,
@@ -1074,14 +1065,8 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
 
         it.effect('keeps only the account owner’s split when a member’s payment moves to a private account', () =>
             Effect.gen(function* () {
-                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
-                const memberDb = Context.get(yield* Layer.build(makeTestDbLayer(null)), Db);
-                const [phone, tablet, member] = [testDb, deviceB, memberDb].map(database => ({
-                    ...editsOf(database),
-                    ...readsOf(database)
-                }));
+                const { deviceB, clouds, memberDb, phone, tablet, member } = yield* startHouseholdWithMember;
 
-                yield* prepareDevice(memberDb, SyncZoneRoleEnum.PARTICIPANT);
                 yield* phone.seed.accountPair();
                 yield* phone.openAccount('mono-new');
                 yield* syncBoth(deviceB, clouds);
@@ -1164,11 +1149,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 yield* onShareDevice(
                     deviceB,
                     Effect.gen(function* () {
-                        const service = yield* SyncApplyService;
-                        const apply = (batch: typeof records) => service.apply({ records: batch, deletions: [] }, true);
-                        const complete = service.applyAwaited([PERSONAL_SYNC_ZONE], result =>
-                            Effect.sync(() => void expectNoRejections([result]))
-                        );
+                        const { apply, complete, service } = yield* recordDelivery;
                         const [transaction] = transactions;
                         const record = openRecord(transaction);
 
@@ -1182,8 +1163,8 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
 
                             expectNoRejections([yield* apply(paused ? [newer] : transactions)]);
                             yield* tablet.expectCount("sync_pending WHERE sync_zone = 'personal' AND record_type = 'Transaction'", 1);
-                            yield* complete;
-                            yield* complete;
+                            yield* complete([PERSONAL_SYNC_ZONE]);
+                            yield* complete([PERSONAL_SYNC_ZONE]);
                             yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 1);
                             if (paused) {
                                 yield* tablet.run(
@@ -1272,8 +1253,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 yield* onShareDevice(
                     deviceB,
                     Effect.gen(function* () {
-                        const service = yield* SyncApplyService;
-                        const apply = (batch: typeof records) => service.apply({ records: batch, deletions: [] }, true);
+                        const { apply, complete } = yield* recordDelivery;
 
                         expectNoRejections([yield* apply(accounts.filter(record => !late.includes(record)))]);
                         expectNoRejections([yield* apply(transfers)]);
@@ -1284,11 +1264,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                             yield* tablet.expectState({ pending: 0 });
                         }
 
-                        yield* service.applyAwaited([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE], result =>
-                            Effect.sync(() => {
-                                expectNoRejections([result]);
-                            })
-                        );
+                        yield* complete([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE]);
                     })
                 );
                 expect(yield* tablet.column<string>(accountMoves.read)).toEqual(expected);
