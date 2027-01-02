@@ -76,7 +76,7 @@ struct Match {
         return true;
     }
 };
-inline vector<Match> resolve(const Household &h, const string &needle) {
+inline vector<Match> resolve(const Household &h, const string &needle, bool exact_only = false) {
     if (needle.empty())
         return {};
     vector<string> categories, tags, accounts;
@@ -143,7 +143,7 @@ inline vector<Match> resolve(const Household &h, const string &needle) {
     search("category", categories);
     search("tag", tags);
     search("account", accounts);
-    return exact.empty() ? partial : exact;
+    return exact.empty() && !exact_only ? partial : exact;
 }
 inline Json ambiguous(Json result, const vector<string> &names) {
     result["error"] = Json::str("AMBIGUOUS_FILTER_ASK_USER");

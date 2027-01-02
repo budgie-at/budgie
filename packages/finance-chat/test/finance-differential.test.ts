@@ -259,6 +259,7 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
         call('UNKNOWN'),
         call('SPENDING_TREND', {}, 'History', { kind: FinanceInsightKindEnum.HISTORY, today }),
         call('SPENDING_SUMMARY', { filter: 'Food' }, 'Cut', { kind: FinanceInsightKindEnum.CUT, today, percent: 25 }),
+        ...['restaurant', 'ресторанах','restaurante'].map(filter => call('SPENDING_SUMMARY', {period:'THIS_MONTH',filter},'Cut',{kind:FinanceInsightKindEnum.CUT,today,percent:50})),
         ...([FinanceInsightKindEnum.CHANGE, FinanceInsightKindEnum.NOTABLE] as const).map(kind =>
             call('COMPARE_PERIODS', {}, 'Compare', { kind, today })
         )

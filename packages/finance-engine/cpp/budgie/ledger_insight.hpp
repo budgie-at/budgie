@@ -126,8 +126,26 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             Date::from(current.first).day != 1 ||
             current.last != std::min(month_range(Date::from(current.first)).last, now.serial()))
             return clarify();
-        auto found = resolve(h, filter);
-        if (found.size() != 1 || found.front().source != "category" || !found.front().exact(h, filter))
+        static const map<string, vector<string>> restaurants = {
+            {"en", {"restaurants", "restaurants & cafes", "restaurant"}},
+            {"uk", {"ресторани", "ресторани та кафе", "ресторан", "ресторанах", "ресторанів"}},
+            {"de", {"restaurants", "restaurants & cafés", "restaurant"}},
+            {"fr", {"restaurants", "restaurants & cafés", "restaurant"}},
+            {"es", {"restaurantes", "restaurantes & cafés", "restaurante"}}};
+        auto found = resolve(h, filter, true);
+        vector<string> names{filter};
+        if (found.empty() && restaurants.count(h.locale)) {
+            const auto &aliases = restaurants.at(h.locale);
+            if (filter == aliases.front() || std::find(aliases.begin() + 2, aliases.end(), filter) != aliases.end())
+                for (const auto &alias : {aliases[0], aliases[1]}) {
+                    if (alias == filter)
+                        continue;
+                    names.push_back(alias);
+                    auto matches = resolve(h, alias, true);
+                    found.insert(found.end(), matches.begin(), matches.end());
+                }
+        }
+        if (found.size() != 1 || found.front().source != "category")
             return notice(
                 "UNKNOWN_CATEGORY",
                 "I couldn’t identify one expense category. Repeat the question with the exact category name.");
@@ -135,7 +153,8 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
         Money selected = 0;
         for (auto &line : lines)
             if (current.contains(line.day) && line.tx->kind == "EXPENSE") {
-                if (utf8_lower(trim(line.tx->title)) == filter)
+                const auto merchant = utf8_lower(trim(line.tx->title.empty() ? line.tx->comment : line.tx->title));
+                if (std::find(names.begin(), names.end(), merchant) != names.end())
                     return notice(
                         "AMBIGUOUS_CATEGORY",
                         "That name matches both a merchant and an expense category. I can’t calculate this cut.");
