@@ -40,6 +40,16 @@ import {
 
 const SIX_MONTHS = [6, 5, 4, 3, 2, 1] as const;
 
+const NETFLIX_INPUT = {
+    kind: RecurringSeriesKindEnum.EXPENSE,
+    title: 'Netflix',
+    amount: 12 * PRECISION,
+    instrumentId: DEFAULT_INSTRUMENT_ID,
+    cadenceUnit: RecurringCadenceUnitEnum.MONTH,
+    cadenceInterval: 1,
+    anchorDate: new Date(2026, 5, 5)
+} as const;
+
 const withFreshLaunch = Effect.provide(Layer.fresh(Layer.merge(RecurringService.layer, RecurringRefreshService.layer)));
 
 const refreshService = Effect.service(RecurringRefreshService);
@@ -270,21 +280,12 @@ layer(TestLayer)('recurringRefreshService', it => {
             const ids = yield* seedMonthlyCharges(seed, 'NETFLIX', [2, 1, 0], 5, 12);
             const service = yield* RecurringService;
             const refresh = yield* refreshService;
-            const input = {
-                kind: RecurringSeriesKindEnum.EXPENSE,
-                title: 'Netflix',
-                amount: 12 * PRECISION,
-                instrumentId: DEFAULT_INSTRUMENT_ID,
-                cadenceUnit: RecurringCadenceUnitEnum.MONTH,
-                cadenceInterval: 1,
-                anchorDate: new Date(2026, 5, 5)
-            } as const;
-            const first = yield* service.createManual(input);
+            const first = yield* service.createManual(NETFLIX_INPUT);
             yield* refresh.matchRecent(NOW);
             const firstLinks = (yield* liveLinks).filter(link => link.seriesId === first.id);
 
             yield* service.remove(first.id);
-            const second = yield* service.createManual(input);
+            const second = yield* service.createManual(NETFLIX_INPUT);
             yield* refresh.matchRecent(NOW);
             const secondLinks = (yield* liveLinks).filter(link => link.seriesId === second.id);
 
@@ -370,6 +371,56 @@ layer(TestLayer)('recurringRefreshService', it => {
                 matchedBy: RecurringMatchSourceEnum.USER
             });
             expect(links.filter(link => link.transactionId === ids[0])).toHaveLength(1);
+        })
+    );
+
+    it.effect('keeps manual history, user links, exclusions and the ledger across edits and repeated refreshes', () =>
+        Effect.gen(function* () {
+            const seed = yield* seedCharges();
+            const ids = yield* seedMonthlyCharges(seed, 'NETFLIX', [1, 0], 5, 12);
+            const excludedId = yield* seed('NETFLIX', 0, 6, 12);
+            yield* seed('GROCERY', 0, 6, 12);
+            yield* seed('SPOTIFY', 0, 7, 12);
+            const service = yield* RecurringService;
+            const refresh = yield* refreshService;
+            const manual = yield* service.createManual(NETFLIX_INPUT);
+            const dismissed = yield* service.createManual({ ...NETFLIX_INPUT, title: 'Grocery' });
+            yield* service.addTransaction(manual.id, ids[0]);
+            yield* service.excludeTransaction(manual.id, excludedId);
+            yield* setUserState(dismissed.id, RecurringSeriesUserStateEnum.DISMISSED);
+            const ledger = Effect.all([
+                Db.query(database => database.select().from(TransactionEntityTable)),
+                Db.query(database => database.select().from(TransactionEntryEntityTable))
+            ]);
+            const ledgerBefore = yield* ledger;
+
+            yield* refresh.matchRecent(NOW);
+            const firstLinks = yield* liveLinks;
+            yield* service.update(manual.id, { amount: 13 * PRECISION });
+            yield* refresh.matchRecent(NOW);
+            yield* detectAt(NOW);
+            const detail = yield* service.getSeriesDetail(manual.id, NOW);
+            const calendar = yield* service.calendar(2026, JUNE, NOW);
+
+            expect(
+                firstLinks
+                    .map(link => [link.seriesId, link.transactionId, link.matchedBy, link.isExcluded])
+                    .sort((first, second) => Number(first[1]) - Number(second[1]))
+            ).toEqual([
+                [manual.id, ids[0], RecurringMatchSourceEnum.USER, false],
+                [manual.id, ids[1], RecurringMatchSourceEnum.AUTO, false],
+                [manual.id, excludedId, RecurringMatchSourceEnum.USER, true]
+            ]);
+            expect(yield* liveLinks).toEqual(firstLinks);
+            expect(detail.series.nativeAmount).toBe(13 * PRECISION);
+            expect([...calendar.forecastedEntriesByDay.values()].flat().filter(item => item.seriesId === manual.id)).toEqual([]);
+            expect(detail.history.map(item => [item.transactionId, item.isExcluded])).toEqual([
+                [excludedId, true],
+                [ids[1], false],
+                [ids[0], false]
+            ]);
+            expect(calendar.entriesByDay.get(5)?.map(item => [item.seriesId, item.latestTransactionId])).toEqual([[manual.id, ids[1]]]);
+            expect(yield* ledger).toEqual(ledgerBefore);
         })
     );
 

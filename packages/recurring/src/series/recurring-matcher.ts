@@ -3,7 +3,7 @@ import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
 import { isSameDay } from 'date-fns/isSameDay';
 import { startOfDay } from 'date-fns/startOfDay';
 
-import { isDefined, isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { RECURRING_AMOUNT_RATIO } from '../constant/recurring-amount-ratio.constant';
 import { matchesRecurringTitle } from '../utils/matches-recurring-title.util';
@@ -21,39 +21,75 @@ const MANUAL_AMOUNT_RATIO = 2;
 
 export const merchantIdentityOf = (merchantKey: string): string => merchantKey.split('|').slice(0, IDENTITY_SEGMENTS).join('|');
 
-const matchesMerchant = (
-    entry: RecurringMatchSeriesInterface,
-    merchantKey: string,
-    charge: RecurringChargeInterface,
-    chargeIdentity: string
-): boolean => {
-    if (!isNotEmptyString(chargeIdentity)) {
-        return isDefined(charge.categoryId) && entry.series.categoryId === charge.categoryId;
-    }
-    if (isNotEmptyString(merchantKey)) {
-        return (
-            isNotEmptyString(chargeIdentity) &&
-            (merchantIdentityOf(merchantKey) === chargeIdentity || entry.linkedIdentities.has(chargeIdentity))
-        );
-    }
-    const title = normalizeRecurringDescription(entry.series.title);
+const appendTo = <Key, Value>(map: Map<Key, Value[]>, key: Key, value: Value): void => {
+    const values = map.get(key);
 
-    return matchesRecurringTitle(title, normalizeRecurringDescription(description(charge)));
+    if (isDefined(values)) {
+        values.push(value);
+    } else {
+        map.set(key, [value]);
+    }
 };
 
-const rankCandidates = (
+const indexSeries = (entries: readonly RecurringMatchSeriesInterface[], merchantKeys: ReadonlyMap<number, string>) => {
+    const byIdentity = new Map<string, number[]>();
+    const byCategory = new Map<number, RecurringMatchSeriesInterface[]>();
+    const keyless: { readonly position: number; readonly title: string }[] = [];
+
+    for (const [position, entry] of entries.entries()) {
+        const merchantKey = merchantKeys.get(entry.series.id);
+
+        if (isDefined(entry.series.categoryId) && !Number.isNaN(entry.series.categoryId)) {
+            appendTo(byCategory, entry.series.categoryId, entry);
+        }
+        if (isNotEmptyString(merchantKey)) {
+            const merchantIdentity = merchantIdentityOf(merchantKey);
+
+            appendTo(byIdentity, merchantIdentity, position);
+            for (const linkedIdentity of entry.linkedIdentities) {
+                if (linkedIdentity !== merchantIdentity) {
+                    appendTo(byIdentity, linkedIdentity, position);
+                }
+            }
+        } else {
+            keyless.push({ position, title: normalizeRecurringDescription(entry.series.title) });
+        }
+    }
+
+    return { entries, byIdentity, byCategory, keyless };
+};
+
+const findPayeeSeries = (
     charge: RecurringChargeInterface,
-    entries: readonly RecurringMatchSeriesInterface[],
-    merchantKeys: ReadonlyMap<number, string>
-) => {
-    const chargeIdentity = identity(charge);
+    chargeIdentity: string,
+    { entries, byIdentity, byCategory, keyless }: ReturnType<typeof indexSeries>
+): readonly RecurringMatchSeriesInterface[] => {
+    if (!isNotEmptyString(chargeIdentity)) {
+        return isDefined(charge.categoryId) ? (byCategory.get(charge.categoryId) ?? []) : [];
+    }
+    const positions = [...(byIdentity.get(chargeIdentity) ?? [])];
+
+    if (isNotEmptyArray(keyless)) {
+        const chargeTitle = normalizeRecurringDescription(description(charge));
+
+        for (const { position, title } of keyless) {
+            if (matchesRecurringTitle(title, chargeTitle)) {
+                positions.push(position);
+            }
+        }
+        positions.sort((first, second) => first - second);
+    }
+
+    return positions.map(position => entries[position]);
+};
+
+const rankCandidates = (charge: RecurringChargeInterface, chargeIdentity: string, index: ReturnType<typeof indexSeries>) => {
     const operatedDay = startOfDay(charge.operatedAt);
-    const payeeSeries = entries.filter(
+    const payeeSeries = findPayeeSeries(charge, chargeIdentity, index).filter(
         entry =>
             entry.series.kind === charge.kind &&
             !entry.excludedTransactionIds.has(charge.transactionId) &&
-            (!isDefined(entry.series.accountId) || entry.series.accountId === charge.accountId) &&
-            matchesMerchant(entry, merchantKeys.get(entry.series.id) ?? '', charge, chargeIdentity)
+            (!isDefined(entry.series.accountId) || entry.series.accountId === charge.accountId)
     );
 
     return payeeSeries
@@ -83,12 +119,16 @@ export const matchRecurringTransactions = (
     charges: readonly RecurringChargeInterface[],
     entries: readonly RecurringMatchSeriesInterface[]
 ): RecurringMatchInterface[] => {
+    if (isEmptyArray(charges)) {
+        return [];
+    }
     const merchantKeys = new Map(entries.map(entry => [entry.series.id, entry.series.merchantKey]));
     const occupied = new Map(entries.map(entry => [entry.series.id, entry.occupiedCycles]));
+    const index = indexSeries(entries, merchantKeys);
     const groups = new Map<string, { charge: RecurringChargeInterface; seriesId: number; cycleDate: Date; gap: number }[]>();
 
     for (const charge of charges) {
-        const ranked = rankCandidates(charge, entries, merchantKeys);
+        const ranked = rankCandidates(charge, identity(charge), index);
         const best = ranked.at(0);
         const runnerUp = ranked.at(1);
 
@@ -97,14 +137,7 @@ export const matchRecurringTransactions = (
             const groupKey = `${seriesId}:${best.cycle.cycleDate.getTime()}`;
 
             if (occupied.get(seriesId)?.has(best.cycle.cycleDate.getTime()) !== true) {
-                const entry = { charge, seriesId, cycleDate: best.cycle.cycleDate, gap: best.gap };
-                const existing = groups.get(groupKey);
-
-                if (isDefined(existing)) {
-                    existing.push(entry);
-                } else {
-                    groups.set(groupKey, [entry]);
-                }
+                appendTo(groups, groupKey, { charge, seriesId, cycleDate: best.cycle.cycleDate, gap: best.gap });
             }
         }
     }

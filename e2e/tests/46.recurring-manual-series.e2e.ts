@@ -1,3 +1,4 @@
+import { scrollTo } from '@mobile-ci/e2e-simlock/steps';
 import { expect } from 'e2e';
 
 import * as bu from '../support/budgie/budget.ts';
@@ -62,5 +63,24 @@ test('46 recurring manual series', { tags: ['recurring'] }, async ({ budgie }) =
         await b.tapId(ctx, ROW);
         await b.expectId(ctx, 'RecurringDetail.Page', 10_000);
         await b.expectId(ctx, 'RecurringDetail.Amount');
+    });
+
+    await b.phase('a matching expense is linked automatically', async () => {
+        await t.navigateToTransactions(ctx);
+        await b.tapId(ctx, 'TransactionsPage.Tab.Transactions');
+        await t.createExpense(ctx, {
+            amount: '10',
+            account: 'E2E Recurring Account',
+            category: 'Groceries',
+            comment: 'E2E Manual Netflix'
+        });
+        await t.openTransaction(ctx, 'E2E_Manual_Netflix');
+        await b.scrollTo(ctx, 'TransactionActionsMenu.ViewRecurringButton');
+        await b.tapId(ctx, 'TransactionActionsMenu.ViewRecurringButton');
+        await b.expectId(ctx, 'RecurringDetail.Page', 10_000);
+        await expect(b.byId(ctx.screen, 'RecurringDetail.Amount')).toHaveText(/^\$\s*15$/u);
+        const historyRow = ctx.screen.getByTestId(/^RecurringDetail\.HistoryRow\.\d+$/u).first();
+        await scrollTo(ctx.screen, historyRow, 'down');
+        await expect(historyRow).toBeVisible({ timeout: 5_000 });
     });
 });
