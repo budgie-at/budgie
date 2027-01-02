@@ -91,9 +91,13 @@ inline std::string run_tool_json(std::string_view input) {
     auto aggregation = tool.sval;
     if (aggregation == "ACCOUNT_BALANCES")
         aggregation = "NET_WORTH";
-    else if (aggregation == "SPENDING_SUMMARY")
+    else if (aggregation == "SPENDING_SUMMARY") {
         aggregation = scope.at("by").sval;
-    else if (aggregation == "SPENDING_TREND")
+        if (facts.find("error")) {
+            const auto requested = ledger::normalize(tool.sval, arguments);
+            aggregation = requested.find("groupBy") ? requested.at("groupBy").sval : "CATEGORY";
+        }
+    } else if (aggregation == "SPENDING_TREND")
         aggregation = "MONTH";
     else if (aggregation == "FIND_TRANSACTIONS")
         aggregation = scope.at("largest").bval ? "LARGEST" : "SEARCH";

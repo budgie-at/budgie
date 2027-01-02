@@ -39,6 +39,7 @@ import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 import { groupBy } from '../../@generic/utils/group-by.util';
 import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
 import { BalanceQueryService } from '../../finance-query/service/balance-query.service';
+import { DEFAULT_DECIMAL_PLACES } from '../../i18n/constant/default-decimal-places.constant';
 import { DEFAULT_INSTRUMENT } from '../../settings/constants/default-instrument.constant';
 
 import type { BudgetCommittedSourceInterface } from '@budgie/budget';
@@ -77,6 +78,8 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                         comment: transaction.comment,
                         date: transaction.operatedAt,
                         kind: transaction.type,
+                        fromAccount: transaction.fromAccountId,
+                        toAccount: transaction.toAccountId,
                         account: entry.accountId,
                         category: entry.categoryId,
                         amount: entry.amount,
@@ -134,6 +137,9 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     time: first.date.getTime(),
                     kind: first.type === TransactionEntryTypeEnum.FEE ? TransactionTypeEnum.EXPENSE : first.kind,
                     ...(first.type === TransactionEntryTypeEnum.FEE && { fee: true }),
+                    ...(first.kind === TransactionTypeEnum.TRANSFER && {
+                        transferAccounts: [first.fromAccount, first.toAccount].filter(isDefined).map(id => `a${id}`)
+                    }),
                     account: `a${first.account}`,
                     title: first.title,
                     comment: first.comment,
@@ -268,6 +274,11 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     )
             );
             const ratesById = new Map(rates.map(row => [row.id, row]));
+            const evenCentTie = 1.125;
+            const formatter = new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: DEFAULT_DECIMAL_PLACES,
+                maximumFractionDigits: DEFAULT_DECIMAL_PLACES
+            });
             const minutes = 60;
             const hours = 24;
 
@@ -276,6 +287,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 symbol: base.symbol,
                 locale,
                 showCents: settings.showCents,
+                roundHalfEven: formatter.format(evenCentTie) === '1.12',
                 runwayCrypto: settings.isRunwayCryptoIncluded,
                 dayFraction: (clock.getHours() + clock.getMinutes() / minutes + clock.getSeconds() / minutes / minutes) / hours,
 

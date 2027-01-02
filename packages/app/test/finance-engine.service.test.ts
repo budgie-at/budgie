@@ -22,6 +22,7 @@ const household: FinanceHousehold = {
     symbol: '€',
     locale: LanguageEnum.EN,
     showCents: true,
+    roundHalfEven: false,
     runwayCrypto: false,
     dayFraction: 0,
     accounts: [],

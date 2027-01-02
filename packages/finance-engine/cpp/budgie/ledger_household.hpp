@@ -33,6 +33,7 @@ struct Transaction {
     std::string comment = {};
     int64_t time = 0;
     bool fee = false;
+    std::vector<std::string> transfer_accounts = {};
     std::vector<Split> refunds = {};
     int64_t net_minor() const { return amount_minor - refund_minor; }
 };
@@ -68,8 +69,9 @@ struct Household {
     std::map<std::string, std::string> titles = {};
     std::vector<std::string> categories = {}, tags = {};
     Json forecast = {};
-    bool show_cents = true, runway_crypto = false;
+    bool show_cents = true, runway_crypto = false, round_half_even = false;
     double day_fraction = .5;
+    std::vector<std::pair<int, int64_t>> runway_calendar = {};
     std::string title(const std::string &key) const {
         auto it = titles.find(key);
         return it == titles.end() ? key : it->second;
@@ -90,9 +92,12 @@ inline Household household_from_json(const Json &j) {
         h.parents[child] = parent.sval;
     const auto enabled = [](const Json &a, const char *key) { return !a.find(key) || a.at(key).bval; };
     h.show_cents = enabled(j, "showCents");
+    h.round_half_even = field(j, "roundHalfEven").bval;
     h.runway_crypto = field(j, "runwayCrypto").bval;
     if (j.find("dayFraction"))
         h.day_fraction = j.at("dayFraction").dval;
+    for (const auto &change : field(j, "runwayCalendar").aval)
+        h.runway_calendar.emplace_back(change.at("day").ival, change.at("elapsed").ival);
     h.forecast = field(j, "forecast");
     for (const auto &c : field(j, "categories").aval) {
         const auto key = c.at("key").sval;
@@ -135,6 +140,8 @@ inline Household household_from_json(const Json &j) {
 
         Transaction tx;
         tx.fee = field(t, "fee").bval;
+        for (const auto &account : field(t, "transferAccounts").aval)
+            tx.transfer_accounts.push_back(account.sval);
         tx.time = field(t, "time").ival;
         tx.id = field(t, "id").sval;
         tx.date = t.at("date").sval;
@@ -189,11 +196,16 @@ using std::string;
 using std::vector;
 using Money = int64_t;
 constexpr Money cent = 10000;
-inline Json minor(double micro) { return Json::integer(std::llround(micro / cent)); }
+inline Money round_display(const Household &h, double micro, Money step) {
+    if (h.round_half_even && std::fmod(std::abs(micro), 2 * step) == step / 2)
+        return Money(micro / step);
+    return std::llround(micro / step);
+}
+inline Json minor(const Household &h, double micro) { return Json::integer(round_display(h, micro, cent)); }
 inline Json display(const Household &h, double micro) {
     if (h.show_cents || (std::abs(micro) >= 5000 && std::abs(micro) < 995000))
-        return minor(micro);
-    return Json::integer(std::llround(micro / 1000000) * 100);
+        return minor(h, micro);
+    return Json::integer(round_display(h, micro, 1000000) * 100);
 }
 inline Json number(double value) {
     char buffer[64];

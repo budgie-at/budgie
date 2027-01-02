@@ -49,7 +49,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
         return a;
     };
     auto money = [&](Money amount, bool sign = false) {
-        Money cents = std::llround(double(std::abs(amount)) / cent);
+        Money cents = round_display(h, std::abs(amount), cent);
         string integer = std::to_string(cents / 100);
         for (int i = int(integer.size()) - 3; i > 0; i -= 3)
             integer.insert(i, ",");

@@ -42,16 +42,16 @@ inline Runway runway(const vector<Line> &lines, Date now) {
     r.burn /= weightSum;
     return r;
 }
-inline Json plan(const Json &args, Date now, Money saved, const vector<Line> &lines) {
+inline Json plan(const Household &h, const Json &args, Date now, Money saved, const vector<Line> &lines) {
     Json result = facts();
     Money target = json_to_minor(args.at("target")) * cent, missing = target - saved;
-    result["target_minor"] = minor(target);
-    result["saved_now_minor"] = minor(saved);
+    result["target_minor"] = minor(h, target);
+    result["saved_now_minor"] = minor(h, saved);
     if (missing <= 0) {
         result["missing"] = Json::str("nothing, the target is already reached");
         return result;
     }
-    result["missing_minor"] = minor(missing);
+    result["missing_minor"] = minor(h, missing);
     auto deadline = field(args, "months").ival;
     if (deadline) {
         result["deadline_months"] = Json::str(std::to_string(deadline));
@@ -76,7 +76,7 @@ inline Json plan(const Json &args, Date now, Money saved, const vector<Line> &li
         result["note"] = Json::str("ASSUMES_ALL_TYPICAL_MONTHLY_SURPLUS_IS_SAVED");
     }
     Money months = (missing + monthly - 1) / monthly;
-    result["saved_per_month_minor"] = minor(monthly);
+    result["saved_per_month_minor"] = minor(h, monthly);
     if (deadline)
         result["meets_deadline"] = Json::str(months <= deadline ? "yes" : "no");
     result["months_needed"] = Json::str(months > 1200 ? "more than 100 years" : std::to_string(months));
@@ -136,8 +136,19 @@ inline Json history(Json result, const Household &h, const vector<Line> &lines, 
     else {
         double months = std::round(std::max<Money>(cash, 0) / (r.burn - r.income) * 1e6) / 1e6;
         result["months_money_lasts"] = Json::str(months > 60 ? "more than 60.0" : ratio(months));
-        if (months <= 60)
-            result["runs_out"] = Json::str(Date::from(now.serial() + int(h.day_fraction + months * 30.4375)).iso());
+        if (months <= 60) {
+            constexpr int64_t day_ms = 86400000;
+            const auto duration = int64_t(months * (30.4375 * day_ms));
+            int days = int(h.day_fraction + months * 30.4375);
+            for (const auto &[day, midnight] : h.runway_calendar) {
+                if (duration < midnight) {
+                    days = std::min(days, day - 1);
+                    break;
+                }
+                days = day + int((duration - midnight) / day_ms);
+            }
+            result["runs_out"] = Json::str(Date::from(now.serial() + days).iso());
+        }
     }
     if (r.burn > 0) {
         result["months_without_income"] = Json::str(ratio((cash + savings) / r.burn));
@@ -222,17 +233,17 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
     }
     Money cash = totals["in_bank_and_cash"], saved = totals["in_savings"];
     if (saving)
-        return plan(args, now, saved, lines);
+        return plan(h, args, now, saved, lines);
     if (price) {
         Money cost = json_to_minor(args.at("price")) * cent, left = cash - cost;
-        result["price_minor"] = minor(cost);
-        result["in_bank_and_cash_minor"] = minor(cash);
-        result["in_savings_minor"] = minor(saved);
+        result["price_minor"] = minor(h, cost);
+        result["in_bank_and_cash_minor"] = minor(h, cash);
+        result["in_savings_minor"] = minor(h, saved);
         if (left >= 0)
-            result["bank_and_cash_after_minor"] = minor(left);
+            result["bank_and_cash_after_minor"] = minor(h, left);
         else {
-            result["short_in_bank_and_cash_minor"] = minor(-left);
-            result[left + saved < 0 ? "still_missing_minor" : "savings_after_minor"] = minor(std::abs(left + saved));
+            result["short_in_bank_and_cash_minor"] = minor(h, -left);
+            result[left + saved < 0 ? "still_missing_minor" : "savings_after_minor"] = minor(h, std::abs(left + saved));
         }
         return result;
     }

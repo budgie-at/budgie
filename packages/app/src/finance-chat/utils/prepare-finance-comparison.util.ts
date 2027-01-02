@@ -6,6 +6,7 @@ import {
     FinancePeriodSchema,
     FinanceToolRejectionEnum
 } from '@budgie/finance-chat';
+import { millisecondsInDay } from 'date-fns/constants';
 import { format } from 'date-fns/format';
 import * as Schema from 'effect/Schema';
 
@@ -78,7 +79,7 @@ const spendingGroup = (input: unknown, result: FinanceToolResultInterface) => {
         isRecord(input) &&
         isString(input['filter']) &&
         !isDefined(resolved) &&
-        isDefined(result.visual)
+        result.summary.some(item => item.key === 'total')
     ) {
         return FinanceGroupByEnum.CATEGORY;
     }
@@ -170,6 +171,24 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
     };
 };
 
+const runwayCalendar = (clock: Date) => {
+    const changes = [];
+    const daysInLeapYear = 366;
+    const fiveYears = 5 * daysInLeapYear;
+    let previous = 0;
+
+    for (let dayIndex = 0; dayIndex <= fiveYears; dayIndex += 1) {
+        const midnight = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + dayIndex);
+        const elapsed = midnight.getTime() - clock.getTime();
+        if (dayIndex === 0 || elapsed - previous !== millisecondsInDay) {
+            changes.push({ day: dayIndex, elapsed });
+        }
+        previous = elapsed;
+    }
+
+    return changes;
+};
+
 export const prepareFinanceComparison = (observation: FinanceToolObservationInterface, household: FinanceHousehold) => {
     const { tool, input, question, baseCurrency, baseCurrencySymbol, clock, insight, direct } = observation;
 
@@ -184,7 +203,11 @@ export const prepareFinanceComparison = (observation: FinanceToolObservationInte
                 insight,
                 direct
             },
-            household
+            household:
+                toolNames.get(tool) === FinanceChatToolEnum.MONEY_CHECK &&
+                !('arguments' in input && isRecord(input.arguments) && isDefined(input.arguments['price']))
+                    ? { ...household, runwayCalendar: runwayCalendar(clock) }
+                    : household
         },
         expected: project(observation, household)
     };
