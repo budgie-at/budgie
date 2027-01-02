@@ -257,10 +257,12 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 budget.id
             );
 
-            return matchFundSpend(toBudgetCurrencyEntries(rows, budget.instrumentId), [fund]).reduce(
-                (total, draw) => total + draw.amount,
-                0
+            const pricedEntries = toBudgetCurrencyEntries(
+                rows.filter(row => row.hasRate),
+                budget.instrumentId
             );
+
+            return matchFundSpend(pricedEntries, [fund]).reduce((total, draw) => total + draw.amount, 0);
         });
 
         const settleClosedFund = (state: BudgetFundCloseStateInterface, closedThrough: Date): BudgetFundCloseStateInterface => {
