@@ -1,9 +1,20 @@
 import { buildPrimaryEntry } from '@app/transaction/utils/build-primary-entry.util';
 import { TestSeedService } from '@budgie-at/test-kit';
-import { HouseholdShareService, SYNC_RECORD_SCHEMA_VERSION, SyncApplyService, SyncUploadService } from '@budgie/cloud-sync';
+import {
+    CloudSyncSessionState,
+    HouseholdMembershipService,
+    HouseholdShareService,
+    ICloudSyncScope,
+    ICloudZoneChangeReason,
+    SYNC_RECORD_SCHEMA_VERSION,
+    SyncApplyService,
+    SyncRestoreReconciliationService,
+    SyncUploadService
+} from '@budgie/cloud-sync';
 import {
     BudgetCategoryLimitEntityTable,
     HOUSEHOLD_SYNC_ZONE,
+    MOVED_ENTRIES_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     PRECISION,
     RuleActionTypeEnum,
@@ -22,6 +33,7 @@ import {
     expectNoRejections,
     FakeCloudTransport,
     GROCERIES_ID,
+    makeSyncServiceContext,
     onShareDevice,
     OPERATED_AT,
     pullHousehold,
@@ -29,11 +41,12 @@ import {
     shareAccount,
     shareDevices,
     startHousehold,
+    syncService,
     testDb,
     uploadDevice
 } from '../../harness';
 import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
-import { openRecord } from '../../harness/cloud/merge-records';
+import { editRecord, openRecord } from '../../harness/cloud/merge-records';
 import { syncBoth } from '../../harness/cloud/share-harness';
 import { startHouseholdWithMember } from '../../harness/cloud/share-tests-shared';
 import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
@@ -69,6 +82,7 @@ interface CaseInterface {
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const LUNCH = 'tx-expense';
+const HELD_EDITS = `sync_record WHERE sync_zone = '${MOVED_ENTRIES_SYNC_ZONE}'`;
 const CUSTOM = `UPDATE transaction_entries SET category_source = 'USER', category_id = (SELECT id FROM categories WHERE title = 'Custom')`;
 const TAG_LUNCH = `INSERT INTO transaction_tags (sync_id, transaction_id, tag_id) SELECT 'link-' || g.sync_id, t.id, g.id FROM transactions t, tags g WHERE g.title = ?`;
 const moveEntry = (device: Edits, type: 'CREDIT' | 'DEBIT', externalId: string) =>
@@ -1047,7 +1061,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
     });
 
     shareDevices('a deleted transaction with an offline edit', it => {
-        const editSplit = (seed: Step) =>
+        const editShared = (seed: Step, edit: Step = tablet => tablet.save(LUNCH, { amounts: [4, 6] }, 60)) =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
                 const phone = editsOf(testDb);
@@ -1058,10 +1072,261 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 yield* syncBoth(deviceB, clouds);
                 yield* share('mono-from')(phone);
                 yield* syncBoth(deviceB, clouds);
-                yield* tablet.save(LUNCH, { amounts: [4, 6] }, 60);
+                yield* edit(tablet, deviceB);
 
                 return { deviceB, clouds, phone, tablet };
             });
+
+        it.effect.each([
+            { isHeld: false, change: 'amount', expected: [`7 ${GROCERIES_ID} USER`] },
+            { isHeld: true, change: 'amount', expected: [`7 ${GROCERIES_ID} USER`] },
+            { isHeld: false, change: 'source', expected: [`7 ${GROCERIES_ID} RULE`] },
+            { isHeld: true, change: 'category', expected: [`7 ${RESTAURANTS_ID} MCC_DEFAULT`] },
+            { isHeld: true, change: 'split', expected: [`3 ${GROCERIES_ID} USER`, `7 ${GROCERIES_ID} MCC_DEFAULT`] }
+        ])('keeps the mover’s category confirmation only on the unchanged category: %j', ({ isHeld, change, expected }) =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet } = yield* editShared(defaultBankMove.seed, device =>
+                    change === 'split' ? splitAgainstMove.edit(device) : device.editAmount(LUNCH)
+                );
+
+                if (change === 'source') {
+                    yield* tablet.run("UPDATE transaction_entries SET category_source = 'RULE'");
+                }
+                if (change === 'category') {
+                    yield* tablet.run('UPDATE transaction_entries SET category_id = ?', RESTAURANTS_ID);
+                }
+                yield* defaultBankMove.move(phone);
+                yield* uploadDevice(testDb, clouds);
+                if (isHeld) {
+                    expectNoRejections(yield* pullZones(deviceB, clouds.household, 'tablet', [HOUSEHOLD_SYNC_ZONE]));
+                    yield* tablet.expectCount(HELD_EDITS, 1);
+                }
+                expectNoRejections(yield* pullZones(deviceB, clouds.personal, 'tablet', [PERSONAL_SYNC_ZONE]));
+                expect(
+                    yield* tablet.column<string>(
+                        `SELECT (amount / ${PRECISION}) || ' ' || category_id || ' ' || category_source AS value
+                        FROM transaction_entries WHERE sync_zone = 'personal' ORDER BY amount`
+                    )
+                ).toEqual(expected);
+            })
+        );
+
+        const holdSharedSplit = Effect.gen(function* () {
+            const { deviceB, clouds, phone, tablet } = yield* editShared(splitAgainstMove.seed);
+
+            yield* replaceAccount()(phone);
+            yield* uploadDevice(testDb, clouds);
+            expectNoRejections(yield* pullZones(deviceB, clouds.household, 'tablet', [HOUSEHOLD_SYNC_ZONE]));
+            yield* tablet.expectCount(HELD_EDITS, 1);
+
+            return { deviceB, clouds, tablet };
+        });
+
+        it.effect.each(['keep', 'drop', 'personal'])('clears only held edits on zone loss: %s', mode =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, tablet } = yield* holdSharedSplit;
+
+                yield* tablet.run(
+                    "INSERT INTO sync_outbox (sync_zone, sync_id, record_type, operation) VALUES ('personal', 'sentinel', 'Tag', 'DELETE')"
+                );
+                yield* tablet.run(
+                    `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                    VALUES ('personal', 'sentinel', 'Transaction', 'accounts', 'absent', '{}')`
+                );
+                yield* makeSyncServiceContext(deviceB).run(
+                    Effect.gen(function* () {
+                        const state = yield* CloudSyncSessionState;
+                        const service = yield* syncService;
+                        const membership = yield* HouseholdMembershipService;
+
+                        yield* state.refreshZones();
+                        yield* tablet.expectCount(HELD_EDITS, 1);
+                        if (mode === 'personal') {
+                            yield* service.handleZoneChange({
+                                scope: ICloudSyncScope.PRIVATE,
+                                deleted: [{ zoneName: 'Personal', ownerName: '__defaultOwner__', reason: ICloudZoneChangeReason.DELETED }],
+                                modified: []
+                            });
+                        } else {
+                            yield* mode === 'keep' ? membership.keepPersonalCopy() : membership.dropHouseholdData();
+                        }
+                    })
+                );
+                yield* tablet.expectCount(HELD_EDITS, 0);
+                for (const table of ['sync_outbox', 'sync_pending']) {
+                    yield* tablet.expectCount(`${table} WHERE sync_zone = 'personal' AND sync_id = 'sentinel'`, 1);
+                }
+                expectNoRejections(yield* pullZones(deviceB, clouds.personal, 'tablet', [PERSONAL_SYNC_ZONE]));
+                yield* tablet.expectAmounts(LUNCH, [AMOUNT]);
+            })
+        );
+
+        const holdPrivateSplit = (household: 'removed' | 'absent' | 'participant', delayAccount = false) =>
+            Effect.gen(function* () {
+                const role = household === 'participant' ? SyncZoneRoleEnum.PARTICIPANT : SyncZoneRoleEnum.OWNER;
+                const { deviceB, clouds } = yield* startHousehold(role);
+                const phone = editsOf(testDb);
+                const tablet = { ...editsOf(deviceB), ...readsOf(deviceB) };
+
+                yield* phone.seed.accountPair();
+                yield* delayAccount ? seedLunch(phone) : splitAgainstMove.seed(phone);
+                yield* syncBoth(deviceB, clouds);
+                if (delayAccount) {
+                    yield* phone.openAccount('mono-new');
+                }
+                if (household === 'absent') {
+                    yield* tablet.run("DELETE FROM sync_zone_registry WHERE zone_label = 'household'");
+                }
+                yield* splitAgainstMove.edit(tablet);
+                const [recordName] = yield* tablet.column<string>("SELECT sync_id AS value FROM accounts WHERE external_id = 'mono-from'");
+
+                yield* onShareDevice(
+                    deviceB,
+                    Effect.gen(function* () {
+                        const { service, complete } = yield* recordDelivery;
+                        const deletions = [{ recordType: 'Account', recordName, zone: PERSONAL_SYNC_ZONE }];
+
+                        expectNoRejections([yield* service.apply({ records: [], deletions }, true)]);
+                        if (household !== 'absent') {
+                            yield* complete([HOUSEHOLD_SYNC_ZONE]);
+                            yield* tablet.expectCount(`${HELD_EDITS} AND json_extract(payload, '$.awaited') = 1`, 1);
+                        }
+                        if (household === 'participant') {
+                            yield* complete([HOUSEHOLD_SYNC_ZONE]);
+                        }
+                    })
+                );
+
+                yield* tablet.expectCount(HELD_EDITS, 1);
+                if (household === 'participant') {
+                    return { deviceB, clouds, phone, tablet };
+                }
+                yield* makeSyncServiceContext(deviceB).run(
+                    Effect.flatMap(HouseholdMembershipService, service => service.dropHouseholdData())
+                );
+                expect(yield* tablet.column<string>(`SELECT json_extract(payload, '$.destination') AS value FROM ${HELD_EDITS}`)).toEqual([
+                    household === 'removed' ? PERSONAL_SYNC_ZONE : HOUSEHOLD_SYNC_ZONE
+                ]);
+
+                return { deviceB, clouds, phone, tablet };
+            });
+
+        it.effect.each(['removed', 'absent', 'participant'] as const)(
+            'keeps a held split through the first empty private fetch: %s',
+            household =>
+                Effect.gen(function* () {
+                    const { deviceB, clouds, phone, tablet } = yield* holdPrivateSplit(household);
+
+                    yield* onShareDevice(
+                        deviceB,
+                        Effect.gen(function* () {
+                            const { complete } = yield* recordDelivery;
+
+                            yield* complete([]);
+                            yield* complete([PERSONAL_SYNC_ZONE]);
+                        })
+                    );
+                    yield* tablet.expectCount(HELD_EDITS, 1);
+                    yield* replaceAccount()(phone);
+                    yield* uploadDevice(testDb, clouds);
+                    expectNoRejections(yield* pullZones(deviceB, clouds.personal, 'tablet', [PERSONAL_SYNC_ZONE]));
+                    yield* tablet.expectAmounts(LUNCH, [3 * PRECISION, 7 * PRECISION]);
+                    yield* tablet.expectCount(HELD_EDITS, 0);
+                })
+        );
+
+        it.effect.each([
+            { isShared: true, remaining: 0, pending: false, movedFrom: HOUSEHOLD_SYNC_ZONE },
+            { isShared: false, remaining: 0, pending: false, movedFrom: HOUSEHOLD_SYNC_ZONE },
+            { isShared: false, remaining: 0, pending: true, movedFrom: HOUSEHOLD_SYNC_ZONE },
+            { isShared: false, remaining: 0, pending: true, movedFrom: PERSONAL_SYNC_ZONE },
+            { isShared: false, remaining: 1, pending: true, movedFrom: '' }
+        ])('guards a held private split after leaving a household: %j', ({ isShared, remaining, pending, movedFrom }) =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet } = yield* holdPrivateSplit('removed', pending);
+
+                yield* isShared ? replaceAccount('mono-new')(phone) : replaceAccount()(phone);
+                yield* uploadDevice(testDb, clouds);
+                const records = (isShared ? clouds.household : clouds.personal).pull('tablet').flatMap(batch => batch.records);
+
+                yield* onShareDevice(
+                    deviceB,
+                    Effect.gen(function* () {
+                        const { apply, complete } = yield* recordDelivery;
+                        const arriving = records.map(record =>
+                            !isShared && openRecord(record).recordType === 'Transaction' ? editRecord(record, { movedFrom }) : record
+                        );
+
+                        const delivered = pending ? arriving.filter(record => openRecord(record).recordType === 'Transaction') : arriving;
+
+                        expectNoRejections([yield* apply(delivered)]);
+                        if (pending) {
+                            yield* tablet.expectCount("sync_pending WHERE sync_zone = 'personal' AND record_type = 'Transaction'", 1);
+                        } else {
+                            yield* tablet.expectAmounts(LUNCH, [AMOUNT]);
+                        }
+                        yield* tablet.run(
+                            `INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload)
+                            SELECT 'household', sync_id, 'Transaction', 'accounts', 'absent', '{}' FROM ${HELD_EDITS}`
+                        );
+                        yield* complete([HOUSEHOLD_SYNC_ZONE]);
+                        yield* complete([PERSONAL_SYNC_ZONE]);
+                        yield* tablet.expectCount(HELD_EDITS, 1);
+                        yield* complete([PERSONAL_SYNC_ZONE]);
+                        yield* tablet.expectCount(HELD_EDITS, remaining);
+                    })
+                );
+            })
+        );
+
+        it.effect.each([false, true])('restores a held edit only on a fetch restart, fresh backup: %s', isFresh =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, tablet } = yield* holdSharedSplit;
+
+                yield* onShareDevice(
+                    deviceB,
+                    Effect.flatMap(SyncRestoreReconciliationService, service => service.prepare(isFresh)).pipe(
+                        Effect.provide(SyncRestoreReconciliationService.layer)
+                    )
+                );
+                yield* tablet.expectCount(
+                    `sync_record WHERE sync_zone <> '${MOVED_ENTRIES_SYNC_ZONE}'
+                        AND (payload IS NOT NULL OR system_fields IS NOT NULL OR updated_at <> 0)`,
+                    0
+                );
+                yield* tablet.expectCount(HELD_EDITS, isFresh ? 0 : 1);
+                expectNoRejections(yield* pullZones(deviceB, clouds.personal, 'tablet', [PERSONAL_SYNC_ZONE]));
+                yield* tablet.expectAmounts(LUNCH, isFresh ? [AMOUNT] : [4 * PRECISION, 6 * PRECISION]);
+                yield* tablet.expectCount(HELD_EDITS, 0);
+            })
+        );
+
+        it.effect.each([true, false])('combines a member’s split with a local household move only from an owned account: %s', isOwn =>
+            Effect.gen(function* () {
+                const { clouds, memberDb, phone, member } = yield* startHouseholdWithMember;
+                const memberClouds = { personal: new FakeCloudTransport(), household: clouds.household };
+                const source = isOwn ? phone : member;
+
+                yield* source.seed.accountPair();
+                yield* seedLunch(source);
+                yield* phone.seed.account({ title: 'Destination', externalId: 'mono-new' });
+                yield* uploadDevice(testDb, clouds);
+                yield* uploadDevice(memberDb, memberClouds);
+                yield* share('mono-from')(source, isOwn ? testDb : memberDb);
+                yield* share('mono-new')(phone);
+                yield* uploadDevice(testDb, clouds);
+                yield* uploadDevice(memberDb, memberClouds);
+                expectNoRejections(yield* pullHousehold(testDb, clouds, 'phone'));
+                expectNoRejections(yield* pullHousehold(memberDb, clouds, 'member'));
+
+                yield* phone.move(LUNCH, 'mono-new');
+                yield* splitAgainstMove.edit(member);
+                yield* uploadDevice(memberDb, memberClouds);
+                expectNoRejections(yield* pullHousehold(testDb, clouds, 'phone'));
+                yield* phone.expectAmounts(LUNCH, isOwn ? [3 * PRECISION, 7 * PRECISION] : [AMOUNT]);
+                expect(yield* phone.column(ACCOUNTS_WITH_MONEY)).toEqual(['mono-new']);
+            })
+        );
 
         it.effect('keeps only the account owner’s split when a member’s payment moves to a private account', () =>
             Effect.gen(function* () {
@@ -1090,8 +1355,8 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
 
                 expectNoRejections(yield* pullHousehold(deviceB, clouds, 'tablet'));
                 expectNoRejections(yield* pullHousehold(memberDb, clouds, 'member'));
-                yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 1);
-                yield* member.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 0);
+                yield* tablet.expectCount(HELD_EDITS, 1);
+                yield* member.expectCount(HELD_EDITS, 0);
                 yield* member.expectCount('transactions', 0);
                 yield* syncBoth(deviceB, clouds);
                 for (const device of [phone, tablet]) {
@@ -1103,33 +1368,9 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
             })
         );
 
-        it.effect('expires invalidated held edits only after a scoped fetch', () =>
-            Effect.gen(function* () {
-                const { deviceB } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
-                const tablet = { ...editsOf(deviceB), ...readsOf(deviceB) };
-
-                yield* tablet.run(
-                    "INSERT INTO sync_record (sync_zone, sync_id, record_type) VALUES ('MOVED_ENTRIES', 'stale', 'MOVED_ENTRIES')"
-                );
-                yield* onShareDevice(
-                    deviceB,
-                    Effect.gen(function* () {
-                        const service = yield* SyncApplyService;
-                        const complete = (zones: readonly string[]) =>
-                            service.applyAwaited(zones, result => Effect.sync(() => void expectNoRejections([result])));
-
-                        yield* complete([]);
-                        yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 1);
-                        yield* complete([PERSONAL_SYNC_ZONE]);
-                        yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 0);
-                    })
-                );
-            })
-        );
-
         it.effect.each(['missing account', 'paused schema', 'later title save'])('restores a held split after a %s', reason =>
             Effect.gen(function* () {
-                const { deviceB, clouds, phone, tablet } = yield* editSplit(seedLunch);
+                const { deviceB, clouds, phone, tablet } = yield* editShared(seedLunch);
 
                 yield* phone.seed.account({ externalId: 'mono-new', title: 'New' });
                 yield* replaceAccount()(phone);
@@ -1140,7 +1381,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 }
 
                 expectNoRejections(yield* pullZones(deviceB, clouds.household, 'tablet', [HOUSEHOLD_SYNC_ZONE]));
-                yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 1);
+                yield* tablet.expectCount(HELD_EDITS, 1);
                 const records = clouds.personal.pull('tablet').flatMap(batch => batch.records);
                 const transactions = records.filter(record => openRecord(record).recordType === 'Transaction');
                 const others = records.filter(record => !transactions.includes(record));
@@ -1165,7 +1406,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                             yield* tablet.expectCount("sync_pending WHERE sync_zone = 'personal' AND record_type = 'Transaction'", 1);
                             yield* complete([PERSONAL_SYNC_ZONE]);
                             yield* complete([PERSONAL_SYNC_ZONE]);
-                            yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 1);
+                            yield* tablet.expectCount(HELD_EDITS, 1);
                             if (paused) {
                                 yield* tablet.run(
                                     `UPDATE sync_pending SET payload = json_set(payload, '$.schemaVersion', ?)`,
@@ -1177,7 +1418,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                         }
                     })
                 );
-                yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 0);
+                yield* tablet.expectCount(HELD_EDITS, 0);
                 yield* tablet.expectAmounts(LUNCH, [4 * PRECISION, 6 * PRECISION]);
                 yield* expectNoSharedPayment(deviceB);
                 yield* syncBoth(deviceB, clouds);
@@ -1190,7 +1431,7 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
             'waits through one empty destination fetch, moved: $isMoved',
             ({ isMoved }) =>
                 Effect.gen(function* () {
-                    const { deviceB, clouds, phone, tablet } = yield* editSplit(splitAgainstMove.seed);
+                    const { deviceB, clouds, phone, tablet } = yield* editShared(splitAgainstMove.seed);
 
                     yield* isMoved ? replaceAccount()(phone) : phone.remove(LUNCH, 'hard');
                     yield* uploadDevice(testDb, clouds);
@@ -1210,10 +1451,10 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                         })
                     );
                     yield* tablet.expectCount('transactions', 0);
-                    yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 1);
+                    yield* tablet.expectCount(HELD_EDITS, 1);
                     yield* expectNoSharedPayment(deviceB);
                     expectNoRejections(yield* pullZones(deviceB, clouds.personal, 'tablet', [PERSONAL_SYNC_ZONE]));
-                    yield* tablet.expectCount("sync_record WHERE sync_zone = 'MOVED_ENTRIES'", 0);
+                    yield* tablet.expectCount(HELD_EDITS, 0);
                     yield* syncBoth(deviceB, clouds);
                     yield* tablet.expectCount('transactions', Number(isMoved));
                     yield* tablet.expectState({ balances: isMoved ? [-AMOUNT] : [], pending: 0, outbox: [] });

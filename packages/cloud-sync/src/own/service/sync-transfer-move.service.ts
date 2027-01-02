@@ -1,4 +1,5 @@
 import {
+    CategorySourceEnum,
     SyncDocStoreEnum,
     SyncRecordTypeEnum,
     TransactionEntryKindEnum,
@@ -172,6 +173,12 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
             return { ...omitSyncFields(edited, bankFields), ...omitSyncFields(moved, [...ignored, 'accountSyncId']) };
         };
 
+        const confirmsCategory = (original: EncodedSyncFieldsType | undefined, moved: EncodedSyncFieldsType | undefined) =>
+            isNotEmptyString(original?.['categorySyncId']) &&
+            original['type'] !== TransactionEntryTypeEnum.FEE &&
+            moved?.['categorySource'] === CategorySourceEnum.USER &&
+            moved['categorySyncId'] === original['categorySyncId'];
+
         const moveWithEdit = (
             base: SyncDocType,
             original: NonNullable<ReturnType<typeof readPayment>>,
@@ -179,14 +186,13 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
             editor: NonNullable<ReturnType<typeof readPayment>>
         ) => {
             const movedCategory = mover.category ?? original.category;
+            const splitFrom = isDefined(findOnlyCategoryLine(editor.lines)) ? null : findOnlyCategoryLine(mover.lines);
 
             if (
                 (mover.from === original.from && mover.to === original.to) ||
                 original.core['exchangeRate'] !== mover.core['exchangeRate'] ||
                 original.lines.length !== mover.lines.length ||
-                (movedCategory?.['categorySyncId'] !== original.category?.['categorySyncId'] &&
-                    isDefined(findOnlyCategoryLine(mover.lines)) &&
-                    !isDefined(findOnlyCategoryLine(editor.lines))) ||
+                (isDefined(splitFrom) && movedCategory?.['categorySyncId'] !== original.category?.['categorySyncId']) ||
                 !editor.lines.every(hasValidOperation)
             ) {
                 return null;
@@ -205,8 +211,9 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
                     return null;
                 }
 
-                const before = omitSyncFields(line, ignored);
-                const after = omitSyncFields(moved, ignored);
+                const omitted = confirmsCategory(line, moved) ? [...ignored, 'categorySource'] : ignored;
+                const before = omitSyncFields(line, omitted);
+                const after = omitSyncFields(moved, omitted);
 
                 if (!Equal.equals(before, after)) {
                     if (line['accountSyncId'] === moved['accountSyncId'] || !isBankReset(before, after, base)) {
@@ -230,8 +237,19 @@ export class SyncTransferMoveService extends Context.Service<SyncTransferMoveSer
 
             const remap = (line: EncodedSyncFieldsType) => {
                 const isSplit = !original.byId.has(line['syncId']) && cleared.some(source => source['type'] === line['type']);
+                const wasSingle = line['syncId'] === splitFrom?.['syncId'];
+                const category = wasSingle ? original.category : original.byId.get(line['syncId']);
+                const moved = wasSingle ? mover.category : mover.byId.get(line['syncId']);
+                const isConfirmed =
+                    confirmsCategory(category, moved) &&
+                    line['categorySyncId'] === category?.['categorySyncId'] &&
+                    line['categorySource'] === category['categorySource'];
 
-                return { ...(isSplit ? resetBankEntry(line) : line), accountSyncId: targetAccount(line) };
+                return {
+                    ...(isSplit ? resetBankEntry(line) : line),
+                    ...(isConfirmed && { categorySource: CategorySourceEnum.USER }),
+                    accountSyncId: targetAccount(line)
+                };
             };
 
             return {

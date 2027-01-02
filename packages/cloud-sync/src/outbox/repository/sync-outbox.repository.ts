@@ -144,9 +144,20 @@ export class SyncOutboxRepository extends Context.Service<SyncOutboxRepository>(
                                     SELECT 1 FROM sync_pending held
                                     WHERE held.sync_zone = ${table.syncZone} AND held.sync_id = ${table.syncId}
                                         AND (${table.changedColumns} = '[]' OR held.missing_record_type = ${SYNC_AWAITED_MISSING_RECORD_TYPE}
+                                            OR (held.missing_record_type = 'accounts' AND held.sync_zone = ${PERSONAL_SYNC_ZONE}
+                                                AND held.record_type = ${SyncRecordTypeEnum.TRANSACTION})
                                             OR json_extract(held.payload, '$.encryptedFields.consolidationParentTransactionSyncId') = held.missing_sync_id
                                             OR json_extract(held.payload, '$.encryptedFields.movedTo') IS NOT NULL)
-                                ))`
+                                )) AND (${table.operation} = ${SyncOutboxOperationEnum.DELETE} OR ${table.syncZone} <> ${PERSONAL_SYNC_ZONE}
+                                    OR ${table.recordType} <> ${SyncRecordTypeEnum.TRANSACTION} OR ${table.syncId} NOT IN (
+                                        SELECT linked.sync_id FROM sync_pending held
+                                        CROSS JOIN transactions waiting ON waiting.sync_zone = held.sync_zone AND waiting.sync_id = held.sync_id
+                                        CROSS JOIN transactions linked ON linked.id = waiting.consolidation_parent_transaction_id
+                                            OR linked.consolidation_parent_transaction_id = waiting.id
+                                        WHERE held.missing_record_type = 'accounts' AND held.sync_zone = ${PERSONAL_SYNC_ZONE}
+                                            AND held.record_type = ${SyncRecordTypeEnum.TRANSACTION}
+                                            AND +linked.sync_zone = held.sync_zone AND +linked.sync_id IS NOT NULL
+                                    ))`
                         },
                         orderBy: { id: 'asc' },
                         limit

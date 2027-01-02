@@ -147,7 +147,7 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
                 return { accountIds: [], transactionIds: [] };
             }
 
-            const transactions = yield* repository.findTransactionsOfAccount(localId);
+            const transactions = yield* leavingAccountRepository.findTransactionsOfAccount(localId);
             const mergeIds = transactions.filter(({ isMerge }) => isMerge === 1).map(({ id }) => id);
             const ids = (yield* repository.withOuterMerges(mergeIds)).map(({ id }) => id);
             const { accountIds, transactionIds } = yield* dissolve(
@@ -239,6 +239,21 @@ export class SyncMergeService extends Context.Service<SyncMergeService>()('@budg
 
         return {
             releaseAccounts,
+            prepareAccountDeletion: Effect.fn('SyncMergeService.prepareAccountDeletion')(function* (
+                accountId: number,
+                isFetching: boolean
+            ) {
+                if (yield* leavingAccountRepository.hasEditedMerge(accountId, isFetching)) {
+                    return null;
+                }
+
+                const moved = yield* leavingAccountRepository.moveEditedMergeEntries(accountId);
+                const ids = [...new Set(moved.map(({ id }) => id))];
+
+                yield* Effect.forEach(ids, id => repository.alignAccounts(id), { discard: true });
+
+                return ids;
+            }),
             findOppositeMove: Effect.fn('SyncMergeService.findOppositeMove')(function* (
                 base: SyncEntrySetInputInterface['local'],
                 local: SyncEntrySetInputInterface['local'],

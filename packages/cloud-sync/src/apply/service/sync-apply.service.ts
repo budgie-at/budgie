@@ -22,6 +22,7 @@ import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-defi
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
@@ -74,26 +75,30 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
         const readZone = (raw: unknown): string => (isRecord(raw) && isString(raw['zone']) ? raw['zone'] : '');
 
-        const holdPaused = (
+        const holdRecord = (
             payload: string,
             systemFields: string | null,
-            record: Pick<SyncIncomingDeletionInterface, 'recordName' | 'recordType' | 'zone'>
+            record: Pick<SyncIncomingDeletionInterface, 'recordName' | 'recordType' | 'zone'>,
+            missingRecordType = SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE
         ) =>
             pendingRepository.addPending({
                 syncZone: record.zone,
                 syncId: record.recordName,
                 recordType: record.recordType,
-                missingRecordType: SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE,
+                missingRecordType,
                 missingSyncId: record.zone,
                 systemFields,
                 payload
             });
 
-        const holdPausedDeletion = Effect.fnUntraced(function* (deletion: SyncIncomingDeletionInterface) {
+        const holdDeletion = Effect.fnUntraced(function* (
+            deletion: SyncIncomingDeletionInterface,
+            missingRecordType: string = SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE
+        ) {
             const { zone, recordName, recordType } = deletion;
             const payload = yield* stringifySyncJson({ deletion: true, recordType, recordName, zone });
 
-            yield* holdPaused(payload, null, deletion);
+            yield* holdRecord(payload, null, deletion, missingRecordType);
         });
 
         const trackReplayed = Effect.fnUntraced(function* (items: readonly SyncApplyItemInterface[], tracker: SyncApplyTracker) {
@@ -145,7 +150,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         pausedZones.add(zone);
                         const payload = yield* stringifySyncJson(incoming.record);
 
-                        yield* holdPaused(payload, incoming.systemFields, {
+                        yield* holdRecord(payload, incoming.systemFields, {
                             recordType: error.recordType,
                             recordName: error.recordName,
                             zone
@@ -157,7 +162,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     const item = decodedResult.success;
 
                     if (pausedZones.has(item.decoded.zone)) {
-                        yield* holdPaused(item.envelopeJson, item.systemFields, item.decoded);
+                        yield* holdRecord(item.envelopeJson, item.systemFields, item.decoded);
                     } else {
                         decodedItems.push(item);
                     }
@@ -308,7 +313,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             const { zone, recordName, recordType } = deletion;
 
             if (pausedZones.has(zone)) {
-                yield* holdPausedDeletion(deletion);
+                yield* holdDeletion(deletion);
                 tracker.skip();
 
                 return;
@@ -320,6 +325,18 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const tableName =
                     definition.recordType === SyncRecordTypeEnum.TRANSACTION_LEG ? 'transactions' : definition.parent.tableName;
                 const row = yield* repository.findRow(tableName, zone, recordName);
+
+                if (tableName === 'accounts' && isDefined(row) && zone === PERSONAL_SYNC_ZONE) {
+                    const movedIds = yield* mergeService.prepareAccountDeletion(row.localRowId, tracker.isFetching);
+
+                    if (!isDefined(movedIds)) {
+                        yield* holdDeletion(deletion, SYNC_AWAITED_MISSING_RECORD_TYPE);
+
+                        return;
+                    }
+
+                    tracker.addTransactionIds(movedIds);
+                }
 
                 if (!isDefined(row)) {
                     const stored = yield* recordRepository.find(zone, recordName);
@@ -340,7 +357,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const personalRow =
                     zone === HOUSEHOLD_SYNC_ZONE ? yield* repository.findRow(tableName, PERSONAL_SYNC_ZONE, recordName) : null;
 
-                if (isDefined(personalRow)) {
+                if (isDefined(personalRow) || (tableName === 'accounts' && zone === PERSONAL_SYNC_ZONE && !isDefined(row))) {
                     yield* recordRepository.upsert({ syncZone: zone, syncId: recordName, recordType: SYNC_DELETED_RECORD_TYPE });
                 }
             }
@@ -426,7 +443,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const applied = yield* applyOnce({ records, deletions }, isFetching);
 
                 for (const { linkId, zone } of applied.result.ownerTransferRetries) {
-                    yield* holdPausedDeletion({ recordType: SyncRecordTypeEnum.TRANSACTION_LEG, recordName: linkId, zone });
+                    yield* holdDeletion({ recordType: SyncRecordTypeEnum.TRANSACTION_LEG, recordName: linkId, zone });
                 }
 
                 return applied;

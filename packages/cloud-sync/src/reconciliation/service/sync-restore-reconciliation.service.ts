@@ -27,7 +27,7 @@ export class SyncRestoreReconciliationService extends Context.Service<SyncRestor
                         yield* resetRepository.clearPendingWork();
                     }
 
-                    yield* recordRepository.invalidateAll;
+                    yield* recordRepository.invalidateForRestore;
                 }),
                 complete: Effect.fn('SyncRestoreReconciliationService.complete')(function* (
                     syncZone: string,

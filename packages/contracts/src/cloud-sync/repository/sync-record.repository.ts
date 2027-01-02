@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import * as Arr from 'effect/Array';
 import * as Clock from 'effect/Clock';
 import * as Context from 'effect/Context';
@@ -9,6 +9,7 @@ import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared'
 
 import { Db } from '../../@generic/service/db.service';
 import { ARCHIVED_SYSTEM_FIELDS_PREFIX } from '../constant/archived-system-fields-prefix.constant';
+import { MOVED_ENTRIES_SYNC_ZONE } from '../constant/moved-entries-sync-zone.constant';
 import { SYNC_DELETED_HALF_FIELD } from '../constant/sync-deleted-half-field.constant';
 import { SYNC_DELETED_RECORD_TYPE } from '../constant/sync-deleted-record-type.constant';
 import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
@@ -110,7 +111,12 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
                 { discard: true }
             );
         }),
-        invalidateAll: Db.query(db => db.update(SyncRecordEntityTable).set({ systemFields: null, payload: null, updatedAt: new Date(0) })),
+        invalidateForRestore: Db.query(db =>
+            db
+                .update(SyncRecordEntityTable)
+                .set({ systemFields: null, payload: null, updatedAt: new Date(0) })
+                .where(ne(SyncRecordEntityTable.syncZone, MOVED_ENTRIES_SYNC_ZONE))
+        ),
         packStoredChunk: Effect.fn('SyncRecordRepository.packStoredChunk')(function* (afterRowId: number) {
             const rows = yield* Db.unsafeRead<{ readonly rowId: number; readonly systemFields: string }>(
                 `SELECT rowid AS rowId, system_fields AS systemFields FROM sync_record

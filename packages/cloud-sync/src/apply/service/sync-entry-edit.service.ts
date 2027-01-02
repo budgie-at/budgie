@@ -1,9 +1,12 @@
 import {
+    CategorySourceEnum,
     HOUSEHOLD_SYNC_ZONE,
     InstrumentRepository,
+    MOVED_ENTRIES_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SyncRecordRepository,
-    TransactionEntryTypeEnum
+    TransactionEntryTypeEnum,
+    TransactionTypeEnum
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -23,6 +26,7 @@ import { SyncApplyRepository } from '../repository/sync-apply.repository';
 import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account.repository';
 import { SyncMergeRepository } from '../repository/sync-merge.repository';
 import { findOwnEntries } from '../utils/find-own-entries.util';
+import { getSyncRowKey } from '../utils/get-sync-row-key.util';
 import { isMovedEntry } from '../utils/is-moved-entry.util';
 import { isSameEntryContent } from '../utils/is-same-entry-content.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
@@ -71,7 +75,6 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             return isGated && !(isDefined(base) && isSameEntryContent(local, base));
         });
 
-        const editStore = 'MOVED_ENTRIES';
         const entryCells = Schema.Record(Schema.String, Schema.NullOr(Schema.Union([Schema.String, Schema.Finite])));
         const heldEdit = Schema.fromJsonString(
             Schema.Struct({
@@ -79,6 +82,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                 accounts: Schema.Array(Schema.String),
                 externalId: Schema.NullOr(Schema.String),
                 isAccountDeleted: Schema.Boolean,
+                isPersonalOnly: Schema.optional(Schema.Boolean),
                 instrumentId: Schema.Finite,
                 type: Schema.String,
                 exchangeRate: Schema.NullOr(Schema.Finite),
@@ -146,6 +150,16 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
         const hasEdit = (base: SyncEntrySetInputInterface['local'], local: SyncEntrySetInputInterface['local']) =>
             isNotEmptyArray(local) &&
             !isSameEntryContent(local, base, property => ['amount', 'categoryId', 'categorySource'].includes(property));
+
+        const ownsSharedAccounts = Effect.fnUntraced(function* (entries: SyncEntrySetInputInterface['local']) {
+            for (const id of new Set(entries.map(entry => entry['accountId']))) {
+                if (!isNumber(id) || !(yield* ownershipRepository.isOwnShared(id))) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
 
         const matchesBase = Effect.fnUntraced(function* (
             original: SyncEntrySetInputInterface['local'][number],
@@ -223,38 +237,31 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                     SYNC_OPERATION_FIELDS.every(field => isNumber(entry[field]) && entry[field] === original[field])));
 
         const matchMove = Effect.fnUntraced(function* (
-            {
-                base,
-                local,
-                externalId,
-                isFromPersonal
-            }: Pick<typeof heldEdit.Type, 'base' | 'local' | 'externalId'> & {
-                readonly isFromPersonal: boolean;
-            },
+            edit: Pick<typeof heldEdit.Type, 'base' | 'local' | 'externalId'> & { readonly isFromPersonal: boolean },
             server: SyncEntrySetInputInterface['server'],
-            rows: readonly SyncRowInterface[]
+            rows: readonly Pick<SyncRowInterface, 'syncZone'>[]
         ) {
-            const positions = new Map(server.map(({ syncId }, index) => [syncId, index]));
+            const { base, local, externalId, isFromPersonal } = edit;
+            const moves = new Map(server.map((target, index) => [target['syncId'], { target, zone: rows[index].syncZone }]));
 
-            if (!hasEdit(base, local) || base.length !== server.length || positions.size !== base.length) {
+            if (!hasEdit(base, local) || base.length !== server.length || moves.size !== base.length) {
                 return null;
             }
 
             const destinations = new Map<number, string>();
 
             for (const original of base) {
-                const index = positions.get(original['syncId']);
+                const move = moves.get(original['syncId']);
                 const previous = original['accountId'];
 
-                if (!isDefined(index) || !isNumber(previous)) {
+                if (!isDefined(move) || !isNumber(previous)) {
                     return null;
                 }
 
-                const target = server[index];
-                const destination = `${rows[index].syncZone}|${String(target['accountId'])}`;
+                const destination = `${move.zone}|${String(move.target['accountId'])}`;
 
                 if (
-                    !(yield* matchesBase(original, target, rows[index].syncZone, externalId)) ||
+                    !(yield* matchesBase(original, move.target, move.zone, externalId)) ||
                     (destinations.has(previous) && destinations.get(previous) !== destination) ||
                     !local.some(entry => entry['type'] === original['type'] && entry['accountId'] === previous)
                 ) {
@@ -271,13 +278,13 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                     ['accountId', 'kind', 'type'].every(property => row[property] === entry[property]) &&
                     (row['exchangeRate'] === entry['exchangeRate'] || isQuickBankReset(row, entry, externalId));
                 const original = base.find(row => row['syncId'] === entry['syncId']) ?? base.find(sameSide);
-                const target = isDefined(original) && sameSide(original) ? positions.get(original['syncId']) : null;
+                const move = isDefined(original) && sameSide(original) ? moves.get(original['syncId']) : null;
 
-                if (isDefined(entry['deletedAt']) || !isDefined(target)) {
+                if (isDefined(entry['deletedAt']) || !isDefined(move)) {
                     return null;
                 }
 
-                const zone = rows[target].syncZone;
+                const { target, zone } = move;
                 const canCopy = zone === PERSONAL_SYNC_ZONE || (zone === HOUSEHOLD_SYNC_ZONE && isFromPersonal);
                 const category = yield* categoryInZone(entry, zone, canCopy);
 
@@ -285,20 +292,27 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                     return null;
                 }
 
-                targets.push({ entry, target: server[target], zone, category });
+                const isConfirmed =
+                    target['categorySource'] === CategorySourceEnum.USER &&
+                    ['syncId', 'categoryId', 'categorySource'].every(field => entry[field] === original?.[field]);
+
+                targets.push({ entry, target, zone, category, isConfirmed });
             }
 
             const memo = new Map<string, number>();
 
             return yield* Effect.forEach(
                 targets,
-                Effect.fnUntraced(function* ({ entry, target, zone, category }) {
+                Effect.fnUntraced(function* ({ entry, target, zone, category, isConfirmed }) {
                     const categoryId =
                         isDefined(category) && category.syncZone !== zone
                             ? yield* zoneMove.ensureCategory(category.id, zone, memo)
                             : (category?.id ?? null);
 
-                    return moveColumns(entry, target, zone, categoryId);
+                    return {
+                        ...moveColumns(entry, target, zone, categoryId),
+                        category_source: isConfirmed ? CategorySourceEnum.USER : entry['categorySource']
+                    };
                 })
             );
         });
@@ -311,24 +325,58 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
         ) {
             const accountIds = [...(base ?? []), ...local, ...server].map(({ accountId }) => accountId).filter(isNumber);
             const isSameCurrency = yield* mergeRepository.hasSameInstrument([...new Set(accountIds)]);
-            const isMoved =
-                context.isGated &&
-                isNotEmptyArray(base) &&
-                server.some(({ accountId }) => !base.some(row => row['accountId'] === accountId));
+            const isKnown = context.isGated && isNotEmptyArray(base);
+            const isServerMove = isKnown && server.some(({ accountId }) => !base.some(row => row['accountId'] === accountId));
 
-            if (isMoved && isSameCurrency) {
-                const externalId = [...context.baseRows.values()].find(row => row.tableName === 'transactions')?.values['externalId'];
+            if (isKnown && isSameCurrency) {
+                const parent = [...context.baseRows.values()].find(row => row.tableName === 'transactions');
+                const externalId = parent?.values['externalId'];
+                const canMoveSplit = (source: SyncRowInterface) =>
+                    base.length === 1 &&
+                    local.length === 1 &&
+                    server.length > 1 &&
+                    local[0]['accountId'] !== base[0]['accountId'] &&
+                    !isDefined(local[0]['originalTransactionId']) &&
+                    (source.values['type'] === TransactionTypeEnum.EXPENSE || source.values['type'] === TransactionTypeEnum.INCOME) &&
+                    !isDefined(source.values['consolidationType']) &&
+                    !source.references.some(reference => reference.column === 'consolidationParentTransactionId') &&
+                    localRows[0]['sync_zone'] === source.syncZone &&
+                    context.baseEntries?.[0]?.syncZone === source.syncZone &&
+                    serverRows.every(row => row.syncZone === source.syncZone) &&
+                    new Set(serverRows.map(row => row.syncId)).size === serverRows.length &&
+                    findOwnEntries(serverRows).length === serverRows.length;
                 const edit = {
                     base,
-                    local,
+                    local: isServerMove ? local : server,
                     externalId: isNotEmptyString(externalId) ? externalId : null,
                     isFromPersonal: context.baseEntries?.every(row => row.syncZone === PERSONAL_SYNC_ZONE) === true
                 };
-                const targets = yield* matchMove(edit, server, serverRows);
+                let targets = null;
+
+                if (isServerMove) {
+                    targets = yield* matchMove(edit, server, serverRows);
+                } else if (
+                    isDefined(parent) &&
+                    canMoveSplit(parent) &&
+                    (parent.syncZone !== HOUSEHOLD_SYNC_ZONE || (yield* ownsSharedAccounts(base)))
+                ) {
+                    targets = yield* matchMove(edit, local, [parent]);
+                }
 
                 if (isDefined(targets)) {
+                    const splitId = ({ syncId, tableName }: SyncRowInterface) =>
+                        syncId === local[0]['syncId'] ? localRows[0].localRowId : context.unitIds.get(getSyncRowKey(tableName, syncId));
+
+                    if (!isServerMove) {
+                        yield* childApplyService.syncRows(descriptor.tableName, serverRows, localRows, { ...context, isGated: false });
+                    }
+
                     for (const [index, columns] of targets.entries()) {
-                        yield* repository.updateRow(descriptor.tableName, localRows[index].localRowId, columns);
+                        const localId = isServerMove
+                            ? localRows[index].localRowId
+                            : yield* Effect.fromNullishOr(splitId(serverRows[index])).pipe(Effect.orDie);
+
+                        yield* repository.updateRow(descriptor.tableName, localId, columns);
                     }
 
                     return { isWritten: true, isSameCurrency, isPending: true };
@@ -338,7 +386,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             return {
                 isWritten: false,
                 isSameCurrency,
-                isPending: context.isGated && !(isMoved && context.baseEntries?.[0]?.syncZone !== serverRows[0].syncZone)
+                isPending: context.isGated && !(isServerMove && context.baseEntries?.[0]?.syncZone !== serverRows[0].syncZone)
             };
         });
 
@@ -393,25 +441,13 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                         })
                     );
 
-                    if (!hasEdit(base, local)) {
+                    if (!hasEdit(base, local) || (syncZone === HOUSEHOLD_SYNC_ZONE && !(yield* ownsSharedAccounts([...base, ...local])))) {
                         return;
                     }
 
-                    if (syncZone === HOUSEHOLD_SYNC_ZONE) {
-                        const accountIds = new Set([...base, ...local].map(entry => entry['accountId']));
-                        const ownership = yield* Effect.forEach(accountIds, accountId =>
-                            isNumber(accountId) ? ownershipRepository.isOwnShared(accountId) : Effect.succeed(false)
-                        );
-
-                        if (ownership.includes(false)) {
-                            return;
-                        }
-                    }
-
                     const { type, exchangeRate, externalId } = stored.decoded.rows[0].values;
-                    const destination = syncZone === HOUSEHOLD_SYNC_ZONE ? PERSONAL_SYNC_ZONE : HOUSEHOLD_SYNC_ZONE;
                     const payload = yield* stringifySyncJson({
-                        destination,
+                        destination: syncZone === HOUSEHOLD_SYNC_ZONE ? PERSONAL_SYNC_ZONE : HOUSEHOLD_SYNC_ZONE,
                         accounts: accountKeys(stored.decoded.rows[0]),
                         externalId: externalId ?? null,
                         isAccountDeleted: table === 'accounts',
@@ -422,7 +458,12 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                         local
                     });
 
-                    yield* recordRepository.upsert({ syncZone: editStore, syncId, recordType: editStore, payload });
+                    yield* recordRepository.upsert({
+                        syncZone: MOVED_ENTRIES_SYNC_ZONE,
+                        syncId,
+                        recordType: MOVED_ENTRIES_SYNC_ZONE,
+                        payload
+                    });
                 }),
                 { discard: true }
             );
@@ -440,15 +481,13 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
 
             if (
                 isDefined(deletedAt) ||
+                (edit.isPersonalOnly === true && (decoded.zone !== PERSONAL_SYNC_ZONE || isDefined(movedFrom))) ||
+                (!isDestination && !edit.isAccountDeleted) ||
                 type !== edit.type ||
                 (exchangeRate ?? null) !== edit.exchangeRate ||
                 (externalId ?? null) !== edit.externalId ||
                 rows.some(row => row.syncZone !== decoded.zone)
             ) {
-                return false;
-            }
-
-            if (!isDestination && !edit.isAccountDeleted) {
                 return false;
             }
 
@@ -471,7 +510,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             rows: readonly SyncRowInterface[],
             parentLocalId: number
         ) {
-            const saved = yield* recordRepository.find(editStore, unit.decoded.recordName);
+            const saved = yield* recordRepository.find(MOVED_ENTRIES_SYNC_ZONE, unit.decoded.recordName);
 
             if (!isDefined(saved?.payload)) {
                 return false;
@@ -493,7 +532,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
 
             const entries = [];
 
-            for (const { syncId, amount, sequence, categorySource, baseCode, baseAmount, baseExchangeRate, type, kind } of edit.local) {
+            for (const { syncId, amount, sequence, baseCode, baseAmount, baseExchangeRate, type, kind } of edit.local) {
                 const instrument = isNotEmptyString(baseCode) ? yield* instruments.findByCode(baseCode) : null;
 
                 if (isDefined(baseCode) && !isDefined(instrument)) {
@@ -507,7 +546,6 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                     sequence,
                     type,
                     kind,
-                    category_source: categorySource,
                     base_instrument_id: instrument?.id ?? null,
                     base_amount: isDefined(instrument) ? baseAmount : null,
                     base_exchange_rate: isDefined(instrument) ? baseExchangeRate : null
@@ -525,7 +563,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             }
 
             yield* mergeRepository.queueEntries(parentLocalId);
-            yield* recordRepository.remove(editStore, unit.decoded.recordName);
+            yield* recordRepository.remove(MOVED_ENTRIES_SYNC_ZONE, unit.decoded.recordName);
 
             return true;
         });
@@ -536,7 +574,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             reconcileMove,
             holdEdits,
             restoreEdit,
-            expireEdits: (zones: readonly string[]) => leaving.expireEdits(editStore, zones)
+            expireEdits: leaving.expireEdits
         };
     })
 }) {

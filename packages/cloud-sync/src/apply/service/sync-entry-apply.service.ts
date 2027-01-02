@@ -326,8 +326,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             const isLinked = source?.parentId === merge.id;
             const isNamed = [merge.name, deriveTransactionLinkId(merge.name)].some(name => name === source?.recordParent);
             const isKept = source?.isUndone === 0 && source.isGone === 0;
+            const isRelinked = isNamed && !isLinked && isKept && (merge.isNew || !isDefined(source.parentId));
 
-            return { isLinked, isNamed, isRelinked: isNamed && !isLinked && isKept && (merge.isNew || !isDefined(source.parentId)) };
+            return { isLinked, isNamed, isRelinked, canAlign: isLinked && isNamed && isKept && source.isAccountPending === 0 };
         };
 
         const relink = Effect.fnUntraced(function* (sourceId: number, mergeId: number) {
@@ -349,7 +350,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
             for (const sourceId of sourceIds) {
                 const source = yield* mergeRepository.findSource(sourceId, []);
-                const { isLinked, isNamed, isRelinked } = relate(source, merge);
+                const { isLinked, isNamed, isRelinked, canAlign } = relate(source, merge);
 
                 if (isNamed && !isLinked && !isRelinked) {
                     leftMergeIds.push(merge.id);
@@ -382,6 +383,10 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                             isMoved: source.isAccountPending === 1,
                             isGated: source.isEntriesPending === 1 || (context.isGated && isDefined(baseEntries))
                         });
+
+                        if (result.isWritten && canAlign && copies.every(row => row.syncZone === PERSONAL_SYNC_ZONE)) {
+                            yield* mergeRepository.alignAccounts(sourceId, true);
+                        }
 
                         isWritten ||= result.isWritten;
                         accountIds.push(...(result.isWritten ? before : []));

@@ -1,6 +1,7 @@
 import {
     Db,
     HOUSEHOLD_SYNC_ZONE,
+    MOVED_ENTRIES_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
     SyncRecordTypeEnum,
@@ -14,9 +15,21 @@ import * as Layer from 'effect/Layer';
 import { isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { SYNC_ANY_ZONE_SQL } from '../constant/sync-any-zone-sql.constant';
+import { buildGoneRecordSql } from '../utils/build-gone-record-sql.util';
 import { stringifySyncJson } from '../utils/stringify-sync-json.util';
 
 import type { HouseholdLabeledRowInterface } from '../../share/interface/household-labeled-row.interface';
+
+const EDITED_MERGES = `FROM transactions s INNER JOIN transactions m ON m.id = s.consolidation_parent_transaction_id
+    AND m.consolidation_type IS NOT NULL AND m.deleted_at IS NULL AND s.deleted_at IS NULL
+    AND m.sync_zone = '${PERSONAL_SYNC_ZONE}' AND s.sync_zone = m.sync_zone
+    INNER JOIN sync_outbox o ON o.sync_zone = s.sync_zone AND o.sync_id IN (s.sync_id, m.sync_id)
+    AND o.operation = 'SAVE' AND o.changed_columns LIKE '%"transaction_entries"%'`;
+const IS_REFUND_COPY = `m.consolidation_type = 'REFUND' AND m.from_account_id <> old.id
+    AND json_extract(home.payload, '$.encryptedFields.consolidationType') = 'REFUND'
+    AND EXISTS (SELECT 1 FROM json_each(json_extract(home.payload, '$.encryptedFields.entries')) copy
+        WHERE json_extract(copy.value, '$.originalTransactionSyncId') = s.sync_id
+            AND json_extract(copy.value, '$.accountSyncId') = old.sync_id AND json_extract(copy.value, '$.deletedAt') IS NULL)`;
 
 const namesAccount = (alias: string) => `(COALESCE(${alias}.from_account_id, 0) = ?1 OR COALESCE(${alias}.to_account_id, 0) = ?1)`;
 const isEntryOf = (entry: string, alias: string) =>
@@ -32,13 +45,62 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
     '@budgie/cloud-sync/SyncLeavingAccountRepository',
     {
         make: Effect.sync(() => {
-            const write = (tableName: string, type: 'update' | 'delete', sql: string, params: (string | number)[]) =>
+            const write = <Row extends object>(tableName: string, type: 'update' | 'delete', sql: string, params: (string | number)[]) =>
                 Db.mutation(
                     { type, tables: [tableName] },
-                    Db.query(db => db.$client.unsafe(sql, params))
+                    Db.query(db => db.$client.unsafe<Row>(sql, params))
                 );
 
             return {
+                hasEditedMerge: (accountLocalId: number, isFetching: boolean) =>
+                    Db.unsafeRead<{ readonly id: number }>(
+                        `SELECT s.id ${EDITED_MERGES}
+                        WHERE (?1 IN (s.from_account_id, s.to_account_id, m.from_account_id, m.to_account_id)
+                                OR EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id IN (s.id, m.id)
+                                    AND e.account_id = ?1 AND e.deleted_at IS NULL))
+                            AND (?2 OR EXISTS (SELECT 1 FROM sync_pending w WHERE w.sync_zone = s.sync_zone AND w.sync_id IN (s.sync_id, m.sync_id)
+                                AND w.missing_record_type = 'accounts'
+                                AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.${SYNC_ANY_ZONE_SQL} AND a.sync_id = w.missing_sync_id)
+                                AND NOT ${buildGoneRecordSql('w.sync_zone', 'w.missing_sync_id')})) LIMIT 1`,
+                        [accountLocalId, Number(isFetching)]
+                    ).pipe(Effect.map(isNotEmptyArray)),
+                moveEditedMergeEntries: (accountLocalId: number) =>
+                    write<{ readonly id: number }>(
+                        'transaction_entries',
+                        'update',
+                        `WITH moved AS MATERIALIZED (
+                            SELECT m.id, old.id AS previous_id, a.id AS account_id, s.id AS source_id,
+                                m.consolidation_type AS kind ${EDITED_MERGES}
+                            INNER JOIN sync_record r ON r.sync_zone = s.sync_zone AND r.sync_id = s.sync_id
+                            INNER JOIN sync_record home ON home.sync_zone = m.sync_zone AND home.sync_id = m.sync_id
+                            INNER JOIN accounts old ON old.id = ?
+                            INNER JOIN accounts a ON a.id = COALESCE(s.from_account_id, s.to_account_id) AND a.id <> old.id
+                            WHERE old.sync_zone = m.sync_zone AND old.is_external = 0
+                                AND a.sync_zone = m.sync_zone AND a.is_external = 0 AND a.deleted_at IS NULL AND a.instrument_id = old.instrument_id
+                                AND json_extract(r.payload, '$.encryptedFields.consolidationParentTransactionSyncId') = m.sync_id
+                                AND json_extract(home.payload, '$.encryptedFields.linkId') IS NULL
+                                AND ((m.from_account_id = old.id AND s.to_account_id IS NULL
+                                        AND old.sync_id = json_extract(home.payload, '$.encryptedFields.fromAccountSyncId')
+                                        AND a.sync_id = json_extract(r.payload, '$.encryptedFields.fromAccountSyncId'))
+                                    OR (s.from_account_id IS NULL AND a.sync_id = json_extract(r.payload, '$.encryptedFields.toAccountSyncId')
+                                        AND ((m.to_account_id = old.id AND old.sync_id = json_extract(home.payload, '$.encryptedFields.toAccountSyncId'))
+                                            OR (${IS_REFUND_COPY}))))
+                                AND EXISTS (SELECT 1 FROM transaction_entries e WHERE e.transaction_id = m.id AND e.original_transaction_id = s.id
+                                    AND e.account_id = old.id AND e.deleted_at IS NULL)
+                            GROUP BY m.id HAVING COUNT(DISTINCT s.id) = 1)
+                        UPDATE transaction_entries AS e SET account_id = moved.account_id FROM moved
+                        WHERE e.transaction_id = moved.id AND e.account_id = moved.previous_id AND e.sync_zone = '${PERSONAL_SYNC_ZONE}'
+                            AND (e.original_transaction_id = moved.source_id OR (moved.kind <> 'REFUND' AND e.original_transaction_id IS NULL))
+                        RETURNING transaction_id AS id`,
+                        [accountLocalId]
+                    ),
+                findTransactionsOfAccount: (accountLocalId: number) =>
+                    Db.unsafeRead<{ readonly id: number; readonly isMerge: number }>(
+                        `SELECT id, consolidation_type IS NOT NULL AS isMerge FROM transactions WHERE deleted_at IS NULL
+                            AND (from_account_id = ?1 OR to_account_id = ?1
+                                OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
+                        [accountLocalId]
+                    ),
                 findEditedSources: (table: 'transactions' | 'accounts', localId: number) =>
                     Db.unsafeRead<{
                         readonly id: number;
@@ -69,17 +131,27 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                         [JSON.stringify(ids), instrumentId]
                     ).pipe(Effect.map(rows => rows.length === ids.length)),
                 expireEdits: Effect.fn('SyncLeavingAccountRepository.expireEdits')(
-                    function* (store: string, zones: readonly string[]) {
+                    function* (zones: readonly string[]) {
                         if (isEmptyArray(zones)) {
                             return;
                         }
 
-                        const scope = `sync_zone = ? AND (payload IS NULL OR (json_extract(payload, '$.destination') IN (SELECT value FROM json_each(?))
+                        const destination = "json_extract(payload, '$.destination')";
+                        const awaited = "json_extract(payload, '$.awaited')";
+                        const privateDeletion = `${destination} = '${HOUSEHOLD_SYNC_ZONE}' AND json_extract(payload, '$.isAccountDeleted') = 1`;
+                        const nextZone = `CASE WHEN ${privateDeletion} AND ${awaited} >= 1 THEN '${PERSONAL_SYNC_ZONE}' ELSE ${destination} END`;
+                        const scope = `sync_zone = '${MOVED_ENTRIES_SYNC_ZONE}' AND ${nextZone} IN (SELECT value FROM json_each(?))
                         AND NOT EXISTS (SELECT 1 FROM sync_pending waiting WHERE waiting.${SYNC_ANY_ZONE_SQL}
                             AND waiting.sync_id = sync_record.sync_id AND waiting.record_type = '${SyncRecordTypeEnum.TRANSACTION}'
-                            AND (waiting.sync_zone = json_extract(sync_record.payload, '$.destination') OR json_extract(sync_record.payload, '$.isAccountDeleted') = 1))))`;
-                        const values = [store, yield* stringifySyncJson(zones)];
-                        const expired = "(payload IS NULL OR json_extract(payload, '$.awaited') IS 1)";
+                            AND (waiting.sync_zone = json_extract(sync_record.payload, '$.destination')
+                                OR json_extract(sync_record.payload, '$.isAccountDeleted') = 1)
+                            AND (json_extract(sync_record.payload, '$.isPersonalOnly') IS NOT 1
+                                OR (waiting.sync_zone = '${PERSONAL_SYNC_ZONE}'
+                                    AND NULLIF(json_extract(waiting.payload, '$.encryptedFields.movedFrom'), '') IS NULL)))`;
+                        const values = [yield* stringifySyncJson(zones)];
+                        const limit = `CASE WHEN ${privateDeletion} THEN 2 ELSE 1 END`;
+                        const expired = `${awaited} IS ${limit}`;
+                        const nextAwaited = zones.includes(PERSONAL_SYNC_ZONE) ? limit : '1';
                         const states = yield* Db.unsafeRead<{ readonly expired: number }>(
                             `SELECT DISTINCT ${expired} AS expired FROM sync_record WHERE ${scope}`,
                             values
@@ -92,7 +164,7 @@ export class SyncLeavingAccountRepository extends Context.Service<SyncLeavingAcc
                             yield* write(
                                 'sync_record',
                                 'update',
-                                `UPDATE sync_record SET payload = json_set(payload, '$.awaited', 1) WHERE ${scope}`,
+                                `UPDATE sync_record SET payload = json_set(payload, '$.awaited', ${nextAwaited}) WHERE ${scope}`,
                                 values
                             );
                         }

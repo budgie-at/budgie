@@ -67,13 +67,6 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                     FROM json_each(?) ids INNER JOIN transactions t ON t.id = ids.value ORDER BY ids.key`,
                     [JSON.stringify(ids)]
                 ),
-            findTransactionsOfAccount: (accountLocalId: number) =>
-                Db.unsafeRead<{ readonly id: number; readonly isMerge: number }>(
-                    `SELECT id, consolidation_type IS NOT NULL AS isMerge FROM transactions WHERE deleted_at IS NULL
-                        AND (from_account_id = ?1 OR to_account_id = ?1
-                            OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
-                    [accountLocalId]
-                ),
             findMovedFromAccount: (accountLocalId: number, accountSyncId: string, isLeaving: boolean) =>
                 Db.unsafeRead<SyncMovedTransactionInterface>(SYNC_MOVED_TRANSACTIONS_SQL, [
                     accountLocalId,
@@ -240,14 +233,18 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         AND (s.deleted_at IS NOT NULL OR NOT EXISTS (${IS_LIVE_MERGE})) RETURNING id`,
                     ids
                 ),
-            alignAccounts: (transactionLocalId: number) =>
+            alignAccounts: (transactionLocalId: number, isLinkedSource = false) =>
                 write(
                     'transactions',
                     'update',
                     `UPDATE transactions AS t SET
                         from_account_id = CASE WHEN from_account_id IS NOT NULL THEN COALESCE((${ONLY_ACCOUNT} AND e.type = 'CREDIT'), from_account_id) END,
                         to_account_id = CASE WHEN to_account_id IS NOT NULL THEN COALESCE((${ONLY_ACCOUNT} AND e.type = 'DEBIT'), to_account_id) END
-                    WHERE t.id ${IN_IDS} AND t.consolidation_parent_transaction_id IS NULL`,
+                    WHERE t.id ${IN_IDS} AND ${
+                        isLinkedSource
+                            ? `t.consolidation_parent_transaction_id IS NOT NULL AND t.sync_zone = '${PERSONAL_SYNC_ZONE}'`
+                            : 't.consolidation_parent_transaction_id IS NULL'
+                    }`,
                     [transactionLocalId]
                 ),
             releaseEditedCopies: (parentId: number) =>

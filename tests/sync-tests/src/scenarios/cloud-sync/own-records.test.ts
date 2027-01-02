@@ -5,6 +5,8 @@ import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { makeFamilyZone, openOwnDevices, openOwnFamily, settleOwnDevices } from '../../harness/cloud/own-devices';
 import {
@@ -394,27 +396,61 @@ const openQuickBankEditors = Effect.fnUntraced(function* (movedMcc = '4829') {
     return { devices, phone, tablet, settle, original, save, publishAndReplay };
 });
 
-for (const { name, amounts, expected, movedMcc = '4829', copiesBankFields = false } of [
+const copiedBankSplit = {
+    amounts: [4, 6],
+    expected: [4 * PRECISION, 6 * PRECISION],
+    splitEdit: {},
+    categories: ['mine USER', 'mine MCC_DEFAULT']
+};
+
+for (const scenario of [
     { name: 'keeps the offline amount', amounts: [7], expected: [EDITED_AMOUNT] },
     { name: 'keeps the offline split', amounts: [4, 6], expected: [4 * PRECISION, 6 * PRECISION] },
-    { name: 'clears copied bank fields on new splits', amounts: [4, 6], expected: [4 * PRECISION, 6 * PRECISION], copiesBankFields: true },
+    { ...copiedBankSplit, name: 'clears copied bank fields on new splits and confirms only the original line, move first' },
+    {
+        ...copiedBankSplit,
+        name: 'clears copied bank fields on new splits and confirms only the original line, edit first',
+        isTabletFirst: true
+    },
+    {
+        ...copiedBankSplit,
+        name: 'respects a changed category on the split',
+        splitEdit: { category: 'other', source: CategorySourceEnum.MCC_DEFAULT },
+        categories: ['other MCC_DEFAULT', 'other MCC_DEFAULT']
+    },
+    {
+        ...copiedBankSplit,
+        name: 'respects a changed source on the split',
+        splitEdit: { category: 'mine', source: CategorySourceEnum.RULE },
+        categories: ['mine RULE', 'mine RULE']
+    },
     { name: 'uses the later save for a changed MCC', amounts: [7], expected: [AMOUNT], movedMcc: '5411' }
 ]) {
+    const { name, amounts, expected, movedMcc, splitEdit, isTabletFirst, categories } = {
+        movedMcc: '4829',
+        isTabletFirst: false,
+        splitEdit: null,
+        categories: null,
+        ...scenario
+    };
+
     it.effect(`quick form bank move ${name}`, () =>
         Effect.gen(function* () {
-            const { devices, phone, tablet, settle, original, save } = yield* openQuickBankEditors(movedMcc);
+            const { devices, phone, tablet, original, save, publishAndReplay } = yield* openQuickBankEditors(movedMcc);
 
-            yield* copiesBankFields ? tablet.save('bank', { amounts }, 0) : save(tablet, 'mono-from', amounts);
+            yield* isDefined(splitEdit) ? tablet.save('bank', { amounts, ...splitEdit }, 0) : save(tablet, 'mono-from', amounts);
             yield* tablet.provide(tablet.own.absorb());
             yield* TestClock.adjust(1000);
             yield* save(phone, 'Spare A', [10]);
-            yield* settle;
+            yield* phone.provide(phone.own.absorb());
+            yield* publishAndReplay(isTabletFirst);
 
             for (const device of devices) {
                 yield* device.expectAmounts('bank', expected);
-                if (!copiesBankFields) {
-                    expect(yield* device.categories('bank')).toEqual(expected.map(() => 'mine USER'));
-                }
+                expect(
+                    yield* device.column(`SELECT c.sync_id || ' ' || e.category_source AS value FROM transaction_entries e
+                        JOIN categories c ON c.id = e.category_id ORDER BY e.sync_id = '${original}' DESC`)
+                ).toEqual(categories ?? expected.map(() => 'mine USER'));
 
                 yield* device.expectCount(
                     `transaction_entries e JOIN accounts a ON a.id = e.account_id WHERE a.external_id = 'Spare A'
@@ -426,6 +462,51 @@ for (const { name, amounts, expected, movedMcc = '4829', copiesBankFields = fals
                     yield* device.column(`SELECT e.sync_id || ' ' || m.mcc AS value FROM transaction_entries e
                         JOIN mcc_categories m ON m.id = e.mcc_category_id`)
                 ).toEqual([`${original} ${movedMcc}`]);
+                yield* device.matchesLedger;
+            }
+        })
+    );
+}
+
+for (const { name, isTabletFirst = false, change, expected = ['mine USER', 'mine USER'] } of [
+    { name: 'keeps offline amounts, move first' },
+    { name: 'keeps offline amounts, edit first', isTabletFirst: true },
+    { name: 'respects a changed source', change: "category_source = 'RULE'", expected: ['mine RULE', 'mine USER'] },
+    {
+        name: 'respects a changed category',
+        change: "category_id = (SELECT id FROM categories WHERE sync_id = 'other')",
+        expected: ['mine USER', 'other MCC_DEFAULT']
+    },
+    { name: 'respects a cleared category', change: 'category_id = NULL', expected: [null, 'mine USER'] }
+]) {
+    it.effect(`a move confirming an existing split ${name}`, () =>
+        Effect.gen(function* () {
+            const { devices, phone, tablet, settle, save, publishAndReplay } = yield* openQuickBankEditors();
+
+            yield* phone.save('bank', { amounts: [4, 6] }, 0);
+            yield* settle;
+            expect(yield* tablet.categories('bank')).toEqual(['mine MCC_DEFAULT', 'mine MCC_DEFAULT']);
+            yield* tablet.save('bank', { amounts: [3, 7] }, 0);
+
+            if (isDefined(change)) {
+                yield* tablet.run(`UPDATE transaction_entries SET ${change} WHERE amount = ?`, 3 * PRECISION);
+            }
+
+            yield* tablet.provide(tablet.own.absorb());
+            yield* TestClock.adjust(1000);
+            yield* isDefined(change) ? save(phone, 'Spare A', [4, 6]) : phone.save('bank', { account: 'Spare A', category: 'mine' }, 0);
+            yield* phone.provide(phone.own.absorb());
+            yield* publishAndReplay(isTabletFirst);
+
+            for (const device of devices) {
+                yield* device.expectAmounts('bank', [3 * PRECISION, 7 * PRECISION]);
+                expect(yield* device.categories('bank')).toEqual(expected);
+                yield* device.expectCount(
+                    `transaction_entries e JOIN transactions t ON t.id = e.transaction_id JOIN accounts a ON a.id = e.account_id
+                    WHERE a.external_id = 'Spare A' AND t.from_account_id = a.id
+                    AND e.operation_amount IS NULL AND e.operation_instrument_id IS NULL`,
+                    2
+                );
                 yield* device.matchesLedger;
             }
         })

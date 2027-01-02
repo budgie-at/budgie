@@ -4,7 +4,7 @@ import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
 import { expectLedgers, shareAndUpload, shareDevices, startHousehold, testDb, uploadDevice } from '../../harness';
-import { AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
 import { pullAll, syncBoth } from '../../harness/cloud/share-harness';
 
 type Device = ReturnType<typeof editsOf> & ReturnType<typeof readsOf>;
@@ -22,7 +22,7 @@ const ENTRIES = `SELECT e.type || ' ' || a.external_id || ' ' || e.amount || ' '
 
 const rows = [
     {
-        name: 'the new amount of a transfer that lost its external account',
+        name: 'drops the new amount of a transfer that lost its external account',
         shared: ['mono-to'],
         seed: (phone: Device) => phone.topUp,
         change: (phone: Device) => phone.external('mono-from'),
@@ -31,16 +31,16 @@ const rows = [
         entries: [`DEBIT mono-to ${AMOUNT} lunch`]
     },
     {
-        name: 'the new amount of a transfer whose accounts were swapped',
+        name: 'keeps the new amount of a transfer whose accounts were swapped',
         shared: ['mono-from', 'mono-to'],
         seed: (phone: Device) => phone.topUp,
         change: swapAccounts,
         edit: (tablet: Device) => tablet.editAmount('top-up'),
         transaction: 'top-up',
-        entries: [`CREDIT mono-to ${AMOUNT} lunch`, `DEBIT mono-from ${AMOUNT} lunch`]
+        entries: [`CREDIT mono-to ${EDITED_AMOUNT} lunch`, `DEBIT mono-from ${EDITED_AMOUNT} lunch`]
     },
     {
-        name: 'the removal of an expense that moved to a new account',
+        name: 'drops the removal of an expense that moved to a new account',
         shared: ['mono-new'],
         seed: (phone: Device) => Effect.andThen(phone.openAccount('mono-new'), phone.bank('tx-expense')),
         change: (phone: Device) => phone.reissue('mono-from', 'mono-new'),
@@ -53,7 +53,7 @@ const rows = [
 describe('cloud-sync/changing the accounts while the other device edits offline', () => {
     shareDevices('two devices', it => {
         it.effect.each(rows)(
-            'drops $name, edited copy first: $isEditFirst',
+            '$name, edited copy first: $isEditFirst',
             ({ shared, seed, change, edit, transaction, entries, isEditFirst }) =>
                 Effect.gen(function* () {
                     const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);

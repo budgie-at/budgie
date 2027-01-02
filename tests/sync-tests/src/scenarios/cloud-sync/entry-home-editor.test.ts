@@ -96,6 +96,32 @@ const accountCases = (['same-currency', 'other-currency'] as const).flatMap(acco
     ].map(edited => ({ account, edited, isWhole: account === 'other-currency' }))
 );
 
+interface SplitCaseInterface extends Pick<EditorCaseInterface, 'name' | 'before' | 'categories'> {
+    readonly isMoveOnPhone: boolean;
+    readonly isPhoneFirst: boolean;
+    readonly currency?: string;
+    readonly move: EditorSaveInterface;
+    readonly amounts: readonly number[];
+}
+
+const editorFirst = { isMoveOnPhone: true, isPhoneFirst: false };
+const splitCases: readonly SplitCaseInterface[] = [
+    ...[true, false].flatMap(isMoveOnPhone =>
+        [true, false].map(isPhoneFirst => ({ name: 'account only', isMoveOnPhone, isPhoneFirst, move: {}, amounts: [30, 47] }))
+    ),
+    { ...editorFirst, name: 'competing amount', move: { amounts: [88] }, amounts: [88] },
+    { ...editorFirst, name: 'competing category', move: CUSTOM, amounts: [10], categories: ['Custom USER'] },
+    { ...editorFirst, name: 'different currency', currency: 'JPY', move: {}, amounts: [10] },
+    {
+        ...editorFirst,
+        name: 'confirmed category',
+        before: RULED,
+        move: { category: 'Ruled' },
+        amounts: [30, 47],
+        categories: ['Ruled RULE', 'Ruled USER']
+    }
+];
+
 const ACCOUNTS_OF = (externalId: string) => `SELECT DISTINCT a.external_id || '|' || f.external_id AS value FROM transaction_entries e
     INNER JOIN transactions t ON t.id = COALESCE(e.original_transaction_id, e.transaction_id)
     INNER JOIN accounts a ON a.id = e.account_id INNER JOIN accounts f ON f.id = t.from_account_id WHERE ${entriesOf(externalId)}`;
@@ -206,29 +232,34 @@ describe('cloud-sync/saves in the editor on both devices', () => {
                 })
         );
 
-        it.effect.each([true, false].flatMap(isMoveOnPhone => [true, false].map(isPhoneFirst => ({ isMoveOnPhone, isPhoneFirst }))))(
-            'a split on one account and the account changed elsewhere, moved on the phone $isMoveOnPhone, phone first $isPhoneFirst',
-            ({ isMoveOnPhone, isPhoneFirst }) =>
+        it.effect.each(splitCases)(
+            'a split on one account and a move elsewhere ($name), moved on the phone $isMoveOnPhone, phone first $isPhoneFirst',
+            ({ isMoveOnPhone, isPhoneFirst, move, amounts, ...testCase }) =>
                 Effect.gen(function* () {
-                    const { phone, tablet, cloud, exchange, exchanged } = yield* startCase(starts[0]);
+                    const { phone, tablet, cloud, exchange, exchanged } = yield* startCase(starts[0], testCase.before);
                     const [mover, editor] = isMoveOnPhone ? [phone, tablet] : [tablet, phone];
                     const [leading, trailing] = isPhoneFirst ? [phone, tablet] : [tablet, phone];
+                    const expectSplitResult = Effect.fnUntraced(function* (device: typeof phone) {
+                        yield* device.expectAmounts('tx-expense', toMicroUnits(amounts));
+                        expect(yield* device.column(ACCOUNTS_OF('tx-expense'))).toEqual(['mono-new|mono-new']);
+
+                        if (isDefined(testCase.categories)) {
+                            expect(yield* device.categories('tx-expense')).toEqual(testCase.categories);
+                        }
+                    });
 
                     cloud.isStrict = true;
 
-                    yield* phone.openAccount('mono-new');
+                    yield* phone.openAccount('mono-new', testCase.currency);
                     yield* exchange;
-                    yield* mover.save('tx-expense', { account: 'mono-new' }, 120);
+                    yield* mover.save('tx-expense', { account: 'mono-new', ...move }, 120);
                     yield* editor.save('tx-expense', { amounts: [30, 47] }, 180);
                     yield* leading.push;
                     yield* trailing.pull();
+                    yield* expectSplitResult(trailing);
+                    yield* trailing.matchesLedger;
                     yield* exchanged();
-
-                    const account = trailing === mover ? 'mono-new' : 'mono-from';
-
-                    for (const device of [phone, tablet]) {
-                        expect(yield* device.column(ACCOUNTS_OF('tx-expense'))).toEqual([`${account}|${account}`]);
-                    }
+                    yield* Effect.forEach([phone, tablet], expectSplitResult);
                 })
         );
     });
