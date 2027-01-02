@@ -328,7 +328,10 @@ describe('market-data/brokerage-trades', () => {
             yield* brokerageService.sell(securityId, { quantity: 4, price: 125, fee: 0, operatedAt: TRADE_DAY }, FUNDING_TITLE);
 
             const security = yield* accountRepository.findById(securityId);
-            const entries = yield* positionRepository.findInstrumentPositionEntries(security?.instrumentId ?? 0, dollar.id);
+            const instrumentId = security?.instrumentId ?? 0;
+            const entries = yield* positionRepository.findInstrumentPositionEntries(instrumentId, dollar.id);
+            const batchEntries = yield* positionRepository.findInstrumentPositionEntriesByIds([instrumentId], dollar.id);
+            const position = { amount: 6, costBasis: 603, averageCost: 100.5, realizedProfitLoss: 98 };
 
             expect(security).toMatchObject({ type: AccountTypeEnum.STOCKS, integrationId: cash.integrationId });
             expect(security?.instrument).toMatchObject({ type: InstrumentTypeEnum.EQUITY, symbol: 'BGTX', quoteInstrumentId: dollar.id });
@@ -337,12 +340,8 @@ describe('market-data/brokerage-trades', () => {
             expect(yield* fetchBalanceAdjustments(cash.id)).toEqual([
                 { title: FUNDING_TITLE, amount: 1_005_000_000, type: TransactionEntryTypeEnum.DEBIT, operatedAt: justBefore(TRADE_DAY) }
             ]);
-            expect(calculateInstrumentPosition(entries)).toEqual({
-                amount: 6,
-                costBasis: 603,
-                averageCost: 100.5,
-                realizedProfitLoss: 98
-            });
+            expect(calculateInstrumentPosition(entries)).toEqual(position);
+            expect(calculateInstrumentPosition(batchEntries.get(instrumentId) ?? [])).toEqual(position);
             yield* brokerageService.sell(
                 securityId,
                 { quantity: 6, price: 125, fee: 0, operatedAt: new Date('2026-03-10') },
