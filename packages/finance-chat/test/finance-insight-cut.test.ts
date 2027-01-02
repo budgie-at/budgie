@@ -1,0 +1,130 @@
+import {
+    AccountRepository,
+    CategoryIconSourceEnum,
+    CategoryRepository,
+    DEFAULT_SETTINGS,
+    InstrumentRepository,
+    LanguageEnum,
+    PERSONAL_SYNC_ZONE,
+    SettingsRepository,
+    TagRepository,
+    UserIconNameEnum
+} from '@budgie/contracts';
+import { describe, expect, it } from '@effect/vitest';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as TestClock from 'effect/testing/TestClock';
+
+import { FinanceInsightRequest } from '../src/engine/constant/finance-insight-request.constant';
+import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
+import { FinanceSpendingQuery } from '../src/query/service/finance-spending-query.service';
+import { FinanceChatHostConfig } from '../src/tool/service/finance-chat-host-config.service';
+import { FinanceNameResolverService } from '../src/tool/service/finance-name-resolver.service';
+import { FinanceToolContextService } from '../src/tool/service/finance-tool-context.service';
+import { SpendingSummaryTool } from '../src/tool/service/spending-summary-tool.service';
+
+import { TestDbLayer } from './test-context';
+
+import type { CategoryEntityInterface } from '@budgie/contracts';
+
+const now = new Date(2026, 2, 30, 12);
+const today = '2026-03-30';
+const category = (title: string, id: number): CategoryEntityInterface => ({
+    title,
+    id: id + 1,
+    isDefault: false,
+    isSystemCategory: false,
+    parentId: null,
+    icon: UserIconNameEnum.Home,
+    iconSource: CategoryIconSourceEnum.AUTO,
+    titleSearch: title.toLowerCase(),
+    titleEn: null,
+    titleTags: null,
+    tagsGeneratedAt: null,
+    syncId: null,
+    syncZone: PERSONAL_SYNC_ZONE,
+    deletedAt: null,
+    createdAt: now,
+    updatedAt: now
+});
+
+const cut = (expense: number, percent: number, titles = ['Restaurants'], merchant = '') => {
+    const layer = Layer.effect(SpendingSummaryTool, SpendingSummaryTool.make).pipe(
+        Layer.provide([
+            Layer.effect(FinanceToolContextService, FinanceToolContextService.make),
+            Layer.effect(FinanceNameResolverService, FinanceNameResolverService.make)
+        ]),
+        Layer.provide([
+            Layer.succeed(FinanceChatHostConfig, { defaultInstrument: { id: 1, symbol: '€', code: 'EUR' }, defaultDecimalPlaces: 2 }),
+            Layer.mock(SettingsRepository)({
+                getSettings: () => Effect.succeed({
+                    ...DEFAULT_SETTINGS,
+                    language: LanguageEnum.EN,
+                    createdAt: now,
+                    updatedAt: now,
+                    defaultInstrumentId: null,
+                    showCents: false
+                })
+            }),
+            Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined }),
+            Layer.mock(CategoryRepository)({ findBySearchQuery: () => Effect.succeed(titles.map(category)) }),
+            Layer.mock(TagRepository)({ findBySearchQuery: () => Effect.succeed([]) }),
+            Layer.mock(AccountRepository)({ findBySearchQuery: () => Effect.succeed([]) }),
+            Layer.mock(FinanceSpendingQuery)({
+                byMerchant: () => Effect.succeed([{ title: merchant, id: null, amount: expense, transactionCount: 1, isValued: true }]),
+                checkedTotals: filters => Effect.sync(() => {
+                    expect(filters.asOf).toEqual(new Date(2026, 2, 30, 23, 59, 59, 999));
+                    expect(filters.date?.to).toEqual(filters.asOf);
+
+                    return { expense, income: expense - 10_000, incomeComplete: true, expenseComplete: true, hasActivity: true };
+                })
+            })
+        ])
+    );
+
+    return Effect.gen(function* () {
+        yield* TestClock.setTime(now.getTime());
+        const tool = yield* SpendingSummaryTool;
+
+        return yield* tool.run({ period: 'THIS_MONTH', filter: 'restaurant' });
+    }).pipe(
+        Effect.provideService(FinanceInsightRequest, { kind: FinanceInsightKindEnum.CUT, today, percent }),
+        Effect.provide(layer),
+        Effect.provide(TestDbLayer)
+    );
+};
+
+describe('Category spending cut', () => {
+    it.effect('uses the exact name first and accepts only an unambiguous inflection as a fallback', () =>
+        Effect.gen(function* () {
+            expect((yield* cut(30_000, 50, ['Restaurant', 'Restaurants'])).resolvedNames).toEqual(['Restaurant']);
+            expect((yield* cut(30_000, 50)).resolvedNames).toEqual(['Restaurants']);
+
+            expect((yield* cut(30_000, 50, ['Restaurants & Cafes'])).resolvedNames).toEqual(['Restaurants & Cafes']);
+
+            for (const ambiguous of [
+                cut(30_000, 50, ['Restaurants', 'Restaurants & Cafes']),
+                cut(30_000, 50, ['Restaurant rewards']),
+                cut(30_000, 50, ['Restaurants', 'Restaurants']),
+                cut(30_000, 50, ['Restaurants'], 'Restaurant')
+            ]) {
+                const result = yield* ambiguous;
+
+                expect(result.insightText).toContain('exact category name');
+                expect(result.insightScope).toBeUndefined();
+            }
+        })
+    );
+
+    it.effect('rounds once to cents, crosses zero and preserves cents even when hidden', () =>
+        Effect.gen(function* () {
+            const half = yield* cut(30_000, 50);
+
+            expect(half.insightText).toContain('Actual savings · -€0.01');
+            expect(half.insightText).toContain('Additional savings · +€0.02');
+            expect(half.insightText).toContain('Hypothetical savings · +€0.01');
+            expect((yield* cut(10_000, 1)).insightText).toContain('Additional savings · €0.00');
+            expect((yield* cut(9_000_000_000_010_000, 100)).insightText).toContain('Hypothetical savings · +€9,000,000,000.00');
+        })
+    );
+});

@@ -1,6 +1,7 @@
-import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts';
+import { convertToMicroUnits, DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { isSameDay } from 'date-fns/isSameDay';
+import { min } from 'date-fns/min';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -9,6 +10,8 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
 import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
+import { FinanceInsightRequest } from '../../engine/constant/finance-insight-request.constant';
+import { FinanceInsightKindEnum } from '../../engine/enum/finance-insight-kind.enum';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
 import { FinancePeriodEnum } from '../../engine/enum/finance-period.enum';
@@ -23,6 +26,7 @@ import {
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
+import { makeFinanceInsight } from '../utils/make-finance-insight.util';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { matchesFinanceName } from '../utils/matches-finance-name.util';
@@ -31,6 +35,7 @@ import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 import { FinanceNameResolverService } from './finance-name-resolver.service';
 import { FinanceToolContextService } from './finance-tool-context.service';
 
+import type { FinanceInsightRequestType } from '../../engine/interface/finance-insight-request.type';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
 import type { ResolvedFinancePeriodInterface } from '../interface/resolved-finance-period.interface';
@@ -209,6 +214,106 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             };
         });
 
+        const cent = convertToMicroUnits(0.01);
+
+        const simulateCut = Effect.fnUntraced(function* (
+            context: FinanceToolContextInterface,
+            request: FinanceInsightRequestType,
+            args: typeof argumentsSchema.Type,
+            period: ResolvedFinancePeriodInterface
+        ) {
+            const insight = makeFinanceInsight(context, request);
+            const { asOf, text, signed } = insight;
+            const name = args.filter?.trim();
+            const date = { from: period.from, to: min([period.to, asOf]) };
+
+            if (
+                !insight.sameDay || request.kind !== FinanceInsightKindEnum.CUT ||
+                !Number.isInteger(request.percent) || request.percent < 1 || request.percent > 100 ||
+                !isNotEmptyString(name) || args.kind === SpendingKindEnum.INCOME ||
+                (isDefined(args.groupBy) && args.groupBy !== FinanceGroupByEnum.CATEGORY) ||
+                date.from > date.to || date.from.getDate() !== 1 || !isSameDay(date.to, min([endOfMonth(date.from), asOf]))
+            ) {
+                return insight.clarify;
+            }
+
+            const category = yield* nameResolverService.resolveCategory(name, context.language);
+            const ambiguous = insight.notice(text(
+                'I couldn’t identify one expense category. Repeat the question with the exact category name.',
+                'Не вдалося визначити одну категорію витрат. Повторіть запитання з точною назвою категорії.',
+                'Keine eindeutige Ausgabenkategorie gefunden. Wiederhole die Frage mit dem genauen Kategorienamen.',
+                'Impossible d’identifier une seule catégorie de dépenses. Reformulez la question avec le nom exact de la catégorie.',
+                'No pude identificar una única categoría de gastos. Repite la pregunta con el nombre exacto de la categoría.'
+            ));
+
+            if (!isDefined(category)) {
+                return ambiguous;
+            }
+
+            const filters = { ...DEFAULT_TRANSACTION_FILTER, date, asOf };
+            const merchants = yield* spendingQuery.byMerchant(SpendingKindEnum.EXPENSE, filters, context.instrumentId);
+
+            if (merchants.some(merchant => isNotEmptyString(merchant.title) && category.names.includes(merchant.title.trim().toLowerCase()))) {
+                return ambiguous;
+            }
+
+            const actual = yield* spendingQuery.checkedTotals(filters, context.instrumentId);
+            const selected = yield* spendingQuery.checkedTotals({ ...filters, categoryIds: [category.id] }, context.instrumentId);
+
+            if (!actual.incomeComplete || !actual.expenseComplete || !selected.expenseComplete) {
+                return insight.incomplete;
+            }
+
+            const title = insight.title(category.title);
+            const heading = `${insight.range(date)} · ${title}`;
+
+            if (!isPositiveNumber(selected.expense)) {
+                const none = text(
+                    'No net spending to reduce.',
+                    'Немає чистих витрат для скорочення.',
+                    'Keine Nettoausgaben zum Kürzen.',
+                    'Aucune dépense nette à réduire.',
+                    'No hay gastos netos que reducir.'
+                );
+
+                return insight.notice(`${heading}\n${none}`);
+            }
+
+            const cents = selected.expense / cent;
+
+            if (!Number.isSafeInteger(selected.expense) || !Number.isInteger(cents)) {
+                return insight.incomplete;
+            }
+
+            const reduction = Math.round((cents * request.percent) / 100) * cent;
+            const net = actual.income - actual.expense;
+            const hypothetical = net + reduction;
+
+            if (![actual.income, actual.expense, net, hypothetical].every(Number.isSafeInteger)) {
+                return insight.incomplete;
+            }
+
+            const actualLabel = text('Actual savings', 'Фактичні заощадження', 'Tatsächliche Ersparnisse', 'Épargne réelle', 'Ahorro real');
+            const additional = text('Additional savings', 'Додаткові заощадження', 'Zusätzliche Ersparnisse', 'Épargne supplémentaire', 'Ahorro adicional');
+            const scenario = text(
+                `With a ${request.percent}% cut and all else unchanged`,
+                `За скорочення витрат на ${request.percent}% за інших рівних умов`,
+                `Bei ${request.percent} % weniger Ausgaben und sonst gleichen Bedingungen`,
+                `Avec une réduction de ${request.percent} % et toutes choses égales par ailleurs`,
+                `Con una reducción del ${request.percent} % y sin otros cambios`
+            );
+            const projected = text('Hypothetical savings', 'Гіпотетичні заощадження', 'Mögliche Ersparnisse', 'Épargne hypothétique', 'Ahorro hipotético');
+            const lines = [
+                `${heading} · ${insight.money(selected.expense)}`,
+                `${actualLabel} · ${signed(net)}`,
+                scenario,
+                `${additional} · ${signed(reduction)}`,
+                `${projected} · ${signed(hypothetical)}`
+            ];
+
+            return { ...insight.answer(lines.join('\n'), [date]), resolvedNames: [title] };
+        });
+
         return makeFinanceToolDefinition(
             FinanceChatToolEnum.SPENDING_SUMMARY,
             FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.SPENDING_SUMMARY],
@@ -216,6 +321,12 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             Effect.fn('SpendingSummaryTool.run')(function* (args: typeof argumentsSchema.Type) {
                 const context = yield* toolContextService.load();
                 const period = resolveFinancePeriod(args.period, context.now);
+                const request = yield* FinanceInsightRequest;
+
+                if (isDefined(request)) {
+                    return yield* simulateCut(context, request, args, period);
+                }
+
                 const breakdown = yield* loadBreakdown(args, context, period);
 
                 if (!breakdown.isResolved) {

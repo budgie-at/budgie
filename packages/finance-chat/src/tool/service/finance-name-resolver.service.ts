@@ -1,4 +1,4 @@
-import { AccountRepository, CategoryRepository, TagRepository } from '@budgie/contracts';
+import { AccountRepository, CategoryRepository, LanguageEnum, TagRepository } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -12,7 +12,7 @@ import { matchesFinanceName } from '../utils/matches-finance-name.util';
 
 import type { FinanceNameMatchInterface } from '../interface/finance-name-match.interface';
 import type { FinanceFilterOutcome } from '../type/finance-filter-outcome.type';
-import type { Db, DbError, LanguageEnum, TransactionFilterInterface } from '@budgie/contracts';
+import type { Db, DbError, TransactionFilterInterface } from '@budgie/contracts';
 
 export class FinanceNameResolverService extends Context.Service<FinanceNameResolverService>()(
     '@budgie/finance-chat/FinanceNameResolverService',
@@ -26,6 +26,14 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
             const minStemPrefixLength = 4;
             const stemSuffixTrim = 2;
             const wordSeparatorPattern = /[^\p{L}\p{N}]+/gu;
+
+            const restaurantNames = {
+                [LanguageEnum.EN]: ['restaurants', 'restaurants & cafes', 'restaurant'],
+                [LanguageEnum.UK]: ['ресторани', 'ресторани та кафе', 'ресторан', 'ресторанах', 'ресторанів'],
+                [LanguageEnum.DE]: ['restaurants', 'restaurants & cafés', 'restaurant'],
+                [LanguageEnum.FR]: ['restaurants', 'restaurants & cafés', 'restaurant'],
+                [LanguageEnum.ES]: ['restaurantes', 'restaurantes & cafés', 'restaurante']
+            } satisfies Record<LanguageEnum, readonly string[]>;
 
             const applyMatch = {
                 [FinanceNameSourceEnum.CATEGORY]: (filters, id) => ({ ...filters, categoryIds: [id] }),
@@ -75,11 +83,12 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
             const searchWithStem = Effect.fnUntraced(function* <Item extends { readonly id: number }>(
                 runQuery: (term: string) => Effect.Effect<readonly Item[], DbError, Db>,
                 searchText: string,
-                matches: (item: Item) => boolean
+                matches: (item: Item) => boolean,
+                exactOnly: boolean
             ) {
                 const direct = (yield* runQuery(searchText)).filter(matches);
 
-                if (isNotEmptyArray(direct)) {
+                if (exactOnly || isNotEmptyArray(direct)) {
                     return direct;
                 }
 
@@ -103,7 +112,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                 return Array.from(uniqueById.values()).filter(matches);
             });
 
-            const findMatches = Effect.fnUntraced(function* (searchText: string, language: LanguageEnum) {
+            const findMatches = Effect.fnUntraced(function* (searchText: string, language: LanguageEnum, exactOnly: boolean) {
                 const needle = searchText.toLowerCase();
                 const [categories, tags, accounts] = yield* Effect.all(
                     [
@@ -111,20 +120,23 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                             term => categoryRepository.findBySearchQuery(term, true, language),
                             searchText,
                             category =>
-                                matchesFinanceName(category.title, searchText) || matchesFinanceName(category.titleEn ?? '', searchText)
+                                matchesFinanceName(category.title, searchText) || matchesFinanceName(category.titleEn ?? '', searchText),
+                            exactOnly
                         ),
                         searchWithStem(
                             term => tagRepository.findBySearchQuery(term),
                             searchText,
-                            tag => matchesFinanceName(tag.title, searchText)
+                            tag => matchesFinanceName(tag.title, searchText),
+                            exactOnly
                         ),
                         searchWithStem(
                             term => accountRepository.findBySearchQuery(term),
                             searchText,
-                            account => matchesFinanceName(account.title, searchText)
+                            account => matchesFinanceName(account.title, searchText),
+                            exactOnly
                         )
                     ],
-                    { concurrency: 'unbounded' }
+                    { concurrency: exactOnly ? 1 : 'unbounded' }
                 );
                 const categoryMatches = categories.map((category): FinanceNameMatchInterface => ({
                     source: FinanceNameSourceEnum.CATEGORY,
@@ -146,7 +158,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                 }));
                 const exactMatches = [...categoryMatches, ...tagMatches, ...accountMatches].filter(match => match.isExact);
 
-                if (isNotEmptyArray(exactMatches)) {
+                if (exactOnly || isNotEmptyArray(exactMatches)) {
                     return exactMatches;
                 }
 
@@ -158,6 +170,22 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
             });
 
             return {
+                resolveCategory: Effect.fn('FinanceNameResolverService.resolveCategory')(function* (name: string, language: LanguageEnum) {
+                    const needle = name.toLowerCase();
+                    const direct = yield* findMatches(needle, language, true);
+                    const [plural, seeded, ...inflections] = restaurantNames[language];
+                    const fallback = isEmptyArray(direct) && (needle === plural || inflections.includes(needle))
+                        ? [plural, seeded].filter(alias => alias !== needle)
+                        : [];
+                    const candidates = isEmptyArray(fallback)
+                        ? direct
+                        : (yield* Effect.forEach(fallback, alias => findMatches(alias, language, true))).flat();
+                    const [match] = candidates;
+
+                    return candidates.length === 1 && match.source === FinanceNameSourceEnum.CATEGORY
+                        ? { id: match.id, title: match.title, names: [needle, ...fallback] }
+                        : null;
+                }),
                 resolveFilters: Effect.fn('FinanceNameResolverService.resolveFilters')(function* (
                     name: string | null,
                     filters: TransactionFilterInterface,
@@ -169,7 +197,7 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                         return resolved(filters, null, null);
                     }
 
-                    const candidates = yield* findMatches(searchText, language);
+                    const candidates = yield* findMatches(searchText, language, false);
 
                     if (isEmptyArray(candidates)) {
                         return resolved(filters, null, searchText);
