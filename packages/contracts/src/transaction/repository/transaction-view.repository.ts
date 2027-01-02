@@ -1,4 +1,4 @@
-import { Column, SQL, and, count, eq, getColumnTable, getTableColumns, inArray, is, or, sql } from 'drizzle-orm';
+import { SQL, and, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -16,23 +16,13 @@ import { TransactionTypeEnum } from '../enum/transaction-type.enum';
 import { TransactionFilterInterface } from '../interface/transaction-filter.interface';
 import { TransactionEntityTable } from '../table/transaction-entity.table';
 
+import type { DB } from '../../@generic/type/db.type';
 import type { SimilarTransactionMonthRowInterface } from '../interface/similar-transaction-month-row.interface';
 import type { SimilarTransactionStatsQueryInterface } from '../interface/similar-transaction-stats-query.interface';
 
 export class TransactionViewRepository extends Context.Service<TransactionViewRepository>()('@budgie/contracts/TransactionViewRepository', {
     make: Effect.sync(() => {
         const queryBuilder = new QueryBuilder();
-
-        const mapTransactionColumns = (query: SQL, transactionTable: typeof TransactionEntityTable): SQL =>
-            sql.join(
-                query.queryChunks.map(chunk => {
-                    if (is(chunk, Column) && getColumnTable(chunk) === TransactionEntityTable) {
-                        return Object.values(getTableColumns(transactionTable)).find(column => column.name === chunk.name) ?? chunk;
-                    }
-
-                    return is(chunk, SQL) ? mapTransactionColumns(chunk, transactionTable) : chunk;
-                })
-            );
 
         const buildSimilarIdentityConditions = (query: SimilarTransactionStatsQueryInterface): string[] => {
             const conditions: string[] = [];
@@ -107,6 +97,26 @@ export class TransactionViewRepository extends Context.Service<TransactionViewRe
             return params;
         };
 
+        const prepareById = (connection: DB['query'], language: LanguageEnum) =>
+            connection.TransactionEntityTable.findFirst({
+                where: { id: sql.placeholder('id'), deletedAt: { isNull: true } },
+                with: transactionFilters.buildFullTransactionRelations(language)
+            }).prepare();
+
+        const readerPlans = new WeakMap<DB['query'], Map<LanguageEnum, ReturnType<typeof prepareById>>>();
+
+        const resolveByIdPlan = (db: DB, language: LanguageEnum) => {
+            const connection = db.query;
+            const plans = readerPlans.get(connection) ?? new Map<LanguageEnum, ReturnType<typeof prepareById>>();
+            const plan = plans.get(language) ?? prepareById(connection, language);
+
+            if (connection !== db.$primary.query) {
+                readerPlans.set(connection, plans.set(language, plan));
+            }
+
+            return plan;
+        };
+
         const buildAdjustmentCondition = (type: TransactionEntryTypeEnum) =>
             and(
                 eq(TransactionEntityTable.type, TransactionTypeEnum.ADJUSTMENT),
@@ -135,21 +145,22 @@ export class TransactionViewRepository extends Context.Service<TransactionViewRe
                 transactionFilters.buildCategorizableTypeCondition(filter.types)
             );
 
-        const listOrderedByOperatedAt = (limit: number, language: LanguageEnum, where: SQL | null | undefined) =>
-            Db.query(db =>
+        const listOrderedByOperatedAt = (limit: number, language: LanguageEnum, where: SQL | undefined) => {
+            const pageIds = queryBuilder
+                .select({ id: TransactionEntityTable.id })
+                .from(TransactionEntityTable)
+                .where(where)
+                .orderBy(desc(TransactionEntityTable.operatedAt), desc(TransactionEntityTable.id))
+                .limit(limit);
+
+            return Db.query(db =>
                 db.query.TransactionEntityTable.findMany({
                     with: transactionFilters.buildFullTransactionRelations(language),
-                    orderBy: (transaction, { desc }) => [desc(transaction.operatedAt), desc(transaction.id)],
-                    limit,
-                    ...(isDefined(where)
-                        ? {
-                              where: {
-                                  RAW: (transactionTable: typeof TransactionEntityTable) => mapTransactionColumns(where, transactionTable)
-                              }
-                          }
-                        : {})
+                    orderBy: (transaction, operators) => [operators.desc(transaction.operatedAt), operators.desc(transaction.id)],
+                    where: { RAW: (transactionTable: typeof TransactionEntityTable) => inArray(transactionTable.id, pageIds) }
                 })
             );
+        };
 
         return {
             findSimilarStats: Effect.fn('TransactionViewRepository.findSimilarStats')(function* (
@@ -207,13 +218,7 @@ export class TransactionViewRepository extends Context.Service<TransactionViewRe
                         .where(and(buildUncategorizedWhere(filter), isOwnRow(TransactionEntityTable)))
                 ),
 
-            getById: (id: number, language: LanguageEnum) =>
-                Db.query(db =>
-                    db.query.TransactionEntityTable.findFirst({
-                        where: { id, deletedAt: { isNull: true } },
-                        with: transactionFilters.buildFullTransactionRelations(language)
-                    })
-                ),
+            getById: (id: number, language: LanguageEnum) => Db.query(db => resolveByIdPlan(db, language).execute({ id })),
 
             getByIds: (ids: readonly number[], language: LanguageEnum) =>
                 Db.query(db =>
