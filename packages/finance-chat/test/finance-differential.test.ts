@@ -38,6 +38,7 @@ import { FinanceChatHostConfig } from '../src/tool/service/finance-chat-host-con
 import { seedFinanceHousehold } from './harness/finance-household';
 import { TestDbLayer } from './test-context';
 
+import type { FinanceHousehold } from '../../app/src/finance-chat/interface/finance-household.type';
 import type { FinanceInsightRequestType } from '../src/engine/interface/finance-insight-request.type';
 
 const toolsLayer = financeToolsetLayer.pipe(
@@ -336,6 +337,47 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
     ];
 };
 
+const checkSnapshot = (seed: number, clock: Date, household: FinanceHousehold) => {
+    if (seed === 6) {
+        expect(household.accounts.find(account => account.name === 'Removed')?.ledgerOnly).toBe(true);
+        expect(
+            household.budgets.find(plan => plan.projection.main)?.projection.entries.some(entry => entry.source === 'INSTALLMENT:10')
+        ).toBe(true);
+        expect(household.transactions.find(item => item.id === '82')?.transferAccounts).toContain('a10');
+        expect(household.transactions.find(item => item.id === '58')?.transferAccounts).toContain('a10');
+    }
+    if (seed === 215) {
+        expect(household.accounts.find(account => account.key === 'a1')?.balance_micro).toBe(90123456);
+        expect(household.accounts.find(account => account.key === 'a8')?.ledgerOnly).toBe(true);
+        expect(household.recurring.some(item => item.name === 'Club' && item.active)).toBe(true);
+        expect(household.recurring.some(item => item.name === 'Deleted')).toBe(false);
+    }
+    if (seed === 270) {
+        expect(household.runwayMonths).toContain(format(new Date(clock.getFullYear(), clock.getMonth() - 10, 5), 'yyyy-MM'));
+        expect(household.accounts.find(account => account.name === 'Joint')?.owned).toBe(true);
+    }
+    if (seed !== 0) {
+        expect({ seed, detected: household.recurring.some(item => item.name === 'STREAMBOX') }).toEqual({ seed, detected: true });
+    }
+    if (seed === 143 || seed === 3) {
+        const plan = household.budgets.find(item => item.projection.main);
+        expect(plan?.projection.limits).toEqual([]);
+        expect(plan?.projection.otherLimit).toBe(convertToMicroUnits(seed === 143 ? 30 : -50));
+    }
+    if (seed === 143) {
+        expect(household.currency).toBe('VND');
+        expect(household.accounts.find(account => account.currency === 'BTC')?.balanceRate).toBe(2500000000);
+    }
+    if (seed === 4) {
+        expect(household.categories.some(item => item.searchable && item.titleEn === 'Restaurants & Cafes')).toBe(true);
+        const plan = household.budgets.find(item => item.projection.main);
+        expect(plan?.projection.otherLimit).toBe(convertToMicroUnits(130));
+        expect(plan?.projection.reservations.length).toBeGreaterThan(0);
+        expect(plan?.projection.from).toBe('2024-03-12');
+        expect(household.accounts.find(item => item.name === 'Safe')?.balanceRate).toBe(0.93711);
+    }
+};
+
 const batch = Effect.fnUntraced(function* (seed: number) {
     let state = seed;
     const random = (limit: number) => {
@@ -407,44 +449,7 @@ const batch = Effect.fnUntraced(function* (seed: number) {
         const refresh = yield* RecurringRefreshService;
         yield* Effect.all([refresh.refresh(clock), households.snapshot(clock, null)], { concurrency: 'unbounded' });
     }
-    if (seed === 6) {
-        expect(household.accounts.find(account => account.name === 'Removed')?.ledgerOnly).toBe(true);
-        expect(
-            household.budgets.find(plan => plan.projection.main)?.projection.entries.some(entry => entry.source === 'INSTALLMENT:10')
-        ).toBe(true);
-        expect(household.transactions.find(item => item.id === '82')?.transferAccounts).toContain('a10');
-        expect(household.transactions.find(item => item.id === '58')?.transferAccounts).toContain('a10');
-    }
-    if (seed === 215) {
-        expect(household.accounts.find(account => account.key === 'a1')?.balance_micro).toBe(90123456);
-        expect(household.accounts.find(account => account.key === 'a8')?.ledgerOnly).toBe(true);
-        expect(household.recurring.some(item => item.name === 'Club' && item.active)).toBe(true);
-        expect(household.recurring.some(item => item.name === 'Deleted')).toBe(false);
-    }
-    if (seed === 270) {
-        expect(household.runwayMonths).toContain(format(new Date(clock.getFullYear(), clock.getMonth() - 10, 5), 'yyyy-MM'));
-        expect(household.accounts.find(account => account.name === 'Joint')?.owned).toBe(true);
-    }
-    if (seed !== 0) {
-        expect({ seed, detected: household.recurring.some(item => item.name === 'STREAMBOX') }).toEqual({ seed, detected: true });
-    }
-    if (seed === 143 || seed === 3) {
-        const plan = household.budgets.find(item => item.projection.main);
-        expect(plan?.projection.limits).toEqual([]);
-        expect(plan?.projection.otherLimit).toBe(convertToMicroUnits(seed === 143 ? 30 : -50));
-    }
-    if (seed === 143) {
-        expect(household.currency).toBe('VND');
-        expect(household.accounts.find(account => account.currency === 'BTC')?.balanceRate).toBe(2500000000);
-    }
-    if (seed === 4) {
-        expect(household.categories.some(item => item.searchable && item.titleEn === 'Restaurants & Cafes')).toBe(true);
-        const plan = household.budgets.find(item => item.projection.main);
-        expect(plan?.projection.otherLimit).toBe(convertToMicroUnits(130));
-        expect(plan?.projection.reservations.length).toBeGreaterThan(0);
-        expect(plan?.projection.from).toBe('2024-03-12');
-        expect(household.accounts.find(item => item.name === 'Safe')?.balanceRate).toBe(0.93711);
-    }
+    checkSnapshot(seed, clock, household);
     const tools = yield* FinanceToolset;
     const definitions = new Map<string, (typeof tools)[number]>(tools.map(item => [item.name, item]));
 

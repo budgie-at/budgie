@@ -315,92 +315,7 @@ const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, se
     }
 });
 
-export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, clock: Date, random: (limit: number) => number) {
-    const base = yield* configure(seed);
-
-    const detection = yield* RecurringRefreshService;
-    if (seed === 0) {
-        yield* detection.detect(clock);
-
-        return;
-    }
-    const missing = seed % 7 === 0;
-
-    yield* seedAccounts(base, clock, missing, random);
-    if (seed === 1 || seed === 5) {
-        yield* Db.unsafeRead(
-            "UPDATE accounts SET instrument_id=(SELECT id FROM instruments WHERE code='CHF'),target_balance=CASE id WHEN 5 THEN 300010000 ELSE 300095644 END WHERE id IN (5,10)"
-        );
-    }
-    if (seed === 143) {
-        const [bitcoin] = yield* Db.unsafeRead<{ readonly id: number }>("SELECT id FROM instruments WHERE code='BTC'");
-
-        yield* Db.unsafeRead('UPDATE instruments SET quote_instrument_id=? WHERE id=?', [base, bitcoin.id]);
-        yield* Db.unsafeRead('DELETE FROM instrument_daily_market_prices WHERE instrument_id=?', [bitcoin.id]);
-        yield* Db.unsafeRead(
-            "INSERT INTO instrument_daily_market_prices(instrument_id,quote_instrument_id,price_date,price,source) VALUES(?,?,?,2500000000,'test')",
-            [bitcoin.id, base, format(clock, 'yyyy-MM-dd')]
-        );
-        yield* Db.unsafeRead('UPDATE accounts SET instrument_id=? WHERE id=7', [bitcoin.id]);
-        yield* Db.unsafeRead('UPDATE account_balances SET amount=1000000 WHERE account_id=7');
-    }
-    if (seed === 2) {
-        yield* Db.unsafeRead('UPDATE accounts SET instrument_id=9003 WHERE id=5');
-        yield* Db.unsafeRead('UPDATE account_balances SET amount=0 WHERE account_id=5');
-    }
-    yield* seedTransactions(clock, seed, random, base);
-    yield* seedEdges(clock, missing, seed);
-    yield* Db.unsafeRead("UPDATE accounts SET sync_zone='shared:other' WHERE id=8");
-    yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,sync_zone) VALUES(3,'Guest','guest','shared:other')");
-    yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1005,'Décor','décor','Home')");
-    if (seed === 1) {
-        yield* Db.unsafeRead("UPDATE transactions SET title='  Twin A  ' WHERE id=57");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET amount=300000000 WHERE transaction_id=52 AND type='FEE'");
-        yield* Db.unsafeRead(
-            "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(57,'FEE',2,100000000,1001)"
-        );
-    }
-    if (seed === 5) {
-        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=3 WHERE id=61');
-        yield* Db.unsafeRead('UPDATE transactions SET to_account_id=3 WHERE id=161');
-        yield* Db.unsafeRead('UPDATE transaction_entries SET account_id=3 WHERE transaction_id=61');
-        yield* Db.unsafeRead(
-            "UPDATE transaction_entries SET base_instrument_id=?,base_exchange_rate=1,base_amount=amount WHERE transaction_id=61 AND type='CREDIT'",
-            [base]
-        );
-    }
-    if (seed !== 4) {
-        yield* Db.unsafeRead("UPDATE categories SET sync_zone='household' WHERE title='Restaurants & Cafes'");
-    }
-    const names =
-        [
-            ['Restaurant', 'Restaurants'],
-            ['Restaurants'],
-            ['Restaurants & Cafes'],
-            ['Restaurants', 'Restaurants & Cafés'],
-            ['Restaurant rewards'],
-            ['Restaurants', 'Restaurants'],
-            ['Restaurant'],
-            ['Restaurants'],
-            ['Restaurants']
-        ].at(seed % 9) ?? [];
-    for (const [index, name] of names.entries()) {
-        yield* Db.unsafeRead("INSERT INTO categories(id,title,title_en,title_search,icon) VALUES(?,?,?,?,'Home')", [
-            1010 + index,
-            name,
-            name,
-            name.toLowerCase()
-        ]);
-    }
-    if (seed === 2 || seed === 4) {
-        const name = seed === 2 ? 'Ресторани' : 'Restaurantes';
-        yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1020,?,?,'Home')", [name, name.toLowerCase()]);
-        yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=1020 WHERE transaction_id=55');
-    }
-    if (seed === 6 || seed === 1 || seed === 215) {
-        yield* Db.unsafeRead('UPDATE transactions SET title=? WHERE id=55', [seed === 215 ? 'Restaurants' : 'Restaurant']);
-    }
-
+const seedPortfolio = Effect.fnUntraced(function* (seed: number, clock: Date, base: number) {
     if (seed === 270) {
         yield* Db.unsafeRead('UPDATE transactions SET operated_at=? WHERE id=51', [
             getUnixTime(new Date(clock.getFullYear(), clock.getMonth() - 10, 5))
@@ -451,9 +366,6 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
             "INSERT INTO categories(id,title,title_search,icon) VALUES(1006,'North fares','north fares','Home'),(1007,'South fares','south fares','Home')"
         );
         yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=1007 WHERE transaction_id=84');
-    }
-    yield* seedBudgets(base, clock, seed);
-    if (seed === 6) {
         yield* Db.unsafeRead("UPDATE budgets SET limit_source='INCOME_RECEIVED' WHERE id=1");
         yield* Db.unsafeRead('UPDATE accounts SET installment_count=6 WHERE id=10');
         yield* Db.unsafeRead(
@@ -561,5 +473,95 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
             [getUnixTime(addDays(clock, seed === 7 ? 2 : 17))]
         );
     }
+});
+
+export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, clock: Date, random: (limit: number) => number) {
+    const base = yield* configure(seed);
+
+    const detection = yield* RecurringRefreshService;
+    if (seed === 0) {
+        yield* detection.detect(clock);
+
+        return;
+    }
+    const missing = seed % 7 === 0;
+
+    yield* seedAccounts(base, clock, missing, random);
+    if (seed === 1 || seed === 5) {
+        yield* Db.unsafeRead(
+            "UPDATE accounts SET instrument_id=(SELECT id FROM instruments WHERE code='CHF'),target_balance=CASE id WHEN 5 THEN 300010000 ELSE 300095644 END WHERE id IN (5,10)"
+        );
+    }
+    if (seed === 143) {
+        const [bitcoin] = yield* Db.unsafeRead<{ readonly id: number }>("SELECT id FROM instruments WHERE code='BTC'");
+
+        yield* Db.unsafeRead('UPDATE instruments SET quote_instrument_id=? WHERE id=?', [base, bitcoin.id]);
+        yield* Db.unsafeRead('DELETE FROM instrument_daily_market_prices WHERE instrument_id=?', [bitcoin.id]);
+        yield* Db.unsafeRead(
+            "INSERT INTO instrument_daily_market_prices(instrument_id,quote_instrument_id,price_date,price,source) VALUES(?,?,?,2500000000,'test')",
+            [bitcoin.id, base, format(clock, 'yyyy-MM-dd')]
+        );
+        yield* Db.unsafeRead('UPDATE accounts SET instrument_id=? WHERE id=7', [bitcoin.id]);
+        yield* Db.unsafeRead('UPDATE account_balances SET amount=1000000 WHERE account_id=7');
+    }
+    if (seed === 2) {
+        yield* Db.unsafeRead('UPDATE accounts SET instrument_id=9003 WHERE id=5');
+        yield* Db.unsafeRead('UPDATE account_balances SET amount=0 WHERE account_id=5');
+    }
+    yield* seedTransactions(clock, seed, random, base);
+    yield* seedEdges(clock, missing, seed);
+    yield* Db.unsafeRead("UPDATE accounts SET sync_zone='shared:other' WHERE id=8");
+    yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,sync_zone) VALUES(3,'Guest','guest','shared:other')");
+    yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1005,'Décor','décor','Home')");
+    if (seed === 1) {
+        yield* Db.unsafeRead("UPDATE transactions SET title='  Twin A  ' WHERE id=57");
+        yield* Db.unsafeRead("UPDATE transaction_entries SET amount=300000000 WHERE transaction_id=52 AND type='FEE'");
+        yield* Db.unsafeRead(
+            "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(57,'FEE',2,100000000,1001)"
+        );
+    }
+    if (seed === 5) {
+        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=3 WHERE id=61');
+        yield* Db.unsafeRead('UPDATE transactions SET to_account_id=3 WHERE id=161');
+        yield* Db.unsafeRead('UPDATE transaction_entries SET account_id=3 WHERE transaction_id=61');
+        yield* Db.unsafeRead(
+            "UPDATE transaction_entries SET base_instrument_id=?,base_exchange_rate=1,base_amount=amount WHERE transaction_id=61 AND type='CREDIT'",
+            [base]
+        );
+    }
+    if (seed !== 4) {
+        yield* Db.unsafeRead("UPDATE categories SET sync_zone='household' WHERE title='Restaurants & Cafes'");
+    }
+    const names =
+        [
+            ['Restaurant', 'Restaurants'],
+            ['Restaurants'],
+            ['Restaurants & Cafes'],
+            ['Restaurants', 'Restaurants & Cafés'],
+            ['Restaurant rewards'],
+            ['Restaurants', 'Restaurants'],
+            ['Restaurant'],
+            ['Restaurants'],
+            ['Restaurants']
+        ].at(seed % 9) ?? [];
+    for (const [index, name] of names.entries()) {
+        yield* Db.unsafeRead("INSERT INTO categories(id,title,title_en,title_search,icon) VALUES(?,?,?,?,'Home')", [
+            1010 + index,
+            name,
+            name,
+            name.toLowerCase()
+        ]);
+    }
+    if (seed === 2 || seed === 4) {
+        const name = seed === 2 ? 'Ресторани' : 'Restaurantes';
+        yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1020,?,?,'Home')", [name, name.toLowerCase()]);
+        yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=1020 WHERE transaction_id=55');
+    }
+    if (seed === 6 || seed === 1 || seed === 215) {
+        yield* Db.unsafeRead('UPDATE transactions SET title=? WHERE id=55', [seed === 215 ? 'Restaurants' : 'Restaurant']);
+    }
+
+    yield* seedBudgets(base, clock, seed);
+    yield* seedPortfolio(seed, clock, base);
     yield* detection.detect(clock);
 });

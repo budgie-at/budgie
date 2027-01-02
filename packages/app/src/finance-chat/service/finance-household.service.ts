@@ -40,7 +40,7 @@ import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { groupBy } from '../../@generic/utils/group-by.util';
 import { BudgetProjectionService } from '../../budget/service/budget-projection.service';
@@ -173,7 +173,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     time: first.date.getTime(),
                     kind: first.type === TransactionEntryTypeEnum.FEE ? TransactionTypeEnum.EXPENSE : first.kind,
                     ...(first.type === TransactionEntryTypeEnum.FEE && { fee: true, parentKind: first.kind }),
-                    ...(linked.length > 0 && { transferAccounts: [...new Set(linked)].map(id => `a${id}`) }),
+                    ...(isNotEmptyArray(linked) && { transferAccounts: [...new Set(linked)].map(id => `a${id}`) }),
                     account: `a${first.account}`,
                     title: first.title,
                     comment: first.comment,
