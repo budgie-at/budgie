@@ -65,6 +65,7 @@ jobs:
             trigger-paths: |
                 .github/workflows/media-smoke.yml
                 .github/landing-media.config.json
+                packages/finance-engine/cpp/**
                 e2e/media/**
                 e2e/media.config.ts
                 e2e/support/config.ts
