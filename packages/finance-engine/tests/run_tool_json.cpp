@@ -46,6 +46,7 @@ int main(int argc, char **argv) {
           R"("accounts":[{"name":"Bank","type":"bank","balance_micro":-9223372036854775808}])",
           R"("accounts":[{"key":"a","name":"One","type":"bank","ledgerRate":123},{"key":"a","name":"Two","type":"bank","ledgerRate":1}])",
           R"("transactions":[{"date":"2026-03-19","kind":"EXPENSE","account":"Bank","amount_minor":42,"tags":["t1","t1"]}])",
+          R"("transactions":[{"date":"2026-03-19","kind":"EXPENSE","account":"Bank","amount_minor":42,"refunds":[{"account":"missing","amount_micro":10000}]}])",
           R"("rates":{"BTC":1000000000001})",
           R"("accounts":[{"name":"Bank","type":"bank","balance_micro":9007199254740992}])",
           R"("rates":{"USD":1e300})", R"("rates":{"USD":-1})",
@@ -65,6 +66,11 @@ int main(int argc, char **argv) {
             assert(std::string(error.what()) == "Invalid finance household");
         }
     }
+    const auto refunded = budgie::household_from_json(budgie::Json::parse(R"({
+        "as_of":"2026-03-19","currency":"EUR","accounts":[{"name":"Bank","type":"bank"}],
+        "transactions":[{"date":"2026-03-19","kind":"EXPENSE","account":"Bank","amount_minor":500,
+        "refund_minor":100,"refunds":[{"account":"Bank","amount_micro":1000000}]}]})"));
+    assert(budgie::ledger::entries(refunded).front().net == 4000000);
     auto extreme = budgie::Json::parse(R"({
         "context":{"question":"Budget","baseCurrency":"EUR","clock":"2026-03-19"},
         "action":{"tool":"BUDGET_STATUS","arguments":{}},

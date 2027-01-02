@@ -37,7 +37,6 @@ struct Transaction {
     bool fee = false, purchase_fee = false, transfer_fee = false;
     std::vector<std::string> transfer_accounts = {};
     std::vector<Split> refunds = {};
-    int64_t net_minor() const { return amount_minor - refund_minor; }
 };
 struct Budget {
     std::string name, category;
@@ -190,8 +189,11 @@ inline Household household_from_json(const Json &j) {
     const auto split = [&](const Json &s, double rate) {
         auto account = field(s, "account").sval;
         rate = std::max(rate, exchange(field(s, "rate")));
-        if (!account.empty())
-            rate = std::max(rate, account_rates.at(account));
+        if (!account.empty()) {
+            auto source = account_rates.find(account);
+            require(source != account_rates.end());
+            rate = std::max(rate, source->second);
+        }
         const auto minor = field(s, "amount_minor");
         const auto micro = field(s, "amount_micro");
         const auto base = field(s, "base");
@@ -224,7 +226,8 @@ inline Household household_from_json(const Json &j) {
         tx.mcc = field(t, "mcc").sval;
         tx.comment = field(t, "comment").sval;
         tx.rate = exchange(field(t, "rate"));
-        auto rate = std::max({1., tx.rate, account_rates[tx.account]});
+        auto account = account_rates.find(tx.account);
+        auto rate = std::max(tx.rate, account == account_rates.end() ? 1. : account->second);
         tx.amount_minor = money(field(t, "amount_minor"), 10000 * rate, field(t, "splits").aval.empty());
         tx.refund_minor = money(field(t, "refund_minor"), 10000 * rate);
         require(tx.amount_minor >= 0 && tx.refund_minor >= 0);
@@ -395,7 +398,7 @@ inline vector<Line> entries(const Household &h, bool confirmed = false) {
                 {&t, &*account, Date::parse(t.date).serial(), s.category, raw, amount, amount, 0, valued, &h});
         }
         Money cumulative = 0, prior = 0;
-        auto refund = std::llround(t.refund_minor * cent * (t.rate > 0 ? t.rate : fx));
+        Money refund = t.refunds.empty() ? std::llround(t.refund_minor * cent * (t.rate > 0 ? t.rate : fx)) : 0;
         for (const auto &s : t.refunds) {
             if (confirmed && s.day > h.as_of)
                 continue;
