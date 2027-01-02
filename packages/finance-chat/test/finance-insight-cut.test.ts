@@ -13,8 +13,10 @@ import {
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { FINANCE_INSIGHT_FACTS } from '../src/engine/constant/finance-insight-facts.constant';
 import { FinanceInsightRequest } from '../src/engine/constant/finance-insight-request.constant';
 import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
 import { FinanceSpendingQuery } from '../src/query/service/finance-spending-query.service';
@@ -101,6 +103,8 @@ describe('Category spending cut', () => {
             const plural = yield* cut(30_000, 50);
             const compound = yield* cut(30_000, 50, ['Restaurants & Cafes']);
 
+            expect(exact[FINANCE_INSIGHT_FACTS]).toEqual({ outcome: 'CUT', percent: 50 });
+            expect(yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(exact)).not.toContain('"outcome"');
             expect(exact.resolvedNames).toEqual(['Restaurant']);
             expect(plural.resolvedNames).toEqual(['Restaurants']);
             expect(compound.resolvedNames).toEqual(['Restaurants & Cafes']);

@@ -16,7 +16,10 @@ export { FinanceChatSessionPort } from './conversation/service/finance-chat-sess
 export type { FinanceChatMessage } from './conversation/type/finance-chat-message.type';
 
 export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
+export { FinancePeriodSchema } from './engine/constant/finance-period-schema.constant';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';
+export { FinanceToolRejectionEnum } from './engine/enum/finance-tool-rejection.enum';
+export { FINANCE_INSIGHT_FACTS } from './engine/constant/finance-insight-facts.constant';
 export { FinanceInsightKindEnum } from './engine/enum/finance-insight-kind.enum';
 export { FinanceGroupByEnum } from './tool/enum/finance-group-by.enum';
 export { FinanceChatVisualKindEnum } from './engine/enum/finance-chat-visual-kind.enum';
@@ -38,6 +41,7 @@ export type { FinanceChatModelInterface } from './engine/interface/finance-chat-
 export type { FinanceChatProfileInterface } from './engine/interface/finance-chat-profile.interface';
 export type { FinanceChatRequestInterface } from './engine/interface/finance-chat-request.interface';
 export type { FinanceChatSavingsPointInterface } from './engine/interface/finance-chat-savings-point.interface';
+export type { FinanceInsightRequestType } from './engine/interface/finance-insight-request.type';
 export type { FinanceInsightScopeInterface } from './engine/interface/finance-insight-scope.interface';
 export type { FinanceChatSourceInterface } from './engine/interface/finance-chat-source.interface';
 export type { FinanceChatVisualAmountInterface } from './engine/interface/finance-chat-visual-amount.interface';
@@ -53,6 +57,7 @@ export { FinanceChatService } from './engine/service/finance-chat.service';
 export { FinanceToolset } from './engine/service/finance-toolset.service';
 
 export { estimateFinanceChatTokens } from './engine/utils/estimate-finance-chat-tokens.util';
+export { getFinanceCurrencyUnits } from './engine/utils/get-finance-currency-units.util';
 export { extractFinanceToolCalls } from './engine/utils/extract-finance-tool-calls.util';
 export { normalizeFinanceToolArguments } from './engine/utils/normalize-finance-tool-arguments.util';
 export { runFinanceToolCalls } from './engine/utils/run-finance-tool-calls.util';
@@ -63,6 +68,7 @@ export { FinanceRecurringQuery } from './query/service/finance-recurring-query.s
 export type { FinanceSpendingFiltersInterface } from './query/interface/finance-spending-filters.interface';
 export { FinanceSpendingQuery } from './query/service/finance-spending-query.service';
 
+export type { FinanceToolObservationInterface } from './tool/interface/finance-tool-observation.interface';
 export { financeToolsetLayer } from './tool/layer/finance-toolset.layer';
 
 export { AccountBalancesTool } from './tool/service/account-balances-tool.service';

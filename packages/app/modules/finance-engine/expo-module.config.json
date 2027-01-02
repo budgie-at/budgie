@@ -1,0 +1,9 @@
+{
+    "platforms": ["apple", "android"],
+    "apple": {
+        "modules": ["BudgieFinanceEngineModule"]
+    },
+    "android": {
+        "modules": ["at.budgie.financeengine.BudgieFinanceEngineModule"]
+    }
+}

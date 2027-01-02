@@ -333,7 +333,7 @@ jobs:
                 @budgie-at/app-tests
             # This file wires the e2e job, and turbo never sees it: a change here
             # runs the suite rather than skipping it.
-            trigger-paths: .github/workflows/pr.yml,e2e/**
+            trigger-paths: .github/workflows/pr.yml,e2e/**,packages/finance-engine/cpp/**
             targets: >-
                 [{"name":"e2e","appDir":"packages/app","workspace":"budgieE2E.xcworkspace","scheme":"budgieE2E",
                 "appId":"com.vitalyiegorov.budgie.e2e","prebuildCommand":"npx expo prebuild -p ios --clean --no-install"}]

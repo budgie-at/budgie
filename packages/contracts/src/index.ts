@@ -167,6 +167,7 @@ export { CATEGORY_TITLE_MAX_LENGTH } from './category/constant/category-title-ma
 export { DEFAULT_CATEGORY_ICON } from './category/constant/default-category-icon.constant';
 export { CategoryIconSourceEnum } from './category/enum/category-icon-source.enum';
 
+export { buildSelectableCategoryCondition } from './category/utils/build-selectable-category-condition.util';
 export { CategoryEntityTable } from './category/table/category-entity.table';
 
 export type { CategoryEntityInterface } from './category/entity/category-entity.interface';
@@ -452,6 +453,7 @@ export type { RunwaySeriesRowInterface } from './runway/interface/runway-series-
 export type { RunwayDriverSeriesRowInterface } from './runway/interface/runway-driver-series-row.interface';
 
 export { LIQUID_ACCOUNT_TYPES } from './account/constant/liquid-account-types.constant';
+export { buildConversionRateSql } from './@generic/utils/build-conversion-rate-sql.util';
 export { getExchangeRateWithHistoricalFallbackSql } from './@generic/utils/get-exchange-rate-sql.util';
 export { BANK_AUTHORITATIVE_ACCOUNT_TYPES } from './account/constant/bank-authoritative-account-types.constant';
 export { CRYPTO_ACCOUNT_TYPES } from './account/constant/crypto-account-types.constant';
@@ -475,6 +477,7 @@ export { SyncDocStoreEnum } from './cloud-sync/enum/sync-doc-store.enum';
 export { SYNC_SHARING_ID } from './cloud-sync/constant/sync-sharing.constant';
 export { buildDuplicateAccountSql } from './cloud-sync/utils/build-duplicate-account-sql.util';
 export { buildIsSharedSql } from './cloud-sync/utils/build-is-shared-sql.util';
+export { deriveSeedSyncId } from './cloud-sync/utils/derive-seed-sync-id.util';
 export { isOwnRow } from './cloud-sync/utils/is-own-row.util';
 export { generateSyncId } from './cloud-sync/utils/generate-sync-id.util';
 export { deriveSyncId } from './cloud-sync/utils/derive-sync-id.util';

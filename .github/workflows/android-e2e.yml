@@ -23,7 +23,7 @@ jobs:
             target-packages: |
                 @budgie-at/app
                 @budgie-at/app-tests
-            trigger-paths: .github/workflows/android-e2e.yml,e2e/**
+            trigger-paths: .github/workflows/android-e2e.yml,e2e/**,packages/finance-engine/cpp/**
             targets: >-
                 [{"name":"e2e","appDir":"packages/app","appId":"com.vitaliiyehorov.budgie.e2e",
                 "prebuildCommand":"npx expo prebuild -p android --clean --no-install"}]

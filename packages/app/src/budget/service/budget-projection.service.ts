@@ -200,7 +200,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
             ).amount;
         });
 
-        const project = Effect.fn('BudgetProjectionService.project')(function* (budget: BudgetProjectionSourceInterface, now: Date) {
+        const loadInputs = Effect.fn('BudgetProjectionService.loadInputs')(function* (budget: BudgetProjectionSourceInterface, now: Date) {
             const window = resolveBudgetWindow(budget, now);
             const projectionNow = now.getTime() < window.periodStart.getTime() ? window.periodStart : now;
             const isEvent = budget.kind === BudgetKindEnum.EVENT;
@@ -297,7 +297,7 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                 upcomingCharges: [...recurring.charges, ...installmentCharges]
             });
 
-            const projection = computeBudgetProjection({
+            const input = {
                 periodStart: window.periodStart,
                 nextPeriodStart: window.nextPeriodStart,
                 now: projectionNow,
@@ -315,19 +315,31 @@ export class BudgetProjectionService extends Context.Service<BudgetProjectionSer
                 })),
                 upcomingCharges,
                 reservations
-            });
+            };
+
+            return {
+                input,
+                hasIncomeRates: expected.hasRate && receivedEntries.every(entry => entry.hasRate),
+                unvaluedCategoryIds: spentContext.unvaluedCategoryIds
+            };
+        });
+
+        const project = Effect.fn('BudgetProjectionService.project')(function* (budget: BudgetProjectionSourceInterface, now: Date) {
+            const { input, hasIncomeRates, unvaluedCategoryIds } = yield* loadInputs(budget, now);
+            const projection = computeBudgetProjection(input);
 
             return {
                 ...projection,
-                hasIncomeRates: expected.hasRate && receivedEntries.every(entry => entry.hasRate),
+                hasIncomeRates,
                 unvaluedCategoryIds: [
-                    ...spentContext.unvaluedCategoryIds,
+                    ...unvaluedCategoryIds,
                     ...projection.upcomingCharges.filter(charge => charge.hasRate === false).map(charge => charge.categoryId)
                 ]
             };
         });
 
         return {
+            loadInputs,
             project,
             projectActiveMainWidget: Effect.fn('BudgetProjectionService.projectActiveMainWidget')(function* (language: LanguageEnum) {
                 const budget = yield* budgetRepository.findMain;

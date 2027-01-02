@@ -31,6 +31,7 @@ import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-s
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
+import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
 import { makeFinanceInsight } from '../utils/make-finance-insight.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
@@ -326,9 +327,11 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                     'No se puede comparar. No hay ingresos ni gastos registrados'
                 );
 
-                return insight.notice(
-                    [missing, ...(actual.hasActivity ? [] : [range(current)]), ...(prior.hasActivity ? [] : [range(previous)])].join('\n')
-                );
+                const inactive = [current, previous].filter((_, index) => ![actual, prior][index].hasActivity);
+
+                return insight.notice('NO_COMPARISON', [missing, ...inactive.map(range)].join('\n'), {
+                    missing: inactive.map(period => [formatFinanceDay(period.from), formatFinanceDay(period.to)])
+                });
             }
 
             const expenseGroups = (selection: typeof filters) =>
@@ -366,7 +369,8 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 lines.push(lengthNote);
             }
 
-            appendSavingsMovers(lines, context, insight, buildMovers(currentGroups, previousGroups));
+            const movers = buildMovers(currentGroups, previousGroups);
+            appendSavingsMovers(lines, context, insight, movers);
 
             if (isDefined(purchase)) {
                 const included = text(
@@ -383,7 +387,25 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 );
             }
 
-            const answer = insight.answer(lines.join('\n'), [current, previous]);
+            const answer = insight.answer(lines.join('\n'), [current, previous], {
+                savings: actual.income - actual.expense,
+                previousSavings: prior.income - prior.expense,
+                incomeChange: actual.income - prior.income,
+                spendingChange: actual.expense - prior.expense,
+                samePointLastMonth,
+                unequal,
+                movers: movers.map(mover => ({
+                    category: mover.title ?? FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.CATEGORY][context.language],
+                    change: mover.current - mover.previous
+                })),
+                ...(isDefined(purchase) && {
+                    purchase: {
+                        date: formatFinanceDay(purchase.operatedAt),
+                        title: purchase.title.trim() || FINANCE_TOOL_UNTITLED[FinanceGroupByEnum.MERCHANT][context.language],
+                        amount: purchase.amount
+                    }
+                })
+            });
 
             return request.kind === FinanceInsightKindEnum.CHANGE
                 ? {

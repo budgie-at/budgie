@@ -218,11 +218,13 @@ const computeDailyAllowance = (
 const compareByRisk = (first: BudgetProjectionScopeInterface, second: BudgetProjectionScopeInterface): number => {
     const rankDifference = STATUS_RISK_RANK[first.status] - STATUS_RISK_RANK[second.status];
 
-    if (rankDifference !== 0 || !isDefined(first.projectedRatio) || !isDefined(second.projectedRatio)) {
+    if (rankDifference !== 0) {
         return rankDifference;
     }
 
-    return second.projectedRatio - first.projectedRatio;
+    return isDefined(first.projectedRatio) && isDefined(second.projectedRatio)
+        ? second.projectedRatio - first.projectedRatio
+        : Number(isDefined(second.projectedRatio)) - Number(isDefined(first.projectedRatio));
 };
 
 const buildTimeline = (input: BudgetProjectionInputInterface): BudgetProjectionTimelineInterface => {

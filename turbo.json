@@ -43,7 +43,7 @@
             "outputs": []
         },
         "@budgie/finance-chat#ts": {
-            "dependsOn": ["^build"],
+            "dependsOn": ["^build", "build", "@budgie/market#build"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**"],
             "outputs": []
         },
@@ -105,8 +105,9 @@
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
         },
         "@budgie/finance-chat#test": {
-            "dependsOn": ["^build"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**"]
+            "dependsOn": ["^build", "build", "@budgie/market#build"],
+            "env": ["BUDGIE_FINANCE_SEEDS", "BUDGIE_FINANCE_BENCH", "CXX"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/app/src/**", "$TURBO_ROOT$/packages/app/drizzle/**", "$TURBO_ROOT$/packages/finance-engine/cpp/**", "$TURBO_ROOT$/packages/finance-engine/tests/run_tool_json.cpp"]
         },
         "@budgie/import-export#test": {
             "dependsOn": ["^build"],

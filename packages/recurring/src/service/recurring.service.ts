@@ -106,7 +106,7 @@ export class RecurringService extends Context.Service<RecurringService>()('@budg
         });
 
         const loadReadyModels = Effect.fnUntraced(function* (now: Date) {
-            const snapshot = yield* refreshService.ensureInitial(now);
+            const snapshot = (yield* refreshService.initialized) ? null : yield* refreshService.ensureInitial(now);
 
             if (isDefined(snapshot)) {
                 return {
