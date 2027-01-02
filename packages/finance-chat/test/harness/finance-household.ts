@@ -20,7 +20,8 @@ const configure = Effect.fnUntraced(function* (seed: number) {
         Number(seed % 3 === 0)
     ]);
     yield* Db.unsafeRead('DELETE FROM historical_exchange_rates');
-    yield* Db.unsafeRead("UPDATE categories SET sync_zone='household' WHERE id > 3");
+    yield* Db.unsafeRead("UPDATE categories SET sync_zone='household' WHERE id > 12");
+    yield* Db.unsafeRead('UPDATE categories SET title_en=title WHERE id BETWEEN 10 AND 12');
 
     return base.id;
 });
@@ -220,9 +221,15 @@ const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, se
             "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(59,'CREDIT',11,23670000,1001)"
         );
     }
-    for (const [index, title] of ['Straße','Strasse','L’Atelier',"L'Atelier",'ŻÓŁĆ ŠŽ','żółć šž'].entries()) {
-        yield* Db.unsafeRead("INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) VALUES(?,'EXPENSE',?,?,1,1)",[70+index,title,now]);
-        yield* Db.unsafeRead("INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(?,'CREDIT',1,?,1002)",[70+index,convertToMicroUnits(110+index)]);
+    for (const [index, title] of ['Straße', 'Strasse', 'L’Atelier', "L'Atelier", 'ŻÓŁĆ ŠŽ', 'żółć šž'].entries()) {
+        yield* Db.unsafeRead(
+            "INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) VALUES(?,'EXPENSE',?,?,1,1)",
+            [70 + index, title, now]
+        );
+        yield* Db.unsafeRead(
+            "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(?,'CREDIT',1,?,1002)",
+            [70 + index, convertToMicroUnits(110 + index)]
+        );
     }
     for (const [id, refund] of [
         [61, 13],
@@ -251,6 +258,7 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     const detection = yield* RecurringRefreshService;
     if (seed === 0) {
         yield* detection.detect(clock);
+
         return;
     }
     const missing = seed % 7 === 0;
