@@ -97,7 +97,13 @@ export class BudgetFundSpendService extends Context.Service<BudgetFundSpendServi
                     );
                 })
                 .map(row => row.categoryId);
-            const draws = matchFundSpend(rangeEntries, funds).filter(draw => periodEntryIds.has(draw.entryId));
+            const draws = matchFundSpend(
+                toBudgetCurrencyEntries(
+                    rangeRows.filter(row => row.hasRate),
+                    budget.instrumentId
+                ),
+                funds
+            ).filter(draw => periodEntryIds.has(draw.entryId));
 
             return { entries, draws, unvaluedCategoryIds };
         });

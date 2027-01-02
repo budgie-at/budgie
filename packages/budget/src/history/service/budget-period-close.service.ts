@@ -8,7 +8,6 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
-import { NO_FUND_COVERED } from '../../fund/constant/no-fund-covered.constant';
 import { BudgetSinkingFundRepository } from '../../fund/repository/budget-sinking-fund.repository';
 import { BudgetFundSpendService } from '../../fund/service/budget-fund-spend.service';
 import { computeFundCovered } from '../../fund/utils/compute-fund-covered.util';
@@ -77,37 +76,6 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             return resolveBudgetOverallLimit(budget.limitSource, budget.overallLimit, incomeReceived, incomeReceived);
         });
 
-        const loadClosedSpend = (
-            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
-            limitedCategoryIds: ReadonlySet<number>,
-            isReconstructed: boolean
-        ) =>
-            Effect.fnUntraced(function* (window: BudgetPeriodWindowInterface, funds: readonly BudgetFundMatchInterface[]) {
-                if (isReconstructed) {
-                    const spent = yield* budgetRepository.findBudgetSpentByCategory(
-                        window.periodStart,
-                        window.nextPeriodStart,
-                        budget.instrumentId,
-                        budget.id
-                    );
-
-                    return { spent, fundCovered: NO_FUND_COVERED, draws: [] };
-                }
-
-                const { entries, draws } = yield* budgetFundSpendService.findSpentWithDrawsAgainst(
-                    budget,
-                    funds,
-                    window.periodStart,
-                    window.nextPeriodStart
-                );
-
-                return {
-                    spent: computeSpent(entries, budget.instrumentId),
-                    fundCovered: computeFundCovered(entries, draws, limitedCategoryIds),
-                    draws
-                };
-            });
-
         const makeSnapshotPeriod = (
             budget: Pick<
                 BudgetEntityInterface,
@@ -116,19 +84,29 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             categoryLimits: readonly BudgetCategoryLimitEntityInterface[],
             isReconstructed: boolean
         ) => {
-            const loadSpend = loadClosedSpend(budget, new Set(categoryLimits.map(limit => limit.categoryId)), isReconstructed);
+            const limitedCategoryIds = new Set(categoryLimits.map(limit => limit.categoryId));
 
             return Effect.fnUntraced(function* (
                 window: BudgetPeriodWindowInterface,
                 carryIn: BudgetCarryOutsInterface,
                 funds: readonly BudgetFundMatchInterface[]
             ) {
-                const { spent, fundCovered, draws } = yield* loadSpend(window, funds);
+                const { entries, draws } = yield* budgetFundSpendService.findSpentWithDrawsAgainst(
+                    budget,
+                    funds,
+                    window.periodStart,
+                    window.nextPeriodStart
+                );
                 const overallLimit = yield* resolveOverallLimit(budget, window);
                 const limits = isReconstructed
                     ? categoryLimits.map(limit => ({ ...limit, rolloverMode: BudgetRolloverModeEnum.NONE }))
                     : categoryLimits;
-                const rows = buildPeriodSnapshotRows(limits, spent, carryIn, fundCovered);
+                const rows = buildPeriodSnapshotRows(
+                    limits,
+                    computeSpent(entries, budget.instrumentId),
+                    carryIn,
+                    computeFundCovered(entries, draws, limitedCategoryIds)
+                );
                 const snapshot = {
                     budgetId: budget.id,
                     periodStart: window.periodStart,
@@ -273,10 +251,12 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
                 budget.id
             );
 
-            return matchFundSpend(toBudgetCurrencyEntries(rows, budget.instrumentId), [fund]).reduce(
-                (total, draw) => total + draw.amount,
-                0
+            const pricedEntries = toBudgetCurrencyEntries(
+                rows.filter(row => row.hasRate),
+                budget.instrumentId
             );
+
+            return matchFundSpend(pricedEntries, [fund]).reduce((total, draw) => total + draw.amount, 0);
         });
 
         const settleClosedFund = (state: BudgetFundCloseStateInterface, closedThrough: Date): BudgetFundCloseStateInterface => {

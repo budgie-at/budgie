@@ -66,7 +66,7 @@ layer(TestLayer)('budget spent by category SQL aggregation parity', it => {
 
             yield* new TestSeedService(testDb).manualExpense({
                 accountId: euroAccount.id,
-                amount: 10 * PRECISION,
+                amount: 10 * PRECISION + 2,
                 operatedAt: new Date('2026-06-15T12:00:00.000Z'),
                 title: 'Euro meal',
                 categoryId: food.id
