@@ -230,7 +230,7 @@ export class BudgetRepository extends Context.Service<BudgetRepository>()('@budg
                 const convertedAmountSql = sql<number>`CASE
                     WHEN ${AccountEntityTable.instrumentId} = ${baseInstrumentId} OR ${ExchangeRateEntityTable.rate} IS NULL
                     THEN ${amountSql}
-                    ELSE CAST(FLOOR(((${amountSql}) * ${ExchangeRateEntityTable.rate}) + 0.5) AS INTEGER)
+                    ELSE CAST(ROUND((${amountSql}) * ${ExchangeRateEntityTable.rate}) AS INTEGER)
                 END`;
 
                 return Db.query(db =>

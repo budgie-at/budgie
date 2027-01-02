@@ -21,6 +21,21 @@ import type { SQLInputValue, StatementSync } from 'node:sqlite';
 
 const BUSY_TIMEOUT_MS = 5_000;
 const SINGLE_PERMIT = 1;
+const MATH_FUNCTIONS_MISSING_ON_DEVICE = [
+    'ceil',
+    'ceiling',
+    'exp',
+    'floor',
+    'ln',
+    'log',
+    'log10',
+    'log2',
+    'mod',
+    'pow',
+    'power',
+    'sqrt',
+    'trunc'
+] as const;
 const SIDECAR_SUFFIXES = ['', '-wal', '-shm', '-journal'] as const;
 
 let copySequence = 0;
@@ -30,6 +45,12 @@ const resetByClient = new WeakMap<Client.SqlClient, (snapshot: BaselineSnapshotI
 const configureDatabase = (database: DatabaseSync): void => {
     database.exec('PRAGMA foreign_keys = ON');
     database.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
+
+    for (const name of MATH_FUNCTIONS_MISSING_ON_DEVICE) {
+        database.function(name, { varargs: true }, () => {
+            throw new Error(`no such function: ${name}`);
+        });
+    }
 };
 
 const openDatabaseHandle = (snapshot?: BaselineSnapshotInterface): DatabaseHandleInterface => {
