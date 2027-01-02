@@ -14,11 +14,11 @@ import type { FinanceChatEvent } from '../interface/finance-chat-event.type';
 import type { FinanceChatSourceInterface } from '../interface/finance-chat-source.interface';
 
 const LABELS = {
-    [LanguageEnum.EN]: { previous: 'From the previous answer', budget: 'Budget', bills: 'Bills due in the next 14 days', monthly: 'Monthly spending including future entries through month-end', breakdown: 'Breakdown', category: 'By category', merchant: 'By merchant' },
-    [LanguageEnum.UK]: { previous: 'З попередньої відповіді', budget: 'Бюджет', bills: 'Рахунки на найближчі 14 днів', monthly: 'Витрати за місяцями з майбутніми записами до кінця місяця', breakdown: 'Розподіл', category: 'За категоріями', merchant: 'За продавцями' },
-    [LanguageEnum.DE]: { previous: 'Aus der vorherigen Antwort', budget: 'Budget', bills: 'Fällige Rechnungen der nächsten 14 Tage', monthly: 'Monatliche Ausgaben inklusive künftiger Buchungen bis Monatsende', breakdown: 'Aufschlüsselung', category: 'Nach Kategorie', merchant: 'Nach Händler' },
-    [LanguageEnum.FR]: { previous: 'D’après la réponse précédente', budget: 'Budget', bills: 'Factures à régler dans les 14 prochains jours', monthly: 'Dépenses mensuelles, opérations futures incluses jusqu’à la fin du mois', breakdown: 'Répartition', category: 'Par catégorie', merchant: 'Par commerce' },
-    [LanguageEnum.ES]: { previous: 'De la respuesta anterior', budget: 'Presupuesto', bills: 'Facturas de los próximos 14 días', monthly: 'Gastos mensuales con los movimientos futuros hasta fin de mes', breakdown: 'Desglose', category: 'Por categoría', merchant: 'Por comercio' }
+    [LanguageEnum.EN]: { previous: 'From the previous answer', budget: 'Budget', budgetLimits: 'Budget total and categories with limits', bills: 'Bills due in the next 14 days', monthly: 'Monthly spending including future entries through month-end', breakdown: 'Breakdown', category: 'By category', merchant: 'By merchant' },
+    [LanguageEnum.UK]: { previous: 'З попередньої відповіді', budget: 'Бюджет', budgetLimits: 'Загальний бюджет і категорії з лімітами', bills: 'Рахунки на найближчі 14 днів', monthly: 'Витрати за місяцями з майбутніми записами до кінця місяця', breakdown: 'Розподіл', category: 'За категоріями', merchant: 'За продавцями' },
+    [LanguageEnum.DE]: { previous: 'Aus der vorherigen Antwort', budget: 'Budget', budgetLimits: 'Gesamtbudget und Kategorien mit Limits', bills: 'Fällige Rechnungen der nächsten 14 Tage', monthly: 'Monatliche Ausgaben inklusive künftiger Buchungen bis Monatsende', breakdown: 'Aufschlüsselung', category: 'Nach Kategorie', merchant: 'Nach Händler' },
+    [LanguageEnum.FR]: { previous: 'D’après la réponse précédente', budget: 'Budget', budgetLimits: 'Budget total et catégories avec plafond', bills: 'Factures à régler dans les 14 prochains jours', monthly: 'Dépenses mensuelles, opérations futures incluses jusqu’à la fin du mois', breakdown: 'Répartition', category: 'Par catégorie', merchant: 'Par commerce' },
+    [LanguageEnum.ES]: { previous: 'De la respuesta anterior', budget: 'Presupuesto', budgetLimits: 'Presupuesto total y categorías con límite', bills: 'Facturas de los próximos 14 días', monthly: 'Gastos mensuales con los movimientos futuros hasta fin de mes', breakdown: 'Desglose', category: 'Por categoría', merchant: 'Por comercio' }
 } satisfies Record<LanguageEnum, Record<string, string>>;
 
 const heading = (source: FinanceChatSourceInterface, language: LanguageEnum, currency: string) => {
@@ -65,7 +65,9 @@ const heading = (source: FinanceChatSourceInterface, language: LanguageEnum, cur
     }
 
     if (tool === FinanceChatToolEnum.BUDGET_STATUS) {
-        return `${labels.budget}\n${window} · ${visual.symbol}`;
+        const title = visual.rows.length > 1 ? labels.budgetLimits : labels.budget;
+
+        return `${title}\n${window} · ${visual.currencyCode ?? visual.symbol}`;
     }
 
     if (tool !== FinanceChatToolEnum.SPENDING_SUMMARY) {

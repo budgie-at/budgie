@@ -101,7 +101,48 @@ layer(TestDbLayer)('Finance chat tables', it => {
             expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ visual: budget, table: true }] });
             const snapshot = events.at(1);
 
-            expect(snapshot?.type === FinanceChatEventEnum.TEXT_SNAPSHOT && snapshot.text.endsWith(' · £')).toBe(true);
+            expect(snapshot).toMatchObject({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: expect.stringMatching(/^Budget\n.+ · £$/u) });
+        })
+    );
+
+    it.effect.each([
+        { question: 'As a table', title: 'Budget total and categories with limits' },
+        { question: 'У таблиці', title: 'Загальний бюджет і категорії з лімітами' },
+        { question: 'Als Tabelle', title: 'Gesamtbudget und Kategorien mit Limits' },
+        { question: 'Dans un tableau', title: 'Budget total et catégories avec plafond' },
+        { question: 'En una tabla', title: 'Presupuesto total y categorías con límite' }
+    ])('distinguishes category limits from the entire budget for %s', ({ question, title }) =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(() => Stream.empty);
+            const budget = {
+                kind: FinanceChatVisualKindEnum.AMOUNTS,
+                symbol: '$',
+                rows: [
+                    { title: 'Home', amount: 1_000_000_000, limit: 3_200_000_000 },
+                    { title: 'Food', amount: 600_000_000, limit: 2_800_000_000 }
+                ]
+            } as const;
+
+            for (const [data, unit] of [[{ ...budget, currencyCode: 'USD' }, 'USD'], [budget, '$']] as const) {
+                const snapshot = {
+                    ...tableSnapshot,
+                    baseCurrency: 'USD',
+                    source: { ...source, tool: FinanceChatToolEnum.BUDGET_STATUS, visual: data }
+                };
+                const events = yield* runAsk(scripted, [], {
+                    ...ask(question, [{ ...last, tableSnapshot: snapshot }]),
+                    baseCurrency: 'USD',
+                    baseCurrencySymbol: '$'
+                });
+                const answer = events.at(-1);
+
+                expect(answer).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ visual: data, table: true }] });
+                if (answer?.type === FinanceChatEventEnum.ANSWER_DONE) {
+                    expect(answer.text.split('\n').at(1)).toBe(title);
+                    expect(answer.text.endsWith(` · ${unit}`)).toBe(true);
+                }
+            }
+            expect(scripted.requests).toEqual([]);
         })
     );
 

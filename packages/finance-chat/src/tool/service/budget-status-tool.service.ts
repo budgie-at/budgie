@@ -160,6 +160,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                     visual: {
                         kind: FinanceChatVisualKindEnum.AMOUNTS,
                         symbol,
+                        ...(budget.instrumentId === context.instrumentId && { currencyCode: context.currencyCode }),
                         rows: shownScopes.map(item => ({ title: item.title, amount: item.scope.spent, limit: item.scope.limit }))
                     }
                 };

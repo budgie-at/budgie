@@ -20,5 +20,6 @@ export type FinanceChatVisual =
     | {
           readonly kind: FinanceChatVisualKindEnum.AMOUNTS;
           readonly symbol: string;
+          readonly currencyCode?: string;
           readonly rows: readonly FinanceChatVisualAmountInterface[];
       };

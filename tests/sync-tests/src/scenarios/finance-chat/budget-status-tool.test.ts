@@ -53,12 +53,27 @@ describe('BUDGET_STATUS tool', () => {
                 { category: 'Food', pace: BudgetPaceStatusEnum.TOO_EARLY, limit: '€400.00', spent: '€130.00', left: '€270.00' }
             ]);
             expect(result.visual).toMatchObject({
+                currencyCode: 'EUR',
                 rows: [
                     { title: 'Test budget', amount: 170_000_000, limit: 1_000_000_000 },
                     { title: 'Food', amount: 130_000_000, limit: 400_000_000 }
                 ]
             });
             expect(result.note).toBeNull();
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('never assumes the base currency for a budget in another instrument', () =>
+        Effect.gen(function* () {
+            const tool = yield* BudgetStatusTool;
+            const { hryvnia } = yield* seedEuroHryvniaAccounts();
+
+            yield* createFinanceBudget(hryvnia.id);
+
+            const result = yield* tool.run({});
+
+            expect(result.visual).toMatchObject({ symbol: hryvnia.symbol, rows: [{ title: 'Test budget' }] });
+            expect(result.visual).not.toHaveProperty('currencyCode');
         }).pipe(Effect.provide(toolLayer))
     );
 
