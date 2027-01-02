@@ -12331,6 +12331,8 @@ msgstr "Funciona en inglés y en los idiomas compatibles con Apple; otros idioma
 msgid "Works on any phone"
 msgstr "Funciona en cualquier teléfono"
 
+#: ../ledger/src/transaction/service/transaction.service.ts
+#: src/transaction/hook/use-update-transaction-form.hook.ts
 #: src/wallet-capture/component/apple-pay-capture-troubleshooting-card/apple-pay-capture-troubleshooting-card.tsx
 msgid "Wrong or missing account"
 msgstr "Cuenta incorrecta o ausente"

@@ -41,6 +41,7 @@ export { buildTransferEntries } from './transaction/utils/build-transfer-entries
 export { createTransactionInput } from './transaction/utils/create-transaction-input.util';
 export { getTransactionCategoryEntries } from './transaction/utils/get-transaction-category-entries.util';
 export { getTransactionFeeEntries } from './transaction/utils/get-transaction-fee-entries.util';
+export { hasIncompleteTransferEntries } from './transaction/utils/has-incomplete-transfer-entries.util';
 
 export type { DebtAccountUpdateInputInterface } from './account/interface/debt-account-update-input.interface';
 export type { DebtOpeningMessagesInterface } from './account/interface/debt-opening-messages.interface';
