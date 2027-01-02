@@ -518,11 +518,13 @@ describe('cloud-sync/share-accounts', () => {
             })
         );
 
-        it.effect('covers accounts added after Share everything is switched on', () =>
+        it.effect('shares newly added accounts and leaves archived accounts private with Share everything', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const archived = yield* new TestSeedService(testDb).account({ title: 'Archived' });
 
                 yield* seedJointHistory;
+                yield* testDb.$client.unsafe('UPDATE accounts SET deleted_at = unixepoch() WHERE id = ?', [archived.id]);
                 yield* uploadDevice(testDb, clouds);
                 yield* onShareDevice(
                     testDb,
@@ -541,6 +543,7 @@ describe('cloud-sync/share-accounts', () => {
                 yield* reconcileDevice(testDb);
                 yield* uploadDevice(testDb, clouds);
 
+                expect(yield* countRows(testDb, 'accounts WHERE id = ? AND sync_zone = ?', [archived.id, PERSONAL_SYNC_ZONE])).toBe(1);
                 expectNoRejections(yield* pullHousehold(deviceB, clouds, MEMBER_DEVICE));
                 yield* expectTitleZones(deviceB, 'accounts', [
                     ['Fresh', HOUSEHOLD_SYNC_ZONE],

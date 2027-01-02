@@ -1,5 +1,6 @@
 import { cloudSyncHostLayer } from '@app/cloud-sync/layer/cloud-sync-host.layer';
 import {
+    CLOUD_SYNC_RECORDS,
     CloudSyncHost,
     CloudSyncDatabaseChanges,
     ICloudAccountStatusEnum,
@@ -22,14 +23,22 @@ import {
     ICloudErrorCode,
     ICloudSyncScope
 } from '@budgie/cloud-sync';
-import { BankIntegrationRepository, Db, SyncIdentityRepository, SyncRepository, SyncResetRepository } from '@budgie/contracts';
+import {
+    BankIntegrationRepository,
+    Db,
+    HOUSEHOLD_SYNC_ZONE,
+    SyncIdentityRepository,
+    SyncRepository,
+    SyncResetRepository,
+    SyncZoneRoleEnum
+} from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 import * as Latch from 'effect/Latch';
 import * as Layer from 'effect/Layer';
 import * as Reactivity from 'effect/reactivity/Reactivity';
 import * as Stream from 'effect/Stream';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
 import { testDb } from '../scenario/test-db';
 import { seed } from '../seed/seed';
@@ -80,6 +89,7 @@ interface FakeTransportBehaviorInterface {
     sharedZoneInventory: readonly ICloudZoneInventoryRecord[] | null;
     isInventoryFailing: boolean;
     failingInventoryZone: string | null;
+    inventoryError: ICloudErrorCode;
     isSaveFailing: boolean;
     isDeleteFailing: boolean;
     isParticipantLookupFailing: boolean;
@@ -92,7 +102,7 @@ interface FakeTransportBehaviorInterface {
     accountStatusGate: { readonly reached: Latch.Latch; readonly release: Latch.Latch } | null;
 }
 
-const makeFakeTransport = () => {
+const makeFakeTransport = (database: DB) => {
     const calls: FakeTransportCallsInterface = {
         started: [],
         stopped: 0,
@@ -119,6 +129,7 @@ const makeFakeTransport = () => {
         sharedZoneInventory: null,
         isInventoryFailing: false,
         failingInventoryZone: null,
+        inventoryError: ICloudErrorCode.NETWORK_UNAVAILABLE,
         isSaveFailing: false,
         isDeleteFailing: false,
         isParticipantLookupFailing: false,
@@ -130,6 +141,21 @@ const makeFakeTransport = () => {
         ownedHousehold: null,
         accountStatusGate: null
     };
+
+    const participants = Effect.suspend(() =>
+        behavior.isParticipantLookupFailing
+            ? Effect.fail(CloudSyncTransportError.make({ code: ICloudErrorCode.NETWORK_UNAVAILABLE, message: 'offline' }))
+            : Effect.succeed(behavior.participants)
+    );
+    const registeredShare = Effect.gen(function* () {
+        if (isEmptyArray(yield* participants) || isDefined(behavior.ownedHousehold) || isDefined(behavior.joinedHousehold)) {
+            return null;
+        }
+
+        return yield* database.query.SyncZoneRegistryEntityTable.findFirst({ where: { zoneLabel: HOUSEHOLD_SYNC_ZONE } }).pipe(
+            Effect.orDie
+        );
+    });
 
     const layer = Layer.succeed(CloudSyncTransport, {
         events: Stream.empty,
@@ -181,17 +207,18 @@ const makeFakeTransport = () => {
             }),
         fetchRecord: (_scope: ICloudSyncScope, zoneName: string) =>
             Effect.sync(() => (behavior.zoneMeta?.zoneName === zoneName ? behavior.zoneMeta : null)),
-        fetchZoneInventory: (inventoryScope: ICloudSyncScope, zoneName: string) =>
+        fetchZoneInventory: (_scope: ICloudSyncScope, zoneName: string) =>
             Effect.suspend(() => {
                 calls.inventoryRequests += 1;
 
-                return behavior.isInventoryFailing || behavior.failingInventoryZone === zoneName
-                    ? Effect.fail(CloudSyncTransportError.make({ code: ICloudErrorCode.NETWORK_UNAVAILABLE, message: 'inventory failed' }))
-                    : Effect.succeed(
-                          inventoryScope === ICloudSyncScope.SHARED
-                              ? (behavior.sharedZoneInventory ?? behavior.zoneInventory)
-                              : behavior.zoneInventory
-                      );
+                if (behavior.isInventoryFailing || behavior.failingInventoryZone === zoneName) {
+                    return Effect.fail(CloudSyncTransportError.make({ code: behavior.inventoryError, message: 'inventory failed' }));
+                }
+
+                const isPersonal =
+                    zoneName === CLOUD_SYNC_RECORDS.personalZoneName || zoneName.startsWith(CLOUD_SYNC_RECORDS.ownZonePrefix);
+
+                return Effect.succeed(isPersonal ? behavior.zoneInventory : (behavior.sharedZoneInventory ?? behavior.zoneInventory));
             }),
         addPendingSaves: (saveScope: ICloudSyncScope, records: readonly ICloudRecordPayload[]) =>
             behavior.isSaveFailing
@@ -209,14 +236,20 @@ const makeFakeTransport = () => {
             Effect.sync(() => {
                 calls.createdShares.push(zoneName);
             }),
-        getShareParticipants: () =>
-            Effect.suspend(() =>
-                behavior.isParticipantLookupFailing
-                    ? Effect.fail(CloudSyncTransportError.make({ code: ICloudErrorCode.NETWORK_UNAVAILABLE, message: 'offline' }))
-                    : Effect.succeed(behavior.participants)
-            ),
-        findOwnedHousehold: () => Effect.sync(() => behavior.ownedHousehold),
-        findJoinedHousehold: () => Effect.sync(() => behavior.joinedHousehold),
+        getShareParticipants: () => participants,
+        findOwnedHousehold: zoneName =>
+            Effect.map(registeredShare, zone => {
+                const owned =
+                    zone?.role === SyncZoneRoleEnum.OWNER ? { zoneName: zone.zoneName, shareRecordName: 'share' } : behavior.ownedHousehold;
+
+                return owned?.zoneName === zoneName ? owned : null;
+            }),
+        findJoinedHousehold: zoneName =>
+            Effect.map(registeredShare, zone => {
+                const joined = zone?.role === SyncZoneRoleEnum.PARTICIPANT ? zone : behavior.joinedHousehold;
+
+                return joined?.zoneName === zoneName ? joined : null;
+            }),
         stopSharing: (zoneName: string) =>
             Effect.sync(() => {
                 calls.stoppedShares.push(zoneName);
@@ -339,7 +372,7 @@ export const makeSyncServiceContext = (database: DB = testDb, store = makeFakeSt
             bumpHouseholdRefresh: host.bumpHouseholdRefresh.pipe(Effect.andThen(foregroundHandled.open))
         }))
     ).pipe(Layer.provide(cloudSyncHostLayer));
-    const transport = makeFakeTransport();
+    const transport = makeFakeTransport(database);
     const safetyCopy = makeFakeSafetyCopy();
     const automation = makeFakeAutomation();
     const layer = makeSyncServiceLayer({

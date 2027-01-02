@@ -51,11 +51,6 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
         const missingBatchSize = 50;
         const takeoverAfterMilliseconds = Duration.toMillis(Duration.days(7));
 
-        const restart = Effect.fnUntraced(function* () {
-            yield* drainService.stopEngineUnlocked();
-            yield* engineService.reconfigureUnlocked();
-        });
-
         const moveToZone = Effect.fnUntraced(function* (
             switched: CloudSyncSwitchRecordInterface,
             isAttempt: boolean,
@@ -165,7 +160,7 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             const download = yield* Ref.get(state.download);
 
             if (download?.zoneName !== switched.zone) {
-                yield* restart();
+                yield* engineService.restartUnlocked;
 
                 return;
             }
@@ -211,7 +206,7 @@ export class CloudSyncSwitchService extends Context.Service<CloudSyncSwitchServi
             if (isDefined(switched) && isDefined(names)) {
                 yield* takeZone(switched, names);
             } else if (isDefined(download)) {
-                yield* restart();
+                yield* engineService.restartUnlocked;
             } else if (yield* isOldSyncFinished()) {
                 const now = yield* Clock.currentTimeMillis;
                 const { attemptZoneName } = yield* Ref.get(state.session);
