@@ -621,6 +621,7 @@ msgstr "{formattedAveragePerDay} pro Tag"
 msgid "{formattedDate}. Paid: {entryCount}. Still to pay: {forecastedCount}."
 msgstr "{formattedDate}. Bezahlt: {entryCount}. Noch zu zahlen: {forecastedCount}."
 
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{formattedDifference} over limit"
 msgstr "{formattedDifference} über dem Limit"
@@ -696,7 +697,7 @@ msgid "{heldQuantity, plural, one {Only # share held} other {Only # shares held}
 msgstr "{heldQuantity, plural, one {Nur # Anteil im Bestand} other {Nur # Anteile im Bestand}}"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+#: src/finance-chat/component/finance-chat-rows-toggle/finance-chat-rows-toggle.tsx
 msgid "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 msgstr "{hiddenCount, plural, one {# weitere anzeigen} other {# weitere anzeigen}}"
 
@@ -1444,6 +1445,7 @@ msgid "account"
 msgstr "Konto"
 
 #: src/account/component/account-selector-sheet-content/account-selector-sheet-content.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-account-field/recurring-form-account-field.tsx
 #: src/rule/components/rule-condition-account-selector/rule-condition-account-selector.tsx
 #: src/rule/constant/rule-condition-field.constant.ts
@@ -1541,6 +1543,10 @@ msgstr "Aktiv"
 #: src/settings/components/budget-management-card/budget-management-card.tsx
 msgid "Active budget"
 msgstr "Aktives Budget"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Actual savings chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
+msgstr "Chart der tatsächlichen Ersparnisse, {rangeLabel}, von {fromLabel} bis {toLabel}, Hoch {highLabel}, Tief {lowLabel}"
 
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 #: src/budget/components/budget-inline-category-limits/budget-inline-category-limits.tsx
@@ -1928,6 +1934,7 @@ msgid "amount"
 msgstr "Betrag"
 
 #: src/app/(main)/import-csv.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/import/utils/get-import-match-description.util.ts
 #: src/recurring/components/recurring-series-form-fields/recurring-series-form-fields.tsx
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
@@ -2642,6 +2649,7 @@ msgstr "Symbole durchsuchen"
 #: src/app/(tabs)/settings/index.tsx
 #: src/budget/components/budget-data-state/budget-data-state.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Budget"
@@ -3049,6 +3057,7 @@ msgstr "Kategorisieren"
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
 #: src/budget/service/budget-alert-monitor.service.ts
 #: src/category/components/category-picker-panel/category-picker-panel.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-category-field/recurring-form-category-field.tsx
 #: src/rule/components/rule-action-category-selector/rule-action-category-selector.tsx
 #: src/transaction/components/transaction-category-field-icon/transaction-category-field-icon.tsx
@@ -4474,6 +4483,7 @@ msgstr "Datum"
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
 #: src/@generic/component/operated-at-field/operated-at-field.tsx
 #: src/app/(main)/import-csv.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/import/utils/get-import-match-description.util.ts
 #: src/transaction/components/transaction-date-field-icon/transaction-date-field-icon.tsx
 #: src/transaction/components/transaction-date-tags-row/transaction-date-tags-row.tsx
@@ -4708,6 +4718,7 @@ msgstr "Löst sie von „{debtTitle}“"
 #: src/account/component/update-account-page/update-account-page.tsx
 #: src/budget/components/budget-event-form/budget-event-form.tsx
 #: src/budget/components/budget-setup-form/budget-setup-form.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/inzhur/component/inzhur-operations-details/inzhur-operations-details.tsx
 #: src/recurring/components/recurring-series-form-fields/recurring-series-form-fields.tsx
 #: src/sync/component/bank-integration-account-menu/bank-integration-account-menu.tsx
@@ -5503,6 +5514,7 @@ msgid "Expense, income or transfer"
 msgstr "Ausgabe, Einnahme oder Überweisung"
 
 #: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
 #: src/runway/component/runway-history-legend/runway-history-legend.tsx
 #: src/transaction/hook/use-transaction-filter-page-title.hook.ts
@@ -6343,6 +6355,7 @@ msgstr "Enthält geschätzte Werte."
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 #: src/category/components/stats-by-categories-panel/stats-by-categories-panel.tsx
 #: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-kind-field/recurring-form-kind-field.tsx
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
@@ -6737,6 +6750,7 @@ msgstr "Hell"
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Limit"
 msgstr "Limit"
@@ -7018,6 +7032,10 @@ msgstr "MCC-Codes"
 msgid "Member"
 msgstr "Mitglied"
 
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Merchant"
+msgstr "Händler"
+
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "merchant category"
 msgstr "Händlerkategorie"
@@ -7073,6 +7091,11 @@ msgstr "Nachricht"
 msgid "Minimum amount"
 msgstr "Mindestbetrag"
 
+#: src/finance-chat/component/finance-chat-table-row/finance-chat-table-row.tsx
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "minus {amount}"
+msgstr "minus {amount}"
+
 #: src/sync/component/enable-banking-accounts-step/enable-banking-accounts-step.tsx
 msgid "Missing an account? Link it to your application in Enable Banking, then connect this bank again."
 msgstr "Fehlt ein Konto? Verknüpfe es in Enable Banking mit deiner Anwendung und verbinde diese Bank dann erneut."
@@ -7125,6 +7148,7 @@ msgid "Monobank sends about one month of history per minute, for each account yo
 msgstr "Monobank sendet etwa einen Monat Verlauf pro Minute, für jedes ausgewählte Konto."
 
 #: src/budget/components/budget-period-field/budget-period-field.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 msgid "Month"
 msgstr "Monat"
 
@@ -7238,6 +7262,7 @@ msgstr "Ins Bargeld verschoben"
 
 #: src/budget/components/budget-name-field/budget-name-field.tsx
 #: src/category/components/category-form/category-form.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-title-field/recurring-form-title-field.tsx
 #: src/sync/component/bank-integration-rename-card/bank-integration-rename-card.tsx
 #: src/tag/components/tag-form/tag-form.tsx
@@ -8373,6 +8398,10 @@ msgstr "Über deinem Limit in diesem Zeitraum"
 #: src/budget/components/budget-allocation-block/budget-allocation-block.tsx
 msgid "Over-assigned by {remainingLabel}"
 msgstr "Um {remainingLabel} überplant"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Overall budget"
+msgstr "Gesamtbudget"
 
 #: src/budget/service/budget-alert-monitor.service.ts
 msgid "Overall budget: {threshold}% spent"
@@ -9673,6 +9702,7 @@ msgstr "Wird beim Tippen auf „Änderungen speichern“ gespeichert"
 #: src/account/constant/account-kind-title.constant.ts
 #: src/account/constant/account-type.constant.ts
 #: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/onboarding/constant/onboarding-account-options.constant.ts
 msgid "Savings"
 msgstr "Ersparnisse"
@@ -10119,7 +10149,7 @@ msgid "Show cents"
 msgstr "Cent anzeigen"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+#: src/finance-chat/component/finance-chat-rows-toggle/finance-chat-rows-toggle.tsx
 msgid "Show less"
 msgstr "Weniger anzeigen"
 
@@ -10354,6 +10384,7 @@ msgid "Spending left below your balance"
 msgstr "Verbleibende Ausgaben unter deinem Saldo"
 
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/transaction/components/statistics-drill-down-summary/statistics-drill-down-summary.tsx
 #: src/transaction/components/statistics-spending-hero/statistics-spending-hero.tsx
@@ -10737,6 +10768,7 @@ msgstr "Synchronisiere…"
 
 #: src/app/(tabs)/settings/tags.tsx
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/rule/components/rule-action-tag-selector/rule-action-tag-selector.tsx
 msgid "Tag"
 msgstr "Tag"
@@ -11400,6 +11432,7 @@ msgstr "Einzahlungen"
 #: src/account/component/debt-account-card/debt-account-card.tsx
 #: src/account/component/debt-account-paid-off/debt-account-paid-off.tsx
 #: src/ai/component/voice-review-footer/voice-review-footer.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/installment-plan/component/installment-plan-total-field/installment-plan-total-field.tsx
 #: src/transaction/components/transaction-info-similar-card/transaction-info-similar-card.tsx
 msgid "Total"
@@ -11413,6 +11446,18 @@ msgstr "Gesamt {formattedTotal}"
 #: src/account/hook/use-attach-debt-selector.hook.ts
 msgid "Total borrowed"
 msgstr "Gesamt geliehen"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Total due"
+msgstr "Insgesamt fällig"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Total due for all {rowCount}"
+msgstr "Insgesamt fällig, alle {rowCount}"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Total for all {rowCount}"
+msgstr "Gesamt, alle {rowCount}"
 
 #: src/account/component/account-selector-card-debt-total-subtitle/account-selector-card-debt-total-subtitle.tsx
 msgid "Total lent"

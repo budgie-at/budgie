@@ -1,5 +1,5 @@
 import { BudgetPaceStatusEnum, getInclusiveEnd } from '@budgie/budget';
-import { CategoryRepository } from '@budgie/contracts';
+import { BudgetKindEnum, CategoryRepository, LanguageEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -27,13 +27,19 @@ import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { BudgetCategoryProjectionInterface, BudgetProjectionScopeInterface } from '@budgie/budget';
-import type { LanguageEnum } from '@budgie/contracts';
 
 export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budgie/finance-chat/BudgetStatusTool', {
     make: Effect.gen(function* () {
         const budgetStatusQuery = yield* FinanceBudgetStatusQuery;
         const categoryRepository = yield* CategoryRepository;
         const toolContextService = yield* FinanceToolContextService;
+        const otherTitle = {
+            [LanguageEnum.EN]: 'Other',
+            [LanguageEnum.UK]: 'Інше',
+            [LanguageEnum.DE]: 'Sonstiges',
+            [LanguageEnum.FR]: 'Autres',
+            [LanguageEnum.ES]: 'Otros'
+        } satisfies Record<LanguageEnum, string>;
         const maxCandidates = 3;
         const argumentsSchema = Schema.Struct({
             budget: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.BUDGET }))
@@ -97,6 +103,21 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 }));
         });
 
+        const matchCategories = (
+            categories: readonly { readonly title: string; readonly scope: BudgetCategoryProjectionInterface }[],
+            searchText: string | undefined,
+            isOtherName: boolean
+        ) => {
+            if (!isOtherName || !isNotEmptyString(searchText)) {
+                return [];
+            }
+
+            const matches = categories.filter(({ title }) => matchesFinanceName(title, searchText));
+            const exact = matches.filter(({ title }) => title.toLowerCase() === searchText.toLowerCase());
+
+            return isNotEmptyArray(exact) ? exact : matches;
+        };
+
         return makeFinanceToolDefinition(
             FinanceChatToolEnum.BUDGET_STATUS,
             FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.BUDGET_STATUS],
@@ -119,9 +140,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 const [{ budget, window, symbol, projection }] = statuses;
                 const format = (amount: number) => context.formatAmount(amount, symbol);
                 const categories = yield* loadCategoryScopes(projection.categories, context.language);
-                const matches = isOtherName ? categories.filter(({ title }) => matchesFinanceName(title, searchText)) : [];
-                const exact = matches.filter(({ title }) => title.toLowerCase() === searchText?.toLowerCase());
-                const named = isNotEmptyArray(exact) ? exact : matches;
+                const named = matchCategories(categories, searchText, isOtherName);
 
                 if (isOtherName && isEmptyArray(named)) {
                     return { ...noBudgetResult, note: FINANCE_TOOL_NOTE.UNMATCHED_BUDGET };
@@ -141,6 +160,11 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                     return UNVALUED_ACCOUNTS_RESULT;
                 }
 
+                const hasCategoryLimits = isNotEmptyArray(projection.categories) || isPositiveNumber(budget.otherLimit);
+                const showOther =
+                    !isDefined(category) &&
+                    hasCategoryLimits &&
+                    (budget.kind === BudgetKindEnum.MAIN || isPositiveNumber(projection.other.limit));
                 const scope = category?.scope ?? projection.overall;
                 const shownScopes = isDefined(category) ? named : [{ title: budget.name, scope }, ...categories];
                 const result: FinanceToolResultInterface = {
@@ -160,6 +184,10 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                     visual: {
                         kind: FinanceChatVisualKindEnum.AMOUNTS,
                         symbol,
+                        ...(budget.instrumentId === context.instrumentId && { currencyCode: context.currencyCode }),
+                        ...(showOther && {
+                            other: { title: otherTitle[context.language], amount: projection.other.spent, limit: projection.other.limit }
+                        }),
                         rows: shownScopes.map(item => ({ title: item.title, amount: item.scope.spent, limit: item.scope.limit }))
                     }
                 };

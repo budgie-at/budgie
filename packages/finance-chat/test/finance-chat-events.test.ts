@@ -5,9 +5,13 @@ import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
+import { FINANCE_INSIGHT_CLARIFICATION } from '../src/engine/constant/finance-insight-clarification.constant';
+import { FinanceInsightRequest } from '../src/engine/constant/finance-insight-request.constant';
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { FinanceChatVisualKindEnum } from '../src/engine/enum/finance-chat-visual-kind.enum';
+import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
+import { ChatContextExceededError } from '../src/engine/error/chat-context-exceeded.error';
 import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
 
 import {
@@ -21,7 +25,7 @@ import {
     textSnapshot,
     VALID_CALL
 } from './harness/finance-chat-harness';
-import { makeResult, makeSpendingTool, RECURRING_TOOL } from './harness/finance-tool-fixture';
+import { INVALID_SPENDING_ARGUMENTS, makeResult, makeSpendingTool, RECURRING_TOOL, SPENDING_TOOL } from './harness/finance-tool-fixture';
 import { TestDbLayer } from './test-context';
 
 import type { FinanceToolResultInterface } from '../src/engine/interface/finance-tool-result.interface';
@@ -40,6 +44,43 @@ const runBudgetStarter = (question: string, result: FinanceToolResultInterface) 
     });
 
 layer(TestDbLayer)('FinanceChatService events', it => {
+    it.effect('never replaces missing direct savings text with a broader trend or model answer', () =>
+        Effect.gen(function* () {
+            const tool = makeFinanceToolDefinition(FinanceChatToolEnum.SPENDING_TREND, 'Trend', Schema.Struct({}), () =>
+                Effect.gen(function* () {
+                    const insightRequest = yield* FinanceInsightRequest;
+
+                    expect(insightRequest).toEqual({ kind: FinanceInsightKindEnum.HISTORY, today: ASK_INPUT.today });
+
+                    return makeResult();
+                })
+            );
+            const scripted = makeScriptedModel(() => Stream.empty);
+            const events = yield* runAsk(scripted, [tool], { ...ASK_INPUT, question: 'Show my savings over the last six months' });
+
+            expect(scripted.requests).toEqual([]);
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name, insightKind: FinanceInsightKindEnum.HISTORY },
+                { type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text: FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN] }
+            ]);
+            const outerRequest = yield* FinanceInsightRequest;
+
+            expect(outerRequest).toBeNull();
+        })
+    );
+
+    it.effect('asks for a complete scenario before invoking any tool or model', () =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(() => Stream.empty);
+            const events = yield* runAsk(scripted, [], { ...ASK_INPUT, question: 'What if I cut restaurants by a third?' });
+
+            expect(scripted.requests).toEqual([]);
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text: FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN] }
+            ]);
+        })
+    );
+
     it.effect('ends on the first breakdown and attaches only its matching visual', () =>
         Effect.gen(function* () {
             const tool = makeSpendingTool(({ groupBy }) =>
@@ -256,13 +297,65 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             yield* runAsk(scripted, [tool], {
                 ...ASK_INPUT,
                 question: 'What about 1.500,00 €?',
-                history: [{ question: 'What about €200?', answer: '€100.' }]
+                history: [{ question: 'What about €200?' }]
             });
 
             expect(outputs[0]).toContain('Invalid arguments');
             expect(outputs[1]).toContain('Invalid arguments');
             expect(outputs).toHaveLength(2);
             expect(prices).toEqual([1500]);
+        })
+    );
+
+    it.effect('clarifies a foreign purchase price before an unrelated balance lookup can start', () =>
+        Effect.gen(function* () {
+            const purchase = makeFinanceToolDefinition(
+                FinanceChatToolEnum.MONEY_CHECK,
+                'Price',
+                Schema.Struct({ price: Schema.Finite }),
+                () => Effect.die(new Error('A foreign price must not reach the purchase query'))
+            );
+            const balances = makeFinanceToolDefinition(FinanceChatToolEnum.ACCOUNT_BALANCES, 'Balances', Schema.Struct({}), () =>
+                Effect.die(new Error('A rejected purchase must not read account balances'))
+            );
+            const calls = [
+                { name: purchase.name, argumentsJson: '{"price":900}' },
+                { name: balances.name, argumentsJson: '{}' }
+            ];
+            const scripted = makeScriptedModel(makeToolCallingRespond(calls, []));
+            const events = yield* runAsk(scripted, [purchase, balances], {
+                ...ASK_INPUT,
+                question: 'Can I afford a $900 phone?',
+                baseCurrencySymbol: '€'
+            });
+
+            const [started, done] = events;
+
+            expect(events).toHaveLength(2);
+            expect(started).toEqual({ type: FinanceChatEventEnum.TOOL_STARTED, tool: purchase.name });
+            expect(done).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [] });
+
+            if (done.type === FinanceChatEventEnum.ANSWER_DONE) {
+                expect(done.text).toContain('Enter full amounts in EUR');
+            }
+        })
+    );
+
+    it.effect('allows another tool after a schema error without a rejected scenario', () =>
+        Effect.gen(function* () {
+            const recurring = makeFinanceToolDefinition(FinanceChatToolEnum.RECURRING_CHARGES, 'Bills', Schema.Struct({}), () =>
+                Effect.succeed(makeResult({ summary: [{ key: 'monthly_total', value: '€45' }], resolvedPeriod: null }))
+            );
+            const calls = [
+                { name: SPENDING_TOOL.name, argumentsJson: INVALID_SPENDING_ARGUMENTS },
+                { name: recurring.name, argumentsJson: '{}' }
+            ];
+            const outputs: string[] = [];
+            const scripted = makeScriptedModel(makeToolCallingRespond(calls, outputs));
+            const events = yield* runAsk(scripted, [SPENDING_TOOL, recurring], { ...ASK_INPUT, question: 'My subscriptions?' });
+
+            expect(outputs[0]).toContain('Invalid arguments');
+            expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ tool: recurring.name }] });
         })
     );
 
@@ -301,7 +394,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         })
     );
 
-    it.effect('rejects a fabricated savings period and suppresses the unsupported result', () =>
+    it.effect('keeps a fabricated savings period from redirecting a context retry to recurring charges', () =>
         Effect.gen(function* () {
             const outputs: string[] = [];
             const tool = makeFinanceToolDefinition(
@@ -311,16 +404,23 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 () => Effect.succeed(makeResult({ summary: [{ key: 'saved_per_month', value: '€100' }] }))
             );
             const call = { name: FinanceChatToolEnum.SAVINGS_PLAN, argumentsJson: '{"target":1200,"months":12}' };
-            const scripted = makeScriptedModel(makeToolCallingRespond([call], outputs));
-            const events = yield* runAsk(scripted, [tool], {
+            const scripted = makeScriptedModel((_request, executeTool, attempt) =>
+                attempt === 1
+                    ? runToolCalls([call], executeTool, outputs).pipe(Stream.concat(Stream.fail(ChatContextExceededError.make())))
+                    : runToolCalls([{ name: RECURRING_TOOL.name, argumentsJson: '{}' }], executeTool, outputs)
+            );
+            const events = yield* runAsk(scripted, [tool, RECURRING_TOOL], {
                 ...ASK_INPUT,
+                history: [{ question: 'Meine Abos?' }],
                 question: 'Wie lange dauert es, 1.200 CHF zu sparen?',
                 baseCurrency: 'CHF',
                 language: LanguageEnum.DE
             });
 
+            expect(scripted.requests).toHaveLength(2);
             expect(outputs[0]).toContain('Invalid arguments');
-            expect(events.slice(1)).toEqual([
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name },
                 {
                     type: FinanceChatEventEnum.ANSWER_DONE,
                     text: 'Gib Beträge vollständig in CHF an. Nenne für Käufe den einmaligen Preis. Lass unnötige Zahlen wie Modellnummern weg. Gib eine Sparfrist in ganzen Monaten an.',

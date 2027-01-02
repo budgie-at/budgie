@@ -222,6 +222,8 @@ export const localizeFinanceResult = (result: FinanceToolResultInterface, langua
     return {
         result,
         language,
+        formatMoney: (value: string) => amount(value, language),
+        formatDay: (date: Date) => calendarLabel(date, language),
         text,
         rateWarning,
         missingRates,

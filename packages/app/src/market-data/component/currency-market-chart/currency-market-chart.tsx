@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
-import { isNotEmptyString, isNumber } from '@rnw-community/shared';
+import { isNumber } from '@rnw-community/shared';
 
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { ROW_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/row-max-font-size-multiplier.constant';
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
 import { MARKET_CHART_HEIGHTS } from '../../constant/market-chart-heights.constant';
+import { MARKET_CHART_NO_INDEX } from '../../constant/market-chart-no-index.constant';
 import { MARKET_CHART_TIMELINE_HEIGHT } from '../../constant/market-chart-timeline-height.constant';
 import { MarketChartValueKindEnum } from '../../enum/market-chart-value-kind.enum';
 import { useMarketChartAccessibility } from '../../hook/use-market-chart-accessibility.hook';
@@ -36,18 +37,34 @@ interface Props {
 const SCREEN_PADDING_X = 32;
 const PRICE_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.PRICE];
 const NET_WORTH_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.NET_WORTH];
+const SAVINGS_HEIGHT = MARKET_CHART_HEIGHTS[MarketChartValueKindEnum.SAVINGS];
 const CHART_LAYOUTS = {
     [MarketChartValueKindEnum.PRICE]: {
         chart: { minHeight: PRICE_HEIGHT },
         plot: { height: PRICE_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
         minHalfSpanShare: 0,
-        timelineMaxFontSizeMultiplier: FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER
+        timelineMaxFontSizeMultiplier: FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER,
+        timelineLines: 1,
+        isNetWorth: false,
+        isSavings: false
     },
     [MarketChartValueKindEnum.NET_WORTH]: {
         chart: { minHeight: NET_WORTH_HEIGHT },
         plot: { height: NET_WORTH_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
         minHalfSpanShare: 0.01,
-        timelineMaxFontSizeMultiplier: ROW_MAX_FONT_SIZE_MULTIPLIER
+        timelineMaxFontSizeMultiplier: ROW_MAX_FONT_SIZE_MULTIPLIER,
+        timelineLines: 1,
+        isNetWorth: true,
+        isSavings: false
+    },
+    [MarketChartValueKindEnum.SAVINGS]: {
+        chart: { minHeight: SAVINGS_HEIGHT },
+        plot: { height: SAVINGS_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
+        minHalfSpanShare: 0.5,
+        timelineMaxFontSizeMultiplier: FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER,
+        timelineLines: 2,
+        isNetWorth: false,
+        isSavings: true
     }
 } as const;
 
@@ -64,31 +81,27 @@ export const CurrencyMarketChart = ({
     const { width: windowWidth } = useWindowDimensions();
     const isAmountProtected = useIsAmountProtected();
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
-    const [lastScrubDate, setLastScrubDate] = useState<string | null>(null);
-    const isNetWorth = valueKind === MarketChartValueKindEnum.NET_WORTH;
+    const [lastScrubPoint, setLastScrubPoint] = useState<MarketChartPointInterface | null>(null);
+    const layout = CHART_LAYOUTS[valueKind];
     const handleScrub = (index: number | null) => {
-        if (!isNetWorth && isNumber(index)) {
-            const nextDate = prices.at(index)?.priceDate ?? null;
-
-            if (isNotEmptyString(nextDate)) {
-                setLastScrubDate(nextDate);
-            }
+        if (!layout.isNetWorth && isNumber(index)) {
+            setLastScrubPoint(current => prices.at(index) ?? current);
         }
 
         onScrub(index);
     };
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, prices.length, handleScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
-    const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
+    const committedIndex = layout.isSavings ? (selectedIndex ?? MARKET_CHART_NO_INDEX) : null;
     const { activeTone, futureTone, isRangeNeutral, futureOpacity } = useMarketChartTone(
         prices,
         selectedIndex,
-        isNetWorth ? isAmountProtected : geometry.isFlat
+        layout.isSavings || (layout.isNetWorth ? isAmountProtected : geometry.isFlat)
     );
-    const chipDate = (isNumber(selectedIndex) ? prices.at(selectedIndex)?.priceDate : null) ?? lastScrubDate;
+    const chipPoint = (isNumber(selectedIndex) ? prices.at(selectedIndex) : null) ?? lastScrubPoint;
     const svgTheme = {
-        isFlat: isNetWorth ? isRangeNeutral : geometry.isFlat,
+        isFlat: layout.isNetWorth ? isRangeNeutral : geometry.isFlat,
         showFutureFill: selectedIndex === 0,
         activeTone,
         futureTone,
@@ -107,15 +120,23 @@ export const CurrencyMarketChart = ({
                         geometry={geometry}
                         valueKind={valueKind}
                         activeIndex={activeIndex}
+                        committedIndex={committedIndex}
                         svgTheme={svgTheme}
                     />
 
-                    {isNetWorth ? null : (
-                        <CurrencyMarketChartDateChip activeIndex={activeIndex} xs={geometry.xs} chartWidth={width} priceDate={chipDate} />
+                    {layout.isNetWorth ? null : (
+                        <CurrencyMarketChartDateChip
+                            activeIndex={activeIndex}
+                            committedIndex={committedIndex}
+                            xs={geometry.xs}
+                            chartWidth={width}
+                            point={chipPoint}
+                        />
                     )}
 
                     <CurrencyMarketChartCursor
                         activeIndex={activeIndex}
+                        committedIndex={committedIndex}
                         xs={geometry.xs}
                         ys={geometry.ys}
                         dotClassName={activeTone.dotClassName}
@@ -127,6 +148,7 @@ export const CurrencyMarketChart = ({
                 startLabel={startLabel}
                 endLabel={endLabel}
                 maxFontSizeMultiplier={layout.timelineMaxFontSizeMultiplier}
+                numberOfLines={layout.timelineLines}
             />
         </View>
     );

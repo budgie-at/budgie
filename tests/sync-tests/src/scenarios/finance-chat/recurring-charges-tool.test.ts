@@ -69,6 +69,7 @@ describe('RECURRING_CHARGES tool', () => {
                 { key: 'name', value: 'Annual bill 16' }
             ]);
             expect(result.visual).toMatchObject({
+                total: convertToMicroUnits(132),
                 rows: [
                     { title: 'Annual bill 16', dueDate: new Date(2026, 5, 16), amount: convertToMicroUnits(120) },
                     { title: 'NETFLIX', dueDate: new Date(2026, 5, 18), amount: convertToMicroUnits(12) }

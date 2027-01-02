@@ -1,16 +1,15 @@
 import { FinanceChatToolEnum } from '@budgie/finance-chat';
-import { plural } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { isDefined, isPositiveNumber } from '@rnw-community/shared';
+import { isDefined } from '@rnw-community/shared';
 
-import { Button } from '../../../@generic/component/button/button';
 import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
 import { FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER } from '../../constant/finance-chat-max-font-size-multiplier.constant';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { FinanceChatAmountRow } from '../finance-chat-amount-row/finance-chat-amount-row';
+import { FinanceChatRowsToggle } from '../finance-chat-rows-toggle/finance-chat-rows-toggle';
 
 import type { FinanceChatVisualAmountInterface } from '@budgie/finance-chat';
 
@@ -32,9 +31,6 @@ export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
     const collapsedEnd = isLargeText ? LARGE_TEXT_MAX_ROWS : firstItem + MAX_ROWS;
     const hiddenCount = rows.length - collapsedEnd;
     const visibleItems = rows.slice(firstItem, isExpanded ? rows.length : collapsedEnd);
-    const toggleLabel = isExpanded ? t`Show less` : t({ message: plural(hiddenCount, { one: 'Show # more', other: 'Show # more' }) });
-    const toggleTestID = isExpanded ? FinanceChatSelector.ShowLess : FinanceChatSelector.ShowMore;
-    const accessibilityState = { expanded: isExpanded };
     const handleToggle = () => void setIsExpanded(current => !current);
 
     return (
@@ -57,17 +53,7 @@ export const FinanceChatAmounts = ({ rows, symbol, tool }: Props) => {
 
                 return <FinanceChatAmountRow key={`${rowIndex}-${row.title}`} row={row} symbol={symbol} index={rowIndex} />;
             })}
-            {isPositiveNumber(hiddenCount) ? (
-                <Button
-                    variant="default"
-                    className="min-h-[44px] border-0 bg-transparent py-md"
-                    content={toggleLabel}
-                    maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
-                    accessibilityState={accessibilityState}
-                    testID={toggleTestID}
-                    onPress={handleToggle}
-                />
-            ) : null}
+            <FinanceChatRowsToggle hiddenCount={hiddenCount} isExpanded={isExpanded} onToggle={handleToggle} />
         </View>
     );
 };

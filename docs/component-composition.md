@@ -90,3 +90,77 @@ Before creating a `useXxxActions`-style wrapper chain, count: every layer must a
 ## 6. Deferred-close menus (RN Modal safety)
 
 Menu items whose action opens another modal/sheet must defer the action until the popover close completes: `closeMenu(afterClose)` stores the action, `onCloseComplete` runs it (`@generic/hook/use-deferred-menu-close.hook.ts`). Running such actions synchronously before close completion recreates a Modal unmount/remount race that froze the UI (fixed 2026-07). Never "simplify" the pending-action ref away.
+
+## 7. Shared chart modes
+
+`CurrencyMarketChart` draws every interactive line chart. `valueKind` selects what the values mean, so a new meaning is a mode of this chart, never a second chart component.
+
+| Mode | Used by | Tone | Labels |
+| --- | --- | --- | --- |
+| `PRICE` | currency, security and fund prices | gain or loss | date chip, formatted from the live settings |
+| `NET_WORTH` | Wealth overview | gain or loss, neutral while amounts are hidden | hero above the chart |
+| `SAVINGS` | monthly income minus expenses in Ask Budgie | always neutral | `readout` on each point |
+
+The owner approved the `SAVINGS` mode on 2 January 2027 ("Yes, add the interactive savings mode"). Its rules:
+
+- Each point carries a `readout` with the month and the amount that the answer text shows. The chip prints it unchanged, so a later currency, cents or language setting cannot change an old answer. The screen reader says a deficit in words (“minus €50.00”), because a leading hyphen can go unspoken.
+- The label of an unfinished month says so, and it is the end label at rest. Its line stays solid, because the month to date is an actual amount and not an estimate.
+- The cursor, the date and amount, and the dimmed part of the line are all drawn from the committed `selectedIndex`, so one frame never mixes two months. The other modes keep the cursor on the UI thread, because they have far more points.
+- The answer text above the chart already starts with “Actual savings”, so the chart adds no caption. Its screen reader label still names it.
+- The plot spans at least one typical month of savings, so small differences stay small. The zero line appears when the series crosses zero.
+- The caller unmounts the chart while amounts are hidden, and shows text alone when a month is missing.
+
+```tsx
+<CurrencyMarketChart
+    prices={[
+        { price: 145.02, priceDate: '2026-05-01', readout: { label: 'May 2026', value: '€145.02' } },
+        {
+            price: -50,
+            priceDate: '2026-06-01',
+            readout: { label: 'June 2026 (month to date)', value: '-€50.00' }
+        }
+    ]}
+    selectedIndex={selectedIndex}
+    rangeLabel="May 2026 – June 2026 (month to date)"
+    startLabel="May 2026"
+    endLabel="June 2026 (month to date)"
+    testID={FinanceChatSelector.Savings}
+    valueKind={MarketChartValueKindEnum.SAVINGS}
+    onScrub={setSelectedIndex}
+/>
+```
+
+## 8. Tables in Ask Budgie
+
+The owner asked for tables on 2 January 2027 ("teach it to render tables"). `FinanceChatTable` (`packages/app/src/finance-chat/component/finance-chat-table`) belongs to Ask Budgie only and is not a shared table component.
+
+- It replaces the chart or the amount rows only when the source has `table: true`, which the engine sets for an explicit table request. Every other answer keeps its usual visual.
+- `buildFinanceChatTable` turns each visual into headers and rows:
+
+| Visual | Columns |
+| --- | --- |
+| `SAVINGS` | Month, Savings |
+| `MONTHS` | Month, Expenses, and Income when `showIncome` is set |
+| `AMOUNTS` with a `tableSummary` | Details, Amount |
+| `AMOUNTS`, budget | Category, or Budget when a whole budget stands alone; then Spent, Limit |
+| `AMOUNTS`, recurring charges | Name, Date, Amount |
+| `AMOUNTS`, spending summary | Category, Merchant, Account or Tag when the source has a spending scope, otherwise Name; then Amount |
+
+- A full budget starts with “Overall budget”, set apart from its categories by a hairline, and ends with the engine's `other` row, which makes the spent amounts add up. The engine leaves `other` out where the budget details hide it, such as an event budget without an Other limit. Limits add up only when the whole budget is assigned. A budget or category that stands alone keeps its own name.
+- Every budget row over its limit says by how much (“€10.00 over limit”) in the existing destructive budget colour. It sits directly under its row, closer than the next row. Screen readers hear it too.
+- A spending summary or a list of upcoming bills with several rows ends with the engine's verified `total` below a hairline, after “Show more”. While rows are hidden, its label says how many it covers (“Total for all 15”). The total due leaves its date blank. The app never adds up rows itself.
+- A verified comparison or hypothetical cut carries a `tableSummary`. Its rows print the engine's `formatted` amount unchanged and get no total.
+- Budget limits and due dates are muted, like in the ordinary answer.
+- `hasFinanceChatVisual` picks the source to show. A spending summary with one row is shown only as a requested table, so it never hides another chart in the same answer. The same goes for a visual with a `tableSummary`, because the ordinary answer already states its amounts.
+- Savings rows print the stored `label` and `formatted` unchanged. Other amounts show at least two decimals, even when the decimals setting hides them, so a table never rounds away a difference.
+- Only the stored savings label says “(month to date)”. `MONTHS` rows show the plain month, because the visual does not say where its last month ends. The answer heading states the period.
+- The source line below a table leaves out the dates and any name that the heading already states. It keeps the source and every other filter.
+- Names wrap and are never cut, and get two thirds of the width in two-column tables. Amounts are right-aligned with tabular digits and shrink before they would wrap.
+- At large text sizes each row stacks: the name first, then one line per column with its header, with a hairline between rows. The header row is hidden. A row with a single value does not repeat its header on screen, but screen readers still hear it. Its name and value share a line, where a long name wraps beside the value. The value moves to its own line only when it needs more than half the width.
+- A screen reader reads one row at a time with its column names, and says a negative amount in words.
+- Tables longer than 12 rows, not counting the overall budget and the total, start with 12 and “Show more”. The answer opens at its first line.
+- The answer text must not repeat the rows, because it is also the screen reader announcement.
+
+```tsx
+<FinanceChatTable source={source} visual={visual} />
+```

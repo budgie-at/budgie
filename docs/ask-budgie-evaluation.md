@@ -14,7 +14,7 @@ Comparisons use each named month’s most recent occurrence up to today. A singl
 
 Questions outside these direct routes use the selected on-device model.
 
-1. `FinanceChatService` (`packages/finance-chat/src/engine/service`) builds the system prompt, trims history to the model profile and offers the tool specs.
+1. `FinanceChatService` (`packages/finance-chat/src/engine/service`) builds the system prompt and offers the tool specs. Only earlier user questions enter the model history, in order and within the profile’s token and turn limits. The same question-only format determines the token count. The app keeps displayed answers and verified lookup details out of that prompt. Direct follow-ups can use the immediately preceding verified scope separately.
 2. `FinanceChatModelRouter` (`packages/app/src/finance-chat/service`) picks the adapter from the saved setting: Apple on-device Foundation Models, or Budgie Lite (`llama.rn`, Qwen3.5 2B Q4_K_M, 1.28 GB; the setting key is still `QWEN_1_7B`).
 3. The model calls a tool. Tools run **in process** as Effect services. There is no MCP server, HTTP endpoint or other process. MCP would add a protocol boundary without giving the on-device model anything, and an external MCP client would take the data off the phone.
 4. Tools read local SQLite data through the spending, budget, balance and recurring query ports. `FinanceToolContextService` also reads settings and the default instrument directly through `SettingsRepository` and `InstrumentRepository`. The budget tool uses `CategoryRepository` for localized category names. These are read-only lookups.
@@ -179,18 +179,31 @@ The text columns use the baseline rule. Both answers to #8 listed all six monthl
 
 - The replay covers #1, #2, #3, #4, #7, #21, #25, #27, #29 and #31, plus the exact bills and monthly chart suggestions. It seeds the spending, income, budget and scheduled bills above. Savings, debt and opening balances are outside this subset.
 - For #7, four changes explain the €779 increase. For #21, the €1,299 Apple Store purchase is older than a full page of recent expenses. For #25, eleven Starbucks purchases contribute to the €55 total.
-- For #31, the replay passes the actual #3 answer and its verified spending scope into the next turn. It checks April’s dates, the Restaurants category and €190.
+- For #31, the replay uses the #3 question and the verified spending scope from its result. It checks April’s dates, the Restaurants category and €190.
 - A separate #9 tool test uses the existing Groceries category for both transactions and the budget. The January–May average is €368 and June’s €220 stays separate. Adding a second category with the same title must produce a clarification. This tests the lookup and calculation only.
 
 This replay checks direct routing and displayed facts. It does not measure either model’s free-form answers or change the historical scores above.
 
 The separate Qwen tool-selection suite keeps the same expected tools and asks “What is my spending total for the current month?” and “Show my food spending for the previous month.” The original questions now take a direct route and remain covered by the routing tests.
 
+## Decision rules for new evaluations
+
+Keep the historical 32-question grades separate from new results. For a multilingual regression run, count at least 500 distinct questions across English, Ukrainian, German, French and Spanish. Deduplicate after Unicode normalization, case folding and cleanup of whitespace and punctuation. Report counts by language, intent and route. Running the same question with two profiles counts once toward coverage.
+
+- Score the final answer and its source against independently calculated fixture facts. Check the exact period, account or category identity, currency, signs, all displayed amounts and every chart value. A wrong amount, period or identity blocks acceptance. So does invoking generation on a direct case, even if the answer looks right.
+- Measure useful supported answers divided by all supported prompts in each language. Report and fix any language below 95%. Report expected clarifications, missing-data notices and model handoffs separately. A generic refusal earns no credit for a supported question.
+- Separate controlled variants from independently written questions. Once a scenario has informed implementation or review, label it as disclosed regression coverage. Keep a fresh, independently authored holdout unseen until the implementation is frozen. Publish its results separately.
+- Distinguish direct profile replays, scripted model responses and actual local inference. Record skips and the number of real model invocations. When reporting latency, identify the hardware, revision, fixture size, sample count and cold or warm state. Measure through the final event with a monotonic clock outside fixture setup. Report median and p95 separately by route. Desktop and simulator measurements cannot establish phone latency.
+
 ## Reproduce the full model evaluation
+
+For the recorded desktop replay, use the code, question list, fixture and original history format from [revision `bbbc748fc`](https://github.com/budgie-at/budgie/blob/bbbc748fca138045904af49053ecb90fc4d3502d/docs/ask-budgie-evaluation.md). The earlier baseline predates that revision. Keep its recorded grades historical. Label any run on a different revision separately.
+
+For a new run on the current revision, use the following procedure.
 
 1. Use the existing Groceries, Subscriptions and Travel categories to avoid duplicate names. Seed a test database with the fixture above through the sync-tests harness (`tests/sync-tests/src/harness`): `seedEuroHryvniaAccounts`, `seed`, `earn`, `spend`, `createFinanceBudget`, `RecurringService.createManual` and `AccountDebtOpeningService`. Freeze the clock with `freezeDateClock(FINANCE_NOW)`.
 2. Build `FinanceChatService` with `financeToolsetLayer` under `financeToolTestLayer`, and provide a `FinanceChatModel` for the model under test.
-3. Seed a fresh database for each question and call `ask` with `today: '2026-06-15'`, `baseCurrency: 'EUR'`, the matching app language and the history above where listed. For a current #31 run, use the actual #3 response and its source’s `spendingScope`. Preserve the original text-only history when reproducing a historical baseline.
+3. Seed a fresh database for each question and call `ask` with `today: '2026-06-15'`, `baseCurrency: 'EUR'`, the matching app language and earlier user questions where listed. For #31, pass the #3 question and its actual verified `spendingScope`. For #32, use its preceding question. Do not copy the historical assistant answers into current model history.
 4. Record attempted tool calls and arguments, any validation feedback, and the displayed snapshot and final event. A successful lookup ends the model request without sending the result back to the adapter. Count direct starter calls from `TOOL_STARTED` and the final source, since the model trace will be empty. Grade only the text of the final event. Raw model output behind `ANSWER_FALLBACK` counts as a fallback.
 5. Lite: serve the file pinned in `CHAT_MODEL_URL` (`packages/app/src/ai/utils/ai-constants.util.ts`) with `llama-server --jinja -c 4096` on loopback, and mirror `LlamaFinanceChatAdapter`: `FINANCE_CHAT_SAMPLING`, `STOP_TOKENS`, at most `FINANCE_CHAT_MAX_TOOL_CALLS` tool calls, the profile's answer tokens, thinking off.
 6. Apple: drive the Swift runner in `packages/app/modules/apple-foundation-models/ios` from a small host on a machine with Apple Intelligence, forwarding tool calls to the service as `AppleFinanceChatAdapter` does.

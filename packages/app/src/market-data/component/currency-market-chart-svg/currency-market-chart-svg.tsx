@@ -19,6 +19,7 @@ interface Props {
     readonly geometry: MarketChartGeometryInterface;
     readonly valueKind: MarketChartValueKindEnum;
     readonly activeIndex: SharedValue<number>;
+    readonly committedIndex: number | null;
     readonly svgTheme: MarketChartSvgThemeInterface;
 }
 
@@ -33,7 +34,7 @@ const FUTURE_CLIP_URL = `url(#${FUTURE_CLIP_ID})`;
 const LINE_WIDTH = 2;
 const FLAT_LINE_WIDTH = 1.5;
 
-export const CurrencyMarketChartSvg = ({ width, height, geometry, valueKind, activeIndex, svgTheme }: Props) => {
+export const CurrencyMarketChartSvg = ({ width, height, geometry, valueKind, activeIndex, committedIndex, svgTheme }: Props) => {
     const { isFlat, showFutureFill, activeTone, futureTone, futureOpacity } = svgTheme;
     const activeColor = useCSSVariable(activeTone.colorVariable);
     const futureColor = useCSSVariable(futureTone.colorVariable);
@@ -62,6 +63,7 @@ export const CurrencyMarketChartSvg = ({ width, height, geometry, valueKind, act
                     pastClipID={PAST_CLIP_ID}
                     futureClipID={FUTURE_CLIP_ID}
                     activeIndex={activeIndex}
+                    committedIndex={committedIndex}
                     xs={geometry.xs}
                     width={width}
                     height={height}

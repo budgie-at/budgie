@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import { useEffect, useEffectEvent } from 'react';
 
-import { isNumber } from '@rnw-community/shared';
+import { isDefined, isNumber } from '@rnw-community/shared';
 
 import { useFormatDate } from '../../i18n/hook/use-format-date.hook';
 import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
@@ -31,24 +31,35 @@ export const useMarketChartAccessibility = (
     const { formatDayAndMonthAndYear } = useFormatDate();
     const { isMasked, format } = useMarketChartValueFormatter(values, valueKind);
 
-    const [fromLabel, toLabel, highLabel, lowLabel] = [values.at(0) ?? 0, values.at(-1) ?? 0, Math.max(...values), Math.min(...values)].map(
-        value => format(value, symbol)
-    );
-    const chartLabel =
-        valueKind === MarketChartValueKindEnum.NET_WORTH
-            ? t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
-            : t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`;
+    const readValue = (value: number) => {
+        const readout =
+            valueKind === MarketChartValueKindEnum.SAVINGS ? (prices.find(point => point.price === value)?.readout?.value ?? null) : null;
 
-    const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
-    const priceLabel = format(values.at(currentIndex) ?? 0, symbol);
-    const dateLabel = formatDayAndMonthAndYear(parseISO(prices.at(currentIndex)?.priceDate ?? ''));
-    const pointLabel = isMasked ? dateLabel : t`${dateLabel}, ${priceLabel}`;
+        if (!isDefined(readout)) {
+            return format(value, symbol);
+        }
 
-    const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
-        const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;
+        const amount = readout.replace(/^[-−]/u, '');
 
-        onSelect(Math.min(Math.max(currentIndex + step, 0), values.length - 1));
+        return value < 0 ? t`minus ${amount}` : readout;
     };
+    const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
+    const currentPoint = prices.at(currentIndex);
+    const [fromLabel, toLabel, highLabel, lowLabel, priceLabel] = [
+        values.at(0) ?? 0,
+        values.at(-1) ?? 0,
+        Math.max(...values),
+        Math.min(...values),
+        currentPoint?.price ?? 0
+    ].map(readValue);
+    const chartLabels: Record<MarketChartValueKindEnum, string> = {
+        [MarketChartValueKindEnum.PRICE]: t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`,
+        [MarketChartValueKindEnum.NET_WORTH]: t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`,
+        [MarketChartValueKindEnum.SAVINGS]: t`Actual savings chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
+    };
+
+    const dateLabel = currentPoint?.readout?.label ?? formatDayAndMonthAndYear(parseISO(currentPoint?.priceDate ?? ''));
+    const pointLabel = isMasked ? dateLabel : t`${dateLabel}, ${priceLabel}`;
     const handleSelectionReset = useEffectEvent(() => void onSelect(MARKET_CHART_NO_INDEX));
 
     useEffect(() => {
@@ -60,9 +71,13 @@ export const useMarketChartAccessibility = (
     return {
         accessible: true,
         accessibilityRole: 'adjustable',
-        accessibilityLabel: isMasked ? t`Net worth chart, ${rangeLabel}` : chartLabel,
-        accessibilityValue: { text: prices.at(currentIndex)?.isEstimated === true ? t`${pointLabel}, estimated` : pointLabel },
+        accessibilityLabel: isMasked ? t`Net worth chart, ${rangeLabel}` : chartLabels[valueKind],
+        accessibilityValue: { text: currentPoint?.isEstimated === true ? t`${pointLabel}, estimated` : pointLabel },
         accessibilityActions: ACCESSIBILITY_ACTIONS,
-        onAccessibilityAction: handleAccessibilityAction
+        onAccessibilityAction: (event: Pick<AccessibilityActionEvent, 'nativeEvent'>) => {
+            const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;
+
+            onSelect(Math.min(Math.max(currentIndex + step, 0), values.length - 1));
+        }
     } as const;
 };

@@ -2,6 +2,7 @@ import { BudgetPaceStatusEnum } from '@budgie/budget';
 import {
     BudgetKindEnum,
     BudgetLimitSourceEnum,
+    BudgetRolloverModeEnum,
     InstrumentTypeEnum,
     RecurringCadenceUnitEnum,
     RecurringSeriesKindEnum,
@@ -53,12 +54,57 @@ describe('BUDGET_STATUS tool', () => {
                 { category: 'Food', pace: BudgetPaceStatusEnum.TOO_EARLY, limit: '€400.00', spent: '€130.00', left: '€270.00' }
             ]);
             expect(result.visual).toMatchObject({
+                currencyCode: 'EUR',
+                other: { title: 'Other', amount: 40_000_000, limit: 0 },
                 rows: [
                     { title: 'Test budget', amount: 170_000_000, limit: 1_000_000_000 },
                     { title: 'Food', amount: 130_000_000, limit: 400_000_000 }
                 ]
             });
             expect(result.note).toBeNull();
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect('never assumes the base currency for a budget in another instrument', () =>
+        Effect.gen(function* () {
+            const tool = yield* BudgetStatusTool;
+            const { hryvnia } = yield* seedEuroHryvniaAccounts();
+
+            yield* createFinanceBudget(hryvnia.id);
+
+            const result = yield* tool.run({});
+
+            expect(result.visual).toMatchObject({ symbol: hryvnia.symbol, rows: [{ title: 'Test budget' }] });
+            expect(result.visual).not.toHaveProperty('currencyCode');
+            expect(result.visual).not.toHaveProperty('other');
+        }).pipe(Effect.provide(toolLayer))
+    );
+
+    it.effect.each([0, 100])('matches the event budget Other row for a limit of %s', limit =>
+        Effect.gen(function* () {
+            const tool = yield* BudgetStatusTool;
+            const { euro, food } = yield* seedFinanceSnapshotFixture();
+            const trip = yield* seed.tag('Trip');
+            const otherLimit = convertToMicroUnits(limit);
+
+            yield* createFinanceBudget(euro.id, {
+                name: 'Holiday',
+                kind: BudgetKindEnum.EVENT,
+                tagId: trip.id,
+                startsAt: juneAt(1),
+                endsAt: juneAt(20),
+                otherLimit,
+                categoryLimits: [{ categoryId: food.id, limitAmount: convertToMicroUnits(200), rolloverMode: BudgetRolloverModeEnum.NONE }]
+            });
+
+            const result = yield* tool.run({ budget: 'Holiday' });
+
+            expect(result.visual).toMatchObject({ rows: [{ title: 'Holiday' }, { title: 'Food' }] });
+            if (limit === 0) {
+                expect(result.visual).not.toHaveProperty('other');
+            } else {
+                expect(result.visual).toMatchObject({ other: { title: 'Other', amount: 0, limit: otherLimit } });
+            }
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -78,6 +124,7 @@ describe('BUDGET_STATUS tool', () => {
             expect(category.resolvedNames).toEqual(['Test budget', 'Food']);
             expect(toFieldRecord(category.summary)).toMatchObject({ left: '€270.00', limit: '€400.00' });
             expect(category.visual).toMatchObject({ rows: [{ title: 'Food' }] });
+            expect(category.visual).not.toHaveProperty('other');
             expect(category.note).toBeNull();
             expect(missing.note).toBe('BUDGET_OR_CATEGORY_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))

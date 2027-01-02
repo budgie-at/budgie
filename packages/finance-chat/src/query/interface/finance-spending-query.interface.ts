@@ -1,3 +1,4 @@
+import type { FinanceSpendingFiltersInterface } from './finance-spending-filters.interface';
 import type {
     Db,
     DbError,
@@ -14,12 +15,16 @@ import type * as Effect from 'effect/Effect';
 
 export interface FinanceSpendingQueryInterface {
     readonly checkedTotals: (
-        filters: TransactionFilterInterface,
+        filters: FinanceSpendingFiltersInterface,
         defaultInstrumentId: number
-    ) => Effect.Effect<SpendingTotalsInterface & { readonly incomeComplete: boolean; readonly expenseComplete: boolean }, DbError, Db>;
+    ) => Effect.Effect<
+        SpendingTotalsInterface & { readonly incomeComplete: boolean; readonly expenseComplete: boolean; readonly hasActivity: boolean },
+        DbError,
+        Db
+    >;
     readonly byCategory: (
         kind: SpendingKindEnum,
-        filters: TransactionFilterInterface,
+        filters: FinanceSpendingFiltersInterface,
         defaultInstrumentId: number,
         language: LanguageEnum
     ) => Effect.Effect<readonly SpendingGroupInterface[], DbError, Db>;
@@ -39,7 +44,7 @@ export interface FinanceSpendingQueryInterface {
         defaultInstrumentId: number
     ) => Effect.Effect<readonly SpendingMerchantGroupInterface[], DbError, Db>;
     readonly largestPurchase: (
-        filters: TransactionFilterInterface,
+        filters: FinanceSpendingFiltersInterface,
         defaultInstrumentId: number
     ) => Effect.Effect<
         (Pick<SpendingTransactionInterface, 'title' | 'operatedAt' | 'amount'> & { readonly isValued: boolean }) | undefined,

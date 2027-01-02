@@ -1,7 +1,11 @@
-import type { FinanceSpendingScopeInterface } from './finance-spending-scope.interface';
+import type { FinanceChatScope } from './finance-chat-scope.type';
+import type { FinanceChatSourceInterface } from './finance-chat-source.interface';
 
-export interface FinanceChatTurnInterface {
+export type FinanceChatTurnInterface = FinanceChatScope & {
     readonly question: string;
-    readonly answer: string;
-    readonly spendingScope?: FinanceSpendingScopeInterface;
-}
+    readonly tableSnapshot?: {
+        readonly today: string;
+        readonly baseCurrency: string;
+        readonly source: FinanceChatSourceInterface;
+    };
+};

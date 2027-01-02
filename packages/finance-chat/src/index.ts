@@ -1,4 +1,5 @@
 export {
+    financeChatLiveInsightKindAtom,
     financeChatLiveTextAtom,
     financeChatLiveToolAtom,
     financeChatMessagesAtom,
@@ -16,6 +17,8 @@ export type { FinanceChatMessage } from './conversation/type/finance-chat-messag
 
 export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';
+export { FinanceInsightKindEnum } from './engine/enum/finance-insight-kind.enum';
+export { FinanceGroupByEnum } from './tool/enum/finance-group-by.enum';
 export { FinanceChatVisualKindEnum } from './engine/enum/finance-chat-visual-kind.enum';
 
 export { ChatContextExceededError } from './engine/error/chat-context-exceeded.error';
@@ -34,6 +37,8 @@ export type { FinanceChatModelEvent } from './engine/interface/finance-chat-mode
 export type { FinanceChatModelInterface } from './engine/interface/finance-chat-model.interface';
 export type { FinanceChatProfileInterface } from './engine/interface/finance-chat-profile.interface';
 export type { FinanceChatRequestInterface } from './engine/interface/finance-chat-request.interface';
+export type { FinanceChatSavingsPointInterface } from './engine/interface/finance-chat-savings-point.interface';
+export type { FinanceInsightScopeInterface } from './engine/interface/finance-insight-scope.interface';
 export type { FinanceChatSourceInterface } from './engine/interface/finance-chat-source.interface';
 export type { FinanceChatVisualAmountInterface } from './engine/interface/finance-chat-visual-amount.interface';
 export type { FinanceChatVisual } from './engine/interface/finance-chat-visual.type';
@@ -55,6 +60,7 @@ export { runFinanceToolCalls } from './engine/utils/run-finance-tool-calls.util'
 export { FinanceBalanceQuery } from './query/service/finance-balance-query.service';
 export { FinanceBudgetStatusQuery } from './query/service/finance-budget-status-query.service';
 export { FinanceRecurringQuery } from './query/service/finance-recurring-query.service';
+export type { FinanceSpendingFiltersInterface } from './query/interface/finance-spending-filters.interface';
 export { FinanceSpendingQuery } from './query/service/finance-spending-query.service';
 
 export { financeToolsetLayer } from './tool/layer/finance-toolset.layer';

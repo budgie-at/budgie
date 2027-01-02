@@ -44,7 +44,8 @@ describe('SpendingQueryService', () => {
                 income: 0,
                 expense: 0,
                 incomeComplete: true,
-                expenseComplete: true
+                expenseComplete: true,
+                hasActivity: false
             });
 
             yield* spend(euroAccount.id, 100, 'Known', juneAt(4));
@@ -63,12 +64,77 @@ describe('SpendingQueryService', () => {
                 income: convertToMicroUnits(30),
                 expense: convertToMicroUnits(100),
                 incomeComplete: true,
-                expenseComplete: false
+                expenseComplete: false,
+                hasActivity: true
             });
 
             yield* earn(wallet.id, 300, 'Unvalued', juneAt(8));
 
             expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toMatchObject({ incomeComplete: false, expenseComplete: false });
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('excludes transfer principal from activity but includes offsetting income and expenses', () =>
+        Effect.gen(function* () {
+            const query = yield* SpendingQueryService;
+            const source = yield* seed.account({ title: 'Source' });
+            const target = yield* seed.account({ title: 'Target' });
+            const totals = query.checkedTotals({ ...JUNE_FILTERS, asOf: juneAt(15) }, source.instrumentId);
+
+            yield* seed.directTransfer({
+                exchangeRate: 1,
+                operatedAt: juneAt(1),
+                sourceAccountId: source.id,
+                sourceAmount: convertToMicroUnits(10),
+                sourceEntryExchangeRate: 1,
+                targetAccountId: target.id,
+                targetAmount: convertToMicroUnits(10),
+                toIban: null
+            });
+
+            expect(yield* totals).toMatchObject({ hasActivity: false, income: 0, expense: 0 });
+
+            yield* earn(source.id, 10, 'Income', juneAt(2));
+            yield* spend(source.id, 10, 'Expense', juneAt(3));
+
+            expect(yield* totals).toMatchObject({ hasActivity: true, income: convertToMicroUnits(10), expense: convertToMicroUnits(10) });
+            expect(yield* totals).toEqual(yield* query.checkedTotals(JUNE_FILTERS, source.instrumentId));
+        }).pipe(Effect.provide(TestLayer))
+    );
+
+    it.effect('rejects stored foreign estimates and fallback quotes only for dated insights', () =>
+        Effect.gen(function* () {
+            const query = yield* SpendingQueryService;
+            const { euro, euroAccount, hryvniaAccount } = yield* seedEuroHryvniaAccounts();
+            const income = {
+                amount: convertToMicroUnits(100),
+                operatedAt: juneAt(1),
+                title: 'Unconfirmed',
+                baseInstrumentId: euro.id,
+                baseExchangeRate: null
+            };
+            const filters = { ...JUNE_FILTERS, asOf: juneAt(15) };
+            const totals = query.checkedTotals(filters, euro.id);
+
+            yield* seed.valuedIncome({ ...income, accountId: euroAccount.id, baseAmount: income.amount });
+            expect(yield* totals).toMatchObject({ incomeComplete: true, income: income.amount });
+
+            yield* seed.valuedIncome({ ...income, accountId: hryvniaAccount.id, baseAmount: convertToMicroUnits(42) });
+            expect(yield* totals).toMatchObject({ incomeComplete: false, expenseComplete: true });
+            expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toMatchObject({
+                incomeComplete: true,
+                income: convertToMicroUnits(142)
+            });
+
+            yield* spend(hryvniaAccount.id, 100, 'Spot rate only', juneAt(4));
+
+            expect(yield* totals).toMatchObject({ expenseComplete: false });
+            expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toMatchObject({
+                expenseComplete: true,
+                expense: convertToMicroUnits(2)
+            });
+            expect(yield* query.largestPurchase(filters, euro.id)).toMatchObject({ isValued: false });
+            expect(yield* query.byCategory(SpendingKindEnum.EXPENSE, filters, euro.id, LanguageEnum.EN)).toEqual([]);
         }).pipe(Effect.provide(TestLayer))
     );
 
