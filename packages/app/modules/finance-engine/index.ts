@@ -6,8 +6,6 @@ declare class BudgieFinanceEngineModule extends NativeModule {
 }
 
 export const FinanceEngineModule =
-    (typeof __DEV__ !== 'undefined' && __DEV__) ||
-    Constants.expoConfig?.extra?.['appVariant'] === 'development' ||
-    process.env.NODE_ENV === 'test'
-        ? requireOptionalNativeModule<BudgieFinanceEngineModule>('BudgieFinanceEngine')
-        : null;
+    Constants.expoConfig?.extra?.['appVariant'] === 'production'
+        ? null
+        : requireOptionalNativeModule<BudgieFinanceEngineModule>('BudgieFinanceEngine');
