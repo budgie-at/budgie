@@ -148,6 +148,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             const split = (row: (typeof rows)[number]) => ({
                 category: category(row.category),
                 amount_micro: row.amount,
+                ...(isDefined(row.original) && { account: `a${row.account}` }),
                 ...(isDefined(row.refundDate) && { day: day(row.refundDate) }),
                 ...(row.baseId === baseId && { base: row.base, rate: row.rate })
             });

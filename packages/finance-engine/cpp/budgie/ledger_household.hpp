@@ -22,7 +22,8 @@ struct Split {
     int64_t amount_minor = 0;
     double rate = 0;
     int64_t micro = 0, base = -1;
-    std::string day = {};
+    std::string day = {}, account = {};
+    bool missing_base = false;
 };
 struct Transaction {
     std::string id, date, kind, account, title, category;
@@ -187,7 +188,10 @@ inline Household household_from_json(const Json &j) {
         account.ledger_only = field(a, "ledgerOnly").bval;
     }
     const auto split = [&](const Json &s, double rate) {
+        auto account = field(s, "account").sval;
         rate = std::max(rate, exchange(field(s, "rate")));
+        if (!account.empty())
+            rate = std::max(rate, account_rates.at(account));
         const auto minor = field(s, "amount_minor");
         const auto micro = field(s, "amount_micro");
         const auto base = field(s, "base");
@@ -198,7 +202,9 @@ inline Household household_from_json(const Json &j) {
                      field(s, "rate").dval,
                      micro.ival,
                      base.is_number() ? base.ival : -1,
-                     s.find("day") ? date(s.at("day")) : ""};
+                     s.find("day") ? date(s.at("day")) : "",
+                     account,
+                     s.find("base") && base.is_null()};
     };
     for (const auto &t : field(j, "transactions").aval) {
 
@@ -383,19 +389,25 @@ inline vector<Line> entries(const Household &h, bool confirmed = false) {
             Money amount = std::llround((s.base >= 0 ? s.base : std::llround(raw * exchange)) / double(cent)) * cent;
             native += raw;
             total += amount;
-            complete = complete && exchange > 0;
+            bool valued = !s.missing_base && (s.base >= 0 || exchange > 0);
+            complete &= valued;
             lines.push_back(
-                {&t, &*account, Date::parse(t.date).serial(), s.category, raw, amount, amount, 0, exchange > 0, &h});
+                {&t, &*account, Date::parse(t.date).serial(), s.category, raw, amount, amount, 0, valued, &h});
         }
         Money cumulative = 0, prior = 0;
         auto refund = std::llround(t.refund_minor * cent * (t.rate > 0 ? t.rate : fx));
         for (const auto &s : t.refunds) {
             if (confirmed && s.day > h.as_of)
                 continue;
-            if (confirmed && account->currency != h.currency && s.rate <= 0)
+            auto source = s.account.empty() ? account : std::find_if(h.accounts.begin(), h.accounts.end(),
+                                                                      [&](const Account &a) { return a.key == s.account; });
+            if (source == h.accounts.end())
+                throw std::invalid_argument("Invalid finance household");
+            auto exchange = source->ledger_rate >= 0 ? source->ledger_rate : rate(h, source->currency);
+            if (confirmed && source->currency != h.currency && s.rate <= 0)
                 complete = false;
-            refund += s.base >= 0 ? s.base : std::llround(s.micro * fx);
-            complete &= s.base >= 0 || fx > 0;
+            refund += s.base >= 0 ? s.base : std::llround(s.micro * exchange);
+            complete &= !s.missing_base && (s.base >= 0 || exchange > 0);
         }
         for (size_t i = begin; i < lines.size(); ++i) {
             auto &line = lines[i];

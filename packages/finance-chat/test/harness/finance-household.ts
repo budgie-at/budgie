@@ -460,8 +460,10 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead("INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate,created_at,deleted_at) VALUES(?,?,1.1,1,NULL),(?,?,1.2,2,NULL)",[base,foreign.id,foreign.id,base]);
         yield* Db.unsafeRead("UPDATE transactions SET to_account_id=3,yield_kind='INTEREST' WHERE id=53");
         yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=3 WHERE transaction_id=53");
+        yield* Db.unsafeRead("UPDATE transaction_entries SET base_instrument_id=?,base_amount=NULL,base_exchange_rate=1.2 WHERE transaction_id=57",[base]);
+        yield* Db.unsafeRead("UPDATE accounts SET instrument_id=? WHERE id=8",[foreign.id]);
         yield* Db.unsafeRead("UPDATE transactions SET from_account_id=7 WHERE id=56");
-        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=7 WHERE transaction_id=56");
+        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=7,base_instrument_id=?,base_amount=4000000 WHERE transaction_id=56",[base]);
         yield* Db.unsafeRead("UPDATE transactions SET from_account_id=8 WHERE id=57");
         yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=8 WHERE transaction_id=57");
         yield* Db.unsafeRead("UPDATE budgets SET period='MONTHLY',use_last_day_of_month=1,limit_source='INCOME_EXPECTED' WHERE id=1");
@@ -482,6 +484,8 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead("INSERT INTO exchange_rates(base_instrument_id,quote_instrument_id,rate,deleted_at) SELECT id,?,1.3,1 FROM instruments WHERE code='CHF'",[base]);
         yield* Db.unsafeRead("UPDATE transactions SET from_account_id=7 WHERE id=58");
         yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=7 WHERE transaction_id=58");
+        yield* Db.unsafeRead("UPDATE transaction_entries SET account_id=3 WHERE original_transaction_id=163");
+        yield* Db.unsafeRead("UPDATE transactions SET to_account_id=3 WHERE id=163");
         yield* Db.unsafeRead("UPDATE transactions SET operated_at=? WHERE id=58",[getUnixTime(addDays(startOfMonth(clock),-2))]);
         yield* Db.unsafeRead("UPDATE accounts SET include_in_net_worth=0 WHERE id=2");
         yield* Db.unsafeRead("UPDATE budgets SET sync_zone='household' WHERE id=1");
