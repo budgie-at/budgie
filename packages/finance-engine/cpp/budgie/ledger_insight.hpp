@@ -170,11 +170,14 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             info["to"] = current.json().aval[1];
             return notice("NO_SPENDING", label(current) + "\n" + name + "\nNo net spending to reduce.");
         }
-        if (selected % cent)
+        auto safe = [](Money value) { return std::abs(value) <= 9007199254740991LL; };
+        if (!safe(selected) || selected % cent)
             return incomplete();
         info["percent"] = Json::integer(percent);
         Money reduction = std::llround(double(selected) / cent * percent / 100) * cent, net = data.savings(),
               projected = net + reduction;
+        if (!safe(data.income) || !safe(data.expense) || !safe(net) || !safe(projected))
+            return incomplete();
         string scenario = std::to_string(percent) + "% less spending on " + name + ", all else unchanged.";
         string text =
             reduction
