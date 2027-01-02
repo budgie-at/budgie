@@ -9,18 +9,19 @@ int check_golden() {
     size_t count = 0;
     while (std::getline(std::cin, line)) {
         const auto row = budgie::Json::parse(line);
-        const auto &action = row.at("action");
-        const auto actual = budgie::run_tool(budgie::household_from_json(row.at("household")),
-                                             budgie::request_context_from_json(row.at("context")),
-                                             action.at("tool").sval, action.at("arguments"));
+        const auto actual = row.find("request")
+                                ? budgie::Json::parse(budgie::run_tool_json(row.at("request").dump()))
+                                : budgie::run_tool(budgie::household_from_json(row.at("household")),
+                                                   budgie::request_context_from_json(row.at("context")),
+                                                   row.at("action").at("tool").sval, row.at("action").at("arguments"));
         if (!actual.strict_equal(row.at("expected"))) {
-            std::cerr << "Parity failed on row " << count + 1 << ": " << actual.dump() << '\n';
+            std::cerr << "Parity failed on row " << count + 1 << '\n';
             return 1;
         }
         ++count;
     }
     std::cout << count << " golden rows passed\n";
-    return count == 701 && std::cin.eof() ? 0 : 1;
+    return count == 713 && std::cin.eof() ? 0 : 1;
 }
 
 int main(int argc, char **argv) {
