@@ -69,7 +69,7 @@ const compile = Effect.fnUntraced(function* (benchmark: boolean) {
                     '-Wall',
                     '-Wextra',
                     '-Werror',
-                    ...(benchmark ? ['-O2'] : ['-O0','-fsanitize=address,undefined','-fno-sanitize-recover=all']),
+                    ...(benchmark ? ['-O2'] : ['-O0', '-fsanitize=address,undefined', '-fno-sanitize-recover=all']),
                     '-Icpp',
                     'tests/run_tool_json.cpp',
                     '-o',
@@ -132,7 +132,9 @@ const checkScenarios = (binary: string) => {
             '200 € щокварталу',
             '€200 тис.',
             '200 гривень',
-            '200 € щомісяця', '200 € щомісячних', 'ПС5 за 200 €',
+            '200 € щомісяця',
+            '200 € щомісячних',
+            'ПС5 за 200 €',
             'Накопичити 200 € до серпня',
             'Накопичити 200 € за 12 місяців',
             'Скільки місяців потрібно, щоб накопичити 200 €?',
@@ -167,37 +169,56 @@ const checkScenarios = (binary: string) => {
             '200 € durante 12 meses'
         ]
     };
-    const currencies = ['EUR','USD','GBP','CHF','UAH','CAD'];
+    const currencies = ['EUR', 'USD', 'GBP', 'CHF', 'UAH', 'CAD'];
     const examples = [
-        ...Object.values(questions).flat().map(question => ({ question,baseCurrency:'EUR',baseCurrencySymbol:'€' })),
-        ...currencies.flatMap(baseCurrency => Object.values(LanguageEnum).flatMap(language => {
-            const formatter = new Intl.NumberFormat(language, {style:'currency',currency:baseCurrency,currencyDisplay:'name',maximumFractionDigits:0});
-            return [1,2,5].map(count => ({question: formatter.format(count).replace(String(count),'200'), baseCurrency, baseCurrencySymbol:baseCurrency}));
-        })),
-        {question:'200 dólares de Singapur',baseCurrency:'USD',baseCurrencySymbol:'$'},
-        {question:'İ200?',baseCurrency:'EUR',baseCurrencySymbol:'İ'},
-        {question:'-ẞ200?',baseCurrency:'EUR',baseCurrencySymbol:'ẞ'},
-        {question:'200İ%',baseCurrency:'EUR',baseCurrencySymbol:'İ'},
-        {question:'200ẞ%',baseCurrency:'EUR',baseCurrencySymbol:'ẞ'}
+        ...Object.values(questions)
+            .flat()
+            .map(question => ({ question, baseCurrency: 'EUR', baseCurrencySymbol: '€' })),
+        ...currencies.flatMap(baseCurrency =>
+            Object.values(LanguageEnum).flatMap(language => {
+                const formatter = new Intl.NumberFormat(language, {
+                    style: 'currency',
+                    currency: baseCurrency,
+                    currencyDisplay: 'name',
+                    maximumFractionDigits: 0
+                });
+                return [1, 2, 5].map(count => ({
+                    question: formatter.format(count).replace(String(count), '200'),
+                    baseCurrency,
+                    baseCurrencySymbol: baseCurrency
+                }));
+            })
+        ),
+        { question: '200 dólares de Singapur', baseCurrency: 'USD', baseCurrencySymbol: '$' },
+        { question: 'İ200?', baseCurrency: 'EUR', baseCurrencySymbol: 'İ' },
+        { question: '-ẞ200?', baseCurrency: 'EUR', baseCurrencySymbol: 'ẞ' },
+        { question: '200İ%', baseCurrency: 'EUR', baseCurrencySymbol: 'İ' },
+        { question: '200ẞ%', baseCurrency: 'EUR', baseCurrencySymbol: 'ẞ' }
     ];
-    const cases = examples.flatMap(({question,baseCurrency,baseCurrencySymbol}) => {
-            const amount = (question.includes('000') ? 1000000 : 200) + Number(question.endsWith('.50')) / 2;
-            const ask = { question, baseCurrency, baseCurrencySymbol,currencyUnits:getFinanceCurrencyUnits(baseCurrency), clock: '2026-03-19' };
+    const cases = examples.flatMap(({ question, baseCurrency, baseCurrencySymbol }) => {
+        const amount = (question.includes('000') ? 1000000 : 200) + Number(question.endsWith('.50')) / 2;
+        const ask = {
+            question,
+            baseCurrency,
+            baseCurrencySymbol,
+            currencyUnits: getFinanceCurrencyUnits(baseCurrency),
+            clock: '2026-03-19'
+        };
 
-            return [
-                { tool: FinanceChatToolEnum.MONEY_CHECK, input: { price: amount } },
-                { tool: FinanceChatToolEnum.MONEY_CHECK, input: {} },
-                { tool: FinanceChatToolEnum.SAVINGS_PLAN, input: { target: amount } },
-                { tool: FinanceChatToolEnum.SAVINGS_PLAN, input: { target: amount, months: 12 } }
-            ].map(request => ({ ...request, ...ask }));
-        });
+        return [
+            { tool: FinanceChatToolEnum.MONEY_CHECK, input: { price: amount } },
+            { tool: FinanceChatToolEnum.MONEY_CHECK, input: {} },
+            { tool: FinanceChatToolEnum.SAVINGS_PLAN, input: { target: amount } },
+            { tool: FinanceChatToolEnum.SAVINGS_PLAN, input: { target: amount, months: 12 } }
+        ].map(request => ({ ...request, ...ask }));
+    });
     const output = spawnSync(binary, ['--scenario'], { input: [...cases.map(item => encode(item)), ''].join('\n'), encoding: 'utf8' });
     expect(output.status).toBe(0);
     const answers = output.stdout.trim().split('\n');
     expect(answers).toHaveLength(cases.length);
     return cases.flatMap((item, index) =>
-            Number(hasSupportedFinanceScenario(item.tool, item.input, item)) === Number(answers[index]) ? [] : [index]
-        );
+        Number(hasSupportedFinanceScenario(item.tool, item.input, item)) === Number(answers[index]) ? [] : [index]
+    );
 };
 
 const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit: number) => number) => {
@@ -230,7 +251,7 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
     return [
         ...Object.values(FinanceChatToolEnum).map(tool => call(tool)),
         ...groups.map(groupBy => call('SPENDING_SUMMARY', { groupBy, period: 'THIS_YEAR' })),
-        ...['Joint','Closed','Guest','Lending','Borrowing'].map(filter => call('SPENDING_SUMMARY', { filter })),
+        ...['Joint', 'Closed', 'Guest', 'Lending', 'Borrowing'].map(filter => call('SPENDING_SUMMARY', { filter })),
         ...filters.map(filter => call('SPENDING_SUMMARY', { filter })),
         ...periods.map(period => call('SPENDING_SUMMARY', { period, groupBy: groups[random(4)] })),
         ...['Festival', 'Future', 'Ended'].map(budget => call('BUDGET_STATUS', { budget })),
@@ -239,7 +260,9 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
         call('SPENDING_SUMMARY', { period: range, filter: 'MiXeD Markt 🛒' }),
         call('SPENDING_SUMMARY', { period: range, groupBy: 'TAG', kind: 'INCOME' }),
         call('SPENDING_SUMMARY', { period: range, filter: 'Groceries and meals' }),
-        ...['αθήνα șț ẃ','écor','Straße', 'L’Atelier', 'żółć šž'].map(filter => call('SPENDING_SUMMARY', { groupBy: 'MERCHANT', filter })),
+        ...['αθήνα șț ẃ', 'écor', 'Straße', 'L’Atelier', 'żółć šž'].map(filter =>
+            call('SPENDING_SUMMARY', { groupBy: 'MERCHANT', filter })
+        ),
         call('SPENDING_SUMMARY', { period: range, filter: 'Food' }),
         call('COMPARE_PERIODS', { period: range, previousPeriod: periods[random(periods.length)] }),
         call('SPENDING_SUMMARY', { period: { from: today, to: format(addDays(clock, 1), 'yyyy-MM-dd') } }),
@@ -269,7 +292,9 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
         call('UNKNOWN'),
         call('SPENDING_TREND', {}, 'History', { kind: FinanceInsightKindEnum.HISTORY, today }),
         call('SPENDING_SUMMARY', { filter: 'Food' }, 'Cut', { kind: FinanceInsightKindEnum.CUT, today, percent: 25 }),
-        ...['restaurant', 'ресторанах','restaurante'].map(filter => call('SPENDING_SUMMARY', {period:'THIS_MONTH',filter},'Cut',{kind:FinanceInsightKindEnum.CUT,today,percent:50})),
+        ...['restaurant', 'ресторанах', 'restaurante'].map(filter =>
+            call('SPENDING_SUMMARY', { period: 'THIS_MONTH', filter }, 'Cut', { kind: FinanceInsightKindEnum.CUT, today, percent: 50 })
+        ),
         ...([FinanceInsightKindEnum.CHANGE, FinanceInsightKindEnum.NOTABLE] as const).map(kind =>
             call('COMPARE_PERIODS', {}, 'Compare', { kind, today })
         )
@@ -330,9 +355,9 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     if (seed === 0) {
         const before = yield* Db.totalChanges;
         const primaryOnly = new Proxy(yield* Db, {
-            get: (database, key) => key === '$replicas' ? [] : Reflect.get(database,key)
+            get: (database, key) => (key === '$replicas' ? [] : Reflect.get(database, key))
         });
-        expect(yield* Db.readTransaction(Db.totalChanges).pipe(Effect.provideService(Db,primaryOnly))).toBe(before);
+        expect(yield* Db.readTransaction(Db.totalChanges).pipe(Effect.provideService(Db, primaryOnly))).toBe(before);
         expect(yield* households.snapshot(clock, null)).toBeNull();
         expect(yield* Db.totalChanges).toBe(before);
     }
@@ -481,7 +506,7 @@ it.effect(
                     failures.push(encode({ seed, index, tool: request.action.tool, insight: request.context.insight?.kind, differences }));
                 }
             }
-            expect({ failures,scenarios: checkScenarios(binary) }).toEqual({failures:[],scenarios:[]});
+            expect({ failures, scenarios: checkScenarios(binary) }).toEqual({ failures: [], scenarios: [] });
         }).pipe(Effect.scoped),
     180000
 );

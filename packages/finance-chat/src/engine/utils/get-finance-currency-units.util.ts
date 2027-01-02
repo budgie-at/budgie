@@ -13,7 +13,8 @@ const localizedUnits = (currency: string, language: LanguageEnum, currencyDispla
     );
 };
 
-export const getFinanceCurrencyUnits = (currency: string) => Object.values(LanguageEnum).flatMap(language => [
-    ...localizedUnits(currency, language, 'symbol'),
-    ...localizedUnits(currency, language, 'name')
-]);
+export const getFinanceCurrencyUnits = (currency: string) =>
+    Object.values(LanguageEnum).flatMap(language => [
+        ...localizedUnits(currency, language, 'symbol'),
+        ...localizedUnits(currency, language, 'name')
+    ]);

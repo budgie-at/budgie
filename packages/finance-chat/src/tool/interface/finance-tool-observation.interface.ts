@@ -4,10 +4,7 @@ import type { FinanceInsightRequestType } from '../../engine/interface/finance-i
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { LanguageEnum } from '@budgie/contracts';
 
-export interface FinanceToolObservationInterface extends Pick<
-    FinanceChatAskInterface,
-    'question' | 'baseCurrency' | 'baseCurrencySymbol'
-> {
+export interface FinanceToolObservationInterface extends Pick<FinanceChatAskInterface, 'question' | 'baseCurrency' | 'baseCurrencySymbol'> {
     readonly clock: Date;
     readonly language: LanguageEnum | null;
     readonly direct: boolean;

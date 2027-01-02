@@ -131,22 +131,29 @@ describe('finance engine shadow', () => {
             const steps: string[] = [];
             const engine = yield* FinanceEngineService.make.pipe(
                 Effect.provide([
-                    Layer.succeed(FinanceEngineNative, () => Effect.gen(function* () {
-                        yield* Effect.yieldNow;
-                        steps.push('compare');
+                    Layer.succeed(FinanceEngineNative, () =>
+                        Effect.gen(function* () {
+                            yield* Effect.yieldNow;
+                            steps.push('compare');
 
-                        return '{}';
-                    })),
-                    Layer.succeed(FinanceHouseholdService, { snapshot: () => Effect.sync(() => {
-                        steps.push('snapshot');
+                            return '{}';
+                        })
+                    ),
+                    Layer.succeed(FinanceHouseholdService, {
+                        snapshot: () =>
+                            Effect.sync(() => {
+                                steps.push('snapshot');
 
-                        return household;
-                    }) })
+                                return household;
+                            })
+                    })
                 ])
             );
 
-            yield* Effect.all([engine.compareTool(call),engine.compareTool({...call,question:'Funds?'})],{concurrency:'unbounded'});
-            expect(steps).toEqual(['snapshot','compare','snapshot','compare']);
+            yield* Effect.all([engine.compareTool(call), engine.compareTool({ ...call, question: 'Funds?' })], {
+                concurrency: 'unbounded'
+            });
+            expect(steps).toEqual(['snapshot', 'compare', 'snapshot', 'compare']);
         }).pipe(Effect.provide(inertDbLayer))
     );
 

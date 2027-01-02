@@ -16,7 +16,12 @@ import { isDefined, isRecord, isString } from '@rnw-community/shared';
 import { isFinanceChatTool } from '../type-guard/is-finance-chat-tool.type-guard';
 
 import type { FinanceHousehold } from '../interface/finance-household.type';
-import type { FinanceChatVisual, FinanceChatVisualAmountInterface, FinanceToolObservationInterface, FinanceToolResultInterface } from '@budgie/finance-chat';
+import type {
+    FinanceChatVisual,
+    FinanceChatVisualAmountInterface,
+    FinanceToolObservationInterface,
+    FinanceToolResultInterface
+} from '@budgie/finance-chat';
 
 const errors = new Set([
     'FILTER_NOT_FOUND',
@@ -89,7 +94,7 @@ const scope = (result: FinanceToolResultInterface) => {
         };
     }
 
-    return isDefined(insightScope) ? { insightScope: {...insightScope} } : {};
+    return isDefined(insightScope) ? { insightScope: { ...insightScope } } : {};
 };
 
 const amountRow = ({ dueDate, ...row }: FinanceChatVisualAmountInterface) => ({
@@ -105,7 +110,7 @@ const chart = (visual: FinanceChatVisual): Schema.JsonObject => {
             return { ...visual, months: visual.months.map(month => ({ ...month })) };
         case FinanceChatVisualKindEnum.AMOUNTS: {
             const { rows, other, ...details } = visual;
-            return { ...details, rows: rows.map(amountRow), ...(isDefined(other) && {other: amountRow(other)}) };
+            return { ...details, rows: rows.map(amountRow), ...(isDefined(other) && { other: amountRow(other) }) };
         }
     }
 };
@@ -180,7 +185,10 @@ export const prepareFinanceComparison = (observation: FinanceToolObservationInte
                 question,
                 baseCurrency,
                 baseCurrencySymbol: baseCurrencySymbol ?? null,
-                ...(!direct && isFinanceChatTool(tool) && (tool === FinanceChatToolEnum.MONEY_CHECK || tool === FinanceChatToolEnum.SAVINGS_PLAN) && /^[a-z]{3}$/iu.test(baseCurrency) && { currencyUnits: getFinanceCurrencyUnits(baseCurrency) }),
+                ...(!direct &&
+                    isFinanceChatTool(tool) &&
+                    (tool === FinanceChatToolEnum.MONEY_CHECK || tool === FinanceChatToolEnum.SAVINGS_PLAN) &&
+                    /^[a-z]{3}$/iu.test(baseCurrency) && { currencyUnits: getFinanceCurrencyUnits(baseCurrency) }),
                 clock: format(clock, "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
                 insight,
                 direct

@@ -239,9 +239,14 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 (yield* instrumentRepository.findById(settings.defaultInstrumentId ?? DEFAULT_INSTRUMENT.id)) ?? DEFAULT_INSTRUMENT;
             const locale = language ?? settings.language;
             const accounts = yield* balances.accounts(base.id);
-            const searchableAccounts = new Set((yield* Db.query(db =>
-                db.select({id:AccountEntityTable.id}).from(AccountEntityTable).where(and(isOwnRow(AccountEntityTable),isNull(AccountEntityTable.parentId),isNull(AccountEntityTable.deletedAt)))
-            )).map(account=>account.id));
+            const searchableAccounts = new Set(
+                (yield* Db.query(db =>
+                    db
+                        .select({ id: AccountEntityTable.id })
+                        .from(AccountEntityTable)
+                        .where(and(isOwnRow(AccountEntityTable), isNull(AccountEntityTable.parentId), isNull(AccountEntityTable.deletedAt)))
+                )).map(account => account.id)
+            );
             const categories = yield* Db.query(db =>
                 db
                     .select({
