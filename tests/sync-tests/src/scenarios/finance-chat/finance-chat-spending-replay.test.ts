@@ -15,6 +15,7 @@ import { RecurringService } from '@budgie/recurring';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+import * as Ref from 'effect/Ref';
 import * as Stream from 'effect/Stream';
 
 import {
@@ -24,11 +25,21 @@ import {
     earn,
     financeToolTestLayer,
     freezeDateClock,
+    juneAt,
+    runRefundScenario,
     seed,
     seedEuroHryvniaAccounts,
     spend,
     toFieldRecord
 } from '../../harness';
+
+import { replayLayer, runReplay } from './run-finance-replay';
+import { verifyAmounts } from './score-finance-replay';
+
+const profiles = [
+    { name: 'Apple', profile: APPLE_FOUNDATION_FINANCE_CHAT_PROFILE },
+    { name: 'Budgie Lite', profile: BUDGIE_LITE_FINANCE_CHAT_PROFILE }
+];
 
 const SUBSCRIPTIONS_ID = 23;
 const TRAVEL_ID = 29;
@@ -151,10 +162,7 @@ const questions = [
 describe('Ask Budgie spending replay', () => {
     freezeDateClock(FINANCE_NOW);
 
-    it.effect.each([
-        { name: 'Apple', profile: APPLE_FOUNDATION_FINANCE_CHAT_PROFILE },
-        { name: 'Budgie Lite', profile: BUDGIE_LITE_FINANCE_CHAT_PROFILE }
-    ])('answers from SQLite without generation for %s', ({ profile }) => {
+    it.effect.each(profiles)('answers from SQLite without generation for %s', ({ profile }) => {
         const model = Layer.succeed(FinanceChatModel, {
             profile: Effect.succeed(profile),
             countTokens: text => Effect.succeed(estimateFinanceChatTokens(text)),
@@ -214,13 +222,75 @@ describe('Ask Budgie spending replay', () => {
             });
 
             const april = yield* ask('And the month before?', FinanceChatToolEnum.SPENDING_SUMMARY, [
-                { question, answer: may.text, spendingScope: may.sources[0].spendingScope }
+                { question, spendingScope: may.sources[0].spendingScope }
             ]);
 
             expect(april.text).toContain('€190.00');
             expect(april.sources[0]).toMatchObject({ resolvedNames: ['Restaurants'], resolvedPeriod: '2026-04-01..2026-04-30' });
         }).pipe(Effect.provide(financeToolTestLayer(serviceLayer)));
     });
+
+    for (const { name, profile } of profiles) {
+        it.effect(
+            `scores the multilingual SQLite replay for ${name}`,
+            () => Effect.gen(function* () {
+                const calls = yield* Ref.make(0);
+                const failures = yield* seedSpendingReplay().pipe(
+                    Effect.andThen(runReplay(name, calls)),
+                    Effect.provide(replayLayer(profile, calls))
+                );
+
+                expect(failures).toEqual([]);
+            }),
+            60_000
+        );
+
+        it.effect(`accounts for changing income, refunds and incomplete valuation for ${name}`, () => Effect.gen(function* () {
+            const calls = yield* Ref.make(0);
+
+            yield* Effect.gen(function* () {
+                const service = yield* FinanceChatService;
+                const ask = Effect.fnUntraced(function* () {
+                    const events = yield* Stream.runCollect(service.ask({
+                        question: 'Why am I saving less this month?', history: [], today: '2026-06-15', baseCurrency: 'USD'
+                    }));
+                    const final = events.at(-1);
+
+                    if (final?.type !== FinanceChatEventEnum.ANSWER_DONE) {
+                        return yield* Effect.die('Expected a direct savings comparison');
+                    }
+
+                    expect(yield* Ref.get(calls)).toBe(0);
+
+                    return final;
+                });
+                const { account } = yield* runRefundScenario({
+                    expenseAmount: convertToMicroUnits(100), refundAmounts: [convertToMicroUnits(40)], expenseOperatedAt: juneAt(10)
+                });
+                yield* earn(account.id, 50, 'Salary', juneAt(1));
+
+                const missing = yield* ask();
+                expect(missing.sources).toEqual([]);
+                expect(missing.text).toContain('No comparison possible');
+                verifyAmounts(missing.text, []);
+
+                yield* earn(account.id, 100, 'Salary', new Date(2026, 4, 1, 12));
+                const deficit = yield* ask();
+                expect(deficit.sources).toMatchObject([{
+                    tool: FinanceChatToolEnum.COMPARE_PERIODS, resolvedPeriod: '2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15'
+                }]);
+                verifyAmounts(deficit.text, ['-$110.00', '-$10.00', '+$100.00', '-$50.00', '+$60.00', '+$60.00']);
+
+                const instrument = yield* seed.instrument({ code: 'XTS', name: 'Unvalued', symbol: 'X' });
+                const foreign = yield* seed.account({ instrumentId: instrument.id });
+                yield* spend(foreign.id, 75, 'Taxi', juneAt(12));
+                const incomplete = yield* ask();
+                expect(incomplete.sources).toEqual([]);
+                expect(incomplete.text).toContain('could not be valued');
+                verifyAmounts(incomplete.text, []);
+            }).pipe(Effect.provide(replayLayer(profile, calls)));
+        }));
+    }
 
     it.effect('averages completed grocery months and keeps genuinely duplicate categories ambiguous', () =>
         Effect.gen(function* () {
