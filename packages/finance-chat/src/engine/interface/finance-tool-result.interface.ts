@@ -1,10 +1,10 @@
 import type { FinanceChatVisual } from './finance-chat-visual.type';
-import type { FinanceSpendingScopeInterface } from './finance-spending-scope.interface';
+import type { FinanceChatScope } from './finance-chat-scope.type';
 import type { FinanceToolFieldInterface } from './finance-tool-field.interface';
 import type { BudgetPaceStatusEnum } from '@budgie/budget';
 import type { DateRangeInterface } from '@budgie/contracts';
 
-export interface FinanceToolResultInterface {
+export type FinanceToolResultInterface = FinanceChatScope & {
     readonly budgetPace?: BudgetPaceStatusEnum;
     readonly topCategoryShare?: number;
     readonly summary: readonly FinanceToolFieldInterface[];
@@ -14,5 +14,5 @@ export interface FinanceToolResultInterface {
     readonly resolvedNames: readonly string[];
     readonly note: string | null;
     readonly visual: FinanceChatVisual | null;
-    readonly spendingScope?: FinanceSpendingScopeInterface;
-}
+    readonly insightText?: string;
+};
