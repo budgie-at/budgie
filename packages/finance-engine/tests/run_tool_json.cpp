@@ -21,7 +21,7 @@ int check_golden() {
         ++count;
     }
     std::cout << count << " golden rows passed\n";
-    return count == 715 && std::cin.eof() ? 0 : 1;
+    return count == 716 && std::cin.eof() ? 0 : 1;
 }
 
 int main(int argc, char **argv) {

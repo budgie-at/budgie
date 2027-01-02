@@ -125,7 +125,11 @@ inline Json history(Json result, const Household &h, const vector<Line> &lines, 
     }
     auto ratio = [](double n) {
         std::ostringstream s;
-        s << std::fixed << std::setprecision(1) << std::max(n, 0.);
+        n = std::max(n, 0.);
+        if (std::fmod(n, 1.) == .25)
+            s << std::fixed << std::setprecision(0) << std::floor(n) << ".3";
+        else
+            s << std::fixed << std::setprecision(1) << n;
         return s.str();
     };
     result["runway_scope"] = Json::str(h.runway_crypto ? "active owned bank, cash and crypto accounts"
