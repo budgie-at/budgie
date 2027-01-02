@@ -86,12 +86,19 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
             const isMergedElsewhere = after.has(mergeParentProperty) && isReferenceChanged(mergeParentProperty);
             const isAccountEdited = accountColumns.some(column => editedColumns.includes(column));
             const isMoneyOvertaken = ['fromAccountId', 'toAccountId'].some(isReferenceChanged) || (isMergedElsewhere && isAccountEdited);
-            const isSeparateMove =
+            const isEntryEdit =
+                !isAccountEdited &&
+                !editedColumns.some(column => [mergeParentColumn, 'type', 'exchange_rate'].includes(column)) &&
+                !isDefined(unit.decoded.rows[0].values['deletedAt']) &&
+                ['type', 'exchangeRate'].every(
+                    property => base.decoded.rows[0].values[property] === unit.decoded.rows[0].values[property]
+                ) &&
+                base.decoded.rows.some(row => row.tableName === 'transaction_entries');
+            const keepEntries =
                 isMoneyOvertaken &&
-                !isMergedElsewhere &&
                 recordType === SyncRecordTypeEnum.TRANSACTION &&
                 editedColumns.includes('transaction_entries') &&
-                (yield* entryApplyService.canKeepAccountMove(unit.decoded, sourceLocalId));
+                (isEntryEdit || (!isMergedElsewhere && (yield* entryApplyService.canKeepAccountMove(unit.decoded, sourceLocalId))));
             const isKeptPrivate =
                 recordType === SyncRecordTypeEnum.RULE &&
                 syncZone === HOUSEHOLD_SYNC_ZONE &&
@@ -110,7 +117,7 @@ export class SyncZoneMoveService extends Context.Service<SyncZoneMoveService>()(
                             !(isKeptPrivate && column === 'rule_actions') &&
                             (!isMoneyOvertaken ||
                                 ['title', 'comment'].includes(column) ||
-                                (isSeparateMove && column === 'transaction_entries'))
+                                (keepEntries && column === 'transaction_entries'))
                     )
                 )
             });

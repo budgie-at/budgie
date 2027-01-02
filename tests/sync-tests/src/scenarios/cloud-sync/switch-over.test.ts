@@ -5,6 +5,7 @@ import {
     ICloudErrorCode,
     ICloudSyncScope
 } from '@budgie/cloud-sync';
+import { HOUSEHOLD_SYNC_ZONE, MOVED_ENTRIES_SYNC_ZONE } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
@@ -17,6 +18,10 @@ import type { CloudPhone } from '../../harness/cloud/cloud-phones';
 import type { FakeICloud } from '../../harness/cloud/fake-icloud';
 
 const TOO_LONG = `UPDATE transactions SET comment = hex(zeroblob(475000)) WHERE external_id = 'a1-expense'`;
+
+const HELD_EDITS = `sync_record WHERE sync_zone = '${MOVED_ENTRIES_SYNC_ZONE}'`;
+const HOLD_EDIT = `INSERT INTO sync_record (sync_zone, sync_id, record_type, payload)
+    VALUES ('${MOVED_ENTRIES_SYNC_ZONE}', 'held', '${MOVED_ENTRIES_SYNC_ZONE}', '{"destination":"${HOUSEHOLD_SYNC_ZONE}","awaited":1}')`;
 
 const readSwitchRecord = (cloud: FakeICloud) => `${cloud.find('_a', 'switch-v3')?.records.get('switch')?.fields['doc']}`;
 
@@ -402,9 +407,36 @@ it.effect('a phone claims nothing while old records wait, and takes a finished z
         expect(yield* phone.zoneLabel).toBe('Personal');
 
         yield* phone.run(`DELETE FROM sync_pending`);
+        yield* settlePhones(cloud, [phone]);
+        expect(readSwitchRecord(cloud)).toContain('"isDone":true');
+
+        cloud.purge('_a', 'Household');
+        yield* tablet.run(HOLD_EDIT);
+        yield* tablet.sync;
         yield* settlePhones(cloud, phones);
         yield* expectSwitched(cloud, phones);
+        expect(tablet.calls.safetyCopies).toBe(1);
         yield* tablet.expectCount('sync_pending', 0);
+        yield* tablet.expectCount(HELD_EDITS, 0);
+    })
+);
+
+it.effect('a local switch waits until the phone can check the destination of a held edit', () =>
+    Effect.gen(function* () {
+        const { cloud, phones } = yield* openOldPhones(['a1']);
+        const [phone] = phones;
+
+        cloud.purge('_a', 'Household');
+        yield* phone.run(HOLD_EDIT);
+        yield* phone.sync;
+        expect(yield* phone.zoneLabel).toBe('Personal');
+        yield* phone.expectCount(HELD_EDITS, 1);
+        expect(cloud.find('_a', 'switch-v3')).toBeUndefined();
+
+        cloud.ensure('_a', 'Household');
+        yield* settlePhones(cloud, phones);
+        yield* phone.expectCount(HELD_EDITS, 0);
+        yield* expectSwitched(cloud, phones);
     })
 );
 

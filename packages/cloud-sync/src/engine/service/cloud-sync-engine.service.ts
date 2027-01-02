@@ -450,10 +450,12 @@ export class CloudSyncEngineService extends Context.Service<CloudSyncEngineServi
                     yield* recoverZoneUnlocked();
                 } else if (isNotEmptyArray(personalDeletions)) {
                     yield* stopEngineUnlocked();
-                    yield* settingsRepository.update({ cloudSyncEnabled: false });
-
+                    const disableSync = settingsRepository.update({ cloudSyncEnabled: false });
                     if (state.isSwitched()) {
+                        yield* disableSync;
                         yield* forgetZoneUnlocked();
+                    } else {
+                        yield* Db.transaction(Effect.andThen(resetRepository.clearMovedEntries, disableSync));
                     }
                 }
 

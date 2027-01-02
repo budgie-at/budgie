@@ -368,6 +368,7 @@ export class HouseholdZoneMoveService extends Context.Service<HouseholdZoneMoveS
 
         return {
             moveAccounts,
+            ensureCategory: (id: number, zone: string, memo: LabeledMemoType) => ensureLabeled('categories', id, zone, memo),
             alignMovedAccounts: Effect.fn('HouseholdZoneMoveService.alignMovedAccounts')(function* (
                 moved: Effect.Success<ReturnType<typeof moveAccounts>> | null
             ) {

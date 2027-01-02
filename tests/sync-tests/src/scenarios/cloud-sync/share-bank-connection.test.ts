@@ -1,29 +1,18 @@
-import { makeTestDbLayer } from '@budgie-at/test-kit';
 import { HouseholdShareService, SyncApplyService } from '@budgie/cloud-sync';
-import { HOUSEHOLD_SYNC_ZONE, Db, ExternalSourceEnum, PERSONAL_SYNC_ZONE, RuleActionTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, ExternalSourceEnum, PERSONAL_SYNC_ZONE, RuleActionTypeEnum } from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
-import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
-import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 
-import {
-    expectLedgers,
-    onShareDevice,
-    pullHousehold,
-    shareAndUpload,
-    shareDevices,
-    startHousehold,
-    testDb,
-    uploadDevice
-} from '../../harness';
+import { expectLedgers, onShareDevice, pullHousehold, shareAndUpload, shareDevices, testDb, uploadDevice } from '../../harness';
 import { drainOutbox, onDevice } from '../../harness/cloud/apply-harness';
-import { AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { AMOUNT, editsOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
-import { prepareDevice, pullAll, pullZones, queryRows, syncBoth } from '../../harness/cloud/share-harness';
+import { pullAll, pullZones, queryRows, syncBoth } from '../../harness/cloud/share-harness';
+import { startHouseholdWithMember } from '../../harness/cloud/share-tests-shared';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
-import type { DB } from '@budgie/contracts';
+import type { DB, Db } from '@budgie/contracts';
 
 const TOKEN = '{"sessionId":"private-session","applicationId":"private-application"}';
 const HISTORY = 'private-history';
@@ -42,11 +31,8 @@ const TITLES = `SELECT title AS value FROM accounts WHERE sync_zone = '${HOUSEHO
 const toJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 const start = Effect.gen(function* () {
-    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
-    const memberDb = Context.get(yield* Layer.build(makeTestDbLayer(null)), Db);
-    const [phone, tablet, member] = [testDb, deviceB, memberDb].map(database => ({ ...editsOf(database), ...readsOf(database) }));
+    const { deviceB, clouds, memberDb, phone, tablet, member } = yield* startHouseholdWithMember;
 
-    yield* prepareDevice(memberDb, SyncZoneRoleEnum.PARTICIPANT);
     clouds.personal.isStrict = true;
     clouds.household.isStrict = true;
     yield* phone.seed.accountPair();

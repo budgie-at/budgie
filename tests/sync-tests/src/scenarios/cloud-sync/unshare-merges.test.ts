@@ -625,7 +625,7 @@ describe('cloud-sync/un-sharing accounts of a merge', () => {
                     yield* exchange;
                     yield* phone.save('top-up', { amounts: [7, 7] }, 60);
                     yield* replaceOnTablet(replaced);
-                    const amount = 'order' in delivery ? AMOUNT : EDITED_AMOUNT;
+                    const amount = shared.length === 1 && 'order' in delivery ? AMOUNT : EDITED_AMOUNT;
 
                     yield* phone.expectState({
                         balances: [-amount, amount],

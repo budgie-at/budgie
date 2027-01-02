@@ -1,0 +1,1 @@
+export const MOVED_ENTRIES_SYNC_ZONE = 'MOVED_ENTRIES';

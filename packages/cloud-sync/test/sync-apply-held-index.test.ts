@@ -20,6 +20,7 @@ import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
 import { SyncDerivedMatcherService } from '../src/apply/service/sync-derived-matcher.service';
 import { SyncEntryApplyService } from '../src/apply/service/sync-entry-apply.service';
+import { SyncEntryEditService } from '../src/apply/service/sync-entry-edit.service';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { SyncZoneMoveService } from '../src/apply/service/sync-zone-move.service';
 import { SYNC_RECORD_SCHEMA_VERSION } from '../src/mapping/constant/sync-record-schema-version.constant';
@@ -165,22 +166,16 @@ const makeApplyHarness = (options: HarnessOptions) => {
             })
     });
 
+    const leavingLayer = Layer.mock(SyncLeavingAccountRepository, {});
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([
-            applyRepoLayer,
-            pendingRepoLayer,
-            Layer.mock(SyncLeavingAccountRepository, {}),
-            outboxLayer,
-            recordRepoLayer,
-            unitServiceLayer,
-            zoneMoveLayer
-        ])
+        Layer.provide([applyRepoLayer, pendingRepoLayer, leavingLayer, outboxLayer, recordRepoLayer, unitServiceLayer, zoneMoveLayer])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
                 applyRepoLayer,
                 pendingRepoLayer,
+                leavingLayer,
                 applyStateLayer,
                 outboxLayer,
                 recordRepoLayer,
@@ -189,6 +184,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 passLayer,
                 Layer.mock(SyncChildApplyService, {}),
                 Layer.mock(SyncEntryApplyService, { findMergeName: () => null, isSharedTransfer: () => false }),
+                Layer.mock(SyncEntryEditService, {}),
                 Layer.mock(SyncMergeService, {
                     isGenerated: () => false,
                     endMerges: () => Effect.succeed([]),

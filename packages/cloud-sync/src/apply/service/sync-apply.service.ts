@@ -9,7 +9,9 @@ import {
 } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
+import * as Equal from 'effect/Equal';
 import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
@@ -22,10 +24,12 @@ import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-defi
 import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncReferenceKindEnum } from '../../mapping/enum/sync-reference-kind.enum';
 import { SyncOutboxRepository } from '../../outbox/repository/sync-outbox.repository';
+import { SYNC_AWAITED_MISSING_RECORD_TYPE } from '../constant/sync-awaited.constant';
 import { SYNC_JSON_UNKNOWN_SCHEMA } from '../constant/sync-json-unknown-schema.constant';
 import { SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE } from '../constant/sync-schema-paused.constant';
 import { SYNC_WAKE_LIMIT } from '../constant/sync-wake-limit.constant';
 import { SyncApplyRepository } from '../repository/sync-apply.repository';
+import { SyncLeavingAccountRepository } from '../repository/sync-leaving-account.repository';
 import { SyncPendingRepository } from '../repository/sync-pending.repository';
 import { getSyncItemKey } from '../utils/get-sync-item-key.util';
 import { omitStaleMovedTo } from '../utils/omit-stale-moved-to.util';
@@ -40,8 +44,10 @@ import { SyncApplyPassService } from './sync-apply-pass.service';
 import { SyncChildApplyService } from './sync-child-apply.service';
 import { SyncDerivedMatcherService } from './sync-derived-matcher.service';
 import { SyncEntryApplyService } from './sync-entry-apply.service';
+import { SyncEntryEditService } from './sync-entry-edit.service';
 import { SyncMergeService } from './sync-merge.service';
 
+import type { CloudSyncEnvelopeInterface } from '../../engine/interface/cloud-sync-envelope.interface';
 import type { SyncRecordDefinitionInterface } from '../../mapping/interface/sync-record-definition.interface';
 import type { SyncApplyBatchInterface } from '../interface/sync-apply-batch.interface';
 import type { SyncApplyItemInterface } from '../interface/sync-apply-item.interface';
@@ -55,6 +61,7 @@ import type { SyncRecordCreateEntityInterface } from '@budgie/contracts';
 export class SyncApplyService extends Context.Service<SyncApplyService>()('@budgie/cloud-sync/SyncApplyService', {
     make: Effect.gen(function* () {
         const repository = yield* SyncApplyRepository;
+        const leaving = yield* SyncLeavingAccountRepository;
         const pendingRepository = yield* SyncPendingRepository;
         const applyStateRepository = yield* SyncApplyStateRepository;
         const outboxRepository = yield* SyncOutboxRepository;
@@ -65,6 +72,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
         const passService = yield* SyncApplyPassService;
         const mergeService = yield* SyncMergeService;
         const entryApplyService = yield* SyncEntryApplyService;
+        const entryEditService = yield* SyncEntryEditService;
 
         const definitionsByRecordType = new Map<string, SyncRecordDefinitionInterface>(
             Object.values(SYNC_RECORD_DEFINITIONS).map(definition => [definition.recordType, definition] as const)
@@ -72,26 +80,30 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
 
         const readZone = (raw: unknown): string => (isRecord(raw) && isString(raw['zone']) ? raw['zone'] : '');
 
-        const holdPaused = (
+        const holdRecord = (
             payload: string,
             systemFields: string | null,
-            record: Pick<SyncIncomingDeletionInterface, 'recordName' | 'recordType' | 'zone'>
+            record: Pick<SyncIncomingDeletionInterface, 'recordName' | 'recordType' | 'zone'>,
+            missingRecordType = SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE
         ) =>
             pendingRepository.addPending({
                 syncZone: record.zone,
                 syncId: record.recordName,
                 recordType: record.recordType,
-                missingRecordType: SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE,
+                missingRecordType,
                 missingSyncId: record.zone,
                 systemFields,
                 payload
             });
 
-        const holdPausedDeletion = Effect.fnUntraced(function* (deletion: SyncIncomingDeletionInterface) {
+        const holdDeletion = Effect.fnUntraced(function* (
+            deletion: SyncIncomingDeletionInterface,
+            missingRecordType: string = SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE
+        ) {
             const { zone, recordName, recordType } = deletion;
             const payload = yield* stringifySyncJson({ deletion: true, recordType, recordName, zone });
 
-            yield* holdPaused(payload, null, deletion);
+            yield* holdRecord(payload, null, deletion, missingRecordType);
         });
 
         const trackReplayed = Effect.fnUntraced(function* (items: readonly SyncApplyItemInterface[], tracker: SyncApplyTracker) {
@@ -143,7 +155,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                         pausedZones.add(zone);
                         const payload = yield* stringifySyncJson(incoming.record);
 
-                        yield* holdPaused(payload, incoming.systemFields, {
+                        yield* holdRecord(payload, incoming.systemFields, {
                             recordType: error.recordType,
                             recordName: error.recordName,
                             zone
@@ -155,7 +167,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                     const item = decodedResult.success;
 
                     if (pausedZones.has(item.decoded.zone)) {
-                        yield* holdPaused(item.envelopeJson, item.systemFields, item.decoded);
+                        yield* holdRecord(item.envelopeJson, item.systemFields, item.decoded);
                     } else {
                         decodedItems.push(item);
                     }
@@ -260,6 +272,10 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 return;
             }
 
+            if (tableName === 'transactions' || tableName === 'accounts') {
+                yield* entryEditService.holdEdits(tableName, row.localRowId);
+            }
+
             if (tableName === 'transactions') {
                 const { accountIds, outerIds, sourceIds } = yield* mergeService.release(row.localRowId, recordName, zone);
 
@@ -302,7 +318,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             const { zone, recordName, recordType } = deletion;
 
             if (pausedZones.has(zone)) {
-                yield* holdPausedDeletion(deletion);
+                yield* holdDeletion(deletion);
                 tracker.skip();
 
                 return;
@@ -314,6 +330,18 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const tableName =
                     definition.recordType === SyncRecordTypeEnum.TRANSACTION_LEG ? 'transactions' : definition.parent.tableName;
                 const row = yield* repository.findRow(tableName, zone, recordName);
+
+                if (tableName === 'accounts' && isDefined(row) && zone === PERSONAL_SYNC_ZONE) {
+                    const movedIds = yield* mergeService.prepareAccountDeletion(row.localRowId, tracker.isFetching);
+
+                    if (!isDefined(movedIds)) {
+                        yield* holdDeletion(deletion, SYNC_AWAITED_MISSING_RECORD_TYPE);
+
+                        return;
+                    }
+
+                    tracker.addTransactionIds(movedIds);
+                }
 
                 if (!isDefined(row)) {
                     const stored = yield* recordRepository.find(zone, recordName);
@@ -334,7 +362,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const personalRow =
                     zone === HOUSEHOLD_SYNC_ZONE ? yield* repository.findRow(tableName, PERSONAL_SYNC_ZONE, recordName) : null;
 
-                if (isDefined(personalRow)) {
+                if (isDefined(personalRow) || (tableName === 'accounts' && zone === PERSONAL_SYNC_ZONE && !isDefined(row))) {
                     yield* recordRepository.upsert({ syncZone: zone, syncId: recordName, recordType: SYNC_DELETED_RECORD_TYPE });
                 }
             }
@@ -420,7 +448,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 const applied = yield* applyOnce({ records, deletions }, isFetching);
 
                 for (const { linkId, zone } of applied.result.ownerTransferRetries) {
-                    yield* holdPausedDeletion({ recordType: SyncRecordTypeEnum.TRANSACTION_LEG, recordName: linkId, zone });
+                    yield* holdDeletion({ recordType: SyncRecordTypeEnum.TRANSACTION_LEG, recordName: linkId, zone });
                 }
 
                 return applied;
@@ -469,9 +497,22 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             return yield* drainResolvable({ result, isCapped: true }, true);
         });
 
+        const editCursors = new Map<string, number>();
+        const isDelivered = Effect.fnUntraced(function* (record: CloudSyncEnvelopeInterface) {
+            const payload = yield* leaving.findDeliveredPayload(record.zone, record.recordName);
+            const stored = Option.getOrNull(Schema.decodeOption(SYNC_JSON_UNKNOWN_SCHEMA)(payload ?? ''));
+
+            return Equal.equals(stored, omitStaleMovedTo(record));
+        });
+
         const applyAwaited = Effect.fn('SyncApplyService.applyAwaited')(function* <E, R>(
             syncZones: readonly string[],
-            onApplied: (result: SyncApplyResultInterface) => Effect.Effect<void, E, R>
+            onApplied: (result: SyncApplyResultInterface) => Effect.Effect<void, E, R>,
+            readDestinations?: (
+                labels: readonly string[],
+                syncId: string,
+                isPersonalOnly: boolean
+            ) => Effect.Effect<readonly CloudSyncEnvelopeInterface[] | null>
         ) {
             yield* pendingRepository.awaitGoneMoves(syncZones);
 
@@ -486,6 +527,27 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
                 yield* onApplied(result);
                 afterId = rows[rows.length - 1].id;
                 rows = yield* pendingRepository.findAwaited(syncZones, afterId, lastId, SYNC_WAKE_LIMIT);
+            }
+
+            const cursor = syncZones.join('|');
+            const edits = yield* leaving.advanceEdits(syncZones, editCursors.get(cursor) ?? 0);
+
+            if (!isDefined(readDestinations)) {
+                return;
+            }
+
+            for (const edit of edits) {
+                editCursors.set(cursor, edit.id);
+                const { destination, isAccountDeleted, isPersonalOnly } = edit;
+                const labels = isAccountDeleted === 1 && isPersonalOnly === 0 ? [HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE] : [destination];
+                const live = yield* readDestinations(labels, edit.syncId, isPersonalOnly === 1);
+
+                if (!isDefined(live)) {
+                    break;
+                }
+                if ((yield* Effect.forEach(live, isDelivered)).every(Boolean)) {
+                    yield* leaving.discardEdit(edit.syncId, edit.payload);
+                }
             }
         });
 
@@ -514,6 +576,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
     static readonly layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide([
             SyncApplyRepository.layer,
+            SyncLeavingAccountRepository.layer,
             SyncPendingRepository.layer,
             SyncApplyStateRepository.layer,
             SyncOutboxRepository.layer,
@@ -522,6 +585,7 @@ export class SyncApplyService extends Context.Service<SyncApplyService>()('@budg
             SyncChildApplyService.layer,
             SyncApplyPassService.layer,
             SyncMergeService.layer,
+            SyncEntryEditService.layer,
             SyncEntryApplyService.layer
         ])
     );

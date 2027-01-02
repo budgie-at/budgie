@@ -1,12 +1,14 @@
 import { buildTestDb, makeTestDbLayer } from '@budgie-at/test-kit';
-import { PRECISION } from '@budgie/contracts';
+import { SyncApplyService, SyncOutboxRepository } from '@budgie/cloud-sync';
+import { PERSONAL_SYNC_ZONE, PRECISION, TransactionConsolidationTypeEnum } from '@budgie/contracts';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
-import * as Equal from 'effect/Equal';
 
+import { onDevice } from '../../harness/cloud/apply-harness';
 import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
-import { openDevice, ORDERS, startWith } from '../../harness/cloud/merge-devices';
-import { AMOUNT, editsOf } from '../../harness/cloud/merge-edits';
+import { openDevice, ORDERS, pair, PAIRED, REFUNDED, startWith } from '../../harness/cloud/merge-devices';
+import { AMOUNT, editsOf, entriesOf } from '../../harness/cloud/merge-edits';
+import { openRecord } from '../../harness/cloud/merge-records';
 
 import type { FakeCloudDeliveryOptionsInterface } from '../../harness/cloud/fake-cloud-delivery-options.interface';
 import type { Db } from '@budgie/contracts';
@@ -59,7 +61,7 @@ const shapes = [
         edit: (device: Device) => device.save('tx-expense', { amounts: [5, 4] }, 60),
         balances: ['mono-new:-10'],
         rate: 1,
-        kept: { balances: ['mono-new:-9'], rate: 1 }
+        kept: { balances: ['mono-new:-9'], rate: 1, amounts: [4 * PRECISION, 5 * PRECISION] }
     },
     {
         name: 'the amount of a transfer',
@@ -107,12 +109,146 @@ const expectOnAll = ({ phone, tablet, cloud, exchanged }: Devices, balances: rea
         yield* exchanged();
         yield* laptop.pull();
 
-        for (const device of [phone, tablet, laptop]) {
+        const all = [phone, tablet, laptop];
+
+        for (const device of all) {
             expect(yield* device.column<string>(NAMED_BALANCES)).toEqual(balances);
             yield* device.expectState({ pending: 0, outbox: [], hollow: 0, entriesOfDeleted: 0 });
             yield* device.matchesLedger;
         }
+
+        return all;
     });
+
+const pairAmounts = {
+    split: [4 * PRECISION, 6 * PRECISION],
+    'single amount': [7 * PRECISION],
+    'amount and remote category': [7 * PRECISION],
+    'single category': [AMOUNT],
+    'uploaded split amount': [4 * PRECISION, 5 * PRECISION]
+};
+
+const splitPair = (
+    isUploaded: boolean,
+    isNewAccount = false,
+    kind = TransactionConsolidationTypeEnum.TRANSFER_PAIR,
+    edit: keyof typeof pairAmounts = 'split'
+) =>
+    Effect.gen(function* () {
+        const devices = yield* strictly(isNewAccount ? pair : startPair);
+        const { phone, exchange } = devices;
+
+        yield* phone.consolidate;
+
+        if (kind !== TransactionConsolidationTypeEnum.TRANSFER_PAIR) {
+            yield* phone.run('UPDATE transactions SET consolidation_type = ? WHERE consolidation_type IS NOT NULL', kind);
+        }
+
+        const isRecategorized = edit === 'amount and remote category';
+        yield* edit === 'single category' || isRecategorized ? phone.seed.category('Custom') : Effect.void;
+        yield* isUploaded ? exchange : Effect.void;
+
+        if (edit === 'single amount' || isRecategorized) {
+            yield* phone.editAmount('tx-expense', 7 * PRECISION);
+        }
+        if (edit === 'single category' || isRecategorized) {
+            const editor = isRecategorized ? devices.tablet : phone;
+            yield* editor.edit(
+                `UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE title = 'Custom'), category_source = 'USER'
+                WHERE ${entriesOf('tx-expense')}`
+            );
+        } else if (edit !== 'single amount') {
+            yield* split(phone);
+            yield* phone.edit(
+                `UPDATE transaction_entries SET original_transaction_id = transaction_id,
+                    transaction_id = (SELECT id FROM transactions WHERE consolidation_type IS NOT NULL) WHERE sync_id LIKE 'split-%'`
+            );
+
+            if (edit === 'uploaded split amount') {
+                yield* exchange;
+                yield* devices.tablet.expectAmounts('tx-expense', pairAmounts.split);
+                yield* phone.edit(
+                    `UPDATE transaction_entries SET amount = ? WHERE ${entriesOf('tx-expense')} AND amount = ?`,
+                    5 * PRECISION,
+                    6 * PRECISION
+                );
+            }
+        }
+
+        yield* isNewAccount ? devices.tablet.openAccount('mono-new') : Effect.void;
+        yield* replaceAccount(devices);
+
+        return devices;
+    });
+
+const paired = (kind: TransactionConsolidationTypeEnum) => ({
+    ...PAIRED,
+    links: [`tx-expense > ${kind}`, `tx-income > ${kind}`],
+    merges: [kind],
+    hollow: 0
+});
+
+const expectPair = (
+    devices: Devices,
+    isSplitKept: boolean,
+    kind = TransactionConsolidationTypeEnum.TRANSFER_PAIR,
+    edit: keyof typeof pairAmounts = 'split'
+) =>
+    Effect.gen(function* () {
+        const all = yield* expectOnAll(devices, ['mono-new:-10', 'mono-to:10']);
+
+        if (isSplitKept) {
+            for (const device of all) {
+                yield* device.expectState(paired(kind));
+                yield* device.expectCount(`accounts WHERE external_id = 'mono-from'`, 0);
+                yield* device.expectAmounts('tx-expense', pairAmounts[edit]);
+                yield* device.expectAmounts('tx-income', [AMOUNT]);
+                yield* device.expectCount('transaction_entries WHERE deleted_at IS NULL AND original_transaction_id IS NULL', 2);
+
+                if (edit === 'single category' || edit === 'amount and remote category') {
+                    expect(yield* device.categories('tx-expense')).toEqual(['Custom USER']);
+                }
+            }
+        }
+    });
+
+const splitRefund = (refundTo: string, replaced: string) =>
+    Effect.gen(function* () {
+        const devices = yield* strictly(startWith(device => [device.openAccount('mono-new'), seedRefund(device, refundTo)]));
+        const { phone, tablet, exchange } = devices;
+
+        yield* phone.mergeRefund();
+        yield* exchange;
+        yield* phone.run(
+            `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, original_transaction_id, amount, exchange_rate)
+            SELECT 'half', sync_zone, type, account_id, transaction_id, original_transaction_id, amount / 2, exchange_rate
+            FROM transaction_entries WHERE original_transaction_id IS NOT NULL`
+        );
+        yield* phone.edit(
+            `UPDATE transaction_entries SET amount = amount / 2 WHERE original_transaction_id IS NOT NULL AND sync_id <> 'half'`
+        );
+        yield* tablet.reissue(replaced, 'mono-new');
+        yield* tablet.deleteAccount(replaced);
+
+        return devices;
+    });
+
+const expectRefund = (devices: Devices, balances: readonly string[]) =>
+    Effect.gen(function* () {
+        const all = yield* expectOnAll(devices, balances);
+
+        for (const device of all) {
+            yield* device.expectState(REFUNDED);
+            yield* device.expectAmounts('rf-expense', [5 * AMOUNT]);
+            yield* device.expectAmounts('rf-refund-0', [AMOUNT / 2, AMOUNT / 2]);
+        }
+    });
+
+const pendingIdsOf = (phone: Device) =>
+    onDevice(
+        phone.database,
+        Effect.flatMap(SyncOutboxRepository, repository => repository.findPending(100, [PERSONAL_SYNC_ZONE]))
+    ).pipe(Effect.map(rows => rows.map(row => row.syncId)));
 
 describe('cloud-sync/an account replaced and deleted elsewhere', () => {
     it.layer(makeTestDbLayer(null), { excludeTestServices: true })('unsent edits', it => {
@@ -121,14 +257,22 @@ describe('cloud-sync/an account replaced and deleted elsewhere', () => {
             ({ start, edit, upload: order, delivery, kept, ...lost }) =>
                 Effect.gen(function* () {
                     const devices = yield* strictly(start);
-                    const isLost = order === 'here first' || (order === 'there first' && delivery === ORDERS[2]);
-                    const { balances, rate } = isLost ? lost : (kept ?? lost);
+                    const edited = kept ?? lost;
+                    const isRateConflict = order === 'there first' && delivery === ORDERS[2] && edited.rate !== lost.rate;
+                    const expected = order === 'here first' || isRateConflict ? lost : edited;
 
                     yield* edit(devices.phone);
                     yield* replaceAccount(devices);
                     yield* upload(devices, order, delivery);
-                    yield* expectOnAll(devices, balances);
-                    expect(yield* devices.phone.column<number>('SELECT exchange_rate AS value FROM transactions')).toEqual([rate]);
+                    const all = yield* expectOnAll(devices, expected.balances);
+
+                    for (const device of all) {
+                        expect(yield* device.column<number>('SELECT exchange_rate AS value FROM transactions')).toEqual([expected.rate]);
+
+                        if ('amounts' in expected) {
+                            yield* device.expectAmounts('tx-expense', expected.amounts);
+                        }
+                    }
                 })
         );
 
@@ -152,53 +296,227 @@ describe('cloud-sync/an account replaced and deleted elsewhere', () => {
             ])
         )('moves a split inside a merge made $merged the last sync, uploads: $upload, $delivery', ({ merged, upload: order, delivery }) =>
             Effect.gen(function* () {
+                const devices = yield* splitPair(merged === 'before');
+
+                yield* upload(devices, order, delivery);
+                yield* expectPair(devices, merged === 'before' && order !== 'here first');
+            })
+        );
+
+        it.effect('keeps an unedited pair through separate fetches of the pair, deletion and source', () =>
+            Effect.gen(function* () {
                 const devices = yield* strictly(startPair);
-                const { phone, exchange } = devices;
+                const { phone, tablet, exchange } = devices;
+                const [deletedId] = yield* phone.column<string>(`SELECT sync_id AS value FROM accounts WHERE external_id = 'mono-from'`);
+                const balances = ['mono-new:-10', 'mono-to:10'];
 
                 yield* phone.consolidate;
-                yield* merged === 'before' ? exchange : Effect.void;
-                yield* split(phone);
-                yield* phone.edit(
-                    `UPDATE transaction_entries SET original_transaction_id = transaction_id,
-                        transaction_id = (SELECT id FROM transactions WHERE consolidation_type IS NOT NULL) WHERE sync_id LIKE 'split-%'`
-                );
+                yield* exchange;
                 yield* replaceAccount(devices);
-                yield* upload(devices, order, delivery);
-                yield* expectOnAll(devices, ['mono-new:-10', 'mono-to:10']);
-                yield* merged === 'before' && order === 'there first' && IN_ORDER.some(each => Equal.equals(each, delivery))
-                    ? phone.expectState({ merges: ['TRANSFER_PAIR'] })
-                    : Effect.void;
+                yield* tablet.push;
+
+                for (const label of ['TRANSFER_PAIR', deletedId, 'tx-expense']) {
+                    yield* phone.receive(label);
+                    yield* phone.finishPull(Effect.void);
+                    expect(yield* phone.column<string>(NAMED_BALANCES)).toEqual(balances);
+                    yield* phone.expectState(PAIRED);
+                    yield* phone.matchesLedger;
+                }
+
+                yield* phone.pullOnly();
+                const all = yield* expectOnAll(devices, balances);
+
+                for (const device of all) {
+                    yield* device.expectState(PAIRED);
+                    yield* device.expectAmounts('tx-expense', [AMOUNT]);
+                    yield* device.expectAmounts('tx-income', [AMOUNT]);
+                }
+            })
+        );
+
+        it.effect.each(['tx-expense', 'TRANSFER_PAIR'])('holds both saves while only %s waits for the replacement account', first =>
+            Effect.gen(function* () {
+                const devices = yield* splitPair(true, true);
+                const { phone, tablet } = devices;
+                const [deletedId] = yield* phone.column<string>(`SELECT sync_id AS value FROM accounts WHERE external_id = 'mono-from'`);
+                const pendingIds = pendingIdsOf(phone);
+
+                yield* tablet.push;
+                yield* phone.pullOnly(first, deletedId);
+                yield* phone.finishPull(Effect.void);
+                yield* phone.expectCount(`sync_pending WHERE missing_record_type = 'accounts' AND missing_sync_id = 'mono-new'`, 1);
+                yield* phone.expectCount(`sync_outbox WHERE record_type = 'Transaction' AND operation = 'SAVE'`, 2);
+                yield* phone.openAccount('mono-independent');
+                expect(yield* pendingIds).toEqual(['mono-independent']);
+
+                yield* phone.receive(first === 'tx-expense' ? 'TRANSFER_PAIR' : 'tx-expense', 'mono-new');
+                yield* phone.finishPull(Effect.void);
+                expect(yield* pendingIds).toContain(yield* phone.syncIdOf('TRANSFER_PAIR'));
+                yield* expectPair(devices, true);
+            })
+        );
+
+        it.effect('keeps the split refund when deletion finishes before the expense arrives', () =>
+            Effect.gen(function* () {
+                const devices = yield* splitRefund('mono-to', 'mono-to');
+                const { phone, tablet, cloud } = devices;
+                const balances = ['mono-from:-50', 'mono-new:10'];
+
+                yield* tablet.push;
+                const [{ records, deletions }] = cloud.pull('device-a');
+                const sourceId = yield* phone.syncIdOf('rf-refund-0');
+                const source = records.filter(record => openRecord(record).recordName === sourceId);
+
+                expect(source).toHaveLength(1);
+                expect(deletions).toHaveLength(1);
+                yield* onDevice(
+                    phone.database,
+                    Effect.flatMap(SyncApplyService, service => service.apply({ records: source, deletions }, true))
+                );
+                yield* phone.finishPull(Effect.void);
+                expect(yield* phone.column<string>(NAMED_BALANCES)).toEqual(balances);
+                yield* phone.expectState(REFUNDED);
+                yield* phone.expectAmounts('rf-refund-0', [AMOUNT / 2, AMOUNT / 2]);
+                yield* phone.expectCount(`accounts WHERE external_id = 'mono-to'`, 0);
+                yield* phone.matchesLedger;
+                yield* phone.receive('rf-expense');
+                yield* expectRefund(devices, balances);
+            })
+        );
+
+        it.effect('keeps the edited split when the moved pair and account deletion arrive before the source in separate fetches', () =>
+            Effect.gen(function* () {
+                const devices = yield* splitPair(true);
+                const { phone, tablet } = devices;
+                const [deletedId] = yield* phone.column<string>(`SELECT sync_id AS value FROM accounts WHERE external_id = 'mono-from'`);
+
+                yield* tablet.push;
+                yield* phone.receive('TRANSFER_PAIR');
+                yield* phone.receive(deletedId);
+                yield* phone.expectState(PAIRED);
+                yield* phone.expectAmounts('tx-expense', [4 * PRECISION, 6 * PRECISION]);
+                yield* phone.receive('tx-expense');
+                yield* phone.pullOnly();
+                yield* expectPair(devices, true);
+            })
+        );
+
+        it.effect.each([
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: false },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'single amount' as const },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'amount and remote category' as const },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'single category' as const },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'uploaded split amount' as const },
+            { first: TransactionConsolidationTypeEnum.TRANSFER_PAIR, last: 'mono-new', finish: true },
+            { first: TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER, last: 'mono-new', finish: true },
+            { first: TransactionConsolidationTypeEnum.TRANSFER_PAIR, last: 'mono-new', finish: true, deleted: true }
+        ])('keeps the edit when deletion arrives after $first and before $last: %j', ({ first, last, finish, deleted, edit }) =>
+            Effect.gen(function* () {
+                const isNewAccount = last === 'mono-new';
+                const kind = first === 'tx-expense' ? TransactionConsolidationTypeEnum.TRANSFER_PAIR : first;
+                const devices = yield* splitPair(true, isNewAccount, kind, edit);
+                const { phone, tablet, cloud } = devices;
+
+                yield* tablet.push;
+                const [{ records, deletions }] = cloud.pull('device-a');
+                const firstId = yield* phone.syncIdOf(first);
+                const lastId = yield* phone.syncIdOf(last);
+                const early = records.filter(record => openRecord(record).recordName === firstId);
+                const late = records.filter(record => openRecord(record).recordName === lastId);
+                const rest = records.filter(record => ![firstId, lastId].includes(openRecord(record).recordName));
+                const apply = (page: typeof records, removed: typeof deletions = []) =>
+                    onDevice(
+                        phone.database,
+                        Effect.flatMap(SyncApplyService, service => service.apply({ records: page, deletions: removed }, true))
+                    );
+
+                expect(early).toHaveLength(1);
+                expect(late).toHaveLength(1);
+                expect(deletions).toHaveLength(1);
+                yield* apply(early);
+                yield* apply(rest, deletions);
+                yield* finish ? phone.finishPull(Effect.void) : phone.resume;
+                yield* phone.expectCount(
+                    `sync_pending WHERE record_type = 'Account' AND missing_record_type = 'Awaited'`,
+                    isNewAccount || !finish ? 1 : 0
+                );
+                yield* phone.expectCount(
+                    `sync_pending WHERE missing_record_type = 'accounts' AND missing_sync_id = 'mono-new'`,
+                    isNewAccount ? 2 : 0
+                );
+                yield* phone.expectState(paired(kind));
+                yield* phone.expectAmounts('tx-expense', pairAmounts[edit ?? 'split']);
+                yield* phone.matchesLedger;
+
+                if (finish && !isNewAccount) {
+                    expect(yield* phone.column<string>(NAMED_BALANCES)).toEqual(['mono-new:-10', 'mono-to:10']);
+                    yield* phone.expectCount(`accounts WHERE external_id = 'mono-from'`, 0);
+                }
+
+                if (deleted) {
+                    yield* tablet.deleteAccount('mono-new');
+                    yield* tablet.push;
+                    const [next] = cloud.pull('device-a');
+                    const removed = next.deletions.filter(({ recordName }) => recordName === lastId);
+                    expect(removed).toHaveLength(1);
+                    yield* apply([], removed);
+                    yield* phone.finishPull(Effect.void);
+                    yield* phone.expectState({ pending: 0, hollow: 0, entriesOfDeleted: 0, balances: [AMOUNT] });
+                    yield* phone.expectCount(`accounts WHERE external_id = 'mono-from'`, 0);
+                    yield* phone.expectCount(
+                        `sync_record WHERE sync_zone = 'personal' AND sync_id = 'mono-new' AND record_type = 'Deleted'`,
+                        1
+                    );
+                    yield* phone.matchesLedger;
+                    yield* apply(
+                        next.records,
+                        next.deletions.filter(({ recordName }) => recordName !== lastId)
+                    );
+                    yield* phone.finishPull(Effect.void);
+                    yield* expectOnAll(devices, ['mono-to:10']);
+
+                    return;
+                }
+
+                const pendingIds = pendingIdsOf(phone);
+
+                if (isNewAccount) {
+                    yield* phone.openAccount('mono-independent');
+                    expect(yield* pendingIds).toEqual(['mono-independent']);
+                }
+
+                if (edit === 'amount and remote category') {
+                    expect(openRecord(early[0]).encryptedFields['externalId']).toBe('tx-expense');
+                    expect(openRecord(late[0]).encryptedFields['externalId'] ?? null).toBeNull();
+                    yield* phone.expectCount(
+                        `sync_record WHERE sync_id = '${lastId}' AND json_extract(payload, '$.encryptedFields.externalId') IS NULL`,
+                        1
+                    );
+                }
+
+                yield* apply(late);
+                yield* phone.finishPull(Effect.void);
+                const mergeId = yield* phone.syncIdOf(kind);
+
+                const pending = yield* pendingIds;
+                yield* expectPair(devices, true, kind, edit);
+                expect(pending).toContain(mergeId);
             })
         );
 
         it.effect.each(
-            ['mono-from', 'mono-to'].flatMap(refundTo =>
-                [...new Set(['mono-from', refundTo])].flatMap(replaced =>
-                    IN_ORDER.flatMap(delivery => uploads.slice(1).map(({ upload: order }) => ({ refundTo, replaced, delivery, order })))
-                )
-            )
-        )('keeps an uploaded refund whose amount was split here: %j', ({ refundTo, replaced, delivery, order }) =>
+            [
+                { refundTo: 'mono-from', replaced: 'mono-from', balances: ['mono-new:-40'] },
+                { refundTo: 'mono-to', replaced: 'mono-from', balances: ['mono-new:-50', 'mono-to:10'] },
+                { refundTo: 'mono-to', replaced: 'mono-to', balances: ['mono-from:-50', 'mono-new:10'] }
+            ].flatMap(row => ORDERS.flatMap(delivery => uploads.slice(1).map(({ upload: order }) => ({ ...row, delivery, order }))))
+        )('keeps an uploaded refund whose amount was split here: %j', ({ refundTo, replaced, balances, delivery, order }) =>
             Effect.gen(function* () {
-                const devices = yield* strictly(startWith(device => [device.openAccount('mono-new'), seedRefund(device, refundTo)]));
-                const { phone, tablet, exchange } = devices;
+                const devices = yield* splitRefund(refundTo, replaced);
 
-                yield* phone.mergeRefund();
-                yield* exchange;
-                yield* phone.run(
-                    `INSERT INTO transaction_entries (sync_id, sync_zone, type, account_id, transaction_id, original_transaction_id, amount, exchange_rate)
-                    SELECT 'half', sync_zone, type, account_id, transaction_id, original_transaction_id, amount / 2, exchange_rate
-                    FROM transaction_entries WHERE original_transaction_id IS NOT NULL`
-                );
-                yield* phone.edit(
-                    `UPDATE transaction_entries SET amount = amount / 2 WHERE original_transaction_id IS NOT NULL AND sync_id <> 'half'`
-                );
-                yield* tablet.reissue(replaced, 'mono-new');
-                yield* tablet.deleteAccount(replaced);
                 yield* upload(devices, order, delivery);
-                const expected = yield* tablet.column<string>(NAMED_BALANCES);
-
-                yield* expectOnAll(devices, expected);
-                yield* phone.expectState({ merges: ['REFUND'] });
+                yield* expectRefund(devices, balances);
             })
         );
 

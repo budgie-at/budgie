@@ -1,12 +1,23 @@
-import { CategorySourceEnum, SYNC_SHARING_ID } from '@budgie/contracts';
+import { buildPrimaryEntry } from '@app/transaction/utils/build-primary-entry.util';
+import { CategorySourceEnum, PRECISION, SYNC_SHARING_ID, TransactionEntryTypeEnum } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as TestClock from 'effect/testing/TestClock';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { AMOUNT, EDITED_AMOUNT } from '../../harness/cloud/merge-edits';
 import { makeFamilyZone, openOwnDevices, openOwnFamily, settleOwnDevices } from '../../harness/cloud/own-devices';
-import { deliver, expectNeverPublished, foldBothWays, publishBeforeAccount, splitByAccount } from '../../harness/cloud/own-steps';
+import {
+    ADD_CATEGORY,
+    deliver,
+    expectNeverPublished,
+    foldBothWays,
+    publishBeforeAccount,
+    splitByAccount,
+    unseenBy
+} from '../../harness/cloud/own-steps';
 
 const COMMENTS = `SELECT COALESCE(comment, '') AS value FROM transactions WHERE deleted_at IS NULL ORDER BY external_id`;
 
@@ -23,6 +34,126 @@ it.effect('edits of different parts on two phones both hold', () =>
     })
 );
 
+for (const isMerged of [false, true]) {
+    for (const isMoveFirst of [true, false]) {
+        for (const { name, edit, amounts } of [
+            { name: 'amount', edit: { amounts: [7] }, amounts: [EDITED_AMOUNT] },
+            { name: 'split', edit: { amounts: [4, 6] }, amounts: [4 * PRECISION, 6 * PRECISION] },
+            { name: 'category', edit: { category: 'mine' }, amounts: [AMOUNT] }
+        ]) {
+            const payment = isMerged ? 'merged' : 'plain';
+            const order = isMoveFirst ? 'move' : 'edit';
+
+            it.effect(`private move preserves offline ${name} of ${payment} expense, ${order} first`, () =>
+                Effect.gen(function* () {
+                    const { phone, tablet, partner, shared, settle, published } = yield* openOwnFamily;
+                    const [first, second] = isMoveFirst ? [phone, tablet] : [tablet, phone];
+
+                    yield* phone.run(ADD_CATEGORY);
+                    yield* phone.share(shared);
+                    yield* settle;
+                    yield* partner.expectBalances([-AMOUNT]);
+                    yield* tablet.save('tx-expense', edit, 60);
+                    yield* tablet.provide(tablet.own.absorb());
+                    yield* TestClock.adjust(1000);
+                    yield* phone.openAccount('private-card');
+
+                    if (isMerged) {
+                        yield* phone.insertMerge('transfer', 'tx-expense', 'tx-income');
+                    }
+
+                    yield* phone.reissue('mono-from', 'private-card');
+                    yield* phone.deleteAccount('mono-from');
+                    yield* phone.provide(phone.own.absorb());
+                    yield* first.publish();
+
+                    const { accounts, others } = splitByAccount(first, second);
+
+                    for (const record of others) {
+                        yield* deliver(second, [record]);
+                    }
+
+                    if (isMoveFirst && !isMerged && name !== 'category') {
+                        yield* second.expectState({ pending: 1 });
+                        expect(yield* second.provide(second.own.findUploads(100))).toEqual([]);
+                    }
+
+                    for (const record of accounts) {
+                        yield* deliver(second, [record]);
+                    }
+
+                    yield* second.publish(100, true);
+                    expect(yield* settle).toBeLessThan(4);
+
+                    for (const device of [phone, tablet]) {
+                        yield* device.expectAmounts('tx-expense', amounts);
+                        yield* device.expectCount(
+                            `transaction_entries e JOIN transactions t ON t.id = COALESCE(e.original_transaction_id, e.transaction_id)
+                            JOIN accounts a ON a.id = e.account_id WHERE t.external_id = 'tx-expense' AND a.id = t.from_account_id
+                            AND a.external_id = 'private-card' AND t.deleted_at IS NULL`,
+                            amounts.length
+                        );
+
+                        if (name === 'category') {
+                            expect(yield* device.categories('tx-expense')).toEqual(['mine USER']);
+                        }
+
+                        const balances = yield* device.column(`SELECT a.external_id || ' ' || b.amount AS value FROM account_balances b
+                            JOIN accounts a ON a.id = b.account_id WHERE a.deleted_at IS NULL ORDER BY a.external_id`);
+
+                        expect(balances).toEqual([
+                            `mono-to ${AMOUNT}`,
+                            `private-card ${isMerged || name !== 'amount' ? -AMOUNT : -EDITED_AMOUNT}`
+                        ]);
+                        yield* device.expectCount(
+                            'transaction_entries e JOIN accounts a ON a.id = e.account_id WHERE a.deleted_at IS NOT NULL',
+                            0
+                        );
+                        yield* device.expectState({ merges: isMerged ? ['TRANSFER_PAIR'] : [], pending: 0, outbox: [], hollow: 0 });
+                        yield* device.expectCount("sync_record WHERE sync_zone = 'WAITING'", 0);
+                        yield* device.matchesLedger;
+                    }
+
+                    yield* partner.expectCount("transactions WHERE sync_zone = 'a'", 0);
+                    yield* partner.expectState({ balances: [], pending: 0, outbox: [] });
+                    expect(published()).not.toContain('private-card');
+                })
+            );
+        }
+    }
+}
+
+it.effect('deleting a held expense unlocks an unrelated share when the moving phone is lost before uploading the account', () =>
+    Effect.gen(function* () {
+        const { phone, tablet, partner, hidden, published } = yield* openOwnFamily;
+
+        yield* tablet.save('tx-expense', { amounts: [7], comment: 'private note' }, 60);
+        yield* tablet.provide(tablet.own.absorb());
+        yield* TestClock.adjust(1000);
+        yield* phone.openAccount('private-card');
+        yield* phone.reissue('mono-from', 'private-card');
+        yield* phone.provide(phone.own.absorb());
+
+        const [expense] = (yield* phone.provide(phone.own.findUploads(100))).filter(row => row.recordType === 'Transaction');
+
+        phone.zone.save(expense, expense.tag);
+        yield* tablet.fetchOwn();
+        yield* tablet.share(hidden);
+        yield* tablet.publish();
+        yield* tablet.expectState({ pending: 1 });
+        expect(tablet.zone.records.has(SYNC_SHARING_ID)).toBe(false);
+
+        yield* tablet.remove('tx-expense');
+        yield* settleOwnDevices([tablet, partner]);
+        expect(tablet.zone.records.get(expense.syncId)?.record.doc['GONE']?.[0]['deletedAt']).toBeDefined();
+        yield* tablet.expectState({ pending: 0, outbox: [] });
+        yield* tablet.expectCount("accounts WHERE external_id = 'private-card'", 0);
+        yield* partner.expectBalances([AMOUNT]);
+        expect(published()).not.toContain(expense.syncId);
+        expect(published()).not.toContain('private note');
+    })
+);
+
 const openTransferEditors = Effect.gen(function* () {
     const devices = yield* openOwnDevices(['a1', 'a2']);
     const [phone, tablet] = devices;
@@ -33,6 +164,444 @@ const openTransferEditors = Effect.gen(function* () {
 
     return { devices, phone, tablet, settle: settleOwnDevices(devices) };
 });
+
+for (const { name, isTransfer = false, currency = 'USD', movedAmount = AMOUNT, expected } of [
+    { name: 'keeps the edited income', expected: EDITED_AMOUNT },
+    { name: 'keeps both edited transfer entries', isTransfer: true, expected: EDITED_AMOUNT },
+    { name: 'keeps the later amount when both change it', movedAmount: AMOUNT / 2, expected: AMOUNT / 2 },
+    { name: 'does not transplant an amount across currencies', currency: 'JPY', expected: AMOUNT }
+]) {
+    it.effect(`a destination move ${name}`, () =>
+        Effect.gen(function* () {
+            const { devices, phone, tablet, settle } = yield* openTransferEditors;
+            const payment = isTransfer ? 'top-up' : 'tx-income';
+
+            yield* phone.run(
+                "UPDATE accounts SET instrument_id = (SELECT id FROM instruments WHERE code = ?) WHERE external_id = 'Spare B'",
+                currency
+            );
+            yield* isTransfer ? phone.topUp : phone.bank(payment);
+            yield* settle;
+            yield* tablet.editAmount(payment);
+            yield* tablet.provide(tablet.own.absorb());
+            yield* TestClock.adjust(1000);
+            yield* phone.reissue('mono-to', 'Spare B');
+            yield* phone.editAmount(payment, movedAmount);
+            yield* settle;
+
+            for (const device of devices) {
+                yield* device.expectAmounts(payment, isTransfer ? [expected, expected] : [expected]);
+                yield* device.expectCount(
+                    `transaction_entries e JOIN transactions t ON t.id = e.transaction_id
+                    JOIN accounts a ON a.id = t.to_account_id WHERE e.type = 'DEBIT' AND e.account_id = a.id AND a.external_id = 'Spare B'`,
+                    1
+                );
+                yield* device.matchesLedger;
+            }
+        })
+    );
+}
+
+for (const { name, amounts, expected } of [
+    { name: 'supersedes an earlier split', amounts: [4, 6], expected: AMOUNT },
+    { name: 'keeps an independent amount edit', amounts: [7], expected: EDITED_AMOUNT }
+]) {
+    it.effect(`an expense move with a new category ${name}`, () =>
+        Effect.gen(function* () {
+            const { devices, phone, tablet, settle } = yield* openTransferEditors;
+
+            yield* phone.run(ADD_CATEGORY);
+            yield* phone.run(ADD_CATEGORY.replaceAll('mine', 'other'));
+            yield* phone.bank('bank');
+            yield* phone.save('bank', { category: 'mine' }, 0);
+            yield* settle;
+            yield* tablet.save('bank', { amounts }, 0);
+            yield* tablet.provide(tablet.own.absorb());
+            yield* TestClock.adjust(1000);
+            yield* phone.save('bank', { account: 'Spare A', category: 'other' }, 0);
+            yield* settle;
+
+            for (const device of devices) {
+                expect(yield* device.categories('bank')).toEqual(['other USER']);
+                yield* device.expectAmounts('bank', [expected]);
+                yield* device.expectCount(
+                    "transaction_entries e JOIN accounts a ON a.id = e.account_id WHERE a.external_id = 'Spare A'",
+                    1
+                );
+                yield* device.matchesLedger;
+            }
+        })
+    );
+}
+
+for (const hasOperation of [true, false]) {
+    it.effect(`a quoted bank expense keeps the edited amount when the move ${hasOperation ? 'clears' : 'lacks'} operation metadata`, () =>
+        Effect.gen(function* () {
+            const { devices, phone, tablet, settle } = yield* openTransferEditors;
+
+            yield* phone.bank('bank');
+            yield* phone.run(
+                'UPDATE transaction_entries SET quoted_instrument_id = 2, quoted_amount = ?, quoted_unit_price = ?',
+                AMOUNT,
+                PRECISION
+            );
+
+            if (hasOperation) {
+                yield* phone.run('UPDATE transaction_entries SET operation_instrument_id = 2, operation_amount = ?', EDITED_AMOUNT);
+            }
+
+            yield* settle;
+
+            yield* tablet.editQuotedAmount;
+            yield* tablet.provide(tablet.own.absorb());
+            yield* TestClock.adjust(1000);
+            yield* phone.save('bank', { account: 'Spare A' }, 0);
+            yield* phone.publish();
+
+            const moved = phone.zone.history.filter(row => row.recordType === 'Transaction').at(-1)?.doc['CORE']?.[0]['entries'];
+
+            expect(moved).toContain('"quotedInstrumentCode":"EUR"');
+            expect(moved).toContain(`"quotedAmount":${AMOUNT}`);
+            expect(moved).toContain(`"quotedUnitPrice":${PRECISION}`);
+            yield* settle;
+
+            for (const device of devices) {
+                yield* device.expectAmounts('bank', [EDITED_AMOUNT]);
+                yield* device.expectCount(
+                    `transaction_entries e JOIN accounts a ON a.id = e.account_id WHERE a.external_id = 'Spare A'
+                    AND e.external_id = 'bank' AND e.operation_instrument_id IS NULL AND e.operation_amount IS NULL
+                    AND e.quoted_instrument_id IS NULL AND e.quoted_amount IS NULL AND e.quoted_unit_price IS NULL`,
+                    1
+                );
+                yield* device.matchesLedger;
+            }
+        })
+    );
+}
+
+for (const { name, isTransfer = false, edit, amounts, balances } of [
+    { name: 'expense amount', edit: { amounts: [7] }, amounts: [EDITED_AMOUNT], balances: [-EDITED_AMOUNT] },
+    { name: 'expense split', edit: { amounts: [4, 6] }, amounts: [4 * PRECISION, 6 * PRECISION], balances: [-AMOUNT] },
+    { name: 'expense category', edit: { category: 'mine' }, amounts: [AMOUNT], balances: [-AMOUNT] },
+    {
+        name: 'transfer amount with an inactive destination',
+        isTransfer: true,
+        edit: {},
+        amounts: [EDITED_AMOUNT, AMOUNT],
+        balances: [-AMOUNT, EDITED_AMOUNT]
+    }
+]) {
+    it.effect(`bank editor move keeps the offline ${name} without restoring cleared metadata`, () =>
+        Effect.gen(function* () {
+            const { devices, phone, tablet, settle } = yield* openTransferEditors;
+
+            yield* phone.run(ADD_CATEGORY);
+            yield* phone.bank('bank');
+            yield* phone.run('UPDATE transaction_entries SET operation_instrument_id = 2, operation_amount = ?', EDITED_AMOUNT);
+
+            if (isTransfer) {
+                yield* phone.convertExpense('bank');
+                yield* phone.run("UPDATE accounts SET instrument_id = 2, is_active = 0 WHERE external_id = 'mono-to'");
+            }
+
+            yield* phone.run(`UPDATE transaction_entries SET provider_balance = 123, exchange_rate = 1.2,
+                base_instrument_id = NULL, base_exchange_rate = NULL, base_amount = NULL WHERE type = 'CREDIT'`);
+            yield* settle;
+
+            const creditId = "SELECT sync_id AS value FROM transaction_entries WHERE type = 'CREDIT'";
+            const original = yield* phone.column(creditId);
+
+            yield* isTransfer ? tablet.saveTransfer('mono-from', 'mono-to', EDITED_AMOUNT) : tablet.save('bank', edit, 0);
+            yield* tablet.provide(tablet.own.absorb());
+            yield* TestClock.adjust(1000);
+            yield* isTransfer ? phone.saveTransfer('Spare A', 'mono-to', AMOUNT) : phone.save('bank', { account: 'Spare A' }, 0);
+            expect(yield* phone.column(creditId)).toEqual(original);
+            yield* settle;
+
+            const bankFields = isTransfer
+                ? 'e.external_id IS NULL AND e.provider_balance IS NULL AND e.exchange_rate = 1'
+                : "e.external_id = 'bank' AND e.provider_balance = 123 AND e.exchange_rate = 1.2";
+
+            for (const device of devices) {
+                yield* device.expectAmounts('bank', amounts);
+                yield* device.expectBalances(balances);
+                expect(
+                    yield* device.column(`SELECT e.sync_id AS value FROM transaction_entries e JOIN accounts a ON a.id = e.account_id
+                        WHERE a.external_id = 'Spare A' AND e.operation_instrument_id IS NULL AND e.operation_amount IS NULL AND ${bankFields}`)
+                ).toEqual(original);
+
+                if (!isTransfer) {
+                    expect(
+                        yield* device.column(`SELECT e.amount AS value FROM transaction_entries e JOIN accounts a ON a.id = e.account_id
+                            WHERE a.external_id = 'Spare A' AND e.base_instrument_id = a.instrument_id AND e.base_exchange_rate = 1
+                            AND e.base_amount = e.amount AND e.operation_instrument_id IS NULL AND e.operation_amount IS NULL
+                            AND ((${bankFields}) OR (e.external_id IS NULL AND e.provider_balance IS NULL)) ORDER BY e.amount`)
+                    ).toEqual(amounts);
+                }
+
+                if (name === 'expense category') {
+                    expect(yield* device.categories('bank')).toEqual(['mine USER']);
+                }
+
+                yield* device.matchesLedger;
+            }
+        })
+    );
+}
+
+const openQuickBankEditors = Effect.fnUntraced(function* (movedMcc = '4829') {
+    const { devices, phone, tablet, settle } = yield* openTransferEditors;
+
+    yield* phone.run(ADD_CATEGORY);
+    yield* phone.run(ADD_CATEGORY.replaceAll('mine', 'other'));
+    yield* phone.bank('bank', { mcc: '4829' });
+    yield* phone.run(
+        `UPDATE transaction_entries SET operation_instrument_id = 2, operation_amount = ?, to_iban = 'bank-iban',
+        provider_balance = 123, exchange_rate = 1.2, category_id = (SELECT id FROM categories WHERE sync_id = 'mine'),
+        category_source = 'MCC_DEFAULT'`,
+        EDITED_AMOUNT
+    );
+    yield* settle;
+
+    const [original] = yield* phone.column<string>('SELECT sync_id AS value FROM transaction_entries');
+    const save = Effect.fnUntraced(function* (device: typeof phone, account: string, values: readonly number[], category = 'mine') {
+        const [id] = yield* device.column<number>('SELECT id AS value FROM transactions');
+        const [categoryId] = yield* device.column<number>(`SELECT id AS value FROM categories WHERE sync_id = '${category}'`);
+        const [mcc] = yield* device.column<number>(
+            `SELECT id AS value FROM mcc_categories WHERE mcc = '${device === phone ? movedMcc : '4829'}'`
+        );
+        const accountId = yield* device.accountId(account);
+        const mccCategoryId = values.length === 1 ? mcc : null;
+        const entries = values.flatMap(amount =>
+            buildPrimaryEntry(TransactionEntryTypeEnum.CREDIT, { accountId, categoryId, amount, mccCategoryId })
+        );
+
+        yield* device.onServices(
+            Effect.flatMap(TransactionService, service => service.updateById(id, { fromAccountId: accountId, entries, tagIds: [] }))
+        );
+    });
+
+    const publishAndReplay = Effect.fnUntraced(function* (isTabletFirst: boolean) {
+        const [first, second] = isTabletFirst ? [tablet, phone] : devices;
+
+        yield* first.publish();
+
+        const records = unseenBy(first, second);
+
+        yield* second.fetchOwn();
+        yield* deliver(second, records);
+        expect(yield* settle).toBeLessThan(4);
+    });
+
+    return { devices, phone, tablet, settle, original, save, publishAndReplay };
+});
+
+const copiedBankSplit = {
+    amounts: [4, 6],
+    expected: [4 * PRECISION, 6 * PRECISION],
+    splitEdit: {},
+    categories: ['mine USER', 'mine MCC_DEFAULT']
+};
+
+for (const scenario of [
+    { name: 'keeps the offline amount', amounts: [7], expected: [EDITED_AMOUNT] },
+    { name: 'keeps the offline split', amounts: [4, 6], expected: [4 * PRECISION, 6 * PRECISION] },
+    { ...copiedBankSplit, name: 'clears copied bank fields on new splits and confirms only the original line, move first' },
+    {
+        ...copiedBankSplit,
+        name: 'clears copied bank fields on new splits and confirms only the original line, edit first',
+        isTabletFirst: true
+    },
+    {
+        ...copiedBankSplit,
+        name: 'respects a changed category on the split',
+        splitEdit: { category: 'other', source: CategorySourceEnum.MCC_DEFAULT },
+        categories: ['other MCC_DEFAULT', 'other MCC_DEFAULT']
+    },
+    {
+        ...copiedBankSplit,
+        name: 'respects a changed source on the split',
+        splitEdit: { category: 'mine', source: CategorySourceEnum.RULE },
+        categories: ['mine RULE', 'mine RULE']
+    },
+    { name: 'uses the later save for a changed MCC', amounts: [7], expected: [AMOUNT], movedMcc: '5411' }
+]) {
+    const { name, amounts, expected, movedMcc, splitEdit, isTabletFirst, categories } = {
+        movedMcc: '4829',
+        isTabletFirst: false,
+        splitEdit: null,
+        categories: null,
+        ...scenario
+    };
+
+    it.effect(`quick form bank move ${name}`, () =>
+        Effect.gen(function* () {
+            const { devices, phone, tablet, original, save, publishAndReplay } = yield* openQuickBankEditors(movedMcc);
+
+            yield* isDefined(splitEdit) ? tablet.save('bank', { amounts, ...splitEdit }, 0) : save(tablet, 'mono-from', amounts);
+            yield* tablet.provide(tablet.own.absorb());
+            yield* TestClock.adjust(1000);
+            yield* save(phone, 'Spare A', [10]);
+            yield* phone.provide(phone.own.absorb());
+            yield* publishAndReplay(isTabletFirst);
+
+            for (const device of devices) {
+                yield* device.expectAmounts('bank', expected);
+                expect(
+                    yield* device.column(`SELECT c.sync_id || ' ' || e.category_source AS value FROM transaction_entries e
+                        JOIN categories c ON c.id = e.category_id ORDER BY e.sync_id = '${original}' DESC`)
+                ).toEqual(categories ?? expected.map(() => 'mine USER'));
+
+                yield* device.expectCount(
+                    `transaction_entries e JOIN accounts a ON a.id = e.account_id WHERE a.external_id = 'Spare A'
+                    AND e.external_id IS NULL AND e.operation_amount IS NULL AND e.operation_instrument_id IS NULL AND e.to_iban IS NULL
+                    AND e.provider_balance IS NULL AND e.exchange_rate = 1`,
+                    expected.length
+                );
+                expect(
+                    yield* device.column(`SELECT e.sync_id || ' ' || m.mcc AS value FROM transaction_entries e
+                        JOIN mcc_categories m ON m.id = e.mcc_category_id`)
+                ).toEqual([`${original} ${movedMcc}`]);
+                yield* device.matchesLedger;
+            }
+        })
+    );
+}
+
+for (const { name, isTabletFirst = false, change, expected = ['mine USER', 'mine USER'] } of [
+    { name: 'keeps offline amounts, move first' },
+    { name: 'keeps offline amounts, edit first', isTabletFirst: true },
+    { name: 'respects a changed source', change: "category_source = 'RULE'", expected: ['mine RULE', 'mine USER'] },
+    {
+        name: 'respects a changed category',
+        change: "category_id = (SELECT id FROM categories WHERE sync_id = 'other')",
+        expected: ['mine USER', 'other MCC_DEFAULT']
+    },
+    { name: 'respects a cleared category', change: 'category_id = NULL', expected: [null, 'mine USER'] }
+]) {
+    it.effect(`a move confirming an existing split ${name}`, () =>
+        Effect.gen(function* () {
+            const { devices, phone, tablet, settle, save, publishAndReplay } = yield* openQuickBankEditors();
+
+            yield* phone.save('bank', { amounts: [4, 6] }, 0);
+            yield* settle;
+            expect(yield* tablet.categories('bank')).toEqual(['mine MCC_DEFAULT', 'mine MCC_DEFAULT']);
+            yield* tablet.save('bank', { amounts: [3, 7] }, 0);
+
+            if (isDefined(change)) {
+                yield* tablet.run(`UPDATE transaction_entries SET ${change} WHERE amount = ?`, 3 * PRECISION);
+            }
+
+            yield* tablet.provide(tablet.own.absorb());
+            yield* TestClock.adjust(1000);
+            yield* isDefined(change) ? save(phone, 'Spare A', [4, 6]) : phone.save('bank', { account: 'Spare A', category: 'mine' }, 0);
+            yield* phone.provide(phone.own.absorb());
+            yield* publishAndReplay(isTabletFirst);
+
+            for (const device of devices) {
+                yield* device.expectAmounts('bank', [3 * PRECISION, 7 * PRECISION]);
+                expect(yield* device.categories('bank')).toEqual(expected);
+                yield* device.expectCount(
+                    `transaction_entries e JOIN transactions t ON t.id = e.transaction_id JOIN accounts a ON a.id = e.account_id
+                    WHERE a.external_id = 'Spare A' AND t.from_account_id = a.id
+                    AND e.operation_amount IS NULL AND e.operation_instrument_id IS NULL`,
+                    2
+                );
+                yield* device.matchesLedger;
+            }
+        })
+    );
+}
+
+for (const isQuickMove of [true, false]) {
+    const form = isQuickMove ? 'quick form' : 'full editor';
+
+    for (const isTabletFirst of [true, false]) {
+        const order = isTabletFirst ? 'edit' : 'move';
+
+        for (const { name, amounts, expected } of [
+            { name: 'amount', amounts: [7], expected: [EDITED_AMOUNT] },
+            { name: 'split', amounts: [4, 6], expected: [4 * PRECISION, 6 * PRECISION] }
+        ]) {
+            it.effect(`${form} move after a synced quick category keeps the offline ${name}, ${order} first`, () =>
+                Effect.gen(function* () {
+                    const { devices, phone, tablet, settle, save, publishAndReplay } = yield* openQuickBankEditors();
+
+                    yield* save(phone, 'mono-from', [10], 'other');
+                    yield* settle;
+                    yield* tablet.expectCount(
+                        `transaction_entries WHERE external_id IS NULL AND operation_instrument_id = 2 AND operation_amount = ${EDITED_AMOUNT}`,
+                        1
+                    );
+                    yield* tablet.save('bank', { amounts }, 0);
+                    yield* tablet.provide(tablet.own.absorb());
+                    yield* TestClock.adjust(1000);
+                    yield* isQuickMove ? save(phone, 'Spare A', [10], 'other') : phone.save('bank', { account: 'Spare A' }, 0);
+                    yield* phone.provide(phone.own.absorb());
+                    yield* publishAndReplay(isTabletFirst);
+
+                    for (const device of devices) {
+                        yield* device.expectAmounts('bank', expected);
+                        expect(yield* device.categories('bank')).toEqual(expected.map(() => 'other USER'));
+                        yield* device.expectCount(
+                            `transaction_entries e JOIN transactions t ON t.id = e.transaction_id JOIN accounts a ON a.id = e.account_id
+                            WHERE a.external_id = 'Spare A' AND t.from_account_id = a.id AND e.external_id IS NULL
+                            AND e.operation_amount IS NULL AND e.operation_instrument_id IS NULL`,
+                            expected.length
+                        );
+                        yield* device.matchesLedger;
+                    }
+                })
+            );
+        }
+    }
+
+    for (const { name, isTabletFirst, changesOperation = false } of [
+        { name: 'move uploaded first', isTabletFirst: false },
+        { name: 'category uploaded first', isTabletFirst: true },
+        { name: 'changed operation keeps the later whole edit', isTabletFirst: true, changesOperation: true }
+    ]) {
+        it.effect(`later quick form category after a ${form} bank move, ${name}`, () =>
+            Effect.gen(function* () {
+                const { devices, phone, tablet, save, publishAndReplay } = yield* openQuickBankEditors();
+
+                yield* isQuickMove ? save(phone, 'Spare A', [10]) : phone.save('bank', { account: 'Spare A' }, 0);
+                yield* phone.provide(phone.own.absorb());
+                yield* TestClock.adjust(1000);
+                yield* save(tablet, 'mono-from', [10], 'other');
+                yield* tablet.expectCount(
+                    `transaction_entries WHERE operation_instrument_id = 2 AND operation_amount = ${EDITED_AMOUNT}
+                    AND external_id IS NULL AND to_iban IS NULL AND provider_balance IS NULL AND exchange_rate = 1`,
+                    1
+                );
+
+                if (changesOperation) {
+                    yield* tablet.edit('UPDATE transaction_entries SET operation_amount = ?', AMOUNT);
+                }
+
+                yield* tablet.provide(tablet.own.absorb());
+                yield* publishAndReplay(isTabletFirst);
+
+                for (const device of devices) {
+                    expect(yield* device.categories('bank')).toEqual(['other USER']);
+                    expect(
+                        yield* device.column(`SELECT a.external_id AS value FROM transaction_entries e
+                            JOIN transactions t ON t.id = e.transaction_id JOIN accounts a ON a.id = e.account_id
+                            JOIN mcc_categories m ON m.id = e.mcc_category_id WHERE t.from_account_id = a.id AND m.mcc = '4829'`)
+                    ).toEqual([changesOperation ? 'mono-from' : 'Spare A']);
+                    yield* device.expectCount(
+                        changesOperation
+                            ? `transaction_entries WHERE operation_instrument_id = 2 AND operation_amount = ${AMOUNT}`
+                            : 'transaction_entries WHERE operation_instrument_id IS NULL AND operation_amount IS NULL',
+                        1
+                    );
+                    yield* device.expectBalances([-AMOUNT]);
+                    yield* device.matchesLedger;
+                }
+            })
+        );
+    }
+}
 
 for (const hasOperation of [true, false]) {
     it.effect(`converted bank transfers preserve opposite moves ${hasOperation ? 'with' : 'without'} operation metadata`, () =>

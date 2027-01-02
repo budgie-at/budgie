@@ -7,12 +7,16 @@ import {
     SYNC_IDENTITY_TABLES,
     SyncRecordTypeEnum,
     SyncApplyStateRepository,
-    SyncRecordRepository
+    SyncRecordRepository,
+    SyncResetRepository,
+    SyncZoneRegistryRepository
 } from '@budgie/contracts';
 import { sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
+
+import { isDefined } from '@rnw-community/shared';
 
 import { SyncAccountBalanceRefresher } from '../../apply/service/sync-account-balance-refresher.service';
 import { SyncMergeService } from '../../apply/service/sync-merge.service';
@@ -31,6 +35,8 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
             const balanceRefresher = yield* SyncAccountBalanceRefresher;
             const outboxRepository = yield* SyncOutboxRepository;
             const recordRepository = yield* SyncRecordRepository;
+            const resetRepository = yield* SyncResetRepository;
+            const zoneRegistryRepository = yield* SyncZoneRegistryRepository;
             const mergeService = yield* SyncMergeService;
             const identityTableNames = SYNC_IDENTITY_TABLES.map(table => table.name);
             const movedTableNames = identityTableNames.filter(tableName => tableName !== 'categories' && tableName !== 'tags');
@@ -57,16 +63,22 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
                 )
             );
 
-            const removeHouseholdRows = Db.mutation(
-                { type: 'delete', tables: touchedTables },
-                Effect.forEach(
-                    buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`),
-                    statement => Db.query(db => db.$client.unsafe(statement)),
-                    {
-                        discard: true
-                    }
-                )
-            );
+            const removeHouseholdRows = Effect.gen(function* () {
+                const householdZone = yield* zoneRegistryRepository.findByLabel(HOUSEHOLD_SYNC_ZONE);
+
+                if (isDefined(householdZone)) {
+                    yield* resetRepository.forgetHouseholdMoves();
+                }
+
+                yield* Db.mutation(
+                    { type: 'delete', tables: touchedTables },
+                    Effect.forEach(
+                        buildZoneRemovalStatements('', `= '${HOUSEHOLD_SYNC_ZONE}'`),
+                        statement => Db.query(db => db.$client.unsafe(statement)),
+                        { discard: true }
+                    )
+                );
+            });
 
             const moveTableToPersonal = (tableName: string) =>
                 Db.query(db =>
@@ -231,6 +243,8 @@ export class HouseholdMembershipService extends Context.Service<HouseholdMembers
             HouseholdShareService.layer,
             SyncOutboxRepository.layer,
             SyncRecordRepository.layer,
+            SyncResetRepository.layer,
+            SyncZoneRegistryRepository.layer,
             SyncMergeService.layer
         ])
     );

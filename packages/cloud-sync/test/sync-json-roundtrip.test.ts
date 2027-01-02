@@ -8,6 +8,7 @@ import { SyncApplyRepository } from '../src/apply/repository/sync-apply.reposito
 import { SyncMergeRepository } from '../src/apply/repository/sync-merge.repository';
 import { SyncChildApplyService } from '../src/apply/service/sync-child-apply.service';
 import { SyncEntryApplyService } from '../src/apply/service/sync-entry-apply.service';
+import { SyncEntryEditService } from '../src/apply/service/sync-entry-edit.service';
 import { SyncMergeService } from '../src/apply/service/sync-merge.service';
 import { readStoredMovedTo } from '../src/apply/utils/read-stored-moved-to.util';
 import * as stringifySyncJsonModule from '../src/apply/utils/stringify-sync-json.util';
@@ -39,6 +40,7 @@ it.effect('loadBase decodes stored records without invoking stringifySyncJson', 
             Layer.mergeAll(
                 Layer.mock(SyncApplyRepository, {}),
                 Layer.mock(SyncMergeRepository, {}),
+                Layer.mock(SyncEntryEditService, {}),
                 Layer.mock(SyncMergeService, { isGenerated: () => false }),
                 Layer.mock(SyncChildApplyService, {}),
                 Layer.mock(SyncRecordRepository, {

@@ -44,6 +44,8 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                 Db.query(db => db.$client.unsafe<{ readonly id: number }>(sql, [JSON.stringify(ids)]))
             );
 
+        const updateEntries = (sql: string, ids: readonly number[]) => write('transaction_entries', 'update', sql, ids);
+
         return {
             canMoveSharedEntry: (previousId: number, accountId: number) =>
                 Db.unsafeRead<{ readonly id: number }>(
@@ -64,13 +66,6 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         (SELECT COUNT(*) FROM transactions s WHERE s.consolidation_parent_transaction_id = t.id AND s.deleted_at IS NULL) AS sourceCount
                     FROM json_each(?) ids INNER JOIN transactions t ON t.id = ids.value ORDER BY ids.key`,
                     [JSON.stringify(ids)]
-                ),
-            findTransactionsOfAccount: (accountLocalId: number) =>
-                Db.unsafeRead<{ readonly id: number; readonly isMerge: number }>(
-                    `SELECT id, consolidation_type IS NOT NULL AS isMerge FROM transactions WHERE deleted_at IS NULL
-                        AND (from_account_id = ?1 OR to_account_id = ?1
-                            OR id IN (SELECT transaction_id FROM transaction_entries WHERE account_id = ?1))`,
-                    [accountLocalId]
                 ),
             findMovedFromAccount: (accountLocalId: number, accountSyncId: string, isLeaving: boolean) =>
                 Db.unsafeRead<SyncMovedTransactionInterface>(SYNC_MOVED_TRANSACTIONS_SQL, [
@@ -238,20 +233,31 @@ export class SyncMergeRepository extends Context.Service<SyncMergeRepository>()(
                         AND (s.deleted_at IS NOT NULL OR NOT EXISTS (${IS_LIVE_MERGE})) RETURNING id`,
                     ids
                 ),
-            alignAccounts: (transactionLocalId: number) =>
+            alignAccounts: (transactionLocalId: number, isLinkedSource = false) =>
                 write(
                     'transactions',
                     'update',
                     `UPDATE transactions AS t SET
                         from_account_id = CASE WHEN from_account_id IS NOT NULL THEN COALESCE((${ONLY_ACCOUNT} AND e.type = 'CREDIT'), from_account_id) END,
                         to_account_id = CASE WHEN to_account_id IS NOT NULL THEN COALESCE((${ONLY_ACCOUNT} AND e.type = 'DEBIT'), to_account_id) END
-                    WHERE t.id ${IN_IDS} AND t.consolidation_parent_transaction_id IS NULL`,
+                    WHERE t.id ${IN_IDS} AND ${
+                        isLinkedSource
+                            ? `t.consolidation_parent_transaction_id IS NOT NULL AND t.sync_zone = '${PERSONAL_SYNC_ZONE}'`
+                            : 't.consolidation_parent_transaction_id IS NULL'
+                    }`,
                     [transactionLocalId]
                 ),
+            releaseEditedCopies: (parentId: number) =>
+                updateEntries(
+                    `UPDATE transaction_entries SET transaction_id = original_transaction_id, original_transaction_id = NULL
+                        WHERE transaction_id ${IN_IDS} AND original_transaction_id IN (
+                            SELECT t.id FROM transactions t INNER JOIN sync_outbox o ON t.sync_zone = o.sync_zone AND t.sync_id = o.sync_id
+                            WHERE t.consolidation_parent_transaction_id = transaction_entries.transaction_id
+                                AND o.operation = 'SAVE' AND o.changed_columns LIKE '%"transaction_entries"%')`,
+                    [parentId]
+                ),
             moveHome: (ids: readonly number[]) =>
-                write(
-                    'transaction_entries',
-                    'update',
+                updateEntries(
                     `UPDATE transaction_entries AS e SET transaction_id = home.id, original_transaction_id = NULLIF(source.id, home.id)
                     FROM json_each(?) touched INNER JOIN transactions source ON source.id = touched.value
                         INNER JOIN transactions home ON home.id = COALESCE(source.consolidation_parent_transaction_id, source.id)

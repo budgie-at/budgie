@@ -4,6 +4,7 @@ import {
     Db,
     ExternalSourceEnum,
     HOUSEHOLD_SYNC_ZONE,
+    MOVED_ENTRIES_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SyncStatusEnum,
     TransactionConsolidationRepository,
@@ -179,7 +180,11 @@ export class SyncSwitchService extends Context.Service<SyncSwitchService>()('@bu
             );
         };
 
-        const hasWaitingRecords = Effect.map(findIds('SELECT id FROM sync_pending LIMIT 1'), isNotEmptyArray);
+        const hasWaitingRecords = Effect.map(
+            findIds(`SELECT id FROM sync_pending
+                UNION ALL SELECT 1 AS id FROM sync_record WHERE sync_zone = '${MOVED_ENTRIES_SYNC_ZONE}' LIMIT 1`),
+            isNotEmptyArray
+        );
 
         const hasUnreadChanges = Effect.map(
             findIds(`SELECT id FROM sync_outbox WHERE sync_zone = '${PERSONAL_SYNC_ZONE}' LIMIT 1`),

@@ -1,17 +1,24 @@
+import { and, eq, sql } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 
 import { Db } from '../../@generic/service/db.service';
+import { HOUSEHOLD_SYNC_ZONE } from '../constant/household-sync-zone.constant';
+import { MOVED_ENTRIES_SYNC_ZONE } from '../constant/moved-entries-sync-zone.constant';
 import { MOVED_TO_TOMBSTONE_SQL, MOVED_TO_TOMBSTONE_PARAMETERS } from '../constant/moved-to-tombstone-sql.constant';
+import { PERSONAL_SYNC_ZONE } from '../constant/personal-sync-zone.constant';
 import { SYNC_IDENTITY_TABLES } from '../constant/sync-identity-tables.constant';
 import { SYNC_MOVED_TO_MARKER_PREFIX } from '../constant/sync-move-markers.constant';
+import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
 
 import { SyncApplyStateRepository } from './sync-apply-state.repository';
 
 export class SyncResetRepository extends Context.Service<SyncResetRepository>()('@budgie/contracts/SyncResetRepository', {
     make: Effect.gen(function* () {
         const syncApplyStateRepository = yield* SyncApplyStateRepository;
+        const movedEntries = eq(SyncRecordEntityTable.syncZone, MOVED_ENTRIES_SYNC_ZONE);
+        const clearMovedEntries = Db.query(db => db.delete(SyncRecordEntityTable).where(movedEntries));
         const deletionOrder = [
             'transactions',
             'debt_events',
@@ -49,6 +56,28 @@ export class SyncResetRepository extends Context.Service<SyncResetRepository>()(
         };
 
         return {
+            clearMovedEntries,
+            forgetHouseholdMoves: Effect.fn('SyncResetRepository.forgetHouseholdMoves')(function* () {
+                const { payload } = SyncRecordEntityTable;
+
+                yield* Db.query(db =>
+                    db
+                        .update(SyncRecordEntityTable)
+                        .set({
+                            payload: sql`json_set(${payload}, '$.destination', ${PERSONAL_SYNC_ZONE}, '$.isPersonalOnly', json('true'), '$.awaited', 0)`
+                        })
+                        .where(
+                            and(
+                                movedEntries,
+                                sql`json_extract(${payload}, '$.destination') = ${HOUSEHOLD_SYNC_ZONE}`,
+                                sql`json_extract(${payload}, '$.isAccountDeleted') = 1`
+                            )
+                        )
+                );
+                yield* Db.query(db =>
+                    db.delete(SyncRecordEntityTable).where(and(movedEntries, sql`json_extract(${payload}, '$.isPersonalOnly') IS NOT 1`))
+                );
+            }),
             clearSyncedData: Effect.fn('SyncResetRepository.clearSyncedData')(function* () {
                 yield* syncApplyStateRepository.withoutTriggers(
                     Effect.gen(function* () {
@@ -75,6 +104,7 @@ export class SyncResetRepository extends Context.Service<SyncResetRepository>()(
                 );
             }),
             clearPendingWork: Effect.fn('SyncResetRepository.clearPendingWork')(function* () {
+                yield* clearMovedEntries;
                 yield* Db.mutation(
                     { type: 'delete', tables: ['sync_outbox', 'sync_pending'] },
                     Effect.forEach(
