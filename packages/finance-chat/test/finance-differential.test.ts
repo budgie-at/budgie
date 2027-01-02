@@ -68,7 +68,7 @@ const compile = Effect.fnUntraced(function* (benchmark: boolean) {
                     '-Wall',
                     '-Wextra',
                     '-Werror',
-                    benchmark ? '-O2' : '-O0',
+                    ...(benchmark ? ['-O2'] : ['-O0','-fsanitize=address,undefined','-fno-sanitize-recover=all']),
                     '-Icpp',
                     'tests/run_tool_json.cpp',
                     '-o',
@@ -319,6 +319,10 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     const households = yield* FinanceHouseholdService;
     if (seed === 0) {
         const before = yield* Db.totalChanges;
+        const primaryOnly = new Proxy(yield* Db, {
+            get: (database, key) => key === '$replicas' ? [] : Reflect.get(database,key)
+        });
+        expect(yield* Db.readTransaction(Db.totalChanges).pipe(Effect.provideService(Db,primaryOnly))).toBe(before);
         expect(yield* households.snapshot(clock, null)).toBeNull();
         expect(yield* Db.totalChanges).toBe(before);
     }
@@ -352,7 +356,6 @@ const batch = Effect.fnUntraced(function* (seed: number) {
             const context = {
                 tool,
                 clock,
-                today,
                 question,
                 insight,
                 language: null,
@@ -462,8 +465,7 @@ it.effect(
             const failures: string[] = [];
             for (const [index, { seed, expected, request }] of cases.entries()) {
                 const actual = yield* decode(lines[index]);
-                const projected = yield* Schema.decodeUnknownEffect(Schema.JsonObject)(expected);
-                const differences = compareFinanceFacts(projected, actual, request.household);
+                const differences = compareFinanceFacts(expected, actual, request.household);
 
                 if (differences.length > 0) {
                     failures.push(encode({ seed, index, tool: request.action.tool, insight: request.context.insight?.kind, differences }));

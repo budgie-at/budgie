@@ -286,7 +286,7 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead("UPDATE categories SET sync_zone='household' WHERE title='Restaurants & Cafes'");
     }
     const names = [
-        ['Restaurant','Restaurants'], ['Restaurants'], ['Restaurants & Cafes'], ['Restaurants', 'Restaurants & Cafes'],
+        ['Restaurant','Restaurants'], ['Restaurants'], ['Restaurants & Cafes'], ['Restaurants', 'Restaurants & Cafés'],
         ['Restaurant rewards'], ['Restaurants', 'Restaurants'], ['Restaurant'], ['Restaurants'], ['Restaurants']
     ].at(seed % 9) ?? [];
     for (const [index, name] of names.entries()) {
@@ -297,7 +297,7 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1020,?,?,'Home')", [name,name.toLowerCase()]);
         yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=1020 WHERE transaction_id=55');
     }
-    if (seed === 6 || seed === 7 || seed === 215) {
+    if (seed === 6 || seed === 1 || seed === 215) {
         yield* Db.unsafeRead('UPDATE transactions SET title=? WHERE id=55', [seed === 215 ? 'Restaurants' : 'Restaurant']);
     }
 
