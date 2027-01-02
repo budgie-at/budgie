@@ -65,6 +65,23 @@ int main(int argc, char **argv) {
             assert(std::string(error.what()) == "Invalid finance household");
         }
     }
+    auto extreme = budgie::Json::parse(R"({
+        "context":{"question":"Budget","baseCurrency":"EUR","clock":"2026-03-19"},
+        "action":{"tool":"BUDGET_STATUS","arguments":{}},
+        "household":{"budgets":[{"name":"Plan","projection":{"main":true,"base":true,"symbol":"€",
+        "from":"2026-03-17","to":"9999-12-31","hasIncomeRates":true,"overallLimit":1,"otherLimit":0,
+        "missing":[],"limits":[],"entries":[],"charges":[],"reservations":[]}}]}})");
+    auto &entries = extreme["household"]["budgets"].aval.front()["projection"]["entries"].aval;
+    for (int i = 0; i < 12; ++i) {
+        entries.push_back(budgie::Json::parse(R"({"category":"","amount":9000000000000000,"source":""})"));
+        entries.push_back(budgie::Json::parse(
+            R"({"category":"","amount":-9000000000000000,"source":"bill","day":"2026-03-18"})"));
+    }
+    try {
+        budgie::run_tool_json(extreme.dump());
+        return 1;
+    } catch (const std::invalid_argument &) {
+    }
     auto turnover = budgie::Json::parse(R"({"as_of":"2026-03-19","currency":"VND","accounts":[{"name":"Bank","type":"bank"}]})");
     const auto purchase = budgie::Json::parse(
         R"({"date":"2026-03-01","kind":"EXPENSE","account":"Bank","amount_minor":800000000000,"splits":[{"amount_micro":8000000000000000,"base":8000000000000000}]})");

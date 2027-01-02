@@ -282,6 +282,8 @@ using std::vector;
 using Money = int64_t;
 constexpr Money cent = 10000;
 inline Money round_display(const Household &h, double micro, Money step) {
+    if (!(std::abs(micro) < 0x1p63 * cent))
+        throw std::invalid_argument("Invalid finance household");
     if (h.round_half_even && std::fmod(std::abs(micro), 2 * step) == step / 2)
         return Money(micro / step);
     return std::llround(micro / step);
