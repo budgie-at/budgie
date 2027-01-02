@@ -37,11 +37,10 @@ import { CommentEmbeddingEntityTable } from '../../comment-embedding/table/comme
 import { MerchantEmbeddingEntityTable } from '../../merchant-embedding/table/merchant-embedding-entity.table';
 import { TransactionEntryEntityTable } from '../../transaction-entry/table/transaction-entry-entity.table';
 import { TransactionEntityTable } from '../../transaction/table/transaction-entity.table';
-import { BORROWING_CATEGORY_SEED_KEY } from '../constant/borrowing-category-seed-key.constant';
-import { LENDING_CATEGORY_SEED_KEY } from '../constant/lending-category-seed-key.constant';
 import { CategoryCreateEntityInterface } from '../entity/category-create-entity.interface';
 import { CategoryUpdateEntityInterface } from '../entity/category-update-entity.interface';
 import { CategoryEntityTable } from '../table/category-entity.table';
+import { buildSelectableCategoryCondition } from '../utils/build-selectable-category-condition.util';
 
 import type { DB } from '../../@generic/type/db.type';
 
@@ -226,14 +225,7 @@ export class CategoryRepository extends Context.Service<CategoryRepository>()('@
                 ),
             findBySearchQuery: (search: string, includeDefault: boolean, language: LanguageEnum, syncZone: string = PERSONAL_SYNC_ZONE) => {
                 const trimmed = search.trim();
-                const selectableFilter = or(
-                    eq(CategoryEntityTable.isSystemCategory, false),
-                    inArray(CategoryEntityTable.syncId, [
-                        deriveSeedSyncId(LENDING_CATEGORY_SEED_KEY),
-                        deriveSeedSyncId(BORROWING_CATEGORY_SEED_KEY)
-                    ])
-                );
-                const zoneFilter = and(eq(CategoryEntityTable.syncZone, syncZone), selectableFilter);
+                const zoneFilter = buildSelectableCategoryCondition(syncZone);
                 const baseFilter = includeDefault ? zoneFilter : and(eq(CategoryEntityTable.isDefault, false), zoneFilter);
                 const pattern = `%${trimmed.toLowerCase()}%`;
                 const searchFilter = isNotEmptyString(trimmed)

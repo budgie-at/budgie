@@ -1,4 +1,4 @@
-import { Db, LanguageEnum, convertToMicroUnits } from '@budgie/contracts';
+import { Db, deriveSeedSyncId, BORROWING_CATEGORY_SEED_KEY, LENDING_CATEGORY_SEED_KEY, LanguageEnum, convertToMicroUnits } from '@budgie/contracts';
 import { RecurringRefreshService } from '@budgie/recurring';
 import { addDays } from 'date-fns/addDays';
 import { format } from 'date-fns/format';
@@ -23,6 +23,9 @@ const configure = Effect.fnUntraced(function* (seed: number) {
     yield* Db.unsafeRead("UPDATE categories SET sync_zone='household' WHERE id > 12");
     yield* Db.unsafeRead('UPDATE categories SET title_en=title WHERE id BETWEEN 10 AND 12');
 
+    for (const [id, key] of [[100000,LENDING_CATEGORY_SEED_KEY],[100001,BORROWING_CATEGORY_SEED_KEY]] as const) {
+        yield* Db.unsafeRead("UPDATE categories SET sync_zone='personal',sync_id=?,title_en=title WHERE id=?", [deriveSeedSyncId(key), id]);
+    }
     return base.id;
 });
 
@@ -266,6 +269,8 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     yield* seedAccounts(base, clock, missing, random);
     yield* seedTransactions(clock, seed, random, base);
     yield* seedEdges(clock, missing, seed);
+    yield* Db.unsafeRead("UPDATE accounts SET sync_zone='shared:other' WHERE id=8");
+    yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,sync_zone) VALUES(3,'Guest','guest','shared:other')");
     if (seed === 1) {
         yield* Db.unsafeRead("UPDATE transaction_entries SET amount=300000000 WHERE transaction_id=52 AND type='FEE'");
         yield* Db.unsafeRead("INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(57,'FEE',2,100000000,1001)");

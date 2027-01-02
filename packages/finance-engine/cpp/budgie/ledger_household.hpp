@@ -13,7 +13,7 @@ struct Account {
     bool active = true, owned = true, in_net_worth = true;
     std::string currency = {}, debt_type = {}, key = name, unit = {};
     int64_t balance = balance_minor * 10000, outstanding = 0, converted_outstanding = 0;
-    bool runway = false;
+    bool runway = false, searchable = true;
     double balance_rate = -1, ledger_rate = -1;
 };
 struct Split {
@@ -140,7 +140,8 @@ inline Household household_from_json(const Json &j) {
     for (const auto &t : field(j, "tags").aval) {
         const auto key = t.at("key").sval;
         h.titles[key] = t.at("name").sval;
-        h.tags.push_back(key);
+        if (enabled(t, "searchable"))
+            h.tags.push_back(key);
     }
     for (const auto &a : field(j, "accounts").aval) {
         auto balanceRate = std::max(exchange(field(a, "balanceRate")), fx(field(a, "currency").sval));
@@ -163,6 +164,7 @@ inline Household household_from_json(const Json &j) {
             account.ledger_rate = exchange(a.at("ledgerRate"));
         require(account_rates.emplace(account.key, std::max(account.ledger_rate, fx(account.currency))).second);
         account.runway = field(a, "runway").bval;
+        account.searchable = enabled(a, "searchable");
     }
     const auto split = [&](const Json &s, double rate) {
         rate = std::max(rate, exchange(field(s, "rate")));

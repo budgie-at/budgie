@@ -91,7 +91,8 @@ inline vector<Match> resolve(const Household &h, const string &needle) {
     for (const auto &r : h.recurring)
         add(categories, r.category);
     for (const auto &a : h.accounts)
-        accounts.push_back(a.key);
+        if (a.searchable)
+            accounts.push_back(a.key);
     if (!h.titles.empty()) {
         categories = h.categories;
         tags = h.tags;

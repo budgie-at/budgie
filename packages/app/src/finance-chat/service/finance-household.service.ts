@@ -20,6 +20,8 @@ import {
     buildCategoryTranslationJoinCondition,
     buildConversionRateSql,
     buildSpendingEntryCondition,
+    buildSelectableCategoryCondition,
+    isOwnRow,
     getExchangeRateWithHistoricalFallbackSql,
     PERSONAL_SYNC_ZONE,
     transactionFilters
@@ -237,6 +239,9 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 (yield* instrumentRepository.findById(settings.defaultInstrumentId ?? DEFAULT_INSTRUMENT.id)) ?? DEFAULT_INSTRUMENT;
             const locale = language ?? settings.language;
             const accounts = yield* balances.accounts(base.id);
+            const searchableAccounts = new Set((yield* Db.query(db =>
+                db.select({id:AccountEntityTable.id}).from(AccountEntityTable).where(and(isOwnRow(AccountEntityTable),isNull(AccountEntityTable.parentId),isNull(AccountEntityTable.deletedAt)))
+            )).map(account=>account.id));
             const categories = yield* Db.query(db =>
                 db
                     .select({
@@ -244,10 +249,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                         parent: CategoryEntityTable.parentId,
                         titleEn: CategoryEntityTable.titleEn,
                         title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`,
-                        searchable:
-                            sql<boolean>`(${eq(CategoryEntityTable.syncZone, PERSONAL_SYNC_ZONE)} AND NOT ${CategoryEntityTable.isSystemCategory})`.mapWith(
-                                Boolean
-                            )
+                        searchable: sql<boolean>`${buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)}`.mapWith(Boolean)
                     })
                     .from(CategoryEntityTable)
                     .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(locale))
@@ -255,7 +257,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             );
             const tags = yield* Db.query(db =>
                 db
-                    .select({ id: TagEntityTable.id, name: TagEntityTable.title })
+                    .select({ id: TagEntityTable.id, name: TagEntityTable.title, searchable: isOwnRow(TagEntityTable).mapWith(Boolean) })
                     .from(TagEntityTable)
                     .where(isNull(TagEntityTable.deletedAt))
             );
@@ -301,7 +303,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 parents: Object.fromEntries(
                     categories.filter(row => isDefined(row.parent)).map(row => [category(row.id), category(row.parent)])
                 ),
-                tags: tags.map(tag => ({ key: `t${tag.id}`, name: tag.name })),
+                tags: tags.map(tag => ({ key: `t${tag.id}`, name: tag.name, searchable: tag.searchable })),
                 accounts: accounts.map(account => ({
                     key: `a${account.id}`,
                     name: account.title,
@@ -315,6 +317,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     balance_micro: account.balance,
                     active: account.isActive,
                     owned: !account.isSharedByOther,
+                    searchable: searchableAccounts.has(account.id),
                     in_net_worth: account.includeInNetWorth,
                     debt_type: account.debtType,
                     runway: settings.isRunwayCryptoIncluded && CRYPTO_ACCOUNT_TYPES.includes(account.type),

@@ -220,6 +220,7 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
     return [
         ...Object.values(FinanceChatToolEnum).map(tool => call(tool)),
         ...groups.map(groupBy => call('SPENDING_SUMMARY', { groupBy, period: 'THIS_YEAR' })),
+        ...['Joint','Closed','Guest','Lending','Borrowing'].map(filter => call('SPENDING_SUMMARY', { filter })),
         ...filters.map(filter => call('SPENDING_SUMMARY', { filter })),
         ...periods.map(period => call('SPENDING_SUMMARY', { period, groupBy: groups[random(4)] })),
         ...['Festival', 'Future', 'Ended'].map(budget => call('BUDGET_STATUS', { budget })),
