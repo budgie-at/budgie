@@ -214,15 +214,16 @@ inline vector<Group> groups(const vector<Line> &lines, Range range, const string
     if (by != "MERCHANT")
         return sorted;
     vector<Group> merged;
-    for (auto g : sorted) {
+    map<string, size_t> by_name;
+    for (auto &g : sorted) {
         g.title = trim(g.title);
-        auto it = std::find_if(merged.begin(), merged.end(),
-                               [&](const Group &m) { return utf8_lower(g.title) == utf8_lower(m.title); });
-        if (it == merged.end())
-            merged.push_back(g);
+        auto [position, inserted] = by_name.emplace(utf8_lower(g.title), merged.size());
+        if (inserted)
+            merged.push_back(std::move(g));
         else {
-            it->amount += g.amount;
-            it->valued &= g.valued;
+            auto &group = merged[position->second];
+            group.amount += g.amount;
+            group.valued &= g.valued;
         }
     }
     std::stable_sort(merged.begin(), merged.end(), descending);

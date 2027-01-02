@@ -429,7 +429,7 @@ const measure = Effect.fnUntraced(function* (binary: string) {
     yield* refresh.detect(clock);
     yield* Db.unsafeRead("INSERT INTO accounts(id,title,title_search,type,nature,instrument_id) VALUES(1,'Bank','bank','BANK','ASSET',1)");
     yield* Db.unsafeRead(`WITH RECURSIVE ids(id) AS (SELECT 1 UNION ALL SELECT id+1 FROM ids WHERE id<20000)
-        INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) SELECT id,'EXPENSE','Market',1773500000-id,1,1 FROM ids`);
+        INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) SELECT id,'EXPENSE','Market ' || id,1773500000-id,1,1 FROM ids`);
     yield* Db.unsafeRead(
         "INSERT INTO transaction_entries(type,account_id,transaction_id,amount) SELECT 'CREDIT',1,id,3425000 FROM transactions"
     );
@@ -442,15 +442,17 @@ const measure = Effect.fnUntraced(function* (binary: string) {
             spawnSync(binary, ['--batch'], {
                 input: `${encode({
                     household,
-                    action: { tool: 'SPENDING_SUMMARY', arguments: { period: 'THIS_MONTH' } },
+                    action: { tool: 'SPENDING_SUMMARY', arguments: { period: 'THIS_MONTH', groupBy: 'MERCHANT' } },
                     context: { clock: '2026-03-19', question: 'Report', baseCurrency: household.currency }
                 })}\n`,
-                encoding: 'utf8'
+                encoding: 'utf8',
+                maxBuffer: 16777216
             })
         )
     );
     expect({ status: response.status, errors: response.stderr }).toEqual({ status: 0, errors: '' });
-    process.stdout.write(`20,000 transactions, snapshot ${Duration.toMillis(elapsed)} ms, engine ${Duration.toMillis(engineTime)} ms\n`);
+    expect((yield* decode(response.stdout))['rows']).toHaveLength(20000);
+    process.stdout.write(`20,000 unique merchants, snapshot ${Duration.toMillis(elapsed)} ms, engine ${Duration.toMillis(engineTime)} ms\n`);
 });
 
 const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));
