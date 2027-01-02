@@ -1,5 +1,5 @@
 import { BudgetPaceStatusEnum, getInclusiveEnd } from '@budgie/budget';
-import { CategoryRepository, LanguageEnum } from '@budgie/contracts';
+import { BudgetKindEnum, CategoryRepository, LanguageEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -147,6 +147,8 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                     return UNVALUED_ACCOUNTS_RESULT;
                 }
 
+                const hasCategoryLimits = isNotEmptyArray(projection.categories) || isPositiveNumber(budget.otherLimit);
+                const showOther = !isDefined(category) && hasCategoryLimits && (budget.kind === BudgetKindEnum.MAIN || isPositiveNumber(projection.other.limit));
                 const scope = category?.scope ?? projection.overall;
                 const shownScopes = isDefined(category) ? named : [{ title: budget.name, scope }, ...categories];
                 const result: FinanceToolResultInterface = {
@@ -167,7 +169,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                         kind: FinanceChatVisualKindEnum.AMOUNTS,
                         symbol,
                         ...(budget.instrumentId === context.instrumentId && { currencyCode: context.currencyCode }),
-                        ...(!isDefined(category) && {
+                        ...(showOther && {
                             other: { title: otherTitle[context.language], amount: projection.other.spent, limit: projection.other.limit }
                         }),
                         rows: shownScopes.map(item => ({ title: item.title, amount: item.scope.spent, limit: item.scope.limit }))
