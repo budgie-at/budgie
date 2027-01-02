@@ -135,8 +135,9 @@ inline string trim(const string &s) {
 inline string symbol(const Household &h) {
     if (!h.symbol.empty())
         return h.symbol;
-    static const map<string, string> symbols = {{"EUR", "€"}, {"USD", "$"},   {"UAH", "₴"},   {"GBP", "£"},
-                                                {"JPY", "¥"}, {"CHF", "CHF"}, {"CAD", "CA$"}, {"PLN", "zł"}};
+    static const map<string, string> symbols = {{"EUR", "€"},   {"USD", "$"},   {"UAH", "₴"},  {"GBP", "£"},
+                                                {"JPY", "¥"},   {"CHF", "CHF"}, {"CAD", "C$"}, {"AUD", "A$"},
+                                                {"MXN", "MX$"}, {"PLN", "zł"}};
     auto it = symbols.find(h.currency);
     return it == symbols.end() ? h.currency : it->second;
 }
@@ -149,7 +150,7 @@ inline double rate(const Household &h, const string &currency) {
 inline Json facts() {
     return Json::object({{"names", Json::array()}, {"periods", Json::array()}, {"rows", Json::array()}});
 }
-inline Json error(const string &code) { return Json::object({{"error", Json::str(code)}}); }
+
 inline Json unvalued() {
     Json result = facts();
     result["error"] = Json::str("CANNOT_CALCULATE_WITH_MISSING_EXCHANGE_RATES");

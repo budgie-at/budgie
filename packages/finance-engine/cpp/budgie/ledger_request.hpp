@@ -95,8 +95,9 @@ inline Json normalize(const string &tool, const Json &input) {
         !args.find("period"))
         args["period"] = Json::str("THIS_MONTH");
     auto clamp = [](Json &j, int high) {
-        double n = j.is_number() ? j.dval : j.is_string() ? std::strtod(j.sval.c_str(), nullptr) : NAN;
-        if (j.is_string() && j.sval.find_first_not_of("0123456789.+-eE") != string::npos)
+        char *end = nullptr;
+        double n = j.is_number() ? j.dval : j.is_string() ? std::strtod(j.sval.c_str(), &end) : NAN;
+        if (end && (*end || end == j.sval.c_str()))
             return;
         if (std::isfinite(n))
             j = Json::integer(int(std::clamp(std::floor(n + .5), 1., double(high))));
@@ -160,30 +161,87 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         return true;
     bool saving = tool == "SAVINGS_PLAN";
     string q = utf8_casefold(ctx.question), base = token(ctx.baseCurrency);
+    for (size_t pos = 0; (pos = q.find("/ ", pos)) != string::npos;)
+        q.erase(pos + 1, 1);
     auto contains = [&](std::initializer_list<string> list) {
         for (auto &w : list)
             if (includes_word(q, w))
                 return true;
         return false;
     };
-    if (q.find_first_of("0123456789") != string::npos &&
-        (base.size() != 3 || contains({"per week", "per year",  "per day",      "a week",      "a year",
-                                       "a day",    "daily",     "weekly",       "yearly",      "annually",
-                                       "annual",   "quarterly", "fortnightly",  "biweekly",    "every other month",
-                                       "щотижня",  "щороку",    "щодня",        "wöchentlich", "jährlich",
-                                       "täglich",  "par an",    "hebdomadaire", "anual",       "semanal",
-                                       "diario"})))
+    if (q.find_first_of("0123456789") != string::npos && (base.size() != 3 || contains({"per week",
+                                                                                        "per year",
+                                                                                        "per day",
+                                                                                        "every week",
+                                                                                        "every year",
+                                                                                        "each week",
+                                                                                        "each year",
+                                                                                        "per quarter",
+                                                                                        "every day",
+                                                                                        "each day",
+                                                                                        "/year",
+                                                                                        "/week",
+                                                                                        "/day",
+                                                                                        "/quarter",
+                                                                                        "daily",
+                                                                                        "weekly",
+                                                                                        "yearly",
+                                                                                        "annually",
+                                                                                        "annual",
+                                                                                        "quarterly",
+                                                                                        "fortnightly",
+                                                                                        "biweekly",
+                                                                                        "every other month",
+                                                                                        "щотижня",
+                                                                                        "щороку",
+                                                                                        "щодня",
+                                                                                        "wöchentlich",
+                                                                                        "jährlich",
+                                                                                        "täglich",
+                                                                                        "par an",
+                                                                                        "hebdomadaire",
+                                                                                        "anual",
+                                                                                        "semanal",
+                                                                                        "diario",
+                                                                                        "diaria",
+                                                                                        "trimestral",
+                                                                                        "anualmente",
+                                                                                        "por semana",
+                                                                                        "a la semana",
+                                                                                        "al año",
+                                                                                        "par semaine",
+                                                                                        "par jour",
+                                                                                        "trimestriel",
+                                                                                        "annuel",
+                                                                                        "quotidien",
+                                                                                        "на тиждень",
+                                                                                        "на рік",
+                                                                                        "на день",
+                                                                                        "щокварталу",
+                                                                                        "щотижневий",
+                                                                                        "щорічний",
+                                                                                        "щоденний",
+                                                                                        "щоквартальний",
+                                                                                        "pro woche",
+                                                                                        "pro quartal",
+                                                                                        "pro jahr",
+                                                                                        "tägliche",
+                                                                                        "jährliche",
+                                                                                        "vierteljährliche",
+                                                                                        "wöchentliche"})))
         return false;
     if (saving && contains({"year", "years",  "weeks", "week",     "day",   "days",   "quarter", "quarters", "yr",
                             "wk",   "роки",   "рік",   "років",    "днів",  "тижнів", "jahre",   "jahr",     "jahren",
                             "tage", "wochen", "ans",   "semaines", "jours", "años",   "semanas", "días"}))
         return false;
-    map<string, string> units = {{"€", "EUR"},       {"$", "USD"},       {"us$", "USD"},    {"ca$", "CAD"},
-                                 {"£", "GBP"},       {"₴", "UAH"},       {"грн", "UAH"},    {"¥", "JPY"},
-                                 {"dollar", "USD"},  {"dollars", "USD"}, {"buck", "USD"},   {"bucks", "USD"},
-                                 {"pound", "GBP"},   {"pounds", "GBP"},  {"euro", "EUR"},   {"euros", "EUR"},
-                                 {"євро", "EUR"},    {"гривень", "UAH"}, {"гривні", "UAH"}, {"доларів", "USD"},
-                                 {"franken", "CHF"}, {"dólares", "USD"}};
+    map<string, string> units = {{"€", "EUR"},       {"$", "USD"},       {"us$", "USD"},     {"ca$", "CAD"},
+                                 {"£", "GBP"},       {"₴", "UAH"},       {"грн", "UAH"},     {"¥", "JPY"},
+                                 {"dollar", "USD"},  {"dollars", "USD"}, {"buck", "USD"},    {"bucks", "USD"},
+                                 {"pound", "GBP"},   {"pounds", "GBP"},  {"euro", "EUR"},    {"euros", "EUR"},
+                                 {"євро", "EUR"},    {"гривень", "UAH"}, {"гривні", "UAH"},  {"доларів", "USD"},
+                                 {"franken", "CHF"}, {"dólares", "USD"}, {"dolares", "USD"}, {"libras", "GBP"},
+                                 {"yen", "JPY"},     {"yens", "JPY"},    {"гривня", "UAH"},  {"гривню", "UAH"},
+                                 {"долари", "USD"},  {"долар", "USD"},   {"єни", "JPY"},     {"фунтів", "GBP"}};
     for (string code : {"USD", "EUR", "GBP", "JPY", "UAH", "CAD", "AUD", "CHF", "PLN", "CNY", "INR", "NZD", "SEK",
                         "CZK", "MXN", base.c_str()})
         units[utf8_casefold(code)] = code;
@@ -191,7 +249,9 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         units[utf8_casefold(ctx.baseCurrencySymbol)] = base;
     vector<string> monthly = {"a month",   "per month",   "each month",  "every month", "monthly",   "/month",
                               "pro monat", "im monat",    "jeden monat", "monatlich",   "на місяць", "щомісяця",
-                              "par mois",  "chaque mois", "al mes",      "por mes",     "cada mes",  "mensual"};
+                              "par mois",  "chaque mois", "al mes",      "por mes",     "cada mes",  "mensual",
+                              "mensuel",   "mensuelle",   "monatliche",  "щомісячний",  "/monat",    "/місяць",
+                              "/міс",      "/mois",       "/mes"};
     auto at_edge = [](const string &text, const string &word, bool before) {
         if (before)
             return text.size() >= word.size() && text.substr(text.size() - word.size()) == word;
@@ -227,16 +287,48 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
             if (unit.size() > suffix.size() && at_edge(after, unit, false))
                 suffix = unit;
         }
+        if (prefix.empty() && suffix.empty() && start >= 2 && start <= ctx.question.size()) {
+            size_t p = start;
+            while (p > 0 && std::isupper((unsigned char)ctx.question[p - 1]))
+                --p;
+            if (start - p >= 2 && (p == 0 || !std::isalnum((unsigned char)ctx.question[p - 1])))
+                continue;
+        }
         if (!prefix.empty() && !suffix.empty())
             return false;
         string unit = prefix + suffix;
         if (!unit.empty() && units[unit] != base)
             return false;
+        bool punctuation =
+            start > prefix.size() && (q[start - prefix.size() - 1] == '.' || q[start - prefix.size() - 1] == ',');
         before = trim(before.substr(0, before.size() - prefix.size()));
+        bool dash = before.size() >= 2 && before.substr(before.size() - 2) == " -";
         after = trim(after.substr(suffix.size()));
-        if (!std::isfinite(value) || (!before.empty() && string("-+.,").find(before.back()) != string::npos) ||
-            after.find('%') == 0)
+        bool separator = dash && start > prefix.size() && q[start - prefix.size() - 1] == ' ' && before.size() > 2 &&
+                         std::isalpha((unsigned char)before[before.size() - 3]);
+        if (!std::isfinite(value) || punctuation ||
+            (!before.empty() && !separator && string("-+").find(before.back()) != string::npos) ||
+            at_edge(before, "−", true) || after.find('%') == 0)
             return false;
+        if (!saving && (starts_word(after, "a week") || starts_word(after, "a year") || starts_word(after, "a day")))
+            return false;
+        for (string qualifier : {"canad", "australian", "new zealand", "hong kong", "singapore", "egyptian", "egipci",
+                                 "канад", "австралі", "cfa"})
+            if (after.find(qualifier) == 0)
+                return false;
+        if (after.size() >= 3 && i < ctx.question.size()) {
+            auto rest = trim(ctx.question.substr(i));
+            if (!suffix.empty() && rest.size() >= suffix.size())
+                rest = trim(rest.substr(suffix.size()));
+            if (!rest.empty() && rest[0] == '(')
+                rest.erase(0, 1);
+            if (rest.size() >= 3 && (rest.size() == 3 || !std::isalpha((unsigned char)rest[3])) &&
+                std::all_of(rest.begin(), rest.begin() + 3, [](unsigned char c) { return std::isupper(c); }) &&
+                rest.substr(0, 3) != base)
+                return false;
+        }
+        if (!after.empty() && after[0] == '-')
+            after = trim(after.substr(1));
         for (string word : {"k", "m", "b", "thousand", "million", "billion", "grand", "thousands", "millions", "тис",
                             "млн", "mil", "mille"})
             if (starts_word(after, word))
@@ -249,8 +341,11 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         for (auto &w : monthly)
             if (at_edge(before, w, true) || at_edge(after, w, false))
                 per = true;
-        if (months && !saving && (at_edge(before, "for", true) || at_edge(before, "over", true)))
-            return false;
+        if (months && !saving)
+            for (string term : {"for", "over", "für", "über", "протягом", "на", "pendant", "sur", "durante", "por", "a",
+                                "every", "each", "кожні", "раз на"})
+                if (at_edge(before, term, true))
+                    return false;
         if (!months && unit.empty()) {
             bool money = false;
             for (string word : {"afford", "cost", "costs", "save", "saving", "target", "price", "sparen", "preis",
@@ -279,8 +374,9 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
     };
     if (!saving)
         return values.count("monthly") ? count == 1 && !a.find("price") : same("price", "amount");
-    if (!values.count("months") && contains({"by", "before", "next month", "bis", "avant", "hasta"}) &&
-        !contains({"by saving", "by putting away", "how many months"}))
+    if (!values.count("months") &&
+        contains({"by", "before", "next month", "bis", "avant", "hasta", "до", "para agosto", "para el próximo mes"}) &&
+        !contains({"by saving", "by putting away", "how many months", "bis ich", "bis wir"}))
         return false;
     return values.count("amount") && same("target", "amount") && same("monthly", "monthly") && same("months", "months");
 }

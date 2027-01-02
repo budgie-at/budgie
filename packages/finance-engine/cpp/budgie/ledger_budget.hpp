@@ -93,7 +93,7 @@ struct Allocation {
         if (status == "AHEAD")
             row["projected_over_minor"] = minor(over);
         if (primary)
-            row["can_spend_per_day_minor"] = minor(std::max<Money>(free, 0) / left);
+            row["can_spend_per_day_minor"] = minor(std::floor(double(std::max<Money>(free, 0)) / left));
         else
             row["category"] = Json::str(name);
     }

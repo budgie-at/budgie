@@ -129,4 +129,4 @@ inline bool icontains_utf8(std::string_view haystack, std::string_view needle) {
     return utf8_casefold(haystack).find(utf8_casefold(needle)) != std::string::npos;
 }
 
-}
+}  // namespace budgie

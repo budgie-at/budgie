@@ -1,4 +1,5 @@
 #pragma once
+// The prompt and the grammar both derive from Budgie's production tools.json, so neither can drift from it.
 #include <set>
 #include <string>
 #include <vector>
@@ -19,6 +20,7 @@ inline std::set<std::string> required_names(const Json& parameters) {
     return names;
 }
 
+// Writes JSON text as a GBNF literal.
 inline std::string literal(const std::string& json) {
     std::string out = "\"";
     for (char c : json) {
@@ -55,6 +57,7 @@ struct ArgumentRule {
     bool required;
 };
 
+// Arguments in any order, each at most once; the call may end only when no required one is missing.
 inline std::string arguments_rule(const std::vector<ArgumentRule>& left) {
     std::vector<std::string> options;
     for (std::size_t i = 0; i < left.size(); ++i) {
@@ -83,6 +86,7 @@ inline std::string action_grammar(const Json& tools, const Json& options) {
         if (!rules.empty()) call += " " + arguments_rule(rules) + (required.empty() ? "?" : "");
         calls.push_back(call + " " + literal("}}"));
     }
+    // Sorted, so the same options in another order reuse the compiled grammar.
     std::set<std::string> sorted;
     for (const auto& option : options.aval) sorted.insert(literal(option.dump()));
     const std::vector<std::string> labels(sorted.begin(), sorted.end());
@@ -136,4 +140,4 @@ abstain: a request to change, delete or move anything, a forecast, or anything n
 )TEXT";
 }
 
-}
+}  // namespace budgie

@@ -401,4 +401,4 @@ private:
     };
 };
 
-}
+}  // namespace budgie

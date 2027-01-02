@@ -44,6 +44,10 @@ inline Json execute(const Household &h, const RequestContext *context, const str
             (!amount(field(args, "target")) || (args.find("monthly") && !amount(args.at("monthly"))) ||
              (args.find("months") && (args.at("months").ival < 1 || args.at("months").ival > 1200))))
             return invalid;
+        for (string key : {"target", "monthly", "months", "price"})
+            if (args.find(key) &&
+                ((key == "price" && tool == "MONEY_CHECK") || (key != "price" && tool == "SAVINGS_PLAN")))
+                scope[key] = args.at(key);
         return balances(h, lines, now, tool, args);
     }
     bool compare = tool == "COMPARE_PERIODS", trendTool = tool == "SPENDING_TREND";
@@ -86,6 +90,8 @@ inline Json execute(const Household &h, const RequestContext *context, const str
             return invalid;
     }
     if (hasInsight) {
+        scope["kind"] = args.find("kind") ? args.at("kind") : Json::str("EXPENSE");
+        scope["by"] = args.find("groupBy") ? args.at("groupBy") : Json::str("CATEGORY");
         scope["filter"] = Json::str(utf8_casefold(field(args, "filter").sval));
         return insight(h, lines, now, tool, args, context->insight, current, previous);
     }
