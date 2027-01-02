@@ -63,8 +63,8 @@ const seedPaydays = Effect.fnUntraced(function* () {
 
 for (const [day, expectedNet, expectedChange, income] of [
     [29, '-€25.00', 'Net savings fell by €175.00.', '€100.00'],
-    [30, '+€25.00', 'You saved €125.00 less.', '€50.00'],
-    [31, '+€50.00', 'You saved €100.00 less.', '€25.00']
+    [30, '€25.00', 'You saved €125.00 less.', '€50.00'],
+    [31, '€50.00', 'You saved €100.00 less.', '€25.00']
 ] as const) {
     describe(`Savings on March ${day} after a short February`, () => {
         freezeDateClock(new Date(2026, 2, day, 12));
@@ -82,7 +82,7 @@ for (const [day, expectedNet, expectedChange, income] of [
                 }]);
                 expect(answer.text.split('\n')[0]).toBe(`${expectedChange} Income fell by ${income} and spending rose by €75.00.`);
                 expect(answer.text).toContain(`${windowLabel(3, day)} · ${expectedNet}\n`);
-                expect(answer.text).toContain(`${windowLabel(2, 28)} · +€150.00\n`);
+                expect(answer.text).toContain(`${windowLabel(2, 28)} · €150.00\n`);
                 expect(answer.text).toContain('\nSavings\n');
                 expect(answer.text).toContain('Lunch · +€75.00');
                 expect(answer.text).toContain('different numbers of days');
@@ -102,7 +102,7 @@ describe('Savings on April 30', () => {
             expect(answer.sources[0].resolvedPeriod).toBe('2026-04-01..2026-04-30 vs 2026-03-01..2026-03-31');
             expect(answer.text.split('\n')[0]).toBe('Net savings fell by €115.00. Income fell by €115.00 and spending was unchanged.');
             expect(answer.text).toContain(`${windowLabel(4, 30)} · -€65.00\n`);
-            expect(answer.text).toContain(`${windowLabel(3, 31)} · +€50.00\n`);
+            expect(answer.text).toContain(`${windowLabel(3, 31)} · €50.00\n`);
         }).pipe(Effect.provide(serviceLayer))
     );
 });
@@ -127,8 +127,7 @@ describe('Savings evidence and follow-ups', () => {
 
             expect(scope).toEqual({ kind: FinanceInsightKindEnum.CUT, today, from: '2026-06-01', to: today });
             expect(half.text).toContain('Actual savings · -€0.01');
-            expect(half.text).toContain('Additional savings · +€0.01');
-            expect(half.text).toContain('Hypothetical savings · €0.00');
+            expect(half.text.split('\n')[0]).toBe('You would save €0.01 more, bringing net savings to €0.00.');
 
             const expired = yield* ask('What if I cut Lunch spending by 20%?', today, [
                 { question, insightScope: { ...scope, today: '2026-06-14', to: '2026-06-14' } }
@@ -141,12 +140,31 @@ describe('Savings evidence and follow-ups', () => {
             const smaller = yield* ask('What if I cut Lunch spending by 20%?', today, history);
             const actuals = yield* ask('Show me the last six months.', today, history);
 
-            expect(smaller.text).toContain('Additional savings · €0.00');
-            expect(smaller.text).toContain('Hypothetical savings · -€0.01');
-            expect(actuals.text).toContain('Actual savings (income minus spending)\nNo hypothetical cuts included.');
+            expect(smaller.text.split('\n')[0]).toBe('After rounding, the cut would add €0.00. Net savings would stay at -€0.01.');
+            expect(actuals.text.split('\n')[0]).toBe('Actual savings (income minus spending)');
             expect(actuals.text).toContain('May 2026 · No activity recorded');
             expect(actuals.text).toContain('June 2026 (month to date) · -€0.01');
             expect(actuals.sources[0].visual).toBeNull();
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
+    it.effect('shows the remaining deficit after a cut that would only partly offset it', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            const category = yield* seed.category('Lunch');
+
+            yield* earn(euroAccount.id, 2, 'Pay', juneAt(1));
+            yield* spend(euroAccount.id, 10, 'Cafe', juneAt(4), { categoryId: category.id });
+
+            const answer = yield* ask('What if I cut Lunch spending in half?', today);
+            expect(answer.text.split('\n')).toEqual([
+                'You would save €5.00 more, bringing net savings to -€3.00.',
+                '50% less spending on Lunch, all else unchanged.',
+                '',
+                windowLabel(6, 15),
+                'Original spending · €10.00',
+                'Actual savings · -€8.00'
+            ]);
         }).pipe(Effect.provide(serviceLayer))
     );
 
@@ -161,17 +179,17 @@ describe('Savings evidence and follow-ups', () => {
             }
 
             const unchanged = yield* ask(change, today);
-            expect(unchanged.text.split('\n')[0]).toBe('Net savings, income and spending were unchanged.');
+            expect(unchanged.text.split('\n')[0]).toBe('Net savings, income and spending were unchanged compared with the same period last month.');
             expect(unchanged.text.match(/-€20\.00/gu)).toHaveLength(2);
 
             yield* earn(euroAccount.id, 25, 'Bonus', juneAt(5));
             yield* spend(euroAccount.id, 25, 'Cafe', juneAt(6));
             const offset = yield* ask(change, today);
-            expect(offset.text.split('\n')[0]).toBe('Net savings stayed the same. Income rose by €25.00 and spending rose by €25.00.');
+            expect(offset.text.split('\n')[0]).toBe('Net savings stayed the same compared with the same period last month. Income rose by €25.00 and spending rose by €25.00.');
 
             yield* spend(euroAccount.id, 30, 'Groceries', may);
             const improvement = yield* ask(change, today);
-            expect(improvement.text.split('\n')[0]).toBe('Net savings rose by €30.00. Income rose by €25.00 and spending fell by €5.00.');
+            expect(improvement.text.split('\n')[0]).toBe('Net savings rose by €30.00 compared with the same period last month. Income rose by €25.00 and spending fell by €5.00.');
             expect(improvement.text).toContain(' · -€20.00');
             expect(improvement.text).toContain(' · -€50.00');
         }).pipe(Effect.provide(serviceLayer))
@@ -197,7 +215,7 @@ describe('Savings evidence and follow-ups', () => {
             const answer = yield* ask('What stood out in my spending this month?', today);
 
             expect(answer.sources[0].insightKind).toBe(FinanceInsightKindEnum.NOTABLE);
-            expect(answer.text.split('\n')[0]).toBe('You saved €50.00 less. Income was unchanged and spending rose by €50.00.');
+            expect(answer.text.split('\n')[0]).toBe('You saved €50.00 less than at this point last month. Income was unchanged and spending rose by €50.00.');
             expect(answer.text).toContain('STARBUCKS #1234 · €50.00');
         }).pipe(Effect.provide(serviceLayer))
     );

@@ -1,6 +1,7 @@
 import { DEFAULT_TRANSACTION_FILTER, SpendingKindEnum } from '@budgie/contracts';
 import { addDays } from 'date-fns/addDays';
 import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
+import { differenceInCalendarMonths } from 'date-fns/differenceInCalendarMonths';
 import { endOfDay } from 'date-fns/endOfDay';
 import { isAfter } from 'date-fns/isAfter';
 import { min } from 'date-fns/min';
@@ -42,7 +43,7 @@ import type { FinanceInsightRequestType } from '../../engine/interface/finance-i
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { FinanceMoverInterface } from '../interface/finance-mover.interface';
-import type { SpendingGroupInterface } from '@budgie/contracts';
+import type { SpendingGroupInterface, SpendingTotalsInterface } from '@budgie/contracts';
 
 export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@budgie/finance-chat/ComparePeriodsTool', {
     make: Effect.gen(function* () {
@@ -119,10 +120,13 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
 
         const savingsSummary = (
             { text, money }: ReturnType<typeof makeFinanceInsight>,
-            income: number,
-            expense: number,
-            hasDeficit: boolean
+            actual: SpendingTotalsInterface,
+            prior: SpendingTotalsInterface,
+            samePointLastMonth: boolean
         ) => {
+            const income = actual.income - prior.income;
+            const expense = actual.expense - prior.expense;
+            const hasDeficit = actual.income < actual.expense || prior.income < prior.expense;
             const describe = (change: number, more: string, less: string, unchanged: string) => {
                 if (change === 0) {
                     return unchanged;
@@ -134,21 +138,32 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             const amount = money(Math.abs(delta));
             const earned = money(Math.abs(income));
             const spent = money(Math.abs(expense));
+            const comparison = samePointLastMonth
+                ? text(
+                    hasDeficit || delta === 0 ? ' compared with the same period last month' : ' than at this point last month',
+                    ' порівняно з тим самим періодом минулого місяця',
+                    ' im Vergleich zum gleichen Zeitraum im Vormonat',
+                    ' par rapport à la même période du mois dernier',
+                    ' respecto al mismo periodo del mes pasado'
+                )
+                : '';
             const headline = text(
-                describe(delta, hasDeficit ? `Net savings rose by ${amount}.` : `You saved ${amount} more.`, hasDeficit ? `Net savings fell by ${amount}.` : `You saved ${amount} less.`, 'Net savings stayed the same.'),
-                describe(delta, `Заощадження зросли на ${amount}.`, `Заощадження зменшилися на ${amount}.`, 'Заощадження не змінилися.'),
-                describe(delta, `Deine Ersparnisse stiegen um ${amount}.`, `Deine Ersparnisse sanken um ${amount}.`, 'Deine Ersparnisse blieben gleich.'),
-                describe(delta, `Votre épargne a augmenté de ${amount}.`, `Votre épargne a baissé de ${amount}.`, 'Votre épargne est restée stable.'),
-                describe(delta, `Tu ahorro aumentó en ${amount}.`, `Tu ahorro disminuyó en ${amount}.`, 'Tu ahorro no cambió.')
+                describe(delta, hasDeficit ? `Net savings rose by ${amount}` : `You saved ${amount} more`, hasDeficit ? `Net savings fell by ${amount}` : `You saved ${amount} less`, 'Net savings stayed the same'),
+                describe(delta, `Заощадження зросли на ${amount}`, `Заощадження зменшилися на ${amount}`, 'Заощадження не змінилися'),
+                describe(delta, `Deine Ersparnisse stiegen um ${amount}`, `Deine Ersparnisse sanken um ${amount}`, 'Deine Ersparnisse blieben gleich'),
+                describe(delta, `Votre épargne a augmenté de ${amount}`, `Votre épargne a baissé de ${amount}`, 'Votre épargne est restée stable'),
+                describe(delta, `Tu ahorro aumentó en ${amount}`, `Tu ahorro disminuyó en ${amount}`, 'Tu ahorro no cambió')
             );
             if (income === 0 && expense === 0) {
-                return text(
-                    'Net savings, income and spending were unchanged.',
-                    'Заощадження, доходи й витрати не змінилися.',
-                    'Ersparnisse, Einnahmen und Ausgaben blieben gleich.',
-                    'Votre épargne, vos revenus et vos dépenses sont restés stables.',
-                    'Tu ahorro, tus ingresos y tus gastos no cambiaron.'
+                const unchanged = text(
+                    'Net savings, income and spending were unchanged',
+                    'Заощадження, доходи й витрати не змінилися',
+                    'Ersparnisse, Einnahmen und Ausgaben blieben gleich',
+                    'Votre épargne, vos revenus et vos dépenses sont restés stables',
+                    'Tu ahorro, tus ingresos y tus gastos no cambiaron'
                 );
+
+                return `${unchanged}${comparison}.`;
             }
 
             const earnings = text(
@@ -166,7 +181,7 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 describe(expense, `tus gastos aumentaron en ${spent}`, `tus gastos disminuyeron en ${spent}`, 'tus gastos no cambiaron')
             );
 
-            return `${headline} ${earnings}${text(' and ', ', а ', ' und ', ' et ', ' y ')}${spending}.`;
+            return `${headline}${comparison}. ${earnings}${text(' and ', ', а ', ' und ', ' et ', ' y ')}${spending}.`;
         };
 
         const explainSavings = Effect.fnUntraced(function* (
@@ -222,17 +237,17 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 return insight.incomplete;
             }
 
-            const net = actual.income - actual.expense;
-            const previousNet = prior.income - prior.expense;
+            const unequal = differenceInCalendarDays(current.to, current.from) !== differenceInCalendarDays(previous.to, previous.from);
+            const samePointLastMonth = current.incomplete && !unequal && differenceInCalendarMonths(current.from, previous.from) === 1;
             const lines = [
-                savingsSummary(insight, actual.income - prior.income, actual.expense - prior.expense, net < 0 || previousNet < 0),
+                savingsSummary(insight, actual, prior, samePointLastMonth),
                 '',
                 labels.saved,
-                `${range(current)} · ${signed(net)}`,
-                `${range(previous)} · ${signed(previousNet)}`
+                `${range(current)} · ${insight.money(actual.income - actual.expense)}`,
+                `${range(previous)} · ${insight.money(prior.income - prior.expense)}`
             ];
 
-            if (differenceInCalendarDays(current.to, current.from) !== differenceInCalendarDays(previous.to, previous.from)) {
+            if (unequal) {
                 lines.push(text(
                     'The periods cover different numbers of days.',
                     'Періоди мають різну кількість днів.',

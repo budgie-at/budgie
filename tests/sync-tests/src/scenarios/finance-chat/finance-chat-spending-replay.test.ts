@@ -279,8 +279,8 @@ describe('Ask Budgie spending replay', () => {
                 expect(deficit.sources).toMatchObject([{
                     tool: FinanceChatToolEnum.COMPARE_PERIODS, resolvedPeriod: '2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15'
                 }]);
-                expect(deficit.text.split('\n')[0]).toBe('Net savings fell by $110.00. Income fell by $50.00 and spending rose by $60.00.');
-                verifyAmounts(deficit.text, ['$110.00', '$50.00', '$60.00', '-$10.00', '+$100.00', '+$60.00']);
+                expect(deficit.text.split('\n')[0]).toBe('Net savings fell by $110.00 compared with the same period last month. Income fell by $50.00 and spending rose by $60.00.');
+                verifyAmounts(deficit.text, ['$110.00', '$50.00', '$60.00', '-$10.00', '$100.00', '+$60.00']);
 
                 const instrument = yield* seed.instrument({ code: 'XTS', name: 'Unvalued', symbol: 'X' });
                 const foreign = yield* seed.account({ instrumentId: instrument.id });

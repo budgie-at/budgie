@@ -80,14 +80,7 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                 'Épargne réelle (revenus moins dépenses)',
                 'Ahorro real (ingresos menos gastos)'
             );
-            const actuals = text(
-                'No hypothetical cuts included.',
-                'Без гіпотетичних скорочень витрат.',
-                'Ohne hypothetische Ausgabenkürzungen.',
-                'Sans réduction hypothétique des dépenses.',
-                'Sin recortes hipotéticos de gastos.'
-            );
-            const lines = [heading, actuals, `${insight.range(period)} · ${context.currencyCode}`];
+            const lines = [heading, `${insight.range(period)} · ${context.currencyCode}`];
             const points = months.flatMap(({ month, totals }) => {
                 const partial = endOfMonth(month) > asOf;
                 const label = partial ? `${monthFormat.format(month)} (${monthToDate})` : monthFormat.format(month);
@@ -99,7 +92,7 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                 }
 
                 const amount = totals.income - totals.expense;
-                const formatted = insight.signed(amount);
+                const formatted = insight.money(amount);
 
                 lines.push(`${label} · ${formatted}`);
 

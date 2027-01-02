@@ -223,7 +223,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             period: ResolvedFinancePeriodInterface
         ) {
             const insight = makeFinanceInsight(context, request);
-            const { asOf, text, signed } = insight;
+            const { asOf, text, money } = insight;
             const name = args.filter?.trim();
             const date = { from: period.from, to: min([period.to, asOf]) };
 
@@ -299,8 +299,24 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             const actualLabel = text('Actual savings', 'Фактичні заощадження', 'Tatsächliche Ersparnisse', 'Épargne réelle', 'Ahorro real');
-            const categoryLabel = text('Category spending', 'Витрати в категорії', 'Ausgaben in der Kategorie', 'Dépenses de la catégorie', 'Gasto en la categoría');
-            const additional = text('Additional savings', 'Додаткові заощадження', 'Zusätzliche Ersparnisse', 'Épargne supplémentaire', 'Ahorro adicional');
+            const categoryLabel = text('Original spending', 'Початкові витрати', 'Ursprüngliche Ausgaben', 'Dépenses initiales', 'Gasto original');
+            const gain = money(reduction);
+            const total = money(hypothetical);
+            const outcome = reduction === 0
+                ? text(
+                    `After rounding, the cut would add ${gain}. Net savings would stay at ${total}.`,
+                    `Після округлення приріст становив би ${gain}. Заощадження залишилися б на рівні ${total}.`,
+                    `Gerundet würdest du ${gain} zusätzlich sparen. Deine Ersparnisse blieben bei ${total}.`,
+                    `Après arrondi, le gain serait de ${gain}. Votre épargne resterait à ${total}.`,
+                    `Tras el redondeo, el ahorro adicional sería de ${gain}. Tu ahorro seguiría en ${total}.`
+                )
+                : text(
+                    `You would save ${gain} more, bringing net savings to ${total}.`,
+                    `Ви заощадили б на ${gain} більше. Загалом заощадження становили б ${total}.`,
+                    `Du würdest ${gain} mehr sparen. Deine Ersparnisse lägen dann bei ${total}.`,
+                    `Vous économiseriez ${gain} de plus, ce qui porterait votre épargne à ${total}.`,
+                    `Ahorrarías ${gain} más y tu ahorro neto sería de ${total}.`
+                );
             const scenario = text(
                 `${request.percent}% less spending on ${title}, all else unchanged.`,
                 `Витрати на «${title}» менші на ${request.percent}%, решта без змін.`,
@@ -308,15 +324,13 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 `${request.percent} % de dépenses en moins pour « ${title} », sans autre changement.`,
                 `${request.percent} % menos de gasto en «${title}», sin otros cambios.`
             );
-            const projected = text('Hypothetical savings', 'Гіпотетичні заощадження', 'Hypothetische Ersparnisse', 'Épargne hypothétique', 'Ahorro hipotético');
             const lines = [
-                `${projected} · ${signed(hypothetical)}`,
+                outcome,
                 scenario,
                 '',
                 insight.range(date),
-                `${categoryLabel} · ${insight.money(selected.expense)}`,
-                `${actualLabel} · ${signed(net)}`,
-                `${additional} · ${signed(reduction)}`
+                `${categoryLabel} · ${money(selected.expense)}`,
+                `${actualLabel} · ${money(net)}`
             ];
 
             return { ...insight.answer(lines.join('\n'), [date]), resolvedNames: [title] };
