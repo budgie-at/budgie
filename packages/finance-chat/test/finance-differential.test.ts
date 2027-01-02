@@ -29,6 +29,7 @@ import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.
 import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';
 import { FinanceToolRejectionEnum } from '../src/engine/enum/finance-tool-rejection.enum';
 import { FinanceToolset } from '../src/engine/service/finance-toolset.service';
+import { getFinanceCurrencyUnits } from '../src/engine/utils/get-finance-currency-units.util';
 import { hasSupportedFinanceScenario } from '../src/engine/utils/has-supported-finance-scenario.util';
 import { normalizeFinanceToolArguments } from '../src/engine/utils/normalize-finance-tool-arguments.util';
 import { financeToolsetLayer } from '../src/tool/layer/finance-toolset.layer';
@@ -131,7 +132,7 @@ const checkScenarios = (binary: string) => {
             '200 € щокварталу',
             '€200 тис.',
             '200 гривень',
-            '200 € щомісяця',
+            '200 € щомісяця', '200 € щомісячних', 'ПС5 за 200 €',
             'Накопичити 200 € до серпня',
             'Накопичити 200 € за 12 місяців',
             'Скільки місяців потрібно, щоб накопичити 200 €?',
@@ -166,11 +167,22 @@ const checkScenarios = (binary: string) => {
             '200 € durante 12 meses'
         ]
     };
-    const cases = Object.values(questions)
-        .flat()
-        .flatMap(question => {
+    const currencies = ['EUR','USD','GBP','CHF','UAH','CAD'];
+    const examples = [
+        ...Object.values(questions).flat().map(question => ({ question,baseCurrency:'EUR',baseCurrencySymbol:'€' })),
+        ...currencies.flatMap(baseCurrency => Object.values(LanguageEnum).flatMap(language => {
+            const formatter = new Intl.NumberFormat(language, {style:'currency',currency:baseCurrency,currencyDisplay:'name',maximumFractionDigits:0});
+            return [1,2,5].map(count => ({question: formatter.format(count).replace(String(count),'200'), baseCurrency, baseCurrencySymbol:baseCurrency}));
+        })),
+        {question:'200 dólares de Singapur',baseCurrency:'USD',baseCurrencySymbol:'$'},
+        {question:'İ200?',baseCurrency:'EUR',baseCurrencySymbol:'İ'},
+        {question:'-ẞ200?',baseCurrency:'EUR',baseCurrencySymbol:'ẞ'},
+        {question:'200İ%',baseCurrency:'EUR',baseCurrencySymbol:'İ'},
+        {question:'200ẞ%',baseCurrency:'EUR',baseCurrencySymbol:'ẞ'}
+    ];
+    const cases = examples.flatMap(({question,baseCurrency,baseCurrencySymbol}) => {
             const amount = (question.includes('000') ? 1000000 : 200) + Number(question.endsWith('.50')) / 2;
-            const ask = { question, baseCurrency: 'EUR', baseCurrencySymbol: '€', clock: '2026-03-19' };
+            const ask = { question, baseCurrency, baseCurrencySymbol,currencyUnits:getFinanceCurrencyUnits(baseCurrency), clock: '2026-03-19' };
 
             return [
                 { tool: FinanceChatToolEnum.MONEY_CHECK, input: { price: amount } },
@@ -183,11 +195,9 @@ const checkScenarios = (binary: string) => {
     expect(output.status).toBe(0);
     const answers = output.stdout.trim().split('\n');
     expect(answers).toHaveLength(cases.length);
-    expect(
-        cases.flatMap((item, index) =>
+    return cases.flatMap((item, index) =>
             Number(hasSupportedFinanceScenario(item.tool, item.input, item)) === Number(answers[index]) ? [] : [index]
-        )
-    ).toEqual([]);
+        );
 };
 
 const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit: number) => number) => {
@@ -471,8 +481,7 @@ it.effect(
                     failures.push(encode({ seed, index, tool: request.action.tool, insight: request.context.insight?.kind, differences }));
                 }
             }
-            expect(failures).toEqual([]);
-            checkScenarios(binary);
+            expect({ failures,scenarios: checkScenarios(binary) }).toEqual({failures:[],scenarios:[]});
         }).pipe(Effect.scoped),
     180000
 );

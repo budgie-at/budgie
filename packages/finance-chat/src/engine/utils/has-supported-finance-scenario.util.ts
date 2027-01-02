@@ -5,6 +5,7 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
 
+import { getFinanceCurrencyUnits } from './get-finance-currency-units.util';
 import { parseFinanceNumber } from './parse-finance-number.util';
 
 import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.interface';
@@ -138,27 +139,12 @@ const CURRENCY_CODES = Object.values(CurrencyEnum).join('|');
 const QUALIFYING_CODE = new RegExp(`^\\(?(${CURRENCY_CODES})(?!\\p{L})`, 'u');
 const PRODUCT_PREFIX = /(?:^|[^\p{L}\d])\p{Lu}{2,}$/u;
 
-const localizedUnits = (currency: string, language: LanguageEnum, currencyDisplay: 'symbol' | 'name') => {
-    const formatter = new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay, maximumFractionDigits: 0 });
-    const samples = currencyDisplay === 'name' ? [1, 2, 5] : [1];
-
-    return samples.map(count =>
-        formatter
-            .format(count)
-            .replaceAll(/[\p{Nd}\p{Cf}]/gu, '')
-            .trim()
-            .toUpperCase()
-    );
-};
-
 const currencyUnits = (currency: string, symbol: string | undefined) => {
     const units = new Map([...SHORT_UNITS, ...CURRENCY_WORDS]);
 
-    for (const language of Object.values(LanguageEnum)) {
-        for (const unit of [...localizedUnits(currency, language, 'symbol'), ...localizedUnits(currency, language, 'name')]) {
-            if (isNotEmptyString(unit) && !units.has(unit)) {
-                units.set(unit, currency);
-            }
+    for (const unit of getFinanceCurrencyUnits(currency)) {
+        if (isNotEmptyString(unit) && !units.has(unit)) {
+            units.set(unit, currency);
         }
     }
 

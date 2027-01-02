@@ -4,7 +4,8 @@ import {
     FinanceChatToolEnum,
     FinanceChatVisualKindEnum,
     FinancePeriodSchema,
-    FinanceToolRejectionEnum
+    FinanceToolRejectionEnum,
+    getFinanceCurrencyUnits
 } from '@budgie/finance-chat';
 import { millisecondsInDay } from 'date-fns/constants';
 import { format } from 'date-fns/format';
@@ -179,6 +180,7 @@ export const prepareFinanceComparison = (observation: FinanceToolObservationInte
                 question,
                 baseCurrency,
                 baseCurrencySymbol: baseCurrencySymbol ?? null,
+                ...(!direct && isFinanceChatTool(tool) && (tool === FinanceChatToolEnum.MONEY_CHECK || tool === FinanceChatToolEnum.SAVINGS_PLAN) && /^[a-z]{3}$/iu.test(baseCurrency) && { currencyUnits: getFinanceCurrencyUnits(baseCurrency) }),
                 clock: format(clock, "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
                 insight,
                 direct

@@ -57,6 +57,7 @@ export { FinanceChatService } from './engine/service/finance-chat.service';
 export { FinanceToolset } from './engine/service/finance-toolset.service';
 
 export { estimateFinanceChatTokens } from './engine/utils/estimate-finance-chat-tokens.util';
+export { getFinanceCurrencyUnits } from './engine/utils/get-finance-currency-units.util';
 export { extractFinanceToolCalls } from './engine/utils/extract-finance-tool-calls.util';
 export { normalizeFinanceToolArguments } from './engine/utils/normalize-finance-tool-arguments.util';
 export { runFinanceToolCalls } from './engine/utils/run-finance-tool-calls.util';

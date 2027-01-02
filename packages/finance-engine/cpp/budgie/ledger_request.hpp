@@ -6,10 +6,16 @@ struct RequestContext {
     std::string question, baseCurrency, baseCurrencySymbol, clock;
     Json insight = {};
     bool direct = false;
+    std::vector<std::string> currency_units = {};
 };
 inline RequestContext request_context_from_json(const Json &j) {
-    return {j.at("question").sval, j.at("baseCurrency").sval,   ledger::field(j, "baseCurrencySymbol").sval,
-            j.at("clock").sval,    ledger::field(j, "insight"), ledger::field(j, "direct").bval};
+    RequestContext result{
+        j.at("question").sval, j.at("baseCurrency").sval,   ledger::field(j, "baseCurrencySymbol").sval,
+        j.at("clock").sval,    ledger::field(j, "insight"), ledger::field(j, "direct").bval};
+    for (const auto &unit : ledger::field(j, "currencyUnits").aval)
+        if (!unit.sval.empty())
+            result.currency_units.push_back(unit.sval);
+    return result;
 }
 namespace ledger {
 inline Json reject(const string &reason) {
@@ -236,13 +242,12 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         return false;
     static const Terms months = {"month",  "months",  "monat", "monate", "monaten", "місяць",
                                  "місяці", "місяців", "mois",  "mes",    "meses"};
-    static const Terms monthly = {
-        "a month",     "per month",      "each month", "every month",   "monthly",     "/month",      "im monat",
-        "pro monat",   "jeden monat",    "monatlich",  "monatliche",    "monatlichen", "monatlichem", "monatlicher",
-        "monatliches", "/monat",         "на місяць",  "щомісяця",      "щомісячний",  "щомісячна",   "щомісячні",
-        "щомісячно",   "кожного місяця", "/місяць",    "/міс",          "par mois",    "chaque mois", "mensuel",
-        "mensuels",    "mensuelle",      "mensuelles", "mensuellement", "/mois",       "al mes",      "por mes",
-        "cada mes",    "mensual",        "mensuales",  "mensualmente",  "/mes"};
+    Terms monthly = {"a month",        "per month",   "each month",  "every month",   "monthly",      "/month",
+                     "im monat",       "pro monat",   "jeden monat", "monatlich",     "monatliche",   "monatlichen",
+                     "monatlichem",    "monatlicher", "monatliches", "/monat",        "на місяць",    "щомісяця",
+                     "кожного місяця", "/місяць",     "/міс",        "par mois",      "chaque mois",  "mensuel",
+                     "mensuels",       "mensuelle",   "mensuelles",  "mensuellement", "/mois",        "al mes",
+                     "por mes",        "cada mes",    "mensual",     "mensuales",     "mensualmente", "/mes"};
     static const Terms money = {"afford",     "cost",      "costs",      "price",  "save",      "saving",    "target",
                                 "leisten",    "kostet",    "preis",      "sparen", "sparziel",  "дозволити", "коштує",
                                 "ціна",       "заощадити", "накопичити", "payer",  "permettre", "prix",      "épargner",
@@ -326,8 +331,9 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         "hongkong",     "singapur",     "ägyptisch",      "libanesisch", "syrisch",   "sudanesisch", "канад",
         "австралі",     "новозеланд",   "нової зеландії", "гонконг",     "сінгапур",  "тайван",      "єгип",
         "ліван",        "сирій",        "сирії",          "судан",       "canadien",  "australien",  "néo-zélandais",
-        "de hong kong", "de singapour", "taïwanais",      "égyptien",    "libanais",  "syrien",      "soudanais",
-        "canadiense",   "neozeland",    "taiwanés",       "egipci",      "libanés",   "siri",        "sudanes"};
+        "de hong kong", "de singapour", "de singapur",    "taïwanais",   "égyptien",  "libanais",    "syrien",
+        "soudanais",    "canadiense",   "neozeland",      "taiwanés",    "egipci",    "libanés",     "siri",
+        "sudanes"};
     string rest = q;
     if (remove_phrases(rest, recurrence))
         return false;
@@ -335,6 +341,14 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         if (letter_before(q, i) || !letter_at(q, i))
             continue;
         auto after = q.substr(i);
+        const string prefix = "щомісячн";
+        if (after.find(prefix) == 0 && letter_at(after, prefix.size())) {
+            auto end = prefix.size();
+            uint32_t cp;
+            while (letter_at(after, end))
+                utf8_next(after, end, cp);
+            monthly.push_back(after.substr(0, end));
+        }
         for (auto prefix : {"jährlich", "vierteljährlich", "wöchentlich", "täglich", "щоденн", "щотижнев", "щорічн",
                             "щоквартальн", "квартальн"})
             if (after.find(prefix) == 0)
@@ -387,10 +401,11 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
                   {"£", "GBP"},
                   {"₴", "UAH"},
                   {"грн", "UAH"},
-                  {"¥", "JPY"},
-                  {"euro", "EUR"},
-                  {"euros", "EUR"},
-                  {"євро", "EUR"}});
+                  {"¥", "JPY"}});
+    if (ctx.currency_units.empty())
+        units.insert({{"euro", "EUR"}, {"euros", "EUR"}, {"євро", "EUR"}});
+    for (const auto &unit : ctx.currency_units)
+        units.emplace(utf8_lower(clean_spacing(unit)), base);
     if (!ctx.baseCurrencySymbol.empty() && !codes.count(token(ctx.baseCurrencySymbol)))
         units[utf8_lower(trim(ctx.baseCurrencySymbol))] = base;
     auto match_unit = [&](const string &text, bool before) {
@@ -421,7 +436,17 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
                     match = unit;
             }
         }
-        return match;
+        if (match.empty())
+            return match;
+        const auto boundary = before ? lower.size() - match.size() : match.size();
+        size_t pos = 0, bytes = 0;
+        uint32_t cp;
+        while (bytes < boundary && pos < text.size()) {
+            const auto start = pos;
+            utf8_next(text, pos, cp);
+            bytes += utf8_lower(std::string_view(text).substr(start, pos - start)).size();
+        }
+        return before ? text.substr(pos) : text.substr(0, pos);
     };
     map<string, double> values;
     for (size_t i = 0; i < original.size();) {
@@ -440,21 +465,28 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         auto right = original.substr(i);
         auto prefix = match_unit(trim(left), true), suffix = match_unit(trim(right), false);
         if (prefix.empty() && suffix.empty()) {
-            size_t p = start;
-            while (p && std::isupper((unsigned char)original[p - 1]))
-                --p;
-            if (start - p >= 2 && !letter_before(original, p) && !(p && digit(p - 1)))
+            size_t p = start, capitals = 0;
+            while (p) {
+                size_t previous = p;
+                while (previous && (original[--previous] & 0xc0) == 0x80) {
+                }
+                auto character = original.substr(previous, p - previous);
+                if (character == utf8_lower(character))
+                    break;
+                ++capitals;
+                p = previous;
+            }
+            if (capitals >= 2 && !letter_before(original, p) && !(p && digit(p - 1)))
                 continue;
         }
         if (!prefix.empty() && !suffix.empty() &&
-            !(trim(right).compare(0, suffix.size(), suffix) == 0 &&
-              (suffix == "pen" || suffix == "gel" || suffix == "all" || suffix == "cup")))
+            !(suffix == "pen" || suffix == "gel" || suffix == "all" || suffix == "cup"))
             return false;
         if (!prefix.empty())
             left.resize(left.find_last_not_of(' ') + 1 - prefix.size());
         if (!suffix.empty())
             right = trim(right).substr(suffix.size());
-        const auto unit = prefix.empty() ? suffix : prefix;
+        const auto unit = utf8_lower(prefix.empty() ? suffix : prefix);
         auto before = utf8_lower(trim(left)), after = utf8_lower(trim(right));
         if (!std::isfinite(value) || (!left.empty() && (left.back() == '.' || left.back() == ',')) ||
             (!after.empty() && after[0] == '%'))
