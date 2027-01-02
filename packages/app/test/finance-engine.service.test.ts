@@ -31,7 +31,7 @@ const household: FinanceHousehold = {
     recurring: [],
     forecast: []
 };
-const call: FinanceToolObservationInterface = {
+const call = {
     tool: FinanceChatToolEnum.ACCOUNT_BALANCES,
     input: { arguments: {} },
     direct: false,
@@ -55,7 +55,7 @@ const call: FinanceToolObservationInterface = {
         note: null,
         visual: null
     }
-};
+} satisfies FinanceToolObservationInterface;
 const facts = {
     tool: call.tool,
     currency: 'EUR',
@@ -84,18 +84,37 @@ describe('finance engine shadow', () => {
         })
     );
 
+    it.effect('keeps sub-unit amounts precise when cents are hidden and preserves money-like names', () =>
+        Effect.sync(() => {
+            const observation = {
+                ...call,
+                result: {
+                    ...call.result,
+                    summary: [{ key: 'net_worth', value: '€0.50' }],
+                    rows: [
+                        [
+                            { key: 'name', value: '€0.50' },
+                            { key: 'balance', value: '€12' }
+                        ]
+                    ]
+                }
+            };
+            const { expected } = prepareFinanceComparison(observation, { ...household, showCents: false });
+
+            expect(expected['net_worth_minor']).toBe(50);
+            expect(expected['rows']).toEqual([{ name: '€0.50', balance_minor: 1200 }]);
+            expect(prepareFinanceComparison(observation, household).expected['rows']).toEqual([{ name: '€0.50', balance: '€12' }]);
+        })
+    );
+
     it.effect('parses a currency symbol literally', () =>
         Effect.sync(() => {
             const result = {
                 ...call,
                 result: {
+                    ...call.result,
                     summary: [{ key: 'total', value: 'د.إ1,000.00' }],
-                    rows: [],
-                    resolvedPeriod: null,
-                    periods: [],
-                    resolvedNames: [],
-                    note: null,
-                    visual: null
+                    rows: []
                 }
             };
             expect(prepareFinanceComparison(result, { ...household, symbol: 'د.إ' }).expected['total_minor']).toBe(100000);
