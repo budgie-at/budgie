@@ -64,10 +64,13 @@ inline void utf8_append(std::string& out, uint32_t cp) {
     }
 }
 
+inline bool is_space_separator(uint32_t cp) {
+    return cp == 0x20 || cp == 0xa0 || cp == 0x1680 || (cp >= 0x2000 && cp <= 0x200a) ||
+           cp == 0x202f || cp == 0x205f || cp == 0x3000;
+}
+
 inline bool is_unicode_space(uint32_t cp) {
-    return (cp >= 0x09 && cp <= 0x0d) || cp == 0x20 || cp == 0xa0 || cp == 0x1680 ||
-           (cp >= 0x2000 && cp <= 0x200a) || cp == 0x2028 || cp == 0x2029 || cp == 0x202f ||
-           cp == 0x205f || cp == 0x3000 || cp == 0xfeff;
+    return is_space_separator(cp) || (cp >= 0x09 && cp <= 0x0d) || cp == 0x2028 || cp == 0x2029 || cp == 0xfeff;
 }
 
 inline uint32_t greek_lower(uint32_t cp) {

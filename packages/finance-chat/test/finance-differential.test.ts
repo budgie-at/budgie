@@ -110,6 +110,7 @@ const checkScenarios = (binary: string) => {
             '€1,00,000',
             '€200 — million',
             'Can I afford €200‒million?',
+            'Can I afford €200 for . months?',
             'Can I afford €200\u205Fmillion?',
             'Can I afford €200−million?',
             'Can I afford €200-—million?',
@@ -229,6 +230,12 @@ const checkScenarios = (binary: string) => {
     };
     const cases = [
         ...scenarios,
+        ...['\u2028', '\u2029', '\n', '\t', '\u202F'].map(separator => ({
+            ...saving,
+            tool: FinanceChatToolEnum.MONEY_CHECK,
+            question: `Can I afford €10${separator}500 tickets?`,
+            input: { price: 10500 }
+        })),
         { ...saving, question: 'Save 100 € 12 months', input: { target: 100, months: 12 } },
         { ...saving, question: 'Save 100 € 50 monthly', input: { target: 100, monthly: 50 } }
     ];

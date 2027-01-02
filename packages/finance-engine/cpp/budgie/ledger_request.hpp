@@ -48,11 +48,14 @@ inline string clean_spacing(const string &value, bool normalize_minus = true) {
     string result;
     size_t i = 0;
     uint32_t cp;
-    while (utf8_next(value, i, cp))
-        utf8_append(result, is_unicode_space(cp)              ? ' '
-                            : cp == 0x2019                    ? '\''
-                            : normalize_minus && cp == 0x2212 ? '-'
-                                                             : cp);
+    while (utf8_next(value, i, cp)) {
+        if (is_unicode_space(cp)) {
+            bool between_digits = !result.empty() && std::isdigit((unsigned char)result.back()) && i < value.size() &&
+                                  std::isdigit((unsigned char)value[i]);
+            cp = between_digits && !is_space_separator(cp) ? '\t' : ' ';
+        }
+        utf8_append(result, cp == 0x2019 ? '\'' : normalize_minus && cp == 0x2212 ? '-' : cp);
+    }
     return result;
 }
 inline double parse_amount(const string &value, bool currency = false) {
@@ -377,7 +380,7 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
             auto earlier = trim(before.substr(0, space));
             if (ends_any(earlier, intervals) && (letter_at(word, 0) || std::isdigit((unsigned char)word[0])))
                 return false;
-            if (!saving && !duration && ends_any(earlier, terms) &&
+            if (!saving && !duration && !word.empty() && ends_any(earlier, terms) &&
                 word.find_first_not_of("0123456789") == string::npos)
                 return false;
         }
