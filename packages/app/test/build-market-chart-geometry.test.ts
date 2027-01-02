@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@effect/vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { buildMarketChartGeometry } from '../src/market-data/utils/build-market-chart-geometry.util';
 

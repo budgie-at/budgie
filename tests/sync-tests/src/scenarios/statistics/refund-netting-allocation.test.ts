@@ -8,7 +8,7 @@ import {
     TransactionEntryTypeEnum,
     UserIconNameEnum
 } from '@budgie/contracts';
-import { TransferConsolidationService } from '@budgie/ledger';
+import { AccountBalanceIncrementalService, TransferConsolidationService } from '@budgie/ledger';
 import { describe, expect, it } from '@effect/vitest';
 import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
@@ -139,6 +139,7 @@ describe('statistics refund netting allocation', () => {
                 .update(TransactionEntryEntityTable)
                 .set({ accountId: wallet.id, baseInstrumentId: account.instrumentId, baseExchangeRate: null })
                 .where(eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT));
+            yield* (yield* AccountBalanceIncrementalService).updateAllBalances(false);
 
             const [before] = yield* repository.getFinanceTotalsQuery(filters, account.instrumentId, SEPTEMBER.to);
             const [after] = yield* repository.getFinanceTotalsQuery(filters, account.instrumentId, OCTOBER.to);
@@ -182,6 +183,7 @@ describe('statistics refund netting allocation', () => {
                 baseExchangeRate: 0.02,
                 baseAmount: PRECISION / 500
             });
+            yield* (yield* AccountBalanceIncrementalService).updateAllBalances(false);
 
             expect((yield* totals(OCTOBER.to))[0]).toMatchObject({ expense: 0, expenseComplete: true, hasActivity: true });
 
@@ -189,6 +191,7 @@ describe('statistics refund netting allocation', () => {
                 .update(TransactionEntryEntityTable)
                 .set({ amount: PRECISION / 2, baseAmount: CENT })
                 .where(eq(TransactionEntryEntityTable.type, TransactionEntryTypeEnum.DEBIT));
+            yield* (yield* AccountBalanceIncrementalService).updateAllBalances(false);
 
             expect((yield* totals(SEPTEMBER.to))[0]).toMatchObject({ expense: 0, expenseComplete: true, hasActivity: true });
             expect((yield* totals(OCTOBER.to))[0].expenseComplete).toBe(false);
