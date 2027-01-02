@@ -78,7 +78,7 @@ const invalidArguments = (observation: FinanceToolObservationInterface) => {
         : FinanceToolRejectionEnum.INVALID_ARGUMENTS;
 };
 
-const scope = (result: FinanceToolResultInterface) => {
+const scope = (result: FinanceToolResultInterface): Schema.JsonObject => {
     const { spendingScope, insightScope } = result;
 
     if (isDefined(spendingScope)) {
@@ -108,8 +108,9 @@ const chart = (visual: FinanceChatVisual): Schema.JsonObject => {
             return { ...visual, points: visual.points.map(point => ({ ...point })) };
         case FinanceChatVisualKindEnum.MONTHS:
             return { ...visual, months: visual.months.map(month => ({ ...month })) };
-        case FinanceChatVisualKindEnum.AMOUNTS: {
+        default: {
             const { rows, other, ...details } = visual;
+
             return { ...details, rows: rows.map(amountRow), ...(isDefined(other) && { other: amountRow(other) }) };
         }
     }

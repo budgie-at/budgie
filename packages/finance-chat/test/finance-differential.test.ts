@@ -182,6 +182,7 @@ const checkScenarios = (binary: string) => {
                     currencyDisplay: 'name',
                     maximumFractionDigits: 0
                 });
+
                 return [1, 2, 5].map(count => ({
                     question: formatter.format(count).replace(String(count), '200'),
                     baseCurrency,
@@ -216,6 +217,7 @@ const checkScenarios = (binary: string) => {
     expect(output.status).toBe(0);
     const answers = output.stdout.trim().split('\n');
     expect(answers).toHaveLength(cases.length);
+
     return cases.flatMap((item, index) =>
         Number(hasSupportedFinanceScenario(item.tool, item.input, item)) === Number(answers[index]) ? [] : [index]
     );
@@ -355,7 +357,7 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     if (seed === 0) {
         const before = yield* Db.totalChanges;
         const primaryOnly = new Proxy(yield* Db, {
-            get: (database, key) => (key === '$replicas' ? [] : Reflect.get(database, key))
+            get: (database, key): unknown => (key === '$replicas' ? [] : Reflect.get(database, key))
         });
         expect(yield* Db.readTransaction(Db.totalChanges).pipe(Effect.provideService(Db, primaryOnly))).toBe(before);
         expect(yield* households.snapshot(clock, null)).toBeNull();

@@ -36,6 +36,7 @@ const configure = Effect.fnUntraced(function* (seed: number) {
     ] as const) {
         yield* Db.unsafeRead("UPDATE categories SET sync_zone='personal',sync_id=?,title_en=title WHERE id=?", [deriveSeedSyncId(key), id]);
     }
+
     return base.id;
 });
 
