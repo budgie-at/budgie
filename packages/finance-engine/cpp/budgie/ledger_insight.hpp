@@ -17,6 +17,32 @@ inline string label(Range range) {
         value += " – " + (a.month == b.month && a.year == b.year ? std::to_string(b.day) : short_day(b));
     return value + ", " + std::to_string(b.year);
 }
+inline string display_title(const string &name) {
+    static constexpr uint32_t separators[] = {
+        0x0,    0x21,   0x3c,   0x3d,   0x3e,   0x3f,   0x7f,   0xa1,    0xad,    0xae,    0x600,   0x606,   0x61c,   0x61d,
+        0x6dd,  0x6de,  0x70f,  0x710,  0x890,  0x892,  0x8e2,  0x8e3,   0x1680,  0x1681,  0x180e,  0x180f,  0x2000,  0x2010,
+        0x2028, 0x2030, 0x205f, 0x2065, 0x2066, 0x2070, 0x3000, 0x3001,  0xfeff,  0xff00,  0xfff9,  0xfffc,  0x110bd, 0x110be,
+        0x110cd, 0x110ce, 0x13430, 0x13440, 0x1bca0, 0x1bca4, 0x1d173, 0x1d17b, 0xe0001, 0xe0002, 0xe0020, 0xe0080};
+    string title;
+    size_t pos = 0;
+    uint32_t cp;
+    bool separated = false;
+    for (int count = 0; count < 60 && utf8_next(name, pos, cp);) {
+        if (in_unicode_ranges(cp, separators)) {
+            separated = count > 0;
+            continue;
+        }
+        if (separated) {
+            title += ' ';
+            separated = false;
+            if (++count == 60)
+                break;
+        }
+        utf8_append(title, cp);
+        count++;
+    }
+    return title;
+}
 struct Actual {
     Money income = 0, expense = 0;
     bool valued = true, active = false;
@@ -149,7 +175,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             return notice(
                 "UNKNOWN_CATEGORY",
                 "I couldn’t identify one expense category. Repeat the question with the exact category name.");
-        string name = found.front().name;
+        string name = display_title(found.front().name);
         Money selected = 0;
         for (auto &line : lines)
             if (current.contains(line.day) && line.tx->kind == "EXPENSE") {
@@ -240,10 +266,14 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
     Json scope = Json::object();
     auto movers = spending(h, lines, now, tool, args, current, prior, scope, true);
     info["movers"] = field(movers, "rows");
+    auto titled = [&](const string &name, const string &untitled) {
+        auto title = display_title(name);
+        return title.empty() ? localized(h, untitled) : title;
+    };
     if (!field(movers, "rows").aval.empty())
         text += "\n\nLargest spending changes by category";
     for (auto &item : field(movers, "rows").aval)
-        text += "\n" + item.at("category").sval + " · " + money(item.at("change").ival, true);
+        text += "\n" + titled(item.at("category").sval, "CATEGORY") + " · " + money(item.at("change").ival, true);
     if (kind == "NOTABLE") {
         auto purchase = find_transactions(h, lines, Json::object({{"largest", Json::boolean(true)}}), current, true);
         for (auto &item : field(purchase, "rows").aval) {
@@ -251,7 +281,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             info["purchase"].oval.erase("type");
             auto d = Date::parse(item.at("date").sval);
             text += "\nLargest purchase after refunds (included in spending)\n" + month_name(d) + " " +
-                    std::to_string(d.day) + ", " + std::to_string(d.year) + " · " + item.at("title").sval + " · " +
+                    std::to_string(d.day) + ", " + std::to_string(d.year) + " · " + titled(item.at("title").sval, "MERCHANT") + " · " +
                     money(item.at("amount").ival);
         }
     } else {

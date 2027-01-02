@@ -584,6 +584,13 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead('UPDATE transactions SET title=? WHERE id=55', [seed === 215 ? 'Restaurants' : 'Restaurant']);
     }
 
+    if (seed === 270) {
+        const title = `Kids  <&>\u200B care\u0007${' 🧸'.repeat(40)}`;
+        yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1030,?,?,'Home')", [title, title.toLowerCase()]);
+        yield* Db.unsafeRead('UPDATE transactions SET title=? WHERE id=55', [`Twin  <B>${' 🧸'.repeat(40)}`]);
+        yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=1030,amount=900000000 WHERE transaction_id=55');
+    }
+
     yield* seedBudgets(base, clock, seed);
     yield* seedPortfolio(seed, clock, base);
     if (seed % 2 === 0) {
