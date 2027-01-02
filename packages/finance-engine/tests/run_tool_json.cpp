@@ -134,6 +134,12 @@ int main(int argc, char **argv) {
         return 0;
     }
 
+    const auto debt = budgie::Json::parse(budgie::run_tool_json(
+        R"({"household":{"accounts":[{"name":"Loan","type":"debt","balance_minor":-123456,"convertedOutstanding":null}]},
+            "context":{"direct":true,"question":"Report","baseCurrency":"USD","clock":"2025-07-04"},
+            "action":{"tool":"MONEY_CHECK","arguments":{}}})"));
+    assert(debt.at("debts_owed_minor").ival == 123456);
+
     const auto direct = budgie::Json::parse(budgie::run_tool_json(
         R"({"household":{},"context":{"direct":true,"question":"Other","baseCurrency":"EUR","clock":"2026-12-17"},"action":{"tool":"MONEY_CHECK","arguments":{"price":11}}})"));
     assert(direct.at("price_minor").ival == 1100);
