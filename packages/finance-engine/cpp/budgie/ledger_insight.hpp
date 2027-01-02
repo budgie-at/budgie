@@ -48,9 +48,10 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             if (range.contains(line.day)) {
                 a.active = true;
                 a.valued &=
-                    line.account->currency.empty() || line.account->currency == h.currency || line.tx->rate > 0 ||
-                    (!line.tx->splits.empty() &&
-                     std::all_of(line.tx->splits.begin(), line.tx->splits.end(), [](auto &s) { return s.rate > 0; }));
+                    line.valued &&
+                    (line.account->currency.empty() || line.account->currency == h.currency || line.tx->rate > 0 ||
+                     (!line.tx->splits.empty() &&
+                      std::all_of(line.tx->splits.begin(), line.tx->splits.end(), [](auto &s) { return s.rate > 0; })));
                 (line.tx->kind == "EXPENSE" ? a.expense : a.income) += line.net;
             }
         return a;

@@ -32,7 +32,7 @@ struct Transaction {
     double rate = 0;
     std::string comment = {};
     int64_t time = 0;
-    bool fee = false;
+    bool fee = false, purchase_fee = false;
     std::vector<std::string> transfer_accounts = {};
     std::vector<Split> refunds = {};
     int64_t net_minor() const { return amount_minor - refund_minor; }
@@ -184,6 +184,7 @@ inline Household household_from_json(const Json &j) {
         tx.id = field(t, "id").sval;
         tx.date = date(field(t, "date"));
         tx.kind = t.at("kind").sval;
+        tx.purchase_fee = field(t, "parentKind").sval == "EXPENSE";
         tx.account = t.at("account").sval;
         tx.title = field(t, "title").sval;
         tx.category = field(t, "category").sval;

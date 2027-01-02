@@ -266,6 +266,16 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     yield* seedAccounts(base, clock, missing, random);
     yield* seedTransactions(clock, seed, random, base);
     yield* seedEdges(clock, missing, seed);
+    if (seed === 1) {
+        yield* Db.unsafeRead("UPDATE transaction_entries SET amount=300000000 WHERE transaction_id=52 AND type='FEE'");
+        yield* Db.unsafeRead("INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(57,'FEE',2,100000000,1001)");
+    }
+    if (seed === 5) {
+        yield* Db.unsafeRead('UPDATE transactions SET from_account_id=3 WHERE id=61');
+        yield* Db.unsafeRead('UPDATE transactions SET to_account_id=3 WHERE id=161');
+        yield* Db.unsafeRead('UPDATE transaction_entries SET account_id=3 WHERE transaction_id=61');
+        yield* Db.unsafeRead("UPDATE transaction_entries SET base_instrument_id=?,base_exchange_rate=1,base_amount=amount WHERE transaction_id=61 AND type='CREDIT'", [base]);
+    }
     yield* seedBudgets(base, clock, seed);
     yield* detection.detect(clock);
 });

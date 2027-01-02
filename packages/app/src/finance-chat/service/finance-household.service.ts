@@ -137,7 +137,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     date: day(first.date),
                     time: first.date.getTime(),
                     kind: first.type === TransactionEntryTypeEnum.FEE ? TransactionTypeEnum.EXPENSE : first.kind,
-                    ...(first.type === TransactionEntryTypeEnum.FEE && { fee: true }),
+                    ...(first.type === TransactionEntryTypeEnum.FEE && { fee: true, parentKind: first.kind }),
                     ...(first.kind === TransactionTypeEnum.TRANSFER && {
                         transferAccounts: [first.fromAccount, first.toAccount].filter(isDefined).map(id => `a${id}`)
                     }),

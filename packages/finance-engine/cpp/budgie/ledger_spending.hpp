@@ -225,13 +225,13 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
         if (!range.contains(line.day))
             continue;
         if (largest) {
-            if (t.kind != "EXPENSE")
+            if (t.kind != "EXPENSE" || (t.fee && !t.purchase_fee))
                 continue;
             if (!line.valued)
                 return unvalued();
         } else if (t.fee || (!icontains_utf8(t.title, query) && !icontains_utf8(t.comment, query)))
             continue;
-        if (hits.empty() || hits.back().tx != &t)
+        if (hits.empty() || (hits.back().tx != &t && (!largest || t.id.empty() || hits.back().tx->id != t.id)))
             hits.push_back({&t, line.account});
         auto &hit = hits.back();
         hit.amount += largest ? line.net : line.native;
