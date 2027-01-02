@@ -504,8 +504,8 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         string title = trim(g.title);
         if (title.empty())
             title = localized(h, by);
-        result["rows"].aval.push_back(Json::object(
-            {{"name", Json::str(title)}, {"amount_minor", plan ? minor(h, g.amount) : display(h, g.amount)}}));
+        result["rows"].aval.push_back(
+            Json::object({{"name", Json::str(title)}, {"amount_minor", display(h, g.amount)}}));
         visual["rows"].aval.push_back(visual_row(title, g.amount));
     }
     if (selected.size() > 1 || (by == "CATEGORY" && !selected.empty()))
