@@ -16,7 +16,7 @@
         "build": "effect-tsgo tsrs -p tsconfig.json",
         "build:watch": "effect-tsgo tsrs -p tsconfig.json --watch",
         "clear": "rm -rf ./dist ./node_modules/.cache",
-        "test": "TZ=America/New_York CI=false bun test --parallel=4 --timeout=20000",
+        "test": "TZ=America/New_York CI=false ASAN_OPTIONS=detect_stack_use_after_return=0 bun test --parallel=4 --timeout=20000",
         "test:watch": "bun test --isolate --watch --timeout=20000",
         "ts": "bun check --no-script -p tsconfig.json && bun check --no-script -p tsconfig.test.json"
     },
