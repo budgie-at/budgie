@@ -1,7 +1,7 @@
 import { useLingui } from '@lingui/react/macro';
 import { Text, View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { ProtectedText } from '../../../@generic/component/protected-text/protected-text';
 import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
@@ -24,8 +24,7 @@ const LEADING_MINUS = /^[-−]/u;
 export const FinanceChatTableRow = ({ headers, mutedHeader, nameClassName, row }: Props) => {
     const { t } = useLingui();
     const isStacked = useIsLargeTextSize();
-    const rowClassName = isStacked ? 'gap-y-xs' : 'flex-row items-baseline gap-x-md';
-    const titleClassName = cn('text-sm font-medium text-primary', !isStacked && nameClassName);
+    const isInline = isStacked && row.values.filter(isNotEmptyString).length === 1;
     const cells = row.values.map((value, index) => {
         const header = headers[index + 1] ?? '';
         const amount = value.replace(LEADING_MINUS, '');
@@ -34,26 +33,35 @@ export const FinanceChatTableRow = ({ headers, mutedHeader, nameClassName, row }
         return {
             header,
             value,
-            label: isStacked && row.values.length > 1 ? header : null,
+            label: isStacked && !isInline ? header : null,
             valueClassName: header === mutedHeader ? 'text-secondary-foreground' : 'font-semibold text-primary',
             spoken: `${header} ${spokenValue}`
         };
     });
-    const accessibilityLabel = [row.title, ...cells.map(cell => cell.spoken), row.overLimit].filter(isDefined).join(', ');
+    const filledCells = cells.filter(cell => isNotEmptyString(cell.value));
+    const visibleCells = isStacked ? filledCells : cells;
+    const stackedRowClassName = isInline ? 'flex-row flex-wrap items-baseline gap-x-md gap-y-xs' : 'gap-y-xs';
+    const rowClassName = isStacked ? stackedRowClassName : 'flex-row items-baseline gap-x-md';
+    const titleClassName = cn(
+        'text-sm font-medium text-primary',
+        !isStacked && nameClassName,
+        isInline && 'min-w-0 shrink grow basis-1/2'
+    );
+    const accessibilityLabel = [row.title, ...filledCells.map(cell => cell.spoken), row.overLimit].filter(isDefined).join(', ');
 
     return (
-        <View accessible accessibilityLabel={accessibilityLabel} className="gap-y-xs">
+        <View accessible accessibilityLabel={accessibilityLabel} className={cn(isDefined(row.overLimit) && 'pb-xs')}>
             <View className={rowClassName}>
                 <Text className={titleClassName} maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}>
                     {row.title}
                 </Text>
-                {cells.map(({ header, label, value, valueClassName }) => (
+                {visibleCells.map(({ header, label, value, valueClassName }) => (
                     <FinanceChatTableCell key={header} label={label} value={value} valueClassName={valueClassName} />
                 ))}
             </View>
             {isDefined(row.overLimit) ? (
                 <ProtectedText
-                    className={cn('text-[13px] tabular-nums', BUDGET_PACE_TEXT_CLASS_NAME.destructive)}
+                    className={cn('text-[13px] leading-[16px] tabular-nums', BUDGET_PACE_TEXT_CLASS_NAME.destructive)}
                     maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
                 >
                     {row.overLimit}

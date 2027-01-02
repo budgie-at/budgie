@@ -20,4 +20,13 @@ describe('hasFinanceChatVisual', () => {
         expect(hasFinanceChatVisual({ tool: FinanceChatToolEnum.BUDGET_STATUS, visual: single })).toBe(true);
         expect(hasFinanceChatVisual({ tool: FinanceChatToolEnum.BUDGET_STATUS, visual: null, table: true })).toBe(false);
     });
+
+    it('shows a verified comparison or hypothetical cut only as a requested table', () => {
+        const visual = { ...several, tableSummary: 'Savings' };
+
+        for (const tool of [FinanceChatToolEnum.COMPARE_PERIODS, FinanceChatToolEnum.SPENDING_SUMMARY]) {
+            expect(hasFinanceChatVisual({ tool, visual })).toBe(false);
+            expect(hasFinanceChatVisual({ tool, visual, table: true })).toBe(true);
+        }
+    });
 });

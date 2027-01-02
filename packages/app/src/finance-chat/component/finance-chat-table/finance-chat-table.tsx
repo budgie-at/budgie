@@ -4,7 +4,7 @@ import { parseISO } from 'date-fns/parseISO';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isPositiveNumber } from '@rnw-community/shared';
 
 import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
 import { cn } from '../../../@generic/utils/cn.util';
@@ -20,7 +20,7 @@ import { FinanceChatTableRow } from '../finance-chat-table-row/finance-chat-tabl
 import type { FinanceChatSourceInterface, FinanceChatVisual } from '@budgie/finance-chat';
 
 interface Props {
-    readonly source: Pick<FinanceChatSourceInterface, 'tool' | 'spendingScope'>;
+    readonly source: Pick<FinanceChatSourceInterface, 'tool' | 'resolvedNames' | 'spendingScope'>;
     readonly visual: FinanceChatVisual;
 }
 
@@ -33,7 +33,7 @@ export const FinanceChatTable = ({ source, visual }: Props) => {
     const isStacked = useIsLargeTextSize();
     const formatDigits = useDisplayFormatDigits(DEFAULT_DECIMAL_PLACES);
     const { formatFullMonthAndYear, formatMonthAndDayAndOptionalYear } = useFormatDate();
-    const { headers, mutedHeader, overall, rows, total } = buildFinanceChatTable(source, visual, {
+    const { headers, mutedHeader, overall, rows, total, collapsedTotal } = buildFinanceChatTable(source, visual, {
         translate: t,
         formatAmount: (microUnits, symbol) => formatDigits(convertFromMicroUnits(microUnits), symbol),
         formatMonth: month => formatFullMonthAndYear(parseISO(month)),
@@ -41,6 +41,8 @@ export const FinanceChatTable = ({ source, visual }: Props) => {
     });
     const overallRows = [overall].filter(isDefined);
     const visibleRows = [...overallRows, ...(isExpanded ? rows : rows.slice(0, MAX_ROWS))];
+    const hiddenCount = rows.length - MAX_ROWS;
+    const visibleTotal = !isExpanded && isPositiveNumber(hiddenCount) ? collapsedTotal : total;
     const nameClassName = headers.length > 2 ? 'flex-[1.5]' : 'flex-[2]';
     const rowProps = { headers, mutedHeader, nameClassName };
 
@@ -77,10 +79,10 @@ export const FinanceChatTable = ({ source, visual }: Props) => {
                     </View>
                 );
             })}
-            <FinanceChatRowsToggle hiddenCount={rows.length - MAX_ROWS} isExpanded={isExpanded} onToggle={handleToggle} />
-            {isDefined(total) ? (
+            <FinanceChatRowsToggle hiddenCount={hiddenCount} isExpanded={isExpanded} onToggle={handleToggle} />
+            {isDefined(visibleTotal) ? (
                 <View className={SEPARATOR_CLASS_NAME}>
-                    <FinanceChatTableRow {...rowProps} row={total} />
+                    <FinanceChatTableRow {...rowProps} row={visibleTotal} />
                 </View>
             ) : null}
         </View>

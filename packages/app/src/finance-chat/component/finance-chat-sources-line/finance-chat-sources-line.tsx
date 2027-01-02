@@ -8,10 +8,11 @@ import { FinanceChatSourceLine } from '../finance-chat-source-line/finance-chat-
 import type { FinanceChatSourceInterface } from '@budgie/finance-chat';
 
 interface Props {
+    readonly heading: string;
     readonly sources: readonly FinanceChatSourceInterface[];
 }
 
-export const FinanceChatSourcesLine = ({ sources }: Props) => (
+export const FinanceChatSourcesLine = ({ heading, sources }: Props) => (
     <View className="mt-[12px] gap-y-[2px] border-t-hairline border-surface-separator pt-[8px]" testID={FinanceChatSelector.Sources}>
         <Text
             className="text-secondary-foreground text-[13px] font-medium leading-[18px]"
@@ -20,7 +21,11 @@ export const FinanceChatSourcesLine = ({ sources }: Props) => (
             <Trans>Based on</Trans>
         </Text>
         {sources.map(source => (
-            <FinanceChatSourceLine key={[source.tool, source.resolvedPeriod, ...source.resolvedNames].join('|')} source={source} />
+            <FinanceChatSourceLine
+                key={[source.tool, source.resolvedPeriod, ...source.resolvedNames].join('|')}
+                heading={heading}
+                source={source}
+            />
         ))}
     </View>
 );

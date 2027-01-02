@@ -6,4 +6,5 @@ export interface FinanceChatTableInterface {
     readonly overall: FinanceChatTableRowInterface | null;
     readonly rows: readonly FinanceChatTableRowInterface[];
     readonly total: FinanceChatTableRowInterface | null;
+    readonly collapsedTotal: FinanceChatTableRowInterface | null;
 }

@@ -15,7 +15,8 @@ interface Props {
 
 export const FinanceChatTableCell = ({ label, value, valueClassName }: Props) => {
     const isStacked = useIsLargeTextSize();
-    const cellClassName = isStacked ? 'flex-row items-baseline justify-between gap-x-md' : 'flex-1';
+    const stackedClassName = isDefined(label) ? 'flex-row items-baseline justify-between gap-x-md' : 'ml-auto max-w-full';
+    const cellClassName = isStacked ? stackedClassName : 'flex-1';
 
     return (
         <View className={cellClassName}>

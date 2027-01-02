@@ -9,10 +9,9 @@ export const hasFinanceChatVisual = ({ table, tool, visual }: Pick<FinanceChatSo
         return false;
     }
 
-    return (
-        table === true ||
-        tool !== FinanceChatToolEnum.SPENDING_SUMMARY ||
-        visual.kind !== FinanceChatVisualKindEnum.AMOUNTS ||
-        visual.rows.length > 1
-    );
+    if (table === true || visual.kind !== FinanceChatVisualKindEnum.AMOUNTS) {
+        return true;
+    }
+
+    return !isDefined(visual.tableSummary) && (tool !== FinanceChatToolEnum.SPENDING_SUMMARY || visual.rows.length > 1);
 };

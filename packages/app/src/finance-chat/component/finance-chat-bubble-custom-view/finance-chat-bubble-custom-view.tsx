@@ -23,7 +23,7 @@ export const FinanceChatBubbleCustomView = ({ message }: Props) => {
     return (
         <>
             {isDefined(source) ? <FinanceChatVisual source={source} /> : null}
-            <FinanceChatSourcesLine sources={message.sources} />
+            <FinanceChatSourcesLine heading={message.text} sources={message.sources} />
         </>
     );
 };

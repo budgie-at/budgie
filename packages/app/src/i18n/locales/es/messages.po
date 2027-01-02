@@ -4718,6 +4718,7 @@ msgstr "La desvincula de «{debtTitle}»"
 #: src/account/component/update-account-page/update-account-page.tsx
 #: src/budget/components/budget-event-form/budget-event-form.tsx
 #: src/budget/components/budget-setup-form/budget-setup-form.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/inzhur/component/inzhur-operations-details/inzhur-operations-details.tsx
 #: src/recurring/components/recurring-series-form-fields/recurring-series-form-fields.tsx
 #: src/sync/component/bank-integration-account-menu/bank-integration-account-menu.tsx
@@ -11445,6 +11446,18 @@ msgstr "Total {formattedTotal}"
 #: src/account/hook/use-attach-debt-selector.hook.ts
 msgid "Total borrowed"
 msgstr "Total pedido prestado"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Total due"
+msgstr "Total a pagar"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Total due for all {rowCount}"
+msgstr "Total a pagar por {rowCount}"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Total for all {rowCount}"
+msgstr "Total de {rowCount}"
 
 #: src/account/component/account-selector-card-debt-total-subtitle/account-selector-card-debt-total-subtitle.tsx
 msgid "Total lent"

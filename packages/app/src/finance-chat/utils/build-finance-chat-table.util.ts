@@ -12,6 +12,7 @@ import type { MessageDescriptor } from '@lingui/core';
 type AmountsVisual = Extract<FinanceChatVisual, { readonly kind: FinanceChatVisualKindEnum.AMOUNTS }>;
 
 const NO_VALUE = '—';
+const BLANK_VALUE = '';
 const GROUP_HEADER: Record<FinanceGroupByEnum, MessageDescriptor> = {
     [FinanceGroupByEnum.CATEGORY]: msg`Category`,
     [FinanceGroupByEnum.MERCHANT]: msg`Merchant`,
@@ -21,8 +22,17 @@ const GROUP_HEADER: Record<FinanceGroupByEnum, MessageDescriptor> = {
 
 const buildRow = (title: string, values: readonly string[]): FinanceChatTableRowInterface => ({ title, values, overLimit: null });
 
+const buildTotal = (
+    { rows, total, symbol }: AmountsVisual,
+    title: string,
+    leadingValues: readonly string[],
+    { formatAmount }: FinanceChatTableContextInterface
+): FinanceChatTableRowInterface | null =>
+    isDefined(total) && rows.length > 1 ? buildRow(title, [...leadingValues, formatAmount(total, symbol)]) : null;
+
 const buildBudgetTable = (
     { rows, other, symbol }: AmountsVisual,
+    resolvedNames: readonly string[],
     { translate, formatAmount }: FinanceChatTableContextInterface
 ): FinanceChatTableInterface => {
     const limitHeader = translate(msg`Limit`);
@@ -41,20 +51,22 @@ const buildBudgetTable = (
     };
     const [first, ...categories] = rows;
     const hasCategories = rows.length > 1 || isDefined(other);
+    const isCategoryColumn = hasCategories || resolvedNames.length > 1;
 
     return {
-        headers: [translate(msg`Budget`), translate(msg`Spent`), limitHeader],
+        headers: [translate(isCategoryColumn ? msg`Category` : msg`Budget`), translate(msg`Spent`), limitHeader],
         mutedHeader: limitHeader,
         overall: hasCategories && isDefined(first) ? buildBudgetRow({ ...first, title: translate(msg`Overall budget`) }) : null,
         rows: (hasCategories ? [...categories, other].filter(isDefined) : rows).map(buildBudgetRow),
-        total: null
+        total: null,
+        collapsedTotal: null
     };
 };
 
-const buildRecurringTable = (
-    { rows, symbol }: AmountsVisual,
-    { translate, formatAmount, formatDate }: FinanceChatTableContextInterface
-): FinanceChatTableInterface => {
+const buildRecurringTable = (visual: AmountsVisual, context: FinanceChatTableContextInterface): FinanceChatTableInterface => {
+    const { rows, symbol } = visual;
+    const { translate, formatAmount, formatDate } = context;
+    const rowCount = rows.length;
     const dateHeader = translate(msg`Date`);
 
     return {
@@ -64,32 +76,53 @@ const buildRecurringTable = (
         rows: rows.map(({ title, amount, dueDate }) =>
             buildRow(title, [isDefined(dueDate) ? formatDate(dueDate) : NO_VALUE, formatAmount(amount, symbol)])
         ),
-        total: null
+        total: buildTotal(visual, translate(msg`Total due`), [BLANK_VALUE], context),
+        collapsedTotal: buildTotal(visual, translate(msg`Total due for all ${rowCount}`), [BLANK_VALUE], context)
     };
 };
 
-const buildAmountsTable = (
-    { rows, total, symbol }: AmountsVisual,
-    groupBy: FinanceGroupByEnum | undefined,
-    { translate, formatAmount }: FinanceChatTableContextInterface
-): FinanceChatTableInterface => ({
-    headers: [translate(isDefined(groupBy) ? GROUP_HEADER[groupBy] : msg`Name`), translate(msg`Amount`)],
+const buildVerifiedTable = ({ rows, symbol }: AmountsVisual, context: FinanceChatTableContextInterface): FinanceChatTableInterface => ({
+    headers: [context.translate(msg`Details`), context.translate(msg`Amount`)],
     mutedHeader: null,
     overall: null,
-    rows: rows.map(({ title, amount }) => buildRow(title, [formatAmount(amount, symbol)])),
-    total: isDefined(total) && rows.length > 1 ? buildRow(translate(msg`Total`), [formatAmount(total, symbol)]) : null
+    rows: rows.map(({ title, amount, formatted }) => buildRow(title, [formatted ?? context.formatAmount(amount, symbol)])),
+    total: null,
+    collapsedTotal: null
 });
 
+const buildAmountsTable = (
+    visual: AmountsVisual,
+    groupBy: FinanceGroupByEnum | undefined,
+    context: FinanceChatTableContextInterface
+): FinanceChatTableInterface => {
+    const { rows, symbol } = visual;
+    const { translate, formatAmount } = context;
+    const rowCount = rows.length;
+
+    return {
+        headers: [translate(isDefined(groupBy) ? GROUP_HEADER[groupBy] : msg`Name`), translate(msg`Amount`)],
+        mutedHeader: null,
+        overall: null,
+        rows: rows.map(({ title, amount }) => buildRow(title, [formatAmount(amount, symbol)])),
+        total: buildTotal(visual, translate(msg`Total`), [], context),
+        collapsedTotal: buildTotal(visual, translate(msg`Total for all ${rowCount}`), [], context)
+    };
+};
+
 export const buildFinanceChatTable = (
-    { tool, spendingScope }: Pick<FinanceChatSourceInterface, 'tool' | 'spendingScope'>,
+    { tool, resolvedNames, spendingScope }: Pick<FinanceChatSourceInterface, 'tool' | 'resolvedNames' | 'spendingScope'>,
     visual: FinanceChatVisual,
     context: FinanceChatTableContextInterface
 ): FinanceChatTableInterface => {
     const { translate, formatAmount, formatMonth } = context;
 
     if (visual.kind === FinanceChatVisualKindEnum.AMOUNTS) {
+        if (isDefined(visual.tableSummary)) {
+            return buildVerifiedTable(visual, context);
+        }
+
         if (tool === FinanceChatToolEnum.BUDGET_STATUS) {
-            return buildBudgetTable(visual, context);
+            return buildBudgetTable(visual, resolvedNames, context);
         }
 
         return tool === FinanceChatToolEnum.RECURRING_CHARGES
@@ -103,7 +136,8 @@ export const buildFinanceChatTable = (
             mutedHeader: null,
             overall: null,
             rows: visual.points.map(({ label, formatted }) => buildRow(label, [formatted])),
-            total: null
+            total: null,
+            collapsedTotal: null
         };
     }
 
@@ -116,6 +150,7 @@ export const buildFinanceChatTable = (
         rows: months.map(({ month, expense, income }) =>
             buildRow(formatMonth(month), [formatAmount(expense, symbol), ...(showIncome ? [formatAmount(income, symbol)] : [])])
         ),
-        total: null
+        total: null,
+        collapsedTotal: null
     };
 };

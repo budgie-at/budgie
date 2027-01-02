@@ -141,19 +141,22 @@ The owner asked for tables on 2 January 2027 ("teach it to render tables"). `Fin
 | --- | --- |
 | `SAVINGS` | Month, Savings |
 | `MONTHS` | Month, Expenses, and Income when `showIncome` is set |
-| `AMOUNTS`, budget | Budget, Spent, Limit |
+| `AMOUNTS` with a `tableSummary` | Details, Amount |
+| `AMOUNTS`, budget | Category, or Budget when a whole budget stands alone; then Spent, Limit |
 | `AMOUNTS`, recurring charges | Name, Date, Amount |
 | `AMOUNTS`, spending summary | Category, Merchant, Account or Tag when the source has a spending scope, otherwise Name; then Amount |
 
 - A full budget starts with “Overall budget”, set apart from its categories by a hairline, and ends with the engine's `other` row, which makes the spent amounts add up. The engine leaves `other` out where the budget details hide it, such as an event budget without an Other limit. Limits add up only when the whole budget is assigned. A budget or category that stands alone keeps its own name.
-- Every budget row over its limit says by how much (“€10.00 over limit”) in the existing destructive budget colour. Screen readers hear it too.
-- A spending summary with several rows ends with the engine's verified `total` below a hairline, after “Show more”. The app never adds up rows itself.
+- Every budget row over its limit says by how much (“€10.00 over limit”) in the existing destructive budget colour. It sits directly under its row, closer than the next row. Screen readers hear it too.
+- A spending summary or a list of upcoming bills with several rows ends with the engine's verified `total` below a hairline, after “Show more”. While rows are hidden, its label says how many it covers (“Total for all 15”). The total due leaves its date blank. The app never adds up rows itself.
+- A verified comparison or hypothetical cut carries a `tableSummary`. Its rows print the engine's `formatted` amount unchanged and get no total.
 - Budget limits and due dates are muted, like in the ordinary answer.
-- `hasFinanceChatVisual` picks the source to show. A spending summary with one row is shown only as a requested table, so it never hides another chart in the same answer.
+- `hasFinanceChatVisual` picks the source to show. A spending summary with one row is shown only as a requested table, so it never hides another chart in the same answer. The same goes for a visual with a `tableSummary`, because the ordinary answer already states its amounts.
 - Savings rows print the stored `label` and `formatted` unchanged. Other amounts show at least two decimals, even when the decimals setting hides them, so a table never rounds away a difference.
 - Only the stored savings label says “(month to date)”. `MONTHS` rows show the plain month, because the visual does not say where its last month ends. The answer heading states the period.
+- The source line below a table leaves out the dates and any name that the heading already states. It keeps the source and every other filter.
 - Names wrap and are never cut, and get two thirds of the width in two-column tables. Amounts are right-aligned with tabular digits and shrink before they would wrap.
-- At large text sizes each row stacks: the name first, then one line per column with its header, with a hairline between rows. The header row is hidden. A single value column does not repeat its header on screen, but screen readers still hear it.
+- At large text sizes each row stacks: the name first, then one line per column with its header, with a hairline between rows. The header row is hidden. A row with a single value does not repeat its header on screen, but screen readers still hear it. Its name and value share a line, where a long name wraps beside the value. The value moves to its own line only when it needs more than half the width.
 - A screen reader reads one row at a time with its column names, and says a negative amount in words.
 - Tables longer than 12 rows, not counting the overall budget and the total, start with 12 and “Show more”. The answer opens at its first line.
 - The answer text must not repeat the rows, because it is also the screen reader announcement.
