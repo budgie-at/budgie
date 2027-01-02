@@ -90,3 +90,41 @@ Before creating a `useXxxActions`-style wrapper chain, count: every layer must a
 ## 6. Deferred-close menus (RN Modal safety)
 
 Menu items whose action opens another modal/sheet must defer the action until the popover close completes: `closeMenu(afterClose)` stores the action, `onCloseComplete` runs it (`@generic/hook/use-deferred-menu-close.hook.ts`). Running such actions synchronously before close completion recreates a Modal unmount/remount race that froze the UI (fixed 2026-07). Never "simplify" the pending-action ref away.
+
+## 7. Shared chart modes
+
+`CurrencyMarketChart` draws every interactive line chart. `valueKind` selects what the values mean, so a new meaning is a mode of this chart, never a second chart component.
+
+| Mode | Used by | Tone | Labels |
+| --- | --- | --- | --- |
+| `PRICE` | currency, security and fund prices | gain or loss | date chip, formatted from the live settings |
+| `NET_WORTH` | Wealth overview | gain or loss, neutral while amounts are hidden | hero above the chart |
+| `SAVINGS` | monthly income minus expenses in Ask Budgie | always neutral | `readout` on each point |
+
+The owner approved the `SAVINGS` mode on 2 January 2027 ("Yes, add the interactive savings mode"). Its rules:
+
+- Each point carries a `readout` with the month and the signed amount that the answer text shows. The chip and the screen-reader value print it unchanged, so a later currency, cents or language setting cannot change an old answer.
+- The label of an unfinished month says so, and it is the end label at rest. Its segment is dashed through `isEstimated`, but it is never announced as an estimate.
+- The plot spans at least one typical month of savings, so small differences stay small. The zero line appears when the series crosses zero.
+- The caller unmounts the chart while amounts are hidden, and shows text alone when a month is missing.
+
+```tsx
+<CurrencyMarketChart
+    prices={[
+        { price: 145.02, priceDate: '2026-05-01', readout: { label: 'May 2026', value: '+€145.02' } },
+        {
+            price: -50,
+            priceDate: '2026-06-01',
+            isEstimated: true,
+            readout: { label: 'June 2026 (month to date)', value: '-€50.00' }
+        }
+    ]}
+    selectedIndex={selectedIndex}
+    rangeLabel="May 2026 – June 2026 (month to date)"
+    startLabel="May 2026"
+    endLabel="June 2026 (month to date)"
+    testID={FinanceChatSelector.Savings}
+    valueKind={MarketChartValueKindEnum.SAVINGS}
+    onScrub={setSelectedIndex}
+/>
+```

@@ -6,15 +6,16 @@ interface Props {
     readonly startLabel: string;
     readonly endLabel: string;
     readonly maxFontSizeMultiplier: number;
+    readonly numberOfLines: number;
 }
 
 const TIMELINE_STYLE = { paddingHorizontal: MARKET_CHART_PADDING_X };
 
-export const CurrencyMarketChartTimeline = ({ startLabel, endLabel, maxFontSizeMultiplier }: Props) => (
+export const CurrencyMarketChartTimeline = ({ startLabel, endLabel, maxFontSizeMultiplier, numberOfLines }: Props) => (
     <View className="mt-xs min-h-[16px] flex-row items-center justify-between gap-x-md" style={TIMELINE_STYLE}>
         <Text
             className="text-secondary-foreground shrink text-[12px] leading-[16px] tabular-nums"
-            numberOfLines={1}
+            numberOfLines={numberOfLines}
             adjustsFontSizeToFit
             minimumFontScale={0.7}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
@@ -22,8 +23,8 @@ export const CurrencyMarketChartTimeline = ({ startLabel, endLabel, maxFontSizeM
             {startLabel}
         </Text>
         <Text
-            className="text-secondary-foreground shrink text-[12px] leading-[16px] tabular-nums"
-            numberOfLines={1}
+            className="text-secondary-foreground shrink text-right text-[12px] leading-[16px] tabular-nums"
+            numberOfLines={numberOfLines}
             adjustsFontSizeToFit
             minimumFontScale={0.7}
             maxFontSizeMultiplier={maxFontSizeMultiplier}

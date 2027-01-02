@@ -4,6 +4,7 @@ import { isDefined } from '@rnw-community/shared';
 
 import { FinanceChatAmounts } from '../finance-chat-amounts/finance-chat-amounts';
 import { FinanceChatMonths } from '../finance-chat-months/finance-chat-months';
+import { FinanceChatSavings } from '../finance-chat-savings/finance-chat-savings';
 
 import type { FinanceChatSourceInterface } from '@budgie/finance-chat';
 
@@ -20,6 +21,10 @@ export const FinanceChatVisual = ({ source }: Props) => {
 
     if (visual.kind === FinanceChatVisualKindEnum.MONTHS) {
         return <FinanceChatMonths visual={visual} />;
+    }
+
+    if (visual.kind === FinanceChatVisualKindEnum.SAVINGS) {
+        return <FinanceChatSavings points={visual.points} />;
     }
 
     return <FinanceChatAmounts rows={visual.rows} symbol={visual.symbol} tool={source.tool} />;

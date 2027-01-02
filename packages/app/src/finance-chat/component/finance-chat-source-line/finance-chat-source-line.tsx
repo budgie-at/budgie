@@ -1,3 +1,4 @@
+import { FinanceChatToolEnum } from '@budgie/finance-chat';
 import { useLingui } from '@lingui/react/macro';
 import { Text } from 'react-native';
 
@@ -17,7 +18,8 @@ export const FinanceChatSourceLine = ({ source }: Props) => {
     const { t } = useLingui();
     const formatDateRange = useFormatDateRange();
     const periodLabel = isNotEmptyArray(source.periods) ? source.periods.map(range => formatDateRange(range)).join(t` vs `) : null;
-    const details = [t(FINANCE_CHAT_TOOL_LABEL[source.tool]), periodLabel, ...source.resolvedNames].filter(isDefined).join(' · ');
+    const labelTool = isDefined(source.insightKind) ? FinanceChatToolEnum.MONEY_CHECK : source.tool;
+    const details = [t(FINANCE_CHAT_TOOL_LABEL[labelTool]), periodLabel, ...source.resolvedNames].filter(isDefined).join(' · ');
 
     return (
         <Text

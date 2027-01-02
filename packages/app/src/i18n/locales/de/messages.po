@@ -9681,6 +9681,10 @@ msgstr "Ersparnisse"
 msgid "Savings Account"
 msgstr "Sparkonto"
 
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Savings chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
+msgstr "Ersparnis-Chart, {rangeLabel}, von {fromLabel} bis {toLabel}, Hoch {highLabel}, Tief {lowLabel}"
+
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Scan"
 msgstr "Scannen"

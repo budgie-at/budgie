@@ -1,12 +1,13 @@
 import { parseISO } from 'date-fns/parseISO';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { isNotEmptyString } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER } from '../../../@generic/constant/footnote-max-font-size-multiplier.constant';
 import { EASE_OUT, MOTION_FAST_DURATION } from '../../../@generic/constant/motion.constant';
 import { useFormatDate } from '../../../i18n/hook/use-format-date.hook';
 
+import type { MarketChartPointInterface } from '../../interface/market-chart-point.interface';
 import type { LayoutChangeEvent } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -14,14 +15,14 @@ interface Props {
     readonly activeIndex: SharedValue<number>;
     readonly xs: readonly number[];
     readonly chartWidth: number;
-    readonly priceDate: string | null;
+    readonly point: Pick<MarketChartPointInterface, 'priceDate' | 'readout'> | null;
 }
 
 const EDGE_CLEARANCE = 8;
 const INITIAL_WIDTH = 64;
 const HALF = 0.5;
 
-export const CurrencyMarketChartDateChip = ({ activeIndex, xs, chartWidth, priceDate }: Props) => {
+export const CurrencyMarketChartDateChip = ({ activeIndex, xs, chartWidth, point }: Props) => {
     const { formatMonthAndDayAndOptionalYear } = useFormatDate();
     const chipWidth = useSharedValue(INITIAL_WIDTH);
     const chipOpacity = useSharedValue(0);
@@ -51,7 +52,10 @@ export const CurrencyMarketChartDateChip = ({ activeIndex, xs, chartWidth, price
         return { opacity: chipOpacity.get(), transform: [{ translateX: Math.min(Math.max(centred, EDGE_CLEARANCE), maxLeft) }] };
     });
 
-    const label = isNotEmptyString(priceDate) ? formatMonthAndDayAndOptionalYear(parseISO(priceDate)) : '';
+    const readout = point?.readout;
+    const dateLabel = isNotEmptyString(point?.priceDate) ? formatMonthAndDayAndOptionalYear(parseISO(point.priceDate)) : '';
+    const label = isDefined(readout) ? `${readout.label} · ${readout.value}` : dateLabel;
+    const maxWidthStyle = { maxWidth: Math.max(chartWidth - EDGE_CLEARANCE * 2, 0) };
 
     const handleLayout = (event: LayoutChangeEvent) => void chipWidth.set(event.nativeEvent.layout.width);
 
@@ -59,9 +63,11 @@ export const CurrencyMarketChartDateChip = ({ activeIndex, xs, chartWidth, price
         <Animated.Text
             pointerEvents="none"
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
             maxFontSizeMultiplier={FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER}
             className="absolute top-[2px] left-0 text-[12px] leading-[16px] font-medium text-secondary-foreground tabular-nums"
-            style={style}
+            style={[maxWidthStyle, style]}
             onLayout={handleLayout}
         >
             {label}

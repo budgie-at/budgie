@@ -32,19 +32,22 @@ export const useMarketChartAccessibility = (
     const { isMasked, format } = useMarketChartValueFormatter(values, valueKind);
 
     const [fromLabel, toLabel, highLabel, lowLabel] = [values.at(0) ?? 0, values.at(-1) ?? 0, Math.max(...values), Math.min(...values)].map(
-        value => format(value, symbol)
+        value => prices.find(point => point.price === value)?.readout?.value ?? format(value, symbol)
     );
-    const chartLabel =
-        valueKind === MarketChartValueKindEnum.NET_WORTH
-            ? t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
-            : t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`;
+    const chartLabels: Record<MarketChartValueKindEnum, string> = {
+        [MarketChartValueKindEnum.PRICE]: t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`,
+        [MarketChartValueKindEnum.NET_WORTH]: t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`,
+        [MarketChartValueKindEnum.SAVINGS]: t`Savings chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
+    };
 
     const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
-    const priceLabel = format(values.at(currentIndex) ?? 0, symbol);
-    const dateLabel = formatDayAndMonthAndYear(parseISO(prices.at(currentIndex)?.priceDate ?? ''));
+    const currentPoint = prices.at(currentIndex);
+    const priceLabel = currentPoint?.readout?.value ?? format(currentPoint?.price ?? 0, symbol);
+    const dateLabel = currentPoint?.readout?.label ?? formatDayAndMonthAndYear(parseISO(currentPoint?.priceDate ?? ''));
+    const isEstimated = valueKind !== MarketChartValueKindEnum.SAVINGS && currentPoint?.isEstimated === true;
     const pointLabel = isMasked ? dateLabel : t`${dateLabel}, ${priceLabel}`;
 
-    const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
+    const handleAccessibilityAction = (event: Pick<AccessibilityActionEvent, 'nativeEvent'>) => {
         const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;
 
         onSelect(Math.min(Math.max(currentIndex + step, 0), values.length - 1));
@@ -60,8 +63,8 @@ export const useMarketChartAccessibility = (
     return {
         accessible: true,
         accessibilityRole: 'adjustable',
-        accessibilityLabel: isMasked ? t`Net worth chart, ${rangeLabel}` : chartLabel,
-        accessibilityValue: { text: prices.at(currentIndex)?.isEstimated === true ? t`${pointLabel}, estimated` : pointLabel },
+        accessibilityLabel: isMasked ? t`Net worth chart, ${rangeLabel}` : chartLabels[valueKind],
+        accessibilityValue: { text: isEstimated ? t`${pointLabel}, estimated` : pointLabel },
         accessibilityActions: ACCESSIBILITY_ACTIONS,
         onAccessibilityAction: handleAccessibilityAction
     } as const;
