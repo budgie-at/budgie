@@ -166,11 +166,10 @@ inline Household household_from_json(const Json &j) {
         account.balance =
             a.find("balance_micro") ? money(a.at("balance_micro"), balanceRate) : account.balance_minor * 10000;
         account.outstanding = a.find("outstanding") ? money(a.at("outstanding")) : std::abs(account.balance);
-        const auto &converted = field(a, "convertedOutstanding");
-        if (!converted.is_null()) {
-            require(converted.is_number() && converted.dval >= 0);
-            track(converted.dval);
-            account.converted_outstanding = converted.dval;
+        if (const auto *converted = a.find("convertedOutstanding"); converted && !converted->is_null()) {
+            require(converted->is_number() && converted->dval >= 0);
+            track(converted->dval);
+            account.converted_outstanding = converted->dval;
         }
         account.unit = field(a, "unit").sval;
         if (a.find("balanceRate"))
