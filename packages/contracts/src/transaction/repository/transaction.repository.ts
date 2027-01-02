@@ -737,15 +737,14 @@ export class TransactionRepository extends Context.Service<TransactionRepository
                     })
                 ),
 
-            hasArchivedLedgerEntry: (transactionId: number) =>
+            hasSoftDeletedLedgerEntry: (transactionId: number) =>
                 Db.query(db =>
                     db.query.TransactionEntryEntityTable.findFirst({
                         columns: { id: true },
                         where: {
                             transactionId,
                             originalTransactionId: { isNull: true },
-                            deletedAt: { isNotNull: true },
-                            [TransactionEntryAssociationEnum.ACCOUNT]: { deletedAt: { isNotNull: true } }
+                            deletedAt: { isNotNull: true }
                         }
                     })
                 ).pipe(Effect.map(isDefined)),

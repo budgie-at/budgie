@@ -1,8 +1,10 @@
 import { EXISTING_TRANSFER_DUPLICATE_TIME_WINDOW_SECONDS, RemovedIncomeRepository, UnconsolidationService } from '@budgie/consolidation';
 import {
+    AccountRepository,
     Db,
     DebtEventRepository,
     ExternalSourceEnum,
+    OWN_SYNC_ZONES,
     TransactionConsolidationTypeEnum,
     type TransactionCreateEntityInterface,
     type TransactionCreateInputInterface,
@@ -47,6 +49,7 @@ import type { UpsertTransactionEntriesAndTagsInputInterface } from '../interface
 
 export class TransactionService extends Context.Service<TransactionService>()('@budgie/ledger/TransactionService', {
     make: Effect.gen(function* () {
+        const accountRepository = yield* AccountRepository;
         const transactionEntryRepository = yield* TransactionEntryRepository;
         const transactionRepository = yield* TransactionRepository;
         const transactionTagsRepository = yield* TransactionTagsRepository;
@@ -236,23 +239,43 @@ export class TransactionService extends Context.Service<TransactionService>()('@
         ) {
             const { type = existing.type, fromAccountId = existing.fromAccountId, toAccountId = existing.toAccountId, entries } = input;
             if (
-                hasIncompleteTransferEntries(existing) ||
                 (isDefined(originalEntries) && hasIncompleteTransferEntries({ ...existing, entries: originalEntries })) ||
                 hasIncompleteTransferEntries({ type, fromAccountId, toAccountId, entries }) ||
-                (yield* transactionRepository.hasArchivedLedgerEntry(existing.id))
+                (yield* transactionRepository.hasSoftDeletedLedgerEntry(existing.id))
             ) {
                 return yield* Effect.die(new Error(t`Wrong or missing account`));
             }
 
-            const originalFees = getTransactionFeeEntries(originalEntries ?? entries);
-            for (const fee of getTransactionFeeEntries(existing.entries)) {
-                if (fee.accountId !== existing.fromAccountId && fee.accountId !== existing.toAccountId) {
-                    const index = originalFees.findIndex(entry => isSameLedgerEntry(fee, entry));
+            const storedEntries = isDefined(originalEntries)
+                ? existing.entries
+                : getTransactionFeeEntries(existing.entries).filter(
+                      entry => entry.accountId !== existing.fromAccountId && entry.accountId !== existing.toAccountId
+                  );
+            const unmatched = [...(originalEntries ?? entries)];
+            for (const stored of storedEntries) {
+                const index = unmatched.findIndex(entry => isSameLedgerEntry(stored, entry));
 
-                    if (index === -1) {
-                        return yield* Effect.die(new Error(t`Wrong or missing account`));
-                    }
-                    originalFees.splice(index, 1);
+                if (index === -1) {
+                    return yield* Effect.die(new Error(t`Wrong or missing account`));
+                }
+                unmatched.splice(index, 1);
+            }
+            if (isDefined(originalEntries) && isNotEmptyArray(unmatched)) {
+                return yield* Effect.die(new Error(t`Wrong or missing account`));
+            }
+
+            const existingEntryAccounts = new Set(existing.entries.map(entry => entry.accountId));
+            const newAccountIds = [
+                ...new Set([
+                    ...(isDefined(fromAccountId) && fromAccountId !== existing.fromAccountId ? [fromAccountId] : []),
+                    ...(isDefined(toAccountId) && toAccountId !== existing.toAccountId ? [toAccountId] : []),
+                    ...entries.map(entry => entry.accountId).filter(accountId => !existingEntryAccounts.has(accountId))
+                ])
+            ];
+            if (isNotEmptyArray(newAccountIds)) {
+                const accounts = yield* accountRepository.findByIds(newAccountIds);
+                if (accounts.length !== newAccountIds.length || accounts.some(account => !OWN_SYNC_ZONES.includes(account.syncZone))) {
+                    return yield* Effect.die(new Error(t`Wrong or missing account`));
                 }
             }
         });
@@ -432,6 +455,7 @@ export class TransactionService extends Context.Service<TransactionService>()('@
 }) {
     static readonly layer = Layer.effect(TransactionService, TransactionService.make).pipe(
         Layer.provide([
+            AccountRepository.layer,
             TransactionEntryRepository.layer,
             TransactionRepository.layer,
             TransactionYieldRepository.layer,

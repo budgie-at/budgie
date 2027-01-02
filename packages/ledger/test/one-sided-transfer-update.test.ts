@@ -5,6 +5,7 @@ import {
     Db,
     LanguageEnum,
     TransactionConsolidationTypeEnum,
+    TransactionEntryRepository,
     TransactionEntryTypeEnum,
     TransactionRepository,
     TransactionTypeEnum,
@@ -20,6 +21,7 @@ import * as Schema from 'effect/Schema';
 import * as TestClock from 'effect/testing/TestClock';
 
 import { AccountArchiveService } from '../src/account/service/account-archive.service';
+import { AccountBalanceIncrementalService } from '../src/account/service/account-balance-incremental.service';
 import { TransactionService } from '../src/transaction/service/transaction.service';
 import { buildTransferEntries } from '../src/transaction/utils/build-transfer-entries.util';
 
@@ -167,10 +169,27 @@ describe('TransactionService.updateById archived transfer', () => {
             }).pipe(Effect.provide(ArchiveTestLayer), TestClock.withLive)
     );
 
+    it.effect.each(['principal correction', 'fee removal'])('rejects a stale date edit after a destination %s', change =>
+        Effect.gen(function* () {
+            const { database, transactionService, id, principals, fee, operatedAt } = yield* seedTransfer();
+            const [credit, debit] = principals;
+            const original = [...principals, fee];
+            const entries = change === 'fee removal' ? principals : [credit, { ...debit, amount: 115 }, fee];
+            const stale = { operatedAt: new Date('2026-06-02T10:00:00.000Z'), tagIds: [], entries: original };
+
+            yield* transactionService.updateById(id, { tagIds: [], entries }, original);
+            const before = yield* transferRows;
+            expect(Exit.isFailure(yield* Effect.exit(transactionService.updateById(id, stale, original)))).toBe(true);
+            expect(yield* transferRows).toEqual(before);
+            expect((yield* (yield* TransactionRepository).getByIdWithEntries(id))?.operatedAt).toEqual(operatedAt);
+            yield* assertStoredBalancesMatchLedger(database);
+        }).pipe(Effect.provide(ArchiveTestLayer), TestClock.withLive)
+    );
+
     it.effect('allows correcting and removing a third-account fee only when the editor saw every copy', () =>
         Effect.gen(function* () {
             const feeAccount = yield* (yield* seed).account();
-            const { database, transactionService, id, principals, fee } = yield* seedTransfer(feeAccount.id);
+            const { database, transactionService, id, principals, fee, operatedAt } = yield* seedTransfer(feeAccount.id);
             const repository = yield* TransactionRepository;
             const original = [...principals, fee];
             const repeated = [...original, fee];
@@ -182,13 +201,65 @@ describe('TransactionService.updateById archived transfer', () => {
             expect(Exit.isFailure(yield* Effect.exit(transactionService.updateById(id, edit, original)))).toBe(true);
             expect(yield* transferRows).toEqual(before);
 
-            yield* transactionService.updateById(id, edit, repeated);
+            yield* transactionService.updateById(id, { tagIds: [], entries: original }, repeated);
+            const singleFee = yield* transferRows;
+            const stale = { operatedAt: new Date('2026-06-02T10:00:00.000Z'), tagIds: [], entries: repeated };
+            expect(Exit.isFailure(yield* Effect.exit(transactionService.updateById(id, stale, repeated)))).toBe(true);
+            expect(yield* transferRows).toEqual(singleFee);
+            expect((yield* repository.getByIdWithEntries(id))?.operatedAt).toEqual(operatedAt);
+
+            yield* transactionService.updateById(id, edit, original);
             const saved = yield* repository.getByIdWithEntries(id);
             expect(saved?.entries.filter(entry => entry.type === TransactionEntryTypeEnum.FEE)).toMatchObject([
                 { accountId: feeAccount.id, amount: convertToMicroUnits(3) }
             ]);
             yield* transactionService.updateById(id, { tagIds: [], entries: principals }, corrected);
             expect((yield* repository.getByIdWithEntries(id))?.entries).toHaveLength(2);
+            yield* assertStoredBalancesMatchLedger(database);
+        }).pipe(Effect.provide(ArchiveTestLayer), TestClock.withLive)
+    );
+
+    it.effect.each(['destination', 'fee'])('rejects a newly selected %s account archived before save', role =>
+        Effect.gen(function* () {
+            const { database, transactionService, archiveService, id, principals, fee, transfer } = yield* seedTransfer();
+            const selected = yield* (yield* seed).account();
+            const [credit, debit] = principals;
+            const toAccountId = role === 'destination' ? selected.id : transfer.toAccountId;
+            const feeAccountId = role === 'fee' ? selected.id : fee.accountId;
+            const edit = {
+                tagIds: [],
+                toAccountId,
+                entries: [credit, { ...debit, accountId: toAccountId }, { ...fee, accountId: feeAccountId }]
+            };
+            const original = [...principals, fee];
+            const repository = yield* TransactionRepository;
+
+            yield* archiveService.archiveById(selected.id);
+            const before = yield* transferRows;
+            expect(Exit.isFailure(yield* Effect.exit(transactionService.updateById(id, edit, original)))).toBe(true);
+            expect(yield* transferRows).toEqual(before);
+            expect((yield* repository.getByIdWithEntries(id))?.toAccountId).toBe(transfer.toAccountId);
+
+            yield* archiveService.restoreById(selected.id);
+            yield* transactionService.updateById(id, edit, original);
+            expect((yield* repository.getByIdWithEntries(id))?.entries.map(entry => entry.accountId)).toContain(selected.id);
+            yield* assertStoredBalancesMatchLedger(database);
+        }).pipe(Effect.provide(ArchiveTestLayer), TestClock.withLive)
+    );
+
+    it.effect('preserves a soft-deleted leg even when its account is still live', () =>
+        Effect.gen(function* () {
+            const { database, transactionService, id, transfer, principals, fee, operatedAt } = yield* seedTransfer();
+            const repository = yield* TransactionRepository;
+            const edit = { operatedAt: new Date('2026-06-02T10:00:00.000Z'), entries: [...principals, fee], tagIds: [] };
+
+            yield* (yield* TransactionEntryRepository).archiveByAccountIds([transfer.fromAccountId]);
+            yield* (yield* AccountBalanceIncrementalService).updateBalancesByAccountIds([transfer.fromAccountId]);
+            const archived = yield* transferRows;
+            expect((yield* repository.getByIdWithEntries(id))?.entries).toHaveLength(2);
+            expect(Exit.isFailure(yield* Effect.exit(transactionService.updateById(id, edit)))).toBe(true);
+            expect(yield* transferRows).toEqual(archived);
+            expect((yield* repository.getByIdWithEntries(id))?.operatedAt).toEqual(operatedAt);
             yield* assertStoredBalancesMatchLedger(database);
         }).pipe(Effect.provide(ArchiveTestLayer), TestClock.withLive)
     );

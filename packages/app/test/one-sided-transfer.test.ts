@@ -24,13 +24,21 @@ import { selectStatisticsAmountTransaction } from '../src/transaction/utils/sele
 import { buildAccount } from './fixture/build-account';
 import { buildIncomingTransaction } from './fixture/build-incoming-transaction';
 
-import type { TransactionWithRelationsEntityInterface } from '@budgie/contracts';
+import type { ModalParams } from '../src/@generic/type/modal-params.type';
+import type { ModalResult } from '../src/@generic/type/modal-result.type';
+import type { TransactionCreateInputInterface, TransactionWithRelationsEntityInterface } from '@budgie/contracts';
+import type { SetValueConfig } from 'react-hook-form';
 
-const { watchEntries, openFee } = vi.hoisted(() => ({ watchEntries: vi.fn(), openFee: vi.fn() }));
+const { watchEntries, openFee, getValues, setValue } = vi.hoisted(() => ({
+    watchEntries: vi.fn<() => TransactionCreateInputInterface['entries']>(),
+    openFee: vi.fn<(params: ModalParams<'/transaction-fee'>, onResult: (result: ModalResult<'/transaction-fee'>) => void) => void>(),
+    getValues: vi.fn<(name: 'entries') => TransactionCreateInputInterface['entries']>(),
+    setValue: vi.fn<(name: 'entries', entries: TransactionCreateInputInterface['entries'], options: SetValueConfig) => void>()
+}));
 
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('@lingui/react/macro', () => ({ useLingui: () => ({ t: (parts: TemplateStringsArray) => parts.join('') }) }));
-vi.mock('react-hook-form', () => ({ useFormContext: () => ({ getValues: vi.fn() }), useWatch: watchEntries }));
+vi.mock('react-hook-form', () => ({ useFormContext: () => ({ getValues, setValue }), useWatch: watchEntries }));
 vi.mock('../src/@generic/hook/use-open-modal/use-open-modal.hook', () => ({ useOpenModal: () => openFee }));
 
 const account = buildAccount();
@@ -146,6 +154,8 @@ describe('fees on transfer accounts', () => {
 
         watchEntries.mockReturnValueOnce(entries);
         openFee.mockClear();
+        getValues.mockReset().mockReturnValueOnce(entries);
+        setValue.mockClear();
 
         const [field] = useTransferFees({
             accounts: transaction,
@@ -162,10 +172,23 @@ describe('fees on transfer accounts', () => {
             expect.anything()
         );
 
-        const edited = replaceTransferFee(entries, field.index, fee.accountId, [{ ...fee, amount: 3 }]);
+        const [[, onResult]] = openFee.mock.calls;
+
+        onResult([{ ...sending, amount: 3 }]);
+        expect(getValues).toHaveBeenCalledWith('entries');
+        expect(setValue).toHaveBeenCalledWith('entries', entries.with(field.index, { ...fee, amount: 3 }), {
+            shouldDirty: true,
+            shouldValidate: false
+        });
+
+        const [[, edited]] = setValue.mock.calls;
 
         expect(buildTransferFeeEntries(edited, sides)).toMatchObject([{ accountId: wallet.id, amount: 3 }]);
         expect(buildTransferFeeEntries(edited, swapped)).toMatchObject([{ accountId: wallet.id, amount: 3 }]);
+
+        getValues.mockReturnValueOnce(edited);
+        onResult([{ ...sending, amount: 4 }]);
+        expect(setValue).toHaveBeenCalledTimes(1);
     });
 
     it.each([
