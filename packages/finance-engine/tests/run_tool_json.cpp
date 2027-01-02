@@ -45,6 +45,8 @@ int main(int argc, char **argv) {
           R"("accounts":[{"name":"Bank","type":"bank","balance_minor":9223372036854775807}])",
           R"("accounts":[{"name":"Bank","type":"bank","balance_micro":-9223372036854775808}])",
           R"("accounts":[{"key":"a","name":"One","type":"bank","ledgerRate":123},{"key":"a","name":"Two","type":"bank","ledgerRate":1}])",
+          R"("rates":{"BTC":1000000000001})",
+          R"("accounts":[{"name":"Bank","type":"bank","balance_micro":9007199254740992}])",
           R"("rates":{"USD":1e300})", R"("rates":{"USD":-1})",
           R"("transactions":[{"kind":"EXPENSE","date":"2026-03-19","account":"Bank","amount_minor":1000000000000}])",
           R"("recurring":[{"name":"Bill","interval":0}])", R"("recurring":[{"name":"Bill","interval":1201}])",
@@ -61,6 +63,17 @@ int main(int argc, char **argv) {
         } catch (const std::invalid_argument &error) {
             assert(std::string(error.what()) == "Invalid finance household");
         }
+    }
+    auto turnover = budgie::Json::parse(R"({"as_of":"2026-03-19","currency":"VND","accounts":[{"name":"Bank","type":"bank"}]})");
+    const auto purchase = budgie::Json::parse(
+        R"({"date":"2026-03-01","kind":"EXPENSE","account":"Bank","amount_minor":800000000000,"splits":[{"amount_micro":8000000000000000,"base":8000000000000000}]})");
+    turnover["transactions"] = budgie::Json::array(std::vector<budgie::Json>(125, purchase));
+    assert(budgie::household_from_json(turnover).transactions.size() == 125);
+    turnover["transactions"].aval.push_back(purchase);
+    try {
+        budgie::household_from_json(turnover);
+        return 1;
+    } catch (const std::invalid_argument &) {
     }
     const auto boundary = budgie::household_from_json(budgie::Json::parse(
         R"({"as_of":"2024-02-29","currency":"EUR","recurring":[{"name":"Bill","interval":1200}]})"));

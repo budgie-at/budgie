@@ -16,8 +16,11 @@ import * as Effect from 'effect/Effect';
 const configure = Effect.fnUntraced(function* (seed: number) {
     const currencies = ['USD', 'GBP', 'EUR', 'CAD', 'UAH'];
     const languages = Object.values(LanguageEnum);
+    if (seed === 143) {
+        yield* Db.unsafeRead("INSERT INTO instruments(id,type,name,code,symbol) VALUES(9004,'FIAT','Dong','VND','₫')");
+    }
     const [base] = yield* Db.unsafeRead<{ readonly id: number }>('SELECT id FROM instruments WHERE code=?', [
-        currencies[seed % currencies.length]
+        seed === 143 ? 'VND' : currencies[seed % currencies.length]
     ]);
 
     yield* Db.unsafeRead('UPDATE settings SET default_instrument_id=?,language=?,show_cents=?,is_runway_crypto_included=?', [
@@ -291,6 +294,18 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead(
             "UPDATE accounts SET instrument_id=(SELECT id FROM instruments WHERE code='CHF'),target_balance=CASE id WHEN 5 THEN 300010000 ELSE 300095644 END WHERE id IN (5,10)"
         );
+    }
+    if (seed === 143) {
+        const [bitcoin] = yield* Db.unsafeRead<{ readonly id: number }>("SELECT id FROM instruments WHERE code='BTC'");
+
+        yield* Db.unsafeRead('UPDATE instruments SET quote_instrument_id=? WHERE id=?', [base, bitcoin.id]);
+        yield* Db.unsafeRead('DELETE FROM instrument_daily_market_prices WHERE instrument_id=?', [bitcoin.id]);
+        yield* Db.unsafeRead(
+            "INSERT INTO instrument_daily_market_prices(instrument_id,quote_instrument_id,price_date,price,source) VALUES(?,?,?,2500000000,'test')",
+            [bitcoin.id, base, format(clock, 'yyyy-MM-dd')]
+        );
+        yield* Db.unsafeRead('UPDATE accounts SET instrument_id=? WHERE id=7', [bitcoin.id]);
+        yield* Db.unsafeRead('UPDATE account_balances SET amount=1000000 WHERE account_id=7');
     }
     if (seed === 2) {
         yield* Db.unsafeRead('UPDATE accounts SET instrument_id=9003 WHERE id=5');

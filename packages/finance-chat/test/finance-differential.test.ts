@@ -110,7 +110,7 @@ const checkScenarios = (binary: string) => {
             '€200 — million',
             'Can I afford €200‒million?',
             'Can I afford €200−million?',
-            'Can I afford €200--million?',
+            'Can I afford €200-—million?',
             '€200⸺ million',
             '€200𐺭million',
             '€200📱'
@@ -380,6 +380,10 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     if (seed !== 0) {
         expect({ seed, detected: household.recurring.some(item => item.name === 'STREAMBOX') }).toEqual({ seed, detected: true });
     }
+    if (seed === 143) {
+        expect(household.currency).toBe('VND');
+        expect(household.accounts.find(account => account.currency === 'BTC')?.balanceRate).toBe(2500000000);
+    }
     if (seed === 4) {
         expect(household.categories.some(item => item.searchable && item.titleEn === 'Restaurants & Cafes')).toBe(true);
         const plan = household.budgets.find(item => item.projection.main);
@@ -458,7 +462,9 @@ const measure = Effect.fnUntraced(function* (binary: string) {
     );
     expect({ status: response.status, errors: response.stderr }).toEqual({ status: 0, errors: '' });
     expect((yield* decode(response.stdout))['rows']).toHaveLength(20000);
-    process.stdout.write(`20,000 unique merchants, snapshot ${Duration.toMillis(elapsed)} ms, engine ${Duration.toMillis(engineTime)} ms\n`);
+    process.stdout.write(
+        `20,000 unique merchants, snapshot ${Duration.toMillis(elapsed)} ms, engine ${Duration.toMillis(engineTime)} ms\n`
+    );
 });
 
 const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));

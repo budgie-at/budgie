@@ -91,17 +91,23 @@ inline Household household_from_json(const Json &j) {
         return value.sval;
     };
     auto exchange = [&](const Json &value) {
-        require(value.is_null() || (value.is_number() && value.dval >= 0 && value.dval <= 1e9));
+        require(value.is_null() || (value.is_number() && value.dval >= 0 && value.dval <= 1e12));
         return value.dval;
     };
-    double exposure = 0;
-    auto track = [&](double amount) {
-        exposure += std::abs(amount);
-        require(exposure <= 9007199254740991.);
+    int64_t exposure = 0;
+    auto track = [&](double magnitude, bool count = true) {
+        require(magnitude <= 9007199254740991.);
+        if (count) {
+            exposure += int64_t(std::ceil(magnitude));
+            require(exposure <= 1000000000000000000LL);
+        }
     };
-    auto money = [&](const Json &value, double scale = 1.) {
+    auto magnitude = [&](const Json &value, double scale = 1.) {
         require(value.is_null() || value.is_int());
-        track(value.dval * scale);
+        return std::abs(value.dval) * scale;
+    };
+    auto money = [&](const Json &value, double scale = 1., bool count = true) {
+        track(magnitude(value, scale), count);
         return value.ival;
     };
     Household h;
@@ -161,7 +167,7 @@ inline Household household_from_json(const Json &j) {
             a.find("balance_micro") ? money(a.at("balance_micro"), balanceRate) : account.balance_minor * 10000;
         account.outstanding = a.find("outstanding") ? money(a.at("outstanding")) : std::abs(account.balance);
         if (const auto *converted = a.find("convertedOutstanding")) {
-            require(converted->is_number() && converted->dval >= 0);
+            require(converted->is_null() || (converted->is_number() && converted->dval >= 0));
             track(converted->dval);
             account.converted_outstanding = converted->dval;
         }
@@ -176,12 +182,16 @@ inline Household household_from_json(const Json &j) {
     }
     const auto split = [&](const Json &s, double rate) {
         rate = std::max(rate, exchange(field(s, "rate")));
-        require(field(s, "amount_minor").dval >= 0 && field(s, "amount_micro").dval >= 0);
-        return Split{ledger::field(s, "category").sval,
-                     money(field(s, "amount_minor"), 10000 * rate),
-                     ledger::field(s, "rate").dval,
-                     money(field(s, "amount_micro"), rate),
-                     ledger::field(s, "base").is_number() ? money(s.at("base")) : -1,
+        const auto minor = field(s, "amount_minor");
+        const auto micro = field(s, "amount_micro");
+        const auto base = field(s, "base");
+        require(minor.dval >= 0 && micro.dval >= 0);
+        track(std::max({magnitude(minor, 10000 * rate), magnitude(micro, rate), magnitude(base)}));
+        return Split{field(s, "category").sval,
+                     minor.ival,
+                     field(s, "rate").dval,
+                     micro.ival,
+                     base.is_number() ? base.ival : -1,
                      s.find("day") ? date(s.at("day")) : ""};
     };
     for (const auto &t : field(j, "transactions").aval) {
@@ -202,7 +212,7 @@ inline Household household_from_json(const Json &j) {
         tx.comment = field(t, "comment").sval;
         tx.rate = exchange(field(t, "rate"));
         auto rate = std::max({1., tx.rate, account_rates[tx.account]});
-        tx.amount_minor = money(field(t, "amount_minor"), 10000 * rate);
+        tx.amount_minor = money(field(t, "amount_minor"), 10000 * rate, field(t, "splits").aval.empty());
         tx.refund_minor = money(field(t, "refund_minor"), 10000 * rate);
         require(tx.amount_minor >= 0 && tx.refund_minor >= 0);
         for (const auto &tag : field(t, "tags").aval)
