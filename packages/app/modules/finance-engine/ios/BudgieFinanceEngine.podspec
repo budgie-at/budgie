@@ -15,6 +15,7 @@ Pod::Spec.new do |s|
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'CLANG_CXX_LANGUAGE_STANDARD' => 'c++17',
+    'OTHER_CPLUSPLUSFLAGS' => '$(inherited) -ffp-contract=off',
     'GCC_ENABLE_CPP_EXCEPTIONS' => 'YES',
     'HEADER_SEARCH_PATHS' => '$(inherited) "$(PODS_TARGET_SRCROOT)/../../../../finance-engine/cpp"'
   }

@@ -66,6 +66,7 @@ const compile = Effect.fnUntraced(function* (benchmark: boolean) {
                 [
                     compiler,
                     '-std=c++17',
+                    '-ffp-contract=off',
                     '-Wall',
                     '-Wextra',
                     '-Werror',
