@@ -170,7 +170,7 @@ export const mapFinanceChatMessagesToGifted = (
 ): FinanceGiftedMessageInterface[] => {
     const history = [...messages].reverse().map(financeMessage => mapMessage(financeMessage, messages, context));
 
-    if (!context.isAnswering) {
+    if (!context.isAnswering || messages.at(-1)?.kind !== FinanceChatMessageKindEnum.USER) {
         return history;
     }
 

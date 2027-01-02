@@ -25,9 +25,9 @@ const handleSelect = vi.fn();
 const savings = [
     { price: -50, priceDate: '2026-04-01', readout: { label: 'April 2026', value: '-€50.00' } },
     { price: 0, priceDate: '2026-05-01', readout: { label: 'May 2026', value: '€0.00' } },
-    { price: 20, priceDate: '2026-06-01', isEstimated: true, readout: { label: 'June 2026 (month to date)', value: '+€20.00' } }
+    { price: 20, priceDate: '2026-06-01', readout: { label: 'June 2026 (month to date)', value: '+€20.00' } }
 ];
-const prices = savings.map(({ price, priceDate, isEstimated }) => ({ price, priceDate, isEstimated }));
+const prices = savings.map(({ price, priceDate }, index) => ({ price, priceDate, isEstimated: index === savings.length - 1 }));
 const readSavings = (selectedIndex: number | null) =>
     useMarketChartAccessibility(savings, 'April – June', selectedIndex, handleSelect, MarketChartValueKindEnum.SAVINGS);
 
@@ -36,12 +36,12 @@ describe('useMarketChartAccessibility', () => {
 
     it('describes savings with the labels stored on the points, never the live currency', () => {
         expect(readSavings(null).accessibilityLabel).toBe(
-            'Savings chart, April – June, from -€50.00 to +€20.00, high +€20.00, low -€50.00'
+            'Actual savings chart, April – June, from minus €50.00 to +€20.00, high +€20.00, low minus €50.00'
         );
     });
 
-    it('announces the month, its partial status and the signed amount, never an estimate', () => {
-        expect(readSavings(0).accessibilityValue.text).toBe('April 2026, -€50.00');
+    it('announces the month, its partial status and the amount, with a deficit in words', () => {
+        expect(readSavings(0).accessibilityValue.text).toBe('April 2026, minus €50.00');
         expect(readSavings(1).accessibilityValue.text).toBe('May 2026, €0.00');
         expect(readSavings(null).accessibilityValue.text).toBe('June 2026 (month to date), +€20.00');
     });

@@ -18,8 +18,9 @@ export const FinanceChatSourceLine = ({ source }: Props) => {
     const { t } = useLingui();
     const formatDateRange = useFormatDateRange();
     const periodLabel = isNotEmptyArray(source.periods) ? source.periods.map(range => formatDateRange(range)).join(t` vs `) : null;
-    const labelTool = isDefined(source.insightKind) ? FinanceChatToolEnum.MONEY_CHECK : source.tool;
-    const details = [t(FINANCE_CHAT_TOOL_LABEL[labelTool]), periodLabel, ...source.resolvedNames].filter(isDefined).join(' · ');
+    const details = isDefined(source.insightKind)
+        ? t(FINANCE_CHAT_TOOL_LABEL[FinanceChatToolEnum.MONEY_CHECK])
+        : [t(FINANCE_CHAT_TOOL_LABEL[source.tool]), periodLabel, ...source.resolvedNames].filter(isDefined).join(' · ');
 
     return (
         <Text

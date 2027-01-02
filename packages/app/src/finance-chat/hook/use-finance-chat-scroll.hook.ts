@@ -1,0 +1,71 @@
+import { FinanceChatMessageKindEnum, financeChatMessagesAtom } from '@budgie/finance-chat';
+import { useAtomValue } from '@effect/atom-react/Hooks';
+import { useEffect, useRef } from 'react';
+
+import { isDefined } from '@rnw-community/shared';
+
+import { useReducedMotion } from '../../@generic/hook/use-reduced-motion.hook';
+
+import type { FinanceGiftedMessageInterface } from '../interface/finance-gifted-message.interface';
+import type { LayoutChangeEvent } from 'react-native';
+import type { FlatList } from 'react-native-gesture-handler';
+
+const ANSWER_TOP_GAP = 10;
+
+export const useFinanceChatScroll = () => {
+    const isReducedMotion = useReducedMotion();
+    const latestMessage = useAtomValue(financeChatMessagesAtom).at(-1);
+    const latestMessageId = latestMessage?.id;
+    const isInsight =
+        latestMessage?.kind === FinanceChatMessageKindEnum.ASSISTANT &&
+        latestMessage.sources.some(source => isDefined(source.insightKind));
+    const messagesContainerRef = useRef<FlatList<FinanceGiftedMessageInterface>>(null);
+    const alignedMessageIdRef = useRef(latestMessageId);
+    const answerHeightRef = useRef<number | null>(null);
+    const listHeightRef = useRef(0);
+
+    useEffect(() => {
+        if (isInsight) {
+            return;
+        }
+
+        answerHeightRef.current = null;
+
+        if (isDefined(latestMessageId)) {
+            messagesContainerRef.current?.scrollToOffset({ offset: 0, animated: !isReducedMotion });
+        }
+    }, [latestMessageId, isInsight, isReducedMotion]);
+
+    const alignAnswer = () => {
+        if (isDefined(answerHeightRef.current)) {
+            const offset = Math.max(answerHeightRef.current + ANSWER_TOP_GAP - listHeightRef.current, 0);
+
+            messagesContainerRef.current?.scrollToOffset({ offset, animated: offset === 0 && !isReducedMotion });
+        }
+    };
+
+    const handleMessageLayout = (messageId: FinanceGiftedMessageInterface['_id'], height: number) => {
+        if (isInsight && messageId === latestMessageId && messageId !== alignedMessageIdRef.current) {
+            alignedMessageIdRef.current = latestMessageId;
+            answerHeightRef.current = height;
+            alignAnswer();
+        }
+    };
+
+    const handleListLayout = (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => {
+        const { height } = event.nativeEvent.layout;
+
+        if (height < listHeightRef.current) {
+            answerHeightRef.current = null;
+        }
+
+        listHeightRef.current = height;
+        alignAnswer();
+    };
+
+    const handleScrollBeginDrag = () => {
+        answerHeightRef.current = null;
+    };
+
+    return { messagesContainerRef, handleMessageLayout, handleListLayout, handleScrollBeginDrag };
+};

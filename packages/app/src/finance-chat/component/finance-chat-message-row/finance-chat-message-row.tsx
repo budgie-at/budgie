@@ -3,15 +3,19 @@ import { Message } from 'react-native-gifted-chat';
 import { useFinanceChatStyles } from '../../context/finance-chat-styles.context';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
+import type { LayoutChangeEvent } from 'react-native';
 import type { MessageProps } from 'react-native-gifted-chat';
 
 interface Props {
     readonly messageProps: MessageProps<FinanceGiftedMessageInterface>;
+    readonly onLayout: (messageId: FinanceGiftedMessageInterface['_id'], height: number) => void;
 }
 
-export const FinanceChatMessageRow = ({ messageProps }: Props) => {
+export const FinanceChatMessageRow = ({ messageProps, onLayout }: Props) => {
     const { message } = useFinanceChatStyles();
     const containerStyle = messageProps.currentMessage.isPartial ? message.partial : message.assistant;
 
-    return <Message {...messageProps} containerStyle={containerStyle} />;
+    const handleLayout = (event: LayoutChangeEvent) => void onLayout(messageProps.currentMessage._id, event.nativeEvent.layout.height);
+
+    return <Message {...messageProps} containerStyle={containerStyle} onMessageLayout={handleLayout} />;
 };

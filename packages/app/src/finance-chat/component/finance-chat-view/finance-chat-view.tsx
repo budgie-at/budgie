@@ -1,18 +1,15 @@
-import { financeChatMessagesAtom } from '@budgie/finance-chat';
-import { useAtomValue } from '@effect/atom-react/Hooks';
 import { ImpactFeedbackStyle } from 'expo-haptics';
-import { useEffect, useRef } from 'react';
 import { Keyboard, Platform, View } from 'react-native';
 import { GiftedChat, disableMaintenanceNotice } from 'react-native-gifted-chat';
 import { useUniwind } from 'uniwind';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { useReducedMotion } from '../../../@generic/hook/use-reduced-motion.hook';
 import { useVibration } from '../../../@generic/hook/use-vibration.hook';
 import { USER_CHAT_ACTOR } from '../../constant/finance-chat-actor.constant';
 import { useFinanceChatGiftedMessages } from '../../hook/use-finance-chat-gifted-messages.hook';
 import { useFinanceChatQuickReply } from '../../hook/use-finance-chat-quick-reply.hook';
+import { useFinanceChatScroll } from '../../hook/use-finance-chat-scroll.hook';
 import { FinanceChatSelector } from '../../selector/finance-chat.selector';
 import { runFinanceChatConversation } from '../../utils/run-finance-chat-conversation.util';
 import { FinanceChatBubbleCustomView } from '../finance-chat-bubble-custom-view/finance-chat-bubble-custom-view';
@@ -26,7 +23,6 @@ import { FinanceChatStylesProvider } from '../finance-chat-styles-provider/finan
 import { FinanceChatSystemMessage } from '../finance-chat-system-message/finance-chat-system-message';
 
 import type { FinanceGiftedMessageInterface } from '../../interface/finance-gifted-message.interface';
-import type { FlatList } from 'react-native-gesture-handler';
 import type {
     BubbleProps,
     InputToolbarProps,
@@ -49,7 +45,6 @@ const LIST_PROPS = {
     contentContainerStyle: LIST_CONTENT_STYLE
 } as const;
 
-const renderMessage = (messageProps: MessageProps<FinanceGiftedMessageInterface>) => <FinanceChatMessageRow messageProps={messageProps} />;
 const renderBubble = (bubbleProps: BubbleProps<FinanceGiftedMessageInterface>) => <FinanceChatBubble bubbleProps={bubbleProps} />;
 const renderSystemMessage = (systemMessageProps: SystemMessageProps<FinanceGiftedMessageInterface>) => (
     <FinanceChatSystemMessage systemMessageProps={systemMessageProps} />
@@ -77,18 +72,15 @@ interface Props {
 export const FinanceChatView = ({ contentTopOffset }: Props) => {
     const { theme } = useUniwind();
     const giftedMessages = useFinanceChatGiftedMessages();
-    const isReducedMotion = useReducedMotion();
     const handleQuickReply = useFinanceChatQuickReply();
     const [, hapticImpact] = useVibration();
-    const messagesContainerRef = useRef<FlatList<FinanceGiftedMessageInterface>>(null);
-    const latestMessageId = useAtomValue(financeChatMessagesAtom).at(-1)?.id;
+    const { messagesContainerRef, handleMessageLayout, handleListLayout, handleScrollBeginDrag } = useFinanceChatScroll();
     const keyboardAvoidingViewProps = { keyboardVerticalOffset: contentTopOffset };
+    const listProps = { ...LIST_PROPS, onLayout: handleListLayout, onScrollBeginDrag: handleScrollBeginDrag };
 
-    useEffect(() => {
-        if (isDefined(latestMessageId)) {
-            messagesContainerRef.current?.scrollToOffset({ offset: 0, animated: !isReducedMotion });
-        }
-    }, [latestMessageId, isReducedMotion]);
+    const renderMessage = (messageProps: MessageProps<FinanceGiftedMessageInterface>) => (
+        <FinanceChatMessageRow messageProps={messageProps} onLayout={handleMessageLayout} />
+    );
 
     const handleSend = ([message]: FinanceGiftedMessageInterface[]) => {
         if (isDefined(message)) {
@@ -110,7 +102,7 @@ export const FinanceChatView = ({ contentTopOffset }: Props) => {
                 isDayAnimationEnabled={false}
                 isCustomViewBottom
                 keyboardAvoidingViewProps={keyboardAvoidingViewProps}
-                listProps={LIST_PROPS}
+                listProps={listProps}
                 onQuickReply={handleQuickReply}
                 onSend={handleSend}
                 renderAvatar={null}

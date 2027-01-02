@@ -1542,6 +1542,14 @@ msgstr "Activas"
 msgid "Active budget"
 msgstr "Presupuesto activo"
 
+#: src/finance-chat/component/finance-chat-savings/finance-chat-savings.tsx
+msgid "Actual savings"
+msgstr "Ahorro real"
+
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "Actual savings chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
+msgstr "Gráfico del ahorro real, {rangeLabel}, de {fromLabel} a {toLabel}, máximo {highLabel}, mínimo {lowLabel}"
+
 #: src/budget/components/budget-event-category-limits/budget-event-category-limits.tsx
 #: src/budget/components/budget-inline-category-limits/budget-inline-category-limits.tsx
 #: src/budget/components/budget-list-section/budget-list-section.tsx
@@ -7073,6 +7081,10 @@ msgstr "Mensaje"
 msgid "Minimum amount"
 msgstr "Importe mínimo"
 
+#: src/market-data/hook/use-market-chart-accessibility.hook.ts
+msgid "minus {amount}"
+msgstr "menos {amount}"
+
 #: src/sync/component/enable-banking-accounts-step/enable-banking-accounts-step.tsx
 msgid "Missing an account? Link it to your application in Enable Banking, then connect this bank again."
 msgstr "¿Falta una cuenta? Vincúlala a tu aplicación en Enable Banking y vuelve a conectar este banco."
@@ -9680,10 +9692,6 @@ msgstr "Ahorros"
 #: src/account/component/create-simple-account/create-simple-account.tsx
 msgid "Savings Account"
 msgstr "Cuenta de ahorros"
-
-#: src/market-data/hook/use-market-chart-accessibility.hook.ts
-msgid "Savings chart, {rangeLabel}, from {fromLabel} to {toLabel}, high {highLabel}, low {lowLabel}"
-msgstr "Gráfico de ahorro, {rangeLabel}, de {fromLabel} a {toLabel}, máximo {highLabel}, mínimo {lowLabel}"
 
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Scan"

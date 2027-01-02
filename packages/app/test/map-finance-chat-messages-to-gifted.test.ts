@@ -84,6 +84,15 @@ describe('mapFinanceChatMessagesToGifted', () => {
         expect(result[0]).toMatchObject({ isStreaming: true, testID: FinanceChatSelector.StreamingRow, text: 'Thinking…' });
     });
 
+    it('drops the streaming message as soon as the answer is there', () => {
+        const messages: readonly FinanceChatMessage[] = [
+            { kind: FinanceChatMessageKindEnum.USER, id: 'm1', text: 'Hi' },
+            { kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'm2', text: 'Hello', sources: [], isPartial: false }
+        ];
+
+        expect(mapFinanceChatMessagesToGifted(messages, { ...context, isAnswering: true }).map(item => item._id)).toEqual(['m2', 'm1']);
+    });
+
     it('offers retry and switch replies for the model that timed out, retry only once ready, switch only to a usable model', () => {
         const timeout = {
             kind: FinanceChatMessageKindEnum.ERROR,

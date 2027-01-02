@@ -103,8 +103,8 @@ Menu items whose action opens another modal/sheet must defer the action until th
 
 The owner approved the `SAVINGS` mode on 2 January 2027 ("Yes, add the interactive savings mode"). Its rules:
 
-- Each point carries a `readout` with the month and the signed amount that the answer text shows. The chip and the screen-reader value print it unchanged, so a later currency, cents or language setting cannot change an old answer.
-- The label of an unfinished month says so, and it is the end label at rest. Its segment is dashed through `isEstimated`, but it is never announced as an estimate.
+- Each point carries a `readout` with the month and the signed amount that the answer text shows. The chip prints it unchanged, so a later currency, cents or language setting cannot change an old answer. The screen reader says a deficit in words (“minus €50.00”), because a leading hyphen can go unspoken.
+- The label of an unfinished month says so, and it is the end label at rest. Its line stays solid, because the month to date is an actual amount and not an estimate.
 - The plot spans at least one typical month of savings, so small differences stay small. The zero line appears when the series crosses zero.
 - The caller unmounts the chart while amounts are hidden, and shows text alone when a month is missing.
 
@@ -115,7 +115,6 @@ The owner approved the `SAVINGS` mode on 2 January 2027 ("Yes, add the interacti
         {
             price: -50,
             priceDate: '2026-06-01',
-            isEstimated: true,
             readout: { label: 'June 2026 (month to date)', value: '-€50.00' }
         }
     ]}

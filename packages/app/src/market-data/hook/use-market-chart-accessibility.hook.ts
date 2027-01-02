@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro';
 import { parseISO } from 'date-fns/parseISO';
 import { useEffect, useEffectEvent } from 'react';
 
-import { isNumber } from '@rnw-community/shared';
+import { isDefined, isNumber } from '@rnw-community/shared';
 
 import { useFormatDate } from '../../i18n/hook/use-format-date.hook';
 import { defaultInstrumentAtom } from '../../settings/constants/settings-atoms.constant';
@@ -31,20 +31,31 @@ export const useMarketChartAccessibility = (
     const { formatDayAndMonthAndYear } = useFormatDate();
     const { isMasked, format } = useMarketChartValueFormatter(values, valueKind);
 
+    const readValue = (value: number) => {
+        const readout = prices.find(point => point.price === value)?.readout?.value;
+
+        if (!isDefined(readout)) {
+            return format(value, symbol);
+        }
+
+        const amount = readout.replace(/^[-−]/u, '');
+
+        return value < 0 ? t`minus ${amount}` : readout;
+    };
     const [fromLabel, toLabel, highLabel, lowLabel] = [values.at(0) ?? 0, values.at(-1) ?? 0, Math.max(...values), Math.min(...values)].map(
-        value => prices.find(point => point.price === value)?.readout?.value ?? format(value, symbol)
+        readValue
     );
     const chartLabels: Record<MarketChartValueKindEnum, string> = {
         [MarketChartValueKindEnum.PRICE]: t`Price chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`,
         [MarketChartValueKindEnum.NET_WORTH]: t`Net worth chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`,
-        [MarketChartValueKindEnum.SAVINGS]: t`Savings chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
+        [MarketChartValueKindEnum.SAVINGS]: t`Actual savings chart, ${rangeLabel}, from ${fromLabel} to ${toLabel}, high ${highLabel}, low ${lowLabel}`
     };
 
     const currentIndex = Math.min(selectedIndex ?? values.length - 1, values.length - 1);
     const currentPoint = prices.at(currentIndex);
-    const priceLabel = currentPoint?.readout?.value ?? format(currentPoint?.price ?? 0, symbol);
+    const priceLabel = readValue(currentPoint?.price ?? 0);
     const dateLabel = currentPoint?.readout?.label ?? formatDayAndMonthAndYear(parseISO(currentPoint?.priceDate ?? ''));
-    const isEstimated = valueKind !== MarketChartValueKindEnum.SAVINGS && currentPoint?.isEstimated === true;
+    const isEstimated = currentPoint?.isEstimated === true;
     const pointLabel = isMasked ? dateLabel : t`${dateLabel}, ${priceLabel}`;
 
     const handleAccessibilityAction = (event: Pick<AccessibilityActionEvent, 'nativeEvent'>) => {
