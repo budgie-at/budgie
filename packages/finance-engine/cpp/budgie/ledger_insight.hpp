@@ -23,18 +23,25 @@ struct Actual {
     Money savings() const { return income - expense; }
 };
 inline Json insight(const Household &h, const vector<Line> &lines, Date now, const string &tool, const Json &args,
-                    const Json &request, Range current, Range prior) {
-    auto notice = [](const string &text) {
+                    const Json &request, Range current, Range prior, Json &info) {
+    info = Json::object({{"outcome", field(request, "kind")}});
+    auto notice = [&](const string &outcome, const string &text) {
+        info["outcome"] = Json::str(outcome);
         Json result = facts();
         result["insightText"] = Json::str(text);
         return result;
     };
-    auto clarify = notice("Please ask the full question again with the month or months. For a spending cut, include "
-                          "one category and the percentage to reduce it by.");
-    auto incomplete = notice("Some amounts could not be valued. I can’t calculate savings reliably.");
+    auto clarify = [&] {
+        return notice("CLARIFY",
+                      "Please ask the full question again with the month or months. For a spending cut, include "
+                      "one category and the percentage to reduce it by.");
+    };
+    auto incomplete = [&] {
+        return notice("INCOMPLETE", "Some amounts could not be valued. I can’t calculate savings reliably.");
+    };
     auto kind = field(request, "kind").sval;
     if (field(request, "today").sval != now.iso() || field(args, "kind").sval == "INCOME")
-        return clarify;
+        return clarify();
     auto actual = [&](Range range) {
         Actual a;
         for (auto &line : lines)
@@ -67,7 +74,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
     };
     if (tool == "SPENDING_TREND") {
         if (kind != "HISTORY" || args.find("filter"))
-            return clarify;
+            return clarify();
         current.last = now.serial();
         string heading = "Actual savings (income minus spending)\n" + label(current) + " · " + h.currency;
         if (field(request, "afterCut").bval)
@@ -81,7 +88,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
                 range.last = now.serial();
             auto data = actual(range);
             if (!data.valued)
-                return incomplete;
+                return incomplete();
             auto date = Date::from(range.first);
             string title = month_name(date) + " " + std::to_string(date.year) + (partial ? " (month to date)" : "");
             text += "\n" + title + " · " + (data.active ? money(data.savings()) : "No activity recorded");
@@ -92,8 +99,15 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
                                                     {"formatted", Json::str(money(data.savings()))},
                                                     {"partial", Json::boolean(partial)}}));
         }
-        if (!points.aval.empty())
-            result["periods"] = Json::array({current.json()});
+        info["afterCut"] = Json::boolean(field(request, "afterCut").bval);
+        if (points.aval.empty())
+            return notice("NO_HISTORY", text);
+        info["history"] = points;
+        for (auto &point : info["history"].aval) {
+            point.oval.erase("label");
+            point.oval.erase("formatted");
+        }
+        result["periods"] = Json::array({current.json()});
         if (points.aval.size() == 6)
             result["visual"] = Json::object({{"kind", Json::str("SAVINGS")},
                                              {"symbol", Json::str(symbol(h))},
@@ -110,10 +124,11 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             (args.find("groupBy") && args.at("groupBy").sval != "CATEGORY") || current.first > current.last ||
             Date::from(current.first).day != 1 ||
             current.last != std::min(month_range(Date::from(current.first)).last, now.serial()))
-            return clarify;
+            return clarify();
         auto found = resolve(h, filter);
-        if (found.size() != 1 || found.front().source != "category" || !found.front().exact(h,filter))
+        if (found.size() != 1 || found.front().source != "category" || !found.front().exact(h, filter))
             return notice(
+                "UNKNOWN_CATEGORY",
                 "I couldn’t identify one expense category. Repeat the question with the exact category name.");
         string name = found.front().name;
         Money selected = 0;
@@ -121,15 +136,23 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             if (current.contains(line.day) && line.tx->kind == "EXPENSE") {
                 if (utf8_lower(trim(line.tx->title)) == filter)
                     return notice(
+                        "AMBIGUOUS_CATEGORY",
                         "That name matches both a merchant and an expense category. I can’t calculate this cut.");
                 if (line.category == found.front().key)
                     selected += line.net;
             }
         auto data = actual(current);
         if (!data.valued)
-            return incomplete;
-        if (selected <= 0)
-            return notice(label(current) + "\n" + name + "\nNo net spending to reduce.");
+            return incomplete();
+        if (selected <= 0) {
+            info["title"] = Json::str(name);
+            info["from"] = current.json().aval[0];
+            info["to"] = current.json().aval[1];
+            return notice("NO_SPENDING", label(current) + "\n" + name + "\nNo net spending to reduce.");
+        }
+        if (selected % cent)
+            return incomplete();
+        info["percent"] = Json::integer(percent);
         Money reduction = std::llround(double(selected) / cent * percent / 100) * cent, net = data.savings(),
               projected = net + reduction;
         string scenario = std::to_string(percent) + "% less spending on " + name + ", all else unchanged.";
@@ -152,17 +175,30 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
     }
     if ((kind != "CHANGE" && kind != "NOTABLE") || args.find("filter") || current.unit != 1 || prior.unit != 1 ||
         current.first == prior.first || current.last > now.serial() || prior.last > now.serial())
-        return clarify;
+        return clarify();
     auto a = actual(current), b = actual(prior);
     if (!a.valued || !b.valued)
-        return incomplete;
-    if (!a.active || !b.active)
-        return notice(string("No comparison possible. No income or spending recorded") +
-                      (a.active ? "" : "\n" + label(current)) + (b.active ? "" : "\n" + label(prior)));
+        return incomplete();
+    if (!a.active || !b.active) {
+        info["missing"] = Json::array();
+        if (!a.active)
+            info["missing"].aval.push_back(current.json());
+        if (!b.active)
+            info["missing"].aval.push_back(prior.json());
+        return notice("NO_COMPARISON", string("No comparison possible. No income or spending recorded") +
+                                           (a.active ? "" : "\n" + label(current)) +
+                                           (b.active ? "" : "\n" + label(prior)));
+    }
     Money income = a.income - b.income, expense = a.expense - b.expense, delta = income - expense;
     bool deficit = a.savings() < 0 || b.savings() < 0,
          unequal = current.last - current.first != prior.last - prior.first;
     bool same = current.incomplete && !unequal && Date::from(prior.first).shift(1).serial() == current.first;
+    info["savings"] = Json::integer(a.savings());
+    info["previousSavings"] = Json::integer(b.savings());
+    info["incomeChange"] = Json::integer(income);
+    info["spendingChange"] = Json::integer(expense);
+    info["samePointLastMonth"] = Json::boolean(same);
+    info["unequal"] = Json::boolean(unequal);
     auto change = [&](Money n) {
         return n ? (n > 0 ? " rose by " : " fell by ") + money(std::abs(n)) : string(" was unchanged");
     };
@@ -180,17 +216,20 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
     text += length;
     Json scope = Json::object();
     auto movers = spending(h, lines, now, tool, args, current, prior, scope, true);
+    info["movers"] = field(movers, "rows");
     if (!field(movers, "rows").aval.empty())
         text += "\n\nLargest spending changes by category";
     for (auto &item : field(movers, "rows").aval)
-        text += "\n" + item.at("category").sval + " · " + money(item.at("change_minor").ival * cent, true);
+        text += "\n" + item.at("category").sval + " · " + money(item.at("change").ival, true);
     if (kind == "NOTABLE") {
         auto purchase = find_transactions(h, lines, Json::object({{"largest", Json::boolean(true)}}), current, true);
         for (auto &item : field(purchase, "rows").aval) {
+            info["purchase"] = item;
+            info["purchase"].oval.erase("type");
             auto d = Date::parse(item.at("date").sval);
             text += "\nLargest purchase after refunds (included in spending)\n" + month_name(d) + " " +
                     std::to_string(d.day) + ", " + std::to_string(d.year) + " · " + item.at("title").sval + " · " +
-                    money(item.at("amount_minor").ival * cent);
+                    money(item.at("amount").ival);
         }
     } else {
         visual["tableSummary"] = Json::str("Savings · " + h.currency + length);

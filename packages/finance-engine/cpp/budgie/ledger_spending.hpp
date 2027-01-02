@@ -263,10 +263,11 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
             if (name.empty())
                 name = localized(h, "MERCHANT");
         }
-        Json row = Json::object({{"date", Json::str(t.date)},
-                                 {"type", Json::str(utf8_lower(t.kind))},
-                                 {"title", Json::str(name)},
-                                 {"amount_minor", plan ? minor(h, hit.amount) : display(h, hit.amount)}});
+        Json row = Json::object(
+            {{"date", Json::str(t.date)},
+             {"type", Json::str(utf8_lower(t.kind))},
+             {"title", Json::str(name)},
+             {plan ? "amount" : "amount_minor", plan ? Json::integer(hit.amount) : display(h, hit.amount)}});
         if (!largest && !hit.account->unit.empty()) {
             row.oval.erase("amount_minor");
             row["amount_micro"] = Json::integer(hit.amount);
@@ -466,9 +467,9 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
                              [](const Group &a, const Group &b) { return std::abs(a.amount) > std::abs(b.amount); });
             for (const auto &g : selected)
                 if (g.amount && result.at("rows").aval.size() < 4)
-                    result["rows"].aval.push_back(
-                        Json::object({{"category", Json::str(g.title.empty() ? localized(h, "CATEGORY") : g.title)},
-                                      {"change_minor", plan ? minor(h, g.amount) : display(h, g.amount)}}));
+                    result["rows"].aval.push_back(Json::object(
+                        {{"category", Json::str(g.title.empty() ? localized(h, "CATEGORY") : g.title)},
+                         {plan ? "change" : "change_minor", plan ? Json::integer(g.amount) : display(h, g.amount)}}));
         }
         return result;
     }

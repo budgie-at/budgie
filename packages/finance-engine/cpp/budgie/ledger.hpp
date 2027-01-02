@@ -94,7 +94,7 @@ inline Json execute(const Household &h, const RequestContext *context, const str
         scope["kind"] = args.find("kind") ? args.at("kind") : Json::str("EXPENSE");
         scope["by"] = args.find("groupBy") ? args.at("groupBy") : Json::str("CATEGORY");
         scope["filter"] = Json::str(utf8_lower(field(args, "filter").sval));
-        return insight(h, lines, now, tool, args, context->insight, current, previous);
+        return insight(h, lines, now, tool, args, context->insight, current, previous, scope["insightFacts"]);
     }
     return spending(h, lines, now, tool, args, current, previous, scope);
 }

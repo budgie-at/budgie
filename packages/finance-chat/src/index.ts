@@ -19,6 +19,7 @@ export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
 export { FinancePeriodSchema } from './engine/constant/finance-period-schema.constant';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';
 export { FinanceToolRejectionEnum } from './engine/enum/finance-tool-rejection.enum';
+export { FINANCE_INSIGHT_FACTS } from './engine/constant/finance-insight-facts.constant';
 export { FinanceInsightKindEnum } from './engine/enum/finance-insight-kind.enum';
 export { FinanceGroupByEnum } from './tool/enum/finance-group-by.enum';
 export { FinanceChatVisualKindEnum } from './engine/enum/finance-chat-visual-kind.enum';

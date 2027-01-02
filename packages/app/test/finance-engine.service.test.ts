@@ -97,13 +97,16 @@ describe('finance engine shadow', () => {
         })
     );
 
-    it.effect('compares localized insight amounts even when prose differs', () =>
+    it.effect('compares signed changes, precise percentages and distinct notices across locales', () =>
         Effect.sync(() => {
-            const expected = { insightText: 'Restbetrag -€1.234,56' };
+            const expected = { insightText: 'Änderung',insightFacts:{outcome:'CHANGE',incomeChange:-100,percent:1.75} };
             const locale = { ...household, locale: LanguageEnum.DE };
 
-            expect(compareFinanceFacts(expected, { insightText: 'Remaining -€1,234.56' }, locale)).toEqual([]);
-            expect(compareFinanceFacts(expected, { insightText: 'Remaining -€1,234.55' }, locale)).toEqual(['insightText']);
+            expect(compareFinanceFacts(expected, {...expected,insightText:'Change'}, locale)).toEqual([]);
+            for(const difference of [{incomeChange:100},{percent:1.25}]){
+                expect(compareFinanceFacts(expected, {...expected,insightFacts:{...expected.insightFacts,...difference}}, locale)).toEqual(['insightFacts']);
+            }
+            expect(compareFinanceFacts({...expected,insightFacts:{outcome:'CLARIFY'}}, {...expected,insightFacts:{outcome:'INCOMPLETE'}}, locale)).toEqual(['insightFacts']);
         })
     );
 

@@ -7,16 +7,6 @@ import type { FinanceHousehold } from '../interface/finance-household.type';
 
 const equivalent = Schema.toEquivalence(Schema.Json);
 
-const localizedAmounts = (value: string, symbol: string) => {
-    const parts = value.split(symbol);
-
-    return parts.slice(1).flatMap((part, index) => {
-        const match = /^(\d(?:[\d.,\s]*\d)?)[.,](\d\d)(?!\d)/u.exec(part);
-
-        return isDefined(match) ? [Number(match[1].replaceAll(/\D/gu, '') + match[2]) * (parts[index].endsWith('-') ? -1 : 1)] : [];
-    });
-};
-
 const isRows = Schema.is(Schema.Array(Schema.JsonObject));
 
 const localizedVisual = (value: Readonly<Record<string, Schema.Json>>) => {
@@ -35,15 +25,12 @@ const localizedVisual = (value: Readonly<Record<string, Schema.Json>>) => {
 export const compareFinanceFacts = (
     expected: Schema.JsonObject,
     actual: Schema.JsonObject,
-    household: Pick<FinanceHousehold, 'locale' | 'symbol'>
+    household: Pick<FinanceHousehold, 'locale'>
 ) => {
     const localized = household.locale !== LanguageEnum.EN && isString(expected['insightText']);
     const normalize = (key: string, value: Schema.Json) => {
         if (localized && key === 'insightText' && isString(value)) {
-            return {
-                amounts: localizedAmounts(value, household.symbol),
-                percentages: Array.from(value.matchAll(/(\d+)\s*%/gu), match => Number(match[1]))
-            };
+            return '';
         }
         if (localized && key === 'visual' && Schema.is(Schema.JsonObject)(value)) {
             return localizedVisual(value);

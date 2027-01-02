@@ -1,5 +1,6 @@
 import { convertToMicroUnits } from '@budgie/contracts';
 import {
+    FINANCE_INSIGHT_FACTS,
     FinanceChatToolEnum,
     FinanceChatVisualKindEnum,
     FinancePeriodSchema,
@@ -125,7 +126,7 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
         periods: result.periods.map(period => [day(period.from), day(period.to)]),
         ...(isDefined(note) && { [errors.has(note) ? 'error' : 'note']: note }),
         ...(isDefined(budgetPace) && { pace: budgetPace }),
-        ...(isDefined(insightText) && { insightText }),
+        ...(isDefined(insightText) && { insightText,insightFacts:result[FINANCE_INSIGHT_FACTS] }),
         ...(isDefined(chart) && { visual: chart }),
         ...(isDefined(topCategoryShare) && { topCategoryShare })
     };

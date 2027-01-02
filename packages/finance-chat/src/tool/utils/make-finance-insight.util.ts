@@ -3,6 +3,7 @@ import { endOfDay } from 'date-fns/endOfDay';
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { FINANCE_INSIGHT_CLARIFICATION } from '../../engine/constant/finance-insight-clarification.constant';
+import { FINANCE_INSIGHT_FACTS } from '../../engine/constant/finance-insight-facts.constant';
 import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
 import { FINANCE_TOOL_PERIOD_VERSUS } from '../constant/finance-tool-text.constant';
 
@@ -11,6 +12,7 @@ import { formatFinancePeriodLabel } from './format-finance-period-label.util';
 import { formatFinanceRange } from './format-finance-range.util';
 import { localizeFinanceResult } from './localize-finance-result.util';
 
+import type * as Schema from 'effect/Schema';
 import type { FinanceInsightRequestType } from '../../engine/interface/finance-insight-request.type';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
@@ -40,8 +42,9 @@ export const makeFinanceInsight = (context: FinanceToolContextInterface, request
             tableSummary,
             rows
         }) as const;
-    const notice = (insightText: string): FinanceToolResultInterface => ({ ...base, insightText });
-    const answer = (insightText: string, periods: readonly [Parameters<typeof range>[0], ...Parameters<typeof range>[0][]]) => ({
+    const notice = (outcome:string,insightText: string, facts:Schema.JsonObject={}): FinanceToolResultInterface => ({ ...base, insightText, [FINANCE_INSIGHT_FACTS]: {outcome,...facts} });
+    const answer = (insightText: string, periods: readonly [Parameters<typeof range>[0], ...Parameters<typeof range>[0][]], facts:Schema.JsonObject) => ({
+        [FINANCE_INSIGHT_FACTS]: {outcome:request.kind,...facts},
         ...base,
         insightText,
         resolvedPeriod: periods.map(({ from, to }) => formatFinancePeriodLabel(from, to)).join(FINANCE_TOOL_PERIOD_VERSUS),
@@ -68,8 +71,8 @@ export const makeFinanceInsight = (context: FinanceToolContextInterface, request
         formatDay,
         notice,
         answer,
-        clarify: notice(FINANCE_INSIGHT_CLARIFICATION[context.language]),
-        incomplete: notice(
+        clarify: notice('CLARIFY',FINANCE_INSIGHT_CLARIFICATION[context.language]),
+        incomplete: notice('INCOMPLETE',
             text(
                 'Some amounts could not be valued. I can’t calculate savings reliably.',
                 'Деякі суми не вдалося оцінити. Неможливо точно обчислити заощадження.',

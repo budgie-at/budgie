@@ -13,6 +13,8 @@ inline Json bridge_scope(const RequestContext &context, const string &tool, cons
         label += range.aval[0].sval + ".." + range.aval[1].sval;
     }
     result["resolvedPeriod"] = label.empty() ? Json{} : Json::str(label);
+    if (scope.find("insightFacts"))
+        result["insightFacts"] = scope.at("insightFacts");
     if (periods.empty())
         return result;
     const auto &range = periods[0].aval;

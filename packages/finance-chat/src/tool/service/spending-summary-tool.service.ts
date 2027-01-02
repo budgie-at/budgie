@@ -246,7 +246,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             const category = yield* nameResolverService.resolveCategory(name, context.language);
 
             if (!isDefined(category)) {
-                return insight.notice(
+                return insight.notice('UNKNOWN_CATEGORY',
                     text(
                         'I couldn’t identify one expense category. Repeat the question with the exact category name.',
                         'Не вдалося визначити одну категорію витрат. Повторіть запитання з точною назвою категорії.',
@@ -263,7 +263,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             if (
                 merchants.some(merchant => isNotEmptyString(merchant.title) && category.names.includes(merchant.title.trim().toLowerCase()))
             ) {
-                return insight.notice(
+                return insight.notice('AMBIGUOUS_CATEGORY',
                     text(
                         'That name matches both a merchant and an expense category. I can’t calculate this cut.',
                         'Ця назва відповідає і продавцю, і категорії витрат. Не можу розрахувати таке скорочення витрат.',
@@ -293,7 +293,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     'No hay gastos netos que reducir.'
                 );
 
-                return insight.notice(`${heading}\n${none}`);
+                return insight.notice('NO_SPENDING',`${heading}\n${none}`,{title,from:formatFinanceDay(date.from),to:formatFinanceDay(date.to)});
             }
 
             const cents = selected.expense / cent;
@@ -368,7 +368,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             );
 
             return {
-                ...insight.answer(lines.join('\n'), [date]),
+                ...insight.answer(lines.join('\n'), [date],{percent:request.percent}),
                 resolvedNames: [title],
                 visual: insight.table(`${scenario}\n${insight.range(date)} · ${context.currencyCode}`, [
                     insight.row(categoryLabel, selected.expense),
