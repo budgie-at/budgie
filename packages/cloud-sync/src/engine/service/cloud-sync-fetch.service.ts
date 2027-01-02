@@ -6,11 +6,14 @@ import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 import * as Ref from 'effect/Ref';
 
-import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
+import { isDefined, isNotEmptyArray, isNumber } from '@rnw-community/shared';
 
 import { SyncApplyService } from '../../apply/service/sync-apply.service';
+import { readMovedField } from '../../apply/utils/read-moved-field.util';
 import { SyncAutomationService } from '../../automation/service/sync-automation.service';
 import { HouseholdEndModeEnum } from '../../household/enum/household-end-mode.enum';
+import { SYNC_MOVED_FROM_FIELD, SYNC_MOVED_TO_FIELD } from '../../mapping/constant/sync-moved-fields.constant';
+import { SYNC_RECORD_SCHEMA_VERSION } from '../../mapping/constant/sync-record-schema-version.constant';
 import { SyncRestoreReconciliationService } from '../../reconciliation/service/sync-restore-reconciliation.service';
 import { ICloudSyncScope } from '../../transport/enum/icloud-sync-scope.enum';
 import { CLOUD_SYNC_RECORDS } from '../constant/cloud-sync-records.constant';
@@ -36,6 +39,7 @@ import type { SyncIncomingRecordInterface } from '../../apply/interface/sync-inc
 import type { ICloudFetchedChangesEvent } from '../../transport/interface/icloud-fetched-changes-event.interface';
 import type { ICloudScopedEvent } from '../../transport/interface/icloud-scoped-event.interface';
 import type { ICloudStateSerializationEvent } from '../../transport/interface/icloud-state-serialization-event.interface';
+import type { CloudSyncEnvelopeInterface } from '../interface/cloud-sync-envelope.interface';
 
 export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService>()('@budgie/cloud-sync/CloudSyncFetchService', {
     make: Effect.gen(function* () {
@@ -72,10 +76,101 @@ export class CloudSyncFetchService extends Context.Service<CloudSyncFetchService
             }
         });
 
+        const readShared = Effect.fnUntraced(function* (zoneName: string, ownerName: string, syncId: string) {
+            const record = yield* transport.fetchRecord(ICloudSyncScope.SHARED, zoneName, syncId);
+            const zone = record ?? (yield* transport.findJoinedHousehold(zoneName));
+
+            if (zone?.ownerName !== ownerName || zone.zoneName !== zoneName) {
+                return null;
+            }
+
+            return isDefined(record) ? [record] : [];
+        });
+
+        const readDestination = Effect.fnUntraced(function* (label: string, syncId: string) {
+            if (label !== PERSONAL_SYNC_ZONE && label !== HOUSEHOLD_SYNC_ZONE) {
+                return null;
+            }
+
+            const zone = state.zones.get(label);
+
+            if (zone?.databaseScope === SyncDatabaseScopeEnum.SHARED) {
+                return yield* readShared(zone.zoneName, zone.ownerName, syncId);
+            }
+
+            if (!isDefined(zone) && label !== HOUSEHOLD_SYNC_ZONE) {
+                return null;
+            }
+
+            const zoneName = zone?.zoneName ?? state.householdZoneName();
+            const record = yield* transport.fetchRecord(scope, zoneName, syncId);
+            const records = isDefined(record) ? [record] : [];
+
+            if (isDefined(zone) || (isDefined(record) && !isNumber(record.encryptedFields['deletedAt']))) {
+                return records;
+            }
+
+            const joined = yield* transport.findJoinedHousehold(zoneName);
+
+            if (!isDefined(joined)) {
+                return records;
+            }
+
+            const shared = yield* readShared(zoneName, joined.ownerName, syncId);
+
+            return isDefined(shared) ? [...records, ...shared] : null;
+        });
+
+        const readDestinations = Effect.fnUntraced(
+            function* (labels: readonly string[], syncId: string, isPersonalOnly: boolean) {
+                const pending = new Set(labels);
+                const moveSources = new Set<string>();
+                const live: CloudSyncEnvelopeInterface[] = [];
+
+                for (const zone of pending) {
+                    if (moveSources.has(zone)) {
+                        return null;
+                    }
+
+                    pending.delete(zone);
+                    const records = yield* readDestination(zone, syncId);
+
+                    if (!isDefined(records)) {
+                        return null;
+                    }
+
+                    for (const record of records) {
+                        if (record.schemaVersion > SYNC_RECORD_SCHEMA_VERSION || record.recordName !== syncId) {
+                            return null;
+                        }
+
+                        if (isNumber(record.encryptedFields['deletedAt'])) {
+                            const movedTo = readMovedField(record, SYNC_MOVED_TO_FIELD);
+
+                            if (!isPersonalOnly && isDefined(movedTo) && !live.some(destination => destination.zone === movedTo)) {
+                                moveSources.add(zone);
+                                pending.add(movedTo);
+                            }
+                        } else if (!isPersonalOnly || !isDefined(readMovedField(record, SYNC_MOVED_FROM_FIELD))) {
+                            if (!state.zones.has(zone)) {
+                                return null;
+                            }
+
+                            live.push(toCloudSyncEnvelope(record, zone));
+                        }
+                    }
+                }
+
+                return live;
+            },
+            Effect.orElseSucceed(() => null)
+        );
+
         const applyAwaited = (fetchedScope: ICloudSyncScope) =>
             applyService.applyAwaited(
                 [PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE].filter(zone => state.scopeOf(zone) === fetchedScope),
-                automate
+                automate,
+                readDestinations
             );
 
         const reconcileZone = Effect.fnUntraced(function* (syncZone: string, inventoryScope: ICloudSyncScope, zoneName: string) {

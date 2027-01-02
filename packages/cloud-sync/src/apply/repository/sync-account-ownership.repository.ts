@@ -8,7 +8,7 @@ import {
     SyncOutboxOperationEnum,
     SyncRecordTypeEnum
 } from '@budgie/contracts';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -19,6 +19,13 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
     '@budgie/cloud-sync/SyncAccountOwnershipRepository',
     {
         make: Effect.succeed({
+            ownsMoveSources: (accountIds: ReadonlySet<number>) =>
+                Db.query(db =>
+                    db
+                        .select({ id: AccountEntityTable.id })
+                        .from(AccountEntityTable)
+                        .where(and(inArray(AccountEntityTable.id, [...accountIds]), buildHouseholdOwnershipSql(SyncRecordTypeEnum.ACCOUNT)))
+                ).pipe(Effect.map(rows => rows.length === accountIds.size)),
             isOwnShared: (accountLocalId: number) =>
                 Db.query(db =>
                     db

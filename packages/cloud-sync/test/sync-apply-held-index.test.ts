@@ -166,22 +166,16 @@ const makeApplyHarness = (options: HarnessOptions) => {
             })
     });
 
+    const leavingLayer = Layer.mock(SyncLeavingAccountRepository, {});
     const passLayer = Layer.effect(SyncApplyPassService, SyncApplyPassService.make).pipe(
-        Layer.provide([
-            applyRepoLayer,
-            pendingRepoLayer,
-            Layer.mock(SyncLeavingAccountRepository, {}),
-            outboxLayer,
-            recordRepoLayer,
-            unitServiceLayer,
-            zoneMoveLayer
-        ])
+        Layer.provide([applyRepoLayer, pendingRepoLayer, leavingLayer, outboxLayer, recordRepoLayer, unitServiceLayer, zoneMoveLayer])
     );
     const layer = Layer.effect(SyncApplyService, SyncApplyService.make).pipe(
         Layer.provide(
             Layer.mergeAll(
                 applyRepoLayer,
                 pendingRepoLayer,
+                leavingLayer,
                 applyStateLayer,
                 outboxLayer,
                 recordRepoLayer,

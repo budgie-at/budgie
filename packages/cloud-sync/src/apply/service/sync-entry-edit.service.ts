@@ -54,6 +54,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
         const recordRepository = yield* SyncRecordRepository;
         const childApplyService = yield* SyncChildApplyService;
         const descriptor = SYNC_TABLE_DESCRIPTORS['transaction_entries'];
+        const quoteFields = ['quotedInstrumentId', 'quotedAmount', 'quotedUnitPrice'] as const;
 
         const toEntryCells = Effect.fn('SyncEntryEditService.toEntryCells')((rows: readonly SyncRowInterface[]) =>
             Effect.forEach(rows, row =>
@@ -197,11 +198,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                 isNumber(entry['operationInstrumentId']) &&
                 entry['operationInstrumentId'] === bank?.['operationInstrumentId'] &&
                 entry['operationAmount'] === bank['operationAmount'];
-            const quote = ['quotedInstrumentId', 'quotedAmount', 'quotedUnitPrice'].every(
-                field => (entry[field] ?? null) === (bank?.[field] ?? null)
-            )
-                ? bank
-                : null;
+            const quote = quoteFields.every(field => (entry[field] ?? null) === (bank?.[field] ?? null)) ? bank : null;
 
             return {
                 sync_zone: zone,
@@ -318,15 +315,31 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
         });
 
         const reconcileMove = Effect.fn('SyncEntryEditService.reconcileMove')(function* (
-            { base, local, server }: Pick<SyncEntrySetInputInterface, 'base' | 'local' | 'server'>,
+            { base, local, server, isSameIds }: Pick<SyncEntrySetInputInterface, 'base' | 'local' | 'server' | 'isSameIds'>,
             localRows: readonly SyncLocalRowInterface[],
             serverRows: readonly SyncRowInterface[],
             context: ChildSyncContextInterface
         ) {
-            const accountIds = [...(base ?? []), ...local, ...server].map(({ accountId }) => accountId).filter(isNumber);
-            const isSameCurrency = yield* mergeRepository.hasSameInstrument([...new Set(accountIds)]);
             const isKnown = context.isGated && isNotEmptyArray(base);
             const isServerMove = isKnown && server.some(({ accountId }) => !base.some(row => row['accountId'] === accountId));
+            const accountIds = [...(base ?? []), ...local, ...server].map(({ accountId }) => accountId).filter(isNumber);
+            const isSameCurrency = yield* mergeRepository.hasSameInstrument([...new Set(accountIds)]);
+
+            if (isServerMove) {
+                const sources = base.map(row => row['accountId']).filter(id => !server.some(row => row['accountId'] === id));
+
+                if (!sources.every(isNumber) || !(yield* ownershipRepository.ownsMoveSources(new Set(sources)))) {
+                    const canMergeSingle = ({ syncId, syncZone }: SyncRowInterface) =>
+                        isSameIds &&
+                        isSameCurrency &&
+                        [base, local, server].every(rows => rows.length === 1 && isNumber(rows[0]['accountId'])) &&
+                        local[0]['accountId'] === base[0]['accountId'] &&
+                        syncId === serverRows[0].syncId &&
+                        syncZone === serverRows[0].syncZone;
+
+                    return { isWritten: false, isSameCurrency, isPending: context.baseEntries?.some(canMergeSingle) === true };
+                }
+            }
 
             if (isKnown && isSameCurrency) {
                 const parent = [...context.baseRows.values()].find(row => row.tableName === 'transactions');
@@ -355,11 +368,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
 
                 if (isServerMove) {
                     targets = yield* matchMove(edit, server, serverRows);
-                } else if (
-                    isDefined(parent) &&
-                    canMoveSplit(parent) &&
-                    (parent.syncZone !== HOUSEHOLD_SYNC_ZONE || (yield* ownsSharedAccounts(base)))
-                ) {
+                } else if (isDefined(parent) && canMoveSplit(parent) && (edit.isFromPersonal || (yield* ownsSharedAccounts(base)))) {
                     targets = yield* matchMove(edit, local, [parent]);
                 }
 
@@ -383,11 +392,16 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                 }
             }
 
-            return {
-                isWritten: false,
-                isSameCurrency,
-                isPending: context.isGated && !(isServerMove && context.baseEntries?.[0]?.syncZone !== serverRows[0].syncZone)
+            const changesZone = ({ syncId, syncZone, values }: SyncRowInterface) => {
+                const baseEntries = context.baseEntries ?? [];
+                const original = baseEntries.find(row => row.syncId === syncId);
+                const sameSide = (row: SyncRowInterface) =>
+                    row.syncZone === syncZone && row.values['type'] === values['type'] && row.values['kind'] === values['kind'];
+
+                return isDefined(original) ? original.syncZone !== syncZone : !baseEntries.some(sameSide);
             };
+
+            return { isWritten: false, isSameCurrency, isPending: context.isGated && !(isServerMove && serverRows.some(changesZone)) };
         });
 
         const accountKeys = (row: SyncRowInterface) =>
@@ -431,9 +445,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                                     'baseAmount',
                                     'baseExchangeRate',
                                     ...SYNC_BANK_FIELDS,
-                                    'quotedInstrumentId',
-                                    'quotedAmount',
-                                    'quotedUnitPrice'
+                                    ...quoteFields
                                 ]),
                                 category: category?.syncId ?? null,
                                 baseCode: instrument?.code ?? null
@@ -568,14 +580,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             return true;
         });
 
-        return {
-            toEntryCells,
-            isUnsent,
-            reconcileMove,
-            holdEdits,
-            restoreEdit,
-            expireEdits: leaving.expireEdits
-        };
+        return { toEntryCells, isUnsent, reconcileMove, holdEdits, restoreEdit };
     })
 }) {
     static readonly layer = Layer.effect(SyncEntryEditService, SyncEntryEditService.make).pipe(

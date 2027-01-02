@@ -246,7 +246,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 return { isWritten: true, keptColumns: [entriesTable] };
             }
 
-            const cells = { base, local, server };
+            const cells = { base, local, server, isSameIds };
             const { isWritten, isSameCurrency, isPending } = yield* edits.reconcileMove(cells, localRows, serverRows, context);
 
             if (isWritten) {
@@ -258,8 +258,7 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
                 isSameCurrency,
                 isPending,
                 isUploaded: context.isUploaded,
-                isMoved: context.isMoved,
-                isSameIds
+                isMoved: context.isMoved
             });
             const result =
                 decision === SyncEntrySetDecisionEnum.LOCAL

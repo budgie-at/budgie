@@ -1,6 +1,6 @@
 import { appAtomRegistry } from '@app/@generic/constant/app-atom-registry.constant';
 import { cloudSyncStatusAtom } from '@app/cloud-sync/constant/cloud-sync-status-atom.constant';
-import { resetTestDb, TestSeedService } from '@budgie-at/test-kit';
+import { resetTestDb } from '@budgie-at/test-kit';
 import {
     CloudSyncStatusEnum,
     ICloudParticipantRole,
@@ -8,12 +8,11 @@ import {
     SYNC_RECORD_SCHEMA_VERSION,
     SyncApplyService
 } from '@budgie/cloud-sync';
-import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, Db, SyncRecordTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
+import { HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, PRECISION, Db, SyncRecordTypeEnum, SyncZoneRoleEnum } from '@budgie/contracts';
 import { TransactionService } from '@budgie/ledger';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
-import * as Schema from 'effect/Schema';
 
 import {
     testDb,
@@ -33,13 +32,18 @@ import {
     queryRows,
     shareDevices,
     expectLedgers,
+    expectTitleZones,
     expectNoRejections,
     pullHousehold,
     shareAndUpload,
     startHousehold,
+    FakeCloudTransport,
     onDevice
 } from '../../harness';
-import { editRecord, openRecord } from '../../harness/cloud/merge-records';
+import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
+import { editFirstEntry, openRecord } from '../../harness/cloud/merge-records';
+import { pullAll, syncBoth } from '../../harness/cloud/share-harness';
+import { startHouseholdWithMember } from '../../harness/cloud/share-tests-shared';
 
 import type { SyncIncomingRecordInterface } from '@budgie/cloud-sync';
 
@@ -48,8 +52,9 @@ const SHARED_AMOUNT = 7_654_321;
 const PRIVATE_AMOUNT = 3_141_592;
 const PRIVATE_STRINGS = ['Savings', 'secret-plan', 'private memo', 'UA-PRIVATE-IBAN', `${PRIVATE_AMOUNT}`, 'Top up savings'];
 
-const seedSharedToPrivateTransfer = Effect.gen(function* () {
-    const seed = new TestSeedService(testDb);
+const startSharedTransfer = Effect.fnUntraced(function* (memberRole: SyncZoneRoleEnum) {
+    const { deviceB, clouds } = yield* startHousehold(memberRole);
+    const { seed } = editsOf(testDb);
     const joint = yield* seed.account({ title: 'Joint' });
     const savings = yield* seed.account({ title: 'Savings' });
     const secretTag = yield* seed.tag('secret-plan');
@@ -69,42 +74,185 @@ const seedSharedToPrivateTransfer = Effect.gen(function* () {
     yield* seed.transactionTag(transfer.id, secretTag.id);
     yield* seed.manualExpense({ accountId: savings.id, amount: 400_000, operatedAt: OPERATED_AT, title: 'Savings fee' });
     yield* refreshAllBalances(testDb);
+    yield* uploadDevice(testDb, clouds);
+    yield* shareAndUpload(testDb, clouds, joint.id);
 
-    return { joint, savings, transfer };
+    return { deviceB, clouds };
 });
 
-const startSharedTransfer = (memberRole: SyncZoneRoleEnum) =>
-    Effect.gen(function* () {
-        const { deviceB, clouds } = yield* startHousehold(memberRole);
-        const { joint } = yield* seedSharedToPrivateTransfer;
-
-        yield* uploadDevice(testDb, clouds);
-        yield* shareAndUpload(testDb, clouds, joint.id);
-
-        return { deviceB, clouds };
-    });
+const phoneReads = readsOf(testDb);
+const legIds = phoneReads.column<string>("SELECT sync_id AS value FROM sync_record WHERE record_type = 'TransactionLeg'");
 
 const startOwnerLegDeletion = Effect.gen(function* () {
     const { deviceB, clouds } = yield* startSharedTransfer(SyncZoneRoleEnum.PARTICIPANT);
-    const [leg] = yield* queryRows<{ readonly syncId: string }>(
-        testDb,
-        "SELECT sync_id AS syncId FROM sync_record WHERE record_type = 'TransactionLeg'"
-    );
+    const [legId] = yield* legIds;
 
-    clouds.household.remove('TransactionLeg', HOUSEHOLD_SYNC_ZONE, leg.syncId);
+    clouds.household.remove('TransactionLeg', HOUSEHOLD_SYNC_ZONE, legId);
     yield* testDb.$client.unsafe('UPDATE sync_zone_registry SET role = ?, database_scope = ? WHERE zone_label = ?', [
         SyncZoneRoleEnum.PARTICIPANT,
         ICloudSyncScope.SHARED,
         HOUSEHOLD_SYNC_ZONE
     ]);
 
-    return { deviceB, clouds, leg };
+    const deletion = {
+        ...fetchedEvent(),
+        scope: ICloudSyncScope.SHARED,
+        deletions: [{ zoneName: 'household-zone', ownerName: '__defaultOwner__', recordType: 'TransactionLeg', recordName: legId }]
+    };
+    const start = Effect.fnUntraced(function* (context: ReturnType<typeof makeSyncServiceContext>) {
+        const service = yield* syncService;
+        yield* matchZoneLineage(context);
+        yield* service.reconfigure;
+        yield* uploadDevice(testDb, clouds);
+
+        return service;
+    });
+
+    return { deviceB, clouds, legId, deletion, start };
 });
 
-const decodeEntries = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Array(Schema.Record(Schema.String, Schema.Unknown))));
+const startTransferMove = Effect.gen(function* () {
+    const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+    const phone = editsOf(testDb);
+
+    yield* phone.seed.accountPair();
+    yield* phone.openAccount('destination');
+    yield* phone.topUp;
+
+    return { deviceB, clouds, phone, tablet: { ...editsOf(deviceB), ...readsOf(deviceB) } };
+});
 
 describe('cloud-sync/share-split-transfer', () => {
     shareDevices('two devices', it => {
+        it.effect.each([HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE])('takes the server amount when a conflicting debit moves to %s', zone =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet } = yield* startTransferMove;
+                const destination = yield* phone.accountId('destination');
+
+                if (zone === PERSONAL_SYNC_ZONE) {
+                    yield* uploadDevice(testDb, clouds);
+                    yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-to'));
+                }
+
+                yield* syncBoth(deviceB, clouds);
+                yield* tablet.editAmount('top-up');
+                yield* phone.reissue('mono-to', 'destination');
+                yield* phone.editAmount('top-up', PRIVATE_AMOUNT);
+
+                if (zone === PERSONAL_SYNC_ZONE) {
+                    yield* phone.run("UPDATE transaction_entries SET sync_id = 'recreated', sync_zone = ? WHERE type = 'DEBIT'", zone);
+                    yield* uploadDevice(testDb, clouds);
+                    expectNoRejections(yield* pullZones(deviceB, clouds.personal, 'tablet', [PERSONAL_SYNC_ZONE]));
+                } else {
+                    yield* shareAndUpload(testDb, clouds, destination);
+                    expectNoRejections((yield* pullAll(deviceB, clouds, 'tablet')).flat());
+                }
+
+                const legs = yield* queryRows(
+                    deviceB,
+                    `SELECT a.external_id AS account, e.sync_zone AS zone, e.amount
+                        FROM transaction_entries e JOIN accounts a ON a.id = e.account_id ORDER BY e.type`
+                );
+                expect(legs).toEqual([
+                    { account: 'mono-from', zone: PERSONAL_SYNC_ZONE, amount: PRIVATE_AMOUNT },
+                    { account: 'destination', zone, amount: PRIVATE_AMOUNT }
+                ]);
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
+        it.effect('keeps the offline amount when a household leg is recreated within its existing zone', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, phone, tablet } = yield* startTransferMove;
+                const destination = yield* phone.accountId('destination');
+
+                yield* uploadDevice(testDb, clouds);
+                yield* shareAndUpload(testDb, clouds, yield* phone.accountId('mono-to'));
+                yield* shareAndUpload(testDb, clouds, destination);
+                yield* syncBoth(deviceB, clouds);
+                yield* tablet.reissue('mono-to', 'destination');
+                yield* tablet.editAmount('top-up');
+                yield* phone.reissue('mono-to', 'destination');
+                yield* phone.run("UPDATE transaction_entries SET sync_id = 'recreated' WHERE account_id = ?", destination);
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'tablet'));
+
+                yield* tablet.expectCount("sync_record WHERE record_type = 'TransactionLeg' AND payload LIKE '%recreated%'", 1);
+                yield* tablet.expectAmounts('top-up', [EDITED_AMOUNT, EDITED_AMOUNT]);
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
+        it.effect('merges a member’s offline amount and category when the owner moves a payment between shared accounts', () =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.PARTICIPANT);
+                const phone = editsOf(testDb);
+                const member = editsOf(deviceB);
+                const { fromAccount, toAccount } = yield* phone.seed.accountPair();
+                yield* phone.bank('tx-expense');
+                yield* uploadDevice(testDb, clouds);
+                yield* shareAndUpload(testDb, clouds, fromAccount.id);
+                yield* shareAndUpload(testDb, clouds, toAccount.id);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member'));
+
+                const { id } = yield* member.seed.category('Offline lunch');
+                yield* member.run('UPDATE categories SET sync_zone = ? WHERE id = ?', HOUSEHOLD_SYNC_ZONE, id);
+                yield* member.save('tx-expense', { amounts: [7], category: 'Offline lunch' }, 60);
+                yield* phone.move('tx-expense', 'mono-to');
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member'));
+
+                const rows = yield* queryRows(deviceB, 'SELECT account_id, amount, category_id, category_source FROM transaction_entries');
+                expect(rows).toEqual([
+                    { account_id: yield* member.accountId('mono-to'), amount: EDITED_AMOUNT, category_id: id, category_source: 'USER' }
+                ]);
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+
+        it.effect.each([
+            { isOwn: true, isDeleted: false, instrumentId: 1 },
+            { isOwn: true, isDeleted: true, instrumentId: 1 },
+            { isOwn: false, isDeleted: false, instrumentId: 1 },
+            { isOwn: false, isDeleted: true, instrumentId: 1 },
+            { isOwn: false, isDeleted: false, instrumentId: 2 }
+        ])('carries an offline split to an owned household account only from an owned source: %j', ({ isOwn, isDeleted, instrumentId }) =>
+            Effect.gen(function* () {
+                const { deviceB, clouds, memberDb, phone, tablet, member } = yield* startHouseholdWithMember;
+                const memberClouds = { personal: new FakeCloudTransport(), household: clouds.household };
+                const source = isOwn ? phone : member;
+                const sourceDb = isOwn ? testDb : memberDb;
+                const sourceClouds = isOwn ? clouds : memberClouds;
+
+                yield* source.seed.accountPair();
+                yield* source.bank('tx-expense');
+                yield* uploadDevice(sourceDb, sourceClouds);
+                yield* shareAndUpload(sourceDb, sourceClouds, yield* source.accountId());
+
+                const destination = yield* phone.seed.account({ title: 'Destination', externalId: 'destination', instrumentId });
+                yield* uploadDevice(testDb, clouds);
+                yield* shareAndUpload(testDb, clouds, destination.id);
+                yield* syncBoth(deviceB, clouds);
+                yield* tablet.save('tx-expense', { amounts: [3, 7] }, 60);
+
+                if (isDeleted) {
+                    yield* tablet.edit('UPDATE accounts SET deleted_at = 1 WHERE id = ?', yield* tablet.accountId());
+                }
+
+                yield* phone.move('tx-expense', 'destination');
+                yield* uploadDevice(testDb, clouds);
+                expectNoRejections(yield* pullHousehold(deviceB, clouds, 'tablet'));
+
+                yield* tablet.expectAmounts('tx-expense', isOwn ? [3 * PRECISION, 7 * PRECISION] : [AMOUNT]);
+                expect(
+                    yield* tablet.column(
+                        'SELECT DISTINCT a.external_id AS value FROM transaction_entries e JOIN accounts a ON a.id = e.account_id'
+                    )
+                ).toEqual(['destination']);
+                yield* expectLedgers(testDb, deviceB, memberDb);
+            })
+        );
+
         it.effect('keeps another member transfer leg when deletion is requested', () =>
             Effect.gen(function* () {
                 const { deviceB, clouds } = yield* startSharedTransfer(SyncZoneRoleEnum.PARTICIPANT);
@@ -144,11 +292,7 @@ describe('cloud-sync/share-split-transfer', () => {
                         encryptedFields: { icon: 'Tag', title: recordName, ...(parentSyncId !== undefined && { parentSyncId }) }
                     }
                 });
-                const categorizedLeg = leg.map(record => {
-                    const [first, ...others] = decodeEntries(openRecord(record).encryptedFields['entries']);
-
-                    return editRecord(record, { entries: JSON.stringify([{ ...first, categorySyncId: 'late-child' }, ...others]) });
-                });
+                const categorizedLeg = yield* Effect.forEach(leg, record => editFirstEntry(record, { categorySyncId: 'late-child' }));
                 const transfers = queryRows(deviceB, "SELECT id FROM transactions WHERE type = 'TRANSFER'");
 
                 yield* resetTestDb(deviceB);
@@ -173,26 +317,20 @@ describe('cloud-sync/share-split-transfer', () => {
                 }));
                 yield* context.run(
                     Effect.gen(function* () {
-                        yield* testDb.$client.unsafe(
-                            "UPDATE transactions SET comment = 'owner name refresh' WHERE title = 'Top up savings'"
-                        );
+                        const { savedBatches } = context.transport.calls;
+                        const savedLegs = () => flattenBatches(savedBatches).filter(record => record.recordType === 'TransactionLeg');
+                        yield* testDb.$client.unsafe("UPDATE transactions SET comment = 'owner refresh' WHERE title = 'Top up savings'");
                         const service = yield* syncService;
                         yield* reconfigureAndAcknowledgeMeta(context, service);
-                        const legs = flattenBatches(context.transport.calls.savedBatches).filter(
-                            record => record.recordType === 'TransactionLeg'
-                        );
+                        const legs = savedLegs();
                         expect(legs).toHaveLength(1);
                         expect(legs[0].encryptedFields['privateOwnerName']).toBe('Owner Person');
-                        yield* service.handleSentChanges(
-                            sentEvent({ savedRecords: savedFrom(flattenBatches(context.transport.calls.savedBatches), 'saved') })
-                        );
+                        yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(flattenBatches(savedBatches), 'saved') }));
                         context.transport.behavior.isParticipantLookupFailing = true;
                         yield* service.reconfigure;
                         yield* testDb.$client.unsafe("UPDATE transactions SET comment = 'offline edit' WHERE title = 'Top up savings'");
                         yield* service.drain;
-                        const resentLegs = flattenBatches(context.transport.calls.savedBatches).filter(
-                            record => record.recordType === 'TransactionLeg'
-                        );
+                        const resentLegs = savedLegs();
                         expect(resentLegs).toHaveLength(2);
                         expect(resentLegs[1].encryptedFields['privateOwnerName']).toBe('Owner Person');
                     })
@@ -202,56 +340,39 @@ describe('cloud-sync/share-split-transfer', () => {
         it.effect('does not resurrect owner deletions arriving in separate fetch batches', () =>
             Effect.gen(function* () {
                 const { clouds } = yield* startSharedTransfer(SyncZoneRoleEnum.PARTICIPANT);
-                const [leg] = yield* queryRows<{ readonly syncId: string }>(
-                    testDb,
-                    "SELECT sync_id AS syncId FROM sync_record WHERE record_type = 'TransactionLeg'"
-                );
-                const [home] = yield* queryRows<{ readonly syncId: string }>(
-                    testDb,
-                    "SELECT sync_id AS syncId FROM transactions WHERE title = 'Top up savings'"
-                );
-                clouds.household.remove('TransactionLeg', HOUSEHOLD_SYNC_ZONE, leg.syncId);
-                clouds.personal.remove('Transaction', PERSONAL_SYNC_ZONE, home.syncId);
+                const [legId] = yield* legIds;
+                const [homeId] = yield* phoneReads.column<string>("SELECT sync_id AS value FROM transactions WHERE type = 'TRANSFER'");
+                clouds.household.remove('TransactionLeg', HOUSEHOLD_SYNC_ZONE, legId);
+                clouds.personal.remove('Transaction', PERSONAL_SYNC_ZONE, homeId);
                 yield* makeSyncServiceContext(testDb).run(
                     Effect.gen(function* () {
                         const apply = yield* SyncApplyService;
                         const result = yield* apply.apply({
                             records: [],
-                            deletions: [{ recordType: 'TransactionLeg', recordName: leg.syncId, zone: HOUSEHOLD_SYNC_ZONE }]
+                            deletions: [{ recordType: 'TransactionLeg', recordName: legId, zone: HOUSEHOLD_SYNC_ZONE }]
                         });
                         yield* uploadDevice(testDb, clouds);
-                        expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(leg.syncId)).toBe(false);
+                        expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(legId)).toBe(false);
                         yield* apply.apply({
                             records: [],
-                            deletions: [{ recordType: 'Transaction', recordName: home.syncId, zone: PERSONAL_SYNC_ZONE }]
+                            deletions: [{ recordType: 'Transaction', recordName: homeId, zone: PERSONAL_SYNC_ZONE }]
                         });
                         yield* apply.enqueueOwnerTransfers(result.ownerTransferRetries);
                         yield* uploadDevice(testDb, clouds);
-                        expect(clouds.personal.inventory(PERSONAL_SYNC_ZONE).has(home.syncId)).toBe(false);
+                        expect(clouds.personal.inventory(PERSONAL_SYNC_ZONE).has(homeId)).toBe(false);
                     })
                 );
             })
         );
         it.effect('replays a fetched owner leg deletion after a kill before did-fetch', () =>
             Effect.gen(function* () {
-                const { deviceB, clouds, leg } = yield* startOwnerLegDeletion;
-                expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(leg.syncId)).toBe(false);
+                const { deviceB, clouds, legId, deletion, start } = yield* startOwnerLegDeletion;
+                expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(legId)).toBe(false);
                 const context = makeSyncServiceContext(testDb);
                 context.store.holder.state = { ...context.store.holder.state, sharedStateSerialization: 'before-deletion' };
-                const deletion = {
-                    scope: ICloudSyncScope.SHARED,
-                    records: [],
-                    changedShares: [],
-                    deletions: [
-                        { zoneName: 'household-zone', ownerName: '__defaultOwner__', recordType: 'TransactionLeg', recordName: leg.syncId }
-                    ]
-                };
                 yield* context.run(
                     Effect.gen(function* () {
-                        const service = yield* syncService;
-                        yield* matchZoneLineage(context);
-                        yield* service.reconfigure;
-                        yield* uploadDevice(testDb, clouds);
+                        const service = yield* start(context);
                         yield* service.handleFetchedChanges(deletion);
                         yield* service.handleStateSerialization({ scope: ICloudSyncScope.SHARED, stateSerialization: 'after-deletion' });
                         expect(context.store.holder.state.sharedStateSerialization).toBe('before-deletion');
@@ -260,19 +381,16 @@ describe('cloud-sync/share-split-transfer', () => {
                 const restarted = makeSyncServiceContext(testDb, context.store);
                 yield* restarted.run(
                     Effect.gen(function* () {
-                        const service = yield* syncService;
                         expect(yield* countRows(testDb, "sync_outbox WHERE record_type = 'Transaction' AND operation = 'SAVE'")).toBe(0);
                         expect(restarted.store.holder.state.sharedStateSerialization).toBe('before-deletion');
-                        yield* matchZoneLineage(restarted);
-                        yield* service.reconfigure;
-                        yield* uploadDevice(testDb, clouds);
+                        const service = yield* start(restarted);
                         yield* service.handleFetchedChanges(deletion);
                         yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
                         expect(
-                            flattenBatches(restarted.transport.calls.sharedSavedBatches).some(record => record.recordName === leg.syncId)
+                            flattenBatches(restarted.transport.calls.sharedSavedBatches).some(record => record.recordName === legId)
                         ).toBe(true);
                         yield* uploadDevice(testDb, clouds);
-                        expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(leg.syncId)).toBe(true);
+                        expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(legId)).toBe(true);
                         yield* service.handleStateSerialization({ scope: ICloudSyncScope.SHARED, stateSerialization: 'after-flush' });
                         expect(restarted.store.holder.state.sharedStateSerialization).toBe('after-flush');
                     })
@@ -284,34 +402,24 @@ describe('cloud-sync/share-split-transfer', () => {
 
         it.effect('flushes a resumed owner leg deletion after a kill without redelivery', () =>
             Effect.gen(function* () {
-                const { deviceB, clouds, leg } = yield* startOwnerLegDeletion;
-                const heldDeletion = `sync_pending WHERE sync_id = '${leg.syncId}' AND missing_record_type = 'SchemaVersion'`;
+                const { deviceB, clouds, legId, start } = yield* startOwnerLegDeletion;
+                const heldDeletion = `sync_pending WHERE sync_id = '${legId}' AND missing_record_type = 'SchemaVersion'`;
                 yield* testDb.$client.unsafe(
                     "INSERT INTO sync_pending (sync_zone, sync_id, record_type, missing_record_type, missing_sync_id, payload) VALUES (?1, ?2, 'TransactionLeg', 'SchemaVersion', ?1, json_object('deletion', json('true'), 'recordType', 'TransactionLeg', 'recordName', ?2, 'zone', ?1))",
-                    [HOUSEHOLD_SYNC_ZONE, leg.syncId]
+                    [HOUSEHOLD_SYNC_ZONE, legId]
                 );
                 const context = makeSyncServiceContext(testDb);
-                yield* context.run(
-                    Effect.gen(function* () {
-                        const service = yield* syncService;
-                        yield* matchZoneLineage(context);
-                        yield* service.reconfigure;
-                        yield* uploadDevice(testDb, clouds);
-                    })
-                );
+                yield* context.run(start(context));
                 expect(yield* countRows(testDb, heldDeletion)).toBe(1);
                 const restarted = makeSyncServiceContext(testDb, context.store);
                 yield* restarted.run(
                     Effect.gen(function* () {
-                        const service = yield* syncService;
-                        yield* matchZoneLineage(restarted);
-                        yield* service.reconfigure;
-                        yield* uploadDevice(testDb, clouds);
+                        const service = yield* start(restarted);
                         yield* service.handleDidFetch({ scope: ICloudSyncScope.PRIVATE });
                         yield* uploadDevice(testDb, clouds);
                     })
                 );
-                expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(leg.syncId)).toBe(true);
+                expect(clouds.household.inventory(HOUSEHOLD_SYNC_ZONE).has(legId)).toBe(true);
                 expect(yield* countRows(testDb, heldDeletion)).toBe(0);
                 expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member-after-resume'));
                 yield* expectLedgers(deviceB, testDb);
@@ -335,28 +443,13 @@ describe('cloud-sync/share-split-transfer', () => {
 
         it.effect('clears the fetching status when the did-fetch owner transfer flush fails', () =>
             Effect.gen(function* () {
-                const { clouds, leg } = yield* startOwnerLegDeletion;
+                const { deletion, start } = yield* startOwnerLegDeletion;
                 const context = makeSyncServiceContext(testDb);
                 const exit = yield* context.run(
                     Effect.gen(function* () {
-                        const service = yield* syncService;
-                        yield* matchZoneLineage(context);
-                        yield* service.reconfigure;
-                        yield* uploadDevice(testDb, clouds);
+                        const service = yield* start(context);
                         expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.IDLE);
-                        yield* service.handleFetchedChanges({
-                            deletions: [
-                                {
-                                    recordName: leg.syncId,
-                                    recordType: 'TransactionLeg',
-                                    ownerName: '__defaultOwner__',
-                                    zoneName: 'household-zone'
-                                }
-                            ],
-                            scope: ICloudSyncScope.SHARED,
-                            records: [],
-                            changedShares: []
-                        });
+                        yield* service.handleFetchedChanges(deletion);
                         yield* service.handleWillFetch({ scope: ICloudSyncScope.PRIVATE });
                         expect(appAtomRegistry.get(cloudSyncStatusAtom).status).toBe(CloudSyncStatusEnum.SYNCING);
 
@@ -378,27 +471,23 @@ describe('cloud-sync/share-split-transfer', () => {
                 const { deviceB, clouds } = yield* startSharedTransfer(SyncZoneRoleEnum.PARTICIPANT);
 
                 expectNoRejections(yield* pullHousehold(deviceB, clouds, 'member-device'));
-                expect(yield* queryRows(deviceB, `SELECT title, sync_zone FROM accounts`)).toEqual([
-                    { title: 'Joint', sync_zone: HOUSEHOLD_SYNC_ZONE }
-                ]);
+                yield* expectTitleZones(deviceB, 'accounts', [['Joint', HOUSEHOLD_SYNC_ZONE]]);
                 expect(yield* countRows(deviceB, `transactions`)).toBe(1);
                 expect(yield* queryRows(deviceB, `SELECT amount FROM transaction_entries`)).toEqual([{ amount: SHARED_AMOUNT }]);
                 expect(yield* countRows(deviceB, `tags`)).toBe(0);
                 expect(yield* countRows(deviceB, `sync_pending`)).toBe(0);
 
-                const stored = yield* queryRows<{ readonly payload: string }>(deviceB, `SELECT payload FROM sync_record`);
-                const everythingStored = stored.map(({ payload }) => payload).join('\n');
+                const member = readsOf(deviceB);
+                const everythingStored = (yield* member.column<string>('SELECT payload AS value FROM sync_record')).join('\n');
 
                 for (const privateString of PRIVATE_STRINGS) {
                     expect(everythingStored).not.toContain(privateString);
                 }
 
-                expect(
-                    yield* countRows(
-                        deviceB,
-                        `sync_record WHERE record_type = 'TransactionLeg' AND json_extract(payload, '$.encryptedFields.privateOwnerName') IS NULL`
-                    )
-                ).toBe(1);
+                yield* member.expectCount(
+                    `sync_record WHERE record_type = 'TransactionLeg' AND json_extract(payload, '$.encryptedFields.privateOwnerName') IS NULL`,
+                    1
+                );
 
                 yield* testDb.$client.unsafe(`UPDATE transactions SET comment = 'edited private memo' WHERE comment = 'private memo'`);
                 yield* uploadDevice(testDb, clouds);
@@ -406,12 +495,10 @@ describe('cloud-sync/share-split-transfer', () => {
                 const afterPrivateEdit = yield* pullHousehold(deviceB, clouds, 'member-device');
 
                 expect(afterPrivateEdit.flatMap(result => Object.keys(result.touched))).toEqual([]);
-                expect(
-                    yield* countRows(
-                        testDb,
-                        `transaction_entries e INNER JOIN accounts a ON a.id = e.account_id WHERE e.sync_zone <> a.sync_zone`
-                    )
-                ).toBe(0);
+                yield* phoneReads.expectCount(
+                    'transaction_entries e JOIN accounts a ON a.id = e.account_id WHERE e.sync_zone <> a.sync_zone',
+                    0
+                );
                 yield* expectLedgers(deviceB, testDb);
             })
         );
@@ -426,12 +513,12 @@ describe('cloud-sync/share-split-transfer', () => {
                 expectNoRejections(yield* pullZones(deviceB, clouds.personal, 'owner-b', [PERSONAL_SYNC_ZONE], { order: 'reverse' }));
                 expect(yield* countRows(deviceB, `transactions WHERE title = 'Top up savings'`)).toBe(1);
                 expect(yield* countRows(deviceB, `transactions WHERE sync_zone = '${HOUSEHOLD_SYNC_ZONE}'`)).toBe(0);
-                expect(
-                    yield* queryRows(
-                        deviceB,
-                        `SELECT e.sync_zone AS zone, e.amount AS amount FROM transaction_entries e INNER JOIN transactions t ON t.id = e.transaction_id WHERE t.title = 'Top up savings' ORDER BY e.amount`
-                    )
-                ).toEqual([
+                const legs = yield* queryRows(
+                    deviceB,
+                    `SELECT e.sync_zone AS zone, e.amount FROM transaction_entries e JOIN transactions t ON t.id = e.transaction_id
+                        WHERE t.title = 'Top up savings' ORDER BY e.amount`
+                );
+                expect(legs).toEqual([
                     { zone: PERSONAL_SYNC_ZONE, amount: PRIVATE_AMOUNT },
                     { zone: HOUSEHOLD_SYNC_ZONE, amount: SHARED_AMOUNT }
                 ]);
@@ -460,11 +547,8 @@ describe('cloud-sync/share-split-transfer', () => {
                         const legs = sent.filter(record => record.recordType === 'TransactionLeg');
 
                         yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(home, 'home') }));
-                        yield* service.handleFetchedChanges(
-                            fetchedEvent(
-                                home.map(record => ({ ...record, encryptedFields: {}, schemaVersion: 999, systemFields: 'newer' }))
-                            )
-                        );
+                        const newer = home.map(record => ({ ...record, encryptedFields: {}, schemaVersion: 999, systemFields: 'newer' }));
+                        yield* service.handleFetchedChanges(fetchedEvent(newer));
                         expect(yield* countHeld).toBe(1);
 
                         yield* service.handleSentChanges(sentEvent({ savedRecords: savedFrom(legs, 'leg') }));
