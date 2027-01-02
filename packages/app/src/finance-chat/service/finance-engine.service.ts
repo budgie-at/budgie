@@ -32,8 +32,7 @@ export class FinanceEngineService extends Context.Service<FinanceEngineService>(
                 }
                 const { request, expected } = prepareFinanceComparison(observation, household);
                 const [engineTime, actual] = yield* encode(request).pipe(Effect.flatMap(runTool), Effect.flatMap(decode), Effect.timed);
-                const projected = yield* Schema.decodeUnknownEffect(Schema.JsonObject)(expected);
-                const differences = compareFinanceFacts(projected, actual, household);
+                const differences = compareFinanceFacts(expected, actual, household);
                 const matches = isEmptyArray(differences);
 
                 yield* (

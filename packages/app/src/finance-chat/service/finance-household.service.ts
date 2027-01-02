@@ -166,7 +166,6 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     const to = day(getInclusiveEnd(input.nextPeriodStart));
 
                     return {
-                        id: plan.id,
                         name: plan.name,
                         ...(plan.kind === BudgetKindEnum.EVENT && { start: from, end: to }),
                         projection: {

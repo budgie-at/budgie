@@ -29,7 +29,6 @@ struct Json {
     std::map<std::string, Json> oval;
 
     Json() = default;
-    static Json null_val() { return Json{}; }
     static Json boolean(bool v) { Json j; j.kind = Kind::Bool; j.bval = v; return j; }
     static Json integer(int64_t v) { Json j; j.kind = Kind::Int; j.ival = v; j.dval = static_cast<double>(v); j.raw_num = std::to_string(v); return j; }
     static Json floating(double v, std::string raw = "") {
@@ -233,7 +232,7 @@ private:
             if (c == '"') return Json::str(parse_string());
             if (c == 't') { expect("true"); return Json::boolean(true); }
             if (c == 'f') { expect("false"); return Json::boolean(false); }
-            if (c == 'n') { expect("null"); return Json::null_val(); }
+            if (c == 'n') { expect("null"); return Json{}; }
             if (c == '-' || (c >= '0' && c <= '9')) return parse_number();
             throw std::runtime_error("json: unexpected token");
         }

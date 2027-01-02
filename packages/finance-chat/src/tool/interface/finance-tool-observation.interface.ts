@@ -6,7 +6,7 @@ import type { LanguageEnum } from '@budgie/contracts';
 
 export interface FinanceToolObservationInterface extends Pick<
     FinanceChatAskInterface,
-    'question' | 'today' | 'baseCurrency' | 'baseCurrencySymbol'
+    'question' | 'baseCurrency' | 'baseCurrencySymbol'
 > {
     readonly clock: Date;
     readonly language: LanguageEnum | null;

@@ -15,7 +15,7 @@ import { isDefined, isRecord, isString } from '@rnw-community/shared';
 import { isFinanceChatTool } from '../type-guard/is-finance-chat-tool.type-guard';
 
 import type { FinanceHousehold } from '../interface/finance-household.type';
-import type { FinanceToolObservationInterface, FinanceToolResultInterface } from '@budgie/finance-chat';
+import type { FinanceChatVisual, FinanceChatVisualAmountInterface, FinanceToolObservationInterface, FinanceToolResultInterface } from '@budgie/finance-chat';
 
 const errors = new Set([
     'FILTER_NOT_FOUND',
@@ -88,10 +88,28 @@ const scope = (result: FinanceToolResultInterface) => {
         };
     }
 
-    return isDefined(insightScope) ? { insightScope } : {};
+    return isDefined(insightScope) ? { insightScope: {...insightScope} } : {};
 };
 
-const project = (observation: FinanceToolObservationInterface, household: FinanceHousehold): Record<string, unknown> => {
+const amountRow = ({ dueDate, ...row }: FinanceChatVisualAmountInterface) => ({
+    ...row,
+    ...(isDefined(dueDate) && { dueDate: day(dueDate) })
+});
+
+const chart = (visual: FinanceChatVisual): Schema.JsonObject => {
+    switch (visual.kind) {
+        case FinanceChatVisualKindEnum.SAVINGS:
+            return { ...visual, points: visual.points.map(point => ({ ...point })) };
+        case FinanceChatVisualKindEnum.MONTHS:
+            return { ...visual, months: visual.months.map(month => ({ ...month })) };
+        case FinanceChatVisualKindEnum.AMOUNTS: {
+            const { rows, other, ...details } = visual;
+            return { ...details, rows: rows.map(amountRow), ...(isDefined(other) && {other: amountRow(other)}) };
+        }
+    }
+};
+
+const project = (observation: FinanceToolObservationInterface, household: FinanceHousehold): Schema.JsonObject => {
     const { tool, result, clock } = observation;
 
     if (isString(result)) {
@@ -112,13 +130,7 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
         ...household.accounts.map(account => account.symbol),
         ...household.budgets.map(budget => budget.projection.symbol)
     ].sort((first, second) => second.length - first.length);
-    const chart =
-        visual?.kind === FinanceChatVisualKindEnum.AMOUNTS
-            ? {
-                  ...visual,
-                  rows: visual.rows.map(row => ({ ...row, ...(isDefined(row.dueDate) && { dueDate: day(row.dueDate) }) }))
-              }
-            : visual;
+    const insightFacts = result[FINANCE_INSIGHT_FACTS];
 
     return {
         tool,
@@ -132,8 +144,9 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
         periods: result.periods.map(period => [day(period.from), day(period.to)]),
         ...(isDefined(note) && { [errors.has(note) ? 'error' : 'note']: note }),
         ...(isDefined(budgetPace) && { pace: budgetPace }),
-        ...(isDefined(insightText) && { insightText, insightFacts: result[FINANCE_INSIGHT_FACTS] }),
-        ...(isDefined(chart) && { visual: chart }),
+        ...(isDefined(insightText) && { insightText }),
+        ...(isDefined(insightFacts) && { insightFacts }),
+        ...(isDefined(visual) && { visual: chart(visual) }),
         ...(isDefined(topCategoryShare) && { topCategoryShare })
     };
 };

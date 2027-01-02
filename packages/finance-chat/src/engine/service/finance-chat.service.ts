@@ -270,7 +270,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     result: FinanceToolObservationInterface['result']
                 ) {
                     if (isDefined(observeTool)) {
-                        const { question, today, baseCurrency, baseCurrencySymbol } = ask;
+                        const { question, baseCurrency, baseCurrencySymbol } = ask;
 
                         pending.push({
                             clock,
@@ -280,7 +280,6 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                             input,
                             result,
                             question,
-                            today,
                             baseCurrency,
                             insight: lookup?.insight ?? (yield* FinanceInsightRequest),
                             ...(isDefined(baseCurrencySymbol) && { baseCurrencySymbol })

@@ -3,7 +3,6 @@ import { FinanceChatToolEnum, FinanceToolRejectionEnum } from '@budgie/finance-c
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import * as Schema from 'effect/Schema';
 
 import { NativeCallError } from '../src/@generic/error/native-call.error';
 import { FinanceEngineNative } from '../src/finance-chat/service/finance-engine-native.service';
@@ -41,7 +40,6 @@ const call: FinanceToolObservationInterface = {
     language: null,
     clock: new Date(2026, 11, 17, 23),
     question: 'Net worth?',
-    today: '2026-12-17',
     baseCurrency: 'EUR',
     baseCurrencySymbol: '€',
     insight: null,
@@ -63,7 +61,7 @@ const call: FinanceToolObservationInterface = {
 const facts = {
     tool: call.tool,
     currency: 'EUR',
-    asOf: call.today,
+    asOf: '2026-12-17',
     resolvedPeriod: null,
     names: [],
     periods: [],
@@ -73,17 +71,16 @@ const facts = {
 
 describe('finance engine shadow', () => {
     it.effect('checks the complete balance facts, scope, rows, rejection and unexpected keys', () =>
-        Effect.gen(function* () {
+        Effect.sync(() => {
             const { request, expected } = prepareFinanceComparison(call, household);
-            const projected = yield* Schema.decodeUnknownEffect(Schema.JsonObject)(expected);
 
             expect(request.context.clock).toMatch(/^2026-12-17T23:/u);
-            expect(projected).toEqual(facts);
-            expect(compareFinanceFacts(projected, facts, household)).toEqual([]);
+            expect(expected).toEqual(facts);
+            expect(compareFinanceFacts(expected, facts, household)).toEqual([]);
             for (const [key, value] of Object.entries(facts)) {
-                expect(compareFinanceFacts(projected, { ...facts, [key]: [value] }, household)).toEqual([key]);
+                expect(compareFinanceFacts(expected, { ...facts, [key]: [value] }, household)).toEqual([key]);
             }
-            expect(compareFinanceFacts(projected, { ...facts, 'private title': 1 }, household)).toEqual(['unexpected']);
+            expect(compareFinanceFacts(expected, { ...facts, 'private title': 1 }, household)).toEqual(['unexpected']);
             const rejected = prepareFinanceComparison({ ...call, result: FinanceToolRejectionEnum.INVALID_ARGUMENTS }, household);
             expect(rejected.expected).toEqual({ tool: call.tool, rejection: 'INVALID_ARGUMENTS', error: 'INVALID_ARGUMENTS' });
         })

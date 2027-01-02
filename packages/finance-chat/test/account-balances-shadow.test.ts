@@ -87,7 +87,6 @@ it.effect('observes malformed and normalized balance calls without waiting for t
 
                 result: { summary: [{ key: 'net_worth', value: String(convertToMicroUnits(5)) }] },
                 question: input.question,
-                today: input.today,
                 insight: null,
                 baseCurrency: 'EUR',
                 baseCurrencySymbol: '€'
