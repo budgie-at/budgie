@@ -6,11 +6,13 @@ struct Runway {
     bool valued = true, enough = false;
     double income = 0, burn = 0;
 };
-inline Runway runway(const vector<Line> &lines, Date now) {
+inline bool crypto(const string &type) { return type == "crypto" || type == "crypto_sync"; }
+inline Runway runway(const Household &h, const vector<Line> &lines, Date now) {
     Runway r;
     map<int, std::pair<Money, Money>> history;
     for (auto &line : lines) {
-        if (!line.account->active || (!liquid(line.account->type) && !line.account->runway))
+        const auto &type = line.account->type;
+        if (!line.account->active || !(liquid(type) || (h.runway_crypto && crypto(type))))
             continue;
         auto date = Date::from(line.day);
         int m = (date.year - now.year) * 12 + date.month - now.month;
@@ -61,7 +63,7 @@ inline Json plan(const Household &h, const Json &args, Date now, Money saved, co
     }
     Money monthly = json_to_minor(field(args, "monthly")) * cent;
     if (!monthly) {
-        auto r = runway(lines, now);
+        auto r = runway(h, lines, now);
         if (!r.valued)
             return unvalued();
         if (!r.enough) {
@@ -85,7 +87,7 @@ inline Json plan(const Household &h, const Json &args, Date now, Money saved, co
     return result;
 }
 inline Json history(Json result, const Household &h, const vector<Line> &lines, Date now, Money cash, Money savings) {
-    auto r = runway(lines, now);
+    auto r = runway(h, lines, now);
     if (!r.valued)
         return unvalued();
     bool tracked = true;
@@ -175,11 +177,11 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
         double fx = a.balance_rate >= 0 ? a.balance_rate : rate(h, a.currency);
         Money value = std::llround(a.balance * (fx ? fx : a.unit.empty() ? 1 : 0) / double(cent)) * cent;
         bool missing = !fx && (a.balance || (!account && !price && !saving && a.type == "debt" && a.outstanding > 0));
-        string group = liquid(a.type)                                  ? "in_bank_and_cash"
-                       : a.type == "savings" || a.type == "deposit"    ? "in_savings"
-                       : a.type == "stocks"                            ? "in_stocks"
-                       : a.type == "crypto" || a.type == "crypto_sync" ? "in_crypto"
-                                                                       : "";
+        string group = liquid(a.type)                               ? "in_bank_and_cash"
+                       : a.type == "savings" || a.type == "deposit" ? "in_savings"
+                       : a.type == "stocks"                         ? "in_stocks"
+                       : crypto(a.type)                             ? "in_crypto"
+                                                                    : "";
         if (a.owned) {
             if (a.in_net_worth) {
                 worth += value;

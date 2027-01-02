@@ -3,7 +3,6 @@ import {
     AccountEntityTable,
     BudgetKindEnum,
     CategoryEntityTable,
-    CRYPTO_ACCOUNT_TYPES,
     Db,
     DefaultCategoryTranslationEntityTable,
     InstrumentEntityTable,
@@ -318,7 +317,6 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     searchable: searchableAccounts.has(account.id),
                     in_net_worth: account.includeInNetWorth,
                     debt_type: account.debtType,
-                    runway: settings.isRunwayCryptoIncluded && CRYPTO_ACCOUNT_TYPES.includes(account.type),
                     ...(units.has(account.instrument.type) && { unit: account.instrument.symbol }),
                     ...(isDefined(account.debtOutstanding) && {
                         outstanding: account.debtOutstanding.amount,
