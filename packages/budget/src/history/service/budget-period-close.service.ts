@@ -76,22 +76,6 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             return resolveBudgetOverallLimit(budget.limitSource, budget.overallLimit, incomeReceived, incomeReceived);
         });
 
-        const loadClosedSpend = (budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>, limitedCategoryIds: ReadonlySet<number>) =>
-            Effect.fnUntraced(function* (window: BudgetPeriodWindowInterface, funds: readonly BudgetFundMatchInterface[]) {
-                const { entries, draws } = yield* budgetFundSpendService.findSpentWithDrawsAgainst(
-                    budget,
-                    funds,
-                    window.periodStart,
-                    window.nextPeriodStart
-                );
-
-                return {
-                    spent: computeSpent(entries, budget.instrumentId),
-                    fundCovered: computeFundCovered(entries, draws, limitedCategoryIds),
-                    draws
-                };
-            });
-
         const makeSnapshotPeriod = (
             budget: Pick<
                 BudgetEntityInterface,
@@ -100,19 +84,29 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             categoryLimits: readonly BudgetCategoryLimitEntityInterface[],
             isReconstructed: boolean
         ) => {
-            const loadSpend = loadClosedSpend(budget, new Set(categoryLimits.map(limit => limit.categoryId)));
+            const limitedCategoryIds = new Set(categoryLimits.map(limit => limit.categoryId));
 
             return Effect.fnUntraced(function* (
                 window: BudgetPeriodWindowInterface,
                 carryIn: BudgetCarryOutsInterface,
                 funds: readonly BudgetFundMatchInterface[]
             ) {
-                const { spent, fundCovered, draws } = yield* loadSpend(window, funds);
+                const { entries, draws } = yield* budgetFundSpendService.findSpentWithDrawsAgainst(
+                    budget,
+                    funds,
+                    window.periodStart,
+                    window.nextPeriodStart
+                );
                 const overallLimit = yield* resolveOverallLimit(budget, window);
                 const limits = isReconstructed
                     ? categoryLimits.map(limit => ({ ...limit, rolloverMode: BudgetRolloverModeEnum.NONE }))
                     : categoryLimits;
-                const rows = buildPeriodSnapshotRows(limits, spent, carryIn, fundCovered);
+                const rows = buildPeriodSnapshotRows(
+                    limits,
+                    computeSpent(entries, budget.instrumentId),
+                    carryIn,
+                    computeFundCovered(entries, draws, limitedCategoryIds)
+                );
                 const snapshot = {
                     budgetId: budget.id,
                     periodStart: window.periodStart,
