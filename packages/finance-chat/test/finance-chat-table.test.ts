@@ -13,6 +13,7 @@ import { FinanceChatVisualKindEnum } from '../src/engine/enum/finance-chat-visua
 import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
 import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';
 import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
+import { resolveFinanceInsight } from '../src/engine/utils/resolve-finance-insight.util';
 import { resolveFinanceTableRequest } from '../src/engine/utils/resolve-finance-table-request.util';
 
 import { FinanceGroupByEnum } from '../src/tool/enum/finance-group-by.enum';
@@ -25,6 +26,8 @@ import type { FinanceChatAskInterface } from '../src/engine/interface/finance-ch
 import type { FinanceChatVisual } from '../src/engine/interface/finance-chat-visual.type';
 
 const period = { from: new Date(2025, 10, 1), to: new Date(2025, 10, 30) };
+const windowLabel = (language: string) =>
+    new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(period.from, period.to);
 const visual = {
     kind: FinanceChatVisualKindEnum.AMOUNTS,
     symbol: '€',
@@ -104,17 +107,17 @@ layer(TestDbLayer)('Finance chat tables', it => {
             expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ visual: budget, table: true }] });
             const snapshot = events.at(1);
 
-            expect(snapshot).toMatchObject({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Category budget · Home · Food · £' });
+            expect(snapshot).toMatchObject({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: `Category budget · Home · Food\n${windowLabel('en')} · £` });
         })
     );
 
     it.effect.each([
-        { question: 'As a table', title: 'Budget' },
-        { question: 'У таблиці', title: 'Бюджет' },
-        { question: 'Als Tabelle', title: 'Budget' },
-        { question: 'Dans un tableau', title: 'Budget' },
-        { question: 'En una tabla', title: 'Presupuesto' }
-    ])('distinguishes category limits from the entire budget for %s', ({ question, title }) =>
+        { question: 'As a table', language: 'en', title: 'Budget' },
+        { question: 'У таблиці', language: 'uk', title: 'Бюджет' },
+        { question: 'Als Tabelle', language: 'de', title: 'Budget' },
+        { question: 'Dans un tableau', language: 'fr', title: 'Budget' },
+        { question: 'En una tabla', language: 'es', title: 'Presupuesto' }
+    ])('distinguishes category limits from the entire budget for %s', ({ question, title, language }) =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel(() => Stream.empty);
             const budget = {
@@ -142,7 +145,7 @@ layer(TestDbLayer)('Finance chat tables', it => {
 
                 expect(answer).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ visual: data, table: true }] });
                 if (answer?.type === FinanceChatEventEnum.ANSWER_DONE) {
-                    expect(answer.text).toBe(`${title} · Home · ${unit}`);
+                    expect(answer.text).toBe(`${title} · Home\n${windowLabel(language)} · ${unit}`);
                 }
             }
             expect(scripted.requests).toEqual([]);
@@ -218,7 +221,7 @@ layer(TestDbLayer)('Finance chat tables', it => {
             const snapshot = { ...tableSnapshot, today, source: { tool: source.tool, resolvedNames: [], resolvedPeriod: source.resolvedPeriod, periods: [period], visual, spendingScope } };
             const events = yield* runAsk(scripted, [], { ...ask('As a table', [{ ...last, tableSnapshot: snapshot }]), today });
 
-            expect(events).toMatchObject([{ type: FinanceChatEventEnum.ANSWER_DONE, text: `${title} · EUR`, sources: [{ table: true }] }]);
+            expect(events).toMatchObject([{ type: FinanceChatEventEnum.ANSWER_DONE, text: `${title}\n${windowLabel('en')} · EUR`, sources: [{ table: true }] }]);
         })
     );
 
@@ -247,6 +250,8 @@ layer(TestDbLayer)('Finance chat tables', it => {
     );
 
     it.effect.each([
+        'What stood out in my spending last month in a table?',
+        'Compare my spending in May and April in a table',
         'Show my spending by category this month excluding cash in a table',
         'Show my spending by category this month and last month in a table',
         'Show me a table of my savings for the last twelve months',
@@ -260,6 +265,23 @@ layer(TestDbLayer)('Finance chat tables', it => {
 
             expect(scripted.requests).toEqual([]);
             expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[LanguageEnum.EN], sources: [] }]);
+        })
+    );
+
+    it.effect.each([
+        { change: 'Why am I saving less this month? Show it in a table.', cut: 'What if I cut spending on Restaurants & Cafes by 50%? Show it in a table.' },
+        { change: 'Чому я цього місяця відкладаю менше? Покажи це в таблиці.', cut: 'Що, якщо я скорочу витрати на ресторани вдвічі? Покажи це в таблиці.' },
+        { change: 'Warum spare ich diesen Monat weniger? Zeig das als Tabelle.', cut: 'Was wäre, wenn ich meine Ausgaben für Restaurants halbiere? Zeig das als Tabelle.' },
+        { change: 'Pourquoi ai-je moins épargné ce mois-ci ? Mets ça dans un tableau.', cut: 'Et si je réduisais mes dépenses de restaurants de moitié ? Mets ça dans un tableau.' },
+        { change: '¿Por qué ahorro menos este mes? Ponlo en una tabla.', cut: '¿Y si reduzco mis gastos en restaurantes en un 50 %? Ponlo en una tabla.' }
+    ])('keeps the original question scope with a separate table instruction for %s', ({ change, cut }) =>
+        Effect.sync(() => {
+            expect(resolveFinanceTableRequest(ask(change), resolveFinanceInsight)).toMatchObject({
+                tool: FinanceChatToolEnum.COMPARE_PERIODS, insight: { kind: FinanceInsightKindEnum.CHANGE }
+            });
+            expect(resolveFinanceTableRequest(ask(cut), resolveFinanceInsight)).toMatchObject({
+                tool: FinanceChatToolEnum.SPENDING_SUMMARY, insight: { kind: FinanceInsightKindEnum.CUT, percent: 50 }
+            });
         })
     );
 

@@ -18,7 +18,7 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { FINANCE_NOW, earn, financeToolTestLayer, freezeDateClock, juneAt, seed, seedEuroHryvniaAccounts, spend } from '../../harness';
+import { FINANCE_NOW, earn, financeToolTestLayer, freezeDateClock, juneAt, seed, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend } from '../../harness';
 import { seedRefundedExpense } from '../../harness/seed/seed-refund-fixture';
 
 const model = Layer.succeed(FinanceChatModel, {
@@ -111,6 +111,84 @@ describe('Savings on April 30', () => {
 describe('Savings evidence and follow-ups', () => {
     freezeDateClock(FINANCE_NOW);
 
+    it.effect('renders the same verified savings and cut tables directly and from an adjacent snapshot', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            const category = yield* seed.category('Restaurants & Cafes');
+            const prior = new Date(2026, 4, 2, 12);
+
+            yield* earn(euroAccount.id, 100, 'Pay', prior);
+            yield* spend(euroAccount.id, 20, 'Lunch', prior, { categoryId: category.id });
+            yield* earn(euroAccount.id, 30, 'Pay', juneAt(2));
+            yield* spend(euroAccount.id, 80, 'Lunch', juneAt(4), { categoryId: category.id });
+
+            for (const question of [change, 'What if I cut spending on Restaurants & Cafes by 50%?']) {
+                const ordinary = yield* ask(question, today);
+                const direct = yield* ask(`${question} Show it in a table.`, today);
+                const source = ordinary.sources[0];
+                const tableSnapshot = { source, today, baseCurrency: 'EUR' };
+                const adjacent = yield* ask('Put that in a table', today, [{ question, tableSnapshot }]);
+
+                expect(source.table).toBeUndefined();
+                expect(adjacent).toEqual(direct);
+                expect(direct.sources).toEqual([{ ...source, table: true }]);
+                if (question === change) {
+                    expect(direct.text).toBe('Savings · EUR');
+                    expect(source.visual).toMatchObject({
+                        rows: [
+                            { title: windowLabel(6, 15), amount: convertToMicroUnits(-50), formatted: '-€50.00' },
+                            { title: windowLabel(5, 15), amount: convertToMicroUnits(80), formatted: '€80.00' },
+                            { title: 'Change in savings', amount: convertToMicroUnits(-130), formatted: '-€130.00' },
+                            { title: 'Change in income', amount: convertToMicroUnits(-70), formatted: '-€70.00' },
+                            { title: 'Change in spending', amount: convertToMicroUnits(60), formatted: '+€60.00' }
+                        ]
+                    });
+                } else {
+                    expect(direct.text).toBe(`50% less spending on Restaurants & Cafes, all else unchanged.\n${windowLabel(6, 15)} · EUR`);
+                    expect(source.visual).toMatchObject({
+                        rows: [
+                            { title: 'Original category spending', amount: convertToMicroUnits(80), formatted: '€80.00' },
+                            { title: 'Actual savings', amount: convertToMicroUnits(-50), formatted: '-€50.00' },
+                            { title: 'Additional savings', amount: convertToMicroUnits(40), formatted: '+€40.00' },
+                            { title: 'Hypothetical savings', amount: convertToMicroUnits(-10), formatted: '-€10.00' }
+                        ]
+                    });
+                }
+
+                if (source.visual?.kind !== FinanceChatVisualKindEnum.AMOUNTS) {
+                    return yield* Effect.die('Expected table evidence');
+                }
+
+                for (const mismatch of [
+                    { periods: [] },
+                    { resolvedPeriod: null },
+                    { tool: FinanceChatToolEnum.BUDGET_STATUS },
+                    { visual: { ...source.visual, currencyCode: 'USD' } }
+                ]) {
+                    const invalid = yield* ask('As a table', today, [{
+                        question, tableSnapshot: { ...tableSnapshot, source: { ...source, ...mismatch } }
+                    }]);
+
+                    expect(invalid.sources).toEqual([]);
+                    expect(invalid.text).not.toContain('€');
+                }
+            }
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
+    it.effect('labels the actual inclusive fortnight and totals only bills due in that window', () =>
+        Effect.gen(function* () {
+            yield* seedFinanceSnapshotFixture();
+            const bills = yield* ask('Show my upcoming bills in a table', today);
+
+            expect(bills.text).toBe(`Bills due in the next 14 days\n${dates.formatRange(juneAt(15), juneAt(28))} · EUR`);
+            expect(bills.sources).toMatchObject([{
+                table: true,
+                visual: { total: convertToMicroUnits(12), rows: [{ title: 'NETFLIX', amount: convertToMicroUnits(12) }] }
+            }]);
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
     it.effect('rounds a half cent once, then starts the next cut from actuals and keeps gaps out of charts', () =>
         Effect.gen(function* () {
             const { euroAccount } = yield* seedEuroHryvniaAccounts();
@@ -141,6 +219,9 @@ describe('Savings evidence and follow-ups', () => {
             const smaller = yield* ask('What if I cut Lunch spending by 20%?', today, history);
             const actuals = yield* ask('Show me the last six months.', today, history);
 
+            expect(smaller.sources[0].visual).toMatchObject({
+                rows: [{ formatted: '€0.01' }, { formatted: '-€0.01' }, { amount: 0, formatted: '€0.00' }, { formatted: '-€0.01' }]
+            });
             expect(smaller.text.split('\n')[0]).toBe('After rounding, the cut would add €0.00. Net savings would stay at -€0.01.');
             expect(actuals.text.split('\n')[0]).toBe('Actual savings (income minus spending)');
             expect(actuals.text).toContain('Excludes the hypothetical cut.');
@@ -245,7 +326,7 @@ describe('Savings evidence and follow-ups', () => {
 
             expect(ordinary.sources).toEqual(starter.sources);
             expect(ordinary.sources[0].table).toBeUndefined();
-            expect(direct.text).toBe('Spending by category · EUR\nIncludes future-dated entries.');
+            expect(direct.text).toBe(`Spending by category\n${windowLabel(6, 30)} · EUR`);
             expect(direct.sources).toMatchObject([{
                 table: true,
                 visual: {
@@ -266,7 +347,7 @@ describe('Savings evidence and follow-ups', () => {
         }).pipe(Effect.provide(serviceLayer))
     );
 
-    it.effect('keeps the Statistics month-end cutoff and discloses future entries in monthly tables', () =>
+    it.effect('shows the Statistics month-end cutoff in monthly tables', () =>
         Effect.gen(function* () {
             const { euroAccount } = yield* seedEuroHryvniaAccounts();
 
@@ -276,7 +357,7 @@ describe('Savings evidence and follow-ups', () => {
             const monthly = yield* ask('Monthly spending in a table', today);
             const chart = yield* ask('Show my spending by month.', today);
 
-            expect(monthly.text).toBe('Monthly income and spending · EUR\nIncludes future-dated entries.');
+            expect(monthly.text).toBe(`Monthly income and spending\n${dates.formatRange(new Date(2026, 4, 1, 12), juneAt(30))} · EUR`);
             expect(monthly.sources[0].visual).toEqual(chart.sources[0].visual);
             expect(monthly.sources).toMatchObject([{
                 tool: FinanceChatToolEnum.SPENDING_TREND,
@@ -298,6 +379,9 @@ describe('Savings evidence and follow-ups', () => {
 
             const missing = yield* ask(change, today);
 
+            const table = yield* ask(`${change} Show it in a table.`, today);
+
+            expect(table).toEqual(missing);
             expect(missing.text).toContain('No comparison possible');
             expect(missing.sources).toEqual([]);
 

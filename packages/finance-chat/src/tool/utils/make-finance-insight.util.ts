@@ -1,14 +1,14 @@
 import { endOfDay } from 'date-fns/endOfDay';
-import { isSameDay } from 'date-fns/isSameDay';
-import { isSameYear } from 'date-fns/isSameYear';
 
 import { isPositiveNumber } from '@rnw-community/shared';
 
 import { FINANCE_INSIGHT_CLARIFICATION } from '../../engine/constant/finance-insight-clarification.constant';
+import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
 import { FINANCE_TOOL_PERIOD_VERSUS } from '../constant/finance-tool-text.constant';
 
 import { formatFinanceDay } from './format-finance-day.util';
 import { formatFinancePeriodLabel } from './format-finance-period-label.util';
+import { formatFinanceRange } from './format-finance-range.util';
 import { localizeFinanceResult } from './localize-finance-result.util';
 
 import type { FinanceInsightRequestType } from '../../engine/interface/finance-insight-request.type';
@@ -22,18 +22,17 @@ export const makeFinanceInsight = (context: FinanceToolContextInterface, request
     const money = (amount: number) => formatMoney(context.formatPlanAmount(amount));
     const signed = (amount: number) => `${isPositiveNumber(amount) ? '+' : ''}${money(amount)}`;
     const title = (name: string) => Array.from(name.replaceAll(/[\p{Cc}\p{Cf}<>\s]+/gu, ' ').trim()).slice(0, 60).join('');
-    const range = ({ from, to }: Pick<ResolvedFinancePeriodInterface, 'from' | 'to'>) => {
-        const dayAndMonth = { day: 'numeric', month: 'short' } as const;
-        const fullFormat = new Intl.DateTimeFormat(context.language, { ...dayAndMonth, year: 'numeric' });
-
-        if ('formatRange' in Intl.DateTimeFormat.prototype) {
-            return fullFormat.formatRange(from, to);
-        }
-
-        const startFormat = isSameYear(from, to) ? new Intl.DateTimeFormat(context.language, dayAndMonth) : fullFormat;
-
-        return isSameDay(from, to) ? fullFormat.format(to) : `${startFormat.format(from)} – ${fullFormat.format(to)}`;
-    };
+    const range = (period: Pick<ResolvedFinancePeriodInterface, 'from' | 'to'>) => formatFinanceRange(context.language, period);
+    const row = (label: string, amount: number, change = false) => ({
+        title: label, amount, formatted: change ? signed(amount) : money(amount), limit: null
+    });
+    const table = (tableSummary: string, rows: readonly ReturnType<typeof row>[]) => ({
+        kind: FinanceChatVisualKindEnum.AMOUNTS,
+        currencyCode: context.currencyCode,
+        symbol: context.symbol,
+        tableSummary,
+        rows
+    } as const);
     const notice = (insightText: string): FinanceToolResultInterface => ({ ...base, insightText });
     const answer = (
         insightText: string,
@@ -55,6 +54,8 @@ export const makeFinanceInsight = (context: FinanceToolContextInterface, request
         signed,
         title,
         range,
+        row,
+        table,
         formatDay,
         notice,
         answer,

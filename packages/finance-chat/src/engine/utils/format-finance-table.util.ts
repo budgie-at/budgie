@@ -1,9 +1,16 @@
 import { LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
+import { addDays } from 'date-fns/addDays';
+import { isValid } from 'date-fns/isValid';
+import { parseISO } from 'date-fns/parseISO';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
+import { FINANCE_TOOL_PERIOD_VERSUS } from '../../tool/constant/finance-tool-text.constant';
+import { FINANCE_UPCOMING_DAYS } from '../../tool/constant/finance-upcoming-days.constant';
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { formatFinanceDay } from '../../tool/utils/format-finance-day.util';
+import { formatFinancePeriodLabel } from '../../tool/utils/format-finance-period-label.util';
+import { formatFinanceRange } from '../../tool/utils/format-finance-range.util';
 import { FINANCE_TABLE_CLARIFICATION } from '../constant/finance-table-clarification.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
@@ -17,35 +24,61 @@ import type { FinanceChatSourceInterface } from '../interface/finance-chat-sourc
 const LABELS = {
     [LanguageEnum.EN]: {
         budget: 'Budget', categoryBudget: 'Category budget', bills: 'Bills due in the next 14 days',
-        monthly: 'Monthly spending', monthlyBoth: 'Monthly income and spending', future: 'Includes future-dated entries.',
+        monthly: 'Monthly spending', monthlyBoth: 'Monthly income and spending',
         breakdown: 'Breakdown', category: 'Spending by category', merchant: 'Spending by merchant',
         categoryIncome: 'Income by category', merchantIncome: 'Income by merchant'
     },
     [LanguageEnum.UK]: {
         budget: 'Бюджет', categoryBudget: 'Бюджет категорії', bills: 'Рахунки на найближчі 14 днів',
-        monthly: 'Витрати за місяцями', monthlyBoth: 'Доходи й витрати за місяцями', future: 'Враховано записи з майбутніми датами.',
+        monthly: 'Витрати за місяцями', monthlyBoth: 'Доходи й витрати за місяцями',
         breakdown: 'Розподіл', category: 'Витрати за категоріями', merchant: 'Витрати за продавцями',
         categoryIncome: 'Доходи за категоріями', merchantIncome: 'Доходи за продавцями'
     },
     [LanguageEnum.DE]: {
         budget: 'Budget', categoryBudget: 'Kategoriebudget', bills: 'Fällige Rechnungen der nächsten 14 Tage',
-        monthly: 'Monatliche Ausgaben', monthlyBoth: 'Monatliche Einnahmen und Ausgaben', future: 'Künftige Buchungen sind enthalten.',
+        monthly: 'Monatliche Ausgaben', monthlyBoth: 'Monatliche Einnahmen und Ausgaben',
         breakdown: 'Aufschlüsselung', category: 'Ausgaben nach Kategorie', merchant: 'Ausgaben nach Händler',
         categoryIncome: 'Einnahmen nach Kategorie', merchantIncome: 'Einnahmen nach Händler'
     },
     [LanguageEnum.FR]: {
         budget: 'Budget', categoryBudget: 'Budget de la catégorie', bills: 'Factures à régler dans les 14 prochains jours',
-        monthly: 'Dépenses par mois', monthlyBoth: 'Revenus et dépenses par mois', future: 'Les opérations à venir sont incluses.',
+        monthly: 'Dépenses par mois', monthlyBoth: 'Revenus et dépenses par mois',
         breakdown: 'Répartition', category: 'Dépenses par catégorie', merchant: 'Dépenses par commerce',
         categoryIncome: 'Revenus par catégorie', merchantIncome: 'Revenus par commerce'
     },
     [LanguageEnum.ES]: {
         budget: 'Presupuesto', categoryBudget: 'Presupuesto de la categoría', bills: 'Facturas de los próximos 14 días',
-        monthly: 'Gastos por mes', monthlyBoth: 'Ingresos y gastos por mes', future: 'Incluye movimientos con fecha futura.',
+        monthly: 'Gastos por mes', monthlyBoth: 'Ingresos y gastos por mes',
         breakdown: 'Desglose', category: 'Gastos por categoría', merchant: 'Gastos por comercio',
         categoryIncome: 'Ingresos por categoría', merchantIncome: 'Ingresos por comercio'
     }
 } satisfies Record<LanguageEnum, Record<string, string>>;
+
+const insightTable = (source: FinanceChatSourceInterface, today: string, currency: string) => {
+    const { insightScope, insightKind, tool, visual, periods } = source;
+    const change = insightKind === FinanceInsightKindEnum.CHANGE && tool === FinanceChatToolEnum.COMPARE_PERIODS;
+    const cut = insightKind === FinanceInsightKindEnum.CUT && tool === FinanceChatToolEnum.SPENDING_SUMMARY;
+
+    if ((!change && !cut) || !isDefined(insightScope) || insightScope.kind !== insightKind ||
+        visual?.kind !== FinanceChatVisualKindEnum.AMOUNTS || visual.currencyCode !== currency ||
+        periods.length !== (change ? 2 : 1) || visual.rows.length !== (change ? 5 : 4) ||
+        !visual.rows.every(row => isNotEmptyString(row.formatted) && Number.isSafeInteger(row.amount))) {
+        return null;
+    }
+
+    const ranges: string[] = [];
+
+    for (const { from, to } of periods) {
+        if (!isDefined(from) || !isDefined(to) || !isValid(from) || !isValid(to) || from > to || formatFinanceDay(to) > today) {
+            return null;
+        }
+
+        ranges.push(formatFinancePeriodLabel(from, to));
+    }
+
+    return ranges[0] === `${insightScope.from}..${insightScope.to}` && ranges[0] !== ranges[1] &&
+        ranges.join(FINANCE_TOOL_PERIOD_VERSUS) === source.resolvedPeriod ? visual.tableSummary : null;
+};
 
 const heading = (
     source: FinanceChatSourceInterface,
@@ -65,25 +98,35 @@ const heading = (
             : null;
     }
 
-    if (isDefined(insightKind)) {
+    if (visual.kind === FinanceChatVisualKindEnum.AMOUNTS && isDefined(visual.tableSummary)) {
+        return insightTable(source, today, baseCurrency);
+    }
+
+    if (isDefined(insightKind) || isDefined(source.insightScope)) {
         return null;
     }
 
     if (visual.kind === FinanceChatVisualKindEnum.AMOUNTS && tool === FinanceChatToolEnum.RECURRING_CHARGES) {
-        return isNotEmptyArray(visual.rows) ? `${labels.bills} · ${baseCurrency}` : null;
+        const from = parseISO(today);
+        const to = addDays(from, FINANCE_UPCOMING_DAYS - 1);
+
+        return isValid(from) && isNotEmptyArray(visual.rows) && visual.rows.every(row =>
+            isDefined(row.dueDate) && row.dueDate >= from && row.dueDate <= to)
+            ? `${labels.bills}\n${formatFinanceRange(language, { from, to })} · ${baseCurrency}`
+            : null;
     }
 
     const period = periods.at(0);
 
-    if (periods.length !== 1 || !isDefined(period) || !isDefined(period.from) || !isDefined(period.to)) {
+    if (periods.length !== 1 || !isDefined(period) || !isDefined(period.from) || !isDefined(period.to) || !isValid(period.from) || !isValid(period.to) || period.from > period.to) {
         return null;
     }
 
-    const future = formatFinanceDay(period.to) > today ? `\n${labels.future}` : '';
+    const range = formatFinanceRange(language, { from: period.from, to: period.to });
 
     if (visual.kind === FinanceChatVisualKindEnum.MONTHS) {
         return tool === FinanceChatToolEnum.SPENDING_TREND && isNotEmptyArray(visual.months)
-            ? `${visual.showIncome ? labels.monthlyBoth : labels.monthly} · ${baseCurrency}${future}`
+            ? `${visual.showIncome ? labels.monthlyBoth : labels.monthly}\n${range} · ${baseCurrency}`
             : null;
     }
 
@@ -94,7 +137,7 @@ const heading = (
     if (tool === FinanceChatToolEnum.BUDGET_STATUS) {
         const title = source.resolvedNames.length > 1 ? labels.categoryBudget : labels.budget;
 
-        return [title, ...source.resolvedNames, visual.currencyCode ?? visual.symbol].join(' · ');
+        return `${[title, ...source.resolvedNames].join(' · ')}\n${range} · ${visual.currencyCode ?? visual.symbol}`;
     }
 
     if (tool !== FinanceChatToolEnum.SPENDING_SUMMARY) {
@@ -108,7 +151,7 @@ const heading = (
     ]);
     const title = isDefined(source.spendingScope) ? groups.get(source.spendingScope.groupBy) : null;
 
-    return `${title ?? labels.breakdown} · ${baseCurrency}${future}`;
+    return `${title ?? labels.breakdown}\n${range} · ${baseCurrency}`;
 };
 
 export const formatFinanceTable = (

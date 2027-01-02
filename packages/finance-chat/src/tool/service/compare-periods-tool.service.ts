@@ -247,14 +247,16 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 `${range(previous)} · ${insight.money(prior.income - prior.expense)}`
             ];
 
-            if (unequal) {
-                lines.push(text(
+            const lengthNote = text(
                     'The periods cover different numbers of days.',
                     'Періоди мають різну кількість днів.',
                     'Die Zeiträume sind unterschiedlich lang.',
                     'Les périodes ne comptent pas le même nombre de jours.',
                     'Los periodos tienen distinta duración.'
-                ));
+            );
+
+            if (unequal) {
+                lines.push(lengthNote);
             }
 
             const movers = buildMovers(currentGroups, previousGroups);
@@ -282,7 +284,29 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
                 lines.push(`${labels.largest} (${included})\n${insight.formatDay(purchase.operatedAt)} · ${title} · ${insight.money(purchase.amount)}`);
             }
 
-            return insight.answer(lines.join('\n'), [current, previous]);
+            const answer = insight.answer(lines.join('\n'), [current, previous]);
+
+            if (request.kind !== FinanceInsightKindEnum.CHANGE) {
+                return answer;
+            }
+
+            const currentNet = actual.income - actual.expense;
+            const priorNet = prior.income - prior.expense;
+            const heading = `${labels.saved} · ${context.currencyCode}`;
+            const savingsChange = text('Change in savings', 'Зміна заощаджень', 'Änderung der Ersparnisse', 'Variation de l’épargne', 'Cambio en el ahorro');
+            const incomeChange = text('Change in income', 'Зміна доходів', 'Änderung der Einnahmen', 'Variation des revenus', 'Cambio en los ingresos');
+            const spendingChange = text('Change in spending', 'Зміна витрат', 'Änderung der Ausgaben', 'Variation des dépenses', 'Cambio en los gastos');
+
+            return {
+                ...answer,
+                visual: insight.table(unequal ? `${heading}\n${lengthNote}` : heading, [
+                    insight.row(range(current), currentNet),
+                    insight.row(range(previous), priorNet),
+                    insight.row(savingsChange, currentNet - priorNet, true),
+                    insight.row(incomeChange, actual.income - prior.income, true),
+                    insight.row(spendingChange, actual.expense - prior.expense, true)
+                ])
+            };
         });
 
         return makeFinanceToolDefinition(

@@ -333,7 +333,19 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 `${actualLabel} · ${money(net)}`
             ];
 
-            return { ...insight.answer(lines.join('\n'), [date]), resolvedNames: [title] };
+            const extra = text('Additional savings', 'Додаткові заощадження', 'Zusätzliche Ersparnisse', 'Épargne supplémentaire', 'Ahorro adicional');
+            const projected = text('Hypothetical savings', 'Гіпотетичні заощадження', 'Hypothetische Ersparnisse', 'Épargne hypothétique', 'Ahorro hipotético');
+
+            return {
+                ...insight.answer(lines.join('\n'), [date]),
+                resolvedNames: [title],
+                visual: insight.table(`${scenario}\n${insight.range(date)} · ${context.currencyCode}`, [
+                    insight.row(categoryLabel, selected.expense),
+                    insight.row(actualLabel, net),
+                    insight.row(extra, reduction, true),
+                    insight.row(projected, hypothetical)
+                ])
+            };
         });
 
         return makeFinanceToolDefinition(

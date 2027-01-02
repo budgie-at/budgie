@@ -113,8 +113,9 @@ export const resolveFinanceTableRequest = (
 
         const lookup = shortcut(subject, locale) ?? resolveDirect({ ...input, question: subject });
 
-        if (!isDefined(lookup) || isString(lookup) || (isDefined(lookup.insight) && lookup.insight.kind !== FinanceInsightKindEnum.HISTORY) ||
-            lookup.tool === FinanceChatToolEnum.COMPARE_PERIODS || lookup.tool === FinanceChatToolEnum.FIND_TRANSACTIONS) {
+        if (!isDefined(lookup) || isString(lookup) || lookup.insight?.kind === FinanceInsightKindEnum.NOTABLE ||
+            (lookup.tool === FinanceChatToolEnum.COMPARE_PERIODS && lookup.insight?.kind !== FinanceInsightKindEnum.CHANGE) ||
+            lookup.tool === FinanceChatToolEnum.FIND_TRANSACTIONS) {
             return invalid;
         }
 

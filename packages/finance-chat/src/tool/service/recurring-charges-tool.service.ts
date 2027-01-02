@@ -10,6 +10,7 @@ import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceRecurringQuery } from '../../query/service/finance-recurring-query.service';
 import { FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
+import { FINANCE_UPCOMING_DAYS } from '../constant/finance-upcoming-days.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 
@@ -21,7 +22,6 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
     make: Effect.gen(function* () {
         const recurringQuery = yield* FinanceRecurringQuery;
         const toolContextService = yield* FinanceToolContextService;
-        const upcomingDays = 14;
 
         const buildNote = (chargeCount: number, hasAveragedBills: boolean): string | null => {
             if (chargeCount === 0) {
@@ -38,7 +38,7 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
             Effect.fn('RecurringChargesTool.run')(function* () {
                 const context = yield* toolContextService.load();
                 const [{ charges, summary }, upcoming] = yield* Effect.all(
-                    [recurringQuery.charges(context.now), recurringQuery.upcoming(context.now, upcomingDays)],
+                    [recurringQuery.charges(context.now), recurringQuery.upcoming(context.now, FINANCE_UPCOMING_DAYS)],
                     { concurrency: 'unbounded' }
                 );
 
@@ -76,6 +76,7 @@ export class RecurringChargesTool extends Context.Service<RecurringChargesTool>(
                         ? {
                               kind: FinanceChatVisualKindEnum.AMOUNTS,
                               symbol: context.symbol,
+                              total: upcomingTotal,
                               rows: upcoming.map(charge => ({
                                   title: charge.title,
                                   dueDate: charge.date,
