@@ -3,6 +3,7 @@ import {
     HOUSEHOLD_SYNC_ZONE,
     PERSONAL_SYNC_ZONE,
     SYNC_DELETED_RECORD_TYPE,
+    SyncDocStoreEnum,
     SyncPendingEntityTable,
     SyncRecordEntityTable
 } from '@budgie/contracts';
@@ -40,6 +41,7 @@ const IS_MISSING_ROW_PRESENT = [
 
 const MOVED_TO = `json_extract(sync_pending.payload, '$.encryptedFields.movedTo')`;
 const IS_MOVE_GONE = buildGoneRecordSql(MOVED_TO, 'sync_pending.sync_id');
+const IS_APPLY_PENDING = ne(SyncPendingEntityTable.syncZone, SyncDocStoreEnum.OWN);
 
 const isAwaitedIn = (syncZones: readonly string[]) =>
     and(
@@ -65,6 +67,30 @@ const isPendingKey = (keys: ReadonlyArray<{ readonly syncZone: string; readonly 
 
 export class SyncPendingRepository extends Context.Service<SyncPendingRepository>()('@budgie/cloud-sync/SyncPendingRepository', {
     make: Effect.succeed({
+        findHeldTransferIds: (syncIds: readonly string[]) =>
+            Db.unsafeRead<{ readonly syncId: string }>(
+                `SELECT value AS syncId FROM json_each(?1) WHERE EXISTS (
+                    SELECT 1 FROM sync_pending WHERE sync_zone = ?2 AND sync_id = value)`,
+                [JSON.stringify(syncIds), SyncDocStoreEnum.OWN]
+            ).pipe(Effect.map(rows => rows.map(({ syncId }) => syncId))),
+        takeHeldTransfers: (syncIds: readonly string[]) =>
+            Db.query(db =>
+                db
+                    .delete(SyncPendingEntityTable)
+                    .where(
+                        and(
+                            eq(SyncPendingEntityTable.syncZone, SyncDocStoreEnum.OWN),
+                            sql`(sync_id IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))
+                                OR missing_sync_id IN (SELECT value FROM json_each(${JSON.stringify(syncIds)})))`
+                        )
+                    )
+                    .returning({
+                        syncId: SyncPendingEntityTable.syncId,
+                        recordType: SyncPendingEntityTable.recordType,
+                        payload: SyncPendingEntityTable.payload,
+                        tag: SyncPendingEntityTable.systemFields
+                    })
+            ),
         addPending: (input: SyncPendingCreateEntityInterface) =>
             Db.query(db =>
                 db
@@ -100,6 +126,7 @@ export class SyncPendingRepository extends Context.Service<SyncPendingRepository
         findPendingWaitingFor: (missingSyncIds: readonly string[], limit: number) =>
             findPendingPage(
                 and(
+                    IS_APPLY_PENDING,
                     sql`${SyncPendingEntityTable.missingSyncId} IN (SELECT value FROM json_each(${JSON.stringify(missingSyncIds)}))`,
                     ne(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)
                 ),
@@ -107,15 +134,18 @@ export class SyncPendingRepository extends Context.Service<SyncPendingRepository
             ),
         findPendingNaming: (missingSyncIds: readonly string[]) =>
             findPendingPage(
-                sql`EXISTS (SELECT 1 FROM json_each(${JSON.stringify(missingSyncIds)})
-                    WHERE instr(',' || ${SyncPendingEntityTable.missingSyncId} || ',', ',' || value || ',') > 0)`
+                and(
+                    IS_APPLY_PENDING,
+                    sql`EXISTS (SELECT 1 FROM json_each(${JSON.stringify(missingSyncIds)})
+                        WHERE instr(',' || ${SyncPendingEntityTable.missingSyncId} || ',', ',' || value || ',') > 0)`
+                )
             ),
         findSchemaPaused: findPendingPage(eq(SyncPendingEntityTable.missingRecordType, SYNC_SCHEMA_PAUSED_MISSING_RECORD_TYPE)),
         findLastPendingId: Db.unsafeRead<{ readonly id: number | null }>('SELECT MAX(id) AS id FROM sync_pending').pipe(
             Effect.map(rows => rows[0].id ?? 0)
         ),
         findResolvablePending: (afterId: number, lastId: number, limit: number) =>
-            findPendingPage(sql.raw(`(${IS_MISSING_ROW_PRESENT}) AND NOT ${IS_MOVE_GONE}`), limit, afterId, lastId),
+            findPendingPage(and(IS_APPLY_PENDING, sql.raw(`(${IS_MISSING_ROW_PRESENT}) AND NOT ${IS_MOVE_GONE}`)), limit, afterId, lastId),
         findStaleMoves: Db.query(db =>
             db
                 .select({

@@ -9,6 +9,7 @@ import {
 } from '@budgie/contracts';
 import { describe, expect } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -26,6 +27,7 @@ import {
 } from '../../harness';
 import { AMOUNT, EDITED_AMOUNT, editsOf, readsOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
+import { syncBoth } from '../../harness/cloud/share-harness';
 import { seedFamilyBudget } from '../../harness/seed/seed-family-budget';
 import { seedTitleRule } from '../../harness/seed/seed-title-rule';
 
@@ -51,15 +53,25 @@ interface CaseInterface {
     readonly read: string;
     readonly expected: readonly string[];
     readonly balances: readonly number[];
+    readonly replacedAccount?: string;
     readonly isKnownGap?: (row: RowInterface) => boolean;
     readonly countWaiting?: (row: RowInterface, isOnTablet: boolean) => number;
 }
 
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const LUNCH = 'tx-expense';
 const CUSTOM = `UPDATE transaction_entries SET category_source = 'USER', category_id = (SELECT id FROM categories WHERE title = 'Custom')`;
 const TAG_LUNCH = `INSERT INTO transaction_tags (sync_id, transaction_id, tag_id) SELECT 'link-' || g.sync_id, t.id, g.id FROM transactions t, tags g WHERE g.title = ?`;
-const moveEntry = (type: string, title: string) =>
-    `UPDATE transaction_entries SET account_id = (SELECT id FROM accounts WHERE title = '${title}') WHERE type = '${type}'`;
+const moveEntry = (device: Edits, type: 'CREDIT' | 'DEBIT', externalId: string) =>
+    Effect.flatMap(device.accountId(externalId), accountId =>
+        Effect.andThen(
+            device.run(
+                `UPDATE transactions SET ${type === 'CREDIT' ? 'from_account_id' : 'to_account_id'} = ?, updated_by = 'user'`,
+                accountId
+            ),
+            device.edit('UPDATE transaction_entries SET account_id = ? WHERE type = ?', accountId, type)
+        )
+    );
 const TRANSACTIONS = `SELECT CASE WHEN t.deleted_at IS NULL THEN '' ELSE 'deleted ' END || t.title || ' ' || t.sync_zone || COALESCE((
         SELECT group_concat(' ' || (e.amount / 1000000) || ' ' || COALESCE(c.title, '-'), '' ORDER BY e.amount) FROM transaction_entries e
         LEFT JOIN categories c ON c.id = e.category_id WHERE e.transaction_id = t.id), '') AS value FROM transactions t ORDER BY 1`;
@@ -151,6 +163,83 @@ const twoCurrencies = {
     otherEdit: (phone: Edits) => phone.editAmount('top-up'),
     expected: ['Top up household 7 Custom 7 Custom']
 };
+const spareAccounts = (phone: Edits) =>
+    Effect.all([
+        phone.seed.account({ externalId: 'spare-a', title: 'Spare A' }),
+        phone.seed.account({ externalId: 'spare-b', title: 'Spare B' })
+    ]);
+const shareTogether =
+    (...accounts: readonly string[]): Step =>
+    phone =>
+        Effect.flatMap(
+            Effect.forEach(accounts, name => phone.accountId(name)),
+            ids =>
+                onShareDevice(
+                    testDb,
+                    Effect.flatMap(HouseholdShareService, service => service.shareAccounts(ids))
+                )
+        );
+const accountMoves: CaseInterface = {
+    ...topUp,
+    seed: phone => Effect.andThen(phone.topUp, spareAccounts(phone)),
+    moveBefore: share('mono-from', 'spare-a', 'spare-b'),
+    edit: tablet => moveEntry(tablet, 'DEBIT', 'spare-b'),
+    otherEdit: phone => moveEntry(phone, 'CREDIT', 'spare-a'),
+    move: share('mono-to'),
+    read: `SELECT a.title || ' ' || e.type || ' ' || parent.title AS value FROM transaction_entries e
+        INNER JOIN accounts a ON a.id = e.account_id
+        INNER JOIN transactions t ON t.id = e.transaction_id
+        LEFT JOIN accounts parent ON parent.id = CASE e.type WHEN 'CREDIT' THEN t.from_account_id ELSE t.to_account_id END ORDER BY 1`,
+    expected: ['Spare A CREDIT Spare A', 'Spare B DEBIT Spare B'],
+    replacedAccount: 'mono-to',
+    balances: [-AMOUNT, AMOUNT]
+};
+const saveMove =
+    (from: string, to: string, base: string): Step =>
+    device =>
+        Effect.andThen(
+            device.run('UPDATE settings SET default_instrument_id = (SELECT id FROM instruments WHERE code = ?)', base),
+            device.saveTransfer(from, to)
+        );
+const valuedMoves: CaseInterface = {
+    ...accountMoves,
+    seed: phone =>
+        Effect.andThen(
+            accountMoves.seed(phone),
+            phone.edit(
+                `UPDATE accounts SET instrument_id = (SELECT id FROM instruments
+                    WHERE code = CASE WHEN accounts.external_id IN ('mono-to', 'spare-b') THEN 'EUR' ELSE 'USD' END)`
+            )
+        ),
+    edit: saveMove('mono-from', 'spare-b', 'EUR'),
+    otherEdit: saveMove('spare-a', 'mono-to', 'USD'),
+    read: `SELECT a.title || ' ' || i.code || ' ' || COALESCE(c.title || ' ' || e.category_source, '-') AS value
+        FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id
+        LEFT JOIN categories c ON c.id = e.category_id INNER JOIN instruments i ON i.id = e.base_instrument_id
+        WHERE e.external_id IS NULL AND e.base_amount = e.amount AND e.base_exchange_rate = 1 ORDER BY 1`,
+    expected: ['Spare A USD -', 'Spare B EUR -']
+};
+const convertedMoves = (hasOperation: boolean): CaseInterface => ({
+    ...valuedMoves,
+    seed: phone =>
+        Effect.gen(function* () {
+            yield* spareAccounts(phone);
+            yield* phone.bank(LUNCH);
+            if (hasOperation) {
+                yield* phone.run('UPDATE transaction_entries SET operation_instrument_id = 2, operation_amount = ?', EDITED_AMOUNT);
+            }
+            yield* phone.convertExpense(LUNCH);
+            yield* phone.run(
+                `UPDATE transaction_entries SET provider_balance = 123, to_iban = 'UA-TO', exchange_rate = 1.25,
+                mcc_category_id = (SELECT id FROM mcc_categories WHERE mcc = '4829') WHERE external_id = ?`,
+                LUNCH
+            );
+        }),
+    read: `SELECT a.title || ' ' || e.type AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id
+        WHERE e.external_id IS NULL AND e.operation_amount IS NULL AND e.operation_instrument_id IS NULL AND e.provider_balance IS NULL
+            AND e.to_iban IS NULL AND e.mcc_category_id IS NULL AND e.exchange_rate = 1 ORDER BY 1`,
+    expected: ['Spare A CREDIT', 'Spare B DEBIT']
+});
 const cases: Readonly<Record<string, CaseInterface>> = {
     title: { ...lunch, edit: rename, expected: ['Edited offline household 10 -'], balances: [-AMOUNT] },
     amount: {
@@ -240,22 +329,59 @@ const cases: Readonly<Record<string, CaseInterface>> = {
         expected: ['Top up household 5 - 7 -'],
         balances: [-AMOUNT / 2, EDITED_AMOUNT]
     },
-    'other account than the other device moves': {
-        ...topUp,
+    'other account than the other device moves': accountMoves,
+    'other account in two currencies': valuedMoves,
+    'other account on a CSV transfer with blank external IDs': {
+        ...valuedMoves,
         seed: phone =>
             Effect.all([
-                phone.topUp,
-                phone.seed.account({ externalId: 'spare-a', title: 'Spare A' }),
-                phone.seed.account({ externalId: 'spare-b', title: 'Spare B' })
-            ]),
-        moveBefore: share('mono-from', 'spare-a', 'spare-b'),
-        edit: tablet => tablet.edit(moveEntry('DEBIT', 'Spare B')),
-        otherEdit: phone => phone.edit(moveEntry('CREDIT', 'Spare A')),
-        move: share('mono-to'),
-        read: `SELECT a.title || ' ' || e.type AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id ORDER BY 1`,
-        expected: ['Spare A CREDIT', 'Spare B DEBIT'],
-        balances: [-AMOUNT, AMOUNT],
-        isKnownGap: isUploadFirst
+                valuedMoves.seed(phone),
+                phone.run("UPDATE transactions SET external_id = '', external_source = 'CSV'"),
+                phone.run("UPDATE transaction_entries SET external_id = ''")
+            ])
+    },
+    'other account on a converted bank expense': convertedMoves(false),
+    'other account on a converted FX expense': convertedMoves(true),
+    'other account with a stable fee': {
+        ...valuedMoves,
+        seed: phone =>
+            Effect.andThen(
+                valuedMoves.seed(phone),
+                phone.edit(
+                    `INSERT INTO transaction_entries
+            (sync_id, sync_zone, type, account_id, transaction_id, amount, exchange_rate)
+            SELECT 'stable-fee', sync_zone, 'FEE', account_id, transaction_id, ?, 1 FROM transaction_entries WHERE type = 'CREDIT'`,
+                    EDITED_AMOUNT
+                )
+            ),
+        read: `SELECT a.title || ' ' || e.type AS value FROM transaction_entries e INNER JOIN accounts a ON a.id = e.account_id
+            WHERE e.type <> 'FEE' OR (e.sync_id = 'stable-fee' AND e.amount = ${EDITED_AMOUNT}) ORDER BY 1`,
+        expected: ['Spare A CREDIT', 'Spare A FEE', 'Spare B DEBIT'],
+        balances: [-AMOUNT - EDITED_AMOUNT, AMOUNT]
+    },
+    'other account already shared in two currencies': {
+        ...valuedMoves,
+        moveBefore: share('mono-from', 'mono-to', 'spare-a', 'spare-b'),
+        move: () => Effect.void,
+        replacedAccount: undefined
+    },
+    'other account selected with a category in two currencies': {
+        ...valuedMoves,
+        edit: (tablet, database) => Effect.andThen(valuedMoves.edit(tablet, database), tablet.run(`${CUSTOM} WHERE type = 'DEBIT'`)),
+        expected: ['Spare A USD -', 'Spare B EUR Custom USER']
+    },
+    'other account shared together': {
+        ...accountMoves,
+        moveBefore: () => Effect.void,
+        move: shareTogether('mono-from', 'mono-to', 'spare-a', 'spare-b')
+    },
+    'manual category with an account move': {
+        ...accountMoves,
+        edit: tablet => Effect.andThen(moveEntry(tablet, 'DEBIT', 'spare-b'), tablet.run(`${CUSTOM} WHERE type = 'DEBIT'`)),
+        otherEdit: rename,
+        read: `SELECT a.title || ' ' || c.title || ' ' || e.category_source AS value FROM transaction_entries e
+            INNER JOIN accounts a ON a.id = e.account_id INNER JOIN categories c ON c.id = e.category_id WHERE e.type = 'DEBIT'`,
+        expected: ['Spare B Custom USER']
     },
     'other category than the other device sets': {
         ...topUp,
@@ -486,6 +612,17 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 yield* exchange;
                 yield* isDefined(moveBefore) ? Effect.andThen(moveBefore(phone), exchange) : Effect.void;
 
+                const replaced = isDefined(flow.replacedAccount)
+                    ? yield* phone.column<string>(
+                          `SELECT sync_id AS value FROM accounts WHERE external_id = '${flow.replacedAccount}' AND sync_zone = '${PERSONAL_SYNC_ZONE}'`
+                      )
+                    : [];
+
+                if (isDefined(flow.replacedAccount)) {
+                    expect(replaced).toHaveLength(1);
+                    expect(yield* encodeJson(clouds.household.pull('before sharing'))).not.toContain(replaced[0]);
+                }
+
                 yield* flow.edit(tablet, deviceB);
                 yield* isDefined(otherEdit) ? otherEdit(phone) : Effect.void;
                 yield* flow.move(phone);
@@ -509,7 +646,74 @@ describe('cloud-sync/editing offline while the other device of the owner shares'
                 );
                 const visible = clouds.household.pull('new member').flatMap(({ records }) => records.map(openRecord));
 
+                for (const id of replaced) {
+                    const transfers = visible.filter(record => record.recordType === 'Transaction');
+
+                    expect(transfers).toHaveLength(1);
+                    expect(yield* encodeJson(transfers)).not.toContain(id);
+                }
                 expect(visible.some(({ recordName }) => privateIds.includes(recordName))).toBe(false);
+                yield* expectLedgers(testDb, deviceB);
+            })
+        );
+    });
+
+    shareDevices('a transfer arriving before the offline destination', it => {
+        it.effect.each([{ isShared: true }, { isShared: false }])('keeps only a shared destination, shared: $isShared', ({ isShared }) =>
+            Effect.gen(function* () {
+                const { deviceB, clouds } = yield* startHousehold(SyncZoneRoleEnum.OWNER);
+                const phone = { ...editsOf(testDb), ...readsOf(testDb) };
+                const tablet = { ...editsOf(deviceB), ...readsOf(deviceB) };
+
+                yield* new TestSeedService(testDb).accountPair();
+                yield* accountMoves.seed(phone);
+                yield* syncBoth(deviceB, clouds);
+                yield* accountMoves.edit(tablet);
+                yield* moveEntry(phone, 'CREDIT', 'spare-a');
+                yield* shareTogether('mono-from', 'mono-to', 'spare-a', ...(isShared ? ['spare-b'] : []))(phone);
+                yield* uploadDevice(testDb, clouds);
+
+                const [destination] = yield* tablet.column<string>(`SELECT sync_id AS value FROM accounts WHERE external_id = 'spare-b'`);
+                const records = clouds.household.pull('tablet').flatMap(batch => batch.records);
+                const accounts = records.filter(record => openRecord(record).recordType === 'Account');
+                const transfers = records.filter(record => openRecord(record).recordType === 'Transaction');
+                const late = accounts.filter(record => openRecord(record).recordName === destination);
+                const expected = isShared ? accountMoves.expected : ['Spare A CREDIT Spare A', 'Test Account DEBIT Test Account'];
+
+                expect(transfers).toHaveLength(1);
+                expect(yield* encodeJson(transfers)).not.toContain(destination);
+                expect(late).toHaveLength(isShared ? 1 : 0);
+                yield* onShareDevice(
+                    deviceB,
+                    Effect.gen(function* () {
+                        const service = yield* SyncApplyService;
+                        const apply = (batch: typeof records) => service.apply({ records: batch, deletions: [] }, true);
+
+                        expectNoRejections([yield* apply(accounts.filter(record => !late.includes(record)))]);
+                        expectNoRejections([yield* apply(transfers)]);
+                        expect(yield* tablet.column<string>(`SELECT missing_sync_id AS value FROM sync_pending`)).toEqual([destination]);
+
+                        if (isShared) {
+                            expectNoRejections([yield* apply(late)]);
+                            yield* tablet.expectState({ pending: 0 });
+                        }
+
+                        yield* service.applyAwaited([PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE], result =>
+                            Effect.sync(() => {
+                                expectNoRejections([result]);
+                            })
+                        );
+                    })
+                );
+                expect(yield* tablet.column<string>(accountMoves.read)).toEqual(expected);
+                yield* tablet.expectState({ pending: 0 });
+                yield* syncBoth(deviceB, clouds);
+                expect(yield* phone.column<string>(accountMoves.read)).toEqual(expected);
+
+                if (!isShared) {
+                    expect(yield* encodeJson(clouds.household.pull('new member'))).not.toContain(destination);
+                }
+
                 yield* expectLedgers(testDb, deviceB);
             })
         );

@@ -166,8 +166,9 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                 selectChunked<HouseholdAlignmentEntryInterface>(
                     transactionIds,
                     marks => `SELECT t.id AS transactionId, t.sync_id AS transactionSyncId, t.sync_zone AS transactionZone,
-                        e.id AS entryId, e.sync_zone AS entryZone, a.sync_zone AS accountZone,
-                        e.category_id AS categoryId, c.sync_zone AS categoryZone
+                        t.type = 'TRANSFER' AND EXISTS (SELECT 1 FROM sync_outbox o WHERE o.sync_zone = t.sync_zone AND o.sync_id = t.sync_id
+                            AND o.operation = 'SAVE' AND instr(o.changed_columns, '"transaction_entries"') > 0) AS isEntriesPending,
+                        e.id AS entryId, e.sync_zone AS entryZone, a.sync_zone AS accountZone, e.category_id AS categoryId, c.sync_zone AS categoryZone
                     FROM transactions t
                     INNER JOIN transaction_entries e ON e.transaction_id = t.id OR e.original_transaction_id = t.id
                     INNER JOIN accounts a ON a.id = e.account_id

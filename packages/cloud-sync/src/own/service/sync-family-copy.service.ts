@@ -17,6 +17,7 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isString } from '@rnw-community/shared';
 
+import { SyncPendingRepository } from '../../apply/repository/sync-pending.repository';
 import { SYNC_LINE_KEYS } from '../constant/sync-line-keys.constant';
 import { SYNC_UNIT } from '../constant/sync-unit.constant';
 import { SyncDocRepository } from '../repository/sync-doc.repository';
@@ -38,6 +39,7 @@ import type { SyncDocType } from '../type/sync-doc.type';
 export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService>()('@budgie/cloud-sync/SyncFamilyCopyService', {
     make: Effect.gen(function* () {
         const docRepository = yield* SyncDocRepository;
+        const pendingRepository = yield* SyncPendingRepository;
         const markRepository = yield* SyncMarkRepository;
         const settingsRepository = yield* SettingsRepository;
         const ownRecordService = yield* SyncOwnRecordService;
@@ -235,11 +237,13 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
             );
             const labels = markedDocs.filter(({ recordType }) => labelTypes.has(recordType)).map(({ syncId }) => syncId);
             const namedIds = yield* docRepository.findNamedIds(me, member, labels);
+            const heldIds = yield* pendingRepository.findHeldTransferIds(projected.map(({ syncId }) => syncId));
+            const held = new Set(heldIds);
             const buildSyncCopy = makeCopyBuilder(
                 docs,
                 openIds,
                 namedIds,
-                new Map(projected.map(({ syncId, fields }) => [syncId, fields]))
+                new Map(projected.filter(({ syncId }) => !held.has(syncId)).map(({ syncId, fields }) => [syncId, fields]))
             );
             const syncIds = [...new Set([...marked, ...[...docs.keys()].filter(syncId => !shared.includes(syncId))])].filter(
                 syncId => !['member', SYNC_SHARING_ID].includes(syncId)
@@ -393,6 +397,7 @@ export class SyncFamilyCopyService extends Context.Service<SyncFamilyCopyService
     static readonly layer = Layer.effect(SyncFamilyCopyService, SyncFamilyCopyService.make).pipe(
         Layer.provide([
             SyncDocRepository.layer,
+            SyncPendingRepository.layer,
             SyncMarkRepository.layer,
             SettingsRepository.layer,
             SyncOwnRecordService.layer,

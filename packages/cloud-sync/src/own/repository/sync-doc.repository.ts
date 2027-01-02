@@ -15,6 +15,7 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
+import { SyncPendingRepository } from '../../apply/repository/sync-pending.repository';
 import { SYNC_RECORD_DEFINITIONS } from '../../mapping/constant/sync-record-definitions.constant';
 import { SYNC_COPY_SCHEMA, SYNC_DOC_SCHEMA } from '../constant/sync-doc-schema.constant';
 import { SYNC_RECORD_ORDER } from '../constant/sync-record-order.constant';
@@ -34,6 +35,7 @@ import type { SQL } from 'drizzle-orm';
 export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@budgie/cloud-sync/SyncDocRepository', {
     make: Effect.gen(function* () {
         const recordRepository = yield* SyncRecordRepository;
+        const pendingRepository = yield* SyncPendingRepository;
         const docJson = Schema.fromJsonString(SYNC_DOC_SCHEMA);
         const copyJson = Schema.fromJsonString(SYNC_COPY_SCHEMA);
         const ownStores = [SyncDocStoreEnum.OWN, SyncDocStoreEnum.WAITING] as const;
@@ -43,6 +45,9 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
         const isListed = (syncIds: readonly string[]) =>
             sql`${SyncRecordEntityTable.syncId} IN (SELECT value FROM json_each(${JSON.stringify(syncIds)}))`;
 
+        const heldTransfers = sql`SELECT 1 FROM sync_pending WHERE sync_zone = ${SyncDocStoreEnum.OWN}`;
+        const isNotHeld = sql`NOT EXISTS (${heldTransfers} AND sync_id = ${SyncRecordEntityTable.syncId})`;
+        const canShare = and(eq(SyncRecordEntityTable.syncId, SYNC_SHARING_ID), sql`NOT EXISTS (${heldTransfers})`);
         const isLabel = sql`${SyncRecordEntityTable.recordType} IN (${SyncRecordTypeEnum.CATEGORY}, ${SyncRecordTypeEnum.TAG})`;
         const isGoneAccount = sql`${SyncRecordEntityTable.syncId} IN (SELECT sync_id FROM sync_record
             WHERE record_type = ${SyncRecordTypeEnum.ACCOUNT} AND instr(payload, ${`"${SYNC_UNIT.GONE}":`}) > 0)`;
@@ -81,11 +86,9 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
             Effect.forEach(
                 rows,
                 Effect.fnUntraced(function* ({ payload, syncId, ...row }) {
-                    return {
-                        ...row,
-                        name: syncId,
-                        copy: yield* Schema.decodeEffect(copyJson)(payload ?? '')
-                    } satisfies SyncStoredCopyInterface;
+                    const copy = yield* Schema.decodeEffect(copyJson)(payload ?? '');
+
+                    return { ...row, name: syncId, copy } satisfies SyncStoredCopyInterface;
                 })
             ).pipe(Effect.orDie);
 
@@ -100,6 +103,8 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
 
         const readIds = (query: string, params: readonly string[]) =>
             Effect.map(Db.unsafeRead<{ readonly syncId: string }>(query, params), rows => rows.map(({ syncId }) => syncId));
+
+        const readIdSet = (query: string, params: readonly string[]) => Effect.map(readIds(query, params), ids => new Set(ids));
 
         const findPointers = (stores: readonly SyncOwnStoreType[], parents: readonly string[]) =>
             readIds(
@@ -164,6 +169,7 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                         .flatMap(([value, stamp]) => listSyncClaims(value).map(claim => ({ syncId, claim, stamp })))
                 );
             }),
+            takeHeldTransfers: (syncIds: readonly string[]) => Effect.flatMap(pendingRepository.takeHeldTransfers(syncIds), readDocs),
             findWaiting: Effect.fn('SyncDocRepository.findWaiting')(function* (
                 limit: number,
                 failedIds: readonly string[],
@@ -174,11 +180,11 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     and(isLabel, not(isNamedForFamily)),
                     and(not(isLabel), ne(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)),
                     isLabel,
-                    ...(isEmptyArray(skippedIds) ? [eq(SyncRecordEntityTable.syncId, SYNC_SHARING_ID)] : [])
+                    ...(isEmptyArray(skippedIds) ? [canShare] : [])
                 ];
 
                 for (const condition of steps) {
-                    const rows = yield* findRows(SyncDocStoreEnum.WAITING, and(condition, not(isListed(skippedIds))), limit);
+                    const rows = yield* findRows(SyncDocStoreEnum.WAITING, and(condition, not(isListed(skippedIds)), isNotHeld), limit);
 
                     if (isNotEmptyArray(rows)) {
                         return yield* readDocs(rows);
@@ -205,14 +211,11 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     readCopies
                 ),
             findNamedIds: (person: string, member: string, syncIds: readonly string[]) =>
-                Effect.map(
-                    Db.unsafeRead<{ readonly syncId: string }>(
-                        `SELECT value AS syncId FROM json_each(?1) WHERE EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2
-                            AND sync_id >= ?3 || '/' AND sync_id < ?3 || '0' AND instr(payload, value) > 0
-                            AND json_extract(payload, '$.member') = ?4)`,
-                        [JSON.stringify(syncIds), SyncDocStoreEnum.FAMILY, person, member]
-                    ),
-                    rows => new Set(rows.map(({ syncId }) => syncId))
+                readIdSet(
+                    `SELECT value AS syncId FROM json_each(?1) WHERE EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = ?2
+                        AND sync_id >= ?3 || '/' AND sync_id < ?3 || '0' AND instr(payload, value) > 0
+                        AND json_extract(payload, '$.member') = ?4)`,
+                    [JSON.stringify(syncIds), SyncDocStoreEnum.FAMILY, person, member]
                 ),
             findAccountIds: (syncIds: readonly string[]) =>
                 isEmptyArray(syncIds)
@@ -281,18 +284,17 @@ export class SyncDocRepository extends Context.Service<SyncDocRepository>()('@bu
                     [JSON.stringify(ownStores), SyncRecordTypeEnum.ACCOUNT, JSON.stringify(accountSyncIds)]
                 ),
             findMissingIds: (syncIds: readonly string[]) =>
-                Effect.map(
-                    Db.unsafeRead<{ readonly syncId: string }>(
-                        `SELECT value AS syncId FROM json_each(?2) WHERE ${SYNC_RECORD_ORDER.map(
-                            recordType =>
-                                `NOT EXISTS (SELECT 1 FROM ${SYNC_RECORD_DEFINITIONS[recordType].parent.tableName} WHERE sync_zone = ?1 AND sync_id = value)`
-                        ).join(' AND ')}`,
-                        [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
-                    ),
-                    rows => new Set(rows.map(({ syncId }) => syncId))
+                readIdSet(
+                    `SELECT value AS syncId FROM json_each(?2) WHERE ${SYNC_RECORD_ORDER.map(
+                        recordType =>
+                            `NOT EXISTS (SELECT 1 FROM ${SYNC_RECORD_DEFINITIONS[recordType].parent.tableName} WHERE sync_zone = ?1 AND sync_id = value)`
+                    ).join(' AND ')}`,
+                    [PERSONAL_SYNC_ZONE, JSON.stringify(syncIds)]
                 )
         };
     })
 }) {
-    static readonly layer = Layer.effect(SyncDocRepository, SyncDocRepository.make).pipe(Layer.provide(SyncRecordRepository.layer));
+    static readonly layer = Layer.effect(SyncDocRepository, SyncDocRepository.make).pipe(
+        Layer.provide([SyncRecordRepository.layer, SyncPendingRepository.layer])
+    );
 }

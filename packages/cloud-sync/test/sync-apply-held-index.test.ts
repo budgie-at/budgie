@@ -188,7 +188,7 @@ const makeApplyHarness = (options: HarnessOptions) => {
                 derivedMatcherLayer,
                 passLayer,
                 Layer.mock(SyncChildApplyService, {}),
-                Layer.mock(SyncEntryApplyService, { findMergeName: () => null }),
+                Layer.mock(SyncEntryApplyService, { findMergeName: () => null, isSharedTransfer: () => false }),
                 Layer.mock(SyncMergeService, {
                     isGenerated: () => false,
                     endMerges: () => Effect.succeed([]),
