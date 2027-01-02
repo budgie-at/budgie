@@ -1,0 +1,279 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+import { convertToMicroUnits, Db } from '@budgie/contracts';
+import { RecurringRefreshService } from '@budgie/recurring';
+import { expect, it } from '@effect/vitest';
+import { format } from 'date-fns/format';
+import { getUnixTime } from 'date-fns/getUnixTime';
+import * as Duration from 'effect/Duration';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Schema from 'effect/Schema';
+import * as TestClock from 'effect/testing/TestClock';
+
+import { isDefined } from '@rnw-community/shared';
+
+import { financeQueryPortsLayer } from '../../app/src/finance-chat/layer/finance-query-ports.layer';
+import { FinanceHouseholdService } from '../../app/src/finance-chat/service/finance-household.service';
+import { compareFinanceFacts } from '../../app/src/finance-chat/utils/compare-finance-facts.util';
+import { prepareFinanceComparison } from '../../app/src/finance-chat/utils/prepare-finance-comparison.util';
+import { FinanceInsightRequest } from '../src/engine/constant/finance-insight-request.constant';
+import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
+import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
+import { FinanceToolRejectionEnum } from '../src/engine/enum/finance-tool-rejection.enum';
+import { FinanceToolset } from '../src/engine/service/finance-toolset.service';
+import { hasSupportedFinanceScenario } from '../src/engine/utils/has-supported-finance-scenario.util';
+import { normalizeFinanceToolArguments } from '../src/engine/utils/normalize-finance-tool-arguments.util';
+import { financeToolsetLayer } from '../src/tool/layer/finance-toolset.layer';
+import { FinanceChatHostConfig } from '../src/tool/service/finance-chat-host-config.service';
+
+import { seedFinanceHousehold } from './harness/finance-household';
+import { TestDbLayer } from './test-context';
+
+import type { FinanceInsightRequestType } from '../src/engine/interface/finance-insight-request.type';
+
+const toolsLayer = financeToolsetLayer.pipe(
+    Layer.provide([
+        financeQueryPortsLayer,
+        Layer.succeed(FinanceChatHostConfig, {
+            defaultInstrument: { id: 1, code: 'USD', symbol: '$' },
+            defaultDecimalPlaces: 2
+        })
+    ])
+);
+
+const compile = Effect.fnUntraced(function* () {
+    const directory = yield* Effect.acquireRelease(
+        Effect.sync(() => mkdtempSync(join(tmpdir(), 'finance-'))),
+        path => Effect.sync(() => rmSync(path, { recursive: true, force: true }))
+    );
+    const binary = join(directory, 'engine');
+    const result = spawnSync(
+        process.env['CXX'] ?? 'c++',
+        [
+            '-std=c++17',
+            '-Wall',
+            '-Wextra',
+            '-Werror',
+            process.env['BUDGIE_FINANCE_BENCH'] === '1' ? '-O2' : '-O0',
+            '-Icpp',
+            'tests/run_tool_json.cpp',
+            '-o',
+            binary
+        ],
+        { cwd: join(import.meta.dirname, '../../finance-engine'), encoding: 'utf8' }
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    return binary;
+});
+
+const calls = (today: string, symbol: string, random: (limit: number) => number) => {
+    const call = (
+        tool: string,
+        input: unknown = {},
+        question = 'Report my finances',
+        insight: FinanceInsightRequestType | null = null
+    ) => ({ tool, input, question, insight });
+    const price = random(900) + 1;
+    const target = random(2000) + 100;
+    const groups = ['CATEGORY', 'ACCOUNT', 'MERCHANT', 'TAG'];
+    const filters = ['Food', 'Travel', 'Work', 'Bank', 'Unknown', 'Market', 'Safe'];
+    const periods = ['THIS_MONTH', 'LAST_MONTH', 'THIS_YEAR', 'LAST_QUARTER', 'THIS_WEEK', { period: 'LAST_N_DAYS', days: 1 + random(90) }];
+
+    return [
+        ...Object.values(FinanceChatToolEnum).map(tool => call(tool)),
+        ...groups.map(groupBy => call('SPENDING_SUMMARY', { groupBy, period: 'THIS_YEAR' })),
+        ...filters.map(filter => call('SPENDING_SUMMARY', { filter })),
+        ...Array.from({ length: 6 }, () =>
+            call('SPENDING_SUMMARY', {
+                period: periods[random(periods.length)],
+                groupBy: groups[random(groups.length)],
+                kind: random(2) ? 'EXPENSE' : 'INCOME'
+            })
+        ),
+        call('FIND_TRANSACTIONS', { largest: true }),
+        call('FIND_TRANSACTIONS', { query: 'demo', limit: 1 + random(8) }),
+        call('BUDGET_STATUS', { budget: 'Plan' }),
+        call('BUDGET_STATUS', { budget: 'Food' }),
+        call('SPENDING_TREND', { filter: 'Food' }),
+        call('COMPARE_PERIODS', { filter: 'Food' }),
+        call('MONEY_CHECK', { price }, `Can I afford ${symbol}${price}?`),
+        call('MONEY_CHECK', { price }, 'Can I afford 2?'),
+        call('SAVINGS_PLAN', { target, months: 7 }, `Save ${symbol}${target} in 7 months`),
+        call('SAVINGS_PLAN', { target }, `Save ${symbol}${target}`),
+        call('SPENDING_SUMMARY', { period: 'INVALID' }),
+        call('FIND_TRANSACTIONS', { largest: true, query: 'demo' }),
+        call('UNKNOWN'),
+        call('SPENDING_TREND', {}, 'History', { kind: FinanceInsightKindEnum.HISTORY, today }),
+        call('SPENDING_SUMMARY', { filter: 'Food' }, 'Cut', { kind: FinanceInsightKindEnum.CUT, today, percent: 25 }),
+        ...[FinanceInsightKindEnum.CHANGE, FinanceInsightKindEnum.NOTABLE].map(kind =>
+            call('COMPARE_PERIODS', {}, 'Compare', { kind, today })
+        )
+    ];
+};
+
+const batch = Effect.fnUntraced(function* (seed: number) {
+    let state = seed;
+    const random = (limit: number) => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return Math.floor((state / 4294967296) * limit);
+    };
+    const clock = new Date(2026, 2, 19, (seed * 7) % 24, random(60), random(60));
+    const today = format(clock, 'yyyy-MM-dd');
+
+    yield* TestClock.setTime(clock.getTime());
+    const [sqlite] = yield* Db.unsafeRead<{ readonly day: string }>("SELECT date(?, 'unixepoch','localtime') AS day", [
+        getUnixTime(new Date(2026, 1, 28, 23))
+    ]);
+    expect(sqlite.day).toBe('2026-02-28');
+    yield* seedFinanceHousehold(seed, clock, random);
+    const households = yield* FinanceHouseholdService;
+    const household = yield* households.snapshot(clock, null);
+    if (seed !== 0) {
+        expect(
+            household.recurring.some(item => item.name === 'STREAMBOX'),
+            `seed ${seed} recurring detection`
+        ).toBe(true);
+    }
+    if (seed === 4) {
+        const plan = household.budgets.find(item => item.projection.main);
+        expect(plan?.projection.otherLimit).toBe(convertToMicroUnits(130));
+        expect(plan?.projection.reservations.length).toBeGreaterThan(0);
+        expect(plan?.projection.from).toBe('2026-03-12');
+        expect(household.accounts.find(item => item.name === 'Safe')?.balanceRate).toBe(0.93711);
+    }
+    const tools = yield* FinanceToolset;
+
+    return yield* Effect.forEach(
+        calls(today, household.symbol, random),
+        Effect.fnUntraced(function* ({ tool, input, question, insight }) {
+            const definition = tools.find(item => item.name === tool);
+            const args = isDefined(definition) ? normalizeFinanceToolArguments(definition.name, input) : input;
+            const context = {
+                tool,
+                clock,
+                today,
+                question,
+                insight,
+                language: null,
+                baseCurrency: household.currency,
+                baseCurrencySymbol: household.symbol,
+                direct: isDefined(insight),
+                input: { arguments: args }
+            };
+            const run = Effect.gen(function* () {
+                if (!isDefined(definition)) {
+                    return FinanceToolRejectionEnum.UNKNOWN_TOOL;
+                }
+                if (!context.direct && !hasSupportedFinanceScenario(definition.name, args, context)) {
+                    return FinanceToolRejectionEnum.UNSUPPORTED_SCENARIO;
+                }
+
+                return yield* definition.run(args).pipe(
+                    Effect.provideService(FinanceInsightRequest, insight),
+                    Effect.catchTag('SchemaError', () => Effect.succeed(FinanceToolRejectionEnum.INVALID_ARGUMENTS))
+                );
+            });
+            const comparison = prepareFinanceComparison({ ...context, result: yield* run }, household);
+
+            return { seed, ...comparison };
+        })
+    );
+});
+
+const measure = Effect.fnUntraced(function* (binary: string) {
+    const clock = new Date(2026, 2, 19, 21);
+    const households = yield* FinanceHouseholdService;
+
+    yield* Db.unsafeRead("INSERT INTO accounts(id,title,title_search,type,nature,instrument_id) VALUES(1,'Bank','bank','BANK','ASSET',1)");
+    yield* Db.unsafeRead(`WITH RECURSIVE ids(id) AS (SELECT 1 UNION ALL SELECT id+1 FROM ids WHERE id<20000)
+        INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) SELECT id,'EXPENSE','Market',1773500000-id,1,1 FROM ids`);
+    yield* Db.unsafeRead(
+        "INSERT INTO transaction_entries(type,account_id,transaction_id,amount) SELECT 'CREDIT',1,id,3425000 FROM transactions"
+    );
+    const [elapsed, household] = yield* Effect.timed(households.snapshot(clock, null));
+    expect(household.transactions).toHaveLength(20000);
+    const [engineTime, response] = yield* Effect.timed(
+        Effect.sync(() =>
+            spawnSync(binary, ['--batch'], {
+                input:
+                    encode({
+                        household,
+                        action: { tool: 'SPENDING_SUMMARY', arguments: { period: 'THIS_MONTH' } },
+                        context: { clock: '2026-03-19', question: 'Report', baseCurrency: household.currency }
+                    }) + '\n',
+                encoding: 'utf8'
+            })
+        )
+    );
+    expect(response.status, response.stderr).toBe(0);
+    process.stdout.write(`20,000 transactions, snapshot ${Duration.toMillis(elapsed)} ms, engine ${Duration.toMillis(engineTime)} ms\n`);
+});
+
+const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));
+const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+it.effect(
+    'matches native finance facts on seeded migrated households',
+    () =>
+        Effect.gen(function* () {
+            const binary = yield* compile();
+            const seeds = [0, 1, 2, 3, 4, 5, 6, ...(process.env['BUDGIE_FINANCE_SEEDS']?.split(',').map(Number) ?? [])];
+            const original = DatabaseSync.prototype.prepare;
+
+            yield* Effect.addFinalizer(() =>
+                Effect.sync(() => {
+                    DatabaseSync.prototype.prepare = original;
+                })
+            );
+            DatabaseSync.prototype.prepare = function (query) {
+                return original.call(this, query.replaceAll("'now'", "'2026-03-19T16:00:00Z'"));
+            };
+            if (process.env['BUDGIE_FINANCE_BENCH'] === '1') {
+                yield* measure(binary).pipe(Effect.provide([TestDbLayer, FinanceHouseholdService.layer]), TestClock.withLive);
+            }
+            const batches = yield* Effect.forEach(seeds, seed =>
+                batch(seed).pipe(
+                    Effect.provide([
+                        toolsLayer,
+                        TestDbLayer,
+                        FinanceHouseholdService.layer,
+                        RecurringRefreshService.layer,
+                        TestClock.layer()
+                    ])
+                )
+            );
+            const cases = batches.flat();
+            const successes = cases.filter(item => !('rejection' in item.expected));
+            expect(new Set(successes.map(item => item.request.action.tool)).size).toBe(Object.values(FinanceChatToolEnum).length);
+            expect(
+                new Set(successes.filter(item => 'insightScope' in item.expected).map(item => item.request.context.insight?.kind)).size
+            ).toBe(Object.values(FinanceInsightKindEnum).length);
+            const response = spawnSync(binary, ['--batch'], {
+                input: cases.map(item => encode(item.request)).join('\n') + '\n',
+                encoding: 'utf8',
+                maxBuffer: 16777216
+            });
+            expect(response.status, response.stderr).toBe(0);
+            const lines = response.stdout.trim().split('\n');
+
+            expect(lines).toHaveLength(cases.length);
+            const failures: string[] = [];
+            for (const [index, { seed, expected, request }] of cases.entries()) {
+                const actual = yield* decode(lines[index]);
+                const projected = yield* Schema.decodeUnknownEffect(Schema.JsonObject)(expected);
+                const differences = compareFinanceFacts(projected, actual, request.household);
+
+                if (differences.length > 0) {
+                    failures.push(encode({ seed, action: request.action, differences, expected, actual }));
+                }
+            }
+            expect(failures).toEqual([]);
+        }).pipe(Effect.scoped),
+    60000
+);
