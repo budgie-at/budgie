@@ -62,13 +62,9 @@ export const buildFinanceChatTable = (
 
     return {
         headers: [translate(msg`Month`), translate(msg`Expenses`), ...(showIncome ? [translate(msg`Income`)] : [])],
-        rows: months.map(({ month, expense, income }, index) => {
-            const monthLabel = formatMonth(month);
-
-            return {
-                title: index === months.length - 1 ? translate(msg`${monthLabel} (month to date)`) : monthLabel,
-                values: [formatAmount(expense, symbol), ...(showIncome ? [formatAmount(income, symbol)] : [])]
-            };
-        })
+        rows: months.map(({ month, expense, income }) => ({
+            title: formatMonth(month),
+            values: [formatAmount(expense, symbol), ...(showIncome ? [formatAmount(income, symbol)] : [])]
+        }))
     };
 };

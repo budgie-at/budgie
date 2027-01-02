@@ -797,10 +797,6 @@ msgstr "{month}, out {expenseAmount}"
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
 msgstr "{month}, out {expenseAmount}, in {incomeAmount}"
 
-#: src/finance-chat/utils/build-finance-chat-table.util.ts
-msgid "{monthLabel} (month to date)"
-msgstr "{monthLabel} (month to date)"
-
 #: src/transaction/components/statistics-trend-bars/statistics-trend-bars.tsx
 msgid "{monthLabel}: {amountLabel}"
 msgstr "{monthLabel}: {amountLabel}"

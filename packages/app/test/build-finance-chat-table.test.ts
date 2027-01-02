@@ -7,8 +7,7 @@ import type { FinanceChatTableContextInterface } from '../src/finance-chat/inter
 import type { FinanceChatVisual } from '@budgie/finance-chat';
 
 const context: FinanceChatTableContextInterface = {
-    translate: ({ message = '', values = {} }) =>
-        Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), message),
+    translate: ({ message = '' }) => message,
     formatAmount: (microUnits, symbol) => `${symbol}${microUnits}`,
     formatMonth: month => `month ${month}`,
     formatDate: date => `day ${date.getDate()}`
@@ -50,12 +49,12 @@ describe('buildFinanceChatTable', () => {
         });
     });
 
-    it('marks the unfinished month and keeps months without income', () => {
+    it('labels every month alike and keeps months without income', () => {
         expect(buildMonths(true)).toEqual({
             headers: ['Month', 'Expenses', 'Income'],
             rows: [
                 { title: 'month 2026-05', values: ['€300', '€0'] },
-                { title: 'month 2026-06 (month to date)', values: ['€120', '€500'] }
+                { title: 'month 2026-06', values: ['€120', '€500'] }
             ]
         });
     });

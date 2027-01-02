@@ -146,7 +146,7 @@ The owner asked for tables on 2 January 2027 ("teach it to render tables"). `Fin
 | `AMOUNTS`, other | Name, Amount |
 
 - Savings rows print the stored `label` and `formatted` unchanged. Other amounts show at least two decimals, even when the decimals setting hides them, so a table never rounds away a difference.
-- The unfinished month says “(month to date)”.
+- Only the stored savings label says “(month to date)”. `MONTHS` rows show the plain month, because the visual does not say where its last month ends. The answer heading states the period.
 - Names wrap and are never cut. Amounts are right-aligned with tabular digits and shrink before they would wrap.
 - At large text sizes each row stacks: the name first, then one line per column with its header. The header row is hidden.
 - A screen reader reads one row at a time with its column names, and says a negative amount in words.
