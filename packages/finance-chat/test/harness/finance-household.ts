@@ -283,7 +283,8 @@ const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, se
         'ŻÓŁĆ ŠŽ',
         'żółć šž',
         'Cafe',
-        'Cafe\u00A0'
+        'Cafe\u00A0',
+        ...(seed === 5 ? ['ТҮРКІСТАН', 'Түркістан', 'NƯỚC', 'Nước', '𐐨𐐩𐐪𐐫', 'Ꙁ Shop', 'ƏΣ', 'əς', 'AΣ\u0301B', 'aσ\u0301b'] : [])
     ].entries()) {
         yield* Db.unsafeRead(
             "INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) VALUES(?,'EXPENSE',?,?,1,1)",
@@ -291,7 +292,7 @@ const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, se
         );
         yield* Db.unsafeRead(
             "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(?,'CREDIT',1,?,1002)",
-            [70 + index, convertToMicroUnits(110 + index)]
+            [70 + index, convertToMicroUnits([5000, 3000, 5000, 3000][index - 10] ?? 110 + index)]
         );
     }
     for (const [id, refund] of [
@@ -469,6 +470,16 @@ const seedPortfolio = Effect.fnUntraced(function* (seed: number, clock: Date, ba
             "INSERT INTO bank_syncs(account_id,provider,mode,setup_balance,deleted_at) VALUES(2,'MONOBANK','BACKWARD',123000000,1)"
         );
         yield* Db.unsafeRead('UPDATE budget_sinking_funds SET funded_amount=68000000,repeat_every_months=3,due_at=?', [getUnixTime(clock)]);
+    }
+    if (seed === 5) {
+        yield* Db.unsafeRead(
+            "INSERT INTO categories(id,title,title_search,title_tags,icon) VALUES(1006,'Food & fun','food & fun','fun food,hiddenalias','Home')"
+        );
+        yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,title_tags) VALUES(4,'Art & sky','art & sky','sky art,hiddenalias')");
+        yield* Db.unsafeRead('UPDATE transaction_entries SET category_id=1006 WHERE transaction_id=80');
+        yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,title_en) VALUES(5,'Day & tea','day & tea','tea day')");
+        yield* Db.unsafeRead('INSERT INTO transaction_tags(transaction_id,tag_id) VALUES(82,4),(81,5)');
+        yield* Db.unsafeRead("UPDATE budgets SET name='ԱՄԱՌ' WHERE name='Festival'");
     }
     if (seed === 7) {
         yield* Db.unsafeRead('UPDATE transactions SET from_account_id=3 WHERE id=61');

@@ -117,7 +117,14 @@ const checkScenarios = (binary: string) => {
             'Can I afford €200-—million?',
             '€200⸺ million',
             '€200𐺭million',
-            '€200📱'
+            '€200📱',
+            '€200 million𐐨',
+            '€200 million۱',
+            'ЄЄ73 €200',
+            'ＦＦ73 €200',
+            '200֏',
+            '200ſ$',
+            '200K$'
         ],
         [LanguageEnum.DE]: [
             'Kann ich mir 1.000.000 € leisten?',
@@ -285,13 +292,15 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
         ),
         ...filters.map(filter => call('SPENDING_SUMMARY', { filter })),
         ...periods.map(period => call('SPENDING_SUMMARY', { period, groupBy: groups[random(4)] })),
-        ...['Festival', 'Future', 'Ended'].map(budget => call('BUDGET_STATUS', { budget })),
+        ...['fun food', 'sky art', 'tea day', 'hiddenalias', '𐐨𐐩𐐪𐐬'].map(filter => call('SPENDING_SUMMARY', { filter })),
+        call('FIND_TRANSACTIONS', { query: 'түркістан' }),
+        ...['Festival', 'Future', 'Ended', 'ամառ'].map(budget => call('BUDGET_STATUS', { budget })),
         ...[1, 8].map(limit => call('FIND_TRANSACTIONS', { period: range, query: 'demo', limit })),
         call('FIND_TRANSACTIONS', { query: 'MiXeD', period: range }),
         call('SPENDING_SUMMARY', { period: range, filter: 'MiXeD Markt 🛒' }),
         call('SPENDING_SUMMARY', { period: range, groupBy: 'TAG', kind: 'INCOME' }),
         call('SPENDING_SUMMARY', { period: range, filter: 'Groceries and meals' }),
-        ...['αθήνα șț ẃ', 'écor', 'Straße', 'L’Atelier', 'żółć šž'].map(filter =>
+        ...['αθήνα șț ẃ', 'écor', 'Straße', 'L’Atelier', 'żółć šž', 'түркістан', 'nước', 'shop ꙁ'].map(filter =>
             call('SPENDING_SUMMARY', { groupBy: 'MERCHANT', filter })
         ),
         call('SPENDING_SUMMARY', { period: range, filter: 'Food' }),
