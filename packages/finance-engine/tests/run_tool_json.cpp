@@ -24,6 +24,15 @@ int check_golden() {
 }
 
 int main(int argc, char **argv) {
+    if (argc == 2 && std::string(argv[1]) == "--scenario") {
+        std::string line;
+        while (std::getline(std::cin, line)) {
+            const auto request = budgie::Json::parse(line);
+            const auto context = budgie::request_context_from_json(request);
+            std::cout << budgie::ledger::supported(context, request.at("tool").sval, request.at("input")) << '\n';
+        }
+        return std::cin.eof() ? 0 : 1;
+    }
     if (argc == 2 && std::string(argv[1]) == "--batch") {
         std::string line;
         while (std::getline(std::cin, line))

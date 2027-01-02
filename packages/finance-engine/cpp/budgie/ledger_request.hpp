@@ -29,33 +29,68 @@ inline string token(string s) {
     }
     return result;
 }
-inline double parse_amount(string value) {
-    value = trim(value);
-    for (string unit : {"€", "$", "£", "₴", "¥"}) {
-        if (value.find(unit) == 0)
-            value.erase(0, unit.size());
-        else if (value.size() >= unit.size() && value.substr(value.size() - unit.size()) == unit)
-            value.resize(value.size() - unit.size());
+inline bool currency_sign(uint32_t c) {
+    return c == '$' || (c >= 0xa2 && c <= 0xa5) || (c >= 0x20a0 && c <= 0x20c0) || c == 0xe3f || c == 0xfdfc;
+}
+inline string clean_spacing(const string &value) {
+    string result;
+    size_t i = 0;
+    uint32_t cp;
+    while (utf8_next(value, i, cp))
+        utf8_append(result, is_unicode_space(cp) || (cp >= 0x2000 && cp <= 0x200a) ? ' '
+                            : cp == 0x2019                                         ? '\''
+                            : cp == 0x2212                                         ? '-'
+                                                                                   : cp);
+    return result;
+}
+inline double parse_amount(const string &value, bool currency = false) {
+    auto s = clean_spacing(value);
+    if (currency) {
+        size_t first = 0;
+        uint32_t cp;
+        if (utf8_next(s, first, cp) && currency_sign(cp))
+            s = trim(s.substr(first));
+        auto last = s.size();
+        while (last && (s[--last] & 0xc0) == 0x80) {
+        }
+        size_t end = last;
+        if (utf8_next(s, end, cp) && currency_sign(cp))
+            s = trim(s.substr(0, last));
     }
-    string clean;
-    for (size_t i = 0; i < value.size(); i++) {
-        char c = value[i];
-        if (c == ' ' || c == '\'')
-            continue;
-        if (c == '.' || c == ',') {
-            if (i > 0 && i <= 3 && value[0] != '0' && i + 4 == value.size())
-                continue;
-            if (value.find_first_of(".,", i + 1) != string::npos)
-                continue;
-            clean += '.';
-        } else if (std::isdigit((unsigned char)c) || ((c == '-' || c == '+') && !i))
-            clean += c;
-        else
+    const size_t start = !s.empty() && (s[0] == '-' || s[0] == '+');
+    auto separator = s.find_first_not_of("0123456789", start);
+    if (separator == start || s.size() == start)
+        return NAN;
+    auto digits = s.substr(0, separator);
+    if (separator != string::npos) {
+        char group = s[separator];
+        bool spaced = group == ' ' || group == '\'';
+        if (!spaced && group != '.' && group != ',')
             return NAN;
+        const auto first = separator;
+        if (separator - start <= 3 && s[start] != '0') {
+            while (separator < s.size() &&
+                   (s[separator] == group || (spaced && (s[separator] == ' ' || s[separator] == '\'')))) {
+                auto end = s.find_first_not_of("0123456789", separator + 1);
+                if ((end == string::npos ? s.size() : end) - separator != 4)
+                    break;
+                digits += s.substr(separator + 1, 3);
+                separator += 4;
+            }
+        }
+        if (separator < s.size()) {
+            if ((s[separator] != '.' && s[separator] != ',') || (first != separator && s[separator] == group) ||
+                separator + 1 == s.size() || s.find_first_not_of("0123456789", separator + 1) != string::npos)
+                return NAN;
+            digits += "." + s.substr(separator + 1);
+        }
     }
-    char *end = nullptr;
-    double d = std::strtod(clean.c_str(), &end);
-    return end != clean.c_str() && !*end && std::isfinite(d) ? d : NAN;
+    auto integer = digits;
+    if (auto pos = integer.find('.'); pos != string::npos)
+        integer.erase(pos, 1);
+    if (std::abs(std::strtod(integer.c_str(), nullptr)) > 9007199254740991.)
+        return NAN;
+    return std::strtod(digits.c_str(), nullptr);
 }
 inline Json normalize(const string &tool, const Json &input) {
     Json args = Json::object();
@@ -133,7 +168,7 @@ inline Json normalize(const string &tool, const Json &input) {
         }
     for (string key : {"price", "target", "monthly", "months"})
         if (field(args, key).is_string()) {
-            auto amount = parse_amount(args.at(key).sval);
+            auto amount = parse_amount(args.at(key).sval, key != "months");
             if (std::isfinite(amount))
                 args[key] = number(amount);
         }
@@ -144,241 +179,368 @@ inline Json normalize(const string &tool, const Json &input) {
     }
     return args;
 }
-inline bool starts_word(const string &s, const string &w) {
-    return s.find(w) == 0 &&
-           (s.size() == w.size() || (!std::isalpha((unsigned char)s[w.size()]) && (unsigned char)s[w.size()] < 128));
+inline bool letter_at(const string &s, size_t pos) {
+    uint32_t cp = 0;
+    return utf8_next(s, pos, cp) &&
+           ((cp < 128 && std::isalpha(cp)) || (cp >= 0xc0 && cp <= 0x2af && cp != 0xd7 && cp != 0xf7) ||
+            (cp >= 0x370 && cp < 0x530) || (cp >= 0x590 && cp < 0x1fff && !currency_sign(cp)) ||
+            (cp >= 0x3040 && cp <= 0x9fff));
 }
-inline bool includes_word(const string &s, const string &w) {
-    for (auto pos = s.find(w); pos != string::npos; pos = s.find(w, pos + 1))
-        if ((!pos || (!std::isalpha((unsigned char)s[pos - 1]) && (unsigned char)s[pos - 1] < 128)) &&
-            starts_word(s.substr(pos), w))
-            return true;
-    return false;
+inline bool letter_before(const string &s, size_t pos) {
+    if (!pos)
+        return false;
+    while (pos && (s[--pos] & 0xc0) == 0x80) {
+    }
+    return letter_at(s, pos);
+}
+inline bool starts_word(const string &s, const string &w) {
+    return s.compare(0, w.size(), w) == 0 && !letter_at(s, w.size());
+}
+inline bool ends_word(const string &s, const string &w) {
+    return s.size() >= w.size() && s.compare(s.size() - w.size(), w.size(), w) == 0 &&
+           !letter_before(s, s.size() - w.size());
+}
+using Terms = vector<string>;
+inline bool starts_any(const string &s, const Terms &words) {
+    return std::any_of(words.begin(), words.end(), [&](const auto &word) { return starts_word(s, word); });
+}
+inline bool ends_any(const string &s, const Terms &words) {
+    return std::any_of(words.begin(), words.end(), [&](const auto &word) { return ends_word(s, word); });
+}
+inline bool remove_phrases(string &s, const Terms &words) {
+    bool found = false;
+    for (const auto &word : words)
+        for (size_t p = 0; (p = s.find(word, p)) != string::npos; ++p)
+            if (!letter_before(s, p) && !letter_at(s, p + word.size())) {
+                s.replace(p, word.size(), " ");
+                found = true;
+            }
+    return found;
 }
 inline bool supported(const RequestContext &ctx, const string &tool, const Json &a) {
-    if (tool != "SAVINGS_PLAN" && tool != "MONEY_CHECK")
+    const bool saving = tool == "SAVINGS_PLAN";
+    if ((!saving && tool != "MONEY_CHECK") || !a.is_object())
         return true;
-    if (!a.is_object())
-        return true;
-    bool saving = tool == "SAVINGS_PLAN";
-    string q = utf8_casefold(ctx.question), base = token(ctx.baseCurrency);
-    for (size_t pos = 0; (pos = q.find("/ ", pos)) != string::npos;)
-        q.erase(pos + 1, 1);
-    auto contains = [&](std::initializer_list<string> list) {
-        for (auto &w : list)
-            if (includes_word(q, w))
-                return true;
+    const auto base = token(ctx.baseCurrency);
+    auto original = clean_spacing(ctx.question);
+    for (size_t pos = 0; (pos = original.find('/', pos)) != string::npos; ++pos) {
+        while (pos + 1 < original.size() && original[pos + 1] == ' ')
+            original.erase(pos + 1, 1);
+        if (pos && original[pos - 1] != ' ')
+            original.insert(pos++, 1, ' ');
+    }
+    const auto q = utf8_lower(original);
+    if (q.find_first_of("0123456789") == string::npos)
+        return !saving && !a.find("price");
+    if (base.size() != 3 || base.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") != string::npos)
         return false;
-    };
-    if (q.find_first_of("0123456789") != string::npos && (base.size() != 3 || contains({"per week",
-                                                                                        "per year",
-                                                                                        "per day",
-                                                                                        "every week",
-                                                                                        "every year",
-                                                                                        "each week",
-                                                                                        "each year",
-                                                                                        "per quarter",
-                                                                                        "every day",
-                                                                                        "each day",
-                                                                                        "/year",
-                                                                                        "/week",
-                                                                                        "/day",
-                                                                                        "/quarter",
-                                                                                        "daily",
-                                                                                        "weekly",
-                                                                                        "yearly",
-                                                                                        "annually",
-                                                                                        "annual",
-                                                                                        "quarterly",
-                                                                                        "fortnightly",
-                                                                                        "biweekly",
-                                                                                        "every other month",
-                                                                                        "щотижня",
-                                                                                        "щороку",
-                                                                                        "щодня",
-                                                                                        "wöchentlich",
-                                                                                        "jährlich",
-                                                                                        "täglich",
-                                                                                        "par an",
-                                                                                        "hebdomadaire",
-                                                                                        "anual",
-                                                                                        "semanal",
-                                                                                        "diario",
-                                                                                        "diaria",
-                                                                                        "trimestral",
-                                                                                        "anualmente",
-                                                                                        "por semana",
-                                                                                        "a la semana",
-                                                                                        "al año",
-                                                                                        "par semaine",
-                                                                                        "par jour",
-                                                                                        "trimestriel",
-                                                                                        "annuel",
-                                                                                        "quotidien",
-                                                                                        "на тиждень",
-                                                                                        "на рік",
-                                                                                        "на день",
-                                                                                        "щокварталу",
-                                                                                        "щотижневий",
-                                                                                        "щорічний",
-                                                                                        "щоденний",
-                                                                                        "щоквартальний",
-                                                                                        "pro woche",
-                                                                                        "pro quartal",
-                                                                                        "pro jahr",
-                                                                                        "tägliche",
-                                                                                        "jährliche",
-                                                                                        "vierteljährliche",
-                                                                                        "wöchentliche"})))
+    static const Terms months = {"month",  "months",  "monat", "monate", "monaten", "місяць",
+                                 "місяці", "місяців", "mois",  "mes",    "meses"};
+    static const Terms monthly = {
+        "a month",     "per month",      "each month", "every month",   "monthly",     "/month",      "im monat",
+        "pro monat",   "jeden monat",    "monatlich",  "monatliche",    "monatlichen", "monatlichem", "monatlicher",
+        "monatliches", "/monat",         "на місяць",  "щомісяця",      "щомісячний",  "щомісячна",   "щомісячні",
+        "щомісячно",   "кожного місяця", "/місяць",    "/міс",          "par mois",    "chaque mois", "mensuel",
+        "mensuels",    "mensuelle",      "mensuelles", "mensuellement", "/mois",       "al mes",      "por mes",
+        "cada mes",    "mensual",        "mensuales",  "mensualmente",  "/mes"};
+    static const Terms money = {"afford",     "cost",      "costs",      "price",  "save",      "saving",    "target",
+                                "leisten",    "kostet",    "preis",      "sparen", "sparziel",  "дозволити", "коштує",
+                                "ціна",       "заощадити", "накопичити", "payer",  "permettre", "prix",      "épargner",
+                                "économiser", "permitir",  "permitirme", "cuesta", "precio",    "ahorrar"};
+    static const Terms scale = {"k",         "m",         "b",          "bn",      "mn",       "mm",        "mln",
+                                "mill",      "thousand",  "thousands",  "million", "millions", "billion",   "billions",
+                                "trillion",  "trillions", "grand",      "tsd",     "mio",      "mrd",       "tausend",
+                                "millionen", "milliarde", "milliarden", "к",       "тис",      "тисяч",     "тисяча",
+                                "тисячі",    "млн",       "млрд",       "мільйон", "мільйони", "мільйонів", "мільярд",
+                                "мільярди",  "мільярдів", "md",         "mds",     "mille",    "milliard",  "milliards",
+                                "mil",       "millón",    "millones",   "billón",  "billones"};
+    static const Terms terms = {"for",  "over", "für",     "über", "на",   "протягом", "упродовж", "впродовж",
+                                "pour", "sur",  "pendant", "a",    "para", "por",      "durante",  "a lo largo de"};
+    static const Terms periods = {
+        "year",      "years",     "week",       "weeks",    "day",   "days",   "quarter", "quarters", "yr",
+        "wk",        "jahr",      "jahre",      "jahren",   "woche", "wochen", "tag",     "tage",     "tagen",
+        "quartal",   "quartale",  "quartalen",  "quartals", "рік",   "роки",   "років",   "року",     "тиждень",
+        "тижні",     "тижнів",    "тижня",      "день",     "дні",   "днів",   "дня",     "квартал",  "квартали",
+        "кварталів", "кварталу",  "un an",      "ans",      "année", "années", "semaine", "semaines", "jour",
+        "jours",     "trimestre", "trimestres", "año",      "años",  "semana", "semanas", "día",      "días"};
+    static const Terms rates = {"per", "pro", "je", "im", "am", "in der", "на", "за", "par", "al", "a la", "por"};
+    static const Terms intervals = {"every",  "each",     "alle",       "jede",   "jeden",   "jedem",
+                                    "jedes",  "кожні",    "кожних",     "кожен",  "кожного", "кожний",
+                                    "раз на", "tous les", "toutes les", "chaque", "cada"};
+    static const Terms recurrence = {"daily",
+                                     "weekly",
+                                     "biweekly",
+                                     "bi-weekly",
+                                     "fortnightly",
+                                     "yearly",
+                                     "annual",
+                                     "annually",
+                                     "per annum",
+                                     "quarterly",
+                                     "quartalsweise",
+                                     "щодня",
+                                     "щотижня",
+                                     "щороку",
+                                     "щорічно",
+                                     "щокварталу",
+                                     "par an",
+                                     "chaque an",
+                                     "/an",
+                                     "hebdomadaire",
+                                     "hebdomadaires",
+                                     "annuel",
+                                     "annuels",
+                                     "annuelle",
+                                     "annuelles",
+                                     "annuellement",
+                                     "trimestriel",
+                                     "trimestriels",
+                                     "trimestrielle",
+                                     "trimestrielles",
+                                     "trimestriellement",
+                                     "quotidien",
+                                     "quotidiens",
+                                     "quotidienne",
+                                     "quotidiennes",
+                                     "quotidiennement",
+                                     "un mois sur deux",
+                                     "diario",
+                                     "diaria",
+                                     "diarios",
+                                     "diarias",
+                                     "diariamente",
+                                     "semanal",
+                                     "semanales",
+                                     "semanalmente",
+                                     "anual",
+                                     "anuales",
+                                     "anualmente",
+                                     "trimestral",
+                                     "trimestrales",
+                                     "trimestralmente",
+                                     "mes por medio",
+                                     "un mes sí y otro no"};
+    static const Terms foreign = {
+        "canadian",     "australian",   "new zealand",    "hong kong",   "singapore", "taiwanese",   "egyptian",
+        "lebanese",     "syrian",       "sudanese",       "cfa",         "kanadisch", "australisch", "neuseeländisch",
+        "hongkong",     "singapur",     "ägyptisch",      "libanesisch", "syrisch",   "sudanesisch", "канад",
+        "австралі",     "новозеланд",   "нової зеландії", "гонконг",     "сінгапур",  "тайван",      "єгип",
+        "ліван",        "сирій",        "сирії",          "судан",       "canadien",  "australien",  "néo-zélandais",
+        "de hong kong", "de singapour", "taïwanais",      "égyptien",    "libanais",  "syrien",      "soudanais",
+        "canadiense",   "neozeland",    "taiwanés",       "egipci",      "libanés",   "siri",        "sudanes"};
+    string rest = q;
+    if (remove_phrases(rest, recurrence))
         return false;
-    if (saving && contains({"year", "years",  "weeks", "week",     "day",   "days",   "quarter", "quarters", "yr",
-                            "wk",   "роки",   "рік",   "років",    "днів",  "тижнів", "jahre",   "jahr",     "jahren",
-                            "tage", "wochen", "ans",   "semaines", "jours", "años",   "semanas", "días"}))
-        return false;
-    map<string, string> units = {{"€", "EUR"},       {"$", "USD"},       {"us$", "USD"},     {"ca$", "CAD"},
-                                 {"£", "GBP"},       {"₴", "UAH"},       {"грн", "UAH"},     {"¥", "JPY"},
-                                 {"dollar", "USD"},  {"dollars", "USD"}, {"buck", "USD"},    {"bucks", "USD"},
-                                 {"pound", "GBP"},   {"pounds", "GBP"},  {"euro", "EUR"},    {"euros", "EUR"},
-                                 {"євро", "EUR"},    {"гривень", "UAH"}, {"гривні", "UAH"},  {"доларів", "USD"},
-                                 {"franken", "CHF"}, {"dólares", "USD"}, {"dolares", "USD"}, {"libras", "GBP"},
-                                 {"yen", "JPY"},     {"yens", "JPY"},    {"гривня", "UAH"},  {"гривню", "UAH"},
-                                 {"долари", "USD"},  {"долар", "USD"},   {"єни", "JPY"},     {"фунтів", "GBP"}};
-    for (string code : {"USD", "EUR", "GBP", "JPY", "UAH", "CAD", "AUD", "CHF", "PLN", "CNY", "INR", "NZD", "SEK",
-                        "CZK", "MXN", base.c_str()})
-        units[utf8_casefold(code)] = code;
-    if (!ctx.baseCurrencySymbol.empty())
-        units[utf8_casefold(ctx.baseCurrencySymbol)] = base;
-    vector<string> monthly = {"a month",   "per month",   "each month",  "every month", "monthly",   "/month",
-                              "pro monat", "im monat",    "jeden monat", "monatlich",   "на місяць", "щомісяця",
-                              "par mois",  "chaque mois", "al mes",      "por mes",     "cada mes",  "mensual",
-                              "mensuel",   "mensuelle",   "monatliche",  "щомісячний",  "/monat",    "/місяць",
-                              "/міс",      "/mois",       "/mes"};
-    auto at_edge = [](const string &text, const string &word, bool before) {
-        if (before)
-            return text.size() >= word.size() && text.substr(text.size() - word.size()) == word;
-        return starts_word(text, word);
+    for (size_t i = 0; i < q.size(); ++i) {
+        if (letter_before(q, i) || !letter_at(q, i))
+            continue;
+        auto after = q.substr(i);
+        for (auto prefix : {"jährlich", "vierteljährlich", "wöchentlich", "täglich", "щоденн", "щотижнев", "щорічн",
+                            "щоквартальн", "квартальн"})
+            if (after.find(prefix) == 0)
+                return false;
+        bool duration = starts_any(after, periods);
+        if (!duration && !starts_any(after, months))
+            continue;
+        auto before = trim(q.substr(0, i));
+        if (duration && (saving || ends_any(before, rates) || ends_any(before, intervals) || ends_word(before, "/")))
+            return false;
+        if (!saving &&
+            starts_any(after, {"year", "years", "week", "weeks", "day", "days", "quarter", "quarters", "yr", "wk"}) &&
+            ends_word(before, "a") && before.find_first_of("0123456789") != string::npos)
+            return false;
+        if (!before.empty() && before.back() == '.')
+            before.pop_back();
+        auto space = before.rfind(' ');
+        if (space != string::npos) {
+            auto word = before.substr(space + 1);
+            auto earlier = trim(before.substr(0, space));
+            if (ends_any(earlier, intervals) && (letter_at(word, 0) || std::isdigit((unsigned char)word[0])))
+                return false;
+            if (!saving && !duration && ends_any(earlier, terms) &&
+                word.find_first_not_of("0123456789") == string::npos)
+                return false;
+        }
+    }
+    const bool phrase = remove_phrases(rest, monthly);
+    static const std::set<string> codes = {
+        "UAH", "USD", "EUR", "GBP", "JPY", "CHF", "CNY", "AED", "AFN", "ALL", "AMD", "AOA", "ARS", "AUD", "AZN",
+        "BDT", "BGN", "BHD", "BIF", "BND", "BOB", "BRL", "BWP", "BYN", "CAD", "CDF", "CLP", "COP", "CRC", "CUP",
+        "CZK", "DJF", "DKK", "DOP", "DZD", "EGP", "ETB", "GEL", "GHS", "GMD", "GNF", "HKD", "HRK", "HUF", "IDR",
+        "ILS", "INR", "IQD", "IRR", "ISK", "JOD", "KES", "KGS", "KHR", "KPW", "KRW", "KWD", "KZT", "LAK", "LBP",
+        "LKR", "LYD", "MAD", "MDL", "MGA", "MKD", "MNT", "MRO", "MUR", "MVR", "MWK", "MXN", "MYR", "MZN", "NAD",
+        "NGN", "NIO", "NOK", "NPR", "NZD", "OMR", "PEN", "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD", "SAR",
+        "SCR", "SDG", "SEK", "SGD", "SLL", "SOS", "SRD", "SYP", "SZL", "THB", "TJS", "TMT", "TND", "TRY", "TWD",
+        "TZS", "UGX", "UYU", "UZS", "VEF", "VND", "XAF", "XDR", "XOF", "YER", "ZAR", "ZMK"};
+    static const map<string, string> nouns = {
+        {"dollar", "USD"}, {"dollars", "USD"}, {"buck", "USD"},    {"bucks", "USD"},  {"pound", "GBP"},
+        {"pounds", "GBP"}, {"yen", "JPY"},     {"franken", "CHF"}, {"pfund", "GBP"},  {"долар", "USD"},
+        {"долари", "USD"}, {"доларів", "USD"}, {"гривня", "UAH"},  {"гривні", "UAH"}, {"гривень", "UAH"},
+        {"гривню", "UAH"}, {"фунт", "GBP"},    {"фунти", "GBP"},   {"фунтів", "GBP"}, {"єна", "JPY"},
+        {"єни", "JPY"},    {"єн", "JPY"},      {"yens", "JPY"},    {"dólar", "USD"},  {"dólares", "USD"},
+        {"dolar", "USD"},  {"dolares", "USD"}, {"libra", "GBP"},   {"libras", "GBP"}, {"yenes", "JPY"}};
+    auto units = nouns;
+    units.insert({{"€", "EUR"},
+                  {"$", "USD"},
+                  {"us$", "USD"},
+                  {"ca$", "CAD"},
+                  {"£", "GBP"},
+                  {"₴", "UAH"},
+                  {"грн", "UAH"},
+                  {"¥", "JPY"},
+                  {"euro", "EUR"},
+                  {"euros", "EUR"},
+                  {"євро", "EUR"}});
+    if (!ctx.baseCurrencySymbol.empty() && !codes.count(token(ctx.baseCurrencySymbol)))
+        units[utf8_lower(trim(ctx.baseCurrencySymbol))] = base;
+    auto match_unit = [&](const string &text, bool before) {
+        string match;
+        const auto lower = utf8_lower(text);
+        auto consider = [&](const string &unit) {
+            if (unit.size() > match.size() && (before ? ends_word(lower, unit) : starts_word(lower, unit)))
+                match = unit;
+        };
+        for (auto &[unit, code] : units)
+            consider(unit);
+        if (text.size() >= 3) {
+            auto code = text.substr(before ? text.size() - 3 : 0, 3);
+            if (codes.count(token(code)))
+                consider(utf8_lower(code));
+        }
+        auto end = before ? text.size() : std::min<size_t>(text.size(), 7);
+        auto first = before && end > 7 ? end - 7 : 0;
+        for (auto start = first; start < end; start++) {
+            size_t pos = start;
+            uint32_t cp;
+            while (pos < end && pos - start < 3 && std::isalpha((unsigned char)text[pos]))
+                ++pos;
+            if (utf8_next(text, pos, cp) && currency_sign(cp) &&
+                (before ? pos == end && !letter_before(text, start) : !start)) {
+                auto unit = utf8_lower(text.substr(start, pos - start));
+                if (unit.size() > match.size())
+                    match = unit;
+            }
+        }
+        return match;
     };
     map<string, double> values;
-    size_t count = 0;
-    for (size_t i = 0; i < q.size();) {
-        if (!std::isdigit((unsigned char)q[i])) {
+    for (size_t i = 0; i < original.size();) {
+        auto digit = [&](size_t pos) { return pos < original.size() && std::isdigit((unsigned char)original[pos]); };
+        if (!digit(i)) {
             ++i;
             continue;
         }
         size_t start = i++;
-        while (i < q.size()) {
-            if (std::isdigit((unsigned char)q[i])) {
-                ++i;
-                continue;
-            }
-            if ((q[i] == '.' || q[i] == ',' || q[i] == '\'' ||
-                 (q[i] == ' ' && i + 3 < q.size() && std::isdigit((unsigned char)q[i + 2]) &&
-                  std::isdigit((unsigned char)q[i + 3]))) &&
-                i + 1 < q.size() && std::isdigit((unsigned char)q[i + 1])) {
-                ++i;
-                continue;
-            }
-            break;
-        }
-        double value = parse_amount(q.substr(start, i - start));
-        string before = trim(q.substr(0, start)), after = trim(q.substr(i)), prefix, suffix;
-        for (auto &[unit, code] : units) {
-            if (unit.size() > prefix.size() && at_edge(before, unit, true))
-                prefix = unit;
-            if (unit.size() > suffix.size() && at_edge(after, unit, false))
-                suffix = unit;
-        }
-        if (prefix.empty() && suffix.empty() && start >= 2 && start <= ctx.question.size()) {
+        while (i < original.size() &&
+               (digit(i) || (digit(i + 1) && (original[i] == ',' || original[i] == '.' || original[i] == '\'' ||
+                                              (original[i] == ' ' && digit(i + 2) && digit(i + 3) && !digit(i + 4))))))
+            ++i;
+        const auto value = parse_amount(original.substr(start, i - start));
+        auto left = original.substr(0, start);
+        auto right = original.substr(i);
+        auto prefix = match_unit(trim(left), true), suffix = match_unit(trim(right), false);
+        if (prefix.empty() && suffix.empty()) {
             size_t p = start;
-            while (p > 0 && std::isupper((unsigned char)ctx.question[p - 1]))
+            while (p && std::isupper((unsigned char)original[p - 1]))
                 --p;
-            if (start - p >= 2 && (p == 0 || !std::isalnum((unsigned char)ctx.question[p - 1])))
+            if (start - p >= 2 && !letter_before(original, p) && !(p && digit(p - 1)))
                 continue;
         }
-        if (!prefix.empty() && !suffix.empty())
+        if (!prefix.empty() && !suffix.empty() &&
+            !(trim(right).compare(0, suffix.size(), suffix) == 0 &&
+              (suffix == "pen" || suffix == "gel" || suffix == "all" || suffix == "cup")))
             return false;
-        string unit = prefix + suffix;
-        if (!unit.empty() && units[unit] != base)
+        if (!prefix.empty())
+            left.resize(left.find_last_not_of(' ') + 1 - prefix.size());
+        if (!suffix.empty())
+            right = trim(right).substr(suffix.size());
+        const auto unit = prefix.empty() ? suffix : prefix;
+        auto before = utf8_lower(trim(left)), after = utf8_lower(trim(right));
+        if (!std::isfinite(value) || (!left.empty() && (left.back() == '.' || left.back() == ',')) ||
+            (!after.empty() && after[0] == '%'))
             return false;
-        bool punctuation =
-            start > prefix.size() && (q[start - prefix.size() - 1] == '.' || q[start - prefix.size() - 1] == ',');
-        before = trim(before.substr(0, before.size() - prefix.size()));
-        bool dash = before.size() >= 2 && before.substr(before.size() - 2) == " -";
-        after = trim(after.substr(suffix.size()));
-        bool separator = dash && start > prefix.size() && q[start - prefix.size() - 1] == ' ' && before.size() > 2 &&
-                         std::isalpha((unsigned char)before[before.size() - 3]);
-        if (!std::isfinite(value) || punctuation ||
-            (!before.empty() && !separator && string("-+").find(before.back()) != string::npos) ||
-            at_edge(before, "−", true) || after.find('%') == 0)
-            return false;
-        if (!saving && (starts_word(after, "a week") || starts_word(after, "a year") || starts_word(after, "a day")))
-            return false;
-        for (string qualifier : {"canad", "australian", "new zealand", "hong kong", "singapore", "egyptian", "egipci",
-                                 "канад", "австралі", "cfa"})
-            if (after.find(qualifier) == 0)
-                return false;
-        if (after.size() >= 3 && i < ctx.question.size()) {
-            auto rest = trim(ctx.question.substr(i));
-            if (!suffix.empty() && rest.size() >= suffix.size())
-                rest = trim(rest.substr(suffix.size()));
-            if (!rest.empty() && rest[0] == '(')
-                rest.erase(0, 1);
-            if (rest.size() >= 3 && (rest.size() == 3 || !std::isalpha((unsigned char)rest[3])) &&
-                std::all_of(rest.begin(), rest.begin() + 3, [](unsigned char c) { return std::isupper(c); }) &&
-                rest.substr(0, 3) != base)
+        if (!before.empty() && (before.back() == '+' || before.back() == '-')) {
+            if (before.size() < 3 || before.back() != '-' || before[before.size() - 2] != ' ' ||
+                !letter_before(before, before.size() - 2) || left.back() != ' ' ||
+                ends_any(trim(before.substr(0, before.size() - 1)), money))
                 return false;
         }
-        if (!after.empty() && after[0] == '-')
-            after = trim(after.substr(1));
-        for (string word : {"k", "m", "b", "thousand", "million", "billion", "grand", "thousands", "millions", "тис",
-                            "млн", "mil", "mille"})
-            if (starts_word(after, word))
+        auto scaleText = after;
+        for (string dash : {"-", "–", "—", "‑", "‐"})
+            if (scaleText.find(dash) == 0)
+                scaleText = trim(scaleText.substr(dash.size()));
+        if (starts_any(scaleText, scale))
+            return false;
+        if (!unit.empty()) {
+            if ((units.count(unit) ? units.at(unit) : token(unit)) != base)
                 return false;
-        bool months = false, per = false;
-        for (string word :
-             {"months", "month", "monat", "monate", "monaten", "місяців", "місяць", "місяці", "mois", "mes", "meses"})
-            if (unit.empty() && starts_word(after, word))
-                months = true;
-        for (auto &w : monthly)
-            if (at_edge(before, w, true) || at_edge(after, w, false))
-                per = true;
-        if (months && !saving)
-            for (string term : {"for", "over", "für", "über", "протягом", "на", "pendant", "sur", "durante", "por", "a",
-                                "every", "each", "кожні", "раз на"})
-                if (at_edge(before, term, true))
-                    return false;
-        if (!months && unit.empty()) {
-            bool money = false;
-            for (string word : {"afford", "cost", "costs", "save", "saving", "target", "price", "sparen", "preis",
-                                "заощадити", "накопичити", "ahorrar", "épargner"})
-                money |= at_edge(before, word, true);
-            if (!money || (!per && after.find_first_not_of("?.!") != string::npos))
+            auto qualified = trim(right);
+            if (!qualified.empty() && qualified[0] == '(')
+                qualified.erase(0, 1);
+            auto code = qualified.substr(0, 3);
+            if (codes.count(code) && code != base && !letter_at(qualified, 3))
+                return false;
+            if (nouns.count(unit) && (suffix.empty() || std::any_of(foreign.begin(), foreign.end(),
+                                                                    [&](const auto &w) { return after.find(w) == 0; })))
                 return false;
         }
-        string key = months ? "months" : per ? "monthly" : "amount";
-        if (values.count(key))
+        bool count = unit.empty() && starts_any(after, months);
+        if (!unit.empty() || count ||
+            (ends_any(before, money) &&
+             (starts_any(after, monthly) || after.find_first_not_of("?.!") == string::npos))) {
+            string key = count                                                       ? "months"
+                         : (starts_any(after, monthly) || ends_any(before, monthly)) ? "monthly"
+                                                                                     : "amount";
+            if (values.count(key))
+                return false;
+            values[key] = value;
+        } else
             return false;
-        values[key] = value;
-        ++count;
     }
-    bool phrase = false;
-    for (auto &w : monthly)
-        phrase |= includes_word(q, w);
-    if (phrase && count == 1 && values.count("amount")) {
-        values["monthly"] = values["amount"];
+    if (phrase && values.size() == 1 && values.count("amount")) {
+        values["monthly"] = values.at("amount");
         values.erase("amount");
     }
-    if (count && phrase && !values.count("monthly") && (!saving || !values.count("months")))
+    if (phrase && !values.count("monthly") && (!saving || !values.count("months")))
         return false;
-    auto same = [&](string key, string value) {
+    auto same = [&](const string &key, const string &value) {
         return values.count(value) ? field(a, key).is_number() && a.at(key).dval == values[value] : !a.find(key);
     };
     if (!saving)
-        return values.count("monthly") ? count == 1 && !a.find("price") : same("price", "amount");
-    if (!values.count("months") &&
-        contains({"by", "before", "next month", "bis", "avant", "hasta", "до", "para agosto", "para el próximo mes"}) &&
-        !contains({"by saving", "by putting away", "how many months", "bis ich", "bis wir"}))
-        return false;
+        return values.count("monthly") ? values.size() == 1 && !a.find("price") : same("price", "amount");
+    if (!values.count("months")) {
+        remove_phrases(rest, {"how many months", "what month", "by saving", "by putting away", "wie viele monate",
+                              "wie vielen monaten", "скільки місяців", "combien de mois", "cuántos meses"});
+        for (string when : {"until ", "before "})
+            for (string who : {"i", "we"})
+                for (string verb : {"'ve saved", " have", " reach", " save", " can save"})
+                    remove_phrases(rest, {when + who + verb});
+        for (string term : {"bis ich ", "bis wir "}) {
+            auto pos = rest.find(term);
+            if (pos != string::npos) {
+                size_t index = pos + term.size();
+                uint32_t cp;
+                if (utf8_next(rest, index, cp) && (currency_sign(cp) || (cp >= '0' && cp <= '9')))
+                    rest.erase(pos, term.size());
+            }
+        }
+        if (remove_phrases(rest, months) ||
+            remove_phrases(rest, {"by", "before", "until", "next month", "bis", "до", "avant", "d'ici", "jusqu'à",
+                                  "jusqu'en", "hasta", "antes de"}))
+            return false;
+        for (auto p = rest.find("para "); p != string::npos; p = rest.find("para ", p + 1)) {
+            auto when = rest.substr(p + 5);
+            if (when.find("el ") == 0 || when.find("la ") == 0)
+                when.erase(0, 3);
+            if (!letter_before(rest, p) &&
+                ((!when.empty() && std::isdigit((unsigned char)when.front())) ||
+                 starts_any(when, {"enero",  "febrero",   "marzo",      "abril",   "mayo",      "junio",
+                                   "julio",  "agosto",    "septiembre", "octubre", "noviembre", "diciembre",
+                                   "fin de", "final de",  "finales de", "mañana",  "hoy",       "lunes",
+                                   "martes", "miércoles", "jueves",     "viernes", "sábado",    "domingo"})))
+                return false;
+        }
+    }
     return values.count("amount") && same("target", "amount") && same("monthly", "monthly") && same("months", "months");
 }
 }

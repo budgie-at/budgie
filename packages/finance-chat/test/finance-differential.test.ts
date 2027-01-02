@@ -88,6 +88,31 @@ const compile = Effect.fnUntraced(function* (benchmark: boolean) {
     return { binary, exit: Effect.promise(() => compilation.exited) };
 });
 
+const checkScenarios = (binary:string) => {
+    const questions:Record<LanguageEnum,readonly string[]>={
+        [LanguageEnum.EN]: ['Can I afford €1,000,000?', 'Can I afford 200?', 'I’m buying a PS5 for €200', '€200 every 2 weeks', '€200k', '200 Canadian dollars', '€200 for 12 months', '€200 per month', 'Save €200 by Friday', 'Save €200 in 12 months', 'How long until I’ve saved €200?', '€200 GEL', '€200 gel', '€1,000,000.50','€1,00,000','€200 — million','€200📱'],
+        [LanguageEnum.DE]: ['Kann ich mir 1.000.000 € leisten?', 'Preis 200?', 'Kostet 200?', '200 € alle 2 Wochen', '200 € täglich', '200 Mio. €', '200 Franken', '200 € im Monat', '200 € bis Mai sparen', '200 € in 12 Monaten sparen', 'Wie lange bis ich 200 € habe?', '200 € über 12 Monate'],
+        [LanguageEnum.UK]: ['Чи можу я дозволити собі 1 000 000 €?', 'Ціна 200?', 'Коштує 200?', '200 € кожні 2 тижні', '200 € щокварталу', '€200 тис.', '200 гривень', '200 € щомісяця','Накопичити 200 € до серпня', 'Накопичити 200 € за 12 місяців', 'Скільки місяців потрібно, щоб накопичити 200 €?', 'Платити 200 € протягом 12 місяців'],
+        [LanguageEnum.FR]: ['Puis-je payer 1 000 000 € ?', 'Payer 200 ?', 'J’aimerais un PS5 à 200 €', '200 € toutes les 2 semaines', '200 € par an', '€200 millions', '200 dollars canadiens', '200 € par mois', 'Épargner 200 € d’ici mai', 'Épargner 200 € en 12 mois', 'Combien de mois pour épargner 200 € ?', '200 € sur 12 mois'],
+        [LanguageEnum.ES]: ['¿Puedo pagar 1.000.000 €?', 'Precio 200?', 'Cuesta 200?', '200 € cada 2 semanas', '200 € trimestralmente', '€200 millones', '200 libras egipcias', '200 € al mes', 'Ahorrar 200 € para el lunes', 'Ahorrar 200 € en 12 meses', '¿Cuántos meses para ahorrar 200 €?', '200 € durante 12 meses']
+    };
+    const cases=Object.values(questions).flat().flatMap(question=>{
+        const amount=question.includes('000')?question.endsWith('.50')?1000000.5:1000000:200;
+        const ask={question,baseCurrency:'EUR',baseCurrencySymbol:'€',clock:'2026-03-19'};
+        return [
+            {tool:FinanceChatToolEnum.MONEY_CHECK,input:{price:amount}},
+            {tool:FinanceChatToolEnum.MONEY_CHECK,input:{}},
+            {tool:FinanceChatToolEnum.SAVINGS_PLAN,input:{target:amount}},
+            {tool:FinanceChatToolEnum.SAVINGS_PLAN,input:{target:amount,months:12}}
+        ].map(request=>({...request,...ask}));
+    });
+    const output=spawnSync(binary,['--scenario'],{input:cases.map(item=>encode(item)).join('\n')+'\n',encoding:'utf8'});
+    expect(output.status).toBe(0);
+    const answers=output.stdout.trim().split('\n');
+    expect(answers).toHaveLength(cases.length);
+    expect(cases.flatMap((item,index)=>Number(hasSupportedFinanceScenario(item.tool,item.input,item))===Number(answers[index])?[]:[index])).toEqual([]);
+};
+
 const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit: number) => number) => {
     const call = (
         tool: string,
@@ -330,6 +355,7 @@ it.effect(
                 )
             );
             expect(yield* exit).toBe(0);
+            checkScenarios(binary);
             if (benchmark === 1) {
                 yield* measure(binary).pipe(Effect.provide([TestDbLayer, FinanceHouseholdService.layer, RecurringRefreshService.layer]), TestClock.withLive);
             }
