@@ -215,7 +215,9 @@ describe('Savings evidence and follow-ups', () => {
                 expenseOperatedAt: juneAt(13),
                 refundDelaySeconds: 2 * 86_400
             });
-            expect(yield* consolidation.consolidate(null)).toMatchObject({ consolidated: 1 });
+            const consolidationResult = yield* consolidation.consolidate(null);
+
+            expect(consolidationResult).toMatchObject({ consolidated: 1 });
 
             const answer = yield* ask('What stood out in my spending this month?', today);
 

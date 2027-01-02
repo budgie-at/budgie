@@ -48,7 +48,9 @@ layer(TestDbLayer)('FinanceChatService events', it => {
         Effect.gen(function* () {
             const tool = makeFinanceToolDefinition(FinanceChatToolEnum.SPENDING_TREND, 'Trend', Schema.Struct({}), () =>
                 Effect.gen(function* () {
-                    expect(yield* FinanceInsightRequest).toEqual({ kind: FinanceInsightKindEnum.HISTORY, today: ASK_INPUT.today });
+                    const insightRequest = yield* FinanceInsightRequest;
+
+                    expect(insightRequest).toEqual({ kind: FinanceInsightKindEnum.HISTORY, today: ASK_INPUT.today });
 
                     return makeResult();
                 })
@@ -61,7 +63,9 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 { type: FinanceChatEventEnum.TOOL_STARTED, tool: tool.name, insightKind: FinanceInsightKindEnum.HISTORY },
                 { type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text: FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN] }
             ]);
-            expect(yield* FinanceInsightRequest).toBeNull();
+            const outerRequest = yield* FinanceInsightRequest;
+
+            expect(outerRequest).toBeNull();
         })
     );
 

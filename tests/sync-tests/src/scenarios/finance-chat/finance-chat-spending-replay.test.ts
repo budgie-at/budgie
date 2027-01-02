@@ -260,7 +260,9 @@ describe('Ask Budgie spending replay', () => {
                         return yield* Effect.die('Expected a direct savings comparison');
                     }
 
-                    expect(yield* Ref.get(calls)).toBe(0);
+                    const modelCalls = yield* Ref.get(calls);
+
+                    expect(modelCalls).toBe(0);
 
                     return final;
                 });

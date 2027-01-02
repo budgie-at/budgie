@@ -315,11 +315,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                         Effect.catchTag('FinanceToolArgumentsError', () => Effect.void)
                     );
 
-                    const clarify = isDefined(yield* Ref.get(rejectedScenario));
+                    const rejectedTool = yield* Ref.get(rejectedScenario);
 
                     yield* Queue.offer(
                         output,
-                        clarify
+                        isDefined(rejectedTool)
                             ? {
                                   type: FinanceChatEventEnum.ANSWER_DONE,
                                   text: scenarioClarification[language](input.baseCurrency.toUpperCase()),
