@@ -176,7 +176,23 @@ describe('offline savings questions', () => {
         'How much did my spending decrease in May?',
         'How long will my savings last if I spend less?',
         'What if prices rise 5%?',
+        'What if I spend 50% of my income on rent?',
+        'Should I cut my budget by 10%?',
         'Are my savings more than my debt?',
+        'Why should I save more?',
+        'Why should I save money?',
+        'Why is saving money important?',
+        "Why can't I save money?",
+        'Why do I need savings?',
+        'Чому важливо заощаджувати?',
+        'Чому я не можу заощадити?',
+        'Чи варто відкладати 20% зарплати?',
+        'Warum sollte ich sparen?',
+        'Warum ist Sparen wichtig?',
+        'Pourquoi épargner ?',
+        'Pourquoi devrais-je économiser plus ?',
+        '¿Por qué debería ahorrar más?',
+        '¿Por qué no puedo ahorrar?',
         'Як я можу зменшити свої витрати?',
         'Як я можу зменшити свій борг?',
         'Чи варто мені скоротити підписки?',
@@ -237,6 +253,11 @@ describe('offline savings questions', () => {
             tool: FinanceChatToolEnum.SPENDING_SUMMARY,
             insight: { kind: FinanceInsightKindEnum.CUT, today, percent: 20 },
             parameters: { period: april, filter: 'May Flowers' }
+        });
+        expect(lookup('What if I cut spending on Austin May Festival by 20%?', [change])).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            insight: { kind: FinanceInsightKindEnum.CUT, today, percent: 20 },
+            parameters: { period: may, filter: 'Austin May Festival' }
         });
     });
 

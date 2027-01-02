@@ -23,10 +23,10 @@ import type { FinanceDirectLookupInterface } from '../interface/finance-direct-l
 
 const PATTERNS = {
     [LanguageEnum.EN]: {
-        cue: /\b(?:why .*(?:sav(?:e|ing)|savings?)|\bhow did (?:my )?savings? change\b|\bsavings? (?:is|are|was|were|have|has|did)? ?(?:down|lower|higher|drop(?:ped)?|fall|fell|fallen|declin(?:ed|ing)|decreas(?:ed|ing)|chang(?:ed|ing))|(?:compare|simulated|hypothetical) .*savings|(?:show|chart|plot|graph) .*savings .*months|unusual .*spending|(?:unusual|notable) (?:purchases?|expenses?)|stood out .*(?:spending|expenses))/iu,
+        cue: /\b(?:why (?:am i|did i|have i|do i|is|are|was|were|did my|have my) .*(?:sav(?:e|ing)|savings?).*(?:less|more|down|up|lower|higher|drop(?:ped)?|fall|fell|fallen|declin(?:ed|ing)|decreas(?:ed|ing)|increas(?:ed|ing)|chang(?:ed|ing))|\bhow did (?:my )?savings? change\b|\bsavings? (?:is|are|was|were|have|has|did)? ?(?:down|lower|higher|drop(?:ped)?|fall|fell|fallen|declin(?:ed|ing)|decreas(?:ed|ing)|chang(?:ed|ing))|(?:compare|simulated|hypothetical) .*savings|(?:show|chart|plot|graph) .*savings .*months|unusual .*spending|(?:unusual|notable) (?:purchases?|expenses?)|stood out .*(?:spending|expenses))/iu,
         scenario:
-            /(?:^(?:(?:and )?what if i |how much (?:would|could) i save if i |(?:and )?if i ).*(?:\b(?:cut|cutting|halve|halved|halving|reduce|reduced|reducing|decrease|decreased|decreasing)\b|\b(?:spend|spent) (?:half|.*(?:\bless on\b|%)))|^should i .*(?:\bhalv(?:e|ed|ing)\b|\b(?:cut|reduce|decrease)\b.*(?:\bhalf\b|%|by (?:a |an |\d|\p{Sc}|half|another)|to \d))|^(?:halve |(?:cut|reduce|decrease) .*(?:\bhalf\b|%|by |to )))/iu,
-        exclude: /\b(?:goal|account|target|plan)s?\b/iu,
+            /(?:^(?:(?:and )?what if i |how much (?:would|could) i save if i |(?:and )?if i ).*(?:\b(?:cut|cutting|halve|halved|halving|reduce|reduced|reducing|decrease|decreased|decreasing)\b|\b(?:spend|spent) (?:half\b|\d+\s*% less\b|.*?\bless on\b))|^should i .*(?:\bhalv(?:e|ed|ing)\b|\b(?:cut|reduce|decrease)\b.*(?:\bhalf\b|%|by (?:a |an |\d|\p{Sc}|half|another)|to \d))|^(?:halve |(?:cut|reduce|decrease) .*(?:\bhalf\b|%|by |to )))/iu,
+        exclude: /\b(?:goal|account|target|plan|budget)s?\b/iu,
         modifier:
             /\b(?:again|another|already|instead|also|then|still|just|only|next|last|yesterday|tomorrow|to|twice|over|before|after|this|that|those|if|income|salary|transactions?|savings|weekends?|weekdays?|weeks?|months?|years?)\b/iu,
         dependent:
@@ -38,13 +38,13 @@ const PATTERNS = {
             /^(?:(?:show|chart|plot|graph)(?: me)? )?(?:my )?(?:actual )?(?:net )?savings(?: (?:history|trend))?(?: (?:for|over|in))? ~$/iu,
         bare: /^(?:(?:show|chart|plot)(?: me)? |and |what about )?~$/iu,
         six: /(?:the )?(?:last|past) (?:six|6) months/iu,
-        date: /(?:(?:in )?@ (?:than|vs\.?|versus|and|with|to|compared (?:to|with)) (?:in )?@|in @|(?:in )?~(?: (?:than|vs\.?|versus|and|with|to|compared (?:to|with)) (?:in )?~)?)/iu,
+        date: /(?:(?:(?<!\p{L})in )?@ (?:than|vs\.?|versus|and|with|to|compared (?:to|with)) (?:(?<!\p{L})in )?@|(?<!\p{L})in @|(?:(?<!\p{L})in )?~(?: (?:than|vs\.?|versus|and|with|to|compared (?:to|with)) (?:(?<!\p{L})in )?~)?)/iu,
         cut: /^(?:(?:and )?what if i |how much (?:would|could) i save if i |and if i )(?:(?:cut|reduced?|decreased?) (?:my )?(?:spending on |expenses (?:for|on) )?(.+?)(?: spending| expenses)? (?:by #|in half|by half)|(?:spend|spent) (?:# less|half as much) on (.+)|halved? (?:my )?(?:spending on )?(.+?)(?: spending| expenses)?)$/iu
     },
     [LanguageEnum.UK]: {
-        cue: /(?:^чому .*(?:відклад|відкл|заощад|накопич|економ)|заощаджен.*(?:змін|зниз|зменш|останні)|порівняй .*заощад|незвичн.*(?:витрат|покупк)|виділя.*витрат)/iu,
+        cue: /(?:^чому (?!.*(?:важливо|потрібно|треба|варто|не можу|слід)).*(?:(?:відклад|відкл|заощад|накопич|економ).*(?:менше|більше|зменш|впал|знизил|зросл)|(?:менше|більше|зменш|впал|знизил|зросл).*(?:відклад|відкл|заощад|накопич|економ))|заощаджен.*(?:змін|зниз|зменш|останні)|порівняй .*заощад|незвичн.*(?:витрат|покупк)|виділя.*витрат)/iu,
         scenario:
-            /(?:^(?:(?:а )?що(?: буде| зміниться)?,? як(?:що)? |а якщо |скільки я заощаджу,? якщо ).*(?:скорот|скороч|зменш|уріж|витрач.*(?:вдвічі|удвічі|наполовину|%|менше на ))|^чи варто .*(?:вдвічі|удвічі|наполовину|%|третин|на \d|до \d)|^(?:скорот|зменш|уріж).*(?:вдвічі|удвічі|наполовину|%|третин|на \d|до \d))/iu,
+            /(?:^(?:(?:а )?що(?: буде| зміниться)?,? як(?:що)? |а якщо |скільки я заощаджу,? якщо ).*(?:скорот|скороч|зменш|уріж|витрач.*(?:вдвічі|удвічі|наполовину|%|менше на ))|^чи варто .*(?:скорот|скороч|зменш|уріж).*(?:вдвічі|удвічі|наполовину|%|третин|на \d|до \d)|^(?:скорот|зменш|уріж).*(?:вдвічі|удвічі|наполовину|%|третин|на \d|до \d))/iu,
         exclude: /(?:ціл[іья]|рахун|план )/iu,
         modifier:
             /(?:^| )(?:ще|знову|повторно|потім|лише|тільки|додатково|тоді|дохід|доходи|зарплату|це|якщо|місяц(?:ь|я|і|ів)|тиж(?:день|ня|ні|нів)|вихідн(?:і|их)|вчора|завтра|до|у|в)(?: |$)/iu,
@@ -55,11 +55,11 @@ const PATTERNS = {
         history: /^(?:покажи (?:мені )?)?(?:мої )?(?:фактичні )?заощадження (?:за )?~$/iu,
         bare: /^(?:покажи (?:мені )?|а )?(?:за )?~$/iu,
         six: /останні (?:шість|6) місяців/iu,
-        date: /(?:(?:(?:у|в|за) )?@( (?:менше|більше))?,? (?:ніж|та|і|з|порівняно з) (?:[ув] )?@|(?:у|в|за) @|(?:(?:у|в|за) )?~( (?:менше|більше))?(?:,? (?:ніж|та|і|з|порівняно з) (?:[ув] )?~)?)/iu,
+        date: /(?:(?:(?<!\p{L})(?:у|в|за) )?@( (?:менше|більше))?,? (?:ніж|та|і|з|порівняно з) (?:(?<!\p{L})[ув] )?@|(?<!\p{L})(?:у|в|за) @|(?:(?<!\p{L})(?:у|в|за) )?~( (?:менше|більше))?(?:,? (?:ніж|та|і|з|порівняно з) (?:(?<!\p{L})[ув] )?~)?)/iu,
         cut: /^(?:(?:а )?що(?: буде| зміниться)?,? як(?:що)? |а якщо |скільки я заощаджу,? якщо )(?:я )?(?:(?:скорочу|скоротити|зменшу|зменшити|уріжу|урізати) (?:мої )?(?:(?:вдвічі|удвічі|наполовину|на #) (?:витрати )?(?:на |у |в )?(.+)|(?:витрати )?(?:на |у |в )?(.+?) (?:вдвічі|удвічі|наполовину|на #))|витрача(?:ти|тиму) (?:на # менше|вдвічі менше) на (.+))$/iu
     },
     [LanguageEnum.DE]: {
-        cue: /(?:warum .*spar|ersparnisse.*(?:letzten|gesunken)|vergleiche .*ersparnisse|(?:ungewöhnlich|auffällig|fiel|fällt).*(?:ausgaben|käufe)|ausgaben.*(?:ungewöhnlich|auffällig|auf$|aufgefallen))/iu,
+        cue: /(?:warum (?!.*(?:soll|wichtig|kann|muss|brauche)).*(?:spar.*(?:weniger|mehr|gesunken|niedriger|geringer|gestiegen)|(?:weniger|mehr|gesunken|niedriger|geringer|gestiegen).*spar)|ersparnisse.*(?:letzten|gesunken)|vergleiche .*ersparnisse|(?:ungewöhnlich|auffällig|fiel|fällt).*(?:ausgaben|käufe)|ausgaben.*(?:ungewöhnlich|auffällig|auf$|aufgefallen))/iu,
         scenario:
             /(?:^(?:was (?:wäre|passiert),? wenn ich |was,? wenn ich |und wenn ich |wie viel würde ich sparen,? wenn ich |wenn ich ).*(?:halbier|reduzier|kürz|senk|(?:%|halb so viel) .*ausgeb)|^soll(?:te)? ich .*(?:halbier|(?:reduzier|kürz|senk).*(?:hälfte|halb|%|drittel|um \d|auf \d))|^(?:halbier|(?:reduzier|kürz|senk).*(?:hälfte|halb|%|drittel|um \d|auf \d)))/iu,
         exclude: /(?:sparziel|sparkonto|sparplan)/iu,
@@ -72,11 +72,11 @@ const PATTERNS = {
         history: /^(?:zeige? (?:mir )?)?(?:meine )?(?:tatsächlichen )?ersparnisse (?:für |über |in )?~$/iu,
         bare: /^(?:zeige? (?:mir )?|und )?~$/iu,
         six: /(?:die |der |den )?letzten (?:sechs|6) monaten?/iu,
-        date: /(?:(?:im )?@( (?:weniger|mehr)(?: gespart)?)? (?:als|und|mit|verglichen mit) (?:im )?@|im @|(?:im )?~( (?:weniger|mehr)(?: gespart)?)?(?: (?:als|und|mit|verglichen mit) (?:im )?~)?)/iu,
+        date: /(?:(?:(?<!\p{L})im )?@( (?:weniger|mehr)(?: gespart)?)? (?:als|und|mit|verglichen mit) (?:(?<!\p{L})im )?@|(?<!\p{L})im @|(?:(?<!\p{L})im )?~( (?:weniger|mehr)(?: gespart)?)?(?: (?:als|und|mit|verglichen mit) (?:(?<!\p{L})im )?~)?)/iu,
         cut: /^(?:was (?:wäre|passiert),? wenn ich |was,? wenn ich |und wenn ich |wie viel würde ich sparen,? wenn ich )(?:(?:meine |die )?(?:ausgaben für )?(.+?)(?:-?ausgaben)? (?:halbier(?:e|en würde|te)|(?:um #|um die hälfte) (?:reduzier|senk|kürz)(?:e|en würde|te))|(?:# weniger|halb so viel) für (.+) ausgebe)$/iu
     },
     [LanguageEnum.FR]: {
-        cue: /(?:pourquoi .*(?:épargn|économis|mis de côté)|épargne.*(?:derniers|baiss)|compare .*épargne|(?:inhabituel|remarquable|ressort|marquant|démarque).*dépens|(?:dépens|achat).*inhabituel)/iu,
+        cue: /(?:pourquoi (?!.*(?:devrais|dois|important|peux pas|faut)).*(?:(?:épargn|économis|mis de côté).*(?:moins|plus|baiss|diminu|augment)|(?:moins|plus|baiss|diminu|augment).*(?:épargn|économis|mis de côté))|épargne.*(?:derniers|baiss)|compare .*épargne|(?:inhabituel|remarquable|ressort|marquant|démarque).*dépens|(?:dépens|achat).*inhabituel)/iu,
         scenario:
             /(?:^(?:(?:et )?si je |que se passerait-il si je |combien économiserais-je si je ).*(?:rédui|diminu|divis|dépens.*(?:%|de moins|deux fois moins|moitié))|^devrais-je .*(?:divis.*par deux|(?:rédui|diminu).*(?:moitié|%|tiers|de \d|à \d))|^(?:rédui|diminu|divis).*(?:moitié|par deux|%|tiers|de \d|à \d))/iu,
         exclude: /(?:objectif|compte|plan )/iu,
@@ -90,11 +90,11 @@ const PATTERNS = {
             /^(?:montre(?:-moi)? |affiche )?(?:mon épargne|mes économies)(?: réelles?)? (?:sur |des |pour |pendant |au cours des )?~$/iu,
         bare: /^(?:montre(?:-moi)? |affiche |et )?~$/iu,
         six: /(?:les )?(?:six|6) derniers mois/iu,
-        date: /(?:(?:(?:en|de) )?@ (?:qu'en |et |avec |par rapport (?:à |au mois de ))(?:en |de )?@|en @|(?:(?:en|de) )?~(?: (?:qu'en |et |avec |par rapport (?:à |au mois de ))(?:en |de )?~)?)/iu,
+        date: /(?:(?:(?<!\p{L})(?:en|de) )?@ (?:qu'en |et |avec |par rapport (?:à |au mois de ))(?:(?<!\p{L})(?:en|de) )?@|(?<!\p{L})en @|(?:(?<!\p{L})(?:en|de) )?~(?: (?:qu'en |et |avec |par rapport (?:à |au mois de ))(?:(?<!\p{L})(?:en|de) )?~)?)/iu,
         cut: /^(?:et si je |que se passerait-il si je |combien économiserais-je si je )(?:(?:réduisais|réduis|diminuais|diminue|divisais) (?:mes |les )?(?:(?:de moitié|de #) (?:mes |les )?(?:dépenses (?:de |en |au |pour (?:les? |la )?))?(.+)|(?:dépenses (?:de |en |au |pour (?:les? |la )?))?(.+?) (?:de moitié|de #|par deux))|dépensais (?:# de moins|deux fois moins) (?:au |en |pour (?:les? |la )?)(.+))$/iu
     },
     [LanguageEnum.ES]: {
-        cue: /(?:por qué .*ahorr|ahorros?.*(?:últimos|baj)|compara .*ahorr|(?:inusual|destac|llamativ|fuera de lo común).*gast|(?:gast|compr).*inusual)/iu,
+        cue: /(?:por qué (?!.*(?:debería|debo|importante|no puedo|necesito)).*(?:ahorr.*(?:menos|más|baj|disminu|sub)|(?:menos|más|baj|disminu|sub).*ahorr)|ahorros?.*(?:últimos|baj)|compara .*ahorr|(?:inusual|destac|llamativ|fuera de lo común).*gast|(?:gast|compr).*inusual)/iu,
         scenario:
             /(?:^(?:(?:y )?si |qué (?:pasa|pasaría|ocurriría) si |cuánto ahorraría si ).*(?:recort|reduj|redu[zc]|disminuy|gast(?:o|ara) .*(?:%|la mitad|menos en ))|^debería .*(?:recort|redu[zc]|disminuy).*(?:mitad|%|tercio|en \d|un \d|al \d)|^(?:recort|redu[zc]|disminuy).*(?:mitad|%|tercio|en \d|un \d|al \d))/iu,
         exclude: /(?:meta|objetivo|cuenta|plan )/iu,
@@ -107,7 +107,7 @@ const PATTERNS = {
         history: /^(?:muéstrame |muestra |enséñame )?(?:mis ahorros|mi ahorro)(?: real| reales)? (?:de |durante |en |para )?~$/iu,
         bare: /^(?:muéstrame |muestra |enséñame |y )?~$/iu,
         six: /(?:los )?últimos (?:seis|6) meses/iu,
-        date: /(?:(?:en |de )?@ (?:que|y|con|frente a|comparado con) (?:en |de )?@|en @|(?:en |de )?~(?: (?:que|y|con|frente a|comparado con) (?:en |de )?~)?)/iu,
+        date: /(?:(?:(?<!\p{L})(?:en|de) )?@ (?:que|y|con|frente a|comparado con) (?:(?<!\p{L})(?:en|de) )?@|(?<!\p{L})en @|(?:(?<!\p{L})(?:en|de) )?~(?: (?:que|y|con|frente a|comparado con) (?:(?<!\p{L})(?:en|de) )?~)?)/iu,
         cut: /^(?:y si |qué (?:pasa|pasaría|ocurriría) si |cuánto ahorraría si )(?:(?:reduzco|redujera|redujese|recorto|recortara|disminuyo) (?:mis? |los |el )?(?:(?:a la mitad|en (?:un )?#) (?:mis? |los |el )?(?:gastos? (?:en |de ))?(.+)|(?:gastos? (?:en |de ))?(.+?) (?:a la mitad|en (?:un )?#|un #))|gast(?:o|ara) (?:# menos|la mitad) en (.+))$/iu
     }
 } satisfies Record<LanguageEnum, Record<string, RegExp>>;
@@ -265,8 +265,7 @@ const resolveLocaleInsight = (
     const matched =
         explicit ||
         (isDefined(previous?.insightScope) && (bare || patterns.dependent.test(normalized))) ||
-        (patterns.cue.test(normalized) && !patterns.exclude.test(normalized)) ||
-        patterns.scenario.test(normalized);
+        ((patterns.cue.test(normalized) || patterns.scenario.test(normalized)) && !patterns.exclude.test(normalized));
     if (!matched) {
         return null;
     }
