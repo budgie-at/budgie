@@ -7,7 +7,7 @@ import * as Effect from 'effect/Effect';
 import { onDevice } from '../../harness/cloud/apply-harness';
 import { OPERATED_AT } from '../../harness/cloud/cloud-fixtures';
 import { openDevice, ORDERS, pair, PAIRED, REFUNDED, startWith } from '../../harness/cloud/merge-devices';
-import { AMOUNT, editsOf } from '../../harness/cloud/merge-edits';
+import { AMOUNT, editsOf, entriesOf } from '../../harness/cloud/merge-edits';
 import { openRecord } from '../../harness/cloud/merge-records';
 
 import type { FakeCloudDeliveryOptionsInterface } from '../../harness/cloud/fake-cloud-delivery-options.interface';
@@ -120,7 +120,20 @@ const expectOnAll = ({ phone, tablet, cloud, exchanged }: Devices, balances: rea
         return all;
     });
 
-const splitPair = (isUploaded: boolean, isNewAccount = false, kind = TransactionConsolidationTypeEnum.TRANSFER_PAIR) =>
+const pairAmounts = {
+    split: [4 * PRECISION, 6 * PRECISION],
+    'single amount': [7 * PRECISION],
+    'amount and remote category': [7 * PRECISION],
+    'single category': [AMOUNT],
+    'uploaded split amount': [4 * PRECISION, 5 * PRECISION]
+};
+
+const splitPair = (
+    isUploaded: boolean,
+    isNewAccount = false,
+    kind = TransactionConsolidationTypeEnum.TRANSFER_PAIR,
+    edit: keyof typeof pairAmounts = 'split'
+) =>
     Effect.gen(function* () {
         const devices = yield* strictly(isNewAccount ? pair : startPair);
         const { phone, exchange } = devices;
@@ -131,12 +144,37 @@ const splitPair = (isUploaded: boolean, isNewAccount = false, kind = Transaction
             yield* phone.run('UPDATE transactions SET consolidation_type = ? WHERE consolidation_type IS NOT NULL', kind);
         }
 
+        const isRecategorized = edit === 'amount and remote category';
+        yield* edit === 'single category' || isRecategorized ? phone.seed.category('Custom') : Effect.void;
         yield* isUploaded ? exchange : Effect.void;
-        yield* split(phone);
-        yield* phone.edit(
-            `UPDATE transaction_entries SET original_transaction_id = transaction_id,
-                transaction_id = (SELECT id FROM transactions WHERE consolidation_type IS NOT NULL) WHERE sync_id LIKE 'split-%'`
-        );
+
+        if (edit === 'single amount' || isRecategorized) {
+            yield* phone.editAmount('tx-expense', 7 * PRECISION);
+        }
+        if (edit === 'single category' || isRecategorized) {
+            const editor = isRecategorized ? devices.tablet : phone;
+            yield* editor.edit(
+                `UPDATE transaction_entries SET category_id = (SELECT id FROM categories WHERE title = 'Custom'), category_source = 'USER'
+                WHERE ${entriesOf('tx-expense')}`
+            );
+        } else if (edit !== 'single amount') {
+            yield* split(phone);
+            yield* phone.edit(
+                `UPDATE transaction_entries SET original_transaction_id = transaction_id,
+                    transaction_id = (SELECT id FROM transactions WHERE consolidation_type IS NOT NULL) WHERE sync_id LIKE 'split-%'`
+            );
+
+            if (edit === 'uploaded split amount') {
+                yield* exchange;
+                yield* devices.tablet.expectAmounts('tx-expense', pairAmounts.split);
+                yield* phone.edit(
+                    `UPDATE transaction_entries SET amount = ? WHERE ${entriesOf('tx-expense')} AND amount = ?`,
+                    5 * PRECISION,
+                    6 * PRECISION
+                );
+            }
+        }
+
         yield* isNewAccount ? devices.tablet.openAccount('mono-new') : Effect.void;
         yield* replaceAccount(devices);
 
@@ -150,7 +188,12 @@ const paired = (kind: TransactionConsolidationTypeEnum) => ({
     hollow: 0
 });
 
-const expectPair = (devices: Devices, isSplitKept: boolean, kind = TransactionConsolidationTypeEnum.TRANSFER_PAIR) =>
+const expectPair = (
+    devices: Devices,
+    isSplitKept: boolean,
+    kind = TransactionConsolidationTypeEnum.TRANSFER_PAIR,
+    edit: keyof typeof pairAmounts = 'split'
+) =>
     Effect.gen(function* () {
         const all = yield* expectOnAll(devices, ['mono-new:-10', 'mono-to:10']);
 
@@ -158,9 +201,13 @@ const expectPair = (devices: Devices, isSplitKept: boolean, kind = TransactionCo
             for (const device of all) {
                 yield* device.expectState(paired(kind));
                 yield* device.expectCount(`accounts WHERE external_id = 'mono-from'`, 0);
-                yield* device.expectAmounts('tx-expense', [4 * PRECISION, 6 * PRECISION]);
+                yield* device.expectAmounts('tx-expense', pairAmounts[edit]);
                 yield* device.expectAmounts('tx-income', [AMOUNT]);
                 yield* device.expectCount('transaction_entries WHERE deleted_at IS NULL AND original_transaction_id IS NULL', 2);
+
+                if (edit === 'single category' || edit === 'amount and remote category') {
+                    expect(yield* device.categories('tx-expense')).toEqual(['Custom USER']);
+                }
             }
         }
     });
@@ -357,14 +404,18 @@ describe('cloud-sync/an account replaced and deleted elsewhere', () => {
         it.effect.each([
             { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: false },
             { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'single amount' as const },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'amount and remote category' as const },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'single category' as const },
+            { first: 'tx-expense' as const, last: 'TRANSFER_PAIR', finish: true, edit: 'uploaded split amount' as const },
             { first: TransactionConsolidationTypeEnum.TRANSFER_PAIR, last: 'mono-new', finish: true },
             { first: TransactionConsolidationTypeEnum.SAME_BANK_HINTED_FEE_TRANSFER, last: 'mono-new', finish: true },
             { first: TransactionConsolidationTypeEnum.TRANSFER_PAIR, last: 'mono-new', finish: true, deleted: true }
-        ])('keeps the split when deletion arrives after $first and before $last: %j', ({ first, last, finish, deleted }) =>
+        ])('keeps the edit when deletion arrives after $first and before $last: %j', ({ first, last, finish, deleted, edit }) =>
             Effect.gen(function* () {
                 const isNewAccount = last === 'mono-new';
                 const kind = first === 'tx-expense' ? TransactionConsolidationTypeEnum.TRANSFER_PAIR : first;
-                const devices = yield* splitPair(true, isNewAccount, kind);
+                const devices = yield* splitPair(true, isNewAccount, kind, edit);
                 const { phone, tablet, cloud } = devices;
 
                 yield* tablet.push;
@@ -395,7 +446,7 @@ describe('cloud-sync/an account replaced and deleted elsewhere', () => {
                     isNewAccount ? 2 : 0
                 );
                 yield* phone.expectState(paired(kind));
-                yield* phone.expectAmounts('tx-expense', [4 * PRECISION, 6 * PRECISION]);
+                yield* phone.expectAmounts('tx-expense', pairAmounts[edit ?? 'split']);
                 yield* phone.matchesLedger;
 
                 if (finish && !isNewAccount) {
@@ -435,12 +486,22 @@ describe('cloud-sync/an account replaced and deleted elsewhere', () => {
                     expect(yield* pendingIds).toEqual(['mono-independent']);
                 }
 
+                if (edit === 'amount and remote category') {
+                    expect(openRecord(early[0]).encryptedFields['externalId']).toBe('tx-expense');
+                    expect(openRecord(late[0]).encryptedFields['externalId'] ?? null).toBeNull();
+                    yield* phone.expectCount(
+                        `sync_record WHERE sync_id = '${lastId}' AND json_extract(payload, '$.encryptedFields.externalId') IS NULL`,
+                        1
+                    );
+                }
+
                 yield* apply(late);
                 yield* phone.finishPull(Effect.void);
                 const mergeId = yield* phone.syncIdOf(kind);
 
-                expect(yield* pendingIds).toContain(mergeId);
-                yield* expectPair(devices, true, kind);
+                const pending = yield* pendingIds;
+                yield* expectPair(devices, true, kind, edit);
+                expect(pending).toContain(mergeId);
             })
         );
 

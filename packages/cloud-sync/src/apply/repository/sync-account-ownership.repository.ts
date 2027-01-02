@@ -19,7 +19,7 @@ export class SyncAccountOwnershipRepository extends Context.Service<SyncAccountO
     '@budgie/cloud-sync/SyncAccountOwnershipRepository',
     {
         make: Effect.succeed({
-            ownsMoveSources: (accountIds: ReadonlySet<number>) =>
+            ownsMoveAccounts: (accountIds: ReadonlySet<number>) =>
                 Db.query(db =>
                     db
                         .select({ id: AccountEntityTable.id })

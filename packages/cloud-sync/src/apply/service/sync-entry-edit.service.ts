@@ -34,6 +34,7 @@ import { toLocalCells } from '../utils/to-local-cells.util';
 import { toStoredSyncApplyItem } from '../utils/to-stored-sync-apply-item.util';
 
 import { SyncChildApplyService } from './sync-child-apply.service';
+import { SyncEntryMoveService } from './sync-entry-move.service';
 
 import type { SyncRowInterface } from '../../mapping/interface/sync-row.interface';
 import type { ChildSyncContextInterface } from '../interface/child-sync-context.interface';
@@ -50,6 +51,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
         const instruments = yield* InstrumentRepository;
         const ownershipRepository = yield* SyncAccountOwnershipRepository;
         const mergeRepository = yield* SyncMergeRepository;
+        const moves = yield* SyncEntryMoveService;
         const leaving = yield* SyncLeavingAccountRepository;
         const recordRepository = yield* SyncRecordRepository;
         const childApplyService = yield* SyncChildApplyService;
@@ -69,11 +71,18 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             localRows: readonly SyncLocalRowInterface[],
             { isGated, baseEntries }: Pick<ChildSyncContextInterface, 'isGated' | 'baseEntries'>
         ) {
-            const local = localRows.map(row => toLocalCells(descriptor, row));
-
             const base = isDefined(baseEntries) ? yield* toEntryCells(baseEntries) : null;
 
-            return isGated && !(isDefined(base) && isSameEntryContent(local, base));
+            return (
+                isGated &&
+                !(
+                    isDefined(base) &&
+                    isSameEntryContent(
+                        localRows.map(row => toLocalCells(descriptor, row)),
+                        base
+                    )
+                )
+            );
         });
 
         const entryCells = Schema.Record(Schema.String, Schema.NullOr(Schema.Union([Schema.String, Schema.Finite])));
@@ -315,30 +324,22 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
         });
 
         const reconcileMove = Effect.fn('SyncEntryEditService.reconcileMove')(function* (
-            { base, local, server, isSameIds }: Pick<SyncEntrySetInputInterface, 'base' | 'local' | 'server' | 'isSameIds'>,
+            cells: Pick<SyncEntrySetInputInterface, 'base' | 'local' | 'server' | 'isSameIds'>,
             localRows: readonly SyncLocalRowInterface[],
             serverRows: readonly SyncRowInterface[],
             context: ChildSyncContextInterface
         ) {
+            const { base, local, server } = cells;
             const isKnown = context.isGated && isNotEmptyArray(base);
-            const isServerMove = isKnown && server.some(({ accountId }) => !base.some(row => row['accountId'] === accountId));
             const accountIds = [...(base ?? []), ...local, ...server].map(({ accountId }) => accountId).filter(isNumber);
             const isSameCurrency = yield* mergeRepository.hasSameInstrument([...new Set(accountIds)]);
 
-            if (isServerMove) {
-                const sources = base.map(row => row['accountId']).filter(id => !server.some(row => row['accountId'] === id));
+            const { isServerMove, isOwned } = isKnown ? yield* moves.inspectMove(base, server) : { isServerMove: false, isOwned: false };
 
-                if (!sources.every(isNumber) || !(yield* ownershipRepository.ownsMoveSources(new Set(sources)))) {
-                    const canMergeSingle = ({ syncId, syncZone }: SyncRowInterface) =>
-                        isSameIds &&
-                        isSameCurrency &&
-                        [base, local, server].every(rows => rows.length === 1 && isNumber(rows[0]['accountId'])) &&
-                        local[0]['accountId'] === base[0]['accountId'] &&
-                        syncId === serverRows[0].syncId &&
-                        syncZone === serverRows[0].syncZone;
+            if (isServerMove && !isOwned) {
+                const isPending = isSameCurrency && (yield* moves.canKeepMoveEdit(cells, localRows, serverRows, context));
 
-                    return { isWritten: false, isSameCurrency, isPending: context.baseEntries?.some(canMergeSingle) === true };
-                }
+                return { isWritten: false, isSameCurrency, isPending, isMergeOnly: cells.isSameIds };
             }
 
             if (isKnown && isSameCurrency) {
@@ -392,16 +393,9 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                 }
             }
 
-            const changesZone = ({ syncId, syncZone, values }: SyncRowInterface) => {
-                const baseEntries = context.baseEntries ?? [];
-                const original = baseEntries.find(row => row.syncId === syncId);
-                const sameSide = (row: SyncRowInterface) =>
-                    row.syncZone === syncZone && row.values['type'] === values['type'] && row.values['kind'] === values['kind'];
+            const isPending = isServerMove ? yield* moves.staysInZone(server, serverRows, context.baseEntries) : context.isGated;
 
-                return isDefined(original) ? original.syncZone !== syncZone : !baseEntries.some(sameSide);
-            };
-
-            return { isWritten: false, isSameCurrency, isPending: context.isGated && !(isServerMove && serverRows.some(changesZone)) };
+            return { isWritten: false, isSameCurrency, isPending };
         });
 
         const accountKeys = (row: SyncRowInterface) =>
@@ -544,7 +538,8 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
 
             const entries = [];
 
-            for (const { syncId, amount, sequence, baseCode, baseAmount, baseExchangeRate, type, kind } of edit.local) {
+            for (const entry of edit.local) {
+                const { syncId, baseCode, baseAmount, baseExchangeRate } = entry;
                 const instrument = isNotEmptyString(baseCode) ? yield* instruments.findByCode(baseCode) : null;
 
                 if (isDefined(baseCode) && !isDefined(instrument)) {
@@ -554,10 +549,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
                 entries.push({
                     transaction_id: parentLocalId,
                     sync_id: syncId,
-                    amount,
-                    sequence,
-                    type,
-                    kind,
+                    ...Struct.pick(entry, ['amount', 'sequence', 'type', 'kind']),
                     base_instrument_id: instrument?.id ?? null,
                     base_amount: isDefined(instrument) ? baseAmount : null,
                     base_exchange_rate: isDefined(instrument) ? baseExchangeRate : null
@@ -592,6 +584,7 @@ export class SyncEntryEditService extends Context.Service<SyncEntryEditService>(
             SyncAccountOwnershipRepository.layer,
             SyncLeavingAccountRepository.layer,
             SyncMergeRepository.layer,
+            SyncEntryMoveService.layer,
             SyncRecordRepository.layer,
             SyncChildApplyService.layer
         ])

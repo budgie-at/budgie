@@ -189,13 +189,9 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
 
         const loadMovedEntries = Effect.fnUntraced(function* (name: string) {
             const linkId = deriveTransactionLinkId(name);
-            const { joined } = yield* loadStoredRecords(
-                [
-                    { syncZone: PERSONAL_SYNC_ZONE, syncId: name },
-                    { syncZone: HOUSEHOLD_SYNC_ZONE, syncId: linkId }
-                ],
-                true
-            );
+            const personal = { syncZone: PERSONAL_SYNC_ZONE, syncId: name };
+            const shared = { syncZone: HOUSEHOLD_SYNC_ZONE, syncId: linkId };
+            const { joined } = yield* loadStoredRecords([personal, shared], true);
             const home = joined.find(
                 ({ zone, recordName, recordType }) =>
                     zone === PERSONAL_SYNC_ZONE && recordName === name && recordType === SyncRecordTypeEnum.TRANSACTION
@@ -247,19 +243,25 @@ export class SyncEntryApplyService extends Context.Service<SyncEntryApplyService
             }
 
             const cells = { base, local, server, isSameIds };
-            const { isWritten, isSameCurrency, isPending } = yield* edits.reconcileMove(cells, localRows, serverRows, context);
+            const {
+                isWritten,
+                isSameCurrency,
+                isPending,
+                isMergeOnly = false
+            } = yield* edits.reconcileMove(cells, localRows, serverRows, context);
 
             if (isWritten) {
                 return { isWritten, keptColumns: [entriesTable] };
             }
 
-            const { decision, overlay } = decideEntrySet({
+            const { decision: choice, overlay } = decideEntrySet({
                 ...cells,
                 isSameCurrency,
                 isPending,
                 isUploaded: context.isUploaded,
                 isMoved: context.isMoved
             });
+            const decision = isMergeOnly && choice === SyncEntrySetDecisionEnum.LOCAL ? SyncEntrySetDecisionEnum.SERVER : choice;
             const result =
                 decision === SyncEntrySetDecisionEnum.LOCAL
                     ? { isWritten: false, keptColumns: [entriesTable] }
