@@ -11,13 +11,14 @@ class BudgieFinanceEngineModule : Module() {
     Name("BudgieFinanceEngine")
 
     AsyncFunction("runTool") { request: String ->
-      runTool(request.toByteArray())?.decodeToString()
+      library
+      runTool(request.toByteArray())?.decodeToString(throwOnInvalidSequence = true)
         ?: throw CodedException("ERR_FINANCE_ENGINE", "Finance engine failed", null)
     }
   }
 
   companion object {
-    init {
+    private val library by lazy {
       System.loadLibrary("budgie_finance_engine")
     }
   }
