@@ -262,8 +262,8 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 buildSelectedCategoryEntryCondition(filters)
             );
 
-        const buildStatisticsWhere = (filters: TransactionFilterInterface) => {
-            const baseWhere = transactionFilters.buildFilterWhere(filters);
+        const buildStatisticsWhere = (filters: TransactionFilterInterface, isIdListDriving = true) => {
+            const baseWhere = transactionFilters.buildFilterWhere(filters, isIdListDriving);
 
             return and(
                 baseWhere,
@@ -379,6 +379,9 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
         const buildStatisticsLedgerWhere = (filters: TransactionFilterInterface, extraCondition?: SQL) =>
             and(buildStatisticsWhere(filters), transactionFilters.buildPrimaryLedgerEntryCondition(), extraCondition);
 
+        const buildLedgerAggregateWhere = (filters: TransactionFilterInterface) =>
+            and(buildStatisticsWhere(filters, filters.categoryIds?.length !== 1), transactionFilters.buildPrimaryLedgerEntryCondition());
+
         const buildPeriodComparisonQuery = (
             db: DB,
             fields: Record<'currentIncome' | 'currentExpense' | 'previousIncome' | 'previousExpense', SQL.Aliased<number>>,
@@ -389,7 +392,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                 .from(TransactionEntryEntityTable)
                 .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                 .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                .where(buildStatisticsLedgerWhere(filters));
+                .where(buildLedgerAggregateWhere(filters));
 
         const buildRunwayMonthSql = () => sql<string>`strftime('%Y-%m', ${TransactionEntityTable.operatedAt}, 'unixepoch', 'localtime')`;
 
@@ -593,7 +596,7 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                     buildLedgerEntriesQuery(db, buildIncomeExpenseFields(defaultInstrumentId))
                         .innerJoin(TransactionEntityTable, eq(TransactionEntryEntityTable.transactionId, TransactionEntityTable.id))
                         .innerJoin(AccountEntityTable, eq(TransactionEntryEntityTable.accountId, AccountEntityTable.id))
-                        .where(buildStatisticsLedgerWhere(filters))
+                        .where(buildLedgerAggregateWhere(filters))
                 ),
 
             getPeriodComparisonIncomeAndExpenseQuery: (
