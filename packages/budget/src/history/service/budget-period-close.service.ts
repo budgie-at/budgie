@@ -8,7 +8,6 @@ import * as Layer from 'effect/Layer';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
-import { NO_FUND_COVERED } from '../../fund/constant/no-fund-covered.constant';
 import { BudgetSinkingFundRepository } from '../../fund/repository/budget-sinking-fund.repository';
 import { BudgetFundSpendService } from '../../fund/service/budget-fund-spend.service';
 import { computeFundCovered } from '../../fund/utils/compute-fund-covered.util';
@@ -77,23 +76,8 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             return resolveBudgetOverallLimit(budget.limitSource, budget.overallLimit, incomeReceived, incomeReceived);
         });
 
-        const loadClosedSpend = (
-            budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>,
-            limitedCategoryIds: ReadonlySet<number>,
-            isReconstructed: boolean
-        ) =>
+        const loadClosedSpend = (budget: Pick<BudgetEntityInterface, 'id' | 'instrumentId'>, limitedCategoryIds: ReadonlySet<number>) =>
             Effect.fnUntraced(function* (window: BudgetPeriodWindowInterface, funds: readonly BudgetFundMatchInterface[]) {
-                if (isReconstructed) {
-                    const spent = yield* budgetRepository.findBudgetSpentByCategory(
-                        window.periodStart,
-                        window.nextPeriodStart,
-                        budget.instrumentId,
-                        budget.id
-                    );
-
-                    return { spent, fundCovered: NO_FUND_COVERED, draws: [] };
-                }
-
                 const { entries, draws } = yield* budgetFundSpendService.findSpentWithDrawsAgainst(
                     budget,
                     funds,
@@ -116,7 +100,7 @@ export class BudgetPeriodCloseService extends Context.Service<BudgetPeriodCloseS
             categoryLimits: readonly BudgetCategoryLimitEntityInterface[],
             isReconstructed: boolean
         ) => {
-            const loadSpend = loadClosedSpend(budget, new Set(categoryLimits.map(limit => limit.categoryId)), isReconstructed);
+            const loadSpend = loadClosedSpend(budget, new Set(categoryLimits.map(limit => limit.categoryId)));
 
             return Effect.fnUntraced(function* (
                 window: BudgetPeriodWindowInterface,

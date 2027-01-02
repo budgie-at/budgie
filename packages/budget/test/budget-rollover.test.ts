@@ -2,7 +2,6 @@ import { BudgetRolloverModeEnum } from '@budgie/contracts';
 import { expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 
-import { NO_FUND_COVERED } from '../src/fund/constant/no-fund-covered.constant';
 import { buildPeriodSnapshotRows } from '../src/history/utils/build-period-snapshot-rows.util';
 import { computeEffectiveLimits } from '../src/rollover/utils/budget-effective-limits.util';
 import { computeSnapshotCarryOuts } from '../src/rollover/utils/budget-snapshot-carry-outs.util';
@@ -10,6 +9,7 @@ import { computeSnapshotCarryOuts } from '../src/rollover/utils/budget-snapshot-
 import type { BudgetCarryOutsInterface } from '../src/rollover/interface/budget-carry-outs.interface';
 
 const CATEGORY_ID = 7;
+const NO_FUND_COVERED = { byCategory: new Map<number, number>(), other: 0 };
 
 const buildSource = (mode: BudgetRolloverModeEnum, limitAmount: number, carriedIn: number, spent: number) => ({
     otherLimit: 0,
