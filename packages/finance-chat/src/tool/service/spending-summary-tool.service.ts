@@ -9,11 +9,11 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isPositiveNumber } from '@rnw-community/shared';
 
-import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceInsightRequest } from '../../engine/constant/finance-insight-request.constant';
-import { FinanceInsightKindEnum } from '../../engine/enum/finance-insight-kind.enum';
+import { FinancePeriodSchema } from '../../engine/constant/finance-period-schema.constant';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
+import { FinanceInsightKindEnum } from '../../engine/enum/finance-insight-kind.enum';
 import { FinancePeriodEnum } from '../../engine/enum/finance-period.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
@@ -26,9 +26,9 @@ import {
 import { SpendingKindArgumentSchema } from '../constant/spending-kind-argument-schema.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../enum/finance-group-by.enum';
-import { makeFinanceInsight } from '../utils/make-finance-insight.util';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
+import { makeFinanceInsight } from '../utils/make-finance-insight.util';
 import { matchesFinanceName } from '../utils/matches-finance-name.util';
 import { resolveFinancePeriod } from '../utils/resolve-finance-period.util';
 
@@ -228,11 +228,17 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             const date = { from: period.from, to: min([period.to, asOf]) };
 
             if (
-                !insight.sameDay || request.kind !== FinanceInsightKindEnum.CUT ||
-                !Number.isInteger(request.percent) || request.percent < 1 || request.percent > 100 ||
-                !isNotEmptyString(name) || args.kind === SpendingKindEnum.INCOME ||
+                !insight.sameDay ||
+                request.kind !== FinanceInsightKindEnum.CUT ||
+                !Number.isInteger(request.percent) ||
+                request.percent < 1 ||
+                request.percent > 100 ||
+                !isNotEmptyString(name) ||
+                args.kind === SpendingKindEnum.INCOME ||
                 (isDefined(args.groupBy) && args.groupBy !== FinanceGroupByEnum.CATEGORY) ||
-                date.from > date.to || date.from.getDate() !== 1 || !isSameDay(date.to, min([endOfMonth(date.from), asOf]))
+                date.from > date.to ||
+                date.from.getDate() !== 1 ||
+                !isSameDay(date.to, min([endOfMonth(date.from), asOf]))
             ) {
                 return insight.clarify;
             }
@@ -240,26 +246,32 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             const category = yield* nameResolverService.resolveCategory(name, context.language);
 
             if (!isDefined(category)) {
-                return insight.notice(text(
-                    'I couldn’t identify one expense category. Repeat the question with the exact category name.',
-                    'Не вдалося визначити одну категорію витрат. Повторіть запитання з точною назвою категорії.',
-                    'Keine eindeutige Ausgabenkategorie gefunden. Wiederhole die Frage mit dem genauen Kategorienamen.',
-                    'Impossible d’identifier une seule catégorie de dépenses. Reformulez la question avec le nom exact de la catégorie.',
-                    'No pude identificar una única categoría de gastos. Repite la pregunta con el nombre exacto de la categoría.'
-                ));
+                return insight.notice(
+                    text(
+                        'I couldn’t identify one expense category. Repeat the question with the exact category name.',
+                        'Не вдалося визначити одну категорію витрат. Повторіть запитання з точною назвою категорії.',
+                        'Keine eindeutige Ausgabenkategorie gefunden. Wiederhole die Frage mit dem genauen Kategorienamen.',
+                        'Impossible d’identifier une seule catégorie de dépenses. Reformulez la question avec le nom exact de la catégorie.',
+                        'No pude identificar una única categoría de gastos. Repite la pregunta con el nombre exacto de la categoría.'
+                    )
+                );
             }
 
             const filters = { ...DEFAULT_TRANSACTION_FILTER, date, asOf };
             const merchants = yield* spendingQuery.byMerchant(SpendingKindEnum.EXPENSE, filters, context.instrumentId);
 
-            if (merchants.some(merchant => isNotEmptyString(merchant.title) && category.names.includes(merchant.title.trim().toLowerCase()))) {
-                return insight.notice(text(
-                    'That name matches both a merchant and an expense category. I can’t calculate this cut.',
-                    'Ця назва відповідає і продавцю, і категорії витрат. Не можу розрахувати таке скорочення витрат.',
-                    'Der Name passt sowohl zu einem Händler als auch zu einer Ausgabenkategorie. Ich kann diese Kürzung nicht berechnen.',
-                    'Ce nom correspond à la fois à un commerçant et à une catégorie de dépenses. Je ne peux pas calculer cette réduction.',
-                    'Ese nombre corresponde tanto a un comercio como a una categoría de gastos. No puedo calcular este recorte.'
-                ));
+            if (
+                merchants.some(merchant => isNotEmptyString(merchant.title) && category.names.includes(merchant.title.trim().toLowerCase()))
+            ) {
+                return insight.notice(
+                    text(
+                        'That name matches both a merchant and an expense category. I can’t calculate this cut.',
+                        'Ця назва відповідає і продавцю, і категорії витрат. Не можу розрахувати таке скорочення витрат.',
+                        'Der Name passt sowohl zu einem Händler als auch zu einer Ausgabenkategorie. Ich kann diese Kürzung nicht berechnen.',
+                        'Ce nom correspond à la fois à un commerçant et à une catégorie de dépenses. Je ne peux pas calculer cette réduction.',
+                        'Ese nombre corresponde tanto a un comercio como a una categoría de gastos. No puedo calcular este recorte.'
+                    )
+                );
             }
 
             const actual = yield* spendingQuery.checkedTotals(filters, context.instrumentId);
@@ -299,24 +311,31 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             const actualLabel = text('Actual savings', 'Фактичні заощадження', 'Tatsächliche Ersparnisse', 'Épargne réelle', 'Ahorro real');
-            const categoryLabel = text('Original category spending', 'Початкові витрати в категорії', 'Ursprüngliche Kategorieausgaben', 'Dépenses initiales de la catégorie', 'Gasto original en la categoría');
+            const categoryLabel = text(
+                'Original category spending',
+                'Початкові витрати в категорії',
+                'Ursprüngliche Kategorieausgaben',
+                'Dépenses initiales de la catégorie',
+                'Gasto original en la categoría'
+            );
             const gain = money(reduction);
             const total = money(hypothetical);
-            const outcome = reduction === 0
-                ? text(
-                    `After rounding, the cut would add ${gain}. Net savings would stay at ${total}.`,
-                    `Після округлення приріст становив би ${gain}. Заощадження залишилися б на рівні ${total}.`,
-                    `Gerundet würdest du ${gain} zusätzlich sparen. Deine Ersparnisse blieben bei ${total}.`,
-                    `Après arrondi, le gain serait de ${gain}. Votre épargne resterait à ${total}.`,
-                    `Tras el redondeo, el ahorro adicional sería de ${gain}. Tu ahorro seguiría en ${total}.`
-                )
-                : text(
-                    `You would save ${gain} more, bringing net savings to ${total}.`,
-                    `Ви заощадили б на ${gain} більше. Загалом заощадження становили б ${total}.`,
-                    `Du würdest ${gain} mehr sparen. Deine Ersparnisse lägen dann bei ${total}.`,
-                    `Vous économiseriez ${gain} de plus, ce qui porterait votre épargne à ${total}.`,
-                    `Ahorrarías ${gain} más y tu ahorro neto sería de ${total}.`
-                );
+            const outcome =
+                reduction === 0
+                    ? text(
+                          `After rounding, the cut would add ${gain}. Net savings would stay at ${total}.`,
+                          `Після округлення приріст становив би ${gain}. Заощадження залишилися б на рівні ${total}.`,
+                          `Gerundet würdest du ${gain} zusätzlich sparen. Deine Ersparnisse blieben bei ${total}.`,
+                          `Après arrondi, le gain serait de ${gain}. Votre épargne resterait à ${total}.`,
+                          `Tras el redondeo, el ahorro adicional sería de ${gain}. Tu ahorro seguiría en ${total}.`
+                      )
+                    : text(
+                          `You would save ${gain} more, bringing net savings to ${total}.`,
+                          `Ви заощадили б на ${gain} більше. Загалом заощадження становили б ${total}.`,
+                          `Du würdest ${gain} mehr sparen. Deine Ersparnisse lägen dann bei ${total}.`,
+                          `Vous économiseriez ${gain} de plus, ce qui porterait votre épargne à ${total}.`,
+                          `Ahorrarías ${gain} más y tu ahorro neto sería de ${total}.`
+                      );
             const scenario = text(
                 `${request.percent}% less spending on ${title}, all else unchanged.`,
                 `Витрати на «${title}» менші на ${request.percent}%, решта без змін.`,
@@ -333,8 +352,20 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                 `${actualLabel} · ${money(net)}`
             ];
 
-            const extra = text('Additional savings', 'Додаткові заощадження', 'Zusätzliche Ersparnisse', 'Épargne supplémentaire', 'Ahorro adicional');
-            const projected = text('Hypothetical savings', 'Гіпотетичні заощадження', 'Hypothetische Ersparnisse', 'Épargne hypothétique', 'Ahorro hipotético');
+            const extra = text(
+                'Additional savings',
+                'Додаткові заощадження',
+                'Zusätzliche Ersparnisse',
+                'Épargne supplémentaire',
+                'Ahorro adicional'
+            );
+            const projected = text(
+                'Hypothetical savings',
+                'Гіпотетичні заощадження',
+                'Hypothetische Ersparnisse',
+                'Épargne hypothétique',
+                'Ahorro hipotético'
+            );
 
             return {
                 ...insight.answer(lines.join('\n'), [date]),

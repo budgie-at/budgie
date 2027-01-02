@@ -1,13 +1,23 @@
+import { deepStrictEqual, ok } from 'node:assert/strict';
+import { cpus } from 'node:os';
+
 import { LanguageEnum, TransactionEntityTable } from '@budgie/contracts';
-import { FinanceChatEventEnum, FinanceChatModel, FinanceChatService, FinanceChatToolEnum, FinanceInsightKindEnum, estimateFinanceChatTokens, financeToolsetLayer } from '@budgie/finance-chat';
+import {
+    FinanceChatEventEnum,
+    FinanceChatModel,
+    FinanceChatService,
+    FinanceChatToolEnum,
+    FinanceInsightKindEnum,
+    estimateFinanceChatTokens,
+    financeToolsetLayer
+} from '@budgie/finance-chat';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
+import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
-import { deepStrictEqual, ok } from 'node:assert/strict';
-import { cpus } from 'node:os';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -36,7 +46,9 @@ const replayTurn = Effect.fnUntraced(function* (item: ReplayCase, history: Histo
     const { question, language } = item;
     yield* Ref.set(calls, 0);
     const start = performance.now();
-    const response = yield* Effect.exit(Stream.runCollect(service.ask({ question, language, history, today: '2026-06-15', baseCurrency: 'EUR' })));
+    const response = yield* Effect.exit(
+        Stream.runCollect(service.ask({ question, language, history, today: '2026-06-15', baseCurrency: 'EUR' }))
+    );
     const elapsed = performance.now() - start;
     const generated = yield* Ref.get(calls);
 
@@ -46,44 +58,57 @@ const replayTurn = Effect.fnUntraced(function* (item: ReplayCase, history: Histo
 
     const events = response.value;
     const final = events.at(-1);
-    const check = yield* Effect.exit(Effect.sync((): History => {
-        if (item.intent === 'handoff') {
-            deepStrictEqual(generated, 1);
-            deepStrictEqual(events, [{ type: FinanceChatEventEnum.ANSWER_FALLBACK }]);
+    const check = yield* Effect.exit(
+        Effect.sync((): History => {
+            if (item.intent === 'handoff') {
+                deepStrictEqual(generated, 1);
+                deepStrictEqual(events, [{ type: FinanceChatEventEnum.ANSWER_FALLBACK }]);
 
-            return [];
-        }
+                return [];
+            }
 
-        deepStrictEqual(generated, 0, 'Unexpected model invocation');
-        ok(final?.type === FinanceChatEventEnum.ANSWER_DONE, 'Missing final answer');
-        if (item.intent === 'clarify') {
-            deepStrictEqual(events, [final]);
-        } else {
+            deepStrictEqual(generated, 0, 'Unexpected model invocation');
+            ok(final?.type === FinanceChatEventEnum.ANSWER_DONE, 'Missing final answer');
+            if (item.intent === 'clarify') {
+                deepStrictEqual(events, [final]);
+            } else {
+                const source = final.sources.at(0);
+                const tool = item.intent === 'identity' ? FinanceChatToolEnum.SPENDING_SUMMARY : source?.tool;
+                const insightKind = item.intent === 'identity' ? FinanceInsightKindEnum.CUT : source?.insightKind;
+
+                deepStrictEqual(events, [
+                    { type: FinanceChatEventEnum.TOOL_STARTED, tool, ...(isDefined(insightKind) && { insightKind }) },
+                    { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: final.text },
+                    final
+                ]);
+            }
+            scoreReplay(item, final.text, final.sources);
+            ok(!('after' in item) || history.length > 0, 'Missing verified predecessor');
             const source = final.sources.at(0);
-            const tool = item.intent === 'identity' ? FinanceChatToolEnum.SPENDING_SUMMARY : source?.tool;
-            const insightKind = item.intent === 'identity' ? FinanceInsightKindEnum.CUT : source?.insightKind;
 
-            deepStrictEqual(events, [
-                { type: FinanceChatEventEnum.TOOL_STARTED, tool, ...(isDefined(insightKind) && { insightKind }) },
-                { type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: final.text },
-                final
-            ]);
-        }
-        scoreReplay(item, final.text, final.sources);
-        ok(!('after' in item) || history.length > 0, 'Missing verified predecessor');
-        const source = final.sources.at(0);
-
-        return [...history, isDefined(source?.insightScope)
-            ? { question, insightScope: source.insightScope }
-            : { question, spendingScope: source?.spendingScope }];
-    }));
+            return [
+                ...history,
+                isDefined(source?.insightScope)
+                    ? { question, insightScope: source.insightScope }
+                    : { question, spendingScope: source?.spendingScope }
+            ];
+        })
+    );
 
     return { check, elapsed, generated };
 });
 
 const routes = {
-    merchant: 'ordinary', largest: 'ordinary', compare: 'ordinary', change: 'insight', notable: 'insight', cut: 'insight',
-    history: 'insight', clarify: 'safety', identity: 'safety', handoff: 'handoff'
+    merchant: 'ordinary',
+    largest: 'ordinary',
+    compare: 'ordinary',
+    change: 'insight',
+    notable: 'insight',
+    cut: 'insight',
+    history: 'insight',
+    clarify: 'safety',
+    identity: 'safety',
+    handoff: 'handoff'
 } as const satisfies Record<ReplayCase['intent'], string>;
 
 const timings = (samples: readonly number[]) => {
@@ -93,14 +118,19 @@ const timings = (samples: readonly number[]) => {
     return { firstMs: samples.at(0)?.toFixed(2), warmCount: sorted.length, medianMs: percentile(0.5), p95Ms: percentile(0.95) };
 };
 
-const score = (samples: readonly { readonly passed: boolean }[]) =>
-    `${samples.filter(sample => sample.passed).length}/${samples.length}`;
+const score = (samples: readonly { readonly passed: boolean }[]) => `${samples.filter(sample => sample.passed).length}/${samples.length}`;
+const encodeReportJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 export const runReplay = Effect.fnUntraced(function* (name: string, calls: Ref.Ref<number>) {
     const languages = [LanguageEnum.EN, ...Object.values(LanguageEnum).filter(language => language !== LanguageEnum.EN)];
     const questions = languages.flatMap(makeReplayCases);
     const scenarios = new Set(questions.map(item => item.id.slice(3))).size;
-    const normalized = questions.map(({ question }) => question.normalize('NFKC').toLowerCase().replaceAll(/[\p{P}\p{Z}\s]/gu, ''));
+    const normalized = questions.map(({ question }) =>
+        question
+            .normalize('NFKC')
+            .toLowerCase()
+            .replaceAll(/[\p{P}\p{Z}\s]/gu, '')
+    );
     const distinct = new Set(normalized).size;
 
     deepStrictEqual(distinct, questions.length);
@@ -109,18 +139,27 @@ export const runReplay = Effect.fnUntraced(function* (name: string, calls: Ref.R
     const transactions = yield* testDb.select({ id: TransactionEntityTable.id }).from(TransactionEntityTable);
     const histories = new Map<string, History>();
     const failures: string[] = [];
-    const results = yield* Effect.forEach(questions, item => Effect.gen(function* () {
-        const history = 'after' in item ? histories.get(item.after) ?? [] : [];
-        const { check, elapsed, generated } = yield* replayTurn(item, history, calls);
+    const results = yield* Effect.forEach(questions, item =>
+        Effect.gen(function* () {
+            const history = 'after' in item ? (histories.get(item.after) ?? []) : [];
+            const { check, elapsed, generated } = yield* replayTurn(item, history, calls);
 
-        if (Exit.isSuccess(check)) {
-            histories.set(item.question, check.value);
-        } else {
-            failures.push(`${item.id} ${item.question} ${Cause.pretty(check.cause).split('\n    at ')[0]}`);
-        }
+            if (Exit.isSuccess(check)) {
+                histories.set(item.question, check.value);
+            } else {
+                failures.push(`${item.id} ${item.question} ${Cause.pretty(check.cause).split('\n    at ')[0]}`);
+            }
 
-        return { language: item.language, intent: item.intent, route: routes[item.intent], elapsed, generated, passed: Exit.isSuccess(check) };
-    }));
+            return {
+                language: item.language,
+                intent: item.intent,
+                route: routes[item.intent],
+                elapsed,
+                generated,
+                passed: Exit.isSuccess(check)
+            };
+        })
+    );
 
     const latency = new Map<string, number[]>();
     for (const result of results) {
@@ -134,16 +173,22 @@ export const runReplay = Effect.fnUntraced(function* (name: string, calls: Ref.R
         const samples = results.filter(result => result.language === language);
         const supported = samples.filter(sample => sample.route === 'ordinary' || sample.route === 'insight');
         const safety = samples.filter(sample => sample.route === 'safety');
-        const byIntent = Object.keys(routes).map(intent => [intent, score(samples.filter(sample => sample.intent === intent))]);
+        const byIntent = Object.keys(routes).map(intent => [intent, score(samples.filter(sample => sample.intent === intent))] as const);
 
         return { language, useful: score(supported), safety: score(safety), ...Object.fromEntries(byIntent) };
     });
     const report = {
-        profile: name, distinct, scenarios, transactions: transactions.length, cpu: cpus().at(0)?.model,
-        scores, latency: Object.fromEntries([...latency].map(([route, samples]) => [route, timings(samples)]))
+        profile: name,
+        distinct,
+        scenarios,
+        transactions: transactions.length,
+        cpu: cpus().at(0)?.model,
+        scores,
+        latency: Object.fromEntries([...latency].map(([route, samples]) => [route, timings(samples)] as const))
     };
+    const serialized = yield* encodeReportJson(report).pipe(Effect.orDie);
 
-    process.stdout.write(`${JSON.stringify(report)}\n`);
+    process.stdout.write(`${serialized}\n`);
 
     return failures;
 });

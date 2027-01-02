@@ -1,7 +1,30 @@
+import { describe, expect, it, vi } from 'bun:test';
+import { createHash } from 'node:crypto';
+
 import { SpendingKindEnum } from '@budgie/contracts';
 import { FinanceChatToolEnum, FinanceChatVisualKindEnum, FinanceGroupByEnum } from '@budgie/finance-chat';
-import { describe, expect, it } from '@effect/vitest';
 import { setupI18n } from '@lingui/core';
+
+vi.mock('@lingui/core/macro', () => {
+    const placeholderNames: Record<string, string> = {
+        ' over limit': 'formattedDifference',
+        'Total for all ': 'rowCount',
+        'Total due for all ': 'rowCount'
+    };
+
+    return {
+        msg: (strings: TemplateStringsArray, ...values: readonly unknown[]) => {
+            const placeholder = placeholderNames[strings.find(part => part.length > 0) ?? ''] ?? '0';
+            const message = strings.reduce(
+                (result, part, index) => `${result}${part}${index < values.length ? `{${placeholder}}` : ''}`,
+                ''
+            );
+            const id = createHash('sha256').update(`${message}\u001F`).digest('base64url').slice(0, 6);
+
+            return { id, message, ...(values.length > 0 && { values: { [placeholder]: values[0] } }) };
+        }
+    };
+});
 
 import { buildFinanceChatTable } from '../src/finance-chat/utils/build-finance-chat-table.util';
 import { messages as deMessages } from '../src/i18n/locales/de/messages';
@@ -194,11 +217,46 @@ describe('buildFinanceChatTable', () => {
     });
 
     it.each([
-        { language: 'en', messages: enMessages, category: 'Category', total: 'Total for all 13', due: 'Total due', allDue: 'Total due for all 13' },
-        { language: 'uk', messages: ukMessages, category: 'Категорія', total: 'Загалом, усі 13', due: 'Усього до сплати', allDue: 'Усього до сплати, усі 13' },
-        { language: 'de', messages: deMessages, category: 'Kategorie', total: 'Gesamt, alle 13', due: 'Insgesamt fällig', allDue: 'Insgesamt fällig, alle 13' },
-        { language: 'fr', messages: frMessages, category: 'Catégorie', total: 'Total des 13', due: 'Total à payer', allDue: 'Total à payer pour les 13' },
-        { language: 'es', messages: esMessages, category: 'Categoría', total: 'Total de 13', due: 'Total a pagar', allDue: 'Total a pagar por 13' }
+        {
+            language: 'en',
+            messages: enMessages,
+            category: 'Category',
+            total: 'Total for all 13',
+            due: 'Total due',
+            allDue: 'Total due for all 13'
+        },
+        {
+            language: 'uk',
+            messages: ukMessages,
+            category: 'Категорія',
+            total: 'Загалом, усі 13',
+            due: 'Усього до сплати',
+            allDue: 'Усього до сплати, усі 13'
+        },
+        {
+            language: 'de',
+            messages: deMessages,
+            category: 'Kategorie',
+            total: 'Gesamt, alle 13',
+            due: 'Insgesamt fällig',
+            allDue: 'Insgesamt fällig, alle 13'
+        },
+        {
+            language: 'fr',
+            messages: frMessages,
+            category: 'Catégorie',
+            total: 'Total des 13',
+            due: 'Total à payer',
+            allDue: 'Total à payer pour les 13'
+        },
+        {
+            language: 'es',
+            messages: esMessages,
+            category: 'Categoría',
+            total: 'Total de 13',
+            due: 'Total a pagar',
+            allDue: 'Total a pagar por 13'
+        }
     ])('translates the column and total labels to $language', ({ language, messages, category, total, due, allDue }) => {
         const i18n = setupI18n({ locale: language, messages: { [language]: messages } });
         const localizedContext = { ...context, translate: (descriptor: MessageDescriptor) => i18n._(descriptor) };

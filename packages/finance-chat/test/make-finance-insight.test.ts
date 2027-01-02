@@ -22,13 +22,17 @@ const readRange = (language: LanguageEnum, from: Date, to: Date) =>
 const newYear = new Date(2027, 0, 1);
 const today = new Date(2027, 0, 2, 23, 59, 59, 999);
 
+const expectSharedBounds = () => {
+    expect(readRange(LanguageEnum.EN, new Date(2026, 7, 1), today)).toBe('Aug 1, 2026 – Jan 2, 2027');
+    expect(readRange(LanguageEnum.EN, newYear, new Date(2027, 0, 1, 23, 59, 59, 999))).toBe('Jan 1, 2027');
+};
+
 describe('Compact insight dates', () => {
     afterEach(() => void Object.defineProperty(Intl.DateTimeFormat.prototype, 'formatRange', formatRange));
 
     it('names both bounds and the year, and a single day once', () => {
         expect(readRange(LanguageEnum.EN, newYear, today)).toBe('Jan 1 – 2, 2027');
-        expect(readRange(LanguageEnum.EN, new Date(2026, 7, 1), today)).toBe('Aug 1, 2026 – Jan 2, 2027');
-        expect(readRange(LanguageEnum.EN, newYear, new Date(2027, 0, 1, 23, 59, 59, 999))).toBe('Jan 1, 2027');
+        expectSharedBounds();
     });
 
     it('keeps the same facts where the engine has no formatRange, as in Hermes', () => {
@@ -36,7 +40,6 @@ describe('Compact insight dates', () => {
 
         expect(readRange(LanguageEnum.EN, newYear, today)).toBe('Jan 1 – Jan 2, 2027');
         expect(readRange(LanguageEnum.DE, newYear, today)).toBe('1. Jan. – 2. Jan. 2027');
-        expect(readRange(LanguageEnum.EN, new Date(2026, 7, 1), today)).toBe('Aug 1, 2026 – Jan 2, 2027');
-        expect(readRange(LanguageEnum.EN, newYear, new Date(2027, 0, 1, 23, 59, 59, 999))).toBe('Jan 1, 2027');
+        expectSharedBounds();
     });
 });

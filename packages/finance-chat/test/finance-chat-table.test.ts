@@ -5,8 +5,8 @@ import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
-import { FINANCE_TABLE_CLARIFICATION } from '../src/engine/constant/finance-table-clarification.constant';
 import { FinanceInsightRequest } from '../src/engine/constant/finance-insight-request.constant';
+import { FINANCE_TABLE_CLARIFICATION } from '../src/engine/constant/finance-table-clarification.constant';
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
 import { FinanceChatVisualKindEnum } from '../src/engine/enum/finance-chat-visual-kind.enum';
@@ -15,7 +15,6 @@ import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';
 import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
 import { resolveFinanceInsight } from '../src/engine/utils/resolve-finance-insight.util';
 import { resolveFinanceTableRequest } from '../src/engine/utils/resolve-finance-table-request.util';
-
 import { FinanceGroupByEnum } from '../src/tool/enum/finance-group-by.enum';
 
 import { ASK_INPUT, makeScriptedModel, makeSource, runAsk } from './harness/finance-chat-harness';
@@ -40,6 +39,15 @@ const source = { ...makeSource(FinanceChatToolEnum.SPENDING_SUMMARY, '2025-11-01
 const tableSnapshot = { today: ASK_INPUT.today, baseCurrency: ASK_INPUT.baseCurrency, source };
 const last = { question: 'Where did I spend money?', tableSnapshot };
 const ask = (question: string, history: FinanceChatAskInterface['history'] = []) => ({ ...ASK_INPUT, question, history });
+const runWithoutModel = (question: string, history: FinanceChatAskInterface['history'] = [last]) =>
+    Effect.gen(function* () {
+        const scripted = makeScriptedModel(() => Stream.empty);
+        const events = yield* runAsk(scripted, [], ask(question, history));
+
+        expect(scripted.requests).toEqual([]);
+
+        return events;
+    });
 
 const savings = {
     kind: FinanceChatVisualKindEnum.SAVINGS,
@@ -80,7 +88,11 @@ layer(TestDbLayer)('Finance chat tables', it => {
             expect(scripted.requests).toEqual([]);
             expect(events).toHaveLength(3);
             expect(events[1]).toEqual({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: savings.summary });
-            expect(events[2]).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, text: savings.summary, sources: [{ visual: savings, table: true }] });
+            expect(events[2]).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: savings.summary,
+                sources: [{ visual: savings, table: true }]
+            });
         })
     );
 
@@ -93,13 +105,19 @@ layer(TestDbLayer)('Finance chat tables', it => {
                 rows: [{ title: 'Food', amount: 25_000_000, limit: 50_000_000 }]
             } as const;
             const tool = makeFinanceToolDefinition(FinanceChatToolEnum.BUDGET_STATUS, 'Budget', Schema.Struct({}), () =>
-                Effect.succeed(makeResult({
-                    budgetPace: BudgetPaceStatusEnum.ON_TRACK,
-                    summary: [{ key: 'spent', value: '£25.00' }, { key: 'limit', value: '£50.00' }, { key: 'left', value: '£25.00' }],
-                    periods: [period],
-                    resolvedNames: ['Home', 'Food'],
-                    visual: budget
-                }))
+                Effect.succeed(
+                    makeResult({
+                        budgetPace: BudgetPaceStatusEnum.ON_TRACK,
+                        summary: [
+                            { key: 'spent', value: '£25.00' },
+                            { key: 'limit', value: '£50.00' },
+                            { key: 'left', value: '£25.00' }
+                        ],
+                        periods: [period],
+                        resolvedNames: ['Home', 'Food'],
+                        visual: budget
+                    })
+                )
             );
             const events = yield* runAsk(scripted, [tool], ask('Am I on budget? Show it in a table.'));
 
@@ -107,7 +125,10 @@ layer(TestDbLayer)('Finance chat tables', it => {
             expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ visual: budget, table: true }] });
             const snapshot = events.at(1);
 
-            expect(snapshot).toMatchObject({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: `Category budget · Home · Food\n${windowLabel('en')} · £` });
+            expect(snapshot).toMatchObject({
+                type: FinanceChatEventEnum.TEXT_SNAPSHOT,
+                text: `Category budget · Home · Food\n${windowLabel('en')} · £`
+            });
         })
     );
 
@@ -130,7 +151,10 @@ layer(TestDbLayer)('Finance chat tables', it => {
                 ]
             } as const;
 
-            for (const [data, unit] of [[{ ...budget, currencyCode: 'USD' }, 'USD'], [budget, '$']] as const) {
+            for (const [data, unit] of [
+                [{ ...budget, currencyCode: 'USD' }, 'USD'],
+                [budget, '$']
+            ] as const) {
                 const snapshot = {
                     ...tableSnapshot,
                     baseCurrency: 'USD',
@@ -199,10 +223,8 @@ layer(TestDbLayer)('Finance chat tables', it => {
         'Ponlo en una tabla'
     ])('uses only the previous verified snapshot without another lookup for %s', question =>
         Effect.gen(function* () {
-            const scripted = makeScriptedModel(() => Stream.empty);
-            const events = yield* runAsk(scripted, [], ask(question, [last]));
+            const events = yield* runWithoutModel(question);
 
-            expect(scripted.requests).toEqual([]);
             expect(events).toHaveLength(1);
             expect(events[0]).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ ...source, table: true }] });
         })
@@ -218,17 +240,33 @@ layer(TestDbLayer)('Finance chat tables', it => {
             const scripted = makeScriptedModel(() => Stream.empty);
             const spendingScope = { groupBy, kind, monthStart: '2025-11-01', filter: null, categoryId: null, tagId: null, accountId: null };
             const today = '2025-12-01';
-            const snapshot = { ...tableSnapshot, today, source: { tool: source.tool, resolvedNames: [], resolvedPeriod: source.resolvedPeriod, periods: [period], visual, spendingScope } };
+            const snapshot = {
+                ...tableSnapshot,
+                today,
+                source: {
+                    tool: source.tool,
+                    resolvedNames: [],
+                    resolvedPeriod: source.resolvedPeriod,
+                    periods: [period],
+                    visual,
+                    spendingScope
+                }
+            };
             const events = yield* runAsk(scripted, [], { ...ask('As a table', [{ ...last, tableSnapshot: snapshot }]), today });
 
-            expect(events).toMatchObject([{ type: FinanceChatEventEnum.ANSWER_DONE, text: `${title}\n${windowLabel('en')} · EUR`, sources: [{ table: true }] }]);
+            expect(events).toMatchObject([
+                { type: FinanceChatEventEnum.ANSWER_DONE, text: `${title}\n${windowLabel('en')} · EUR`, sources: [{ table: true }] }
+            ]);
         })
     );
 
     it.effect('never revives a stale, missing, mismatched or empty snapshot', () =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel(() => Stream.empty);
-            const previous = (data: FinanceChatVisual) => ({ ...last, tableSnapshot: { ...tableSnapshot, source: { ...source, visual: data } } });
+            const previous = (data: FinanceChatVisual) => ({
+                ...last,
+                tableSnapshot: { ...tableSnapshot, source: { ...source, visual: data } }
+            });
             const question = 'Put that in a table';
             const original = ask(question, [last]);
 
@@ -243,7 +281,9 @@ layer(TestDbLayer)('Finance chat tables', it => {
             ]) {
                 const events = yield* runAsk(scripted, [], input);
 
-                expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[LanguageEnum.EN], sources: [] }]);
+                expect(events).toEqual([
+                    { type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[LanguageEnum.EN], sources: [] }
+                ]);
             }
             expect(scripted.requests).toEqual([]);
         })
@@ -260,27 +300,138 @@ layer(TestDbLayer)('Finance chat tables', it => {
         'Show me a table of hypothetical savings for the last six months'
     ])('declines unsupported modifications locally for %s', question =>
         Effect.gen(function* () {
+            const events = yield* runWithoutModel(question);
+
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[LanguageEnum.EN], sources: [] }
+            ]);
+        })
+    );
+
+    it.effect('keeps the verified answer when a table request has no chartable visual', () =>
+        Effect.gen(function* () {
             const scripted = makeScriptedModel(() => Stream.empty);
-            const events = yield* runAsk(scripted, [], ask(question, [last]));
+            const partialSavingsText =
+                'Actual savings (income minus spending)\nOctober 2025 · No activity recorded\nNovember 2025 · €10.00';
+            const missingMonthTrend = makeFinanceToolDefinition(FinanceChatToolEnum.SPENDING_TREND, 'Trend', Schema.Struct({}), () =>
+                Effect.gen(function* () {
+                    const request = yield* FinanceInsightRequest;
+
+                    if (request?.kind === FinanceInsightKindEnum.HISTORY) {
+                        return makeResult({
+                            insightScope: {
+                                kind: FinanceInsightKindEnum.HISTORY,
+                                today: ASK_INPUT.today,
+                                from: '2025-06-01',
+                                to: ASK_INPUT.today
+                            },
+                            insightText: partialSavingsText,
+                            visual: null
+                        });
+                    }
+
+                    return makeResult({
+                        summary: [],
+                        rows: [
+                            [
+                                { key: 'month', value: '2025-11' },
+                                { key: 'spent', value: '€42.00' }
+                            ]
+                        ],
+                        periods: [period],
+                        resolvedPeriod: '2025-11-01..2025-11-30',
+                        visual: null
+                    });
+                })
+            );
+            const singleMerchant = makeSpendingTool(() =>
+                Effect.succeed(
+                    makeResult({
+                        summary: [
+                            { key: 'kind', value: 'expense' },
+                            { key: 'group_by', value: FinanceGroupByEnum.MERCHANT },
+                            { key: 'total', value: '€15.00' }
+                        ],
+                        rows: [
+                            [
+                                { key: 'name', value: 'Starbucks' },
+                                { key: 'amount', value: '€15.00' }
+                            ]
+                        ],
+                        periods: [period],
+                        resolvedPeriod: '2025-11-01..2025-11-30',
+                        resolvedNames: ['Starbucks'],
+                        visual: null
+                    })
+                )
+            );
+
+            const savingsEvents = yield* runAsk(scripted, [missingMonthTrend], ask('Show my savings for the last six months in a table'));
+            const monthlyEvents = yield* runAsk(scripted, [missingMonthTrend], ask('Monthly spending in a table'));
+            const merchantEvents = yield* runAsk(
+                scripted,
+                [singleMerchant],
+                ask('How much did I spend at Starbucks this month in a table?')
+            );
 
             expect(scripted.requests).toEqual([]);
-            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[LanguageEnum.EN], sources: [] }]);
+            expect(savingsEvents.at(-1)).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                text: partialSavingsText,
+                sources: [{ tool: FinanceChatToolEnum.SPENDING_TREND, visual: null }]
+            });
+            expect(monthlyEvents.at(-1)).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                sources: [{ tool: FinanceChatToolEnum.SPENDING_TREND, visual: null }]
+            });
+            expect(merchantEvents.at(-1)).toMatchObject({
+                type: FinanceChatEventEnum.ANSWER_DONE,
+                sources: [{ tool: FinanceChatToolEnum.SPENDING_SUMMARY, resolvedNames: ['Starbucks'], visual: null }]
+            });
         })
     );
 
     it.effect.each([
-        { change: 'Why am I saving less this month? Show it in a table.', cut: 'What if I cut spending on Restaurants & Cafes by 50%? Show it in a table.' },
-        { change: 'Чому я цього місяця відкладаю менше? Покажи це в таблиці.', cut: 'Що, якщо я скорочу витрати на ресторани вдвічі? Покажи це в таблиці.' },
-        { change: 'Warum spare ich diesen Monat weniger? Zeig das als Tabelle.', cut: 'Was wäre, wenn ich meine Ausgaben für Restaurants halbiere? Zeig das als Tabelle.' },
-        { change: 'Pourquoi ai-je moins épargné ce mois-ci ? Mets ça dans un tableau.', cut: 'Et si je réduisais mes dépenses de restaurants de moitié ? Mets ça dans un tableau.' },
-        { change: '¿Por qué ahorro menos este mes? Ponlo en una tabla.', cut: '¿Y si reduzco mis gastos en restaurantes en un 50 %? Ponlo en una tabla.' }
+        'Puis-je acheter un tableau à 500 € ?',
+        'Combien ai-je dépensé pour un tableau ?',
+        '¿Puedo comprar una tabla de surf de 500 €?',
+        '¿Cuánto gasté en una tabla de surf?'
+    ])('does not treat non-table nouns as table requests for %s', question =>
+        Effect.sync(() => {
+            expect(resolveFinanceTableRequest(ask(question), () => null)).toBeNull();
+        })
+    );
+
+    it.effect.each([
+        {
+            change: 'Why am I saving less this month? Show it in a table.',
+            cut: 'What if I cut spending on Restaurants & Cafes by 50%? Show it in a table.'
+        },
+        {
+            change: 'Чому я цього місяця відкладаю менше? Покажи це в таблиці.',
+            cut: 'Що, якщо я скорочу витрати на ресторани вдвічі? Покажи це в таблиці.'
+        },
+        {
+            change: 'Warum spare ich diesen Monat weniger? Zeig das als Tabelle.',
+            cut: 'Was wäre, wenn ich meine Ausgaben für Restaurants halbiere? Zeig das als Tabelle.'
+        },
+        {
+            change: 'Pourquoi ai-je moins épargné ce mois-ci ? Mets ça dans un tableau.',
+            cut: 'Et si je réduisais mes dépenses de restaurants de moitié ? Mets ça dans un tableau.'
+        },
+        {
+            change: '¿Por qué ahorro menos este mes? Ponlo en una tabla.',
+            cut: '¿Y si reduzco mis gastos en restaurantes en un 50 %? Ponlo en una tabla.'
+        }
     ])('keeps the original question scope with a separate table instruction for %s', ({ change, cut }) =>
         Effect.sync(() => {
             expect(resolveFinanceTableRequest(ask(change), resolveFinanceInsight)).toMatchObject({
-                tool: FinanceChatToolEnum.COMPARE_PERIODS, insight: { kind: FinanceInsightKindEnum.CHANGE }
+                tool: FinanceChatToolEnum.COMPARE_PERIODS,
+                insight: { kind: FinanceInsightKindEnum.CHANGE }
             });
             expect(resolveFinanceTableRequest(ask(cut), resolveFinanceInsight)).toMatchObject({
-                tool: FinanceChatToolEnum.SPENDING_SUMMARY, insight: { kind: FinanceInsightKindEnum.CUT, percent: 50 }
+                tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+                insight: { kind: FinanceInsightKindEnum.CUT, percent: 50 }
             });
         })
     );

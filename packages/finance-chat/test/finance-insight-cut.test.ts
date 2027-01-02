@@ -57,14 +57,15 @@ const cut = (expense: number, percent: number, titles = ['Restaurants'], merchan
         Layer.provide([
             Layer.succeed(FinanceChatHostConfig, { defaultInstrument: { id: 1, symbol: '€', code: 'EUR' }, defaultDecimalPlaces: 2 }),
             Layer.mock(SettingsRepository)({
-                getSettings: () => Effect.succeed({
-                    ...DEFAULT_SETTINGS,
-                    language: LanguageEnum.EN,
-                    createdAt: now,
-                    updatedAt: now,
-                    defaultInstrumentId: null,
-                    showCents: false
-                })
+                getSettings: () =>
+                    Effect.succeed({
+                        ...DEFAULT_SETTINGS,
+                        language: LanguageEnum.EN,
+                        createdAt: now,
+                        updatedAt: now,
+                        defaultInstrumentId: null,
+                        showCents: false
+                    })
             }),
             Layer.mock(InstrumentRepository)({ findById: () => Effect.undefined }),
             Layer.mock(CategoryRepository)({ findBySearchQuery: () => Effect.succeed(titles.map(category)) }),
@@ -72,12 +73,13 @@ const cut = (expense: number, percent: number, titles = ['Restaurants'], merchan
             Layer.mock(AccountRepository)({ findBySearchQuery: () => Effect.succeed([]) }),
             Layer.mock(FinanceSpendingQuery)({
                 byMerchant: () => Effect.succeed([{ title: merchant, id: null, amount: expense, transactionCount: 1, isValued: true }]),
-                checkedTotals: filters => Effect.sync(() => {
-                    expect(filters.asOf).toEqual(new Date(2026, 2, 30, 23, 59, 59, 999));
-                    expect(filters.date?.to).toEqual(filters.asOf);
+                checkedTotals: filters =>
+                    Effect.sync(() => {
+                        expect(filters.asOf).toEqual(new Date(2026, 2, 30, 23, 59, 59, 999));
+                        expect(filters.date?.to).toEqual(filters.asOf);
 
-                    return { expense, income: expense - 10_000, incomeComplete: true, expenseComplete: true, hasActivity: true };
-                })
+                        return { expense, income: expense - 10_000, incomeComplete: true, expenseComplete: true, hasActivity: true };
+                    })
             })
         ])
     );
@@ -88,9 +90,7 @@ const cut = (expense: number, percent: number, titles = ['Restaurants'], merchan
 
         return yield* tool.run({ period: 'THIS_MONTH', filter: 'restaurant' });
     }).pipe(
-        Effect.provideService(FinanceInsightRequest, { kind: FinanceInsightKindEnum.CUT, today, percent }),
-        Effect.provide(layer),
-        Effect.provide(TestDbLayer)
+        Effect.provide([layer, TestDbLayer, Layer.succeed(FinanceInsightRequest, { kind: FinanceInsightKindEnum.CUT, today, percent })])
     );
 };
 

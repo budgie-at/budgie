@@ -9,6 +9,7 @@ import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinanceInsightKindEnum } from '../enum/finance-insight-kind.enum';
 
 import { formatFinanceTable } from './format-finance-table.util';
+import { normalizeFinanceQuestion } from './normalize-finance-question.util';
 import { resolveFinanceCategoryLookup } from './resolve-finance-category-lookup.util';
 
 import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.interface';
@@ -18,7 +19,10 @@ import type { FinanceDirectLookupInterface } from '../interface/finance-direct-l
 const PATTERNS = {
     [LanguageEnum.EN]: {
         cue: /(?:^(?:a )?tables?\b|\b(?:as|in|into|show|give|make|create|display|render|format|present|put|turn) (?:me )?(?:a |the )?tables?\b|\btabular\b)/iu,
-        previous: /^(?:(?:can|could|would) you )?(?:please )?(?:(?:put|show|display|present|render|give|format|turn) (?:me )?(?:(?:it|that|this|those|these|the results?|the previous answer) )?)?(?:(?:in|into|as) )?(?:a )?table(?: please)?$/iu,
+        previous:
+            /^(?:(?:can|could|would) you )?(?:please )?(?:(?:put|show|display|present|render|give|format|turn) (?:me )?(?:(?:it|that|this|those|these|the results?|the previous answer) )?)?(?:(?:in|into|as) )?(?:a )?table(?: please)?$/iu,
+        followUpCommand:
+            /^(?:(?:can|could|would) you )?(?:please )?(?:put|show|display|present|render|give|format|turn) (?:me )?(?:(?:it|that|this|those|these|the results?|the previous answer) )?(?:(?:in|into|as) )?(?:a )?table\b/iu,
         prefix: /^(?:(?:can|could|would) you )?(?:(?:show|make|give|create)(?: me)? )?(?:a )?table (?:of|for|showing|with) /iu,
         suffix: /(?:[?.!,]? (?:show|put|display) (?:it|that|this))? (?:as|in|into) (?:a )?table(?: please)?$/iu,
         monthly: /^(?:my )?(?:monthly (?:expenses|spending)|(?:spending|expenses) by month)$/iu,
@@ -27,7 +31,9 @@ const PATTERNS = {
     },
     [LanguageEnum.UK]: {
         cue: /(?:^| )таблиц(?:я|і|ю|ею|ях)(?: |$)/iu,
-        previous: /^(?:(?:покажи|виведи|подай|оформи) (?:мені )?(?:це |їх |результати )?)?(?:(?:у|в) (?:вигляді )?таблиці|таблицею|таблиця)$/iu,
+        previous:
+            /^(?:(?:покажи|виведи|подай|оформи) (?:мені )?(?:це |їх |результати )?)?(?:(?:у|в) (?:вигляді )?таблиці|таблицею|таблиця)$/iu,
+        followUpCommand: /^(?:покажи|виведи|подай|оформи) (?:мені )?(?:це |їх |результати )?(?:(?:у|в) (?:вигляді )?таблиці|таблицею)/iu,
         prefix: /^(?:покажи (?:мені )?)?таблиц[яю] (?:з |для )?/iu,
         suffix: /(?:[?.!,]? (?:покажи|подай)(?: це)?)? (?:(?:у|в) (?:вигляді )?таблиці|таблицею)$/iu,
         monthly: /^(?:мої |моїх )?витрати? за місяцями$/iu,
@@ -37,6 +43,7 @@ const PATTERNS = {
     [LanguageEnum.DE]: {
         cue: /(?:^| )tabellen?(?: |$)/iu,
         previous: /^(?:(?:zeig|zeige|stell|stelle) (?:mir )?(?:das|es|die ergebnisse) )?(?:(?:als|in) (?:einer? )?)?tabelle(?: dar)?$/iu,
+        followUpCommand: /^(?:zeig|zeige|stell|stelle) (?:mir )?(?:das|es|die ergebnisse) (?:als|in) (?:einer? )?tabelle\b/iu,
         prefix: /^(?:zeige? (?:mir )?)?(?:eine )?tabelle (?:mit |für |über )/iu,
         suffix: /(?:[?.!,]? zeige? (?:mir )?(?:das|es))? (?:als |in einer )tabelle(?: an)?$/iu,
         monthly: /^(?:meine[nr]? )?(?:monatlichen? ausgaben|ausgaben nach monat(?:en)?)$/iu,
@@ -45,7 +52,10 @@ const PATTERNS = {
     },
     [LanguageEnum.FR]: {
         cue: /(?:^| )tableaux?(?: |$)/iu,
-        previous: /^(?:(?:montre|montrez|mets|mettez|affiche|présente)(?:-moi)? (?:ça|cela|ces résultats|le résultat) )?(?:(?:dans un|en|sous forme de) )?tableau$/iu,
+        previous:
+            /^(?:(?:montre|montrez|mets|mettez|affiche|présente)(?:-moi)? (?:ça|cela|ces résultats|le résultat) )?(?:(?:dans un|en|sous forme de) )?tableau$/iu,
+        followUpCommand:
+            /^(?:montre|montrez|mets|mettez|affiche|présente)(?:-moi)? (?:ça|cela|ces résultats|le résultat) (?:dans un|en|sous forme de) tableau\b/iu,
         prefix: /^(?:montre(?:z)?(?:-moi)? )?(?:un )?tableau (?:de |des |pour |avec )/iu,
         suffix: /(?:[?.!,]? (?:montre|mets|affiche) (?:ça|cela))? (?:dans un|en|sous forme de) tableau$/iu,
         monthly: /^(?:mes |les )?dépenses (?:mensuelles|par mois)$/iu,
@@ -54,7 +64,10 @@ const PATTERNS = {
     },
     [LanguageEnum.ES]: {
         cue: /(?:^| )tablas?(?: |$)/iu,
-        previous: /^(?:(?:muestra|muéstrame|pon|presenta) (?:eso|esto|los resultados) |(?:muéstralo|ponlo) )?(?:(?:en|como) (?:una )?)?tabla$/iu,
+        previous:
+            /^(?:(?:muestra|muéstrame|pon|presenta) (?:eso|esto|los resultados) |(?:muéstralo|ponlo) )?(?:(?:en|como) (?:una )?)?tabla$/iu,
+        followUpCommand:
+            /^(?:(?:muestra|muéstrame|pon|presenta) (?:eso|esto|los resultados) |(?:muéstralo|ponlo) )(?:en|como) (?:una )?tabla\b/iu,
         prefix: /^(?:(?:muéstrame|muestra|dame) )?(?:una )?tabla (?:de|con|para) /iu,
         suffix: /(?:[?.!,]? (?:muéstralo|ponlo))? (?:en|como) (?:una )?tabla$/iu,
         monthly: /^(?:mis |los )?gastos (?:mensuales|por mes)$/iu,
@@ -83,43 +96,64 @@ const shortcut = (subject: string, locale: (typeof FINANCE_LOOKUP_LOCALES)[numbe
     return resolveFinanceCategoryLookup(topic, locale, true);
 };
 
+const resolveLocaleTable = (
+    question: string,
+    locale: (typeof FINANCE_LOOKUP_LOCALES)[number],
+    input: FinanceChatAskInterface,
+    resolveDirect: (input: FinanceChatAskInterface) => FinanceDirectLookupInterface | string | null
+): FinanceDirectLookupInterface | FinanceChatEvent | null => {
+    const { language } = locale;
+    const patterns = PATTERNS[language];
+
+    if (!patterns.cue.test(question)) {
+        return null;
+    }
+
+    if (patterns.previous.test(question)) {
+        const snapshot = input.history.at(-1)?.tableSnapshot;
+        const source = snapshot?.today === input.today && snapshot.baseCurrency === input.baseCurrency ? snapshot.source : null;
+
+        return formatFinanceTable(source, language, input);
+    }
+
+    const subject = question.replace(patterns.prefix, '').replace(patterns.suffix, '').trim();
+    const invalid = { type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[language], sources: [] } as const;
+
+    if (subject === question) {
+        return patterns.followUpCommand.test(question) ? invalid : null;
+    }
+
+    if (patterns.cue.test(subject)) {
+        return invalid;
+    }
+
+    const lookup = shortcut(subject, locale) ?? resolveDirect({ ...input, question: subject });
+
+    if (
+        !isDefined(lookup) ||
+        isString(lookup) ||
+        lookup.insight?.kind === FinanceInsightKindEnum.NOTABLE ||
+        (lookup.tool === FinanceChatToolEnum.COMPARE_PERIODS && lookup.insight?.kind !== FinanceInsightKindEnum.CHANGE) ||
+        lookup.tool === FinanceChatToolEnum.FIND_TRANSACTIONS
+    ) {
+        return invalid;
+    }
+
+    return lookup;
+};
+
 export const resolveFinanceTableRequest = (
     input: FinanceChatAskInterface,
     resolveDirect: (input: FinanceChatAskInterface) => FinanceDirectLookupInterface | string | null
 ): FinanceDirectLookupInterface | FinanceChatEvent | null => {
-    const question = input.question.trim().replace(/^¿/u, '').replace(/[?.!]+$/u, '').trimEnd().replaceAll(/\s+/gu, ' ');
+    const question = normalizeFinanceQuestion(input.question);
 
     for (const locale of FINANCE_LOOKUP_LOCALES) {
-        const { language } = locale;
-        const patterns = PATTERNS[language];
+        const result = resolveLocaleTable(question, locale, input, resolveDirect);
 
-        if (!patterns.cue.test(question)) {
-            continue;
+        if (isDefined(result)) {
+            return result;
         }
-
-        if (patterns.previous.test(question)) {
-            const snapshot = input.history.at(-1)?.tableSnapshot;
-            const source = snapshot?.today === input.today && snapshot.baseCurrency === input.baseCurrency ? snapshot.source : undefined;
-
-            return formatFinanceTable(source, language, input);
-        }
-
-        const subject = question.replace(patterns.prefix, '').replace(patterns.suffix, '').trim();
-        const invalid = { type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[language], sources: [] } as const;
-
-        if (subject === question || patterns.cue.test(subject)) {
-            return invalid;
-        }
-
-        const lookup = shortcut(subject, locale) ?? resolveDirect({ ...input, question: subject });
-
-        if (!isDefined(lookup) || isString(lookup) || lookup.insight?.kind === FinanceInsightKindEnum.NOTABLE ||
-            (lookup.tool === FinanceChatToolEnum.COMPARE_PERIODS && lookup.insight?.kind !== FinanceInsightKindEnum.CHANGE) ||
-            lookup.tool === FinanceChatToolEnum.FIND_TRANSACTIONS) {
-            return invalid;
-        }
-
-        return lookup;
     }
 
     return null;

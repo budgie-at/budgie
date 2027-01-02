@@ -44,21 +44,27 @@ const CHART_LAYOUTS = {
         plot: { height: PRICE_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
         minHalfSpanShare: 0,
         timelineMaxFontSizeMultiplier: FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER,
-        timelineLines: 1
+        timelineLines: 1,
+        isNetWorth: false,
+        isSavings: false
     },
     [MarketChartValueKindEnum.NET_WORTH]: {
         chart: { minHeight: NET_WORTH_HEIGHT },
         plot: { height: NET_WORTH_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
         minHalfSpanShare: 0.01,
         timelineMaxFontSizeMultiplier: ROW_MAX_FONT_SIZE_MULTIPLIER,
-        timelineLines: 1
+        timelineLines: 1,
+        isNetWorth: true,
+        isSavings: false
     },
     [MarketChartValueKindEnum.SAVINGS]: {
         chart: { minHeight: SAVINGS_HEIGHT },
         plot: { height: SAVINGS_HEIGHT - MARKET_CHART_TIMELINE_HEIGHT },
         minHalfSpanShare: 0.5,
         timelineMaxFontSizeMultiplier: FOOTNOTE_MAX_FONT_SIZE_MULTIPLIER,
-        timelineLines: 2
+        timelineLines: 2,
+        isNetWorth: false,
+        isSavings: true
     }
 } as const;
 
@@ -76,9 +82,9 @@ export const CurrencyMarketChart = ({
     const isAmountProtected = useIsAmountProtected();
     const [width, setWidth] = useState(windowWidth - SCREEN_PADDING_X);
     const [lastScrubPoint, setLastScrubPoint] = useState<MarketChartPointInterface | null>(null);
-    const isNetWorth = valueKind === MarketChartValueKindEnum.NET_WORTH;
+    const layout = CHART_LAYOUTS[valueKind];
     const handleScrub = (index: number | null) => {
-        if (!isNetWorth && isNumber(index)) {
+        if (!layout.isNetWorth && isNumber(index)) {
             setLastScrubPoint(current => prices.at(index) ?? current);
         }
 
@@ -86,18 +92,16 @@ export const CurrencyMarketChart = ({
     };
     const { activeIndex, panGesture, handleSelect } = useMarketChartScrub(width, prices.length, handleScrub);
     const accessibilityProps = useMarketChartAccessibility(prices, rangeLabel, selectedIndex, handleSelect, valueKind);
-    const layout = CHART_LAYOUTS[valueKind];
     const geometry = buildMarketChartGeometry(prices, width, layout.plot.height, layout.minHalfSpanShare);
-    const isSavings = valueKind === MarketChartValueKindEnum.SAVINGS;
-    const committedIndex = isSavings ? (selectedIndex ?? MARKET_CHART_NO_INDEX) : null;
+    const committedIndex = layout.isSavings ? (selectedIndex ?? MARKET_CHART_NO_INDEX) : null;
     const { activeTone, futureTone, isRangeNeutral, futureOpacity } = useMarketChartTone(
         prices,
         selectedIndex,
-        isSavings || (isNetWorth ? isAmountProtected : geometry.isFlat)
+        layout.isSavings || (layout.isNetWorth ? isAmountProtected : geometry.isFlat)
     );
     const chipPoint = (isNumber(selectedIndex) ? prices.at(selectedIndex) : null) ?? lastScrubPoint;
     const svgTheme = {
-        isFlat: isNetWorth ? isRangeNeutral : geometry.isFlat,
+        isFlat: layout.isNetWorth ? isRangeNeutral : geometry.isFlat,
         showFutureFill: selectedIndex === 0,
         activeTone,
         futureTone,
@@ -120,7 +124,7 @@ export const CurrencyMarketChart = ({
                         svgTheme={svgTheme}
                     />
 
-                    {isNetWorth ? null : (
+                    {layout.isNetWorth ? null : (
                         <CurrencyMarketChartDateChip
                             activeIndex={activeIndex}
                             committedIndex={committedIndex}

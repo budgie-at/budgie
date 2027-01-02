@@ -18,7 +18,17 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined } from '@rnw-community/shared';
 
-import { FINANCE_NOW, earn, financeToolTestLayer, freezeDateClock, juneAt, seed, seedEuroHryvniaAccounts, seedFinanceSnapshotFixture, spend } from '../../harness';
+import {
+    FINANCE_NOW,
+    earn,
+    financeToolTestLayer,
+    freezeDateClock,
+    juneAt,
+    seed,
+    seedEuroHryvniaAccounts,
+    seedFinanceSnapshotFixture,
+    spend
+} from '../../harness';
 import { seedRefundedExpense } from '../../harness/seed/seed-refund-fixture';
 
 const model = Layer.succeed(FinanceChatModel, {
@@ -29,9 +39,11 @@ const model = Layer.succeed(FinanceChatModel, {
 const serviceLayer = financeToolTestLayer(FinanceChatService.layer.pipe(Layer.provide([model, financeToolsetLayer])));
 const change = 'Why am I saving less this month?';
 const today = '2026-06-15';
+const RESTAURANTS_CATEGORY_ID = 12;
 
 const dates = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' });
-const windowLabel = (month: number, lastDay: number) => dates.formatRange(new Date(2026, month - 1, 1, 12), new Date(2026, month - 1, lastDay, 12));
+const windowLabel = (month: number, lastDay: number) =>
+    dates.formatRange(new Date(2026, month - 1, 1, 12), new Date(2026, month - 1, lastDay, 12));
 
 const ask = Effect.fnUntraced(function* (
     question: string,
@@ -53,11 +65,21 @@ const seedPaydays = Effect.fnUntraced(function* () {
     const { euroAccount } = yield* seedEuroHryvniaAccounts();
     const category = yield* seed.category('Lunch');
 
-    for (const [month, day, amount] of [[2, 28, 200], [3, 29, 100], [3, 30, 50], [3, 31, 25], [4, 30, 60]]) {
+    for (const [month, day, amount] of [
+        [2, 28, 200],
+        [3, 29, 100],
+        [3, 30, 50],
+        [3, 31, 25],
+        [4, 30, 60]
+    ]) {
         yield* earn(euroAccount.id, amount, 'Salary', new Date(2026, month - 1, day, 12));
     }
 
-    for (const [month, amount] of [[2, 50], [3, 125], [4, 125]]) {
+    for (const [month, amount] of [
+        [2, 50],
+        [3, 125],
+        [4, 125]
+    ]) {
         yield* spend(euroAccount.id, amount, 'Cafe', new Date(2026, month - 1, 5, 12), { categoryId: category.id });
     }
 });
@@ -76,11 +98,13 @@ for (const [day, expectedNet, expectedChange, income] of [
                 const date = `2026-03-${day}`;
                 const answer = yield* ask(change, date);
 
-                expect(answer.sources).toMatchObject([{
-                    tool: FinanceChatToolEnum.COMPARE_PERIODS,
-                    resolvedPeriod: `2026-03-01..${date} vs 2026-02-01..2026-02-28`,
-                    insightScope: { kind: FinanceInsightKindEnum.CHANGE, from: '2026-03-01', to: date, today: date }
-                }]);
+                expect(answer.sources).toMatchObject([
+                    {
+                        tool: FinanceChatToolEnum.COMPARE_PERIODS,
+                        resolvedPeriod: `2026-03-01..${date} vs 2026-02-01..2026-02-28`,
+                        insightScope: { kind: FinanceInsightKindEnum.CHANGE, from: '2026-03-01', to: date, today: date }
+                    }
+                ]);
                 expect(answer.text.split('\n')[0]).toBe(`${expectedChange} Income fell by ${income} and spending rose by €75.00.`);
                 expect(answer.text).toContain(`${windowLabel(3, day)} · ${expectedNet}\n`);
                 expect(answer.text).toContain(`${windowLabel(2, 28)} · €150.00\n`);
@@ -114,18 +138,17 @@ describe('Savings evidence and follow-ups', () => {
     it.effect('renders the same verified savings and cut tables directly and from an adjacent snapshot', () =>
         Effect.gen(function* () {
             const { euroAccount } = yield* seedEuroHryvniaAccounts();
-            const category = yield* seed.category('Restaurants & Cafes');
             const prior = new Date(2026, 4, 2, 12);
 
             yield* earn(euroAccount.id, 100, 'Pay', prior);
-            yield* spend(euroAccount.id, 20, 'Lunch', prior, { categoryId: category.id });
+            yield* spend(euroAccount.id, 20, 'Lunch', prior, { categoryId: RESTAURANTS_CATEGORY_ID });
             yield* earn(euroAccount.id, 30, 'Pay', juneAt(2));
-            yield* spend(euroAccount.id, 80, 'Lunch', juneAt(4), { categoryId: category.id });
+            yield* spend(euroAccount.id, 80, 'Lunch', juneAt(4), { categoryId: RESTAURANTS_CATEGORY_ID });
 
             for (const question of [change, 'What if I cut spending on Restaurants & Cafes by 50%?']) {
                 const ordinary = yield* ask(question, today);
                 const direct = yield* ask(`${question} Show it in a table.`, today);
-                const source = ordinary.sources[0];
+                const [source] = ordinary.sources;
                 const tableSnapshot = { source, today, baseCurrency: 'EUR' };
                 const adjacent = yield* ask('Put that in a table', today, [{ question, tableSnapshot }]);
 
@@ -165,9 +188,12 @@ describe('Savings evidence and follow-ups', () => {
                     { tool: FinanceChatToolEnum.BUDGET_STATUS },
                     { visual: { ...source.visual, currencyCode: 'USD' } }
                 ]) {
-                    const invalid = yield* ask('As a table', today, [{
-                        question, tableSnapshot: { ...tableSnapshot, source: { ...source, ...mismatch } }
-                    }]);
+                    const invalid = yield* ask('As a table', today, [
+                        {
+                            question,
+                            tableSnapshot: { ...tableSnapshot, source: { ...source, ...mismatch } }
+                        }
+                    ]);
 
                     expect(invalid.sources).toEqual([]);
                     expect(invalid.text).not.toContain('€');
@@ -182,10 +208,12 @@ describe('Savings evidence and follow-ups', () => {
             const bills = yield* ask('Show my upcoming bills in a table', today);
 
             expect(bills.text).toBe(`Bills due in the next 14 days\n${dates.formatRange(juneAt(15), juneAt(28))} · EUR`);
-            expect(bills.sources).toMatchObject([{
-                table: true,
-                visual: { total: convertToMicroUnits(12), rows: [{ title: 'NETFLIX', amount: convertToMicroUnits(12) }] }
-            }]);
+            expect(bills.sources).toMatchObject([
+                {
+                    table: true,
+                    visual: { total: convertToMicroUnits(12), rows: [{ title: 'NETFLIX', amount: convertToMicroUnits(12) }] }
+                }
+            ]);
         }).pipe(Effect.provide(serviceLayer))
     );
 
@@ -265,17 +293,23 @@ describe('Savings evidence and follow-ups', () => {
             }
 
             const unchanged = yield* ask(change, today);
-            expect(unchanged.text.split('\n')[0]).toBe('Net savings, income and spending were unchanged compared with the same period last month.');
+            expect(unchanged.text.split('\n')[0]).toBe(
+                'Net savings, income and spending were unchanged compared with the same period last month.'
+            );
             expect(unchanged.text.match(/-€20\.00/gu)).toHaveLength(2);
 
             yield* earn(euroAccount.id, 25, 'Bonus', juneAt(5));
             yield* spend(euroAccount.id, 25, 'Cafe', juneAt(6));
             const offset = yield* ask(change, today);
-            expect(offset.text.split('\n')[0]).toBe('Net savings stayed the same compared with the same period last month. Income rose by €25.00 and spending rose by €25.00.');
+            expect(offset.text.split('\n')[0]).toBe(
+                'Net savings stayed the same compared with the same period last month. Income rose by €25.00 and spending rose by €25.00.'
+            );
 
             yield* spend(euroAccount.id, 30, 'Groceries', may);
             const improvement = yield* ask(change, today);
-            expect(improvement.text.split('\n')[0]).toBe('Net savings rose by €30.00 compared with the same period last month. Income rose by €25.00 and spending fell by €5.00.');
+            expect(improvement.text.split('\n')[0]).toBe(
+                'Net savings rose by €30.00 compared with the same period last month. Income rose by €25.00 and spending fell by €5.00.'
+            );
             expect(improvement.text).toContain(' · -€20.00');
             expect(improvement.text).toContain(' · -€50.00');
         }).pipe(Effect.provide(serviceLayer))
@@ -303,7 +337,9 @@ describe('Savings evidence and follow-ups', () => {
             const answer = yield* ask('What stood out in my spending this month?', today);
 
             expect(answer.sources[0].insightKind).toBe(FinanceInsightKindEnum.NOTABLE);
-            expect(answer.text.split('\n')[0]).toBe('You saved €50.00 less than at this point last month. Income was unchanged and spending rose by €50.00.');
+            expect(answer.text.split('\n')[0]).toBe(
+                'You saved €50.00 less than at this point last month. Income was unchanged and spending rose by €50.00.'
+            );
             expect(answer.text).toContain('STARBUCKS #1234 · €50.00');
         }).pipe(Effect.provide(serviceLayer))
     );
@@ -319,22 +355,26 @@ describe('Savings evidence and follow-ups', () => {
             const question = 'Show my spending by category this month';
             const ordinary = yield* ask(question, today);
             const direct = yield* ask('Show my spending by category this month in a table', today);
-            const followUp = yield* ask('Put that in a table', today, [{
-                question,
-                tableSnapshot: { source: ordinary.sources[0], today, baseCurrency: 'EUR' }
-            }]);
+            const followUp = yield* ask('Put that in a table', today, [
+                {
+                    question,
+                    tableSnapshot: { source: ordinary.sources[0], today, baseCurrency: 'EUR' }
+                }
+            ]);
 
             expect(ordinary.sources).toEqual(starter.sources);
             expect(ordinary.sources[0].table).toBeUndefined();
             expect(direct.text).toBe(`Spending by category\n${windowLabel(6, 30)} · EUR`);
-            expect(direct.sources).toMatchObject([{
-                table: true,
-                visual: {
-                    kind: FinanceChatVisualKindEnum.AMOUNTS,
-                    total: convertToMicroUnits(12),
-                    rows: [{ title: 'Food', amount: convertToMicroUnits(12), limit: null }]
+            expect(direct.sources).toMatchObject([
+                {
+                    table: true,
+                    visual: {
+                        kind: FinanceChatVisualKindEnum.AMOUNTS,
+                        total: convertToMicroUnits(12),
+                        rows: [{ title: 'Food', amount: convertToMicroUnits(12), limit: null }]
+                    }
                 }
-            }]);
+            ]);
             expect(followUp).toEqual(direct);
 
             const empty = yield* ask('Show my spending by category last month in a table', today);
@@ -359,15 +399,42 @@ describe('Savings evidence and follow-ups', () => {
 
             expect(monthly.text).toBe(`Monthly income and spending\n${dates.formatRange(new Date(2026, 4, 1, 12), juneAt(30))} · EUR`);
             expect(monthly.sources[0].visual).toEqual(chart.sources[0].visual);
-            expect(monthly.sources).toMatchObject([{
-                tool: FinanceChatToolEnum.SPENDING_TREND,
-                table: true,
-                resolvedPeriod: '2026-05-01..2026-06-30',
-                visual: {
-                    kind: FinanceChatVisualKindEnum.MONTHS,
-                    months: [{ month: '2026-05', expense: convertToMicroUnits(25) }, { month: '2026-06', expense: convertToMicroUnits(1050) }]
+            expect(monthly.sources).toMatchObject([
+                {
+                    tool: FinanceChatToolEnum.SPENDING_TREND,
+                    table: true,
+                    resolvedPeriod: '2026-05-01..2026-06-30',
+                    visual: {
+                        kind: FinanceChatVisualKindEnum.MONTHS,
+                        months: [
+                            { month: '2026-05', expense: convertToMicroUnits(25) },
+                            { month: '2026-06', expense: convertToMicroUnits(1050) }
+                        ]
+                    }
                 }
-            }]);
+            ]);
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
+    it.effect('aligns a completed month to the incomplete month regardless of comparison order', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+
+            yield* earn(euroAccount.id, 200, 'Pay', new Date(2026, 4, 5, 12));
+            yield* spend(euroAccount.id, 50, 'Early May', new Date(2026, 4, 10, 12));
+            yield* spend(euroAccount.id, 300, 'Late May', new Date(2026, 4, 25, 12));
+            yield* earn(euroAccount.id, 200, 'Pay', juneAt(5));
+            yield* spend(euroAccount.id, 100, 'June', juneAt(10));
+
+            const juneVsMay = yield* ask('Why did I save more in June than in May?', today);
+            const mayVsJune = yield* ask('Why did I save less in May than in June?', today);
+
+            expect(juneVsMay.sources[0].resolvedPeriod).toBe('2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15');
+            expect(mayVsJune.sources[0].resolvedPeriod).toBe('2026-05-01..2026-05-15 vs 2026-06-01..2026-06-15');
+            expect(juneVsMay.text.split('\n')[0]).toBe(
+                'You saved €50.00 less than at this point last month. Income was unchanged and spending rose by €50.00.'
+            );
+            expect(mayVsJune.text.split('\n')[0]).toBe('You saved €50.00 more. Income was unchanged and spending fell by €50.00.');
         }).pipe(Effect.provide(serviceLayer))
     );
 

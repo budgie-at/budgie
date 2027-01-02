@@ -174,9 +174,10 @@ export class FinanceNameResolverService extends Context.Service<FinanceNameResol
                     const needle = name.toLowerCase();
                     const direct = yield* findMatches(needle, language, true);
                     const [plural, seeded, ...inflections] = restaurantNames[language];
-                    const fallback = isEmptyArray(direct) && (needle === plural || inflections.includes(needle))
-                        ? [plural, seeded].filter(alias => alias !== needle)
-                        : [];
+                    const fallback =
+                        isEmptyArray(direct) && (needle === plural || inflections.includes(needle))
+                            ? [plural, seeded].filter(alias => alias !== needle)
+                            : [];
                     const candidates = isEmptyArray(fallback)
                         ? direct
                         : (yield* Effect.forEach(fallback, alias => findMatches(alias, language, true))).flat();

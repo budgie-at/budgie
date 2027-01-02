@@ -57,7 +57,7 @@ const PATTERNS = {
             /^(?:warum habe ich im @ (?:mehr|weniger) (?:ausgegeben als im @|als im @ ausgegeben)|vergleiche (?:meine )?ausgaben im @ (?:mit|und) (?:im )?@)$/iu,
         months: 'januar februar märz april mai juni juli august september oktober november dezember',
         compound:
-            /^(?:es|dies(?:e[nrms]?)?|sie|ihn|ihm|ihnen|mich|uns|dort|hier)$|(?:^| )(?:und|oder|außer|ohne|als|statt|nicht|mit|inklusive|einschließlich|plus|minus|durchschnitt|durchschnittlich|pro|je|jede[nsm]?|im|täglich|wöchentlich|monatlich|bisher|für|bei|de[rnms]|die|das|mein(?:e[nrms]?)?|insgesamt|bar)(?: |$)/iu,
+            /^(?:es|dies(?:e[nrms]?)?|sie|ihn|ihm|ihnen|mich|uns|dort|hier)$|(?:^| )(?:und|oder|außer|ohne|als|statt|nicht|mit|inklusive|einschließlich|plus|minus|durchschnitt|durchschnittlich|pro|je|jede[nsm]?|im|täglich|wöchentlich|monatlich|bisher|für|bei|de[rnms]|die|das|mein(?:e[nrms]?)?|insgesamt)(?: |$)/iu,
         clarify: 'Welche zwei Monate soll ich vergleichen? Bitte gib jeweils das Jahr an.'
     },
     [LanguageEnum.FR]: {

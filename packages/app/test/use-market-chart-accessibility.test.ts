@@ -4,12 +4,7 @@ import { beforeEach, describe, expect, it } from '@effect/vitest';
 
 vi.mock('react', () => ({ useEffect: vi.fn(), useEffectEvent: (callback: () => void) => callback }));
 vi.mock('@effect/atom-react/Hooks', () => ({ useAtomValue: () => ({ symbol: '$' }) }));
-vi.mock('@lingui/react/macro', () => ({
-    useLingui: () => ({
-        t: (strings: TemplateStringsArray, ...values: string[]) =>
-            strings.reduce((result, part, index) => result + part + (values[index] ?? ''), '')
-    })
-}));
+vi.mock('@lingui/react/macro', () => ({ useLingui: () => ({ t: String.raw }) }));
 vi.mock('../src/settings/constants/settings-atoms.constant', () => ({ defaultInstrumentAtom: null }));
 vi.mock('../src/i18n/hook/use-format-date.hook', () => ({
     useFormatDate: () => ({ formatDayAndMonthAndYear: () => 'live date' })

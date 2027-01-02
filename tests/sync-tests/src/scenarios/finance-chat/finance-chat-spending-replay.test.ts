@@ -1,4 +1,10 @@
-import { BudgetRolloverModeEnum, RecurringCadenceUnitEnum, RecurringSeriesKindEnum, convertToMicroUnits } from '@budgie/contracts';
+import {
+    BudgetRolloverModeEnum,
+    RecurringCadenceUnitEnum,
+    RecurringSeriesKindEnum,
+    TransactionEntryEntityTable,
+    convertToMicroUnits
+} from '@budgie/contracts';
 import {
     APPLE_FOUNDATION_FINANCE_CHAT_PROFILE,
     BUDGIE_LITE_FINANCE_CHAT_PROFILE,
@@ -13,6 +19,7 @@ import {
 } from '@budgie/finance-chat';
 import { RecurringService } from '@budgie/recurring';
 import { describe, expect, it } from '@effect/vitest';
+import { eq } from 'drizzle-orm';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Ref from 'effect/Ref';
@@ -30,6 +37,7 @@ import {
     seed,
     seedEuroHryvniaAccounts,
     spend,
+    testDb,
     toFieldRecord
 } from '../../harness';
 
@@ -233,66 +241,86 @@ describe('Ask Budgie spending replay', () => {
     for (const { name, profile } of profiles) {
         it.effect(
             `scores the multilingual SQLite replay for ${name}`,
-            () => Effect.gen(function* () {
-                const calls = yield* Ref.make(0);
-                const failures = yield* seedSpendingReplay().pipe(
-                    Effect.andThen(runReplay(name, calls)),
-                    Effect.provide(replayLayer(profile, calls))
-                );
+            () =>
+                Effect.gen(function* () {
+                    const calls = yield* Ref.make(0);
+                    const failures = yield* seedSpendingReplay().pipe(
+                        Effect.andThen(runReplay(name, calls)),
+                        Effect.provide(replayLayer(profile, calls))
+                    );
 
-                expect(failures).toEqual([]);
-            }),
+                    expect(failures).toEqual([]);
+                }),
             60_000
         );
 
-        it.effect(`accounts for changing income, refunds and incomplete valuation for ${name}`, () => Effect.gen(function* () {
-            const calls = yield* Ref.make(0);
+        it.effect(`accounts for changing income, refunds and incomplete valuation for ${name}`, () =>
+            Effect.gen(function* () {
+                const calls = yield* Ref.make(0);
 
-            yield* Effect.gen(function* () {
-                const service = yield* FinanceChatService;
-                const ask = Effect.fnUntraced(function* () {
-                    const events = yield* Stream.runCollect(service.ask({
-                        question: 'Why am I saving less this month?', history: [], today: '2026-06-15', baseCurrency: 'USD'
-                    }));
-                    const final = events.at(-1);
+                yield* Effect.gen(function* () {
+                    const service = yield* FinanceChatService;
+                    const ask = Effect.fnUntraced(function* () {
+                        const events = yield* Stream.runCollect(
+                            service.ask({
+                                question: 'Why am I saving less this month?',
+                                history: [],
+                                today: '2026-06-15',
+                                baseCurrency: 'USD'
+                            })
+                        );
+                        const final = events.at(-1);
 
-                    if (final?.type !== FinanceChatEventEnum.ANSWER_DONE) {
-                        return yield* Effect.die('Expected a direct savings comparison');
-                    }
+                        if (final?.type !== FinanceChatEventEnum.ANSWER_DONE) {
+                            return yield* Effect.die('Expected a direct savings comparison');
+                        }
 
-                    const modelCalls = yield* Ref.get(calls);
+                        const modelCalls = yield* Ref.get(calls);
 
-                    expect(modelCalls).toBe(0);
+                        expect(modelCalls).toBe(0);
 
-                    return final;
-                });
-                const { account } = yield* runRefundScenario({
-                    expenseAmount: convertToMicroUnits(100), refundAmounts: [convertToMicroUnits(40)], expenseOperatedAt: juneAt(10)
-                });
-                yield* earn(account.id, 50, 'Salary', juneAt(1));
+                        return final;
+                    });
+                    yield* runRefundScenario({
+                        expenseAmount: convertToMicroUnits(100),
+                        refundAmounts: [convertToMicroUnits(40)],
+                        expenseOperatedAt: juneAt(10)
+                    });
+                    const salaryAccount = yield* seed.account({ title: 'Salary' });
+                    yield* earn(salaryAccount.id, 50, 'Salary', juneAt(1));
 
-                const missing = yield* ask();
-                expect(missing.sources).toEqual([]);
-                expect(missing.text).toContain('No comparison possible');
-                verifyAmounts(missing.text, []);
+                    const missing = yield* ask();
+                    expect(missing.sources).toEqual([]);
+                    expect(missing.text).toContain('No comparison possible');
+                    verifyAmounts(missing.text, []);
 
-                yield* earn(account.id, 100, 'Salary', new Date(2026, 4, 1, 12));
-                const deficit = yield* ask();
-                expect(deficit.sources).toMatchObject([{
-                    tool: FinanceChatToolEnum.COMPARE_PERIODS, resolvedPeriod: '2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15'
-                }]);
-                expect(deficit.text.split('\n')[0]).toBe('Net savings fell by $110.00 compared with the same period last month. Income fell by $50.00 and spending rose by $60.00.');
-                verifyAmounts(deficit.text, ['$110.00', '$50.00', '$60.00', '-$10.00', '$100.00', '+$60.00']);
+                    yield* earn(salaryAccount.id, 100, 'Salary', new Date(2026, 4, 1, 12));
+                    const deficit = yield* ask();
+                    expect(deficit.sources).toMatchObject([
+                        {
+                            tool: FinanceChatToolEnum.COMPARE_PERIODS,
+                            resolvedPeriod: '2026-06-01..2026-06-15 vs 2026-05-01..2026-05-15'
+                        }
+                    ]);
+                    expect(deficit.text.split('\n')[0]).toBe(
+                        'Net savings fell by $110.00 compared with the same period last month. Income fell by $50.00 and spending rose by $60.00.'
+                    );
+                    verifyAmounts(deficit.text, ['$110.00', '$50.00', '$60.00', '-$10.00', '$100.00', '+$60.00']);
 
-                const instrument = yield* seed.instrument({ code: 'XTS', name: 'Unvalued', symbol: 'X' });
-                const foreign = yield* seed.account({ instrumentId: instrument.id });
-                yield* spend(foreign.id, 75, 'Taxi', juneAt(12));
-                const incomplete = yield* ask();
-                expect(incomplete.sources).toEqual([]);
-                expect(incomplete.text).toContain('could not be valued');
-                verifyAmounts(incomplete.text, []);
-            }).pipe(Effect.provide(replayLayer(profile, calls)));
-        }));
+                    const instrument = yield* seed.instrument({ code: 'XTS', name: 'Unvalued', symbol: 'X' });
+                    const foreign = yield* seed.account({ instrumentId: instrument.id });
+                    const taxi = yield* spend(foreign.id, 75, 'Taxi', juneAt(12));
+                    yield* testDb
+                        .update(TransactionEntryEntityTable)
+                        .set({ baseInstrumentId: null, baseExchangeRate: null, baseAmount: null })
+                        .where(eq(TransactionEntryEntityTable.transactionId, taxi.id));
+                    const incomplete = yield* ask();
+                    expect(incomplete.sources).toEqual([]);
+                    expect(incomplete.text).toContain('could not be valued');
+                    verifyAmounts(incomplete.text, []);
+                }).pipe(Effect.provide(replayLayer(profile, calls)));
+            })
+        );
     }
 
     it.effect('averages completed grocery months and keeps genuinely duplicate categories ambiguous', () =>

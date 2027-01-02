@@ -8,19 +8,24 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { formatFinanceDay } from '../../tool/utils/format-finance-day.util';
+import { FINANCE_LOOKUP_LOCALES } from '../constant/finance-lookup-locales.constant';
 import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarification.constant';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
-import { FINANCE_LOOKUP_LOCALES } from '../constant/finance-lookup-locales.constant';
 
+import { normalizeFinanceQuestion } from './normalize-finance-question.util';
 import { resolveFinanceCategoryLookup } from './resolve-finance-category-lookup.util';
 import { resolveFinanceMonths } from './resolve-finance-months.util';
 
 import type { FinancePeriod } from '../constant/finance-period-schema.constant';
 import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.interface';
-import type { LanguageEnum } from '@budgie/contracts';
 import type { FinanceDirectLookupInterface } from '../interface/finance-direct-lookup.interface';
+import type { LanguageEnum } from '@budgie/contracts';
 
-const comparison = (question: string, locale: (typeof FINANCE_LOOKUP_LOCALES)[number], today: string): FinanceDirectLookupInterface | string | null => {
+const comparison = (
+    question: string,
+    locale: (typeof FINANCE_LOOKUP_LOCALES)[number],
+    today: string
+): FinanceDirectLookupInterface | string | null => {
     const { language, patterns, aliases, monthPattern } = locale;
     const matches = [...question.matchAll(monthPattern)];
 
@@ -88,7 +93,9 @@ const spending = (
         return null;
     }
 
-    const rest = isDefined(match) ? question.replace(range, '').trim() : question.replace(monthPattern, '@').replace(patterns.named, '').trim();
+    const rest = isDefined(match)
+        ? question.replace(range, '').trim()
+        : question.replace(monthPattern, '@').replace(patterns.named, '').trim();
 
     if (otherDate.test(rest) || rest.includes('@')) {
         return null;
@@ -127,19 +134,19 @@ const previousMonth = (history: FinanceChatAskInterface['history'], language: La
         tool: FinanceChatToolEnum.SPENDING_SUMMARY,
         language,
         previous,
-        parameters: { kind, groupBy, period: { from: formatFinanceDay(month), to: formatFinanceDay(endOfMonth(month)) }, ...(isNotEmptyString(filter) && { filter }) }
+        parameters: {
+            kind,
+            groupBy,
+            period: { from: formatFinanceDay(month), to: formatFinanceDay(endOfMonth(month)) },
+            ...(isNotEmptyString(filter) && { filter })
+        }
     };
 };
 
 export const resolveFinanceSpendingLookup = (
     input: Pick<FinanceChatAskInterface, 'question' | 'history' | 'today'>
 ): FinanceDirectLookupInterface | string | null => {
-    const question = input.question
-        .trim()
-        .replace(/^¿/u, '')
-        .replace(/[?.!]+$/u, '')
-        .trimEnd()
-        .replaceAll(/\s+/gu, ' ');
+    const question = normalizeFinanceQuestion(input.question);
 
     for (const locale of FINANCE_LOOKUP_LOCALES) {
         const { language, patterns } = locale;
@@ -148,8 +155,10 @@ export const resolveFinanceSpendingLookup = (
             return previousMonth(input.history, language);
         }
 
-        const lookup = resolveFinanceCategoryLookup(question.replace(patterns.show, ''), locale, false) ??
-            spending(question, locale, input.today) ?? comparison(question, locale, input.today);
+        const lookup =
+            resolveFinanceCategoryLookup(question.replace(patterns.show, ''), locale, false) ??
+            spending(question, locale, input.today) ??
+            comparison(question, locale, input.today);
 
         if (isDefined(lookup)) {
             return lookup;

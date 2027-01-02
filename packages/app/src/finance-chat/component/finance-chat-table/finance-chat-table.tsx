@@ -25,7 +25,9 @@ interface Props {
 }
 
 const MAX_ROWS = 12;
-const SEPARATOR_CLASS_NAME = 'border-t-hairline border-surface-separator pt-md';
+const SEPARATOR_CLASSNAME = 'border-t-hairline border-surface-separator pt-md';
+const HEADER_BASE_CLASSNAME = 'text-secondary-foreground text-[13px]';
+const HEADER_VALUE_CLASSNAME = 'flex-1 text-right';
 
 export const FinanceChatTable = ({ source, visual }: Props) => {
     const { t } = useLingui();
@@ -56,32 +58,36 @@ export const FinanceChatTable = ({ source, visual }: Props) => {
                     importantForAccessibility="no-hide-descendants"
                     className="flex-row items-baseline gap-x-md border-b-hairline border-surface-separator pb-sm"
                 >
-                    {headers.map((header, index) => (
-                        <Text
-                            key={header}
-                            className={cn('text-secondary-foreground text-[13px]', index === 0 ? nameClassName : 'flex-1 text-right')}
-                            maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
-                            adjustsFontSizeToFit
-                            minimumFontScale={0.7}
-                            numberOfLines={1}
-                        >
-                            {header}
-                        </Text>
-                    ))}
+                    {headers.map((header, index) => {
+                        const headerClassName = cn(HEADER_BASE_CLASSNAME, index === 0 ? nameClassName : HEADER_VALUE_CLASSNAME);
+
+                        return (
+                            <Text
+                                key={header}
+                                className={headerClassName}
+                                maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.7}
+                                numberOfLines={1}
+                            >
+                                {header}
+                            </Text>
+                        );
+                    })}
                 </View>
             )}
             {visibleRows.map((row, index) => {
                 const isSeparated = index > 0 && (isStacked || index === overallRows.length);
 
                 return (
-                    <View key={`${index}-${row.title}`} className={cn(isSeparated && SEPARATOR_CLASS_NAME)}>
+                    <View key={`${index}-${row.title}`} className={cn(isSeparated && SEPARATOR_CLASSNAME)}>
                         <FinanceChatTableRow {...rowProps} row={row} />
                     </View>
                 );
             })}
             <FinanceChatRowsToggle hiddenCount={hiddenCount} isExpanded={isExpanded} onToggle={handleToggle} />
             {isDefined(visibleTotal) ? (
-                <View className={SEPARATOR_CLASS_NAME}>
+                <View className={SEPARATOR_CLASSNAME}>
                     <FinanceChatTableRow {...rowProps} row={visibleTotal} />
                 </View>
             ) : null}

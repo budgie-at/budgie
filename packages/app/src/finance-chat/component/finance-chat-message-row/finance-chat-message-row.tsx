@@ -13,9 +13,10 @@ interface Props {
 
 export const FinanceChatMessageRow = ({ messageProps, onLayout }: Props) => {
     const { message } = useFinanceChatStyles();
-    const containerStyle = messageProps.currentMessage.isPartial ? message.partial : message.assistant;
+    const { _id: messageId, isPartial } = messageProps.currentMessage;
+    const containerStyle = isPartial ? message.partial : message.assistant;
 
-    const handleLayout = (event: LayoutChangeEvent) => void onLayout(messageProps.currentMessage._id, event.nativeEvent.layout.height);
+    const handleLayout = (event: LayoutChangeEvent) => void onLayout(messageId, event.nativeEvent.layout.height);
 
     return <Message {...messageProps} containerStyle={containerStyle} onMessageLayout={handleLayout} />;
 };

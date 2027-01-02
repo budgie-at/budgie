@@ -11,9 +11,8 @@ import * as Ref from 'effect/Ref';
 import * as Schema from 'effect/Schema';
 import * as Stream from 'effect/Stream';
 
-import { isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
+import { isDefined, isEmptyArray, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
 
-import { FINANCE_TOOL_NOTE } from '../../tool/constant/finance-tool-text.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../../tool/constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { formatFinanceResult } from '../../tool/utils/format-finance-result.util';
@@ -22,9 +21,9 @@ import { FINANCE_CHAT_LANGUAGE_NAME } from '../constant/finance-chat-language-na
 import { FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
 import { FINANCE_INSIGHT_CLARIFICATION } from '../constant/finance-insight-clarification.constant';
 import { FinanceInsightRequest } from '../constant/finance-insight-request.constant';
-import { FINANCE_TABLE_CLARIFICATION } from '../constant/finance-table-clarification.constant';
 import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarification.constant';
 import { FinanceQuestionLanguage } from '../constant/finance-question-language.constant';
+import { FINANCE_TABLE_CLARIFICATION } from '../constant/finance-table-clarification.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinancePeriodEnum } from '../enum/finance-period.enum';
@@ -38,7 +37,6 @@ import { normalizeFinanceToolName } from '../utils/normalize-finance-tool-name.u
 import { pickFinanceChatScope } from '../utils/pick-finance-chat-scope.util';
 import { resolveFinanceInsight } from '../utils/resolve-finance-insight.util';
 import { resolveFinanceSpendingLookup } from '../utils/resolve-finance-spending-lookup.util';
-
 import { resolveFinanceTableRequest } from '../utils/resolve-finance-table-request.util';
 
 import { FinanceChatModel } from './finance-chat-model.service';
@@ -200,7 +198,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 : characters.join('');
         };
 
-        const toSource = (tool: FinanceChatToolEnum, result: FinanceToolResultInterface, insightKind?: FinanceInsightKindEnum): FinanceChatSourceInterface => ({
+        const toSource = (
+            tool: FinanceChatToolEnum,
+            result: FinanceToolResultInterface,
+            insightKind?: FinanceInsightKindEnum
+        ): FinanceChatSourceInterface => ({
             tool,
             resolvedPeriod: isDefined(result.resolvedPeriod) ? flatten(result.resolvedPeriod) : null,
             periods: result.periods,
@@ -211,7 +213,10 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
         });
 
         const hasReadData = (result: FinanceToolResultInterface): boolean =>
-            isDefined(result.insightScope) || isNotEmptyArray(result.summary) || isDefined(result.resolvedPeriod) || isNotEmptyArray(result.resolvedNames);
+            isDefined(result.insightScope) ||
+            isNotEmptyArray(result.summary) ||
+            isDefined(result.resolvedPeriod) ||
+            isNotEmptyArray(result.resolvedNames);
 
         const rejectArguments = Effect.fnUntraced(function* (decodeFailures: Ref.Ref<number>, tool: Option.Option<FinanceChatToolEnum>) {
             const failureCount = yield* Ref.updateAndGet(decodeFailures, count => count + 1);
@@ -259,13 +264,13 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     const decodeFailures = yield* Ref.make(0);
                     const language = input.language ?? LanguageEnum.EN;
                     const execute: FinanceToolExecutor = Effect.fnUntraced(function* (name: string, argumentsJson: string) {
+                        const definition = definitionsByName.get(name);
                         const requiredTool = yield* Ref.get(rejectedScenario);
 
-                        if (isDefined(requiredTool) && name !== requiredTool) {
+                        if (isDefined(requiredTool) && definition?.name !== requiredTool) {
                             return yield* FinanceToolArgumentsError.make();
                         }
 
-                        const definition = definitionsByName.get(name);
                         const rejection = rejectArguments(decodeFailures, Option.fromNullishOr(definition?.name));
 
                         if (!isDefined(definition)) {
@@ -359,8 +364,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 const { insightScope } = result;
                 const insightText = result.insightText?.trim();
 
-                if (!isNotEmptyString(insightText) || isDefined(scope) ||
-                    (isDefined(insightScope) && (insightScope.kind !== lookup.insight.kind || insightScope.today !== lookup.insight.today))) {
+                if (
+                    !isNotEmptyString(insightText) ||
+                    isDefined(scope) ||
+                    (isDefined(insightScope) && (insightScope.kind !== lookup.insight.kind || insightScope.today !== lookup.insight.today))
+                ) {
                     return [clarifyPeriod(FINANCE_INSIGHT_CLARIFICATION[language])];
                 }
 
@@ -396,7 +404,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             result: FinanceToolResultInterface,
             input: FinanceChatAskInterface
         ): readonly FinanceChatEvent[] => {
-            const { language, tool, parameters } = lookup;
+            const { language, tool } = lookup;
             const events = directEvents(lookup, result);
             const answer = events.at(-1);
 
@@ -404,20 +412,19 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 return [clarifyPeriod(FINANCE_TABLE_CLARIFICATION[language])];
             }
 
-            if (answer?.type !== FinanceChatEventEnum.ANSWER_DONE || answer.sources.length === 0) {
+            if (answer?.type !== FinanceChatEventEnum.ANSWER_DONE || isEmptyArray(answer.sources)) {
                 return events;
             }
 
             if (!isDefined(result.visual)) {
-                if (result.note === FINANCE_TOOL_NOTE.NO_DATA || result.note === FINANCE_TOOL_NOTE.UNMATCHED_FILTER ||
-                    result.note === FINANCE_TOOL_NOTE.AMBIGUOUS_NAME) {
-                    return answerEvents(tool, result, formatFinanceResult(result, tool, language, parameters));
-                }
-
-                if (tool === FinanceChatToolEnum.RECURRING_CHARGES &&
-                    result.summary.some(field => field.key === 'due_count_next_14_days' && field.value === '0')) {
+                if (
+                    tool === FinanceChatToolEnum.RECURRING_CHARGES &&
+                    result.summary.some(field => field.key === 'due_count_next_14_days' && field.value === '0')
+                ) {
                     return answerEvents(tool, result, formatFinanceStarterAnswer(tool, result, language));
                 }
+
+                return events;
             }
 
             const table = formatFinanceTable(answer.sources.at(0), language, input);
@@ -449,7 +456,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     Stream.fromArrayEffect(
                         read.pipe(
                             Effect.provideService(FinanceQuestionLanguage, lookup.language),
-                            Effect.map(result => isDefined(table) ? tableEvents(lookup, result, table) : directEvents(lookup, result)),
+                            Effect.map(result => (isDefined(table) ? tableEvents(lookup, result, table) : directEvents(lookup, result))),
                             Effect.catchTag('SchemaError', () => Effect.succeed([failure]))
                         )
                     )

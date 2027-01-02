@@ -93,10 +93,19 @@ describe('offline savings questions', () => {
         });
     });
 
-    it.each([trend, 'Покажи останні шість місяців', 'Zeig mir die letzten 6 Monate', 'Montre-moi les six derniers mois', 'Muéstrame los últimos seis meses'])('only connects %s to a verified savings turn', question => {
+    it.each([
+        trend,
+        'Покажи останні шість місяців',
+        'Zeig mir die letzten 6 Monate',
+        'Montre-moi les six derniers mois',
+        'Muéstrame los últimos seis meses'
+    ])('only connects %s to a verified savings turn', question => {
         expect(lookup(question, [expense])).toBeNull();
         expect(lookup(question, [change, { question: 'Other' }])).toBeNull();
-        expect(lookup(question, [change])).toMatchObject({ tool: FinanceChatToolEnum.SPENDING_TREND, insight: { kind: FinanceInsightKindEnum.HISTORY } });
+        expect(lookup(question, [change])).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_TREND,
+            insight: { kind: FinanceInsightKindEnum.HISTORY }
+        });
     });
 
     it.each([
@@ -161,6 +170,41 @@ describe('offline savings questions', () => {
         'Did I spend 20% less than last month?',
         'Why did I spend less on groceries this month?',
         'How much did I spend on cutlery in April?',
+        'How can I reduce my spending?',
+        'How can I reduce my debt?',
+        'Should I cut my subscriptions?',
+        'How much did my spending decrease in May?',
+        'How long will my savings last if I spend less?',
+        'What if prices rise 5%?',
+        'Are my savings more than my debt?',
+        'Як я можу зменшити свої витрати?',
+        'Як я можу зменшити свій борг?',
+        'Чи варто мені скоротити підписки?',
+        'На скільки зменшилися мої витрати у травні?',
+        'На скільки вистачить моїх заощаджень, якщо я витрачатиму менше?',
+        'Що як ціни зростуть на 5%?',
+        'Чи мої заощадження більші за мій борг?',
+        'Wie kann ich meine Ausgaben reduzieren?',
+        'Wie kann ich meine Schulden reduzieren?',
+        'Soll ich meine Abos kürzen?',
+        'Wie stark sind meine Ausgaben im Mai gesunken?',
+        'Wie lange reichen meine Ersparnisse, wenn ich weniger ausgebe?',
+        'Was wäre, wenn die Preise um 5% steigen?',
+        'Sind meine Ersparnisse höher als meine Schulden?',
+        'Comment puis-je réduire mes dépenses ?',
+        'Comment réduire mes dettes ?',
+        'Devrais-je réduire mes abonnements ?',
+        'De combien mes dépenses ont-elles diminué en mai ?',
+        'Combien de temps mon épargne durera-t-elle si je dépense moins ?',
+        'Et si les prix augmentaient de 5 % ?',
+        'Mon épargne est-elle supérieure à mes dettes ?',
+        '¿Cómo puedo reducir mis gastos?',
+        '¿Cómo puedo reducir mi deuda?',
+        '¿Debería recortar mis suscripciones?',
+        '¿Cuánto disminuyeron mis gastos en mayo?',
+        '¿Cuánto durarán mis ahorros si gasto menos?',
+        '¿Y si los precios suben un 5%?',
+        '¿Son mis ahorros mayores que mi deuda?',
         'Wie viel habe ich im Mai weniger ausgegeben als im April?',
         'Warum habe ich im Mai weniger ausgegeben als im April?',
         'Pourquoi ai-je dépensé moins en mai qu’en avril ?',
@@ -183,6 +227,19 @@ describe('offline savings questions', () => {
         expect(lookup(question)).toBeNull();
     });
 
+    it('keeps a month word intact when it is part of a category name', () => {
+        expect(lookup('What if I cut spending on May Flowers by 20%?', [change])).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            insight: { kind: FinanceInsightKindEnum.CUT, today, percent: 20 },
+            parameters: { period: may, filter: 'May Flowers' }
+        });
+        expect(lookup('What if I cut spending on May Flowers in April by 20%?', [change])).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            insight: { kind: FinanceInsightKindEnum.CUT, today, percent: 20 },
+            parameters: { period: april, filter: 'May Flowers' }
+        });
+    });
+
     it('never applies a hypothetical twice and never looks behind a newer turn', () => {
         const previous = { ...change, insightScope: { ...change.insightScope, kind: FinanceInsightKindEnum.CUT } };
 
@@ -203,7 +260,9 @@ describe('offline savings questions', () => {
 
     it('refuses future or invalid inherited dates', () => {
         for (const monthStart of ['2026-07-01', '2026-04-02', '2026-02-31', '2026-06']) {
-            expect(lookup(cut, [{ ...expense, spendingScope: { ...expense.spendingScope, monthStart } }])).toBe(FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN]);
+            expect(lookup(cut, [{ ...expense, spendingScope: { ...expense.spendingScope, monthStart } }])).toBe(
+                FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN]
+            );
         }
     });
 });

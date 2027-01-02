@@ -9,17 +9,26 @@ import { readTestAtom } from './fixture/create-test-atom-runtime';
 
 import type { FinanceChatMessage } from '@budgie/finance-chat';
 
-const addKeyboardListener = vi.fn((_event: string, _listener: () => void) => ({ remove: vi.fn() }));
-const hookState: { current: unknown }[] = [];
-let hookIndex = 0;
-const useTestRef = (initial: unknown) => {
-    const index = hookIndex;
+const { addKeyboardListener, hookState, resetHookIndex, useTestRef } = vi.hoisted(() => {
+    const state: { current: unknown }[] = [];
+    let index = 0;
 
-    hookIndex += 1;
-    hookState[index] ??= { current: initial };
+    return {
+        addKeyboardListener: vi.fn((_event: string, _listener: () => void) => ({ remove: vi.fn() })),
+        hookState: state,
+        resetHookIndex: () => {
+            index = 0;
+        },
+        useTestRef: (initial: unknown) => {
+            const slot = index;
 
-    return hookState[index];
-};
+            index += 1;
+            state[slot] ??= { current: initial };
+
+            return state[slot];
+        }
+    };
+});
 
 vi.mock('react', () => ({
     useRef: useTestRef,
@@ -41,7 +50,7 @@ import { useFinanceChatScroll } from '../src/finance-chat/hook/use-finance-chat-
 
 const LIST_HEIGHT = 500;
 const BOTTOM_INSET = 34;
-const scrollToOffset = vi.fn();
+const scrollToOffset = vi.fn((_params: { offset: number; animated: boolean }) => undefined);
 const question: FinanceChatMessage = { kind: FinanceChatMessageKindEnum.USER, id: 'question', text: 'Why am I saving less?' };
 const source = { tool: FinanceChatToolEnum.COMPARE_PERIODS, resolvedPeriod: null, periods: [], resolvedNames: [], visual: null };
 const answer = { kind: FinanceChatMessageKindEnum.ASSISTANT, id: 'answer', text: 'Savings decreased', isPartial: false } as const;
@@ -50,7 +59,7 @@ const ordinary: FinanceChatMessage = { ...answer, sources: [source] };
 
 const render = (messages: readonly FinanceChatMessage[]) => {
     appAtomRegistry.set(financeChatMessagesAtom, messages);
-    hookIndex = 0;
+    resetHookIndex();
 
     const scroll = useFinanceChatScroll();
 
@@ -58,8 +67,7 @@ const render = (messages: readonly FinanceChatMessage[]) => {
 
     return {
         ...scroll,
-        resizeList: (height: number) =>
-            void scroll.handleListLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height } } })
+        resizeList: (height: number) => void scroll.handleListLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height } } })
     };
 };
 const openChat = (messages: readonly FinanceChatMessage[], listHeight = LIST_HEIGHT) => {

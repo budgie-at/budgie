@@ -578,7 +578,12 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
 
                     return db
                         .select({ month, ...financeFields })
-                        .from(buildFinanceEntries(db, where, { ...buildFinanceEntryFields(defaultInstrumentId), month: buildRunwayMonthSql().as('month') }))
+                        .from(
+                            buildFinanceEntries(db, where, {
+                                ...buildFinanceEntryFields(defaultInstrumentId),
+                                month: buildRunwayMonthSql().as('month')
+                            })
+                        )
                         .groupBy(month)
                         .orderBy(month);
                 }),
@@ -695,14 +700,34 @@ export class StatisticsRepository extends Context.Service<StatisticsRepository>(
                         : buildRunwayTagDriverSeriesQuery(db, defaultInstrumentId, buildRunwayWhere(filters, months, isCryptoIncluded))
                 ),
 
-            getIncomeByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum, asOf?: Date) =>
+            getIncomeByCategoryQuery: (
+                filters: TransactionFilterInterface,
+                defaultInstrumentId: number,
+                language: LanguageEnum,
+                asOf?: Date
+            ) =>
                 Db.query(db =>
-                    buildCategoryBreakdownQuery(db, buildRefundAwareBaseAmountSql(defaultInstrumentId, asOf), language, buildIncomeBreakdownWhere(filters))
+                    buildCategoryBreakdownQuery(
+                        db,
+                        buildRefundAwareBaseAmountSql(defaultInstrumentId, asOf),
+                        language,
+                        buildIncomeBreakdownWhere(filters)
+                    )
                 ),
 
-            getExpenseByCategoryQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number, language: LanguageEnum, asOf?: Date) =>
+            getExpenseByCategoryQuery: (
+                filters: TransactionFilterInterface,
+                defaultInstrumentId: number,
+                language: LanguageEnum,
+                asOf?: Date
+            ) =>
                 Db.query(db =>
-                    buildCategoryBreakdownQuery(db, buildRefundAwareBaseAmountSql(defaultInstrumentId, asOf), language, buildExpenseBreakdownWhere(filters))
+                    buildCategoryBreakdownQuery(
+                        db,
+                        buildRefundAwareBaseAmountSql(defaultInstrumentId, asOf),
+                        language,
+                        buildExpenseBreakdownWhere(filters)
+                    )
                 ),
 
             getIncomeByTagQuery: (filters: TransactionFilterInterface, defaultInstrumentId: number) =>

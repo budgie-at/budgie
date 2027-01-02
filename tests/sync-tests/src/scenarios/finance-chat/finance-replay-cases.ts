@@ -43,30 +43,79 @@ export const makeReplayCases = (language: LanguageEnum) => {
     const prompts = REPLAY_QUESTIONS[language];
     const [groceries, travel, subscriptions] = REPLAY_LABELS[language];
     const [january, february, march, april, may] = prompts.months;
-    const mayApril = [['Electronics', 1299], [travel, -640], ['Restaurants', 80], [groceries, 40]] as const;
+    const mayApril = [
+        ['Electronics', 1299],
+        [travel, -640],
+        ['Restaurants', 80],
+        [groceries, 40]
+    ] as const;
     const comparisons = [
         [may, april, 5, 4, 3054.98, 2275.98, mayApril],
         [april, may, 4, 5, 2275.98, 3054.98, mayApril.map(([name, value]) => [name, -value] as const)],
         [march, february, 3, 2, 1892.98, 1572.98, [['Health', 320]]],
         [january, march, 1, 3, 1572.98, 1892.98, [['Health', -320]]],
-        [april, march, 4, 3, 2275.98, 1892.98, [[travel, 640], ['Health', -320], ['Restaurants', 60], [subscriptions, 3]]]
+        [
+            april,
+            march,
+            4,
+            3,
+            2275.98,
+            1892.98,
+            [
+                [travel, 640],
+                ['Health', -320],
+                ['Restaurants', 60],
+                [subscriptions, 3]
+            ]
+        ]
     ] as const;
     const ordinary = [
-        ...receipts.flatMap(([name, ...values]) => values.map((value, index) => ({
-            intent: 'merchant',
-            question: prompts.spending(name, prompts.periods[index]),
-            period: REPLAY_PERIODS[index], name, value
-        } as const))),
-        ...purchases.map(([name, value, date], index) => ({
-            intent: 'largest', question: prompts.largest(prompts.periods[index]), period: REPLAY_PERIODS[index], name, value, date
-        } as const)),
-        ...comparisons.map(([first, second, current, previous, spent, prior, movers]) => ({
-            intent: 'compare', question: prompts.compare(first, second), current, previous, spent, prior, movers
-        } as const))
+        ...receipts.flatMap(([name, ...values]) =>
+            values.map(
+                (value, index) =>
+                    ({
+                        intent: 'merchant',
+                        question: prompts.spending(name, prompts.periods[index]),
+                        period: REPLAY_PERIODS[index],
+                        name,
+                        value
+                    }) as const
+            )
+        ),
+        ...purchases.map(
+            ([name, value, date], index) =>
+                ({
+                    intent: 'largest',
+                    question: prompts.largest(prompts.periods[index]),
+                    period: REPLAY_PERIODS[index],
+                    name,
+                    value,
+                    date
+                }) as const
+        ),
+        ...comparisons.map(
+            ([first, second, current, previous, spent, prior, movers]) =>
+                ({
+                    intent: 'compare',
+                    question: prompts.compare(first, second),
+                    current,
+                    previous,
+                    spent,
+                    prior,
+                    movers
+                }) as const
+        )
     ];
     const june = {
-        current: 6, previous: 5, spent: 1475.98, prior: 1550.98,
-        movers: [['Restaurants', -70], ['Transport', -25], [groceries, 20]]
+        current: 6,
+        previous: 5,
+        spent: 1475.98,
+        prior: 1550.98,
+        movers: [
+            ['Restaurants', -70],
+            ['Transport', -25],
+            [groceries, 20]
+        ]
     } as const;
     const categories = [
         ['Restaurants', 195, 270],
@@ -95,13 +144,17 @@ export const makeReplayCases = (language: LanguageEnum) => {
             const lastMonth = percentage >= 60;
             const expense = lastMonth ? previous : current;
             const actual = lastMonth ? 145.02 : 1724.02;
-            const gain = Math.round(Math.round(expense * 100) * percentage / 100) / 100;
+            const gain = Math.round((Math.round(expense * 100) * percentage) / 100) / 100;
 
             return {
                 intent: 'cut',
                 question: percentage === 50 ? prompts.half(name) : prompts.cut(name, percentage),
                 after: predecessor(percentage),
-                name, percentage, expense, actual, gain,
+                name,
+                percentage,
+                expense,
+                actual,
+                gain,
                 period: lastMonth ? REPLAY_PERIODS[2] : '2026-06-01..2026-06-15'
             } as const;
         })
@@ -109,23 +162,38 @@ export const makeReplayCases = (language: LanguageEnum) => {
     const connected = [
         { intent: 'change', question: prompts.change, ...june },
         { intent: 'notable', question: prompts.notable, after: prompts.change, ...june },
-        ...comparisons.slice(0, 3).map(([first, second, current, previous, spent, prior, movers]) => ({
-            intent: 'change', question: prompts.savings(first, second), current, previous, spent, prior, movers
-        } as const)),
+        ...comparisons.slice(0, 3).map(
+            ([first, second, current, previous, spent, prior, movers]) =>
+                ({
+                    intent: 'change',
+                    question: prompts.savings(first, second),
+                    current,
+                    previous,
+                    spent,
+                    prior,
+                    movers
+                }) as const
+        ),
         ...cuts,
         { intent: 'history', question: prompts.history, after: prompts.half('Restaurants') }
     ] as const;
     const safety = [
-        ...[...prompts.unsupported, prompts.cut('Restaurants', 0), prompts.cut('Transport', 101)].map(question => ({
-            intent: 'clarify', question
-        } as const)),
+        ...[...prompts.unsupported, prompts.cut('Restaurants', 0), prompts.cut('Transport', 101)].map(
+            question =>
+                ({
+                    intent: 'clarify',
+                    question
+                }) as const
+        ),
         { intent: 'identity', question: prompts.cut('Starbucks', 30), merchantCollision: false } as const,
         { intent: 'identity', question: prompts.cut('Rent', 30), merchantCollision: true } as const,
-        ...prompts.handoff.map(question => ({ intent: 'handoff', question } as const))
+        ...prompts.handoff.map(question => ({ intent: 'handoff', question }) as const)
     ];
 
     return [...ordinary, ...connected, ...safety].map((item, index) => ({
-        ...item, language, id: `${language}-${item.intent}-${index + 1}`
+        ...item,
+        language,
+        id: `${language}-${item.intent}-${index + 1}`
     }));
 };
 

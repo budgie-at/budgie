@@ -129,7 +129,10 @@ describe('SpendingQueryService', () => {
             yield* spend(hryvniaAccount.id, 100, 'Spot rate only', juneAt(4));
 
             expect(yield* totals).toMatchObject({ expenseComplete: false });
-            expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toMatchObject({ expenseComplete: true, expense: convertToMicroUnits(2) });
+            expect(yield* query.checkedTotals(JUNE_FILTERS, euro.id)).toMatchObject({
+                expenseComplete: true,
+                expense: convertToMicroUnits(2)
+            });
             expect(yield* query.largestPurchase(filters, euro.id)).toMatchObject({ isValued: false });
             expect(yield* query.byCategory(SpendingKindEnum.EXPENSE, filters, euro.id, LanguageEnum.EN)).toEqual([]);
         }).pipe(Effect.provide(TestLayer))

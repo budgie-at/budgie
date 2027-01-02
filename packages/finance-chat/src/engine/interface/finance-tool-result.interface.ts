@@ -1,5 +1,5 @@
-import type { FinanceChatVisual } from './finance-chat-visual.type';
 import type { FinanceChatScope } from './finance-chat-scope.type';
+import type { FinanceChatVisual } from './finance-chat-visual.type';
 import type { FinanceToolFieldInterface } from './finance-tool-field.interface';
 import type { BudgetPaceStatusEnum } from '@budgie/budget';
 import type { DateRangeInterface } from '@budgie/contracts';

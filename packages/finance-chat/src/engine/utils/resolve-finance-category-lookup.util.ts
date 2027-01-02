@@ -24,6 +24,10 @@ export const resolveFinanceCategoryLookup = (
     const period = isDefined(match) ? periods.get(match[0].trim().toLowerCase()) : FinancePeriodEnum.THIS_MONTH;
 
     return isDefined(period)
-        ? { tool: FinanceChatToolEnum.SPENDING_SUMMARY, language, parameters: { period, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE } }
+        ? {
+              tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+              language,
+              parameters: { period, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE }
+          }
         : null;
 };

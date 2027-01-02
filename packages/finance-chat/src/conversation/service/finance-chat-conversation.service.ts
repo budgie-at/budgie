@@ -146,7 +146,13 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     const latest = index === messages.length - 1;
                     const scope = latest ? pickFinanceChatScope(message.sources.at(0)) : {};
 
-                    return [{ question: previous.text, ...scope, ...(latest && isDefined(message.tableSnapshot) && { tableSnapshot: message.tableSnapshot }) }];
+                    return [
+                        {
+                            question: previous.text,
+                            ...scope,
+                            ...(latest && isDefined(message.tableSnapshot) && { tableSnapshot: message.tableSnapshot })
+                        }
+                    ];
                 });
 
             const markModelSwitch = Effect.fnUntraced(function* (model: AiLanguageModelEnum) {

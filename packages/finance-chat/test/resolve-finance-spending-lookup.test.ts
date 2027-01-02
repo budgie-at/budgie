@@ -22,6 +22,13 @@ const january = {
     accountId: null
 } satisfies FinanceSpendingScopeInterface;
 
+const expectCurrentCategorySummary = (question: string) => {
+    expect(lookup(question)).toMatchObject({
+        tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+        parameters: { period: FinancePeriodEnum.THIS_MONTH, kind: SpendingKindEnum.EXPENSE, groupBy: FinanceGroupByEnum.CATEGORY }
+    });
+};
+
 describe('direct spending lookups', () => {
     it.each([
         'How much did I spend in May?',
@@ -50,7 +57,9 @@ describe('direct spending lookups', () => {
     });
 
     it('does not drop filters, confuse names with dates or look up a future month', () => {
-        expect(lookup('How much did I spend on food in May?')).toMatchObject({ parameters: { filter: 'food', period: { from: '2026-05-01' } } });
+        expect(lookup('How much did I spend on food in May?')).toMatchObject({
+            parameters: { filter: 'food', period: { from: '2026-05-01' } }
+        });
         expect(lookup('How much did I spend at May?')).toBeNull();
         expect(lookup('How much did I spend in May 2028?')).toBe('Which month and spending should I look up?');
     });
@@ -61,12 +70,7 @@ describe('direct spending lookups', () => {
         'Zeig mir meine Ausgaben nach Kategorie diesen Monat',
         'Affiche mes dépenses par catégorie ce mois-ci',
         'Muéstrame mis gastos por categoría este mes'
-    ])('resolves explicit category breakdowns without a table instruction for %s', question => {
-        expect(lookup(question)).toMatchObject({
-            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
-            parameters: { period: FinancePeriodEnum.THIS_MONTH, kind: SpendingKindEnum.EXPENSE, groupBy: FinanceGroupByEnum.CATEGORY }
-        });
-    });
+    ])('resolves explicit category breakdowns without a table instruction for %s', expectCurrentCategorySummary);
 
     it.each([
         'Show my spending this month',
@@ -85,12 +89,7 @@ describe('direct spending lookups', () => {
         'Wie viel habe ich diesen Monat ausgegeben?',
         'Combien ai-je dépensé ce mois-ci ?',
         '¿Cuánto he gastado este mes?'
-    ])('looks up unfiltered current spending for %s', question => {
-        expect(lookup(question)).toMatchObject({
-            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
-            parameters: { period: FinancePeriodEnum.THIS_MONTH, kind: SpendingKindEnum.EXPENSE, groupBy: FinanceGroupByEnum.CATEGORY }
-        });
-    });
+    ])('looks up unfiltered current spending for %s', expectCurrentCategorySummary);
 
     it.each([
         ['What did I spend on food last month?', 'food'],
@@ -125,6 +124,17 @@ describe('direct spending lookups', () => {
         expect(lookup(question)).toMatchObject({
             tool: FinanceChatToolEnum.SPENDING_SUMMARY,
             parameters: { groupBy: FinanceGroupByEnum.MERCHANT, filter: 'Studio 54', period: FinancePeriodEnum.THIS_YEAR }
+        });
+    });
+
+    it('routes German multi-word merchant names containing Bar intact', () => {
+        expect(lookup('Wie viel habe ich im März bei Sushi Bar ausgegeben?')).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            parameters: {
+                groupBy: FinanceGroupByEnum.MERCHANT,
+                filter: 'Sushi Bar',
+                period: { from: '2026-03-01', to: '2026-03-31' }
+            }
         });
     });
 

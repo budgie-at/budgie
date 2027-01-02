@@ -75,7 +75,9 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             const events = yield* runAsk(scripted, [], { ...ASK_INPUT, question: 'What if I cut restaurants by a third?' });
 
             expect(scripted.requests).toEqual([]);
-            expect(events).toEqual([{ type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text: FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN] }]);
+            expect(events).toEqual([
+                { type: FinanceChatEventEnum.ANSWER_DONE, sources: [], text: FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN] }
+            ]);
         })
     );
 
@@ -307,8 +309,11 @@ layer(TestDbLayer)('FinanceChatService events', it => {
 
     it.effect('clarifies a foreign purchase price before an unrelated balance lookup can start', () =>
         Effect.gen(function* () {
-            const purchase = makeFinanceToolDefinition(FinanceChatToolEnum.MONEY_CHECK, 'Price', Schema.Struct({ price: Schema.Finite }), () =>
-                Effect.die(new Error('A foreign price must not reach the purchase query'))
+            const purchase = makeFinanceToolDefinition(
+                FinanceChatToolEnum.MONEY_CHECK,
+                'Price',
+                Schema.Struct({ price: Schema.Finite }),
+                () => Effect.die(new Error('A foreign price must not reach the purchase query'))
             );
             const balances = makeFinanceToolDefinition(FinanceChatToolEnum.ACCOUNT_BALANCES, 'Balances', Schema.Struct({}), () =>
                 Effect.die(new Error('A rejected purchase must not read account balances'))
@@ -324,10 +329,15 @@ layer(TestDbLayer)('FinanceChatService events', it => {
                 baseCurrencySymbol: '€'
             });
 
-            expect(events).toEqual([
-                { type: FinanceChatEventEnum.TOOL_STARTED, tool: purchase.name },
-                { type: FinanceChatEventEnum.ANSWER_DONE, text: expect.stringContaining('Enter full amounts in EUR'), sources: [] }
-            ]);
+            const [started, done] = events;
+
+            expect(events).toHaveLength(2);
+            expect(started).toEqual({ type: FinanceChatEventEnum.TOOL_STARTED, tool: purchase.name });
+            expect(done).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [] });
+
+            if (done.type === FinanceChatEventEnum.ANSWER_DONE) {
+                expect(done.text).toContain('Enter full amounts in EUR');
+            }
         })
     );
 

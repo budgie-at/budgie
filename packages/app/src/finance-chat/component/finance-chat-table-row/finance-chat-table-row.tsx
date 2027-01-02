@@ -20,6 +20,8 @@ interface Props {
 }
 
 const LEADING_MINUS = /^[-−]/u;
+const TITLE_BASE_CLASSNAME = 'text-sm font-medium text-primary';
+const INLINE_TITLE_CLASSNAME = 'min-w-0 shrink grow basis-1/2';
 
 export const FinanceChatTableRow = ({ headers, mutedHeader, nameClassName, row }: Props) => {
     const { t } = useLingui();
@@ -42,11 +44,7 @@ export const FinanceChatTableRow = ({ headers, mutedHeader, nameClassName, row }
     const visibleCells = isStacked ? filledCells : cells;
     const stackedRowClassName = isInline ? 'flex-row flex-wrap items-baseline gap-x-md gap-y-xs' : 'gap-y-xs';
     const rowClassName = isStacked ? stackedRowClassName : 'flex-row items-baseline gap-x-md';
-    const titleClassName = cn(
-        'text-sm font-medium text-primary',
-        !isStacked && nameClassName,
-        isInline && 'min-w-0 shrink grow basis-1/2'
-    );
+    const titleClassName = cn(TITLE_BASE_CLASSNAME, !isStacked && nameClassName, isInline && INLINE_TITLE_CLASSNAME);
     const accessibilityLabel = [row.title, ...filledCells.map(cell => cell.spoken), row.overLimit].filter(isDefined).join(', ');
 
     return (

@@ -103,6 +103,21 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 }));
         });
 
+        const matchCategories = (
+            categories: readonly { readonly title: string; readonly scope: BudgetCategoryProjectionInterface }[],
+            searchText: string | undefined,
+            isOtherName: boolean
+        ) => {
+            if (!isOtherName || !isNotEmptyString(searchText)) {
+                return [];
+            }
+
+            const matches = categories.filter(({ title }) => matchesFinanceName(title, searchText));
+            const exact = matches.filter(({ title }) => title.toLowerCase() === searchText.toLowerCase());
+
+            return isNotEmptyArray(exact) ? exact : matches;
+        };
+
         return makeFinanceToolDefinition(
             FinanceChatToolEnum.BUDGET_STATUS,
             FINANCE_TOOL_DESCRIPTION[FinanceChatToolEnum.BUDGET_STATUS],
@@ -125,9 +140,7 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 const [{ budget, window, symbol, projection }] = statuses;
                 const format = (amount: number) => context.formatAmount(amount, symbol);
                 const categories = yield* loadCategoryScopes(projection.categories, context.language);
-                const matches = isOtherName ? categories.filter(({ title }) => matchesFinanceName(title, searchText)) : [];
-                const exact = matches.filter(({ title }) => title.toLowerCase() === searchText?.toLowerCase());
-                const named = isNotEmptyArray(exact) ? exact : matches;
+                const named = matchCategories(categories, searchText, isOtherName);
 
                 if (isOtherName && isEmptyArray(named)) {
                     return { ...noBudgetResult, note: FINANCE_TOOL_NOTE.UNMATCHED_BUDGET };
@@ -148,7 +161,10 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                 }
 
                 const hasCategoryLimits = isNotEmptyArray(projection.categories) || isPositiveNumber(budget.otherLimit);
-                const showOther = !isDefined(category) && hasCategoryLimits && (budget.kind === BudgetKindEnum.MAIN || isPositiveNumber(projection.other.limit));
+                const showOther =
+                    !isDefined(category) &&
+                    hasCategoryLimits &&
+                    (budget.kind === BudgetKindEnum.MAIN || isPositiveNumber(projection.other.limit));
                 const scope = category?.scope ?? projection.overall;
                 const shownScopes = isDefined(category) ? named : [{ title: budget.name, scope }, ...categories];
                 const result: FinanceToolResultInterface = {

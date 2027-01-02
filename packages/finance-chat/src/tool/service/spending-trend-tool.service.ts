@@ -1,9 +1,9 @@
 import { DEFAULT_TRANSACTION_FILTER } from '@budgie/contracts';
 import { endOfMonth } from 'date-fns/endOfMonth';
 import { format } from 'date-fns/format';
+import { min } from 'date-fns/min';
 import { startOfMonth } from 'date-fns/startOfMonth';
 import { subMonths } from 'date-fns/subMonths';
-import { min } from 'date-fns/min';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -12,24 +12,24 @@ import * as Schema from 'effect/Schema';
 import { isDefined, isEmptyArray, isPositiveNumber } from '@rnw-community/shared';
 
 import { FinanceInsightRequest } from '../../engine/constant/finance-insight-request.constant';
-import { FinanceInsightKindEnum } from '../../engine/enum/finance-insight-kind.enum';
 import { FinanceChatToolEnum } from '../../engine/enum/finance-chat-tool.enum';
 import { FinanceChatVisualKindEnum } from '../../engine/enum/finance-chat-visual-kind.enum';
+import { FinanceInsightKindEnum } from '../../engine/enum/finance-insight-kind.enum';
 import { makeFinanceToolDefinition } from '../../engine/utils/make-finance-tool-definition.util';
 import { FinanceSpendingQuery } from '../../query/service/finance-spending-query.service';
 import { FINANCE_TOOL_ARGUMENT, FINANCE_TOOL_DESCRIPTION, FINANCE_TOOL_NOTE } from '../constant/finance-tool-text.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../constant/unvalued-accounts-result.constant';
-import { makeFinanceInsight } from '../utils/make-finance-insight.util';
 import { buildUnmatchedFilterResult } from '../utils/build-unmatched-filter-result.util';
 import { formatFinanceDay } from '../utils/format-finance-day.util';
 import { formatFinancePeriodLabel } from '../utils/format-finance-period-label.util';
+import { makeFinanceInsight } from '../utils/make-finance-insight.util';
 
 import { FinanceNameResolverService } from './finance-name-resolver.service';
 import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceInsightRequestType } from '../../engine/interface/finance-insight-request.type';
-import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
+import type { FinanceToolContextInterface } from '../interface/finance-tool-context.interface';
 import type { Db, DbError, TransactionFilterInterface } from '@budgie/contracts';
 
 export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@budgie/finance-chat/SpendingTrendTool', {
@@ -61,7 +61,8 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
             const months = yield* Effect.forEach(calendar, month => {
                 const date = { from: month, to: min([endOfMonth(month), asOf]) };
 
-                return spendingQuery.checkedTotals({ ...DEFAULT_TRANSACTION_FILTER, date, asOf }, context.instrumentId)
+                return spendingQuery
+                    .checkedTotals({ ...DEFAULT_TRANSACTION_FILTER, date, asOf }, context.instrumentId)
                     .pipe(Effect.map(totals => ({ month, totals })));
             });
 
@@ -71,7 +72,13 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
 
             const monthFormat = new Intl.DateTimeFormat(context.language, { month: 'long', year: 'numeric' });
             const monthToDate = text('month to date', 'від початку місяця', 'bisher im Monat', 'mois en cours', 'mes hasta la fecha');
-            const missing = text('No activity recorded', 'Немає записів', 'Keine Aktivität erfasst', 'Aucune activité enregistrée', 'Sin actividad registrada');
+            const missing = text(
+                'No activity recorded',
+                'Немає записів',
+                'Keine Aktivität erfasst',
+                'Aucune activité enregistrée',
+                'Sin actividad registrada'
+            );
             const period = { from: calendar[0], to: asOf };
             const heading = text(
                 'Actual savings (income minus spending)',
@@ -114,7 +121,10 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
 
             return {
                 ...insight.answer(answer, [period]),
-                visual: points.length === monthCount ? { kind: FinanceChatVisualKindEnum.SAVINGS, symbol: context.symbol, summary, points } : null
+                visual:
+                    points.length === monthCount
+                        ? { kind: FinanceChatVisualKindEnum.SAVINGS, symbol: context.symbol, summary, points }
+                        : null
             };
         });
 
