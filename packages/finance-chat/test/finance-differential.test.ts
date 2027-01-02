@@ -110,7 +110,7 @@ const checkScenarios = (binary: string) => {
             '€1,00,000',
             '€200 — million',
             'Can I afford €200‒million?',
-            'Can I afford €200\u205fmillion?',
+            'Can I afford €200\u205Fmillion?',
             'Can I afford €200−million?',
             'Can I afford €200-—million?',
             '€200⸺ million',
@@ -203,7 +203,7 @@ const checkScenarios = (binary: string) => {
         { question: '200İ%', baseCurrency: 'EUR', baseCurrencySymbol: 'İ' },
         { question: '200ẞ%', baseCurrency: 'EUR', baseCurrencySymbol: 'ẞ' }
     ];
-    const cases = examples.flatMap(({ question, baseCurrency, baseCurrencySymbol }) => {
+    const scenarios = examples.flatMap(({ question, baseCurrency, baseCurrencySymbol }) => {
         const amount = (question.includes('000') ? 1000000 : 200) + Number(question.endsWith('.50')) / 2;
         const ask = {
             question,
@@ -220,20 +220,18 @@ const checkScenarios = (binary: string) => {
             { tool: FinanceChatToolEnum.SAVINGS_PLAN, input: { target: amount, months: 12 } }
         ].map(request => ({ ...request, ...ask }));
     });
-    for (const [question, input] of [
-        ['Save 100 € 12 months', { target: 100, months: 12 }],
-        ['Save 100 € 50 monthly', { target: 100, monthly: 50 }]
-    ] as const) {
-        cases.push({
-            question,
-            input,
-            tool: FinanceChatToolEnum.SAVINGS_PLAN,
-            baseCurrency: 'EUR',
-            baseCurrencySymbol: '€',
-            currencyUnits: getFinanceCurrencyUnits('EUR'),
-            clock: '2026-03-19'
-        });
-    }
+    const saving = {
+        tool: FinanceChatToolEnum.SAVINGS_PLAN,
+        baseCurrency: 'EUR',
+        baseCurrencySymbol: '€',
+        currencyUnits: getFinanceCurrencyUnits('EUR'),
+        clock: '2026-03-19'
+    };
+    const cases = [
+        ...scenarios,
+        { ...saving, question: 'Save 100 € 12 months', input: { target: 100, months: 12 } },
+        { ...saving, question: 'Save 100 € 50 monthly', input: { target: 100, monthly: 50 } }
+    ];
     const output = spawnSync(binary, ['--scenario'], { input: [...cases.map(item => encode(item)), ''].join('\n'), encoding: 'utf8' });
     expect(output.status).toBe(0);
     const answers = output.stdout.trim().split('\n');
