@@ -35,6 +35,7 @@ const expense = {
 describe('offline savings questions', () => {
     it.each([
         ['Why am I saving less this month?', LanguageEnum.EN],
+        ['Why do I save less this month?', LanguageEnum.EN],
         ['Чому я цього місяця відкладаю менше?', LanguageEnum.UK],
         ['Чому я цього місяця більше відкладаю?', LanguageEnum.UK],
         ['Warum spare ich diesen Monat weniger?', LanguageEnum.DE],
