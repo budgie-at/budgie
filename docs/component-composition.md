@@ -145,7 +145,7 @@ The owner asked for tables on 2 January 2027 ("teach it to render tables"). `Fin
 | `AMOUNTS`, recurring charges | Name, Date, Amount |
 | `AMOUNTS`, spending summary | Category, Merchant, Account or Tag when the source has a spending scope, otherwise Name; then Amount |
 
-- A full budget starts with “Overall budget”, set apart from its categories by a hairline, and ends with the engine's `other` row, so the spent amounts add up. Limits add up only when the whole budget is assigned. A budget or category that stands alone keeps its own name.
+- A full budget starts with “Overall budget”, set apart from its categories by a hairline, and ends with the engine's `other` row, which makes the spent amounts add up. The engine leaves `other` out where the budget details hide it, such as an event budget without an Other limit. Limits add up only when the whole budget is assigned. A budget or category that stands alone keeps its own name.
 - Every budget row over its limit says by how much (“€10.00 over limit”) in the existing destructive budget colour. Screen readers hear it too.
 - A spending summary with several rows ends with the engine's verified `total` below a hairline, after “Show more”. The app never adds up rows itself.
 - Budget limits and due dates are muted, like in the ordinary answer.
