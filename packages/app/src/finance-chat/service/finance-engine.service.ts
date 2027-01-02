@@ -3,6 +3,7 @@ import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
+import * as Semaphore from 'effect/Semaphore';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
@@ -17,6 +18,7 @@ import type { FinanceToolObservationInterface } from '@budgie/finance-chat';
 
 export class FinanceEngineService extends Context.Service<FinanceEngineService>()('@budgie/app/FinanceEngineService', {
     make: Effect.gen(function* () {
+        const permit = yield* Semaphore.make(1);
         const runTool = yield* FinanceEngineNative;
         const households = yield* FinanceHouseholdService;
         const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -45,7 +47,7 @@ export class FinanceEngineService extends Context.Service<FinanceEngineService>(
                         ...(!matches && { differences })
                     })
                 );
-            })
+            }, permit.withPermits(1))
         };
     })
 }) {

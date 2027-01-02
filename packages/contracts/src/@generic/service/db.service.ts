@@ -30,7 +30,7 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
 
     static unsafeRead<A extends object>(sql: string, params?: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<A>, DbError, Db> {
         return Db.use(db => {
-            const target = isNotEmptyArray(db.$replicas) ? Db.pickReplica(db.$replicas) : db.$primary;
+            const target = Db.readConnection(db);
 
             return target.$runQuery(target.$client.unsafe<A>(sql, params)).pipe(Effect.mapError(cause => DbError.make({ cause })));
         });
@@ -45,7 +45,7 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
 
     static readTransaction<A, E>(effect: Effect.Effect<A, E, Db>): Effect.Effect<A, E | DbError, Db> {
         return Db.use(db => {
-            const reader = Db.pickReplica(db.$replicas);
+            const reader = Db.readConnection(db);
             const read = Effect.provideService(effect, Db, withReplicas(reader, [reader]));
 
             return reader
@@ -77,7 +77,11 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
         return Db.use(db => db.$client.afterCommit(effect));
     }
 
-    private static pickReplica(replicas: readonly DB['$primary'][]): DB['$primary'] {
+    private static readConnection({ $replicas: replicas, $primary }: DB): DB['$primary'] {
+        if (!isNotEmptyArray(replicas)) {
+            return $primary;
+        }
+
         const index = Db.replicaCursor % replicas.length;
         Db.replicaCursor = (index + 1) % replicas.length;
 

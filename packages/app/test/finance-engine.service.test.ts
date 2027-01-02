@@ -129,6 +129,30 @@ describe('finance engine shadow', () => {
         })
     );
 
+    it.effect('serializes snapshots and native comparisons across questions', () =>
+        Effect.gen(function* () {
+            const steps: string[] = [];
+            const engine = yield* FinanceEngineService.make.pipe(
+                Effect.provide([
+                    Layer.succeed(FinanceEngineNative, () => Effect.gen(function* () {
+                        yield* Effect.yieldNow;
+                        steps.push('compare');
+
+                        return '{}';
+                    })),
+                    Layer.succeed(FinanceHouseholdService, { snapshot: () => Effect.sync(() => {
+                        steps.push('snapshot');
+
+                        return household;
+                    }) })
+                ])
+            );
+
+            yield* Effect.all([engine.compareTool(call),engine.compareTool({...call,question:'Funds?'})],{concurrency:'unbounded'});
+            expect(steps).toEqual(['snapshot','compare','snapshot','compare']);
+        }).pipe(Effect.provide(inertDbLayer))
+    );
+
     it.effect('preserves a native failure for the app edge', () =>
         Effect.gen(function* () {
             const failure = NativeCallError.make({ cause: new Error('Unavailable') });
