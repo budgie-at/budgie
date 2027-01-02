@@ -108,6 +108,11 @@ const checkScenarios = (binary: string) => {
             '€1,000,000.50',
             '€1,00,000',
             '€200 — million',
+            'Can I afford €200‒million?',
+            'Can I afford €200−million?',
+            'Can I afford €200--million?',
+            '€200⸺ million',
+            '€200𐺭million',
             '€200📱'
         ],
         [LanguageEnum.DE]: [

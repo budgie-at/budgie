@@ -38,14 +38,20 @@ inline string token(string s) {
 inline bool currency_sign(uint32_t c) {
     return c == '$' || (c >= 0xa2 && c <= 0xa5) || (c >= 0x20a0 && c <= 0x20c0) || c == 0xe3f || c == 0xfdfc;
 }
-inline string clean_spacing(const string &value) {
+inline bool dash_punctuation(uint32_t cp) {
+    return cp == 0x2d || cp == 0x58a || cp == 0x5be || cp == 0x1400 || cp == 0x1806 || (cp >= 0x2010 && cp <= 0x2015) ||
+           cp == 0x2e17 || cp == 0x2e1a || cp == 0x2e3a || cp == 0x2e3b || cp == 0x2e40 || cp == 0x2e5d ||
+           cp == 0x301c || cp == 0x3030 || cp == 0x30a0 || cp == 0xfe31 || cp == 0xfe32 || cp == 0xfe58 ||
+           cp == 0xfe63 || cp == 0xff0d || cp == 0x10d6e || cp == 0x10ead;
+}
+inline string clean_spacing(const string &value, bool normalize_minus = true) {
     string result;
     size_t i = 0;
     uint32_t cp;
     while (utf8_next(value, i, cp))
         utf8_append(result, is_unicode_space(cp) || (cp >= 0x2000 && cp <= 0x200a) ? ' '
                             : cp == 0x2019                                         ? '\''
-                            : cp == 0x2212                                         ? '-'
+                            : normalize_minus && cp == 0x2212                      ? '-'
                                                                                    : cp);
     return result;
 }
@@ -228,7 +234,7 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
     if ((!saving && tool != "MONEY_CHECK") || !a.is_object())
         return true;
     const auto base = token(ctx.baseCurrency);
-    auto original = clean_spacing(ctx.question);
+    auto original = clean_spacing(ctx.question, false);
     for (size_t pos = 0; (pos = original.find('/', pos)) != string::npos; ++pos) {
         while (pos + 1 < original.size() && original[pos + 1] == ' ')
             original.erase(pos + 1, 1);
@@ -491,17 +497,18 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
         if (!std::isfinite(value) || (!left.empty() && (left.back() == '.' || left.back() == ',')) ||
             (!after.empty() && after[0] == '%'))
             return false;
+        if (before.size() >= 3 && before.compare(before.size() - 3, 3, "−") == 0)
+            return false;
         if (!before.empty() && (before.back() == '+' || before.back() == '-')) {
             if (before.size() < 3 || before.back() != '-' || before[before.size() - 2] != ' ' ||
                 !letter_before(before, before.size() - 2) || left.back() != ' ' ||
                 ends_any(trim(before.substr(0, before.size() - 1)), money))
                 return false;
         }
-        auto scaleText = after;
-        for (string dash : {"-", "–", "—", "‑", "‐"})
-            if (scaleText.find(dash) == 0)
-                scaleText = trim(scaleText.substr(dash.size()));
-        if (starts_any(scaleText, scale))
+        size_t scale_start = 0;
+        uint32_t separator;
+        bool dash = utf8_next(after, scale_start, separator) && dash_punctuation(separator);
+        if (starts_any(dash ? trim(after.substr(scale_start)) : after, scale))
             return false;
         if (!unit.empty()) {
             if ((units.count(unit) ? units.at(unit) : token(unit)) != base)
