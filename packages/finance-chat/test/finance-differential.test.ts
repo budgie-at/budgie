@@ -508,7 +508,7 @@ it.effect(
             const cases = batches.flat();
             for (const seed of [1, 3, 143]) {
                 const budget = cases.find(item => item.seed === seed && item.request.action.tool === 'BUDGET_STATUS');
-                expect({ seed, facts: budget?.expected }).toMatchObject({ seed, facts: { visual: expect.anything() } });
+                expect(budget?.expected).toHaveProperty('visual');
             }
             const successes = cases.filter(item => !('rejection' in item.expected));
             expect(new Set(successes.map(item => item.request.action.tool)).size).toBe(Object.values(FinanceChatToolEnum).length);
