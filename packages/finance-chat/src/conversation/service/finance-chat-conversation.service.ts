@@ -13,9 +13,11 @@ import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceChatEventEnum } from '../../engine/enum/finance-chat-event.enum';
 import { FinanceChatService } from '../../engine/service/finance-chat.service';
+import { pickFinanceChatScope } from '../../engine/utils/pick-finance-chat-scope.util';
 import { FinanceToolContextService } from '../../tool/service/finance-tool-context.service';
 import { formatFinanceDay } from '../../tool/utils/format-finance-day.util';
 import {
+    financeChatLiveInsightKindAtom,
     financeChatLiveTextAtom,
     financeChatLiveToolAtom,
     financeChatMessagesAtom,
@@ -58,6 +60,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const clearLive = () => {
                 atomRegistry.set(financeChatLiveToolAtom, null);
+                atomRegistry.set(financeChatLiveInsightKindAtom, null);
                 atomRegistry.set(financeChatLiveTextAtom, '');
             };
 
@@ -140,9 +143,9 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         return [];
                     }
 
-                    const spendingScope = index === messages.length - 1 ? message.sources.at(0)?.spendingScope : null;
+                    const scope = index === messages.length - 1 ? pickFinanceChatScope(message.sources.at(0)) : {};
 
-                    return [{ question: previous.text, answer: message.text, ...(isDefined(spendingScope) && { spendingScope }) }];
+                    return [{ question: previous.text, ...scope }];
                 });
 
             const markModelSwitch = Effect.fnUntraced(function* (model: AiLanguageModelEnum) {
@@ -181,12 +184,14 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
                         if (isNotEmptyString(event.text)) {
                             atomRegistry.set(financeChatLiveToolAtom, null);
+                            atomRegistry.set(financeChatLiveInsightKindAtom, null);
                         }
 
                         return;
                     }
                     case FinanceChatEventEnum.TOOL_STARTED: {
                         atomRegistry.set(financeChatLiveTextAtom, '');
+                        atomRegistry.set(financeChatLiveInsightKindAtom, event.insightKind ?? null);
                         atomRegistry.set(financeChatLiveToolAtom, event.tool);
                         yield* Ref.set(partialAnswer, '');
 

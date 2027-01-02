@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'bun:test';
+
+import { LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
+
+import { FINANCE_INSIGHT_CLARIFICATION } from '../src/engine/constant/finance-insight-clarification.constant';
+import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
+import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
+import { resolveFinanceInsight } from '../src/engine/utils/resolve-finance-insight.util';
+import { FinanceGroupByEnum } from '../src/tool/enum/finance-group-by.enum';
+
+import type { FinanceChatTurnInterface } from '../src/engine/interface/finance-chat-turn.interface';
+
+const today = '2026-06-15';
+const may = { from: '2026-05-01', to: '2026-05-31' };
+const april = { from: '2026-04-01', to: '2026-04-30' };
+const current = { from: '2026-06-01', to: today };
+const cut = 'What if I cut restaurant spending in half?';
+const trend = 'Show me the last six months';
+const lookup = (question: string, history: readonly FinanceChatTurnInterface[] = [], day = today) =>
+    resolveFinanceInsight({ question, history, today: day });
+const change = { question: 'Savings?', insightScope: { kind: FinanceInsightKindEnum.CHANGE, today, ...may } } as const;
+const expense = {
+    question: 'Groceries',
+    spendingScope: {
+        monthStart: may.from,
+        kind: SpendingKindEnum.EXPENSE,
+        groupBy: FinanceGroupByEnum.CATEGORY,
+        filter: 'Groceries',
+        categoryId: 31,
+        accountId: null,
+        tagId: null
+    }
+} as const;
+
+describe('offline savings questions', () => {
+    it.each([
+        ['Why am I saving less this month?', LanguageEnum.EN],
+        ['Чому я цього місяця відкладаю менше?', LanguageEnum.UK],
+        ['Warum spare ich diesen Monat weniger?', LanguageEnum.DE],
+        ['Pourquoi ai-je moins épargné ce mois-ci ?', LanguageEnum.FR],
+        ['¿Por qué ahorro menos este mes?', LanguageEnum.ES]
+    ] as const)('compares this month with its predecessor for %s', (question, language) => {
+        expect(lookup(question)).toEqual({
+            language,
+            tool: FinanceChatToolEnum.COMPARE_PERIODS,
+            insight: { kind: FinanceInsightKindEnum.CHANGE, today },
+            parameters: { period: { ...current, to: '2026-06-30' }, previousPeriod: may }
+        });
+    });
+
+    it.each([
+        'Why did I save less in May than in April?',
+        'Чому я заощадила менше у травні, ніж у квітні?',
+        'Warum habe ich im Mai weniger gespart als im April?',
+        'Pourquoi ai-je épargné moins en mai qu’en avril ?',
+        '¿Por qué ahorré menos en mayo que en abril?'
+    ])('resolves both named months in order for %s', question => {
+        expect(lookup(question)).toMatchObject({ parameters: { period: may, previousPeriod: april } });
+    });
+
+    it.each([
+        'What was unusual about my spending this month?',
+        'What stood out in my spending last month?',
+        'Що було незвичного у моїх витратах цього місяця?',
+        'Was war an meinen Ausgaben diesen Monat ungewöhnlich?',
+        'Qu’est-ce qui ressort dans mes dépenses ce mois-ci ?',
+        '¿Qué destacó en mis gastos este mes?'
+    ])('requests the included purchase only for a notable expense question such as %s', question => {
+        expect(lookup(question)).toMatchObject({ insight: { kind: FinanceInsightKindEnum.NOTABLE } });
+    });
+
+    it.each([
+        [cut, 'restaurant', 50],
+        ['What if I cut Restaurants & Cafes by 1%?', 'Restaurants & Cafes', 1],
+        ['What if I spent 100% less on restaurants?', 'restaurants', 100],
+        ['Що, якщо я скорочу витрати на ресторани вдвічі?', 'ресторани', 50],
+        ['Was wäre, wenn ich meine Ausgaben für Restaurants halbiere?', 'Restaurants', 50],
+        ['Et si je réduisais mes dépenses de restaurants de moitié ?', 'restaurants', 50],
+        ['¿Y si reduzco mis gastos en restaurantes en un 20 %?', 'restaurantes', 20]
+    ] as const)('reads just a date and a new category for %s', (question, filter, percent) => {
+        expect(lookup(question, [change])).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            insight: { kind: FinanceInsightKindEnum.CUT, today, percent },
+            parameters: { period: may, filter }
+        });
+    });
+
+    it.each([trend, 'Покажи останні шість місяців', 'Zeig mir die letzten 6 Monate', 'Montre-moi les six derniers mois', 'Muéstrame los últimos seis meses'])('only connects %s to a verified savings turn', question => {
+        expect(lookup(question, [expense])).toBeNull();
+        expect(lookup(question, [change, { question: 'Other' }])).toBeNull();
+        expect(lookup(question, [change])).toMatchObject({ tool: FinanceChatToolEnum.SPENDING_TREND, insight: { kind: FinanceInsightKindEnum.HISTORY } });
+    });
+
+    it.each([
+        'Show my actual savings over the last six months',
+        'Покажи мої заощадження за останні 6 місяців',
+        'Zeig mir meine Ersparnisse für die letzten sechs Monate',
+        'Montre-moi mon épargne sur les six derniers mois',
+        'Muéstrame mis ahorros de los últimos seis meses'
+    ])('requests actual history explicitly without context for %s', question => {
+        expect(lookup(question)).toMatchObject({ insight: { kind: FinanceInsightKindEnum.HISTORY } });
+    });
+
+    it.each([
+        'What if I cut restaurants by a third?',
+        'What if I cut restaurants to 50%?',
+        'What if I cut restaurants by 0%?',
+        'What if I cut restaurants by 101%?',
+        'What if I cut restaurants by 1.5%?',
+        'What if I cut restaurants by 20% and groceries by 10%?',
+        'What if I cut restaurants and groceries by 20%?',
+        'What if I cut restaurants by 20% each month?',
+        'What if I cut restaurants by another 20%?',
+        'What if I cut that by half?',
+        'Should I cut restaurants in half?',
+        'Why did I save less in May than in May?',
+        'Why did I save less in December 2026 than in January?',
+        'Why did I save less in May 2028?',
+        'Why am I saving less this week?',
+        'Show me the last six months with that cut',
+        'Show me hypothetical savings over the last six months'
+    ])('clarifies ambiguous or unsupported requests without generation for %s', question => {
+        expect(lookup(question, [change])).toBe(FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN]);
+    });
+
+    it.each([
+        'Why did I spend more in May than in April?',
+        'How much should I save each month to have €10,000 in 12 months?',
+        'Why is my savings account down?',
+        'How much did I spend on groceries this month?',
+        'Did I spend money on anything unusual lately?',
+        'Am I on budget?',
+        trend
+    ])('leaves other routes alone for %s', question => {
+        expect(lookup(question)).toBeNull();
+    });
+
+    it('never applies a hypothetical twice and never looks behind a newer turn', () => {
+        const previous = { ...change, insightScope: { ...change.insightScope, kind: FinanceInsightKindEnum.CUT } };
+
+        expect(lookup(cut, [previous])).toMatchObject({ parameters: { period: may }, insight: { percent: 50 } });
+        expect(lookup(cut, [previous, { question: 'No source' }])).toMatchObject({ parameters: { period: current } });
+        expect(lookup(cut, [expense])).toMatchObject({ parameters: { period: may, filter: 'restaurant' } });
+        expect(lookup('What if I cut restaurants by 10% in April?', [previous])).toMatchObject({ parameters: { period: april } });
+    });
+
+    it('expires savings at midnight but retains an absolute spending month', () => {
+        const tomorrow = '2026-06-16';
+
+        expect(lookup(cut, [change], tomorrow)).toBe(FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN]);
+        expect(lookup(trend, [change], tomorrow)).toBe(FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN]);
+        expect(lookup(cut, [expense], tomorrow)).toMatchObject({ parameters: { period: may } });
+        expect(lookup('What if I cut restaurants by 10% in April?', [change], tomorrow)).toMatchObject({ parameters: { period: april } });
+    });
+
+    it('refuses future or invalid inherited dates', () => {
+        for (const monthStart of ['2026-07-01', '2026-04-02', '2026-02-31', '2026-06']) {
+            expect(lookup(cut, [{ ...expense, spendingScope: { ...expense.spendingScope, monthStart } }])).toBe(FINANCE_INSIGHT_CLARIFICATION[LanguageEnum.EN]);
+        }
+    });
+});

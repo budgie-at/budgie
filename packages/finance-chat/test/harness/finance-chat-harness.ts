@@ -53,10 +53,7 @@ export const textSnapshot = (text: string): FinanceChatModelEvent => ({ type: Fi
 
 const toolStarted = (tool: string): FinanceChatModelEvent => ({ type: FinanceChatEventEnum.TOOL_STARTED, tool });
 
-export const makeTurn = (index: number, answer = `a${index}`): FinanceChatTurnInterface => ({
-    question: `q${index}`,
-    answer
-});
+export const makeTurn = (index: number): FinanceChatTurnInterface => ({ question: `q${index}` });
 
 export const makeSource = (
     tool: FinanceChatToolEnum,

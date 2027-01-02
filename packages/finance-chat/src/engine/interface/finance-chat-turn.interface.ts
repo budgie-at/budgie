@@ -1,7 +1,5 @@
-import type { FinanceSpendingScopeInterface } from './finance-spending-scope.interface';
+import type { FinanceChatScope } from './finance-chat-scope.type';
 
-export interface FinanceChatTurnInterface {
+export type FinanceChatTurnInterface = FinanceChatScope & {
     readonly question: string;
-    readonly answer: string;
-    readonly spendingScope?: FinanceSpendingScopeInterface;
-}
+};

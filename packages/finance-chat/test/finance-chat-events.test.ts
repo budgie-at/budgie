@@ -256,7 +256,7 @@ layer(TestDbLayer)('FinanceChatService events', it => {
             yield* runAsk(scripted, [tool], {
                 ...ASK_INPUT,
                 question: 'What about 1.500,00 €?',
-                history: [{ question: 'What about €200?', answer: '€100.' }]
+                history: [{ question: 'What about €200?' }]
             });
 
             expect(outputs[0]).toContain('Invalid arguments');
