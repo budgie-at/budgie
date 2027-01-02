@@ -234,13 +234,16 @@ describe('Savings evidence and follow-ups', () => {
 
             yield* spend(euroAccount.id, 12, 'Lunch', juneAt(8), { categoryId: category.id });
 
-            const ordinary = yield* ask('What did I spend the most on this month?', today);
+            const starter = yield* ask('What did I spend the most on this month?', today);
+            const question = 'Show my spending by category this month';
+            const ordinary = yield* ask(question, today);
             const direct = yield* ask('Show my spending by category this month in a table', today);
             const followUp = yield* ask('Put that in a table', today, [{
-                question: 'What did I spend the most on this month?',
+                question,
                 tableSnapshot: { source: ordinary.sources[0], today, baseCurrency: 'EUR' }
             }]);
 
+            expect(ordinary.sources).toEqual(starter.sources);
             expect(ordinary.sources[0].table).toBeUndefined();
             expect(direct.text).toBe('Spending by category · EUR\nIncludes future-dated entries.');
             expect(direct.sources).toMatchObject([{

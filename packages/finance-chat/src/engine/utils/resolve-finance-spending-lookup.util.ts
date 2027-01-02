@@ -12,6 +12,7 @@ import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarifi
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FINANCE_LOOKUP_LOCALES } from '../constant/finance-lookup-locales.constant';
 
+import { resolveFinanceCategoryLookup } from './resolve-finance-category-lookup.util';
 import { resolveFinanceMonths } from './resolve-finance-months.util';
 
 import type { FinancePeriod } from '../constant/finance-period-schema.constant';
@@ -147,7 +148,8 @@ export const resolveFinanceSpendingLookup = (
             return previousMonth(input.history, language);
         }
 
-        const lookup = spending(question, locale, input.today) ?? comparison(question, locale, input.today);
+        const lookup = resolveFinanceCategoryLookup(question.replace(patterns.show, ''), locale, false) ??
+            spending(question, locale, input.today) ?? comparison(question, locale, input.today);
 
         if (isDefined(lookup)) {
             return lookup;

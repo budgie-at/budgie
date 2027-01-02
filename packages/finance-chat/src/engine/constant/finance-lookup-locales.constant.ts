@@ -4,6 +4,8 @@ import { FinancePeriodEnum } from '../enum/finance-period.enum';
 
 const PATTERNS = {
     [LanguageEnum.EN]: {
+        show: /^(?:(?:can|could|would) you )?(?:show|display|list|give)(?: me)? /iu,
+        categories: /^(?:my )?(?:spending|expenses)( by categor(?:y|ies))?$/iu,
         named: / in @(?= |$)/iu,
         current: 'this month',
         last: 'last month|the previous month',
@@ -21,6 +23,8 @@ const PATTERNS = {
         clarify: 'Which two months should I compare? Include the year for each.'
     },
     [LanguageEnum.UK]: {
+        show: /^(?:покажи|виведи|подай) (?:мені )?/iu,
+        categories: /^(?:мої |моїх )?витрати?( за категоріями| по категоріях)?$/iu,
         named: / (?:[ув]|за) @(?= |$)/iu,
         current: 'цього місяця|за цей місяць',
         last: 'минулого місяця|за минулий місяць',
@@ -38,6 +42,8 @@ const PATTERNS = {
         clarify: 'Які два місяці порівняти? Вкажіть рік для кожного.'
     },
     [LanguageEnum.DE]: {
+        show: /^(?:zeige?|liste) (?:mir )?/iu,
+        categories: /^(?:meine[nr]? )?ausgaben( nach kategorien?| je kategorie)?$/iu,
         named: / im @(?= |$)/iu,
         current: 'diesen monat|in diesem monat',
         last: 'letzten monat|im letzten monat',
@@ -55,6 +61,8 @@ const PATTERNS = {
         clarify: 'Welche zwei Monate soll ich vergleichen? Bitte gib jeweils das Jahr an.'
     },
     [LanguageEnum.FR]: {
+        show: /^(?:montre(?:z)?(?:-moi)?|affiche(?:z)?) /iu,
+        categories: /^(?:mes |les )?dépenses( par catégorie)?$/iu,
         named: / en @(?= |$)/iu,
         current: 'ce mois-ci|ce mois',
         last: 'le mois dernier|le mois passé',
@@ -72,6 +80,8 @@ const PATTERNS = {
         clarify: 'Quels mois souhaitez-vous comparer ? Précisez l’année pour chacun.'
     },
     [LanguageEnum.ES]: {
+        show: /^(?:muéstrame|muestra|dame) /iu,
+        categories: /^(?:mis |los )?gastos( por categorías?)?$/iu,
         named: / en @(?= |$)/iu,
         current: 'este mes',
         last: 'el mes pasado|el mes anterior',

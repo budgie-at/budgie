@@ -1,16 +1,15 @@
-import { LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
+import { LanguageEnum } from '@budgie/contracts';
 
 import { isDefined, isString } from '@rnw-community/shared';
 
-import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { FINANCE_LOOKUP_LOCALES } from '../constant/finance-lookup-locales.constant';
 import { FINANCE_TABLE_CLARIFICATION } from '../constant/finance-table-clarification.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
 import { FinanceInsightKindEnum } from '../enum/finance-insight-kind.enum';
-import { FinancePeriodEnum } from '../enum/finance-period.enum';
 
 import { formatFinanceTable } from './format-finance-table.util';
+import { resolveFinanceCategoryLookup } from './resolve-finance-category-lookup.util';
 
 import type { FinanceChatAskInterface } from '../interface/finance-chat-ask.interface';
 import type { FinanceChatEvent } from '../interface/finance-chat-event.type';
@@ -22,8 +21,6 @@ const PATTERNS = {
         previous: /^(?:(?:can|could|would) you )?(?:please )?(?:(?:put|show|display|present|render|give|format|turn) (?:me )?(?:(?:it|that|this|those|these|the results?|the previous answer) )?)?(?:(?:in|into|as) )?(?:a )?table(?: please)?$/iu,
         prefix: /^(?:(?:can|could|would) you )?(?:(?:show|make|give|create)(?: me)? )?(?:a )?table (?:of|for|showing|with) /iu,
         suffix: /(?:[?.!,]? (?:show|put|display) (?:it|that|this))? (?:as|in|into) (?:a )?table(?: please)?$/iu,
-        show: /^(?:(?:can|could|would) you )?(?:show|display|list|give)(?: me)? /iu,
-        categories: /^(?:my )?(?:spending|expenses)(?: by categor(?:y|ies))?$/iu,
         monthly: /^(?:my )?(?:monthly (?:expenses|spending)|(?:spending|expenses) by month)$/iu,
         budget: /^(?:my |the )?(?:current )?budget(?: status| by category)?$/iu,
         bills: /^(?:my |the )?(?:upcoming )?bills(?: due(?: in the next (?:14 days|two weeks))?)?$/iu
@@ -33,8 +30,6 @@ const PATTERNS = {
         previous: /^(?:(?:покажи|виведи|подай|оформи) (?:мені )?(?:це |їх |результати )?)?(?:(?:у|в) (?:вигляді )?таблиці|таблицею|таблиця)$/iu,
         prefix: /^(?:покажи (?:мені )?)?таблиц[яю] (?:з |для )?/iu,
         suffix: /(?:[?.!,]? (?:покажи|подай)(?: це)?)? (?:(?:у|в) (?:вигляді )?таблиці|таблицею)$/iu,
-        show: /^(?:покажи|виведи|подай) (?:мені )?/iu,
-        categories: /^(?:мої |моїх )?витрати?(?: за категоріями| по категоріях)?$/iu,
         monthly: /^(?:мої |моїх )?витрати? за місяцями$/iu,
         budget: /^(?:мій |мого )?(?:поточний )?бюджет(?:у| за категоріями)?$/iu,
         bills: /^(?:мої |моїх )?(?:найближчі |майбутні )?рахунк(?:и|ів)(?: до сплати)?$/iu
@@ -44,8 +39,6 @@ const PATTERNS = {
         previous: /^(?:(?:zeig|zeige|stell|stelle) (?:mir )?(?:das|es|die ergebnisse) )?(?:(?:als|in) (?:einer? )?)?tabelle(?: dar)?$/iu,
         prefix: /^(?:zeige? (?:mir )?)?(?:eine )?tabelle (?:mit |für |über )/iu,
         suffix: /(?:[?.!,]? zeige? (?:mir )?(?:das|es))? (?:als |in einer )tabelle(?: an)?$/iu,
-        show: /^(?:zeige?|liste) (?:mir )?/iu,
-        categories: /^(?:meine[nr]? )?ausgaben(?: nach kategorien?| je kategorie)?$/iu,
         monthly: /^(?:meine[nr]? )?(?:monatlichen? ausgaben|ausgaben nach monat(?:en)?)$/iu,
         budget: /^(?:mein(?:em)? |das )?(?:aktuelles )?budget(?: nach kategorien?)?$/iu,
         bills: /^(?:meine[nr]? )?(?:anstehenden? |fälligen? )?rechnungen$/iu
@@ -55,8 +48,6 @@ const PATTERNS = {
         previous: /^(?:(?:montre|montrez|mets|mettez|affiche|présente)(?:-moi)? (?:ça|cela|ces résultats|le résultat) )?(?:(?:dans un|en|sous forme de) )?tableau$/iu,
         prefix: /^(?:montre(?:z)?(?:-moi)? )?(?:un )?tableau (?:de |des |pour |avec )/iu,
         suffix: /(?:[?.!,]? (?:montre|mets|affiche) (?:ça|cela))? (?:dans un|en|sous forme de) tableau$/iu,
-        show: /^(?:montre(?:z)?(?:-moi)?|affiche(?:z)?) /iu,
-        categories: /^(?:mes |les )?dépenses(?: par catégorie)?$/iu,
         monthly: /^(?:mes |les )?dépenses (?:mensuelles|par mois)$/iu,
         budget: /^(?:mon |le )?budget(?: actuel| par catégorie)?$/iu,
         bills: /^(?:mes |les )?factures(?: à venir| à payer)?$/iu
@@ -66,8 +57,6 @@ const PATTERNS = {
         previous: /^(?:(?:muestra|muéstrame|pon|presenta) (?:eso|esto|los resultados) |(?:muéstralo|ponlo) )?(?:(?:en|como) (?:una )?)?tabla$/iu,
         prefix: /^(?:(?:muéstrame|muestra|dame) )?(?:una )?tabla (?:de|con|para) /iu,
         suffix: /(?:[?.!,]? (?:muéstralo|ponlo))? (?:en|como) (?:una )?tabla$/iu,
-        show: /^(?:muéstrame|muestra|dame) /iu,
-        categories: /^(?:mis |los )?gastos(?: por categorías?)?$/iu,
         monthly: /^(?:mis |los )?gastos (?:mensuales|por mes)$/iu,
         budget: /^(?:mi |el )?presupuesto(?: actual| por categoría)?$/iu,
         bills: /^(?:mis |las )?(?:próximas )?facturas(?: próximas| pendientes| por pagar)?$/iu
@@ -75,9 +64,9 @@ const PATTERNS = {
 } satisfies Record<LanguageEnum, Record<string, RegExp>>;
 
 const shortcut = (subject: string, locale: (typeof FINANCE_LOOKUP_LOCALES)[number]): FinanceDirectLookupInterface | null => {
-    const { language, range, periods } = locale;
+    const { language } = locale;
     const patterns = PATTERNS[language];
-    const topic = subject.replace(patterns.show, '');
+    const topic = subject.replace(locale.patterns.show, '');
 
     if (patterns.budget.test(topic)) {
         return { tool: FinanceChatToolEnum.BUDGET_STATUS, language, parameters: {} };
@@ -91,12 +80,7 @@ const shortcut = (subject: string, locale: (typeof FINANCE_LOOKUP_LOCALES)[numbe
         return { tool: FinanceChatToolEnum.SPENDING_TREND, language, parameters: {} };
     }
 
-    const [match, extra] = topic.matchAll(range);
-    const period = isDefined(match) ? periods.get(match[0].trim().toLowerCase()) : FinancePeriodEnum.THIS_MONTH;
-
-    return !isDefined(extra) && isDefined(period) && patterns.categories.test(topic.replace(range, '').trim())
-        ? { tool: FinanceChatToolEnum.SPENDING_SUMMARY, language, parameters: { period, groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE } }
-        : null;
+    return resolveFinanceCategoryLookup(topic, locale, true);
 };
 
 export const resolveFinanceTableRequest = (

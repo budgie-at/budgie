@@ -56,6 +56,30 @@ describe('direct spending lookups', () => {
     });
 
     it.each([
+        'Show my spending by category this month',
+        'Покажи мої витрати за категоріями цього місяця',
+        'Zeig mir meine Ausgaben nach Kategorie diesen Monat',
+        'Affiche mes dépenses par catégorie ce mois-ci',
+        'Muéstrame mis gastos por categoría este mes'
+    ])('resolves explicit category breakdowns without a table instruction for %s', question => {
+        expect(lookup(question)).toMatchObject({
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            parameters: { period: FinancePeriodEnum.THIS_MONTH, kind: SpendingKindEnum.EXPENSE, groupBy: FinanceGroupByEnum.CATEGORY }
+        });
+    });
+
+    it.each([
+        'Show my spending this month',
+        'Show my spending by category this month excluding cash',
+        'Show my spending by category this month and last month',
+        'Show my spending by category this week',
+        'Show my spending by category for Food this month',
+        'Zeig mir meine Ausgaben diesen Monat'
+    ])('leaves other scopes and modifiers intact for %s', question => {
+        expect(lookup(question)).toBeNull();
+    });
+
+    it.each([
         'How much did I spend this month?',
         'Скільки я витратила цього місяця?',
         'Wie viel habe ich diesen Monat ausgegeben?',
