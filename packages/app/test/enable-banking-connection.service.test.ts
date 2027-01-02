@@ -1,7 +1,15 @@
 import { vi } from 'bun:test';
+import { createSign, generateKeyPairSync } from 'node:crypto';
 
 import { BankIntegrationRepository } from '@budgie/contracts';
-import { EnableBankingCallbackError, EnableBankingCallbackFailureEnum, EnableBankingSyncService } from '@budgie/sync';
+import {
+    EnableBankingCallbackError,
+    EnableBankingCallbackFailureEnum,
+    EnableBankingSyncService,
+    SyncDeferredError,
+    SyncRequestSigner,
+    SyncUnauthorizedError
+} from '@budgie/sync';
 import { describe, expect, it } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Fiber from 'effect/Fiber';
@@ -12,9 +20,12 @@ import { isDefined } from '@rnw-community/shared';
 
 import { ENABLE_BANKING_RELAY_URL } from '../src/sync/constant/enable-banking-relay-url.constant';
 import { EnableBankingSetupErrorReasonEnum } from '../src/sync/enum/enable-banking-setup-error-reason.enum';
+import { syncRequestSignerLayer } from '../src/sync/layer/sync-request-signer.layer';
 import { EnableBankingConnectionService } from '../src/sync/service/enable-banking-connection.service';
 import { EnableBankingSecureStore } from '../src/sync/service/enable-banking-secure-store.service';
+import { parseEnableBankingPem } from '../src/sync/utils/parse-enable-banking-pem.util';
 
+import { secrets } from './fixture/expo-secure-store-fake';
 import { inertDbLayer } from './fixture/inert-db-layer';
 
 import type { EnableBankingPendingAuthorizationInterface } from '@budgie/sync';
@@ -32,6 +43,7 @@ const harness = vi.hoisted(() => {
         isStateMismatch: boolean;
         resolveBrowser: ((result: { readonly type: string }) => void) | null;
         removedKeys: string[];
+        failSecureStore: boolean;
     } = {
         platform: 'ios',
         authUrl: 'https://auth.enablebanking.com/ais/start?sessionid=test-session',
@@ -43,7 +55,8 @@ const harness = vi.hoisted(() => {
         pending: null,
         isStateMismatch: false,
         resolveBrowser: null,
-        removedKeys: []
+        removedKeys: [],
+        failSecureStore: false
     };
 
     return state;
@@ -90,7 +103,14 @@ vi.mock('expo-web-browser', () => ({
 vi.mock('@lingui/core/macro', () => ({ msg: (message: unknown) => message, t: (parts: TemplateStringsArray) => parts.join('') }));
 vi.mock('expo-document-picker', () => ({}));
 vi.mock('expo-file-system', () => import('./fixture/expo-file-system-fake'));
-vi.mock('expo-secure-store', () => ({ AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0 }));
+vi.mock('expo-secure-store', async () => {
+    const fake = await import('./fixture/expo-secure-store-fake');
+
+    return {
+        ...fake,
+        getItemAsync: (key: string) => (harness.failSecureStore ? Promise.reject(new Error('Locked')) : fake.getItemAsync(key))
+    };
+});
 
 const BANK = { name: 'Trade Republic', country: 'DE', maximumConsentValiditySeconds: 7_776_000 };
 
@@ -164,6 +184,7 @@ const resetHarness = (overrides: Partial<typeof harness> = {}) => {
     harness.isStateMismatch = false;
     harness.resolveBrowser = null;
     harness.removedKeys = [];
+    harness.failSecureStore = false;
     Object.assign(harness, overrides);
 };
 
@@ -177,6 +198,18 @@ describe('EnableBankingConnectionService', () => {
 
             expect(harness.openBrowserCalls).toEqual([harness.authUrl]);
             expect(harness.openUrlCalls).toEqual([]);
+        }).pipe(Effect.provide(makeConnectionLayer()))
+    );
+
+    it.effect('opens authorization through Linking on Android', () =>
+        Effect.gen(function* () {
+            resetHarness({ platform: 'android' });
+            const connection = yield* EnableBankingConnectionService;
+
+            yield* connection.begin('app-1', BANK, null).pipe(Effect.asVoid);
+
+            expect(harness.openUrlCalls).toEqual([harness.authUrl]);
+            expect(harness.openBrowserCalls).toEqual([]);
         }).pipe(Effect.provide(makeConnectionLayer()))
     );
 
@@ -247,5 +280,59 @@ describe('EnableBankingConnectionService', () => {
 
             expect(harness.pending).toEqual(PENDING);
         }).pipe(Effect.provide(makeConnectionLayer()))
+    );
+});
+
+describe('syncRequestSignerLayer', () => {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const keyName = 'enable-banking.key.app-signer';
+    const restoreSignerFixture = Effect.sync(() => {
+        secrets.delete(keyName);
+        resetHarness();
+    });
+
+    it.effect('signs with the stored key and deletes it', () =>
+        Effect.gen(function* () {
+            resetHarness();
+            secrets.set(keyName, yield* parseEnableBankingPem(privateKey.export({ type: 'pkcs8', format: 'pem' })));
+            const signer = yield* SyncRequestSigner;
+
+            expect(yield* signer.sign('app-signer', 'header.payload')).toBe(
+                createSign('RSA-SHA256').update('header.payload').sign(privateKey, 'base64url')
+            );
+
+            yield* signer.deleteKey('app-signer');
+
+            expect(secrets.has(keyName)).toBe(false);
+        }).pipe(Effect.ensuring(restoreSignerFixture), Effect.provide(syncRequestSignerLayer))
+    );
+
+    it.effect('reports a missing or unusable key as unauthorized', () =>
+        Effect.gen(function* () {
+            resetHarness();
+            secrets.delete(keyName);
+            const signer = yield* SyncRequestSigner;
+
+            const missing = yield* Effect.flip(signer.sign('app-signer', 'header.payload'));
+            secrets.set(keyName, 'not a key');
+            const unusable = yield* Effect.flip(signer.sign('app-signer', 'header.payload'));
+
+            expect(missing).toBeInstanceOf(SyncUnauthorizedError);
+            expect(missing.message).toBe('signing-key-missing');
+            expect(unusable).toBeInstanceOf(SyncUnauthorizedError);
+            expect(unusable.message).toBe('signing-key-unusable');
+        }).pipe(Effect.ensuring(restoreSignerFixture), Effect.provide(syncRequestSignerLayer))
+    );
+
+    it.effect('defers when secure storage is unavailable', () =>
+        Effect.gen(function* () {
+            resetHarness({ failSecureStore: true });
+            const signer = yield* SyncRequestSigner;
+
+            const error = yield* Effect.flip(signer.sign('app-signer', 'header.payload'));
+
+            expect(error).toBeInstanceOf(SyncDeferredError);
+            expect(error.message).toBe('secure-storage-unavailable');
+        }).pipe(Effect.ensuring(restoreSignerFixture), Effect.provide(syncRequestSignerLayer))
     );
 });
