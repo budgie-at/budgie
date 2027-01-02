@@ -621,6 +621,7 @@ msgstr "{formattedAveragePerDay} pro Tag"
 msgid "{formattedDate}. Paid: {entryCount}. Still to pay: {forecastedCount}."
 msgstr "{formattedDate}. Bezahlt: {entryCount}. Noch zu zahlen: {forecastedCount}."
 
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "{formattedDifference} over limit"
 msgstr "{formattedDifference} über dem Limit"
@@ -1444,6 +1445,7 @@ msgid "account"
 msgstr "Konto"
 
 #: src/account/component/account-selector-sheet-content/account-selector-sheet-content.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-account-field/recurring-form-account-field.tsx
 #: src/rule/components/rule-condition-account-selector/rule-condition-account-selector.tsx
 #: src/rule/constant/rule-condition-field.constant.ts
@@ -3055,6 +3057,7 @@ msgstr "Kategorisieren"
 #: src/budget/components/budget-fund-category-field/budget-fund-category-field.tsx
 #: src/budget/service/budget-alert-monitor.service.ts
 #: src/category/components/category-picker-panel/category-picker-panel.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-category-field/recurring-form-category-field.tsx
 #: src/rule/components/rule-action-category-selector/rule-action-category-selector.tsx
 #: src/transaction/components/transaction-category-field-icon/transaction-category-field-icon.tsx
@@ -7028,6 +7031,10 @@ msgstr "MCC-Codes"
 msgid "Member"
 msgstr "Mitglied"
 
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Merchant"
+msgstr "Händler"
+
 #: src/rule/constant/rule-condition-field.constant.ts
 msgid "merchant category"
 msgstr "Händlerkategorie"
@@ -8390,6 +8397,10 @@ msgstr "Über deinem Limit in diesem Zeitraum"
 #: src/budget/components/budget-allocation-block/budget-allocation-block.tsx
 msgid "Over-assigned by {remainingLabel}"
 msgstr "Um {remainingLabel} überplant"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "Overall budget"
+msgstr "Gesamtbudget"
 
 #: src/budget/service/budget-alert-monitor.service.ts
 msgid "Overall budget: {threshold}% spent"
@@ -10756,6 +10767,7 @@ msgstr "Synchronisiere…"
 
 #: src/app/(tabs)/settings/tags.tsx
 #: src/budget/components/budget-event-tag-field/budget-event-tag-field.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/rule/components/rule-action-tag-selector/rule-action-tag-selector.tsx
 msgid "Tag"
 msgstr "Tag"

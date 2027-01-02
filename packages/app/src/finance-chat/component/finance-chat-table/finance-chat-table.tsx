@@ -4,6 +4,8 @@ import { parseISO } from 'date-fns/parseISO';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { useIsLargeTextSize } from '../../../@generic/hook/use-is-large-text-size.hook';
 import { cn } from '../../../@generic/utils/cn.util';
 import { DEFAULT_DECIMAL_PLACES } from '../../../i18n/constant/default-decimal-places.constant';
@@ -15,28 +17,32 @@ import { buildFinanceChatTable } from '../../utils/build-finance-chat-table.util
 import { FinanceChatRowsToggle } from '../finance-chat-rows-toggle/finance-chat-rows-toggle';
 import { FinanceChatTableRow } from '../finance-chat-table-row/finance-chat-table-row';
 
-import type { FinanceChatToolEnum, FinanceChatVisual } from '@budgie/finance-chat';
+import type { FinanceChatSourceInterface, FinanceChatVisual } from '@budgie/finance-chat';
 
 interface Props {
-    readonly tool: FinanceChatToolEnum;
+    readonly source: Pick<FinanceChatSourceInterface, 'tool' | 'spendingScope'>;
     readonly visual: FinanceChatVisual;
 }
 
 const MAX_ROWS = 12;
+const SEPARATOR_CLASS_NAME = 'border-t-hairline border-surface-separator pt-md';
 
-export const FinanceChatTable = ({ tool, visual }: Props) => {
+export const FinanceChatTable = ({ source, visual }: Props) => {
     const { t } = useLingui();
     const [isExpanded, setIsExpanded] = useState(false);
     const isStacked = useIsLargeTextSize();
     const formatDigits = useDisplayFormatDigits(DEFAULT_DECIMAL_PLACES);
     const { formatFullMonthAndYear, formatMonthAndDayAndOptionalYear } = useFormatDate();
-    const { headers, rows } = buildFinanceChatTable(tool, visual, {
+    const { headers, mutedHeader, overall, rows, total } = buildFinanceChatTable(source, visual, {
         translate: t,
         formatAmount: (microUnits, symbol) => formatDigits(convertFromMicroUnits(microUnits), symbol),
         formatMonth: month => formatFullMonthAndYear(parseISO(month)),
         formatDate: formatMonthAndDayAndOptionalYear
     });
-    const visibleRows = isExpanded ? rows : rows.slice(0, MAX_ROWS);
+    const overallRows = [overall].filter(isDefined);
+    const visibleRows = [...overallRows, ...(isExpanded ? rows : rows.slice(0, MAX_ROWS))];
+    const nameClassName = headers.length > 2 ? 'flex-[1.5]' : 'flex-[2]';
+    const rowProps = { headers, mutedHeader, nameClassName };
 
     const handleToggle = () => void setIsExpanded(current => !current);
 
@@ -51,7 +57,7 @@ export const FinanceChatTable = ({ tool, visual }: Props) => {
                     {headers.map((header, index) => (
                         <Text
                             key={header}
-                            className={cn('text-secondary-foreground text-[13px]', index === 0 ? 'flex-[1.5]' : 'flex-1 text-right')}
+                            className={cn('text-secondary-foreground text-[13px]', index === 0 ? nameClassName : 'flex-1 text-right')}
                             maxFontSizeMultiplier={FINANCE_CHAT_MAX_FONT_SIZE_MULTIPLIER}
                             adjustsFontSizeToFit
                             minimumFontScale={0.7}
@@ -62,10 +68,21 @@ export const FinanceChatTable = ({ tool, visual }: Props) => {
                     ))}
                 </View>
             )}
-            {visibleRows.map((row, index) => (
-                <FinanceChatTableRow key={`${index}-${row.title}`} headers={headers} row={row} />
-            ))}
+            {visibleRows.map((row, index) => {
+                const isSeparated = index > 0 && (isStacked || index === overallRows.length);
+
+                return (
+                    <View key={`${index}-${row.title}`} className={cn(isSeparated && SEPARATOR_CLASS_NAME)}>
+                        <FinanceChatTableRow {...rowProps} row={row} />
+                    </View>
+                );
+            })}
             <FinanceChatRowsToggle hiddenCount={rows.length - MAX_ROWS} isExpanded={isExpanded} onToggle={handleToggle} />
+            {isDefined(total) ? (
+                <View className={SEPARATOR_CLASS_NAME}>
+                    <FinanceChatTableRow {...rowProps} row={total} />
+                </View>
+            ) : null}
         </View>
     );
 };

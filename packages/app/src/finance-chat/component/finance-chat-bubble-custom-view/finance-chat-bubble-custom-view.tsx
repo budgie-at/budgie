@@ -1,6 +1,7 @@
 import { isDefined, isNotEmptyArray } from '@rnw-community/shared';
 
 import { useIsAmountProtected } from '../../../@generic/hook/use-is-amount-protected.hook';
+import { hasFinanceChatVisual } from '../../utils/has-finance-chat-visual.util';
 import { FinanceChatSourcesLine } from '../finance-chat-sources-line/finance-chat-sources-line';
 import { FinanceChatVisual } from '../finance-chat-visual/finance-chat-visual';
 
@@ -17,7 +18,7 @@ export const FinanceChatBubbleCustomView = ({ message }: Props) => {
         return null;
     }
 
-    const source = message.sources.findLast(candidate => isDefined(candidate.visual));
+    const source = message.sources.findLast(hasFinanceChatVisual);
 
     return (
         <>

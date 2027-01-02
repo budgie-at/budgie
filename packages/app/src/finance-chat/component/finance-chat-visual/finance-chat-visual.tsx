@@ -21,7 +21,7 @@ export const FinanceChatVisual = ({ source }: Props) => {
     }
 
     if (source.table === true) {
-        return <FinanceChatTable tool={source.tool} visual={visual} />;
+        return <FinanceChatTable source={source} visual={visual} />;
     }
 
     if (visual.kind === FinanceChatVisualKindEnum.MONTHS) {
