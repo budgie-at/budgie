@@ -72,6 +72,7 @@ it.effect('observes malformed and normalized balance calls without waiting for t
             const events = yield* Stream.runCollect(chat.ask(input));
             const observations = [yield* Queue.take(captured), yield* Queue.take(captured)];
 
+            expect(observations[0].clock).toBeInstanceOf(Date);
             expect(outputs).toHaveLength(1);
             expect(events.at(-1)?.type).toBe(FinanceChatEventEnum.ANSWER_DONE);
             expect(observations).toContainEqual(
@@ -80,7 +81,7 @@ it.effect('observes malformed and normalized balance calls without waiting for t
             expect(observations.find(call => call.result !== FinanceToolRejectionEnum.INVALID_ARGUMENTS)).toMatchObject({
                 input: { arguments: {} },
                 direct: false,
-                clock: expect.any(Date),
+
                 result: { summary: [{ key: 'net_worth', value: String(convertToMicroUnits(5)) }] },
                 question: input.question,
                 today: input.today,

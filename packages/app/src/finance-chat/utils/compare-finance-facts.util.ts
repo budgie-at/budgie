@@ -1,7 +1,7 @@
 import { LanguageEnum } from '@budgie/contracts';
 import * as Schema from 'effect/Schema';
 
-import { isArray, isRecord, isString } from '@rnw-community/shared';
+import { isString, isDefined } from '@rnw-community/shared';
 
 import type { FinanceHousehold } from '../interface/finance-household.type';
 
@@ -13,23 +13,21 @@ const localizedAmounts = (value: string, symbol: string) => {
     return parts.slice(1).flatMap((part, index) => {
         const match = /^(\d(?:[\d.,\s]*\d)?)[.,](\d\d)(?!\d)/u.exec(part);
 
-        return match === null ? [] : [Number(match[1].replaceAll(/\D/gu, '') + match[2]) * (parts[index].endsWith('-') ? -1 : 1)];
+        return isDefined(match) ? [Number(match[1].replaceAll(/\D/gu, '') + match[2]) * (parts[index].endsWith('-') ? -1 : 1)] : [];
     });
 };
 
-const localizedVisual = (value: Schema.Json) => {
-    if (!isRecord(value)) {
-        return value;
-    }
-    const rows = value['rows'];
-    const points = value['points'];
+const isRows = Schema.is(Schema.Array(Schema.JsonObject));
+
+const localizedVisual = (value: Readonly<Record<string, Schema.Json>>) => {
+    const { rows, points } = value;
 
     return {
         ...value,
-        ...(isArray(rows) && { tableSummary: '', rows: rows.map(row => (isRecord(row) ? { ...row, formatted: '', title: '' } : row)) }),
-        ...(isArray(points) && {
+        ...(isRows(rows) && { tableSummary: '', rows: rows.map(row => ({ ...row, formatted: '', title: '' })) }),
+        ...(isRows(points) && {
             summary: '',
-            points: points.map(point => (isRecord(point) ? { ...point, label: '', formatted: '' } : point))
+            points: points.map(point => ({ ...point, label: '', formatted: '' }))
         })
     };
 };
@@ -47,9 +45,10 @@ export const compareFinanceFacts = (
                 percentages: Array.from(value.matchAll(/(\d+)\s*%/gu), match => Number(match[1]))
             };
         }
-        if (localized && key === 'visual') {
+        if (localized && key === 'visual' && Schema.is(Schema.JsonObject)(value)) {
             return localizedVisual(value);
         }
+
         return value;
     };
     const differences = Object.keys(expected).filter(

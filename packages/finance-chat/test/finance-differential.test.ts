@@ -9,13 +9,14 @@ import { RecurringRefreshService } from '@budgie/recurring';
 import { expect, it } from '@effect/vitest';
 import { format } from 'date-fns/format';
 import { getUnixTime } from 'date-fns/getUnixTime';
+import * as Config from 'effect/Config';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import * as Schema from 'effect/Schema';
 import * as TestClock from 'effect/testing/TestClock';
 
-import { isDefined } from '@rnw-community/shared';
+import { isDefined, isNotEmptyString } from '@rnw-community/shared';
 
 import { financeQueryPortsLayer } from '../../app/src/finance-chat/layer/finance-query-ports.layer';
 import { FinanceHouseholdService } from '../../app/src/finance-chat/service/finance-household.service';
@@ -46,29 +47,24 @@ const toolsLayer = financeToolsetLayer.pipe(
     ])
 );
 
-const compile = Effect.fnUntraced(function* () {
+const compile = Effect.fnUntraced(function* (benchmark: boolean) {
+    const compiler = yield* Config.String('CXX').pipe(Config.withDefault('c++'));
     const directory = yield* Effect.acquireRelease(
         Effect.sync(() => mkdtempSync(join(tmpdir(), 'finance-'))),
-        path => Effect.sync(() => rmSync(path, { recursive: true, force: true }))
+        path =>
+            Effect.sync(() => {
+                rmSync(path, { recursive: true, force: true });
+            })
     );
     const binary = join(directory, 'engine');
     const result = spawnSync(
-        process.env['CXX'] ?? 'c++',
-        [
-            '-std=c++17',
-            '-Wall',
-            '-Wextra',
-            '-Werror',
-            process.env['BUDGIE_FINANCE_BENCH'] === '1' ? '-O2' : '-O0',
-            '-Icpp',
-            'tests/run_tool_json.cpp',
-            '-o',
-            binary
-        ],
+        compiler,
+        ['-std=c++17', '-Wall', '-Wextra', '-Werror', benchmark ? '-O2' : '-O0', '-Icpp', 'tests/run_tool_json.cpp', '-o', binary],
         { cwd: join(import.meta.dirname, '../../finance-engine'), encoding: 'utf8' }
     );
 
-    expect(result.status, result.stderr).toBe(0);
+    expect({ status: result.status, errors: result.stderr }).toEqual({ status: 0, errors: '' });
+
     return binary;
 });
 
@@ -111,7 +107,7 @@ const calls = (today: string, symbol: string, random: (limit: number) => number)
         call('UNKNOWN'),
         call('SPENDING_TREND', {}, 'History', { kind: FinanceInsightKindEnum.HISTORY, today }),
         call('SPENDING_SUMMARY', { filter: 'Food' }, 'Cut', { kind: FinanceInsightKindEnum.CUT, today, percent: 25 }),
-        ...[FinanceInsightKindEnum.CHANGE, FinanceInsightKindEnum.NOTABLE].map(kind =>
+        ...([FinanceInsightKindEnum.CHANGE, FinanceInsightKindEnum.NOTABLE] as const).map(kind =>
             call('COMPARE_PERIODS', {}, 'Compare', { kind, today })
         )
     ];
@@ -120,7 +116,8 @@ const calls = (today: string, symbol: string, random: (limit: number) => number)
 const batch = Effect.fnUntraced(function* (seed: number) {
     let state = seed;
     const random = (limit: number) => {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        state = (state * 1664525 + 1013904223) % 4294967296;
+
         return Math.floor((state / 4294967296) * limit);
     };
     const clock = new Date(2026, 2, 19, (seed * 7) % 24, random(60), random(60));
@@ -135,10 +132,7 @@ const batch = Effect.fnUntraced(function* (seed: number) {
     const households = yield* FinanceHouseholdService;
     const household = yield* households.snapshot(clock, null);
     if (seed !== 0) {
-        expect(
-            household.recurring.some(item => item.name === 'STREAMBOX'),
-            `seed ${seed} recurring detection`
-        ).toBe(true);
+        expect({ seed, detected: household.recurring.some(item => item.name === 'STREAMBOX') }).toEqual({ seed, detected: true });
     }
     if (seed === 4) {
         const plan = household.budgets.find(item => item.projection.main);
@@ -148,11 +142,12 @@ const batch = Effect.fnUntraced(function* (seed: number) {
         expect(household.accounts.find(item => item.name === 'Safe')?.balanceRate).toBe(0.93711);
     }
     const tools = yield* FinanceToolset;
+    const definitions = new Map<string, (typeof tools)[number]>(tools.map(item => [item.name, item]));
 
     return yield* Effect.forEach(
         calls(today, household.symbol, random),
         Effect.fnUntraced(function* ({ tool, input, question, insight }) {
-            const definition = tools.find(item => item.name === tool);
+            const definition = definitions.get(tool);
             const args = isDefined(definition) ? normalizeFinanceToolArguments(definition.name, input) : input;
             const context = {
                 tool,
@@ -201,17 +196,16 @@ const measure = Effect.fnUntraced(function* (binary: string) {
     const [engineTime, response] = yield* Effect.timed(
         Effect.sync(() =>
             spawnSync(binary, ['--batch'], {
-                input:
-                    encode({
-                        household,
-                        action: { tool: 'SPENDING_SUMMARY', arguments: { period: 'THIS_MONTH' } },
-                        context: { clock: '2026-03-19', question: 'Report', baseCurrency: household.currency }
-                    }) + '\n',
+                input: `${encode({
+                    household,
+                    action: { tool: 'SPENDING_SUMMARY', arguments: { period: 'THIS_MONTH' } },
+                    context: { clock: '2026-03-19', question: 'Report', baseCurrency: household.currency }
+                })}\n`,
                 encoding: 'utf8'
             })
         )
     );
-    expect(response.status, response.stderr).toBe(0);
+    expect({ status: response.status, errors: response.stderr }).toEqual({ status: 0, errors: '' });
     process.stdout.write(`20,000 transactions, snapshot ${Duration.toMillis(elapsed)} ms, engine ${Duration.toMillis(engineTime)} ms\n`);
 });
 
@@ -222,19 +216,21 @@ it.effect(
     'matches native finance facts on seeded migrated households',
     () =>
         Effect.gen(function* () {
-            const binary = yield* compile();
-            const seeds = [0, 1, 2, 3, 4, 5, 6, ...(process.env['BUDGIE_FINANCE_SEEDS']?.split(',').map(Number) ?? [])];
-            const original = DatabaseSync.prototype.prepare;
+            const extra = yield* Config.String('BUDGIE_FINANCE_SEEDS').pipe(Config.withDefault(''));
+            const benchmark = yield* Config.Int('BUDGIE_FINANCE_BENCH').pipe(Config.withDefault(0));
+            const binary = yield* compile(benchmark === 1);
+            const seeds = [0, 1, 2, 3, 4, 5, 6, ...extra.split(',').filter(isNotEmptyString).map(Number)];
+            const original = Reflect.get(DatabaseSync.prototype, 'prepare');
 
             yield* Effect.addFinalizer(() =>
                 Effect.sync(() => {
                     DatabaseSync.prototype.prepare = original;
                 })
             );
-            DatabaseSync.prototype.prepare = function (query) {
+            DatabaseSync.prototype.prepare = function prepare(query) {
                 return original.call(this, query.replaceAll("'now'", "'2026-03-19T16:00:00Z'"));
             };
-            if (process.env['BUDGIE_FINANCE_BENCH'] === '1') {
+            if (benchmark === 1) {
                 yield* measure(binary).pipe(Effect.provide([TestDbLayer, FinanceHouseholdService.layer]), TestClock.withLive);
             }
             const batches = yield* Effect.forEach(seeds, seed =>
@@ -255,11 +251,11 @@ it.effect(
                 new Set(successes.filter(item => 'insightScope' in item.expected).map(item => item.request.context.insight?.kind)).size
             ).toBe(Object.values(FinanceInsightKindEnum).length);
             const response = spawnSync(binary, ['--batch'], {
-                input: cases.map(item => encode(item.request)).join('\n') + '\n',
+                input: `${cases.map(item => encode(item.request)).join('\n')}\n`,
                 encoding: 'utf8',
                 maxBuffer: 16777216
             });
-            expect(response.status, response.stderr).toBe(0);
+            expect({ status: response.status, errors: response.stderr }).toEqual({ status: 0, errors: '' });
             const lines = response.stdout.trim().split('\n');
 
             expect(lines).toHaveLength(cases.length);

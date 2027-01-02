@@ -24,63 +24,52 @@ const errors = new Set([
 const textFields = new Set(['name', 'title', 'category', 'candidate', 'grew']);
 const day = (date: Date | null) => (isDefined(date) ? format(date, 'yyyy-MM-dd') : null);
 
+const field = (key: string, value: string, cents: boolean): Record<string, string | number> => {
+    if (textFields.has(key)) {
+        return { [key]: value };
+    }
+    const price = /^(-?)[^\d.,\s]+([\d,]+)(\.\d\d)?(?: (less|more) than previous)?$/u.exec(value);
+    if (isDefined(price) && (!cents || isDefined(price.at(3)))) {
+        const amount = Number(price[2].replaceAll(',', '') + (price.at(3)?.slice(1) ?? '00'));
+
+        return { [`${key}_minor`]: price[1] === '-' || price[4] === 'less' ? -amount : amount };
+    }
+    const quantity = /^(-?[\d,]+(?:\.\d{1,6})?) (\S+)$/u.exec(value);
+    if (isDefined(quantity) && (key === 'balance' || key === 'amount')) {
+        return { [`${key}_micro`]: convertToMicroUnits(Number(quantity[1].replaceAll(',', ''))), unit: quantity[2] };
+    }
+
+    return key === 'change' && value === 'same as previous' ? { change_minor: 0 } : { [key]: value };
+};
+
 const fields = (list: FinanceToolResultInterface['summary'], cents: boolean) => {
     const facts: Record<string, string | number> = {};
 
     for (const { key, value } of list) {
-        const price = /^(-?)[^\d.,\s]+([\d,]+)(\.\d\d)?(?: (less|more) than previous)?$/u.exec(value);
-        const quantity = /^(-?[\d,]+(?:\.\d{1,6})?) (\S+)$/u.exec(value);
-
-        if (textFields.has(key)) {
-            facts[key] = value;
-        } else if (isDefined(price) && (!cents || isDefined(price[3]))) {
-            const amount = Number(price[2].replaceAll(',', '') + (price[3]?.slice(1) ?? '00'));
-
-            facts[`${key}_minor`] = price[1] === '-' || price[4] === 'less' ? -amount : amount;
-        } else if (key === 'change' && value === 'same as previous') {
-            facts['change_minor'] = 0;
-        } else if (isDefined(quantity) && (key === 'balance' || key === 'amount')) {
-            facts[`${key}_micro`] = convertToMicroUnits(Number(quantity[1].replaceAll(',', '')));
-            facts['unit'] = quantity[2];
-        } else {
-            facts[key] = value;
-        }
+        Object.assign(facts, field(key, value, cents));
     }
 
     return facts;
 };
 
+const toolNames = new Map<string, FinanceChatToolEnum>(Object.values(FinanceChatToolEnum).map(tool => [tool, tool]));
+
 const invalidArguments = (observation: FinanceToolObservationInterface) => {
     const input = 'arguments' in observation.input ? observation.input.arguments : null;
+    const tool = toolNames.get(observation.tool);
     const valid = Schema.is(FinancePeriodSchema);
-    const periods = observation.tool === FinanceChatToolEnum.COMPARE_PERIODS ? ['period', 'previousPeriod'] : ['period'];
+    const periods = tool === FinanceChatToolEnum.COMPARE_PERIODS ? ['period', 'previousPeriod'] : ['period'];
     const hasPeriod =
-        observation.tool === FinanceChatToolEnum.SPENDING_SUMMARY ||
-        observation.tool === FinanceChatToolEnum.COMPARE_PERIODS ||
-        observation.tool === FinanceChatToolEnum.FIND_TRANSACTIONS;
+        tool === FinanceChatToolEnum.SPENDING_SUMMARY ||
+        tool === FinanceChatToolEnum.COMPARE_PERIODS ||
+        tool === FinanceChatToolEnum.FIND_TRANSACTIONS;
 
     return hasPeriod && isRecord(input) && periods.some(key => !valid(input[key]))
         ? 'INVALID_PERIOD'
         : FinanceToolRejectionEnum.INVALID_ARGUMENTS;
 };
 
-const aggregation = (observation: FinanceToolObservationInterface, result: FinanceToolResultInterface) => {
-    if (observation.tool === FinanceChatToolEnum.ACCOUNT_BALANCES) {
-        return 'NET_WORTH';
-    }
-    const input = 'arguments' in observation.input ? observation.input.arguments : null;
-    if (observation.tool === FinanceChatToolEnum.FIND_TRANSACTIONS) {
-        return isRecord(input) && input['largest'] === true ? 'LARGEST' : 'SEARCH';
-    }
-    if (observation.tool === FinanceChatToolEnum.MONEY_CHECK) {
-        return isRecord(input) && isDefined(input['price']) ? 'PURCHASE' : 'RUNWAY';
-    }
-    if (observation.tool === FinanceChatToolEnum.SPENDING_TREND) {
-        return 'MONTH';
-    }
-    if (observation.tool !== FinanceChatToolEnum.SPENDING_SUMMARY) {
-        return observation.tool;
-    }
+const spendingGroup = (input: unknown, result: FinanceToolResultInterface) => {
     const requested = isRecord(input) ? input['groupBy'] : null;
     const resolved = result.summary.find(item => item.key === 'group_by')?.value;
 
@@ -93,7 +82,27 @@ const aggregation = (observation: FinanceToolObservationInterface, result: Finan
     ) {
         return FinanceGroupByEnum.CATEGORY;
     }
+
     return result.spendingScope?.groupBy ?? resolved ?? requested ?? FinanceGroupByEnum.CATEGORY;
+};
+
+const aggregation = (observation: FinanceToolObservationInterface, result: FinanceToolResultInterface) => {
+    const input = 'arguments' in observation.input ? observation.input.arguments : null;
+    const tool = toolNames.get(observation.tool);
+    if (tool === FinanceChatToolEnum.FIND_TRANSACTIONS) {
+        return isRecord(input) && input['largest'] === true ? 'LARGEST' : 'SEARCH';
+    }
+    if (tool === FinanceChatToolEnum.MONEY_CHECK) {
+        return isRecord(input) && isDefined(input['price']) ? 'PURCHASE' : 'RUNWAY';
+    }
+    if (tool === FinanceChatToolEnum.SPENDING_SUMMARY) {
+        return spendingGroup(input, result);
+    }
+    if (tool === FinanceChatToolEnum.ACCOUNT_BALANCES) {
+        return 'NET_WORTH';
+    }
+
+    return tool === FinanceChatToolEnum.SPENDING_TREND ? 'MONTH' : observation.tool;
 };
 
 const scope = (result: FinanceToolResultInterface) => {
@@ -127,7 +136,10 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
     }
 
     const { visual, note, budgetPace, insightText, topCategoryShare } = result;
-    const cents = household.showCents || tool === FinanceChatToolEnum.SAVINGS_PLAN || result.summary.some(item => item.key === 'price');
+    const cents =
+        household.showCents ||
+        toolNames.get(tool) === FinanceChatToolEnum.SAVINGS_PLAN ||
+        result.summary.some(item => item.key === 'price');
     const chart =
         visual?.kind === FinanceChatVisualKindEnum.AMOUNTS
             ? {
@@ -141,7 +153,7 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
         currency: household.currency,
         asOf: day(clock),
         aggregation: aggregation(observation, result),
-        ...(tool === FinanceChatToolEnum.ACCOUNT_BALANCES && {
+        ...(toolNames.get(tool) === FinanceChatToolEnum.ACCOUNT_BALANCES && {
             accounts: household.accounts.filter(account => account.owned && account.in_net_worth).map(account => account.key)
         }),
         ...fields(result.summary, cents),

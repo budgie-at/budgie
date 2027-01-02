@@ -40,6 +40,7 @@ export type { FinanceChatModelInterface } from './engine/interface/finance-chat-
 export type { FinanceChatProfileInterface } from './engine/interface/finance-chat-profile.interface';
 export type { FinanceChatRequestInterface } from './engine/interface/finance-chat-request.interface';
 export type { FinanceChatSavingsPointInterface } from './engine/interface/finance-chat-savings-point.interface';
+export type { FinanceInsightRequestType } from './engine/interface/finance-insight-request.type';
 export type { FinanceInsightScopeInterface } from './engine/interface/finance-insight-scope.interface';
 export type { FinanceChatSourceInterface } from './engine/interface/finance-chat-source.interface';
 export type { FinanceChatVisualAmountInterface } from './engine/interface/finance-chat-visual-amount.interface';
