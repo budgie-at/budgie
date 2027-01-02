@@ -66,7 +66,7 @@ struct Household {
     std::map<std::string, double> rates = {};
     std::map<std::string, std::string> parents = {};
     std::string symbol = {};
-    std::map<std::string, std::string> titles = {};
+    std::map<std::string, std::string> titles = {}, english = {};
     std::vector<std::string> categories = {}, tags = {};
     Json forecast = {};
     bool show_cents = true, runway_crypto = false, round_half_even = false;
@@ -102,6 +102,8 @@ inline Household household_from_json(const Json &j) {
     for (const auto &c : field(j, "categories").aval) {
         const auto key = c.at("key").sval;
         h.titles[key] = c.at("name").sval;
+        if (!field(c, "titleEn").sval.empty())
+            h.english[key] = utf8_lower(c.at("titleEn").sval);
         if (enabled(c, "searchable"))
             h.categories.push_back(key);
     }

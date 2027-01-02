@@ -159,7 +159,7 @@ inline void load_projection(const Household &h, const Json &input, Range range, 
         apply(reservation.at("category").sval, [&](Allocation &a) { a.reserved += reservation.at("amount").ival; });
 }
 inline Json budget_status(const Household &h, const vector<Line> &lines, Date now, const Json &args) {
-    string needle = utf8_casefold(field(args, "budget").sval);
+    string needle = utf8_lower(field(args, "budget").sval);
     Json result = facts();
     vector<const Budget *> budgets;
     const Budget *main = nullptr;
@@ -179,7 +179,7 @@ inline Json budget_status(const Household &h, const vector<Line> &lines, Date no
         vector<string> exact, partial;
         if (!needle.empty())
             for (auto *item : list) {
-                string name = utf8_casefold(item->name);
+                string name = utf8_lower(item->name);
                 if (name == needle)
                     exact.push_back(item->name);
                 else if (category ? matches(name, needle) : name.find(needle) != string::npos)

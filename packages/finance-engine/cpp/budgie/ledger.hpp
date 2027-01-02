@@ -32,7 +32,7 @@ inline Json execute(const Household &h, const RequestContext *context, const str
             return invalid;
         auto result = budget_status(h, lines, now, args);
         if (result.find("error"))
-            scope["budget"] = Json::str(utf8_casefold(field(args, "budget").sval));
+            scope["budget"] = Json::str(utf8_lower(field(args, "budget").sval));
         return result;
     }
     if (tool == "ACCOUNT_BALANCES" || tool == "SAVINGS_PLAN" || tool == "MONEY_CHECK") {
@@ -77,7 +77,7 @@ inline Json execute(const Household &h, const RequestContext *context, const str
             (args.find("limit") && !args.at("limit").is_int()))
             return invalid;
         scope["largest"] = Json::boolean(largest);
-        scope["query"] = Json::str(utf8_casefold(field(args, "query").sval));
+        scope["query"] = Json::str(utf8_lower(field(args, "query").sval));
         scope["limit"] = Json::integer(args.find("limit") ? args.at("limit").ival : 5);
         return find_transactions(h, lines, args, current);
     }
@@ -93,7 +93,7 @@ inline Json execute(const Household &h, const RequestContext *context, const str
     if (hasInsight) {
         scope["kind"] = args.find("kind") ? args.at("kind") : Json::str("EXPENSE");
         scope["by"] = args.find("groupBy") ? args.at("groupBy") : Json::str("CATEGORY");
-        scope["filter"] = Json::str(utf8_casefold(field(args, "filter").sval));
+        scope["filter"] = Json::str(utf8_lower(field(args, "filter").sval));
         return insight(h, lines, now, tool, args, context->insight, current, previous);
     }
     return spending(h, lines, now, tool, args, current, previous, scope);

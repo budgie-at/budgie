@@ -28,7 +28,7 @@ inline string stem(const string &s) {
     return positions.size() < 5 ? s : s.substr(0, positions[std::max<size_t>(4, positions.size() - 2) - 1]);
 }
 inline bool matches(const string &name, const string &needle) {
-    auto lower = utf8_casefold(name);
+    auto lower = utf8_lower(name);
     if (lower.find(needle) != string::npos)
         return true;
     auto tokens = words(lower), search = words(needle);
@@ -42,6 +42,9 @@ inline bool matches(const string &name, const string &needle) {
 }
 struct Match {
     string source, name, key = {};
+    bool exact(const Household &h, const string &needle) const {
+        return utf8_lower(name) == needle || (h.english.count(key) && h.english.at(key) == needle);
+    }
     bool accepts(const Line &line) const {
         if (source == "category")
             return key == line.category;
@@ -100,14 +103,15 @@ inline vector<Match> resolve(const Household &h, const string &needle) {
         vector<Match> direct, stems;
         for (const auto &key : names) {
             auto name = h.title(key);
-            string lower = utf8_casefold(name);
-            if (lower == needle)
+            string lower = utf8_lower(name);
+            const auto alias = h.english.count(key) ? h.english.at(key) : "";
+            if (lower == needle || alias == needle)
                 exact.push_back({source, name, key});
-            else if (lower.find(needle) != string::npos)
+            else if (lower.find(needle) != string::npos || alias.find(needle) != string::npos)
                 direct.push_back({source, name, key});
-            else if (matches(name, needle)) {
+            else if (matches(name, needle) || matches(alias, needle)) {
                 for (const auto &w : words(needle))
-                    if (stem(w) != w && lower.find(stem(w)) != string::npos) {
+                    if (stem(w) != w && (lower.find(stem(w)) != string::npos || alias.find(stem(w)) != string::npos)) {
                         stems.push_back({source, name, key});
                         break;
                     }
@@ -193,7 +197,7 @@ inline vector<Group> groups(const vector<Line> &lines, Range range, const string
     for (auto g : sorted) {
         g.title = trim(g.title);
         auto it = std::find_if(merged.begin(), merged.end(),
-                               [&](const Group &m) { return utf8_casefold(g.title) == utf8_casefold(m.title); });
+                               [&](const Group &m) { return utf8_lower(g.title) == utf8_lower(m.title); });
         if (it == merged.end())
             merged.push_back(g);
         else {
@@ -260,7 +264,7 @@ inline Json find_transactions(const Household &h, const vector<Line> &lines, con
                 name = localized(h, "MERCHANT");
         }
         Json row = Json::object({{"date", Json::str(t.date)},
-                                 {"type", Json::str(utf8_casefold(t.kind))},
+                                 {"type", Json::str(utf8_lower(t.kind))},
                                  {"title", Json::str(name)},
                                  {"amount_minor", plan ? minor(h, hit.amount) : display(h, hit.amount)}});
         if (!largest && !hit.account->unit.empty()) {
@@ -342,7 +346,7 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
     bool compare = tool == "COMPARE_PERIODS", summary = tool == "SPENDING_SUMMARY";
     string kind = field(args, "kind").sval == "INCOME" ? "INCOME" : "EXPENSE";
     string by = summary && args.find("groupBy") ? args.at("groupBy").sval : "CATEGORY";
-    auto needle = utf8_casefold(field(args, "filter").sval);
+    auto needle = utf8_lower(field(args, "filter").sval);
     auto candidates = resolve(h, needle);
     Json result = facts();
     result["periods"] = Json::array({range.json()});
@@ -353,13 +357,13 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
     bool explicitMerchant = by == "MERCHANT", merchant = false, complete = true;
     vector<Group> selected;
     Money sum = 0;
-    if (summary && (explicitMerchant || (!needle.empty() && utf8_casefold(match.name) != needle))) {
+    if (summary && (explicitMerchant || (!needle.empty() && !match.exact(h, needle)))) {
         Money unused = 0;
         bool valued = true;
         auto all = groups(lines, range, kind, {}, "MERCHANT", valued, unused);
         bool exact = false;
         for (auto &g : all) {
-            string name = utf8_casefold(g.title);
+            string name = utf8_lower(g.title);
             if (!needle.empty() && name == needle) {
                 selected = {g};
                 exact = true;
@@ -373,9 +377,9 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         }
         merchant =
             exact || candidates.empty() || (explicitMerchant && candidates.size() == 1 && match.source != "category");
-        if (!merchant && candidates.size() == 1 && match.source == "category" && utf8_casefold(match.name) != needle) {
+        if (!merchant && candidates.size() == 1 && match.source == "category" && !match.exact(h, needle)) {
             auto starts = [&](const string &title) {
-                for (auto &w : words(utf8_casefold(title)))
+                for (auto &w : words(utf8_lower(title)))
                     if (w.find(needle) == 0)
                         return true;
                 return false;
@@ -430,7 +434,7 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         selected = groups(lines, range, kind, match, by, complete, sum);
     if (!complete)
         return unvalued();
-    result["kind"] = Json::str(utf8_casefold(kind));
+    result["kind"] = Json::str(utf8_lower(kind));
     if (compare) {
         Money prior = 0;
         auto before = groups(lines, previous, kind, match, by, complete, prior);

@@ -69,7 +69,7 @@ inline bool is_unicode_space(uint32_t cp) {
            cp == 0x00a0u || cp == 0x2009u || cp == 0x202fu || cp == 0x3000u;
 }
 
-inline std::string utf8_casefold(std::string_view input) {
+inline std::string utf8_lower(std::string_view input, bool fold = false) {
     std::string out;
     out.reserve(input.size());
     std::size_t pos = 0;
@@ -77,12 +77,19 @@ inline std::string utf8_casefold(std::string_view input) {
     while (utf8_next(input, pos, cp)) {
         if (cp >= 'A' && cp <= 'Z') {
             out.push_back(static_cast<char>(cp + 32));
-        } else if (cp == 0x00dfu || cp == 0x1e9eu) {
+        } else if (fold && (cp == 0x00dfu || cp == 0x1e9eu)) {
             out.append("ss");
         } else if ((cp >= 0x00c0u && cp <= 0x00d6u) || (cp >= 0x00d8u && cp <= 0x00deu)) {
             utf8_append(out, cp + 0x20u);
-        } else if (cp == 0x0152u) {
-            utf8_append(out, 0x0153u);
+        } else if (cp == 0x1e9eu) {
+            utf8_append(out, 0x00dfu);
+        } else if (cp == 0x0130u) {
+            out.append("i\xcc\x87");
+        } else if (((cp >= 0x0100 && cp <= 0x012f) || (cp >= 0x0132 && cp <= 0x0137) ||
+                    (cp >= 0x014a && cp <= 0x0177)) && !(cp & 1)) {
+            utf8_append(out, cp + 1);
+        } else if (((cp >= 0x0139 && cp <= 0x0148) || (cp >= 0x0179 && cp <= 0x017e)) && (cp & 1)) {
+            utf8_append(out, cp + 1);
         } else if (cp == 0x0178u) {
             utf8_append(out, 0x00ffu);
         } else if (cp >= 0x0410u && cp <= 0x042fu) {
@@ -91,9 +98,9 @@ inline std::string utf8_casefold(std::string_view input) {
             utf8_append(out, cp + 0x50u);
         } else if (cp == 0x0490u) {
             utf8_append(out, 0x0491u);
-        } else if (cp == 0x2018u || cp == 0x2019u) {
+        } else if (fold && (cp == 0x2018u || cp == 0x2019u)) {
             out.push_back('\'');
-        } else if (cp == 0x201cu || cp == 0x201du || cp == 0x201eu || cp == 0x00abu || cp == 0x00bbu) {
+        } else if (fold && (cp == 0x201cu || cp == 0x201du || cp == 0x201eu || cp == 0x00abu || cp == 0x00bbu)) {
             out.push_back('"');
         } else {
             utf8_append(out, cp);
@@ -101,6 +108,8 @@ inline std::string utf8_casefold(std::string_view input) {
     }
     return out;
 }
+
+inline std::string utf8_casefold(std::string_view input) { return utf8_lower(input, true); }
 
 inline std::string normalize_text(std::string_view input) {
     std::string folded = utf8_casefold(input);
@@ -126,7 +135,7 @@ inline std::string normalize_text(std::string_view input) {
 
 inline bool icontains_utf8(std::string_view haystack, std::string_view needle) {
     if (needle.empty()) return true;
-    return utf8_casefold(haystack).find(utf8_casefold(needle)) != std::string::npos;
+    return utf8_lower(haystack).find(utf8_lower(needle)) != std::string::npos;
 }
 
 }  // namespace budgie

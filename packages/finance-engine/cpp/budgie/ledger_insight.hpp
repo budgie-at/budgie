@@ -104,7 +104,7 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
     }
     if (tool == "SPENDING_SUMMARY") {
         auto percent = field(request, "percent").ival;
-        auto filter = utf8_casefold(field(args, "filter").sval);
+        auto filter = utf8_lower(field(args, "filter").sval);
         current.last = std::min(current.last, now.serial());
         if (kind != "CUT" || percent < 1 || percent > 100 || filter.empty() ||
             (args.find("groupBy") && args.at("groupBy").sval != "CATEGORY") || current.first > current.last ||
@@ -112,14 +112,14 @@ inline Json insight(const Household &h, const vector<Line> &lines, Date now, con
             current.last != std::min(month_range(Date::from(current.first)).last, now.serial()))
             return clarify;
         auto found = resolve(h, filter);
-        if (found.size() != 1 || found.front().source != "category" || utf8_casefold(found.front().name) != filter)
+        if (found.size() != 1 || found.front().source != "category" || !found.front().exact(h,filter))
             return notice(
                 "I couldn’t identify one expense category. Repeat the question with the exact category name.");
         string name = found.front().name;
         Money selected = 0;
         for (auto &line : lines)
             if (current.contains(line.day) && line.tx->kind == "EXPENSE") {
-                if (utf8_casefold(trim(line.tx->title)) == filter)
+                if (utf8_lower(trim(line.tx->title)) == filter)
                     return notice(
                         "That name matches both a merchant and an expense category. I can’t calculate this cut.");
                 if (line.category == found.front().key)
