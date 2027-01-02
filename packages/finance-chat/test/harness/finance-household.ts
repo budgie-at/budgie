@@ -287,6 +287,10 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     const missing = seed % 7 === 0;
 
     yield* seedAccounts(base, clock, missing, random);
+    if (seed === 2) {
+        yield* Db.unsafeRead('UPDATE accounts SET instrument_id=9003 WHERE id=5');
+        yield* Db.unsafeRead('UPDATE account_balances SET amount=0 WHERE account_id=5');
+    }
     yield* seedTransactions(clock, seed, random, base);
     yield* seedEdges(clock, missing, seed);
     yield* Db.unsafeRead("UPDATE accounts SET sync_zone='shared:other' WHERE id=8");
