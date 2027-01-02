@@ -219,8 +219,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                         amount_micro: item.amount,
                         valued: item.hasRate,
                         cadence: item.cadenceUnit,
-                        interval: item.cadenceInterval,
-                        category: category(item.categoryId)
+                        interval: item.cadenceInterval
                     })),
                 forecast: calendars.flatMap((calendar, index) =>
                     [...calendar.forecastedEntriesByDay.values()].flat().map(item => ({
