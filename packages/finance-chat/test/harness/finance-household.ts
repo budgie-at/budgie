@@ -406,6 +406,37 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
             getUnixTime(new Date(clock.getFullYear(), clock.getMonth() - 10, 5))
         ]);
     }
+    if (seed === 6) {
+        const now = getUnixTime(clock);
+        yield* Db.unsafeRead(`INSERT INTO accounts(id,title,title_search,type,nature,instrument_id,include_in_net_worth,parent_id,deleted_at)
+            VALUES(21,'Fund','fund','STOCKS','ASSET',?,0,NULL,NULL),(22,'Linked','linked','CASH','ASSET',?,1,1,NULL),
+            (23,'Removed','removed','CASH','ASSET',?,1,NULL,1)`, [base,base,base]);
+        yield* Db.unsafeRead('INSERT INTO account_balances(account_id,amount) VALUES(21,19000000),(22,10000000),(23,99000000)');
+        yield* Db.unsafeRead(`INSERT INTO transactions(id,type,title,operated_at,from_account_id,to_account_id,exchange_rate) VALUES
+            (80,'INCOME','Dividend',?,NULL,1,1),(81,'INCOME','Borrowed',?,NULL,2,1),
+            (82,'EXPENSE','Instalment',?,1,NULL,1),(83,'DEBT','Settlement',?,1,5,1),
+            (84,'ADJUSTMENT','Reconcile',?,1,NULL,1),(85,'EXPENSE','Removed purchase',?,1,NULL,1),
+            (86,'EXPENSE','Deleted account',?,23,NULL,1),(87,'EXPENSE','Child',?,22,NULL,1),
+            (88,'EXPENSE','Before sync',?,4,NULL,1),(89,'EXPENSE','',?,1,NULL,1)`, Array.from({length:10},()=>now));
+        yield* Db.unsafeRead("UPDATE transactions SET fund_account_id=21,yield_kind='DISTRIBUTION' WHERE id=80");
+        yield* Db.unsafeRead("UPDATE transactions SET needs_embedding=1,comment='Pending comment' WHERE id=89");
+        yield* Db.unsafeRead("UPDATE transactions SET consolidation_parent_transaction_id=88 WHERE id=87");
+        yield* Db.unsafeRead("UPDATE transactions SET consolidation_type='MANUAL_EXPENSE_DUPLICATE' WHERE id=88");
+        yield* Db.unsafeRead(`INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES
+            (80,'DEBIT',1,22000000,1003),(81,'DEBIT',2,37000000,1003),(82,'CREDIT',1,33000000,1001),
+            (83,'CREDIT',1,44000000,NULL),(83,'DEBIT',5,44000000,NULL),(84,'CREDIT',1,56000000,1002),
+            (85,'CREDIT',1,60000000,1002),(86,'CREDIT',23,65000000,1004),(87,'CREDIT',22,73000000,1003),
+            (88,'CREDIT',4,79000000,1003),(89,'CREDIT',1,89000000,NULL),(89,'CREDIT',1,34000000,200000),
+            (89,'CREDIT',1,35000000,300000)`);
+        yield* Db.unsafeRead('UPDATE transaction_entries SET deleted_at=1 WHERE transaction_id=85');
+        yield* Db.unsafeRead("INSERT INTO transaction_entries(transaction_id,type,account_id,amount,kind) VALUES(82,'DEBIT',10,33000000,'DEBT_SETTLEMENT')");
+        yield* Db.unsafeRead(`INSERT INTO debt_events(debt_account_id,transaction_id,direction,source,operated_at,amount,deleted_at) VALUES
+            (5,81,'OPEN','INCOME_ATTACHMENT',?,37000000,NULL),(5,83,'CLOSE','TRANSFER',?,44000000,NULL),
+            (10,82,'CLOSE','TRANSFER',?,33000000,NULL),(5,80,'OPEN','MANUAL',?,22000000,1)`,[now,now,now,now]);
+        yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,deleted_at) VALUES(4,'Archived tag','archived tag',1)");
+        yield* Db.unsafeRead('INSERT INTO transaction_tags(transaction_id,tag_id) VALUES(88,4),(88,1),(89,2)');
+        yield* Db.unsafeRead('UPDATE categories SET deleted_at=1 WHERE id=1004');
+    }
     yield* seedBudgets(base, clock, seed);
     yield* detection.detect(clock);
 });

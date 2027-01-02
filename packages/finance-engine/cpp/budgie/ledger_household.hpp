@@ -14,7 +14,7 @@ struct Account {
     std::string currency = {}, debt_type = {}, key = name, unit = {};
     int64_t balance = balance_minor * 10000, outstanding = 0;
     double converted_outstanding = -1;
-    bool searchable = true;
+    bool searchable = true, ledger_only = false;
     double balance_rate = -1, ledger_rate = -1;
 };
 struct Split {
@@ -33,7 +33,7 @@ struct Transaction {
     double rate = 0;
     std::string comment = {};
     int64_t time = 0;
-    bool fee = false, purchase_fee = false;
+    bool fee = false, purchase_fee = false, transfer_fee = false;
     std::vector<std::string> transfer_accounts = {};
     std::vector<Split> refunds = {};
     int64_t net_minor() const { return amount_minor - refund_minor; }
@@ -184,6 +184,7 @@ inline Household household_from_json(const Json &j) {
             account.ledger_rate = exchange(a.at("ledgerRate"));
         require(account_rates.emplace(account.key, std::max(account.ledger_rate, fx(account.currency))).second);
         account.searchable = enabled(a, "searchable");
+        account.ledger_only = field(a, "ledgerOnly").bval;
     }
     const auto split = [&](const Json &s, double rate) {
         rate = std::max(rate, exchange(field(s, "rate")));
@@ -210,6 +211,7 @@ inline Household household_from_json(const Json &j) {
         tx.date = date(field(t, "date"));
         tx.kind = t.at("kind").sval;
         tx.purchase_fee = field(t, "parentKind").sval == "EXPENSE";
+        tx.transfer_fee = field(t, "parentKind").sval == "TRANSFER";
         tx.account = t.at("account").sval;
         tx.title = field(t, "title").sval;
         tx.category = field(t, "category").sval;

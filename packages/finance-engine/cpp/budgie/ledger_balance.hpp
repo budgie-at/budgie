@@ -181,6 +181,8 @@ inline Json balances(const Household &h, const vector<Line> &lines, Date now, co
     };
     vector<Row> rows;
     for (const auto &a : h.accounts) {
+        if (a.ledger_only)
+            continue;
         double fx = a.balance_rate >= 0 ? a.balance_rate : rate(h, a.currency);
         Money value = std::llround(a.balance * (fx ? fx : a.unit.empty() ? 1 : 0) / double(cent)) * cent;
         bool missing = !fx && (a.balance || (!account && !price && !saving && a.type == "debt" && a.outstanding > 0));

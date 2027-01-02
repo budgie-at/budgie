@@ -179,7 +179,7 @@ inline vector<Group> groups(const vector<Line> &lines, Range range, const string
             g.amount += line.net;
             g.valued &= line.valued;
         };
-        if (by == "TAG" && !t.transfer_accounts.empty() && t.tags.empty())
+        if (by == "TAG" && t.transfer_fee && t.tags.empty())
             continue;
         if (by == "TAG" && !t.tags.empty()) {
             for (const auto &tag : t.tags)

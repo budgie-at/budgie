@@ -4,6 +4,7 @@ import {
     BudgetKindEnum,
     CategoryEntityTable,
     Db,
+    DebtEventEntityTable,
     DEFAULT_TRANSACTION_FILTER,
     RUNWAY_WINDOW_MONTHS,
     StatisticsRepository,
@@ -86,6 +87,8 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                         kind: transaction.type,
                         fromAccount: transaction.fromAccountId,
                         toAccount: transaction.toAccountId,
+                        fundAccount: transaction.fundAccountId,
+                        debtAccount: DebtEventEntityTable.debtAccountId,
                         account: entry.accountId,
                         category: entry.categoryId,
                         amount: entry.amount,
@@ -99,6 +102,10 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     .from(transaction)
                     .innerJoin(entry, eq(entry.transactionId, transaction.id))
                     .innerJoin(AccountEntityTable, eq(entry.accountId, AccountEntityTable.id))
+                    .leftJoin(
+                        DebtEventEntityTable,
+                        and(eq(DebtEventEntityTable.transactionId, transaction.id), isNull(DebtEventEntityTable.deletedAt))
+                    )
                     .leftJoin(original, eq(original.id, entry.originalTransactionId))
                     .where(
                         and(
@@ -136,6 +143,9 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 ...groupBy(rows, row => (row.type === TransactionEntryTypeEnum.FEE ? `fee:${row.id}:${row.account}` : row.id)).values()
             ].map(group => {
                 const [first] = group;
+                const linked = [first.fromAccount, first.toAccount, first.fundAccount, first.debtAccount].filter(
+                    id => isDefined(id) && id !== first.account
+                );
 
                 return {
                     id: String(first.id),
@@ -143,9 +153,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     time: first.date.getTime(),
                     kind: first.type === TransactionEntryTypeEnum.FEE ? TransactionTypeEnum.EXPENSE : first.kind,
                     ...(first.type === TransactionEntryTypeEnum.FEE && { fee: true, parentKind: first.kind }),
-                    ...(first.kind === TransactionTypeEnum.TRANSFER && {
-                        transferAccounts: [first.fromAccount, first.toAccount].filter(isDefined).map(id => `a${id}`)
-                    }),
+                    ...(linked.length > 0 && { transferAccounts: linked.map(id => `a${id}`) }),
                     account: `a${first.account}`,
                     title: first.title,
                     comment: first.comment,
@@ -241,20 +249,40 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             const base =
                 (yield* instrumentRepository.findById(settings.defaultInstrumentId ?? DEFAULT_INSTRUMENT.id)) ?? DEFAULT_INSTRUMENT;
             const locale = language ?? settings.language;
-            const accounts = yield* balances.accounts(base.id);
+            const visible = yield* balances.accounts(base.id);
             const runwayMonths = yield* statistics.getFinanceRunwayMonthsQuery(
                 DEFAULT_TRANSACTION_FILTER,
                 RUNWAY_WINDOW_MONTHS,
                 settings.isRunwayCryptoIncluded
             );
-            const searchableAccounts = new Set(
-                (yield* Db.query(db =>
-                    db
-                        .select({ id: AccountEntityTable.id })
-                        .from(AccountEntityTable)
-                        .where(and(isOwnRow(AccountEntityTable), isNull(AccountEntityTable.parentId), isNull(AccountEntityTable.deletedAt)))
-                )).map(account => account.id)
+            const catalog = yield* Db.query(db =>
+                db
+                    .select({
+                        id: AccountEntityTable.id,
+                        title: AccountEntityTable.title,
+                        type: AccountEntityTable.type,
+                        debtType: AccountEntityTable.debtType,
+                        isActive: AccountEntityTable.isActive,
+                        deletedAt: AccountEntityTable.deletedAt,
+                        searchable: sql<boolean>`${and(isOwnRow(AccountEntityTable), isNull(AccountEntityTable.parentId), isNull(AccountEntityTable.deletedAt))}`.mapWith(Boolean),
+                        instrument: { id: currency.id, type: currency.type, code: currency.code, symbol: currency.symbol }
+                    })
+                    .from(AccountEntityTable)
+                    .innerJoin(currency, eq(currency.id, AccountEntityTable.instrumentId))
             );
+            const visibleIds = new Set(visible.map(account => account.id));
+            const searchableAccounts = new Set(catalog.filter(account => account.searchable).map(account => account.id));
+            const accounts = [
+                ...visible,
+                ...catalog.filter(account => !visibleIds.has(account.id)).map(account => ({
+                    ...account,
+                    balance: 0,
+                    isActive: account.isActive && !isDefined(account.deletedAt),
+                    includeInNetWorth: false,
+                    isSharedByOther: true,
+                    debtOutstanding: null
+                }))
+            ];
             const categories = yield* Db.query(db =>
                 db
                     .select({
@@ -265,13 +293,11 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     })
                     .from(CategoryEntityTable)
                     .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(locale))
-                    .where(isNull(CategoryEntityTable.deletedAt))
             );
             const tags = yield* Db.query(db =>
                 db
                     .select({ id: TagEntityTable.id, name: TagEntityTable.title, searchable: isOwnRow(TagEntityTable).mapWith(Boolean) })
                     .from(TagEntityTable)
-                    .where(isNull(TagEntityTable.deletedAt))
             );
             const rates = yield* Db.query(db =>
                 db
@@ -321,6 +347,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                         balanceRate: ratesById.get(account.instrument.id)?.rate ?? null,
                         ledgerRate: ratesById.get(account.instrument.id)?.ledger ?? null
                     }),
+                    ...(!visibleIds.has(account.id) && { ledgerOnly: true }),
                     balance_micro: account.balance,
                     active: account.isActive,
                     owned: !account.isSharedByOther,
