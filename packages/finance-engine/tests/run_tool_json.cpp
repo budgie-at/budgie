@@ -110,6 +110,8 @@ int main(int argc, char **argv) {
         return budgie::same_outcome(boundary, context, gold, budgie::Json::parse(predicted));
     };
     assert(same(spending, R"({"tool":"SPENDING_SUMMARY","arguments":{"period":"current month"}})"));
+    assert(same(spending, R"({"tool":"SPENDING_SUMMARY","arguments":{"period":"thiſ\u202fmonth","kind":"ſpending"}})"));
+    assert(budgie::normalize_text("  «Əẞ»\t  İ ") == "\"əss\" i\xcc\x87");
     assert(!same(spending, R"({"tool":"SPENDING_SUMMARY","arguments":{"period":"LAST_MONTH"}})"));
     assert(same(price, R"({"tool":"MONEY_CHECK","arguments":{"price":"€10"}})"));
     assert(!same(price, R"({"tool":"MONEY_CHECK","arguments":{"price":11}})"));

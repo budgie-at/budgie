@@ -26,18 +26,44 @@ inline Json reject(const string &reason) {
 }
 inline string token(string s) {
     string result;
-    for (unsigned char c : trim(s)) {
-        if (c == '-' || std::isspace(c)) {
-            if (result.empty() || result.back() != '_')
+    size_t pos = 0;
+    uint32_t cp;
+    bool separator = false;
+    s = trim(s);
+    while (utf8_next(s, pos, cp)) {
+        if (cp == '-' || is_unicode_space(cp)) {
+            if (!separator)
                 result += '_';
+            separator = true;
+            continue;
+        }
+        separator = false;
+        if (cp < 128)
+            result += char(std::toupper(cp));
+        else if (cp == 0x131 || cp == 0x17f)
+            result += cp == 0x131 ? 'I' : 'S';
+        else if (cp == 0xdf || cp == 0x1df95)
+            result += "SS";
+        else if (cp >= 0xfb00 && cp <= 0xfb06) {
+            static constexpr const char *ligatures[] = {"FF", "FI", "FL", "FFI", "FFL", "ST", "ST"};
+            result += ligatures[cp - 0xfb00];
         } else
-            result += char(std::toupper(c));
+            utf8_append(result, cp);
     }
     return result;
 }
-inline bool currency_sign(uint32_t c) {
-    return c == '$' || (c >= 0xa2 && c <= 0xa5) || (c >= 0x20a0 && c <= 0x20c0) || c == 0xe3f || c == 0xfdfc;
+inline bool currency_letter(uint32_t cp) {
+    return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || cp == 0x17f || cp == 0x212a;
 }
+inline bool currency_sign(uint32_t cp) {
+    static constexpr uint32_t boundaries[] = {
+        36, 37, 162, 166, 1423, 1424, 1547, 1548, 2046, 2048, 2546, 2548, 2555, 2556, 2801, 2802, 3065, 3066, 3647,
+        3648, 6107, 6108, 8352, 8386, 43064, 43065, 65020, 65021, 65129, 65130, 65284, 65285, 65504, 65506, 65509,
+        65511, 73693, 73697, 123647, 123648, 126128, 126129
+    };
+    return in_unicode_ranges(cp, boundaries);
+}
+
 inline bool dash_punctuation(uint32_t cp) {
     return cp == 0x2d || cp == 0x58a || cp == 0x5be || cp == 0x1400 || cp == 0x1806 || (cp >= 0x2010 && cp <= 0x2015) ||
            cp == 0x2e17 || cp == 0x2e1a || cp == 0x2e3a || cp == 0x2e3b || cp == 0x2e40 || cp == 0x2e5d ||
@@ -196,10 +222,7 @@ inline Json normalize(const string &tool, const Json &input) {
 }
 inline bool letter_at(const string &s, size_t pos) {
     uint32_t cp = 0;
-    return utf8_next(s, pos, cp) &&
-           ((cp < 128 && std::isalpha(cp)) || (cp >= 0xc0 && cp <= 0x2af && cp != 0xd7 && cp != 0xf7) ||
-            (cp >= 0x370 && cp < 0x530) || (cp >= 0x590 && cp < 0x1fff && !currency_sign(cp)) ||
-            (cp >= 0x3040 && cp <= 0x9fff));
+    return utf8_next(s, pos, cp) && is_unicode_letter(cp);
 }
 inline bool letter_before(const string &s, size_t pos) {
     if (!pos)
@@ -431,18 +454,21 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
             if (codes.count(token(code)))
                 consider(utf8_lower(code));
         }
-        auto end = before ? text.size() : std::min<size_t>(text.size(), 7);
-        auto first = before && end > 7 ? end - 7 : 0;
-        for (auto start = first; start < end; start++) {
+        auto first = before && text.size() > 13 ? text.size() - 13 : 0;
+        for (auto start = first; start < text.size() && (before || !start); ++start) {
+            if ((text[start] & 0xc0) == 0x80 || (before && letter_before(text, start)))
+                continue;
             size_t pos = start;
             uint32_t cp;
-            while (pos < end && pos - start < 3 && std::isalpha((unsigned char)text[pos]))
-                ++pos;
-            if (utf8_next(text, pos, cp) && currency_sign(cp) &&
-                (before ? pos == end && !letter_before(text, start) : !start)) {
-                auto unit = utf8_lower(text.substr(start, pos - start));
-                if (unit.size() > match.size())
-                    match = unit;
+            for (int count = 0; count <= 3 && utf8_next(text, pos, cp); ++count) {
+                if (currency_letter(cp))
+                    continue;
+                if (currency_sign(cp) && (!before || pos == text.size())) {
+                    auto unit = utf8_lower(text.substr(start, pos - start));
+                    if (unit.size() > match.size())
+                        match = unit;
+                }
+                break;
             }
         }
         if (match.empty())
@@ -480,8 +506,9 @@ inline bool supported(const RequestContext &ctx, const string &tool, const Json 
                 size_t previous = p;
                 while (previous && (original[--previous] & 0xc0) == 0x80) {
                 }
-                auto character = original.substr(previous, p - previous);
-                if (character == utf8_lower(character))
+                auto next = previous;
+                uint32_t cp;
+                if (!utf8_next(original, next, cp) || !is_unicode_uppercase(cp))
                     break;
                 ++capitals;
                 p = previous;
