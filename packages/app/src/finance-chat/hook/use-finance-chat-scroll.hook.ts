@@ -17,16 +17,16 @@ export const useFinanceChatScroll = () => {
     const isReducedMotion = useReducedMotion();
     const latestMessage = useAtomValue(financeChatMessagesAtom).at(-1);
     const latestMessageId = latestMessage?.id;
-    const isInsight =
+    const opensAtTop =
         latestMessage?.kind === FinanceChatMessageKindEnum.ASSISTANT &&
-        latestMessage.sources.some(source => isDefined(source.insightKind));
+        latestMessage.sources.some(source => isDefined(source.insightKind) || source.table === true);
     const messagesContainerRef = useRef<FlatList<FinanceGiftedMessageInterface>>(null);
     const alignedMessageIdRef = useRef(latestMessageId);
     const answerHeightRef = useRef<number | null>(null);
     const listHeightRef = useRef(0);
 
     useEffect(() => {
-        if (isInsight) {
+        if (opensAtTop) {
             return;
         }
 
@@ -35,7 +35,7 @@ export const useFinanceChatScroll = () => {
         if (isDefined(latestMessageId)) {
             messagesContainerRef.current?.scrollToOffset({ offset: 0, animated: !isReducedMotion });
         }
-    }, [latestMessageId, isInsight, isReducedMotion]);
+    }, [latestMessageId, opensAtTop, isReducedMotion]);
 
     useEffect(() => {
         const subscription = KeyboardEvents.addListener('keyboardWillShow', () => {
@@ -56,7 +56,7 @@ export const useFinanceChatScroll = () => {
     const handleMessageLayout = (messageId: FinanceGiftedMessageInterface['_id'], height: number) => {
         const isNewAnswer = messageId !== alignedMessageIdRef.current;
 
-        if (isInsight && messageId === latestMessageId && (isNewAnswer || isDefined(answerHeightRef.current))) {
+        if (opensAtTop && messageId === latestMessageId && (isNewAnswer || isDefined(answerHeightRef.current))) {
             alignedMessageIdRef.current = latestMessageId;
             answerHeightRef.current = height;
             alignAnswer();

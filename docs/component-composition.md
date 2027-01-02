@@ -129,3 +129,30 @@ The owner approved the `SAVINGS` mode on 2 January 2027 ("Yes, add the interacti
     onScrub={setSelectedIndex}
 />
 ```
+
+## 8. Tables in Ask Budgie
+
+The owner asked for tables on 2 January 2027 ("teach it to render tables"). `FinanceChatTable` (`packages/app/src/finance-chat/component/finance-chat-table`) belongs to Ask Budgie only and is not a shared table component.
+
+- It replaces the chart or the amount rows only when the source has `table: true`, which the engine sets for an explicit table request. Every other answer keeps its usual visual.
+- `buildFinanceChatTable` turns each visual into headers and rows:
+
+| Visual | Columns |
+| --- | --- |
+| `SAVINGS` | Month, Savings |
+| `MONTHS` | Month, Expenses, and Income when `showIncome` is set |
+| `AMOUNTS`, budget | Budget, Spent, Limit. With category limits, the first row is the total |
+| `AMOUNTS`, recurring charges | Name, Date, Amount |
+| `AMOUNTS`, other | Name, Amount |
+
+- Savings rows print the stored `label` and `formatted` unchanged. Other amounts show at least two decimals, even when the decimals setting hides them, so a table never rounds away a difference.
+- The unfinished month says “(month to date)”.
+- Names wrap and are never cut. Amounts are right-aligned with tabular digits and shrink before they would wrap.
+- At large text sizes each row stacks: the name first, then one line per column with its header. The header row is hidden.
+- A screen reader reads one row at a time with its column names, and says a negative amount in words.
+- Tables longer than 12 rows start with 12 and “Show more”. The answer opens at its first line.
+- The answer text must not repeat the rows, because it is also the screen reader announcement.
+
+```tsx
+<FinanceChatTable tool={source.tool} visual={visual} />
+```

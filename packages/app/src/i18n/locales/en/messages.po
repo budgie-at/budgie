@@ -697,7 +697,7 @@ msgid "{heldQuantity, plural, one {Only # share held} other {Only # shares held}
 msgstr "{heldQuantity, plural, one {Only # share held} other {Only # shares held}}"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+#: src/finance-chat/component/finance-chat-rows-toggle/finance-chat-rows-toggle.tsx
 msgid "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 msgstr "{hiddenCount, plural, one {Show # more} other {Show # more}}"
 
@@ -796,6 +796,10 @@ msgstr "{month}, out {expenseAmount}"
 #: src/runway/component/runway-history-bar-label/runway-history-bar-label.tsx
 msgid "{month}, out {expenseAmount}, in {incomeAmount}"
 msgstr "{month}, out {expenseAmount}, in {incomeAmount}"
+
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
+msgid "{monthLabel} (month to date)"
+msgstr "{monthLabel} (month to date)"
 
 #: src/transaction/components/statistics-trend-bars/statistics-trend-bars.tsx
 msgid "{monthLabel}: {amountLabel}"
@@ -1933,6 +1937,7 @@ msgid "amount"
 msgstr "amount"
 
 #: src/app/(main)/import-csv.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/import/utils/get-import-match-description.util.ts
 #: src/recurring/components/recurring-series-form-fields/recurring-series-form-fields.tsx
 #: src/rule/components/rule-condition-amount-value-input/rule-condition-amount-value-input.tsx
@@ -2647,6 +2652,7 @@ msgstr "Browse icons"
 #: src/app/(tabs)/settings/index.tsx
 #: src/budget/components/budget-data-state/budget-data-state.tsx
 #: src/budget/hooks/use-budget-form.hook.ts
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Budget"
@@ -4479,6 +4485,7 @@ msgstr "date"
 #: src/@generic/component/date-picker-sheet-content/date-picker-sheet-content.tsx
 #: src/@generic/component/operated-at-field/operated-at-field.tsx
 #: src/app/(main)/import-csv.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/import/utils/get-import-match-description.util.ts
 #: src/transaction/components/transaction-date-field-icon/transaction-date-field-icon.tsx
 #: src/transaction/components/transaction-date-tags-row/transaction-date-tags-row.tsx
@@ -5508,6 +5515,7 @@ msgid "Expense, income or transfer"
 msgstr "Expense, income or transfer"
 
 #: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
 #: src/runway/component/runway-history-legend/runway-history-legend.tsx
 #: src/transaction/hook/use-transaction-filter-page-title.hook.ts
@@ -6348,6 +6356,7 @@ msgstr "Includes estimated values."
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
 #: src/category/components/stats-by-categories-panel/stats-by-categories-panel.tsx
 #: src/finance-chat/component/finance-chat-months/finance-chat-months.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-kind-field/recurring-form-kind-field.tsx
 #: src/recurring/components/recurring-list-section-header/recurring-list-section-header.tsx
 #: src/runway/component/runway-flow-row/runway-flow-row.tsx
@@ -6742,6 +6751,7 @@ msgstr "Light"
 #: src/budget/components/budget-history-legend/budget-history-legend.tsx
 #: src/budget/components/budget-safe-to-spend-summary/budget-safe-to-spend-summary.tsx
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/widget/service/widget-snapshot-builder.service.ts
 msgid "Limit"
 msgstr "Limit"
@@ -7078,6 +7088,7 @@ msgstr "Message"
 msgid "Minimum amount"
 msgstr "Minimum amount"
 
+#: src/finance-chat/component/finance-chat-table-row/finance-chat-table-row.tsx
 #: src/market-data/hook/use-market-chart-accessibility.hook.ts
 msgid "minus {amount}"
 msgstr "minus {amount}"
@@ -7134,6 +7145,7 @@ msgid "Monobank sends about one month of history per minute, for each account yo
 msgstr "Monobank sends about one month of history per minute, for each account you selected."
 
 #: src/budget/components/budget-period-field/budget-period-field.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 msgid "Month"
 msgstr "Month"
 
@@ -7247,6 +7259,7 @@ msgstr "Moved to cash"
 
 #: src/budget/components/budget-name-field/budget-name-field.tsx
 #: src/category/components/category-form/category-form.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/recurring/components/recurring-form-title-field/recurring-form-title-field.tsx
 #: src/sync/component/bank-integration-rename-card/bank-integration-rename-card.tsx
 #: src/tag/components/tag-form/tag-form.tsx
@@ -9682,6 +9695,7 @@ msgstr "Saved when you tap Save changes"
 #: src/account/constant/account-kind-title.constant.ts
 #: src/account/constant/account-type.constant.ts
 #: src/finance-chat/constant/finance-chat-text.constant.ts
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/onboarding/constant/onboarding-account-options.constant.ts
 msgid "Savings"
 msgstr "Savings"
@@ -10128,7 +10142,7 @@ msgid "Show cents"
 msgstr "Show cents"
 
 #: src/@generic/component/collapsible-stats-section/collapsible-stats-section.tsx
-#: src/finance-chat/component/finance-chat-amounts/finance-chat-amounts.tsx
+#: src/finance-chat/component/finance-chat-rows-toggle/finance-chat-rows-toggle.tsx
 msgid "Show less"
 msgstr "Show less"
 
@@ -10363,6 +10377,7 @@ msgid "Spending left below your balance"
 msgstr "Spending left below your balance"
 
 #: src/budget/components/budget-stat-row/budget-stat-row.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/onboarding/component/onboarding-welcome-tour/onboarding-welcome-tour.tsx
 #: src/transaction/components/statistics-drill-down-summary/statistics-drill-down-summary.tsx
 #: src/transaction/components/statistics-spending-hero/statistics-spending-hero.tsx
@@ -11409,6 +11424,7 @@ msgstr "Top-ups"
 #: src/account/component/debt-account-card/debt-account-card.tsx
 #: src/account/component/debt-account-paid-off/debt-account-paid-off.tsx
 #: src/ai/component/voice-review-footer/voice-review-footer.tsx
+#: src/finance-chat/utils/build-finance-chat-table.util.ts
 #: src/installment-plan/component/installment-plan-total-field/installment-plan-total-field.tsx
 #: src/transaction/components/transaction-info-similar-card/transaction-info-similar-card.tsx
 msgid "Total"

@@ -12,6 +12,7 @@ export const FinanceChatSelector = {
     Sources: 'FinanceChat.Sources',
     Months: 'FinanceChat.Months',
     Savings: 'FinanceChat.Savings',
+    Table: 'FinanceChat.Table',
     BudgetSpent: (index: number) => `FinanceChat.BudgetSpent.${index}`,
     ShowMore: 'FinanceChat.ShowMore',
     ShowLess: 'FinanceChat.ShowLess',

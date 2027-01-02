@@ -133,6 +133,13 @@ describe('useFinanceChatScroll', () => {
         expect(scrollToOffset.mock.calls).toEqual([[{ offset: 0, animated: true }]]);
     });
 
+    it('opens an overlong table at its top', () => {
+        openChat([question]);
+        render([question, { ...answer, sources: [{ ...source, table: true }] }]).handleMessageLayout('answer', 800);
+
+        expect(scrollToOffset.mock.calls).toEqual([[{ offset: 310, animated: false }]]);
+    });
+
     it('does not move an insight that was already there when the chat opened', () => {
         openChat([question, insight]);
         render([question, insight]).handleMessageLayout('answer', 800);
