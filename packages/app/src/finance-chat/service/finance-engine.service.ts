@@ -32,7 +32,9 @@ export class FinanceEngineService extends Context.Service<FinanceEngineService>(
                 const differences = compareFinanceFacts(projected, actual, household);
                 const matches = isEmptyArray(differences);
 
-                yield* (matches ? Effect.logDebug('Finance tool shadow match') : Effect.logWarning('Finance tool shadow mismatch')).pipe(
+                yield* (
+                    matches ? Effect.logInfo('Finance tool shadow match' as const) : Effect.logWarning('Finance tool shadow mismatch')
+                ).pipe(
                     Effect.annotateLogs({
                         tool: tools.has(observation.tool) ? observation.tool : 'UNKNOWN',
                         snapshotMs: Duration.toMillis(snapshotTime),
