@@ -3,6 +3,7 @@ import {
     AccountEntityTable,
     BudgetKindEnum,
     CategoryEntityTable,
+    CategoryRepository,
     Db,
     DebtEventEntityTable,
     DEFAULT_TRANSACTION_FILTER,
@@ -33,7 +34,7 @@ import { RecurringRefreshService, RecurringService } from '@budgie/recurring';
 import { addDays } from 'date-fns/addDays';
 import { eachMonthOfInterval } from 'date-fns/eachMonthOfInterval';
 import { format } from 'date-fns/format';
-import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
@@ -55,6 +56,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
         const settingsRepository = yield* SettingsRepository;
         const instrumentRepository = yield* InstrumentRepository;
         const balances = yield* BalanceQueryService;
+        const categoryRepository = yield* CategoryRepository;
         const statistics = yield* StatisticsRepository;
         const budgets = yield* BudgetRepository;
         const projections = yield* BudgetProjectionService;
@@ -77,6 +79,17 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     .from(TransactionTagsEntityTable)
             );
             const tags = groupBy(links, link => link.id);
+            const additionalAccounts = yield* Db.query(db =>
+                db
+                    .selectDistinct({ id: entry.transactionId, account: entry.accountId })
+                    .from(entry)
+                    .innerJoin(transaction, eq(transaction.id, entry.transactionId))
+                    .where(and(
+                        transactionFilters.buildLedgerEntryCondition(),
+                        sql`${entry.accountId} IS NOT ${transaction.fromAccountId} AND ${entry.accountId} IS NOT ${transaction.toAccountId}`
+                    ))
+            );
+            const entryAccounts = groupBy(additionalAccounts, item => item.id);
             const rows = yield* Db.query(db =>
                 db
                     .select({
@@ -143,9 +156,13 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 ...groupBy(rows, row => (row.type === TransactionEntryTypeEnum.FEE ? `fee:${row.id}:${row.account}` : row.id)).values()
             ].map(group => {
                 const [first] = group;
-                const linked = [first.fromAccount, first.toAccount, first.fundAccount, first.debtAccount].filter(
-                    id => isDefined(id) && id !== first.account
-                );
+                const linked = [
+                    first.fromAccount,
+                    first.toAccount,
+                    first.fundAccount,
+                    first.debtAccount,
+                    ...(entryAccounts.get(first.id) ?? []).map(item => item.account)
+                ].filter(id => isDefined(id) && id !== first.account);
 
                 return {
                     id: String(first.id),
@@ -153,7 +170,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     time: first.date.getTime(),
                     kind: first.type === TransactionEntryTypeEnum.FEE ? TransactionTypeEnum.EXPENSE : first.kind,
                     ...(first.type === TransactionEntryTypeEnum.FEE && { fee: true, parentKind: first.kind }),
-                    ...(linked.length > 0 && { transferAccounts: linked.map(id => `a${id}`) }),
+                    ...(linked.length > 0 && { transferAccounts: [...new Set(linked)].map(id => `a${id}`) }),
                     account: `a${first.account}`,
                     title: first.title,
                     comment: first.comment,
@@ -283,16 +300,17 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     debtOutstanding: null
                 }))
             ];
-            const categories = yield* Db.query(db =>
+            const searchable = yield* categoryRepository.findBySearchQuery('', true, locale);
+            const otherCategories = yield* Db.query(db =>
                 db
                     .select({
                         id: CategoryEntityTable.id,
                         titleEn: CategoryEntityTable.titleEn,
-                        title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`,
-                        searchable: sql<boolean>`${buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)}`.mapWith(Boolean)
+                        title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`
                     })
                     .from(CategoryEntityTable)
                     .leftJoin(DefaultCategoryTranslationEntityTable, buildCategoryTranslationJoinCondition(locale))
+                    .where(not(buildSelectableCategoryCondition(PERSONAL_SYNC_ZONE)))
             );
             const tags = yield* Db.query(db =>
                 db
@@ -330,11 +348,11 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 runwayCrypto: settings.isRunwayCryptoIncluded,
                 runwayMonths: runwayMonths.map(row => row.month),
 
-                categories: categories.map(row => ({
+                categories: [...searchable, ...otherCategories].map((row, index) => ({
                     key: category(row.id),
                     name: row.title,
                     titleEn: row.titleEn,
-                    searchable: row.searchable
+                    searchable: index < searchable.length
                 })),
                 tags: tags.map(tag => ({ key: `t${tag.id}`, name: tag.name, searchable: tag.searchable })),
                 accounts: accounts.map(account => ({
@@ -382,6 +400,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             SettingsRepository.layer,
             InstrumentRepository.layer,
             BalanceQueryService.layer,
+            CategoryRepository.layer,
             StatisticsRepository.layer,
             BudgetRepository.layer,
             BudgetProjectionService.layer,

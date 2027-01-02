@@ -80,40 +80,42 @@ inline vector<Match> resolve(const Household &h, const string &needle, bool exac
     if (needle.empty())
         return {};
     vector<string> categories = h.categories, tags = h.tags, accounts;
-    map<string, int> counts;
-    auto add = [&h](vector<string> &list, const string &name) {
-        if (h.titles.empty() && !name.empty() && std::find(list.begin(), list.end(), name) == list.end())
-            list.push_back(name);
-    };
-    for (const auto &[child, parent] : h.parents) {
-        add(categories, parent);
-        add(categories, child);
-    }
-    for (const auto &t : h.transactions) {
-        if (t.splits.empty()) {
-            add(categories, t.category);
-            counts[t.category]++;
+    if (h.titles.empty()) {
+        map<string, int> counts;
+        auto add = [](vector<string> &list, const string &name) {
+            if (!name.empty() && std::find(list.begin(), list.end(), name) == list.end())
+                list.push_back(name);
+        };
+        for (const auto &[child, parent] : h.parents) {
+            add(categories, parent);
+            add(categories, child);
         }
-        for (const auto &s : t.splits) {
-            add(categories, s.category);
-            counts[s.category]++;
+        for (const auto &t : h.transactions) {
+            if (t.splits.empty()) {
+                add(categories, t.category);
+                counts[t.category]++;
+            }
+            for (const auto &s : t.splits) {
+                add(categories, s.category);
+                counts[s.category]++;
+            }
+            for (const auto &tag : t.tags)
+                add(tags, tag);
         }
-        for (const auto &tag : t.tags)
-            add(tags, tag);
+        for (const auto &b : h.budgets) {
+            add(categories, b.category);
+            add(tags, b.tag);
+            for (const auto &limit : b.limits)
+                add(categories, limit.first);
+        }
+        for (const auto &r : h.recurring)
+            add(categories, r.category);
+        std::stable_sort(categories.begin(), categories.end(),
+                         [&](const string &a, const string &b) { return counts[a] > counts[b]; });
     }
-    for (const auto &b : h.budgets) {
-        add(categories, b.category);
-        add(tags, b.tag);
-        for (const auto &limit : b.limits)
-            add(categories, limit.first);
-    }
-    for (const auto &r : h.recurring)
-        add(categories, r.category);
     for (const auto &a : h.accounts)
         if (a.searchable)
             accounts.push_back(a.key);
-    std::stable_sort(categories.begin(), categories.end(),
-                     [&](const string &a, const string &b) { return counts[a] > counts[b]; });
     vector<Match> exact, partial;
     auto search = [&](const string &source, const vector<string> &names) {
         vector<Match> direct, stems;
