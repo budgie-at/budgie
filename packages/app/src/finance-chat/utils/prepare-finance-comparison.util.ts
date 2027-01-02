@@ -78,7 +78,7 @@ const invalidArguments = (observation: FinanceToolObservationInterface) => {
         : FinanceToolRejectionEnum.INVALID_ARGUMENTS;
 };
 
-const scope = (result: FinanceToolResultInterface): Schema.JsonObject => {
+const scope = (result: FinanceToolResultInterface): Record<string, Schema.JsonObject> => {
     const { spendingScope, insightScope } = result;
 
     if (isDefined(spendingScope)) {
@@ -103,17 +103,15 @@ const amountRow = ({ dueDate, ...row }: FinanceChatVisualAmountInterface) => ({
 });
 
 const chart = (visual: FinanceChatVisual): Schema.JsonObject => {
-    switch (visual.kind) {
-        case FinanceChatVisualKindEnum.SAVINGS:
-            return { ...visual, points: visual.points.map(point => ({ ...point })) };
-        case FinanceChatVisualKindEnum.MONTHS:
-            return { ...visual, months: visual.months.map(month => ({ ...month })) };
-        default: {
-            const { rows, other, ...details } = visual;
-
-            return { ...details, rows: rows.map(amountRow), ...(isDefined(other) && { other: amountRow(other) }) };
-        }
+    if (visual.kind === FinanceChatVisualKindEnum.SAVINGS) {
+        return { ...visual, points: visual.points.map(point => ({ ...point })) };
     }
+    if (visual.kind === FinanceChatVisualKindEnum.MONTHS) {
+        return { ...visual, months: visual.months.map(month => ({ ...month })) };
+    }
+    const { rows, other, ...details } = visual;
+
+    return { ...details, rows: rows.map(amountRow), ...(isDefined(other) && { other: amountRow(other) }) };
 };
 
 const project = (observation: FinanceToolObservationInterface, household: FinanceHousehold): Schema.JsonObject => {
