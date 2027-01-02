@@ -138,7 +138,7 @@ describe('Category spending cut', () => {
                 'You would save €0.02 more, bringing net savings to €0.01.',
                 '50% less spending on Restaurants, all else unchanged.'
             ]);
-            expect(half.insightText).toContain('Original spending · €0.03');
+            expect(half.insightText).toContain('Original category spending · €0.03');
             expect((yield* cut(10_000, 1)).insightText).toContain('After rounding, the cut would add €0.00. Net savings would stay at -€0.01.');
             expect((yield* cut(9_000_000_000_010_000, 100)).insightText).toContain('You would save €9,000,000,000.01 more, bringing net savings to €9,000,000,000.00.');
         })

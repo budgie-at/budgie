@@ -237,7 +237,14 @@ export const resolveFinanceInsight = (
         }
 
         if (explicit || (bare && eligible(previous, today))) {
-            return { tool: FinanceChatToolEnum.SPENDING_TREND, language, insight: { kind: FinanceInsightKindEnum.HISTORY, today }, parameters: {} };
+            const afterCut = previous?.insightScope?.kind === FinanceInsightKindEnum.CUT && eligible(previous, today);
+
+            return {
+                tool: FinanceChatToolEnum.SPENDING_TREND,
+                language,
+                insight: { kind: FinanceInsightKindEnum.HISTORY, today, ...(afterCut && { afterCut }) },
+                parameters: {}
+            };
         }
 
         return resolveScenario(normalized, locale, today, previous) ?? clarify;

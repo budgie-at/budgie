@@ -80,7 +80,15 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                 'Épargne réelle (revenus moins dépenses)',
                 'Ahorro real (ingresos menos gastos)'
             );
-            const lines = [heading, `${insight.range(period)} · ${context.currencyCode}`];
+            const exclusion = text(
+                'Excludes the hypothetical cut.',
+                'Без урахування гіпотетичного скорочення витрат.',
+                'Die hypothetische Kürzung ist nicht eingerechnet.',
+                'La réduction hypothétique est exclue.',
+                'Se excluye el recorte hipotético.'
+            );
+            const summary = `${heading}\n${insight.range(period)} · ${context.currencyCode}${request.afterCut === true ? `\n${exclusion}` : ''}`;
+            const lines = [summary];
             const points = months.flatMap(({ month, totals }) => {
                 const partial = endOfMonth(month) > asOf;
                 const label = partial ? `${monthFormat.format(month)} (${monthToDate})` : monthFormat.format(month);
@@ -106,7 +114,7 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
 
             return {
                 ...insight.answer(answer, [period]),
-                visual: points.length === monthCount ? { kind: FinanceChatVisualKindEnum.SAVINGS, symbol: context.symbol, points } : null
+                visual: points.length === monthCount ? { kind: FinanceChatVisualKindEnum.SAVINGS, symbol: context.symbol, summary, points } : null
             };
         });
 

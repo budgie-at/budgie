@@ -7,6 +7,7 @@ export type FinanceChatVisual =
     | {
           readonly kind: FinanceChatVisualKindEnum.SAVINGS;
           readonly symbol: string;
+          readonly summary: string;
           readonly points: readonly FinanceChatSavingsPointInterface[];
       }
     | {

@@ -21,6 +21,7 @@ import { FINANCE_CHAT_LANGUAGE_NAME } from '../constant/finance-chat-language-na
 import { FINANCE_CHAT_MAX_TOOL_CALLS } from '../constant/finance-chat-limit.constant';
 import { FINANCE_INSIGHT_CLARIFICATION } from '../constant/finance-insight-clarification.constant';
 import { FinanceInsightRequest } from '../constant/finance-insight-request.constant';
+import { FINANCE_TABLE_CLARIFICATION } from '../constant/finance-table-clarification.constant';
 import { FINANCE_PERIOD_CLARIFICATION } from '../constant/finance-period-clarification.constant';
 import { FinanceQuestionLanguage } from '../constant/finance-question-language.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
@@ -29,12 +30,15 @@ import { FinancePeriodEnum } from '../enum/finance-period.enum';
 import { ChatTimeoutError } from '../error/chat-timeout.error';
 import { FinanceToolArgumentsError } from '../error/finance-tool-arguments.error';
 import { isPlainRecord } from '../type-guard/is-plain-record.type-guard';
+import { formatFinanceTable } from '../utils/format-finance-table.util';
 import { hasSupportedFinanceScenario } from '../utils/has-supported-finance-scenario.util';
 import { normalizeFinanceToolArguments } from '../utils/normalize-finance-tool-arguments.util';
 import { normalizeFinanceToolName } from '../utils/normalize-finance-tool-name.util';
 import { pickFinanceChatScope } from '../utils/pick-finance-chat-scope.util';
 import { resolveFinanceInsight } from '../utils/resolve-finance-insight.util';
 import { resolveFinanceSpendingLookup } from '../utils/resolve-finance-spending-lookup.util';
+
+import { resolveFinanceTableRequest } from '../utils/resolve-finance-table-request.util';
 
 import { FinanceChatModel } from './finance-chat-model.service';
 import { FinanceToolset } from './finance-toolset.service';
@@ -377,10 +381,33 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return answerEvents(tool, result, answer);
         };
 
-        const answerDirect = (lookup: FinanceDirectLookupInterface) => {
+        const asTable = (
+            events: readonly FinanceChatEvent[],
+            language: LanguageEnum,
+            input: FinanceChatAskInterface
+        ): readonly FinanceChatEvent[] => {
+            const answer = events.at(-1);
+
+            if (answer?.type === FinanceChatEventEnum.ANSWER_FALLBACK) {
+                return [clarifyPeriod(FINANCE_TABLE_CLARIFICATION[language])];
+            }
+
+            if (answer?.type !== FinanceChatEventEnum.ANSWER_DONE || answer.sources.length === 0) {
+                return events;
+            }
+
+            const table = formatFinanceTable(answer.sources.at(0), language, input, false);
+
+            return table.type === FinanceChatEventEnum.ANSWER_DONE && isNotEmptyArray(table.sources)
+                ? [{ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: table.text }, table]
+                : [table];
+        };
+
+        const answerDirect = (lookup: FinanceDirectLookupInterface, table?: FinanceChatAskInterface) => {
             const tool = definitionsByName.get(lookup.tool);
             const { insight } = lookup;
-            const failure = isDefined(insight) ? clarifyPeriod(FINANCE_INSIGHT_CLARIFICATION[lookup.language]) : fallbackEvent;
+            const unsupported = isDefined(table) ? clarifyPeriod(FINANCE_TABLE_CLARIFICATION[lookup.language]) : fallbackEvent;
+            const failure = isDefined(insight) ? clarifyPeriod(FINANCE_INSIGHT_CLARIFICATION[lookup.language]) : unsupported;
 
             if (!isDefined(tool)) {
                 return Stream.succeed(failure);
@@ -398,7 +425,11 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     Stream.fromArrayEffect(
                         read.pipe(
                             Effect.provideService(FinanceQuestionLanguage, lookup.language),
-                            Effect.map(result => directEvents(lookup, result)),
+                            Effect.map(result => {
+                                const events = directEvents(lookup, result);
+
+                                return isDefined(table) ? asTable(events, lookup.language, table) : events;
+                            }),
                             Effect.catchTag('SchemaError', () => Effect.succeed([failure]))
                         )
                     )
@@ -406,7 +437,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             );
         };
 
-        const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {
+        const resolveDirect = (input: FinanceChatAskInterface): FinanceDirectLookupInterface | string | null => {
             const starter = starterPrompts.get(normalizeFinanceToolName(input.question));
 
             if (isDefined(starter)) {
@@ -420,10 +451,20 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                           } as const)
                         : {};
 
-                return answerDirect({ tool, language, parameters, starter: true });
+                return { tool, language, parameters, starter: true };
             }
 
-            const lookup = resolveFinanceInsight(input) ?? resolveFinanceSpendingLookup(input);
+            return resolveFinanceInsight(input) ?? resolveFinanceSpendingLookup(input);
+        };
+
+        const startAsk = Effect.fn('FinanceChatService.startAsk')(function* (input: FinanceChatAskInterface) {
+            const table = resolveFinanceTableRequest(input, resolveDirect);
+
+            if (isDefined(table)) {
+                return 'type' in table ? Stream.succeed(table) : answerDirect(table, input);
+            }
+
+            const lookup = resolveDirect(input);
 
             if (isDefined(lookup)) {
                 return isString(lookup) ? Stream.succeed(clarifyPeriod(lookup)) : answerDirect(lookup);

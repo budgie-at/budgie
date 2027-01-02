@@ -5,6 +5,7 @@ import {
     FinanceChatModel,
     FinanceChatService,
     FinanceChatToolEnum,
+    FinanceChatVisualKindEnum,
     FinanceInsightKindEnum,
     estimateFinanceChatTokens,
     financeToolsetLayer
@@ -142,6 +143,10 @@ describe('Savings evidence and follow-ups', () => {
 
             expect(smaller.text.split('\n')[0]).toBe('After rounding, the cut would add €0.00. Net savings would stay at -€0.01.');
             expect(actuals.text.split('\n')[0]).toBe('Actual savings (income minus spending)');
+            expect(actuals.text).toContain('Excludes the hypothetical cut.');
+            const standalone = yield* ask('Show my savings for the last six months', today);
+
+            expect(standalone.text).toBe(actuals.text.replace('Excludes the hypothetical cut.\n', ''));
             expect(actuals.text).toContain('May 2026 · No activity recorded');
             expect(actuals.text).toContain('June 2026 (month to date) · -€0.01');
             expect(actuals.sources[0].visual).toBeNull();
@@ -162,7 +167,7 @@ describe('Savings evidence and follow-ups', () => {
                 '50% less spending on Lunch, all else unchanged.',
                 '',
                 windowLabel(6, 15),
-                'Original spending · €10.00',
+                'Original category spending · €10.00',
                 'Actual savings · -€8.00'
             ]);
         }).pipe(Effect.provide(serviceLayer))
@@ -217,6 +222,31 @@ describe('Savings evidence and follow-ups', () => {
             expect(answer.sources[0].insightKind).toBe(FinanceInsightKindEnum.NOTABLE);
             expect(answer.text.split('\n')[0]).toBe('You saved €50.00 less than at this point last month. Income was unchanged and spending rose by €50.00.');
             expect(answer.text).toContain('STARBUCKS #1234 · €50.00');
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
+    it.effect('keeps the Statistics month-end cutoff and discloses future entries in monthly tables', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+
+            yield* spend(euroAccount.id, 25, 'Previous month', new Date(2026, 4, 2, 12));
+            yield* spend(euroAccount.id, 50, 'Current expense', juneAt(10));
+            yield* spend(euroAccount.id, 1000, 'Future expense', juneAt(25));
+            const monthly = yield* ask('Monthly spending in a table', today);
+            const chart = yield* ask('Show my spending by month.', today);
+
+            expect(monthly.text).toContain('including future entries through month-end');
+            expect(monthly.text).toContain(dates.formatRange(new Date(2026, 4, 1, 12), juneAt(30)));
+            expect(monthly.sources[0].visual).toEqual(chart.sources[0].visual);
+            expect(monthly.sources).toMatchObject([{
+                tool: FinanceChatToolEnum.SPENDING_TREND,
+                table: true,
+                resolvedPeriod: '2026-05-01..2026-06-30',
+                visual: {
+                    kind: FinanceChatVisualKindEnum.MONTHS,
+                    months: [{ month: '2026-05', expense: convertToMicroUnits(25) }, { month: '2026-06', expense: convertToMicroUnits(1050) }]
+                }
+            }]);
         }).pipe(Effect.provide(serviceLayer))
     );
 

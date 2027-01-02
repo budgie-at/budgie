@@ -33,6 +33,7 @@ import { FinanceChatConversationService } from '../src/conversation/service/fina
 import { FinanceChatSessionPort } from '../src/conversation/service/finance-chat-session-port.service';
 import { FinanceChatEventEnum } from '../src/engine/enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../src/engine/enum/finance-chat-tool.enum';
+import { FinanceChatVisualKindEnum } from '../src/engine/enum/finance-chat-visual-kind.enum';
 import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.enum';
 import { ChatModelUnavailableError } from '../src/engine/error/chat-model-unavailable.error';
 import { ChatTimeoutError } from '../src/engine/error/chat-timeout.error';
@@ -152,6 +153,46 @@ describe('FinanceChatConversationService', () => {
             expect(registry.get(financeChatLiveTextAtom)).toBe('');
         }).pipe(Effect.provide(testLayer(() => Stream.fromIterable([SNAPSHOT, TOOL, DONE]))))
     );
+
+    it.effect('exposes verified table rows only to the next turn and never across a partial failure', () => {
+        const inputs: FinanceChatAskInterface[] = [];
+        const source = {
+            tool: FinanceChatToolEnum.SPENDING_SUMMARY,
+            periods: [],
+            resolvedPeriod: null,
+            resolvedNames: [],
+            visual: {
+                kind: FinanceChatVisualKindEnum.AMOUNTS,
+                symbol: '$',
+                rows: [{ title: 'Food', amount: 120_000_000, limit: null }]
+            }
+        } as const;
+        const ask = (input: FinanceChatAskInterface) => {
+            inputs.push(input);
+
+            if (inputs.length === 1) {
+                return Stream.succeed<FinanceChatEvent>({ type: FinanceChatEventEnum.ANSWER_DONE, text: 'Spending', sources: [source] });
+            }
+
+            return inputs.length === 2 ? Stream.concat(Stream.succeed(SNAPSHOT), Stream.fail(ChatTimeoutError.make())) : Stream.succeed(DONE);
+        };
+
+        return Effect.gen(function* () {
+            const service = yield* FinanceChatConversationService;
+
+            yield* service.ask('First');
+            yield* settle;
+            yield* service.ask('Interrupted');
+            yield* settle;
+            yield* service.ask('Put that in a table');
+            yield* settle;
+
+            const { today, baseCurrency } = inputs[0];
+
+            expect(inputs[1].history).toEqual([{ question: 'First', tableSnapshot: { source, today, baseCurrency } }]);
+            expect(inputs[2].history).toEqual([{ question: 'First' }]);
+        }).pipe(Effect.provide(testLayer(ask)));
+    });
 
     it.effect('keeps only the immediately preceding verified scope for a follow-up', () => {
         const spendingScope = {

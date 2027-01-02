@@ -9,6 +9,7 @@ export type FinanceChatSourceInterface = FinanceChatScope & {
     readonly resolvedPeriod: string | null;
     readonly periods: readonly DateRangeInterface[];
     readonly resolvedNames: readonly string[];
+    readonly table?: boolean;
     readonly visual: FinanceChatVisual | null;
     readonly insightKind?: FinanceInsightKindEnum;
 };

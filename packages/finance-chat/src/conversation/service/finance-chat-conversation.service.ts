@@ -143,9 +143,10 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         return [];
                     }
 
-                    const scope = index === messages.length - 1 ? pickFinanceChatScope(message.sources.at(0)) : {};
+                    const latest = index === messages.length - 1;
+                    const scope = latest ? pickFinanceChatScope(message.sources.at(0)) : {};
 
-                    return [{ question: previous.text, ...scope }];
+                    return [{ question: previous.text, ...scope, ...(latest && isDefined(message.tableSnapshot) && { tableSnapshot: message.tableSnapshot }) }];
                 });
 
             const markModelSwitch = Effect.fnUntraced(function* (model: AiLanguageModelEnum) {
@@ -176,7 +177,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                 writeMessages([...kept, ...marker, ...messages.slice(turnStart)]);
             });
 
-            const handleEvent = Effect.fnUntraced(function* (event: FinanceChatEvent) {
+            const handleEvent = Effect.fnUntraced(function* (event: FinanceChatEvent, today: string, baseCurrency: string) {
                 switch (event.type) {
                     case FinanceChatEventEnum.TEXT_SNAPSHOT: {
                         yield* Ref.set(partialAnswer, event.text);
@@ -198,11 +199,14 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                         return;
                     }
                     case FinanceChatEventEnum.ANSWER_DONE: {
+                        const source = event.sources.length === 1 ? event.sources.at(0) : null;
+
                         yield* commitAnswer(id => ({
                             kind: FinanceChatMessageKindEnum.ASSISTANT,
                             id,
                             text: event.text,
                             sources: event.sources,
+                            ...(isDefined(source) && isDefined(source.visual) && { tableSnapshot: { source, today, baseCurrency } }),
                             isPartial: false
                         }));
 
@@ -221,6 +225,7 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
 
             const answer = Effect.fnUntraced(function* (question: string, model: AiLanguageModelEnum) {
                 const context = yield* toolContext.load();
+                const today = formatFinanceDay(context.now);
                 const history = buildHistory(readConversation().slice(0, -1));
 
                 yield* markModelSwitch(model);
@@ -228,12 +233,12 @@ export class FinanceChatConversationService extends Context.Service<FinanceChatC
                     .ask({
                         history,
                         question,
-                        today: formatFinanceDay(context.now),
+                        today,
                         baseCurrency: context.currencyCode,
                         baseCurrencySymbol: context.symbol,
                         language: context.language
                     })
-                    .pipe(Stream.runForEach(handleEvent));
+                    .pipe(Stream.runForEach(event => handleEvent(event, today, context.currencyCode)));
             });
 
             const appendUnsupportedLanguage = Effect.fnUntraced(function* (question: string) {

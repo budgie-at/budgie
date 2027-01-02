@@ -299,7 +299,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             const actualLabel = text('Actual savings', 'Фактичні заощадження', 'Tatsächliche Ersparnisse', 'Épargne réelle', 'Ahorro real');
-            const categoryLabel = text('Original spending', 'Початкові витрати', 'Ursprüngliche Ausgaben', 'Dépenses initiales', 'Gasto original');
+            const categoryLabel = text('Original category spending', 'Початкові витрати в категорії', 'Ursprüngliche Kategorieausgaben', 'Dépenses initiales de la catégorie', 'Gasto original en la categoría');
             const gain = money(reduction);
             const total = money(hypothetical);
             const outcome = reduction === 0

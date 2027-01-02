@@ -38,41 +38,41 @@ const expectedCopy = {
         savedMore: /You saved .* more\. Income was unchanged and spending fell by/u,
         savedLess: /You saved .* less\. Income was unchanged and spending rose by/u,
         comparison: ' than at this point last month',
-        net: 'Savings', spending: 'Original spending', actual: 'Actual savings',
+        net: 'Savings', spending: 'Original category spending', actual: 'Actual savings',
         outcome: /^You would save (.+) more, bringing net savings to (.+)\.$/u,
-        condition: 'all else unchanged', history: 'income minus spending'
+        condition: 'all else unchanged', history: 'income minus spending', exclusion: 'Excludes the hypothetical cut.'
     },
     [LanguageEnum.UK]: {
         savedMore: /Заощадження зросли на .* Доходи не змінилися, а витрати зменшилися на/u,
         savedLess: /Заощадження зменшилися на .* Доходи не змінилися, а витрати зросли на/u,
         comparison: ' порівняно з тим самим періодом минулого місяця',
-        net: 'Заощадження', spending: 'Початкові витрати', actual: 'Фактичні заощадження',
+        net: 'Заощадження', spending: 'Початкові витрати в категорії', actual: 'Фактичні заощадження',
         outcome: /^Ви заощадили б на (.+) більше\. Загалом заощадження становили б (.+)\.$/u,
-        condition: 'решта без змін', history: 'доходи мінус витрати'
+        condition: 'решта без змін', history: 'доходи мінус витрати', exclusion: 'Без урахування гіпотетичного скорочення витрат.'
     },
     [LanguageEnum.DE]: {
         savedMore: /Ersparnisse stiegen um .* Die Einnahmen blieben gleich und die Ausgaben sanken um/u,
         savedLess: /Ersparnisse sanken um .* Die Einnahmen blieben gleich und die Ausgaben stiegen um/u,
         comparison: ' im Vergleich zum gleichen Zeitraum im Vormonat',
-        net: 'Ersparnisse', spending: 'Ursprüngliche Ausgaben', actual: 'Tatsächliche Ersparnisse',
+        net: 'Ersparnisse', spending: 'Ursprüngliche Kategorieausgaben', actual: 'Tatsächliche Ersparnisse',
         outcome: /^Du würdest (.+) mehr sparen\. Deine Ersparnisse lägen dann bei (.+)\.$/u,
-        condition: 'alles andere bleibt gleich', history: 'Einnahmen minus Ausgaben'
+        condition: 'alles andere bleibt gleich', history: 'Einnahmen minus Ausgaben', exclusion: 'Die hypothetische Kürzung ist nicht eingerechnet.'
     },
     [LanguageEnum.FR]: {
         savedMore: /épargne a augmenté de .* Vos revenus sont restés stables et vos dépenses ont baissé de/u,
         savedLess: /épargne a baissé de .* Vos revenus sont restés stables et vos dépenses ont augmenté de/u,
         comparison: ' par rapport à la même période du mois dernier',
-        net: 'Épargne', spending: 'Dépenses initiales', actual: 'Épargne réelle',
+        net: 'Épargne', spending: 'Dépenses initiales de la catégorie', actual: 'Épargne réelle',
         outcome: /^Vous économiseriez (.+) de plus, ce qui porterait votre épargne à (.+)\.$/u,
-        condition: 'sans autre changement', history: 'revenus moins dépenses'
+        condition: 'sans autre changement', history: 'revenus moins dépenses', exclusion: 'La réduction hypothétique est exclue.'
     },
     [LanguageEnum.ES]: {
         savedMore: /ahorro aumentó en .* Tus ingresos no cambiaron y tus gastos disminuyeron en/u,
         savedLess: /ahorro disminuyó en .* Tus ingresos no cambiaron y tus gastos aumentaron en/u,
         comparison: ' respecto al mismo periodo del mes pasado',
-        net: 'Ahorros', spending: 'Gasto original', actual: 'Ahorro real',
+        net: 'Ahorros', spending: 'Gasto original en la categoría', actual: 'Ahorro real',
         outcome: /^Ahorrarías (.+) más y tu ahorro neto sería de (.+)\.$/u,
-        condition: 'sin otros cambios', history: 'ingresos menos gastos'
+        condition: 'sin otros cambios', history: 'ingresos menos gastos', exclusion: 'Se excluye el recorte hipotético.'
     }
 } satisfies Record<LanguageEnum, Record<string, string | RegExp>>;
 
@@ -190,7 +190,8 @@ export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, te
             break;
         case 'history': {
             verifySource(FinanceChatToolEnum.SPENDING_TREND, ['2026-01-01..2026-06-15'], [], FinanceInsightKindEnum.HISTORY);
-            ok(text.startsWith(`${copy.actual} (${copy.history})\n${compactDates.formatRange(noon('2026-01-01'), noon('2026-06-15'))} · EUR\n`));
+            const summary = `${copy.actual} (${copy.history})\n${compactDates.formatRange(noon('2026-01-01'), noon('2026-06-15'))} · EUR${isDefined(item.after) ? `\n${copy.exclusion}` : ''}`;
+            ok(text.startsWith(`${summary}\n`));
             const monthFormat = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' });
             const points = [1627.02, 1627.02, 1307.02, 924.02, 145.02, 1724.02].map((net, index) => {
                 const partial = index === 5;
@@ -202,7 +203,7 @@ export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, te
             });
 
             verifyAmounts(text, points.map(point => point.formatted));
-            deepStrictEqual(sources[0].visual, { kind: FinanceChatVisualKindEnum.SAVINGS, symbol: '€', points });
+            deepStrictEqual(sources[0].visual, { kind: FinanceChatVisualKindEnum.SAVINGS, symbol: '€', summary, points });
             break;
         }
         case 'identity':
