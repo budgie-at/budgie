@@ -40,6 +40,7 @@ describe('SPENDING_SUMMARY tool', () => {
 
             expect(toFieldRecord(result.summary)).toEqual({ kind: 'expense', total: '€170.00' });
             expect(result.topCategoryShare).toBeCloseTo(130 / 170);
+            expect(result.visual).toMatchObject({ total: 170_000_000 });
             expect(result.rows.map(toFieldRecord)).toEqual([
                 { name: 'Food', amount: '€130.00' },
                 { name: 'Transport', amount: '€40.00' }
@@ -81,6 +82,7 @@ describe('SPENDING_SUMMARY tool', () => {
             expect(unmatched.summary).toEqual([]);
             expect(unmatched.rows).toEqual([]);
             expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Uncategorized', amount: '€3,000.00' }]);
+            expect(result.visual).toMatchObject({ total: 3_000_000_000, rows: [{ title: 'Uncategorized', amount: 3_000_000_000 }] });
         }).pipe(Effect.provide(toolLayer))
     );
 
@@ -125,6 +127,7 @@ describe('SPENDING_SUMMARY tool', () => {
             expect(toFieldRecord(result.summary)['total']).toBe('€120.00');
             expect(result.rows.map(toFieldRecord)).toEqual([{ name: 'Silpo', amount: '€120.00' }]);
             expect(result.resolvedNames).toEqual(['Silpo']);
+            expect(result.visual).toBeNull();
             expect(byCategory).toEqual(result);
         }).pipe(Effect.provide(toolLayer))
     );
@@ -251,6 +254,7 @@ describe('SPENDING_SUMMARY tool', () => {
             expect(result.resolvedNames).toEqual([]);
             expect(toFieldRecord(result.summary)).toMatchObject({ group_by: 'MERCHANT', total: '€150.00' });
             expect(result.rows.map(row => toFieldRecord(row)['name'])).toEqual(['Silpo', 'Silpo Express']);
+            expect(result.visual).toMatchObject({ total: 150_000_000 });
         }).pipe(Effect.provide(toolLayer))
     );
 

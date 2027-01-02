@@ -227,6 +227,42 @@ describe('Savings evidence and follow-ups', () => {
         }).pipe(Effect.provide(serviceLayer))
     );
 
+    it.effect('keeps a single category available on demand and distinguishes no activity from zero spending', () =>
+        Effect.gen(function* () {
+            const { euroAccount } = yield* seedEuroHryvniaAccounts();
+            const category = yield* seed.category('Food');
+
+            yield* spend(euroAccount.id, 12, 'Lunch', juneAt(8), { categoryId: category.id });
+
+            const ordinary = yield* ask('What did I spend the most on this month?', today);
+            const direct = yield* ask('Show my spending by category this month in a table', today);
+            const followUp = yield* ask('Put that in a table', today, [{
+                question: 'What did I spend the most on this month?',
+                tableSnapshot: { source: ordinary.sources[0], today, baseCurrency: 'EUR' }
+            }]);
+
+            expect(ordinary.sources[0].table).toBeUndefined();
+            expect(direct.text).toBe('Spending by category · EUR\nIncludes future-dated entries.');
+            expect(direct.sources).toMatchObject([{
+                table: true,
+                visual: {
+                    kind: FinanceChatVisualKindEnum.AMOUNTS,
+                    total: convertToMicroUnits(12),
+                    rows: [{ title: 'Food', amount: convertToMicroUnits(12), limit: null }]
+                }
+            }]);
+            expect(followUp).toEqual(direct);
+
+            const empty = yield* ask('Show my spending by category last month in a table', today);
+            const bills = yield* ask('Show my upcoming bills in a table', today);
+
+            expect(empty.text).toBe('May 1, 2026 – May 31, 2026\nNo matching transactions.');
+            expect(empty.sources).toMatchObject([{ visual: null, resolvedPeriod: '2026-05-01..2026-05-31' }]);
+            expect(bills.text).toBe('No recurring bills are expected in the next 14 days.');
+            expect(bills.sources).toMatchObject([{ visual: null }]);
+        }).pipe(Effect.provide(serviceLayer))
+    );
+
     it.effect('keeps the Statistics month-end cutoff and discloses future entries in monthly tables', () =>
         Effect.gen(function* () {
             const { euroAccount } = yield* seedEuroHryvniaAccounts();
@@ -237,8 +273,7 @@ describe('Savings evidence and follow-ups', () => {
             const monthly = yield* ask('Monthly spending in a table', today);
             const chart = yield* ask('Show my spending by month.', today);
 
-            expect(monthly.text).toContain('including future entries through month-end');
-            expect(monthly.text).toContain(dates.formatRange(new Date(2026, 4, 1, 12), juneAt(30)));
+            expect(monthly.text).toBe('Monthly income and spending · EUR\nIncludes future-dated entries.');
             expect(monthly.sources[0].visual).toEqual(chart.sources[0].visual);
             expect(monthly.sources).toMatchObject([{
                 tool: FinanceChatToolEnum.SPENDING_TREND,

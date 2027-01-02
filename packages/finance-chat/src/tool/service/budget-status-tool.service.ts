@@ -1,5 +1,5 @@
 import { BudgetPaceStatusEnum, getInclusiveEnd } from '@budgie/budget';
-import { CategoryRepository } from '@budgie/contracts';
+import { CategoryRepository, LanguageEnum } from '@budgie/contracts';
 import * as Context from 'effect/Context';
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
@@ -27,13 +27,19 @@ import { FinanceToolContextService } from './finance-tool-context.service';
 
 import type { FinanceToolResultInterface } from '../../engine/interface/finance-tool-result.interface';
 import type { BudgetCategoryProjectionInterface, BudgetProjectionScopeInterface } from '@budgie/budget';
-import type { LanguageEnum } from '@budgie/contracts';
 
 export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budgie/finance-chat/BudgetStatusTool', {
     make: Effect.gen(function* () {
         const budgetStatusQuery = yield* FinanceBudgetStatusQuery;
         const categoryRepository = yield* CategoryRepository;
         const toolContextService = yield* FinanceToolContextService;
+        const otherTitle = {
+            [LanguageEnum.EN]: 'Other',
+            [LanguageEnum.UK]: 'Інше',
+            [LanguageEnum.DE]: 'Sonstiges',
+            [LanguageEnum.FR]: 'Autres',
+            [LanguageEnum.ES]: 'Otros'
+        } satisfies Record<LanguageEnum, string>;
         const maxCandidates = 3;
         const argumentsSchema = Schema.Struct({
             budget: Schema.optionalKey(Schema.String.annotate({ description: FINANCE_TOOL_ARGUMENT.BUDGET }))
@@ -161,6 +167,9 @@ export class BudgetStatusTool extends Context.Service<BudgetStatusTool>()('@budg
                         kind: FinanceChatVisualKindEnum.AMOUNTS,
                         symbol,
                         ...(budget.instrumentId === context.instrumentId && { currencyCode: context.currencyCode }),
+                        ...(!isDefined(category) && {
+                            other: { title: otherTitle[context.language], amount: projection.other.spent, limit: projection.other.limit }
+                        }),
                         rows: shownScopes.map(item => ({ title: item.title, amount: item.scope.spent, limit: item.scope.limit }))
                     }
                 };

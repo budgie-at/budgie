@@ -54,6 +54,7 @@ describe('BUDGET_STATUS tool', () => {
             ]);
             expect(result.visual).toMatchObject({
                 currencyCode: 'EUR',
+                other: { title: 'Other', amount: 40_000_000, limit: 0 },
                 rows: [
                     { title: 'Test budget', amount: 170_000_000, limit: 1_000_000_000 },
                     { title: 'Food', amount: 130_000_000, limit: 400_000_000 }
@@ -93,6 +94,7 @@ describe('BUDGET_STATUS tool', () => {
             expect(category.resolvedNames).toEqual(['Test budget', 'Food']);
             expect(toFieldRecord(category.summary)).toMatchObject({ left: '€270.00', limit: '€400.00' });
             expect(category.visual).toMatchObject({ rows: [{ title: 'Food' }] });
+            expect(category.visual).not.toHaveProperty('other');
             expect(category.note).toBeNull();
             expect(missing.note).toBe('BUDGET_OR_CATEGORY_NOT_FOUND');
         }).pipe(Effect.provide(toolLayer))

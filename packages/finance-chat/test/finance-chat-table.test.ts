@@ -1,5 +1,5 @@
 import { BudgetPaceStatusEnum } from '@budgie/budget';
-import { LanguageEnum } from '@budgie/contracts';
+import { LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
 import { expect, layer } from '@effect/vitest';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
@@ -14,6 +14,8 @@ import { FinanceInsightKindEnum } from '../src/engine/enum/finance-insight-kind.
 import { FinancePeriodEnum } from '../src/engine/enum/finance-period.enum';
 import { makeFinanceToolDefinition } from '../src/engine/utils/make-finance-tool-definition.util';
 import { resolveFinanceTableRequest } from '../src/engine/utils/resolve-finance-table-request.util';
+
+import { FinanceGroupByEnum } from '../src/tool/enum/finance-group-by.enum';
 
 import { ASK_INPUT, makeScriptedModel, makeSource, runAsk } from './harness/finance-chat-harness';
 import { makeResult, makeSpendingTool } from './harness/finance-tool-fixture';
@@ -92,6 +94,7 @@ layer(TestDbLayer)('Finance chat tables', it => {
                     budgetPace: BudgetPaceStatusEnum.ON_TRACK,
                     summary: [{ key: 'spent', value: '£25.00' }, { key: 'limit', value: '£50.00' }, { key: 'left', value: '£25.00' }],
                     periods: [period],
+                    resolvedNames: ['Home', 'Food'],
                     visual: budget
                 }))
             );
@@ -101,22 +104,23 @@ layer(TestDbLayer)('Finance chat tables', it => {
             expect(events.at(-1)).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ visual: budget, table: true }] });
             const snapshot = events.at(1);
 
-            expect(snapshot).toMatchObject({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: expect.stringMatching(/^Budget\n.+ · £$/u) });
+            expect(snapshot).toMatchObject({ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: 'Category budget · Home · Food · £' });
         })
     );
 
     it.effect.each([
-        { question: 'As a table', title: 'Budget total and categories with limits' },
-        { question: 'У таблиці', title: 'Загальний бюджет і категорії з лімітами' },
-        { question: 'Als Tabelle', title: 'Gesamtbudget und Kategorien mit Limits' },
-        { question: 'Dans un tableau', title: 'Budget total et catégories avec plafond' },
-        { question: 'En una tabla', title: 'Presupuesto total y categorías con límite' }
+        { question: 'As a table', title: 'Budget' },
+        { question: 'У таблиці', title: 'Бюджет' },
+        { question: 'Als Tabelle', title: 'Budget' },
+        { question: 'Dans un tableau', title: 'Budget' },
+        { question: 'En una tabla', title: 'Presupuesto' }
     ])('distinguishes category limits from the entire budget for %s', ({ question, title }) =>
         Effect.gen(function* () {
             const scripted = makeScriptedModel(() => Stream.empty);
             const budget = {
                 kind: FinanceChatVisualKindEnum.AMOUNTS,
                 symbol: '$',
+                other: { title: 'Other', amount: 400_000_000, limit: 400_000_000 },
                 rows: [
                     { title: 'Home', amount: 1_000_000_000, limit: 3_200_000_000 },
                     { title: 'Food', amount: 600_000_000, limit: 2_800_000_000 }
@@ -127,7 +131,7 @@ layer(TestDbLayer)('Finance chat tables', it => {
                 const snapshot = {
                     ...tableSnapshot,
                     baseCurrency: 'USD',
-                    source: { ...source, tool: FinanceChatToolEnum.BUDGET_STATUS, visual: data }
+                    source: { ...source, tool: FinanceChatToolEnum.BUDGET_STATUS, resolvedNames: ['Home'], visual: data }
                 };
                 const events = yield* runAsk(scripted, [], {
                     ...ask(question, [{ ...last, tableSnapshot: snapshot }]),
@@ -138,8 +142,7 @@ layer(TestDbLayer)('Finance chat tables', it => {
 
                 expect(answer).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ visual: data, table: true }] });
                 if (answer?.type === FinanceChatEventEnum.ANSWER_DONE) {
-                    expect(answer.text.split('\n').at(1)).toBe(title);
-                    expect(answer.text.endsWith(` · ${unit}`)).toBe(true);
+                    expect(answer.text).toBe(`${title} · Home · ${unit}`);
                 }
             }
             expect(scripted.requests).toEqual([]);
@@ -199,6 +202,23 @@ layer(TestDbLayer)('Finance chat tables', it => {
             expect(scripted.requests).toEqual([]);
             expect(events).toHaveLength(1);
             expect(events[0]).toMatchObject({ type: FinanceChatEventEnum.ANSWER_DONE, sources: [{ ...source, table: true }] });
+        })
+    );
+
+    it.effect.each([
+        { groupBy: FinanceGroupByEnum.MERCHANT, kind: SpendingKindEnum.INCOME, title: 'Income by merchant' },
+        { groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.INCOME, title: 'Income by category' },
+        { groupBy: FinanceGroupByEnum.MERCHANT, kind: SpendingKindEnum.EXPENSE, title: 'Spending by merchant' },
+        { groupBy: FinanceGroupByEnum.CATEGORY, kind: SpendingKindEnum.EXPENSE, title: 'Spending by category' }
+    ])('labels completed periods from the source scope for %s', ({ groupBy, kind, title }) =>
+        Effect.gen(function* () {
+            const scripted = makeScriptedModel(() => Stream.empty);
+            const spendingScope = { groupBy, kind, monthStart: '2025-11-01', filter: null, categoryId: null, tagId: null, accountId: null };
+            const today = '2025-12-01';
+            const snapshot = { ...tableSnapshot, today, source: { tool: source.tool, resolvedNames: [], resolvedPeriod: source.resolvedPeriod, periods: [period], visual, spendingScope } };
+            const events = yield* runAsk(scripted, [], { ...ask('As a table', [{ ...last, tableSnapshot: snapshot }]), today });
+
+            expect(events).toMatchObject([{ type: FinanceChatEventEnum.ANSWER_DONE, text: `${title} · EUR`, sources: [{ table: true }] }]);
         })
     );
 

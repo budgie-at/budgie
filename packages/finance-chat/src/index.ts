@@ -18,6 +18,7 @@ export type { FinanceChatMessage } from './conversation/type/finance-chat-messag
 export { FinanceChatEventEnum } from './engine/enum/finance-chat-event.enum';
 export { FinanceChatToolEnum } from './engine/enum/finance-chat-tool.enum';
 export { FinanceInsightKindEnum } from './engine/enum/finance-insight-kind.enum';
+export { FinanceGroupByEnum } from './tool/enum/finance-group-by.enum';
 export { FinanceChatVisualKindEnum } from './engine/enum/finance-chat-visual-kind.enum';
 
 export { ChatContextExceededError } from './engine/error/chat-context-exceeded.error';

@@ -1,9 +1,9 @@
 import { LanguageEnum } from '@budgie/contracts';
 
 export const FINANCE_TABLE_CLARIFICATION = {
-    [LanguageEnum.EN]: 'I don’t have verified rows for that table. Ask for spending by category, your budget, upcoming bills or six months of savings.',
-    [LanguageEnum.UK]: 'Для цієї таблиці немає перевірених даних. Запитайте про витрати за категоріями, бюджет, найближчі рахунки або заощадження за шість місяців.',
-    [LanguageEnum.DE]: 'Für diese Tabelle fehlen bestätigte Daten. Frag nach Ausgaben je Kategorie, deinem Budget, fälligen Rechnungen oder sechs Monaten Ersparnissen.',
-    [LanguageEnum.FR]: 'Je n’ai pas de données vérifiées pour ce tableau. Demandez les dépenses par catégorie, le budget, les factures à venir ou six mois d’épargne.',
-    [LanguageEnum.ES]: 'No tengo datos verificados para esa tabla. Pregunta por gastos por categoría, tu presupuesto, próximas facturas o los ahorros de seis meses.'
+    [LanguageEnum.EN]: 'What would you like in a table? I can show spending by category or month, your budget, upcoming bills or savings for the last six months.',
+    [LanguageEnum.UK]: 'Що показати в таблиці? Можу показати витрати за категоріями або місяцями, бюджет, найближчі рахунки чи заощадження за останні шість місяців.',
+    [LanguageEnum.DE]: 'Was möchtest du als Tabelle sehen? Ich kann Ausgaben nach Kategorie oder Monat, dein Budget, fällige Rechnungen oder deine Ersparnisse der letzten sechs Monate zeigen.',
+    [LanguageEnum.FR]: 'Que souhaitez-vous voir dans un tableau ? Je peux afficher vos dépenses par catégorie ou par mois, votre budget, vos factures à venir ou votre épargne des six derniers mois.',
+    [LanguageEnum.ES]: '¿Qué quieres ver en una tabla? Puedo mostrar tus gastos por categoría o por mes, tu presupuesto, tus próximas facturas o tus ahorros de los últimos seis meses.'
 } satisfies Record<LanguageEnum, string>;

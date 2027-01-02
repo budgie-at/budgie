@@ -1,8 +1,9 @@
-import { LanguageEnum } from '@budgie/contracts';
+import { LanguageEnum, SpendingKindEnum } from '@budgie/contracts';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString } from '@rnw-community/shared';
 
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
+import { formatFinanceDay } from '../../tool/utils/format-finance-day.util';
 import { FINANCE_TABLE_CLARIFICATION } from '../constant/finance-table-clarification.constant';
 import { FinanceChatEventEnum } from '../enum/finance-chat-event.enum';
 import { FinanceChatToolEnum } from '../enum/finance-chat-tool.enum';
@@ -14,14 +15,43 @@ import type { FinanceChatEvent } from '../interface/finance-chat-event.type';
 import type { FinanceChatSourceInterface } from '../interface/finance-chat-source.interface';
 
 const LABELS = {
-    [LanguageEnum.EN]: { previous: 'From the previous answer', budget: 'Budget', budgetLimits: 'Budget total and categories with limits', bills: 'Bills due in the next 14 days', monthly: 'Monthly spending including future entries through month-end', breakdown: 'Breakdown', category: 'By category', merchant: 'By merchant' },
-    [LanguageEnum.UK]: { previous: 'З попередньої відповіді', budget: 'Бюджет', budgetLimits: 'Загальний бюджет і категорії з лімітами', bills: 'Рахунки на найближчі 14 днів', monthly: 'Витрати за місяцями з майбутніми записами до кінця місяця', breakdown: 'Розподіл', category: 'За категоріями', merchant: 'За продавцями' },
-    [LanguageEnum.DE]: { previous: 'Aus der vorherigen Antwort', budget: 'Budget', budgetLimits: 'Gesamtbudget und Kategorien mit Limits', bills: 'Fällige Rechnungen der nächsten 14 Tage', monthly: 'Monatliche Ausgaben inklusive künftiger Buchungen bis Monatsende', breakdown: 'Aufschlüsselung', category: 'Nach Kategorie', merchant: 'Nach Händler' },
-    [LanguageEnum.FR]: { previous: 'D’après la réponse précédente', budget: 'Budget', budgetLimits: 'Budget total et catégories avec plafond', bills: 'Factures à régler dans les 14 prochains jours', monthly: 'Dépenses mensuelles, opérations futures incluses jusqu’à la fin du mois', breakdown: 'Répartition', category: 'Par catégorie', merchant: 'Par commerce' },
-    [LanguageEnum.ES]: { previous: 'De la respuesta anterior', budget: 'Presupuesto', budgetLimits: 'Presupuesto total y categorías con límite', bills: 'Facturas de los próximos 14 días', monthly: 'Gastos mensuales con los movimientos futuros hasta fin de mes', breakdown: 'Desglose', category: 'Por categoría', merchant: 'Por comercio' }
+    [LanguageEnum.EN]: {
+        budget: 'Budget', categoryBudget: 'Category budget', bills: 'Bills due in the next 14 days',
+        monthly: 'Monthly spending', monthlyBoth: 'Monthly income and spending', future: 'Includes future-dated entries.',
+        breakdown: 'Breakdown', category: 'Spending by category', merchant: 'Spending by merchant',
+        categoryIncome: 'Income by category', merchantIncome: 'Income by merchant'
+    },
+    [LanguageEnum.UK]: {
+        budget: 'Бюджет', categoryBudget: 'Бюджет категорії', bills: 'Рахунки на найближчі 14 днів',
+        monthly: 'Витрати за місяцями', monthlyBoth: 'Доходи й витрати за місяцями', future: 'Враховано записи з майбутніми датами.',
+        breakdown: 'Розподіл', category: 'Витрати за категоріями', merchant: 'Витрати за продавцями',
+        categoryIncome: 'Доходи за категоріями', merchantIncome: 'Доходи за продавцями'
+    },
+    [LanguageEnum.DE]: {
+        budget: 'Budget', categoryBudget: 'Kategoriebudget', bills: 'Fällige Rechnungen der nächsten 14 Tage',
+        monthly: 'Monatliche Ausgaben', monthlyBoth: 'Monatliche Einnahmen und Ausgaben', future: 'Künftige Buchungen sind enthalten.',
+        breakdown: 'Aufschlüsselung', category: 'Ausgaben nach Kategorie', merchant: 'Ausgaben nach Händler',
+        categoryIncome: 'Einnahmen nach Kategorie', merchantIncome: 'Einnahmen nach Händler'
+    },
+    [LanguageEnum.FR]: {
+        budget: 'Budget', categoryBudget: 'Budget de la catégorie', bills: 'Factures à régler dans les 14 prochains jours',
+        monthly: 'Dépenses par mois', monthlyBoth: 'Revenus et dépenses par mois', future: 'Les opérations à venir sont incluses.',
+        breakdown: 'Répartition', category: 'Dépenses par catégorie', merchant: 'Dépenses par commerce',
+        categoryIncome: 'Revenus par catégorie', merchantIncome: 'Revenus par commerce'
+    },
+    [LanguageEnum.ES]: {
+        budget: 'Presupuesto', categoryBudget: 'Presupuesto de la categoría', bills: 'Facturas de los próximos 14 días',
+        monthly: 'Gastos por mes', monthlyBoth: 'Ingresos y gastos por mes', future: 'Incluye movimientos con fecha futura.',
+        breakdown: 'Desglose', category: 'Gastos por categoría', merchant: 'Gastos por comercio',
+        categoryIncome: 'Ingresos por categoría', merchantIncome: 'Ingresos por comercio'
+    }
 } satisfies Record<LanguageEnum, Record<string, string>>;
 
-const heading = (source: FinanceChatSourceInterface, language: LanguageEnum, currency: string) => {
+const heading = (
+    source: FinanceChatSourceInterface,
+    language: LanguageEnum,
+    { today, baseCurrency }: Pick<FinanceChatAskInterface, 'today' | 'baseCurrency'>
+) => {
     const { tool, visual, periods, insightKind } = source;
     const labels = LABELS[language];
 
@@ -40,7 +70,7 @@ const heading = (source: FinanceChatSourceInterface, language: LanguageEnum, cur
     }
 
     if (visual.kind === FinanceChatVisualKindEnum.AMOUNTS && tool === FinanceChatToolEnum.RECURRING_CHARGES) {
-        return isNotEmptyArray(visual.rows) ? `${labels.bills} · ${currency}` : null;
+        return isNotEmptyArray(visual.rows) ? `${labels.bills} · ${baseCurrency}` : null;
     }
 
     const period = periods.at(0);
@@ -49,14 +79,11 @@ const heading = (source: FinanceChatSourceInterface, language: LanguageEnum, cur
         return null;
     }
 
-    const dates = new Intl.DateTimeFormat(language, { year: 'numeric', month: 'short', day: 'numeric' });
-    const window = 'formatRange' in Intl.DateTimeFormat.prototype
-        ? dates.formatRange(period.from, period.to)
-        : `${dates.format(period.from)} – ${dates.format(period.to)}`;
+    const future = formatFinanceDay(period.to) > today ? `\n${labels.future}` : '';
 
     if (visual.kind === FinanceChatVisualKindEnum.MONTHS) {
         return tool === FinanceChatToolEnum.SPENDING_TREND && isNotEmptyArray(visual.months)
-            ? `${labels.monthly}\n${window} · ${currency}`
+            ? `${visual.showIncome ? labels.monthlyBoth : labels.monthly} · ${baseCurrency}${future}`
             : null;
     }
 
@@ -65,29 +92,29 @@ const heading = (source: FinanceChatSourceInterface, language: LanguageEnum, cur
     }
 
     if (tool === FinanceChatToolEnum.BUDGET_STATUS) {
-        const title = visual.rows.length > 1 ? labels.budgetLimits : labels.budget;
+        const title = source.resolvedNames.length > 1 ? labels.categoryBudget : labels.budget;
 
-        return `${title}\n${window} · ${visual.currencyCode ?? visual.symbol}`;
+        return [title, ...source.resolvedNames, visual.currencyCode ?? visual.symbol].join(' · ');
     }
 
     if (tool !== FinanceChatToolEnum.SPENDING_SUMMARY) {
         return null;
     }
 
+    const income = source.spendingScope?.kind === SpendingKindEnum.INCOME;
     const groups = new Map<FinanceGroupByEnum, string>([
-        [FinanceGroupByEnum.CATEGORY, labels.category],
-        [FinanceGroupByEnum.MERCHANT, labels.merchant]
+        [FinanceGroupByEnum.CATEGORY, income ? labels.categoryIncome : labels.category],
+        [FinanceGroupByEnum.MERCHANT, income ? labels.merchantIncome : labels.merchant]
     ]);
     const title = isDefined(source.spendingScope) ? groups.get(source.spendingScope.groupBy) : null;
 
-    return `${title ?? labels.breakdown}\n${window} · ${currency}`;
+    return `${title ?? labels.breakdown} · ${baseCurrency}${future}`;
 };
 
 export const formatFinanceTable = (
     source: FinanceChatSourceInterface | undefined,
     language: LanguageEnum,
-    input: Pick<FinanceChatAskInterface, 'today' | 'baseCurrency' | 'baseCurrencySymbol'>,
-    previous: boolean
+    input: Pick<FinanceChatAskInterface, 'today' | 'baseCurrency' | 'baseCurrencySymbol'>
 ): FinanceChatEvent => {
     const invalid = { type: FinanceChatEventEnum.ANSWER_DONE, text: FINANCE_TABLE_CLARIFICATION[language], sources: [] } as const;
 
@@ -96,9 +123,9 @@ export const formatFinanceTable = (
         return invalid;
     }
 
-    const summary = heading(source, language, input.baseCurrency);
+    const summary = heading(source, language, input);
 
     return isNotEmptyString(summary)
-        ? { type: FinanceChatEventEnum.ANSWER_DONE, text: previous ? `${LABELS[language].previous}\n${summary}` : summary, sources: [{ ...source, table: true }] }
+        ? { type: FinanceChatEventEnum.ANSWER_DONE, text: summary, sources: [{ ...source, table: true }] }
         : invalid;
 };

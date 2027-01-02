@@ -117,7 +117,7 @@ export const resolveFinanceTableRequest = (
             const snapshot = input.history.at(-1)?.tableSnapshot;
             const source = snapshot?.today === input.today && snapshot.baseCurrency === input.baseCurrency ? snapshot.source : undefined;
 
-            return formatFinanceTable(source, language, input, true);
+            return formatFinanceTable(source, language, input);
         }
 
         const subject = question.replace(patterns.prefix, '').replace(patterns.suffix, '').trim();

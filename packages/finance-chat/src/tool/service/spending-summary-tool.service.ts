@@ -404,10 +404,11 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
                     resolvedNames: [filter].filter(isDefined),
                     note: isNotEmptyArray(groups) ? null : FINANCE_TOOL_NOTE.NO_DATA,
                     visual:
-                        sortedGroups.length > 1
+                        sortedGroups.length > 1 || (groupBy === FinanceGroupByEnum.CATEGORY && isNotEmptyArray(sortedGroups))
                             ? {
                                   kind: FinanceChatVisualKindEnum.AMOUNTS,
                                   symbol: context.symbol,
+                                  total,
                                   rows: sortedGroups.map(group => ({ title: group.title, amount: group.amount, limit: null }))
                               }
                             : null

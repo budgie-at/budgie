@@ -13,6 +13,7 @@ import * as Stream from 'effect/Stream';
 
 import { isDefined, isNotEmptyArray, isNotEmptyString, isString } from '@rnw-community/shared';
 
+import { FINANCE_TOOL_NOTE } from '../../tool/constant/finance-tool-text.constant';
 import { UNVALUED_ACCOUNTS_RESULT } from '../../tool/constant/unvalued-accounts-result.constant';
 import { FinanceGroupByEnum } from '../../tool/enum/finance-group-by.enum';
 import { formatFinanceResult } from '../../tool/utils/format-finance-result.util';
@@ -390,11 +391,13 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
             return answerEvents(tool, result, answer);
         };
 
-        const asTable = (
-            events: readonly FinanceChatEvent[],
-            language: LanguageEnum,
+        const tableEvents = (
+            lookup: FinanceDirectLookupInterface,
+            result: FinanceToolResultInterface,
             input: FinanceChatAskInterface
         ): readonly FinanceChatEvent[] => {
+            const { language, tool, parameters } = lookup;
+            const events = directEvents(lookup, result);
             const answer = events.at(-1);
 
             if (answer?.type === FinanceChatEventEnum.ANSWER_FALLBACK) {
@@ -405,7 +408,19 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                 return events;
             }
 
-            const table = formatFinanceTable(answer.sources.at(0), language, input, false);
+            if (!isDefined(result.visual)) {
+                if (result.note === FINANCE_TOOL_NOTE.NO_DATA || result.note === FINANCE_TOOL_NOTE.UNMATCHED_FILTER ||
+                    result.note === FINANCE_TOOL_NOTE.AMBIGUOUS_NAME) {
+                    return answerEvents(tool, result, formatFinanceResult(result, tool, language, parameters));
+                }
+
+                if (tool === FinanceChatToolEnum.RECURRING_CHARGES &&
+                    result.summary.some(field => field.key === 'due_count_next_14_days' && field.value === '0')) {
+                    return answerEvents(tool, result, formatFinanceStarterAnswer(tool, result, language));
+                }
+            }
+
+            const table = formatFinanceTable(answer.sources.at(0), language, input);
 
             return table.type === FinanceChatEventEnum.ANSWER_DONE && isNotEmptyArray(table.sources)
                 ? [{ type: FinanceChatEventEnum.TEXT_SNAPSHOT, text: table.text }, table]
@@ -434,11 +449,7 @@ export class FinanceChatService extends Context.Service<FinanceChatService>()('@
                     Stream.fromArrayEffect(
                         read.pipe(
                             Effect.provideService(FinanceQuestionLanguage, lookup.language),
-                            Effect.map(result => {
-                                const events = directEvents(lookup, result);
-
-                                return isDefined(table) ? asTable(events, lookup.language, table) : events;
-                            }),
+                            Effect.map(result => isDefined(table) ? tableEvents(lookup, result, table) : directEvents(lookup, result)),
                             Effect.catchTag('SchemaError', () => Effect.succeed([failure]))
                         )
                     )
