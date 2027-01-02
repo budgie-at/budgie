@@ -1,4 +1,6 @@
 import { endOfDay } from 'date-fns/endOfDay';
+import { isSameDay } from 'date-fns/isSameDay';
+import { isSameYear } from 'date-fns/isSameYear';
 
 import { isPositiveNumber } from '@rnw-community/shared';
 
@@ -20,7 +22,18 @@ export const makeFinanceInsight = (context: FinanceToolContextInterface, request
     const money = (amount: number) => formatMoney(context.formatPlanAmount(amount));
     const signed = (amount: number) => `${isPositiveNumber(amount) ? '+' : ''}${money(amount)}`;
     const title = (name: string) => Array.from(name.replaceAll(/[\p{Cc}\p{Cf}<>\s]+/gu, ' ').trim()).slice(0, 60).join('');
-    const range = ({ from, to }: Pick<ResolvedFinancePeriodInterface, 'from' | 'to'>) => `${formatDay(from)} – ${formatDay(to)}`;
+    const range = ({ from, to }: Pick<ResolvedFinancePeriodInterface, 'from' | 'to'>) => {
+        const dayAndMonth = { day: 'numeric', month: 'short' } as const;
+        const fullFormat = new Intl.DateTimeFormat(context.language, { ...dayAndMonth, year: 'numeric' });
+
+        if ('formatRange' in Intl.DateTimeFormat.prototype) {
+            return fullFormat.formatRange(from, to);
+        }
+
+        const startFormat = isSameYear(from, to) ? new Intl.DateTimeFormat(context.language, dayAndMonth) : fullFormat;
+
+        return isSameDay(from, to) ? fullFormat.format(to) : `${startFormat.format(from)} – ${fullFormat.format(to)}`;
+    };
     const notice = (insightText: string): FinanceToolResultInterface => ({ ...base, insightText });
     const answer = (
         insightText: string,

@@ -2,6 +2,8 @@ import { LanguageEnum, SpendingKindEnum, convertToMicroUnits } from '@budgie/con
 import { FinanceChatToolEnum, FinanceChatVisualKindEnum, FinanceInsightKindEnum } from '@budgie/finance-chat';
 import { deepStrictEqual, ok } from 'node:assert/strict';
 
+import { isDefined } from '@rnw-community/shared';
+
 import { REPLAY_LABELS } from './finance-replay-cases';
 
 import type { ReplayCase } from './finance-replay-cases';
@@ -40,7 +42,9 @@ export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, te
     const { language } = item;
     const digits = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const dates = new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long', day: 'numeric' });
-    const date = (day: string) => dates.format(new Date(`${day}T12:00:00`));
+    const compactDates = new Intl.DateTimeFormat(language, { year: 'numeric', month: 'short', day: 'numeric' });
+    const noon = (day: string) => new Date(`${day}T12:00:00`);
+    const date = (day: string) => dates.format(noon(day));
     const money = (amount: number) => `€${digits.format(Math.abs(amount))}`;
     const signed = (amount: number) => `${amount < 0 ? '-' : amount > 0 ? '+' : ''}${money(amount)}`;
     const verifySource = (
@@ -58,7 +62,8 @@ export const scoreReplay = (item: Exclude<ReplayCase, { intent: 'handoff' }>, te
         let previousPosition = -1;
         deepStrictEqual(source.periods, periods.map(period => {
             const [from, to] = period.split('..');
-            const position = text.indexOf(`${date(from)} – ${date(to)}`);
+            const range = isDefined(kind) ? compactDates.formatRange(noon(from), noon(to)) : `${date(from)} – ${date(to)}`;
+            const position = text.indexOf(range);
             ok(position > previousPosition, period);
             previousPosition = position;
 

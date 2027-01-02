@@ -179,12 +179,26 @@ export class ComparePeriodsTool extends Context.Service<ComparePeriodsTool>()('@
             const direction = delta === 0
                 ? text('Savings stayed the same', 'Заощадження не змінилися', 'Ersparnisse unverändert', 'Épargne inchangée', 'El ahorro no cambió')
                 : changed;
-            const changes = text('Changes', 'Зміни', 'Änderungen', 'Variations', 'Cambios');
+            const incomeChange = text(
+                'Income change',
+                'Зміна доходів',
+                'Änderung der Einnahmen',
+                'Variation des revenus',
+                'Cambio en los ingresos'
+            );
+            const spendingChange = text(
+                'Spending change',
+                'Зміна витрат',
+                'Änderung der Ausgaben',
+                'Variation des dépenses',
+                'Cambio en los gastos'
+            );
             const lines = [
                 `${direction} · ${signed(delta)}`,
                 `${range(current)} · ${signed(actual.income - actual.expense)}`,
                 `${range(previous)} · ${signed(prior.income - prior.expense)}`,
-                `${changes} · ${labels.income} ${signed(income)} · ${labels.spent} ${signed(expense)}`
+                `${incomeChange} · ${signed(income)}`,
+                `${spendingChange} · ${signed(expense)}`
             ];
 
             if (differenceInCalendarDays(current.to, current.from) !== differenceInCalendarDays(previous.to, previous.from)) {

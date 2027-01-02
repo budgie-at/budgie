@@ -78,9 +78,9 @@ for (const [day, expectedNet, expectedChange, income] of [
                     insightScope: { kind: FinanceInsightKindEnum.CHANGE, from: '2026-03-01', to: date, today: date }
                 }]);
                 expect(answer.text).toContain(`Savings decreased · ${expectedChange}`);
-                expect(answer.text).toContain(`March ${day}, 2026 · ${expectedNet}`);
-                expect(answer.text).toContain('February 28, 2026 · +€150.00');
-                expect(answer.text).toContain(`Income ${income} · Spending +€75.00`);
+                expect(answer.text).toContain(`Mar 1 – ${day}, 2026 · ${expectedNet}\n`);
+                expect(answer.text).toContain('Feb 1 – 28, 2026 · +€150.00\n');
+                expect(answer.text).toContain(`\nIncome change · ${income}\nSpending change · +€75.00\n`);
                 expect(answer.text).toContain('Lunch · +€75.00');
                 expect(answer.text).toContain('different numbers of days');
             }).pipe(Effect.provide(serviceLayer))
@@ -98,9 +98,9 @@ describe('Savings on April 30', () => {
 
             expect(answer.sources[0].resolvedPeriod).toBe('2026-04-01..2026-04-30 vs 2026-03-01..2026-03-31');
             expect(answer.text).toContain('Savings decreased · -€115.00');
-            expect(answer.text).toContain('April 30, 2026 · -€65.00');
-            expect(answer.text).toContain('March 31, 2026 · +€50.00');
-            expect(answer.text).toContain('Income -€115.00 · Spending €0.00');
+            expect(answer.text).toContain('Apr 1 – 30, 2026 · -€65.00\n');
+            expect(answer.text).toContain('Mar 1 – 31, 2026 · +€50.00\n');
+            expect(answer.text).toContain('\nIncome change · -€115.00\nSpending change · €0.00');
         }).pipe(Effect.provide(serviceLayer))
     );
 });
@@ -168,7 +168,7 @@ describe('Savings evidence and follow-ups', () => {
 
             expect(answer.sources[0].insightKind).toBe(FinanceInsightKindEnum.NOTABLE);
             expect(answer.text).toContain('Savings decreased · -€50.00');
-            expect(answer.text).toContain('Income €0.00 · Spending +€50.00');
+            expect(answer.text).toContain('\nIncome change · €0.00\nSpending change · +€50.00\n');
             expect(answer.text).toContain('STARBUCKS #1234 · €50.00');
         }).pipe(Effect.provide(serviceLayer))
     );

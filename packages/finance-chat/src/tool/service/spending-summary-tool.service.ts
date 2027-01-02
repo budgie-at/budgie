@@ -265,7 +265,7 @@ export class SpendingSummaryTool extends Context.Service<SpendingSummaryTool>()(
             }
 
             const title = insight.title(category.title);
-            const heading = `${insight.range(date)} · ${title}`;
+            const heading = `${insight.range(date)}\n${title}`;
 
             if (!isPositiveNumber(selected.expense)) {
                 const none = text(

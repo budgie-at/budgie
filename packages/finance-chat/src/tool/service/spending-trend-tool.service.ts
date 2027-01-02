@@ -80,7 +80,7 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
                 'Épargne réelle (revenus moins dépenses)',
                 'Ahorro real (ingresos menos gastos)'
             );
-            const lines = [`${heading} · ${insight.range(period)} · ${context.currencyCode}`];
+            const lines = [heading, `${insight.range(period)} · ${context.currencyCode}`];
             const points = months.flatMap(({ month, totals }) => {
                 const partial = endOfMonth(month) > asOf;
                 const label = partial ? `${monthFormat.format(month)} (${monthToDate})` : monthFormat.format(month);
