@@ -69,6 +69,26 @@ inline bool is_unicode_space(uint32_t cp) {
            cp == 0x00a0u || cp == 0x2009u || cp == 0x202fu || cp == 0x3000u;
 }
 
+inline uint32_t greek_lower(uint32_t cp) {
+    if (cp >= 0x03d8 && cp <= 0x03ee && !(cp & 1)) return cp + 1;
+    static constexpr struct { uint32_t first, last; int offset; } ranges[] = {
+        {0x0370, 0x0370, 1}, {0x0372, 0x0372, 1}, {0x0376, 0x0376, 1}, {0x037f, 0x037f, 116},
+        {0x0386, 0x0386, 38}, {0x0388, 0x038a, 37}, {0x038c, 0x038c, 64}, {0x038e, 0x038f, 63},
+        {0x0391, 0x03a1, 32}, {0x03a3, 0x03ab, 32}, {0x03cf, 0x03cf, 8}, {0x03f4, 0x03f4, -60},
+        {0x03f7, 0x03f7, 1}, {0x03f9, 0x03f9, -7}, {0x03fa, 0x03fa, 1}, {0x03fd, 0x03ff, -130},
+        {0x1f08, 0x1f0f, -8}, {0x1f18, 0x1f1d, -8}, {0x1f28, 0x1f2f, -8}, {0x1f38, 0x1f3f, -8},
+        {0x1f48, 0x1f4d, -8}, {0x1f59, 0x1f59, -8}, {0x1f5b, 0x1f5b, -8}, {0x1f5d, 0x1f5d, -8},
+        {0x1f5f, 0x1f5f, -8}, {0x1f68, 0x1f6f, -8}, {0x1f88, 0x1f8f, -8}, {0x1f98, 0x1f9f, -8},
+        {0x1fa8, 0x1faf, -8}, {0x1fb8, 0x1fb9, -8}, {0x1fba, 0x1fbb, -74}, {0x1fbc, 0x1fbc, -9},
+        {0x1fc8, 0x1fcb, -86}, {0x1fcc, 0x1fcc, -9}, {0x1fd8, 0x1fd9, -8}, {0x1fda, 0x1fdb, -100},
+        {0x1fe8, 0x1fe9, -8}, {0x1fea, 0x1feb, -112}, {0x1fec, 0x1fec, -7}, {0x1ff8, 0x1ff9, -128},
+        {0x1ffa, 0x1ffb, -126}, {0x1ffc, 0x1ffc, -9}
+    };
+    for (auto range : ranges)
+        if (cp >= range.first && cp <= range.last) return cp + range.offset;
+    return cp;
+}
+
 inline std::string utf8_lower(std::string_view input, bool fold = false) {
     std::string out;
     out.reserve(input.size());
@@ -86,12 +106,26 @@ inline std::string utf8_lower(std::string_view input, bool fold = false) {
         } else if (cp == 0x0130u) {
             out.append("i\xcc\x87");
         } else if (((cp >= 0x0100 && cp <= 0x012f) || (cp >= 0x0132 && cp <= 0x0137) ||
-                    (cp >= 0x014a && cp <= 0x0177)) && !(cp & 1)) {
+                    (cp >= 0x014a && cp <= 0x0177) || (cp >= 0x0218 && cp <= 0x021b) ||
+                    (cp >= 0x1e00 && cp <= 0x1e95) || (cp >= 0x1ea0 && cp <= 0x1eff)) && !(cp & 1)) {
             utf8_append(out, cp + 1);
         } else if (((cp >= 0x0139 && cp <= 0x0148) || (cp >= 0x0179 && cp <= 0x017e)) && (cp & 1)) {
             utf8_append(out, cp + 1);
         } else if (cp == 0x0178u) {
             utf8_append(out, 0x00ffu);
+        } else if ((cp >= 0x0370 && cp <= 0x03ff) || (cp >= 0x1f00 && cp <= 0x1fff)) {
+            if (cp == 0x03a3 && !fold && pos > 2) {
+                auto cased = [](uint32_t c) {
+                    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= 0x00c0 && c <= 0x02af) ||
+                           (c >= 0x0370 && c <= 0x052f) || (c >= 0x1e00 && c <= 0x1fff);
+                };
+                size_t before = pos - 3, after = pos;
+                while (before && (input[before] & 0xc0) == 0x80) --before;
+                uint32_t previous, next;
+                if (utf8_next(input, before, previous) && cased(previous) &&
+                    (!utf8_next(input, after, next) || !cased(next))) cp = 0x03c2;
+            }
+            utf8_append(out, greek_lower(cp));
         } else if (cp >= 0x0410u && cp <= 0x042fu) {
             utf8_append(out, cp + 0x20u);
         } else if (cp >= 0x0400u && cp <= 0x040fu) {

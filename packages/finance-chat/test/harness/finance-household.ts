@@ -224,7 +224,7 @@ const seedEdges = Effect.fnUntraced(function* (clock: Date, missing: boolean, se
             "INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(59,'CREDIT',11,23670000,1001)"
         );
     }
-    for (const [index, title] of ['Straße', 'Strasse', 'L’Atelier', "L'Atelier", 'ŻÓŁĆ ŠŽ', 'żółć šž'].entries()) {
+    for (const [index, title] of ['ΑΘΉΝΑ ȘȚ Ẃ', 'αθήνα șț ẃ', 'Straße', 'Strasse', 'L’Atelier', "L'Atelier", 'ŻÓŁĆ ŠŽ', 'żółć šž'].entries()) {
         yield* Db.unsafeRead(
             "INSERT INTO transactions(id,type,title,operated_at,from_account_id,exchange_rate) VALUES(?,'EXPENSE',?,?,1,1)",
             [70 + index, title, now]
@@ -271,6 +271,7 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
     yield* seedEdges(clock, missing, seed);
     yield* Db.unsafeRead("UPDATE accounts SET sync_zone='shared:other' WHERE id=8");
     yield* Db.unsafeRead("INSERT INTO tags(id,title,title_search,sync_zone) VALUES(3,'Guest','guest','shared:other')");
+    yield* Db.unsafeRead("INSERT INTO categories(id,title,title_search,icon) VALUES(1005,'Décor','décor','Home')");
     if (seed === 1) {
         yield* Db.unsafeRead("UPDATE transaction_entries SET amount=300000000 WHERE transaction_id=52 AND type='FEE'");
         yield* Db.unsafeRead("INSERT INTO transaction_entries(transaction_id,type,account_id,amount,category_id) VALUES(57,'FEE',2,100000000,1001)");

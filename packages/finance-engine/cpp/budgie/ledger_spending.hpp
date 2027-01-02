@@ -2,6 +2,25 @@
 #include "budgie/ledger_household.hpp"
 
 namespace budgie::ledger {
+inline bool latin_word(const string &word) {
+    static constexpr std::pair<uint32_t, uint32_t> ranges[] = {
+        {0x41, 0x5a},      {0x61, 0x7a},       {0xaa, 0xaa},       {0xba, 0xba},       {0xc0, 0xd6},
+        {0xd8, 0xf6},      {0xf8, 0x2b8},      {0x2e0, 0x2e4},     {0x1d00, 0x1d25},   {0x1d2c, 0x1d5c},
+        {0x1d62, 0x1d65},  {0x1d6b, 0x1d77},   {0x1d79, 0x1dbe},   {0x1e00, 0x1eff},   {0x2071, 0x2071},
+        {0x207f, 0x207f},  {0x2090, 0x209c},   {0x212a, 0x212b},   {0x2132, 0x2132},   {0x214e, 0x214e},
+        {0x2160, 0x2188},  {0x2c60, 0x2c7f},   {0xa722, 0xa787},   {0xa78b, 0xa7dc},   {0xa7f1, 0xa7ff},
+        {0xab30, 0xab5a},  {0xab5c, 0xab64},   {0xab66, 0xab69},   {0xfb00, 0xfb06},   {0xff21, 0xff3a},
+        {0xff41, 0xff5a},  {0x10780, 0x10785}, {0x10787, 0x107b0}, {0x107b2, 0x107ba}, {0x1df00, 0x1df1e},
+        {0x1df25, 0x1df2a}};
+    size_t pos = 0;
+    uint32_t cp;
+    while (utf8_next(word, pos, cp)) {
+        if (std::none_of(std::begin(ranges), std::end(ranges),
+                         [&](auto range) { return cp >= range.first && cp <= range.second; }))
+            return false;
+    }
+    return !word.empty();
+}
 inline vector<string> words(const string &s) {
     vector<string> result;
     string word;
@@ -386,8 +405,7 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
                         return true;
                 return false;
             };
-            bool latin = explicitMerchant &&
-                         std::all_of(needle.begin(), needle.end(), [](unsigned char c) { return std::isalpha(c); });
+            bool latin = explicitMerchant && latin_word(needle);
             if (!starts(match.name) && (icontains_utf8(match.name, needle) || latin)) {
                 selected.erase(
                     std::remove_if(selected.begin(), selected.end(), [&](const Group &g) { return !starts(g.title); }),

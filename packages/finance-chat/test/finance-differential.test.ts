@@ -229,7 +229,7 @@ const calls = (clock: Date, symbol: string, locale: LanguageEnum, random: (limit
         call('SPENDING_SUMMARY', { period: range, filter: 'MiXeD Markt 🛒' }),
         call('SPENDING_SUMMARY', { period: range, groupBy: 'TAG', kind: 'INCOME' }),
         call('SPENDING_SUMMARY', { period: range, filter: 'Groceries and meals' }),
-        ...['Straße', 'L’Atelier', 'żółć šž'].map(filter => call('SPENDING_SUMMARY', { groupBy: 'MERCHANT', filter })),
+        ...['αθήνα șț ẃ','écor','Straße', 'L’Atelier', 'żółć šž'].map(filter => call('SPENDING_SUMMARY', { groupBy: 'MERCHANT', filter })),
         call('SPENDING_SUMMARY', { period: range, filter: 'Food' }),
         call('COMPARE_PERIODS', { period: range, previousPeriod: periods[random(periods.length)] }),
         call('SPENDING_SUMMARY', { period: { from: today, to: format(addDays(clock, 1), 'yyyy-MM-dd') } }),
