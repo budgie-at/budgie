@@ -69,6 +69,7 @@ struct Household {
     std::string symbol = {};
     std::map<std::string, std::string> titles = {}, english = {};
     std::vector<std::string> categories = {}, tags = {};
+    std::map<std::string, std::vector<std::string>> search_terms = {};
     Json forecast = {};
     bool show_cents = true, runway_crypto = false, round_half_even = false;
     double day_fraction = .5;
@@ -145,17 +146,28 @@ inline Household household_from_json(const Json &j) {
         date(field(item, "date"));
         money(field(item, "amount"));
     }
+    const auto add_search_term = [&](const std::string &key, std::string term) {
+        if (term.empty())
+            return;
+        for (auto &c : term)
+            if (c >= 'A' && c <= 'Z')
+                c += 'a' - 'A';
+        h.search_terms[key].push_back(std::move(term));
+    };
     for (const auto &c : field(j, "categories").aval) {
         const auto key = c.at("key").sval;
         h.titles[key] = c.at("name").sval;
         if (!field(c, "titleEn").sval.empty())
             h.english[key] = utf8_lower(c.at("titleEn").sval);
+        add_search_term(key, field(c, "titleTags").sval);
         if (enabled(c, "searchable"))
             h.categories.push_back(key);
     }
     for (const auto &t : field(j, "tags").aval) {
         const auto key = t.at("key").sval;
         h.titles[key] = t.at("name").sval;
+        add_search_term(key, field(t, "titleTags").sval);
+        add_search_term(key, field(t, "titleEn").sval);
         if (enabled(t, "searchable"))
             h.tags.push_back(key);
     }

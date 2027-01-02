@@ -320,6 +320,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     .select({
                         id: CategoryEntityTable.id,
                         titleEn: CategoryEntityTable.titleEn,
+                        titleTags: CategoryEntityTable.titleTags,
                         title: sql<string>`COALESCE(${DefaultCategoryTranslationEntityTable.title}, ${CategoryEntityTable.title})`
                     })
                     .from(CategoryEntityTable)
@@ -328,7 +329,13 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             );
             const tags = yield* Db.query(db =>
                 db
-                    .select({ id: TagEntityTable.id, name: TagEntityTable.title, searchable: isOwnRow(TagEntityTable).mapWith(Boolean) })
+                    .select({
+                        id: TagEntityTable.id,
+                        name: TagEntityTable.title,
+                        titleTags: TagEntityTable.titleTags,
+                        titleEn: TagEntityTable.titleEn,
+                        searchable: isOwnRow(TagEntityTable).mapWith(Boolean)
+                    })
                     .from(TagEntityTable)
             );
             const rates = yield* Db.query(db =>
@@ -366,9 +373,16 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                     key: category(row.id),
                     name: row.title,
                     titleEn: row.titleEn,
+                    ...(isDefined(row.titleTags) && { titleTags: row.titleTags }),
                     searchable: index < searchable.length
                 })),
-                tags: tags.map(tag => ({ key: `t${tag.id}`, name: tag.name, searchable: tag.searchable })),
+                tags: tags.map(tag => ({
+                    key: `t${tag.id}`,
+                    name: tag.name,
+                    ...(isDefined(tag.titleTags) && { titleTags: tag.titleTags }),
+                    ...(isDefined(tag.titleEn) && { titleEn: tag.titleEn }),
+                    searchable: tag.searchable
+                })),
                 accounts: accounts.map(account => ({
                     key: `a${account.id}`,
                     name: account.title,

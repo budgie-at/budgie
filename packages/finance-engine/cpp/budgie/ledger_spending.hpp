@@ -2,23 +2,35 @@
 #include "budgie/ledger_household.hpp"
 
 namespace budgie::ledger {
-inline bool latin_word(const string &word) {
-    static constexpr std::pair<uint32_t, uint32_t> ranges[] = {
-        {0x41, 0x5a},      {0x61, 0x7a},       {0xaa, 0xaa},       {0xba, 0xba},       {0xc0, 0xd6},
-        {0xd8, 0xf6},      {0xf8, 0x2b8},      {0x2e0, 0x2e4},     {0x1d00, 0x1d25},   {0x1d2c, 0x1d5c},
-        {0x1d62, 0x1d65},  {0x1d6b, 0x1d77},   {0x1d79, 0x1dbe},   {0x1e00, 0x1eff},   {0x2071, 0x2071},
-        {0x207f, 0x207f},  {0x2090, 0x209c},   {0x212a, 0x212b},   {0x2132, 0x2132},   {0x214e, 0x214e},
-        {0x2160, 0x2188},  {0x2c60, 0x2c7f},   {0xa722, 0xa787},   {0xa78b, 0xa7dc},   {0xa7f1, 0xa7ff},
-        {0xab30, 0xab5a},  {0xab5c, 0xab64},   {0xab66, 0xab69},   {0xfb00, 0xfb06},   {0xff21, 0xff3a},
-        {0xff41, 0xff5a},  {0x10780, 0x10785}, {0x10787, 0x107b0}, {0x107b2, 0x107ba}, {0x1df00, 0x1df1e},
-        {0x1df25, 0x1df2a}};
+inline bool is_cyrillic(uint32_t cp) {
+    static constexpr uint32_t boundaries[] = {
+        1024, 1157, 1159, 1328, 7296, 7307, 7467, 7468, 7544, 7545, 11744, 11776, 42560, 42656, 65070, 65072, 122928,
+        122990, 123023, 123024
+    };
+    return in_unicode_ranges(cp, boundaries);
+}
+
+inline bool has_cyrillic(const string &word) {
     size_t pos = 0;
     uint32_t cp;
-    while (utf8_next(word, pos, cp)) {
-        if (std::none_of(std::begin(ranges), std::end(ranges),
-                         [&](auto range) { return cp >= range.first && cp <= range.second; }))
+    while (utf8_next(word, pos, cp))
+        if (is_cyrillic(cp))
+            return true;
+    return false;
+}
+inline bool latin_word(const string &word) {
+    static constexpr uint32_t boundaries[] = {
+        65, 91, 97, 123, 170, 171, 186, 187, 192, 215, 216, 247, 248, 697, 736, 741, 7424, 7462, 7468, 7517, 7522,
+        7526, 7531, 7544, 7545, 7615, 7680, 7936, 8305, 8306, 8319, 8320, 8336, 8349, 8490, 8492, 8498, 8499, 8526,
+        8527, 8544, 8585, 11360, 11392, 42786, 42888, 42891, 42973, 42993, 43008, 43824, 43867, 43868, 43877, 43878,
+        43882, 64256, 64263, 65313, 65339, 65345, 65371, 67456, 67462, 67463, 67505, 67506, 67515, 122624, 122655,
+        122661, 122667
+    };
+    size_t pos = 0;
+    uint32_t cp;
+    while (utf8_next(word, pos, cp))
+        if (!in_unicode_ranges(cp, boundaries))
             return false;
-    }
     return !word.empty();
 }
 inline vector<string> words(const string &s) {
@@ -38,13 +50,23 @@ inline vector<string> words(const string &s) {
         result.push_back(word);
     return result;
 }
-inline string stem(const string &s) {
-    vector<size_t> positions;
+inline std::u16string utf16_units(const string &s) {
+    std::u16string units;
     size_t pos = 0;
-    uint32_t c;
-    while (utf8_next(s, pos, c))
-        positions.push_back(pos);
-    return positions.size() < 5 ? s : s.substr(0, positions[std::max<size_t>(4, positions.size() - 2) - 1]);
+    uint32_t cp;
+    while (utf8_next(s, pos, cp)) {
+        if (cp >= 0x10000) {
+            cp -= 0x10000;
+            units.push_back(0xd800 + (cp >> 10));
+            cp = 0xdc00 + (cp & 0x3ff);
+        }
+        units.push_back(char16_t(cp));
+    }
+    return units;
+}
+inline std::u16string stem(const string &s) {
+    auto units = utf16_units(s);
+    return units.size() < 5 ? u"" : units.substr(0, std::max<size_t>(4, units.size() - 2));
 }
 inline bool matches(const string &name, const string &needle) {
     auto lower = utf8_lower(name);
@@ -53,8 +75,9 @@ inline bool matches(const string &name, const string &needle) {
     auto tokens = words(lower), search = words(needle);
     for (const auto &w : search) {
         auto prefix = stem(w);
-        if (std::none_of(tokens.begin(), tokens.end(),
-                         [&](const string &t) { return t.find(w) != string::npos || t.find(prefix) == 0; }))
+        if (std::none_of(tokens.begin(), tokens.end(), [&](const string &t) {
+                return t.find(w) != string::npos || (!prefix.empty() && utf16_units(t).find(prefix) == 0);
+            }))
             return false;
     }
     return !search.empty();
@@ -128,11 +151,25 @@ inline vector<Match> resolve(const Household &h, const string &needle, bool exac
             else if (lower.find(needle) != string::npos || alias.find(needle) != string::npos)
                 direct.push_back({source, name, key});
             else if (matches(name, needle) || matches(alias, needle)) {
-                for (const auto &w : words(needle))
-                    if (stem(w) != w && (lower.find(stem(w)) != string::npos || alias.find(stem(w)) != string::npos)) {
+                auto terms = h.search_terms.find(key);
+                const auto includes = [&](const std::u16string &part) {
+                    return terms != h.search_terms.end() &&
+                           std::any_of(terms->second.begin(), terms->second.end(), [&](const string &term) {
+                               return utf16_units(term).find(part) != std::u16string::npos;
+                           });
+                };
+                if (includes(utf16_units(needle))) {
+                    direct.push_back({source, name, key});
+                    continue;
+                }
+                for (const auto &w : words(needle)) {
+                    const auto prefix = stem(w);
+                    if (!prefix.empty() && (utf16_units(lower).find(prefix) != std::u16string::npos ||
+                                            utf16_units(alias).find(prefix) != std::u16string::npos || includes(prefix))) {
                         stems.push_back({source, name, key});
                         break;
                     }
+                }
             }
         }
         if (partial.empty())
@@ -382,6 +419,7 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
         bool valued = true;
         auto all = groups(lines, range, kind, {}, "MERCHANT", valued, unused);
         bool exact = false;
+        bool stems = !explicitMerchant || has_cyrillic(needle);
         for (auto &g : all) {
             string name = utf8_lower(g.title);
             if (!needle.empty() && name == needle) {
@@ -389,7 +427,6 @@ inline Json spending(const Household &h, const vector<Line> &lines, Date now, co
                 exact = true;
                 break;
             }
-            bool stems = !explicitMerchant || needle.find_first_of("\xd0\xd1") != string::npos;
             if (needle.empty() ? g.amount != 0 || !g.valued
                 : stems        ? matches(name, needle)
                                : name.find(needle) != string::npos)
