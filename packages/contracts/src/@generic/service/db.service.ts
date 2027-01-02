@@ -48,9 +48,9 @@ export class Db extends Context.Service<Db, DB>()('@budgie/contracts/Db') {
             const reader = Db.pickReplica(db.$replicas);
             const read = Effect.provideService(effect, Db, withReplicas(reader, [reader]));
 
-            return reader.$runQuery(reader.$client.withTransaction(read)).pipe(
-                Effect.catchTag('SqlError', cause => Effect.fail(DbError.make({ cause })))
-            );
+            return reader
+                .$runQuery(reader.$client.withTransaction(read))
+                .pipe(Effect.catchTag('SqlError', cause => Effect.fail(DbError.make({ cause }))));
         });
     }
 

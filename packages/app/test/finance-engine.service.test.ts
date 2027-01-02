@@ -91,22 +91,41 @@ describe('finance engine shadow', () => {
 
     it.effect('parses a currency symbol literally', () =>
         Effect.sync(() => {
-            const result = {...call,result:{summary:[{key:'total',value:'د.إ1,000.00'}],rows:[],resolvedPeriod:null,periods:[],resolvedNames:[],note:null,visual:null}};
-            expect(prepareFinanceComparison(result,{...household,symbol:'د.إ'}).expected['total_minor']).toBe(100000);
-            expect(prepareFinanceComparison(result,{...household,symbol:'دXإ'}).expected['total_minor']).toBeUndefined();
+            const result = {
+                ...call,
+                result: {
+                    summary: [{ key: 'total', value: 'د.إ1,000.00' }],
+                    rows: [],
+                    resolvedPeriod: null,
+                    periods: [],
+                    resolvedNames: [],
+                    note: null,
+                    visual: null
+                }
+            };
+            expect(prepareFinanceComparison(result, { ...household, symbol: 'د.إ' }).expected['total_minor']).toBe(100000);
+            expect(prepareFinanceComparison(result, { ...household, symbol: 'دXإ' }).expected['total_minor']).toBeUndefined();
         })
     );
 
     it.effect('compares signed changes, precise percentages and distinct notices across locales', () =>
         Effect.sync(() => {
-            const expected = { insightText: 'Änderung',insightFacts:{outcome:'CHANGE',incomeChange:-100,percent:1.75} };
+            const expected = { insightText: 'Änderung', insightFacts: { outcome: 'CHANGE', incomeChange: -100, percent: 1.75 } };
             const locale = { ...household, locale: LanguageEnum.DE };
 
-            expect(compareFinanceFacts(expected, {...expected,insightText:'Change'}, locale)).toEqual([]);
-            for(const difference of [{incomeChange:100},{percent:1.25}]){
-                expect(compareFinanceFacts(expected, {...expected,insightFacts:{...expected.insightFacts,...difference}}, locale)).toEqual(['insightFacts']);
+            expect(compareFinanceFacts(expected, { ...expected, insightText: 'Change' }, locale)).toEqual([]);
+            for (const difference of [{ incomeChange: 100 }, { percent: 1.25 }]) {
+                expect(
+                    compareFinanceFacts(expected, { ...expected, insightFacts: { ...expected.insightFacts, ...difference } }, locale)
+                ).toEqual(['insightFacts']);
             }
-            expect(compareFinanceFacts({...expected,insightFacts:{outcome:'CLARIFY'}}, {...expected,insightFacts:{outcome:'INCOMPLETE'}}, locale)).toEqual(['insightFacts']);
+            expect(
+                compareFinanceFacts(
+                    { ...expected, insightFacts: { outcome: 'CLARIFY' } },
+                    { ...expected, insightFacts: { outcome: 'INCOMPLETE' } },
+                    locale
+                )
+            ).toEqual(['insightFacts']);
         })
     );
 

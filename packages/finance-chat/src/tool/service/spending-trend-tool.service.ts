@@ -116,11 +116,14 @@ export class SpendingTrendTool extends Context.Service<SpendingTrendTool>()('@bu
             const answer = lines.join('\n');
 
             if (isEmptyArray(points)) {
-                return insight.notice('NO_HISTORY',answer,{afterCut:request.afterCut===true});
+                return insight.notice('NO_HISTORY', answer, { afterCut: request.afterCut === true });
             }
 
             return {
-                ...insight.answer(answer, [period], {afterCut:request.afterCut===true, history:points.map(({date, amount, partial})=>({date, amount, partial}))}),
+                ...insight.answer(answer, [period], {
+                    afterCut: request.afterCut === true,
+                    history: points.map(({ date, amount, partial }) => ({ date, amount, partial }))
+                }),
                 visual:
                     points.length === monthCount
                         ? { kind: FinanceChatVisualKindEnum.SAVINGS, symbol: context.symbol, summary, points }

@@ -293,7 +293,12 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 runwayCrypto: settings.isRunwayCryptoIncluded,
                 dayFraction: (clock.getHours() + clock.getMinutes() / minutes + clock.getSeconds() / minutes / minutes) / hours,
 
-                categories: categories.map(row => ({ key: category(row.id), name: row.title, titleEn: row.titleEn, searchable: row.searchable })),
+                categories: categories.map(row => ({
+                    key: category(row.id),
+                    name: row.title,
+                    titleEn: row.titleEn,
+                    searchable: row.searchable
+                })),
                 parents: Object.fromEntries(
                     categories.filter(row => isDefined(row.parent)).map(row => [category(row.id), category(row.parent)])
                 ),

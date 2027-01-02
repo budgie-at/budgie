@@ -1,4 +1,3 @@
-import { FinanceChatToolEnum } from '@budgie/finance-chat';
 import * as Context from 'effect/Context';
 import * as Duration from 'effect/Duration';
 import * as Effect from 'effect/Effect';
@@ -7,6 +6,7 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isEmptyArray } from '@rnw-community/shared';
 
+import { isFinanceChatTool } from '../type-guard/is-finance-chat-tool.type-guard';
 import { compareFinanceFacts } from '../utils/compare-finance-facts.util';
 import { prepareFinanceComparison } from '../utils/prepare-finance-comparison.util';
 
@@ -21,7 +21,6 @@ export class FinanceEngineService extends Context.Service<FinanceEngineService>(
         const households = yield* FinanceHouseholdService;
         const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
         const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));
-        const tools = new Set<string>(Object.values(FinanceChatToolEnum));
 
         return {
             compareTool: Effect.fn('FinanceEngineService.compareTool')(function* (observation: FinanceToolObservationInterface) {
@@ -39,7 +38,7 @@ export class FinanceEngineService extends Context.Service<FinanceEngineService>(
                     matches ? Effect.logInfo('Finance tool shadow match' as const) : Effect.logWarning('Finance tool shadow mismatch')
                 ).pipe(
                     Effect.annotateLogs({
-                        tool: tools.has(observation.tool) ? observation.tool : 'UNKNOWN',
+                        tool: isFinanceChatTool(observation.tool) ? observation.tool : 'UNKNOWN',
                         snapshotMs: Duration.toMillis(snapshotTime),
                         engineMs: Duration.toMillis(engineTime),
                         transactionCount: household.transactions.length,

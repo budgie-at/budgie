@@ -12,6 +12,8 @@ import * as Schema from 'effect/Schema';
 
 import { isDefined, isRecord, isString } from '@rnw-community/shared';
 
+import { isFinanceChatTool } from '../type-guard/is-finance-chat-tool.type-guard';
+
 import type { FinanceHousehold } from '../interface/finance-household.type';
 import type { FinanceToolObservationInterface, FinanceToolResultInterface } from '@budgie/finance-chat';
 
@@ -57,7 +59,7 @@ const fields = (list: FinanceToolResultInterface['summary'], cents: boolean, sym
 
 const invalidArguments = (observation: FinanceToolObservationInterface) => {
     const input = 'arguments' in observation.input ? observation.input.arguments : null;
-    const tool = observation.tool;
+    const tool = isFinanceChatTool(observation.tool) ? observation.tool : null;
     const valid = Schema.is(FinancePeriodSchema);
     const periods = tool === FinanceChatToolEnum.COMPARE_PERIODS ? ['period', 'previousPeriod'] : ['period'];
     const hasPeriod =
@@ -103,9 +105,13 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
     const { visual, note, budgetPace, insightText, topCategoryShare } = result;
     const cents =
         household.showCents ||
-        tool === FinanceChatToolEnum.SAVINGS_PLAN ||
+        (isFinanceChatTool(tool) && tool === FinanceChatToolEnum.SAVINGS_PLAN) ||
         result.summary.some(item => item.key === 'price');
-    const symbols = [household.symbol, ...household.accounts.map(account => account.symbol), ...household.budgets.map(budget => budget.projection.symbol)].sort((first, second) => second.length - first.length);
+    const symbols = [
+        household.symbol,
+        ...household.accounts.map(account => account.symbol),
+        ...household.budgets.map(budget => budget.projection.symbol)
+    ].sort((first, second) => second.length - first.length);
     const chart =
         visual?.kind === FinanceChatVisualKindEnum.AMOUNTS
             ? {
@@ -126,7 +132,7 @@ const project = (observation: FinanceToolObservationInterface, household: Financ
         periods: result.periods.map(period => [day(period.from), day(period.to)]),
         ...(isDefined(note) && { [errors.has(note) ? 'error' : 'note']: note }),
         ...(isDefined(budgetPace) && { pace: budgetPace }),
-        ...(isDefined(insightText) && { insightText,insightFacts:result[FINANCE_INSIGHT_FACTS] }),
+        ...(isDefined(insightText) && { insightText, insightFacts: result[FINANCE_INSIGHT_FACTS] }),
         ...(isDefined(chart) && { visual: chart }),
         ...(isDefined(topCategoryShare) && { topCategoryShare })
     };
@@ -165,6 +171,7 @@ export const prepareFinanceComparison = (observation: FinanceToolObservationInte
                 direct
             },
             household:
+                isFinanceChatTool(tool) &&
                 tool === FinanceChatToolEnum.MONEY_CHECK &&
                 !('arguments' in input && isRecord(input.arguments) && isDefined(input.arguments['price']))
                     ? { ...household, runwayCalendar: runwayCalendar(clock) }

@@ -1,7 +1,7 @@
 import { LanguageEnum } from '@budgie/contracts';
 import * as Schema from 'effect/Schema';
 
-import { isString, isDefined } from '@rnw-community/shared';
+import { isString } from '@rnw-community/shared';
 
 import type { FinanceHousehold } from '../interface/finance-household.type';
 
