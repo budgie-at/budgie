@@ -1,7 +1,11 @@
 import { Db, HOUSEHOLD_SYNC_ZONE, PERSONAL_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE } from '@budgie/contracts';
 import * as Effect from 'effect/Effect';
 
+import { isNotEmptyArray } from '@rnw-community/shared';
+
 import { SYNC_TOKEN_PLACEHOLDER_PREFIX } from '../../apply/constant/sync-insert-placeholders.constant';
+import { stringifySyncJson } from '../../apply/utils/stringify-sync-json.util';
+import { CATEGORY_DEPENDENT_TABLES } from '../../mapping/constant/category-dependent-tables.constant';
 import { HOUSEHOLD_LABEL_REFERENCES } from '../constant/household-label-references.constant';
 
 import type { HouseholdLabeledRowInterface } from '../interface/household-labeled-row.interface';
@@ -37,6 +41,10 @@ const joinUnsent = (owner: string, changed: string) =>
     LEFT JOIN sync_record synced ON synced.sync_zone = ${owner}.sync_zone AND synced.sync_id = ${owner}.sync_id
         AND synced.record_type <> '${SYNC_DELETED_RECORD_TYPE}'`;
 const isSynced = (label: string) => `COALESCE(instr(synced.payload, ${label}.sync_id) > 0, synced.sync_id IS NOT NULL)`;
+const isReferenced = (tableName: string) =>
+    HOUSEHOLD_LABEL_REFERENCES[tableName]
+        .map(([table, column]) => `EXISTS (SELECT 1 FROM ${table} ref WHERE ref.${column} = label.id)`)
+        .join(' OR ');
 const IS_SERIES_CATEGORY_SHARED = `(c.id IS NULL OR (c.id = f.category_id AND NOT ${isSynced('c')})
     OR EXISTS (SELECT 1 FROM categories known WHERE known.sync_zone = ?1 AND ${isSameLabel('c', 'known', 'categories')}))`;
 const IS_SERIES_MERGED = `EXISTS (SELECT 1 FROM recurring_series merged WHERE merged.sync_zone = s.sync_zone AND merged.kind = s.kind
@@ -54,6 +62,57 @@ export const makeHouseholdLabelQueries = () => {
     return {
         select,
         execute,
+        removeUnusedLabelCopies: Db.transaction(
+            Effect.gen(function* () {
+                for (const tableName of ['categories', 'tags']) {
+                    const findUnused = select<{ readonly id: number; readonly syncId: string }>(
+                        `SELECT label.id, label.sync_id AS syncId FROM ${tableName} label JOIN sync_outbox queued
+                        ON queued.sync_zone = label.sync_zone AND queued.sync_id = label.sync_id
+                    WHERE label.sync_zone = ? AND queued.operation = 'SAVE'
+                        AND instr(queued.changed_columns, '"created_at"') = 0
+                        AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = label.sync_zone AND sync_id = label.sync_id AND record_type <> ?)
+                        AND NOT EXISTS (SELECT 1 FROM sync_pending WHERE sync_zone = label.sync_zone AND sync_id = label.sync_id)
+                        AND NOT (${isReferenced(tableName)})`,
+                        [HOUSEHOLD_SYNC_ZONE, SYNC_DELETED_RECORD_TYPE]
+                    );
+                    let unused = yield* findUnused;
+
+                    while (isNotEmptyArray(unused)) {
+                        const parameters = [yield* stringifySyncJson(unused.map(row => row.id))];
+
+                        if (tableName === 'categories') {
+                            for (const dependent of CATEGORY_DEPENDENT_TABLES) {
+                                yield* execute(
+                                    [dependent],
+                                    `DELETE FROM ${dependent} WHERE category_id IN (SELECT value FROM json_each(?))`,
+                                    parameters
+                                );
+                            }
+                        }
+
+                        yield* execute([tableName], `DELETE FROM ${tableName} WHERE id IN (SELECT value FROM json_each(?))`, parameters);
+                        yield* execute(
+                            ['sync_outbox'],
+                            'DELETE FROM sync_outbox WHERE sync_zone = ? AND sync_id IN (SELECT value FROM json_each(?))',
+                            [HOUSEHOLD_SYNC_ZONE, yield* stringifySyncJson(unused.map(row => row.syncId))]
+                        );
+                        unused = tableName === 'categories' ? yield* findUnused : [];
+                    }
+                }
+            })
+        ),
+        findBudgetCategoryReferences: (budgetId: number) =>
+            select<{
+                readonly tableName: string;
+                readonly id: number;
+                readonly categoryId: number | null;
+                readonly seriesId: number | null;
+            }>(
+                `SELECT 'budget_category_limits' AS tableName, id, category_id AS categoryId, NULL AS seriesId FROM budget_category_limits WHERE budget_id = ?
+                UNION ALL SELECT 'budget_limit_changes', id, category_id, NULL FROM budget_limit_changes WHERE budget_id = ?
+                UNION ALL SELECT 'budget_sinking_funds', id, category_id, recurring_series_id FROM budget_sinking_funds WHERE budget_id = ?`,
+                [budgetId, budgetId, budgetId]
+            ),
         findLabeledRow: (tableName: string, id: number) =>
             select<HouseholdLabeledRowInterface>(
                 `SELECT id, sync_id AS syncId, sync_zone AS syncZone, ${tableName === 'categories' ? 'parent_id' : 'NULL'} AS parentId, ${tableName === 'categories' ? 'is_default' : '0'} AS isDefault

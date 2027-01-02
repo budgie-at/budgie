@@ -7,6 +7,7 @@ import * as Exit from 'effect/Exit';
 import * as Layer from 'effect/Layer';
 import * as Option from 'effect/Option';
 
+import { SyncPendingRepository } from '../src/apply/repository/sync-pending.repository';
 import { SyncApplyService } from '../src/apply/service/sync-apply.service';
 import { SyncAutomationService } from '../src/automation/service/sync-automation.service';
 import { CloudSyncRestorePhaseEnum } from '../src/engine/enum/cloud-sync-restore-phase.enum';
@@ -16,6 +17,7 @@ import { CloudSyncStateStore } from '../src/engine/port/cloud-sync-state-store.p
 import { CloudSyncTransport } from '../src/engine/port/cloud-sync-transport.port';
 import { BankOwnershipService } from '../src/engine/service/bank-ownership.service';
 import { CloudSyncDrainService } from '../src/engine/service/cloud-sync-drain.service';
+import { CloudSyncEngineService } from '../src/engine/service/cloud-sync-engine.service';
 import { CloudSyncFetchService } from '../src/engine/service/cloud-sync-fetch.service';
 import { CloudSyncHouseholdService } from '../src/engine/service/cloud-sync-household.service';
 import { CloudSyncOwnService } from '../src/engine/service/cloud-sync-own.service';
@@ -169,6 +171,8 @@ const makeTestContext = (resultsQueue: SyncApplyResultInterface[], failBatchInde
                 hostLayer,
                 applyLayer,
                 recordRepoLayer,
+                SyncPendingRepository.layer,
+                Layer.mock(CloudSyncEngineService, {}),
                 reconciliationLayer,
                 bankOwnershipLayer,
                 automationLayer,

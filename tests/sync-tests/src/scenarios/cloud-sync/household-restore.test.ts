@@ -44,6 +44,7 @@ import {
     sentEvent,
     syncService
 } from '../../harness';
+import { openRecord } from '../../harness/cloud/merge-records';
 
 import type { SyncServiceType } from '../../harness';
 import type { DB } from '@budgie/contracts';
@@ -236,12 +237,19 @@ const readAccountRecord = testDb.$client
         Effect.map(record => ({ ...metaWith(''), ...record, recordType: 'Account', schemaVersion: SYNC_RECORD_SCHEMA_VERSION }))
     );
 
+const seedConfirmedHousehold = Effect.gen(function* () {
+    const { account } = yield* seedHouseholdLedger(testDb);
+    const cloud = new FakeCloudTransport();
+
+    yield* pushHouseholdZone(testDb, cloud);
+    expect(cloud.inventory(HOUSEHOLD_SYNC_ZONE)).toContain(account.syncId);
+
+    return { account, cloud };
+});
+
 const restoreUnsharedAccount = (role: SyncZoneRoleEnum) =>
     Effect.gen(function* () {
-        const { account } = yield* seedHouseholdLedger(testDb);
-
-        yield* pushHouseholdZone(testDb, new FakeCloudTransport());
-
+        const { account } = yield* seedConfirmedHousehold;
         const record = yield* readAccountRecord;
 
         yield* new TestSeedService(testDb).manualExpense({
@@ -340,8 +348,11 @@ describe('cloud-sync/household restore', () => {
 
     it.effect('keeps the owner restore durable and uploads gated until household inventory retry succeeds', () =>
         Effect.gen(function* () {
-            yield* seedHouseholdLedger(testDb);
+            const { account, cloud } = yield* seedConfirmedHousehold;
             const restore = startRestore(testDb, SyncZoneRoleEnum.OWNER);
+            restore.context.transport.behavior.sharedZoneInventory = cloud
+                .pull('inventory')
+                .flatMap(batch => batch.records.map(openRecord));
             restore.context.transport.behavior.participants = participantsFor(
                 ICloudParticipantRole.OWNER,
                 ICloudParticipantRole.PRIVATE_USER
@@ -365,6 +376,14 @@ describe('cloud-sync/household restore', () => {
                     expect(restore.context.store.holder.state.restorePhase).toBe(CloudSyncRestorePhaseEnum.NONE);
                     yield* service.drain;
                     expect(restore.context.transport.calls.savedBatches.length).toBeGreaterThan(batches);
+                    const uploads = restore.context.transport.calls.savedBatches.slice(batches).flat();
+
+                    expect(
+                        uploads.find(record => record.recordName === account.syncId && record.zoneName === HOUSEHOLD_CLOUD_ZONE)
+                    ).toMatchObject({
+                        recordType: 'Account',
+                        encryptedFields: { title: 'Household edited during restore' }
+                    });
                 })
             );
             yield* assertStoredBalancesMatchLedger(testDb);
@@ -373,7 +392,7 @@ describe('cloud-sync/household restore', () => {
 
     it.effect('turns the owner household into a personal copy when the restored iCloud no longer holds the share', () =>
         Effect.gen(function* () {
-            yield* seedHouseholdLedger(testDb);
+            yield* seedConfirmedHousehold;
 
             const restore = startRestore(testDb, SyncZoneRoleEnum.OWNER);
 

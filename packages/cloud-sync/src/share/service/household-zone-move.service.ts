@@ -278,13 +278,20 @@ export class HouseholdZoneMoveService extends Context.Service<HouseholdZoneMoveS
             return replacedIds;
         });
 
-        const alignTransactionIds = Effect.fnUntraced(function* (misalignedIds: readonly number[], memo: LabeledMemoType) {
-            const replacedIds = yield* applyStateRepository.withoutTriggers(renameTakenTransactions());
+        const alignTransactionIds = Effect.fnUntraced(function* (
+            misalignedIds: readonly number[],
+            memo: LabeledMemoType,
+            isRestoring: boolean = false
+        ) {
+            const replacedIds = isRestoring ? new Set<number>() : yield* applyStateRepository.withoutTriggers(renameTakenTransactions());
             const transactionIds = misalignedIds.filter(id => !replacedIds.has(id));
 
             for (let offset = 0; offset < transactionIds.length; offset += ALIGNMENT_BATCH_SIZE) {
                 yield* applyStateRepository.withoutTriggers(alignBatch(transactionIds.slice(offset, offset + ALIGNMENT_BATCH_SIZE), memo));
-                yield* YIELD_TO_UI;
+
+                if (!isRestoring) {
+                    yield* YIELD_TO_UI;
+                }
             }
         });
 
@@ -370,16 +377,17 @@ export class HouseholdZoneMoveService extends Context.Service<HouseholdZoneMoveS
             moveAccounts,
             ensureCategory: (id: number, zone: string, memo: LabeledMemoType) => ensureLabeled('categories', id, zone, memo),
             alignMovedAccounts: Effect.fn('HouseholdZoneMoveService.alignMovedAccounts')(function* (
-                moved: Effect.Success<ReturnType<typeof moveAccounts>> | null
+                moved: Effect.Success<ReturnType<typeof moveAccounts>> | null,
+                isRestoring: boolean = false
             ) {
                 if (!isDefined(moved)) {
                     return;
                 }
 
                 const { accountIds, memo } = moved;
-                const transactionIds = yield* repository.findTransactionIdsOnAccounts(accountIds);
+                const transactionIds = yield* repository.findTransactionIdsOnAccounts(accountIds, isRestoring);
 
-                yield* alignTransactionIds(transactionIds, memo);
+                yield* alignTransactionIds(transactionIds, memo, isRestoring);
                 yield* transactionYieldRepository.clearCrossZoneSources.pipe(Effect.when(repository.hasCrossZoneYieldSources));
             }),
             moveBudget: Effect.fn('HouseholdZoneMoveService.moveBudget')(function* (budget: BudgetType, from: string, to: string) {

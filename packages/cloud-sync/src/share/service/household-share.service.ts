@@ -127,7 +127,7 @@ export class HouseholdShareService extends Context.Service<HouseholdShareService
             const isHouseholdAvailable = yield* isAvailable;
 
             if (isSharingEverything && isHouseholdAvailable) {
-                const personalAccountIds = yield* repository.findPersonalAccountIds;
+                const personalAccountIds = yield* repository.findLiveAccountIds;
 
                 yield* moveAccountRows(personalAccountIds, PERSONAL_SYNC_ZONE, HOUSEHOLD_SYNC_ZONE, null).pipe(
                     Effect.flatMap(zoneMoveService.alignMovedAccounts)

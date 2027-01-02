@@ -8,8 +8,12 @@ import { HOUSEHOLD_SYNC_ZONE } from '../constant/household-sync-zone.constant';
 import { MOVED_ENTRIES_SYNC_ZONE } from '../constant/moved-entries-sync-zone.constant';
 import { MOVED_TO_TOMBSTONE_SQL, MOVED_TO_TOMBSTONE_PARAMETERS } from '../constant/moved-to-tombstone-sql.constant';
 import { PERSONAL_SYNC_ZONE } from '../constant/personal-sync-zone.constant';
+import { SYNC_DELETED_RECORD_TYPE } from '../constant/sync-deleted-record-type.constant';
 import { SYNC_IDENTITY_TABLES } from '../constant/sync-identity-tables.constant';
 import { SYNC_MOVED_TO_MARKER_PREFIX } from '../constant/sync-move-markers.constant';
+import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
+import { SyncOutboxEntityTable } from '../table/sync-outbox-entity.table';
+import { SyncPendingEntityTable } from '../table/sync-pending-entity.table';
 import { SyncRecordEntityTable } from '../table/sync-record-entity.table';
 
 import { SyncApplyStateRepository } from './sync-apply-state.repository';
@@ -103,18 +107,26 @@ export class SyncResetRepository extends Context.Service<SyncResetRepository>()(
                     })
                 );
             }),
-            clearPendingWork: Effect.fn('SyncResetRepository.clearPendingWork')(function* () {
+            clearPendingWork: Effect.fn('SyncResetRepository.clearPendingWork')(function* (isRestoring: boolean = false) {
                 yield* clearMovedEntries;
-                yield* Db.mutation(
-                    { type: 'delete', tables: ['sync_outbox', 'sync_pending'] },
-                    Effect.forEach(
-                        ['sync_outbox', 'sync_pending'],
-                        tableName => Db.query(db => db.$client.unsafe(`DELETE FROM ${tableName}`)),
-                        {
-                            discard: true
-                        }
-                    )
-                );
+                yield* Db.query(db => db.delete(SyncPendingEntityTable));
+                const pendingLabel = sql`sync_zone = ${HOUSEHOLD_SYNC_ZONE} AND operation = 'SAVE'
+                    AND record_type IN (${SyncRecordTypeEnum.CATEGORY}, ${SyncRecordTypeEnum.TAG})
+                    AND NOT EXISTS (SELECT 1 FROM sync_record WHERE sync_zone = sync_outbox.sync_zone
+                        AND sync_id = sync_outbox.sync_id AND record_type <> ${SYNC_DELETED_RECORD_TYPE})`;
+
+                yield* Db.query(db => {
+                    const deletion = db.delete(SyncOutboxEntityTable);
+
+                    return isRestoring ? deletion.where(sql`NOT (${pendingLabel})`) : deletion;
+                });
+                if (isRestoring) {
+                    yield* Db.query(db =>
+                        db.update(SyncOutboxEntityTable).set({
+                            changedColumns: sql`CASE WHEN instr(changed_columns, '"created_at"') > 0 THEN '["created_at"]' ELSE '[]' END`
+                        })
+                    );
+                }
             }),
             clearSyncState: Effect.fn('SyncResetRepository.clearSyncState')(function* () {
                 yield* Db.mutation(

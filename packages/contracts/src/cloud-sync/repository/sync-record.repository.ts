@@ -9,7 +9,9 @@ import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared'
 
 import { Db } from '../../@generic/service/db.service';
 import { ARCHIVED_SYSTEM_FIELDS_PREFIX } from '../constant/archived-system-fields-prefix.constant';
+import { HOUSEHOLD_SYNC_ZONE } from '../constant/household-sync-zone.constant';
 import { MOVED_ENTRIES_SYNC_ZONE } from '../constant/moved-entries-sync-zone.constant';
+import { PERSONAL_SYNC_ZONE } from '../constant/personal-sync-zone.constant';
 import { SYNC_DELETED_HALF_FIELD } from '../constant/sync-deleted-half-field.constant';
 import { SYNC_DELETED_RECORD_TYPE } from '../constant/sync-deleted-record-type.constant';
 import { SyncRecordTypeEnum } from '../enum/sync-record-type.enum';
@@ -114,9 +116,30 @@ export class SyncRecordRepository extends Context.Service<SyncRecordRepository>(
         invalidateForRestore: Db.query(db =>
             db
                 .update(SyncRecordEntityTable)
-                .set({ systemFields: null, payload: null, updatedAt: new Date(0) })
+                .set({
+                    systemFields: null,
+                    payload: sql`CASE WHEN sync_zone = ${HOUSEHOLD_SYNC_ZONE} AND record_type = ${SyncRecordTypeEnum.ACCOUNT}
+                        AND json_valid(payload) AND json_type(payload, '$.encryptedFields') = 'object'
+                        AND (json_extract(payload, '$.encryptedFields.ownerId') IS NOT NULL OR EXISTS (
+                            SELECT 1 FROM sync_record personal WHERE personal.sync_zone = ${PERSONAL_SYNC_ZONE}
+                                AND personal.sync_id = sync_record.sync_id AND personal.record_type = ${SyncRecordTypeEnum.ACCOUNT}))
+                        THEN json_object('encryptedFields', json_object('ownerId', json_extract(payload, '$.encryptedFields.ownerId'))) END`,
+                    updatedAt: new Date(0)
+                })
                 .where(ne(SyncRecordEntityTable.syncZone, MOVED_ENTRIES_SYNC_ZONE))
         ),
+        deferAccountDeletions: (keys: Parameters<typeof isKeyIn>[0]) =>
+            Db.mutation(
+                { type: 'insert', tables: ['sync_record'] },
+                Db.query(db =>
+                    db.$client.unsafe(
+                        `INSERT INTO sync_record (sync_zone, sync_id, record_type, updated_at)
+                        SELECT json_extract(value, '$.syncZone'), json_extract(value, '$.syncId'), ?, 0 FROM json_each(?) WHERE true
+                        ON CONFLICT (sync_zone, sync_id) DO UPDATE SET record_type = excluded.record_type, system_fields = NULL, updated_at = 0`,
+                        [SyncRecordTypeEnum.ACCOUNT, JSON.stringify(keys)]
+                    )
+                )
+            ),
         packStoredChunk: Effect.fn('SyncRecordRepository.packStoredChunk')(function* (afterRowId: number) {
             const rows = yield* Db.unsafeRead<{ readonly rowId: number; readonly systemFields: string }>(
                 `SELECT rowid AS rowId, system_fields AS systemFields FROM sync_record

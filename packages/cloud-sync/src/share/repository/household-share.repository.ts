@@ -15,6 +15,7 @@ import * as Layer from 'effect/Layer';
 import { isDefined, isEmptyArray, isNotEmptyArray } from '@rnw-community/shared';
 
 import { makeHouseholdLabelQueries } from './household-label.repository';
+import { makeHouseholdRestoreQueries } from './household-restore.repository';
 
 import type { HouseholdAlignmentEntryInterface } from '../interface/household-alignment-entry.interface';
 import type { HouseholdAlignmentTagInterface } from '../interface/household-alignment-tag.interface';
@@ -66,6 +67,7 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
 
         return {
             ...labels,
+            ...makeHouseholdRestoreQueries({ select, execute }),
             findFamilyAccountIds,
             cloneRow: Effect.fn('HouseholdShareRepository.cloneRow')(function* (
                 table: SQLiteTable,
@@ -98,7 +100,6 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     marks =>
                         `SELECT id, sync_id AS syncId, sync_zone AS syncZone, integration_id AS integrationId FROM accounts WHERE id IN (${marks})`
                 ),
-            findPersonalAccountIds: selectIds(`SELECT id FROM accounts WHERE sync_zone = ? ORDER BY id`, [PERSONAL_SYNC_ZONE]),
             findLiveAccountIds: selectIds(`SELECT id FROM accounts WHERE sync_zone = ? AND deleted_at IS NULL`, [PERSONAL_SYNC_ZONE]),
             findOwnIds: (tableName: string, syncIds: readonly string[]) =>
                 selectIds(`SELECT id FROM "${tableName}" WHERE sync_zone = ? AND sync_id IN (SELECT value FROM json_each(?))`, [
@@ -124,10 +125,13 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     `SELECT id, sync_id AS syncId, sync_zone AS syncZone FROM bank_integrations WHERE id = ?`,
                     [integrationId]
                 ).pipe(Effect.map(rows => rows.at(0) ?? null)),
-            findTransactionIdsOnAccounts: (accountIds: readonly number[]) =>
-                selectChunked<{ readonly id: number }>(
-                    accountIds,
-                    marks => `SELECT DISTINCT transaction_id AS id FROM transaction_entries WHERE account_id IN (${marks})`
+            findTransactionIdsOnAccounts: (accountIds: readonly number[], includeSources: boolean) =>
+                selectChunked<{ readonly id: number }>(accountIds, marks =>
+                    includeSources
+                        ? `SELECT DISTINCT t.id FROM transaction_entries e
+                                INNER JOIN transactions t ON t.id IN (e.transaction_id, e.original_transaction_id)
+                                WHERE e.account_id IN (${marks})`
+                        : `SELECT DISTINCT transaction_id AS id FROM transaction_entries WHERE account_id IN (${marks})`
                 ).pipe(Effect.map(rows => [...new Set(rows.map(({ id }) => id))])),
             hasCrossZoneYieldSources: select<{ readonly id: number }>(
                 `SELECT t.id FROM transactions t
@@ -251,18 +255,6 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                     `SELECT id, sync_id AS syncId, sync_zone AS syncZone, tag_id AS tagId FROM budgets WHERE id = ?`,
                     [budgetId]
                 ).pipe(Effect.map(rows => rows.at(0) ?? null)),
-            findBudgetCategoryReferences: (budgetId: number) =>
-                select<{
-                    readonly tableName: string;
-                    readonly id: number;
-                    readonly categoryId: number | null;
-                    readonly seriesId: number | null;
-                }>(
-                    `SELECT 'budget_category_limits' AS tableName, id, category_id AS categoryId, NULL AS seriesId FROM budget_category_limits WHERE budget_id = ?
-                    UNION ALL SELECT 'budget_limit_changes', id, category_id, NULL FROM budget_limit_changes WHERE budget_id = ?
-                    UNION ALL SELECT 'budget_sinking_funds', id, category_id, recurring_series_id FROM budget_sinking_funds WHERE budget_id = ?`,
-                    [budgetId, budgetId, budgetId]
-                ),
             findRecurringSeries: (seriesId: number) =>
                 select<HouseholdRowIdentityInterface & { readonly categoryId: number | null }>(
                     `SELECT id, sync_id AS syncId, sync_zone AS syncZone, category_id AS categoryId FROM recurring_series WHERE id = ?`,
@@ -278,7 +270,9 @@ export class HouseholdShareRepository extends Context.Service<HouseholdShareRepo
                 `SELECT household_share_everything AS isEnabled FROM settings ORDER BY id LIMIT 1`
             ).pipe(Effect.map(rows => (rows.at(0)?.isEnabled ?? 0) === 1)),
             setShareEverything: (isEnabled: boolean) =>
-                execute(['settings'], `UPDATE settings SET household_share_everything = ?`, [isEnabled ? 1 : 0]),
+                execute(['settings'], `UPDATE settings SET household_share_everything = ?1 WHERE household_share_everything <> ?1`, [
+                    isEnabled ? 1 : 0
+                ]),
             findAccountIdsSharedByThisUser: (householdZone: string) =>
                 Db.query(db =>
                     db
