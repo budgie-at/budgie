@@ -10,12 +10,15 @@ inline bool crypto(const string &type) { return type == "crypto" || type == "cry
 inline Runway runway(const Household &h, const vector<Line> &lines, Date now) {
     Runway r;
     map<int, std::pair<Money, Money>> history;
+    auto offset = [&](Date date) { return (date.year - now.year) * 12 + date.month - now.month; };
+    for (auto date : h.runway_months)
+        if (offset(date) >= -24 && offset(date) < 0)
+            history.try_emplace(offset(date));
     for (auto &line : lines) {
         const auto &type = line.account->type;
         if (!line.account->active || !(liquid(type) || (h.runway_crypto && crypto(type))))
             continue;
-        auto date = Date::from(line.day);
-        int m = (date.year - now.year) * 12 + date.month - now.month;
+        int m = offset(Date::from(line.day));
         if (m >= 0 || m < -24)
             continue;
         r.valued &= line.valued;

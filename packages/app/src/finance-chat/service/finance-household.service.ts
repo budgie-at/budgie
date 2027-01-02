@@ -4,6 +4,9 @@ import {
     BudgetKindEnum,
     CategoryEntityTable,
     Db,
+    DEFAULT_TRANSACTION_FILTER,
+    RUNWAY_WINDOW_MONTHS,
+    StatisticsRepository,
     DefaultCategoryTranslationEntityTable,
     InstrumentEntityTable,
     InstrumentRepository,
@@ -51,6 +54,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
         const settingsRepository = yield* SettingsRepository;
         const instrumentRepository = yield* InstrumentRepository;
         const balances = yield* BalanceQueryService;
+        const statistics = yield* StatisticsRepository;
         const budgets = yield* BudgetRepository;
         const projections = yield* BudgetProjectionService;
         const recurring = yield* RecurringService;
@@ -238,6 +242,11 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 (yield* instrumentRepository.findById(settings.defaultInstrumentId ?? DEFAULT_INSTRUMENT.id)) ?? DEFAULT_INSTRUMENT;
             const locale = language ?? settings.language;
             const accounts = yield* balances.accounts(base.id);
+            const runwayMonths = yield* statistics.getFinanceRunwayMonthsQuery(
+                DEFAULT_TRANSACTION_FILTER,
+                RUNWAY_WINDOW_MONTHS,
+                settings.isRunwayCryptoIncluded
+            );
             const searchableAccounts = new Set(
                 (yield* Db.query(db =>
                     db
@@ -293,6 +302,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
                 showCents: settings.showCents,
                 roundHalfEven: formatter.format(evenCentTie) === '1.12',
                 runwayCrypto: settings.isRunwayCryptoIncluded,
+                runwayMonths: runwayMonths.map(row => row.month),
 
                 categories: categories.map(row => ({
                     key: category(row.id),
@@ -345,6 +355,7 @@ export class FinanceHouseholdService extends Context.Service<FinanceHouseholdSer
             SettingsRepository.layer,
             InstrumentRepository.layer,
             BalanceQueryService.layer,
+            StatisticsRepository.layer,
             BudgetRepository.layer,
             BudgetProjectionService.layer,
             RecurringRefreshService.layer,

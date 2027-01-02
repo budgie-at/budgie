@@ -23,6 +23,7 @@ const household: FinanceHousehold = {
     showCents: true,
     roundHalfEven: false,
     runwayCrypto: false,
+    runwayMonths: [],
     accounts: [],
     categories: [],
     tags: [],

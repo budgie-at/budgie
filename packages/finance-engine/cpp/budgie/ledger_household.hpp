@@ -72,6 +72,7 @@ struct Household {
     Json forecast = {};
     bool show_cents = true, runway_crypto = false, round_half_even = false;
     double day_fraction = .5;
+    std::vector<ledger::Date> runway_months = {};
     std::vector<std::pair<int, int64_t>> runway_calendar = {};
     std::string title(const std::string &key) const {
         auto it = titles.find(key);
@@ -126,6 +127,11 @@ inline Household household_from_json(const Json &j) {
     h.show_cents = enabled(j, "showCents");
     h.round_half_even = field(j, "roundHalfEven").bval;
     h.runway_crypto = field(j, "runwayCrypto").bval;
+    for (const auto &month : field(j, "runwayMonths").aval) {
+        auto first = ledger::Date::parse(month.sval + "-01");
+        require(first.year >= 100 && first.year <= 9999);
+        h.runway_months.push_back(first);
+    }
     if (j.find("dayFraction"))
         h.day_fraction = j.at("dayFraction").dval;
     require(h.day_fraction >= 0 && h.day_fraction <= 1);

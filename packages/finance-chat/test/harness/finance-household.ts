@@ -401,6 +401,11 @@ export const seedFinanceHousehold = Effect.fnUntraced(function* (seed: number, c
         yield* Db.unsafeRead('UPDATE transactions SET title=? WHERE id=55', [seed === 215 ? 'Restaurants' : 'Restaurant']);
     }
 
+    if (seed === 270) {
+        yield* Db.unsafeRead('UPDATE transactions SET operated_at=? WHERE id=51', [
+            getUnixTime(new Date(clock.getFullYear(), clock.getMonth() - 10, 5))
+        ]);
+    }
     yield* seedBudgets(base, clock, seed);
     yield* detection.detect(clock);
 });
